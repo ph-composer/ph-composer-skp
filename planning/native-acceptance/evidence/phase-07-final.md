@@ -2,9 +2,9 @@
 
 Build: `dist/ph_composer.rbz` from `ae185885` (PR #607 head; its tree is the tree `main` holds after the squash merge), installed with `make install`. Results follow the sitting.
 
-STATUS: Recorded. 40 cases pass and `S10` is blocked on its fixture, `results.jsonl` lines 319 to 359. Every row of
-the [Phase 7 register](../../features/phase-07-mechanical/ACCEPTANCE.md), M01 to M16, now has a host Pass (M12
-superseded). Phase 7 is not marked complete and the packet is not archived here; a later PR does that.
+STATUS: Recorded. 40 cases pass and `S10` is blocked on its fixture, `results.jsonl` lines 319 to 359. Every M case of
+the [Phase 7 register](../../features/phase-07-mechanical/ACCEPTANCE.md) passes on the host: M12 is superseded and
+M14b, which has no case of its own, is covered by `M13b` to `M13e` and `M14c` to `M14f`. Phase 7 is not marked complete and the packet is not archived here; a later PR does that.
 ISSUE: #562
 
 Synthetic summary. Raw Models, HBJSON, reports, captures, drivers, each case's `steps.md` and `observations.json`,
@@ -23,7 +23,8 @@ the agent transcripts and the recipe (`FINAL.md`) stay in gitignored `_private/h
 
 ## Control route
 
-- A bridge-only batch (2026-11-27 evening, panel never opened): `M01`, `M02`, `M03`, `M04`, `M06`, `M13a`, `M13c`,
+- A panel-closed batch (2026-11-27 evening): bridge reads, native Edit-menu presses and, for `UXR-FILTER-OCC`,
+  model-window captures, with no panel or viewport gesture: `M01`, `M02`, `M03`, `M04`, `M06`, `M13a`, `M13c`,
   `M13d`, `M14a`, `M14d`, `M14e`, the two 50,000 Edge measurements, then `UXR-FILTER-OCC`, `T04` and `T08`.
 - Full-screen computer-use holds from the conductor for panel and viewport gestures, 2026-11-27 to 2026-11-28, in
   this order: `M05` and `M07`; the remaining M cases; nine of the Zone views repeats; then `PTAB`, `T09`, `PG03`, `S10`,
@@ -89,7 +90,7 @@ the agent transcripts and the recipe (`FINAL.md`) stay in gitignored `_private/h
 
 ## Per-case notes
 
-### Bridge-only M cases
+### Panel-closed M cases
 
 - `M01` (line 337): the export runtime completes in the installed build and both Rooms' reloaded HBJSON carry
   `ph_hvac`. The load-order clause is offline evidence since D4-65.
@@ -135,12 +136,16 @@ the agent transcripts and the recipe (`FINAL.md`) stay in gitignored `_private/h
 - `M13b`, `M14c` (lines 348, 352): made from native Line-tool lines; refusals; the Line tool in the open group; tee
   split with the copied record; one-step assign and clear; the pasted shared copy refusing until unique; the System
   and Ventilator deletes retargeting groups and Zones in one Undo step.
-- `M13e` (line 350): every hold 2 and hold 3 clause in one run, the UI polish review recorded. `pick-reach`: native
+- `M13e` (line 350): every hold 2 and hold 3 clause in one run, the UI polish review recorded. Each bar assign was
+  pressed and read; one native Undo and Redo pair was pressed, on the last assignment, and took back that assignment
+  only, the next Undo title still an assign. Assign by clicking: one Undo took back the last click's piece only. `pick-reach`: native
   Select picks the line at up to 2.1 pt and misses at 3.5 pt; the pipe tool assigns at up to 4.9 pt and misses at
   6.3 pt. Hold 3 read the two as equal (hit 1.3 pt, miss 2.7 pt). Ed's decision of 2026-11-28: pass with a note, the
   alignment a follow-up.
 - `M14f` (line 355): every hold 2 and hold 3 clause and the duct loop's Make in one Undo step, the UI polish review
-  recorded.
+  recorded. As in `M13e`, one Undo and Redo pair was pressed, on the last assign (ERV-2's Exhaust air at quantity 2),
+  and took back that assign only. The Colour-by legends (DT-1 4.3 m, DT-2 5.5 m) equal the schedule; the Used length
+  cells were not captured, and `M14d`'s `duct_types.all` read on the same case gives the same 4.3 and 5.5 m (line 353).
 
 ### Repeats
 
@@ -194,11 +199,13 @@ clauses, all pass (line 359):
    Zone in no Segment is left out.
 9. Isolated agent client sessions, at least one per family (ten in all), through the installed connection only (a This Model only
    token Ed created and connected). Each discovered, verified the Model, enumerated, read one record, edited one value
-   with preview, expected revision and digest, read it back and located it. The edits: ERV-1, HWS-1, IU-1, EH-1, P-1
+   with preview, expected revision and digest, read it back and located it. Eight sessions made an edit: ERV-1, HWS-1, IU-1, EH-1, P-1
    and F-1 notes; the Piping trunk's multiplier 1 to 2; the Ducting Outdoor air run's quantity 1 to 2. Bridge reads
-   before and after each session show exactly that value changed. Piping and Ducting each needed a second session: the
-   first prompt barred values that touch other records, and a group's only value is its link, so the first made no
-   write. No saved transcript holds the token. Ed revoked the token afterwards; the client entry was removed, and a
+   before and after each editing session show exactly that value changed. The first Piping and Ducting sessions were
+   read-only: their prompt barred values that touch other records, and a group's only value is its link, so they made
+   no write; a second session for each named the pipe and duct values.
+   The sessions did not exercise the unassigned, unreadable, unavailable-extension, orphaned and copied objects that
+   ACCEPTANCE's "Agent workflow coverage" lists; the case label asks only the per-family round trip (follow-up 71). No saved transcript holds the token. Ed revoked the token afterwards; the client entry was removed, and a
    relaunch read the token gone.
 10. The stale repeats: `PG03` and `T05` pass (lines 319, 321); `S10` blocked (line 320), noted by Ed's decision.
 
@@ -226,10 +233,10 @@ All Ed's, 2026-11-28.
 
 ## Follow-ups
 
-Numbered 55 to 70 in the [P4-15 evidence](../../features/phase-07-mechanical/evidence/p4-15-acceptance.md#follow-ups):
+Numbered 55 to 71 in the [P4-15 evidence](../../features/phase-07-mechanical/evidence/p4-15-acceptance.md#follow-ups):
 the ZO-O7 crash, the S10 fixture, pick reach, the UI polish mediums of M05, M07, M13e, M14f and T05, the ZO-H1 name
 field, case text, two Libraries dialog notes, host tooling traps, the Make Group trap, the agent guide gaps and the
-`rbz-check` stale-archive check.
+`rbz-check` stale-archive check, and the agent workflow edge objects M15 did not exercise.
 
 ## Restoration
 
