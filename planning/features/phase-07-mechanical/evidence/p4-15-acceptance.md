@@ -8,7 +8,8 @@ Base: built on `fix/phase-07-post-cap-review` at `d433b597` (PR #590), rebased o
 Offline evidence only. No SketchUp process was started and no host case ran: Ed is not at the Mac, so step 2 of the
 [stage document](../phases/p4-15-acceptance-and-handoff.md), the integrated host run, is owed to the MS3 sitting
 (D4-31) as case `M15`, and every other host case to its sitting. No ACCEPTANCE row is Pass. The diff changes no
-code: documentation, the ledger and one native case.
+code: documentation, the ledger and one native case. Since then every owed host case, `M15` among them, ran at the
+final sitting of 2026-11-27 to 2026-11-28 ("Final sitting" below).
 
 ## Step 1: offline gates
 
@@ -168,6 +169,13 @@ Not repeated, and left `needs_recheck` with their last outcome, since the ledger
 Phase 7 closes on M01 to M16 ([ACCEPTANCE](../ACCEPTANCE.md), "Completion boundary"). `M15`'s last clause names
 `PG03`, `S10` and `T05`.
 
+### Final sitting, 2026-11-27 to 2026-11-28
+
+Every case owed above ran once on an RBZ built from `main`'s tree ([phase-07-final](../../../native-acceptance/evidence/phase-07-final.md),
+`results.jsonl` lines 319 to 359): every M case, `M15` last, the twelve Zone views repeats, `T04`, `T08`, `T09`,
+`PG03` and `T05` pass; `S10` is blocked on its fixture (follow-up 56). The other stale cases stay `needs_recheck`, as
+D4-51 chose.
+
 ## Steps 4 and 5: context and product documents
 
 | Document | State | Change here |
@@ -304,6 +312,22 @@ D4-64 in this order. Rows 1 to 3 were stale by then and are corrected below; row
 | 52 | No JavaScript test covers the plural Make notice, "Removed 2 Faces" (D4-39) | Recorded at closeout, 2026-11-27 (not re-verified) |
 | 53 | Nothing asserts which of `honeybee_ph` and `honeybee_phhvac` is imported first in the export runtime (D4-65): the `hvac_seam` probe runs after a translation, and honeybee's core imports every installed extension when it first loads. A probe that records first imports in a fresh Pyodide runtime would settle it, if the order is ever shown to matter | Codex review of #607, 2026-11-27 |
 | 54 | The user guide and the agent guide say a Pump or a Fan warns on "a Zone with no Spaces"; the finding is for an exported Zone, and a Zone in no Building Segment gets `mechanical.zone_left_out`. The Electric Heater lines say "exported" since the closeout PR | Codex review of #607, cycle 2, 2026-11-27 |
+| 55 | A native double-click on a component placement holding a Zone (one definition placed twice, both shared) crashed SketchUp 26.1.188 in `ZO-O7`'s first run, in SketchUp's notification dispatch on the mouse-down; hold 2 crashed at the same step through a bridge edit-path change. Not isolated between PH-Composer's observers, another installed extension and SketchUp, so not called a PH-Composer defect. Opening the placement through Edit > Component > Edit Component did not crash. Ed, 2026-11-28: non-blocking, file an issue (not yet filed) | [phase-07-final](../../../native-acceptance/evidence/phase-07-final.md), `ZO-O7` |
+| 56 | Rebuild the `S10` fixture on the current Zone and Space schema, then rerun `S10`. The 2026-10 fixture keeps its Zones under the legacy Building key and Spaces with no stored Zone id; after adoption and labelled moves it still reads 11 `face.unclassified` (Space Volume floor Faces and a six-Face group with no attributes) and 2 `face.assembly_pair_mismatch`. Whether the Zone face scan should skip Space Volume geometry is not isolated. Ed, 2026-11-28 | phase-07-final, `S10` |
+| 57 | The pipe tool reaches further than native Select: it assigns at up to 4.9 pt from the line, where Select picks at up to 2.1 pt (hold 3 read the two as equal, D4-47). Align `Pick::LINE_APERTURE` (`core/pick.rb`) with Select's reach. Ed, 2026-11-28: pass with a note, no code before the archive | phase-07-final, `M13e` |
+| 58 | `M13e`'s UI polish mediums: the Recirculation bar's unit labels sit about 90 px from their fields; the assign bar wraps and moves the tables under it; the By Hot Water System totals clip their last column (Recirc. h/day); Piping groups' "Pipes" reads 0 for a group that holds unassigned lines; the Make Piping group dialog does not say it removes the Face the lines close | phase-07-final, `M13e` (private review) |
+| 59 | `M14f`'s UI polish mediums: the unlinked-group finding doubles its noun, "Ducting group Ducting group 2" (`features/ducting/findings.rb`, and the group-in-Zone finding beside it); the Face notice wraps over the subtab row; nothing before Make says a Face will go; "Ducts" reads 0 for a freshly made group | phase-07-final, `M14f` (private review) |
+| 60 | The Thermal Bridge Types table's Used length reads a dash for types that have Edges until the Schedule loads, and a repaint reverts a loaded 0 to the dash | phase-07-final, `T05` (private review) |
+| 61 | `T05`'s other UI polish mediums: the success notice covers the title and primary action at 420 pt; the narrow table hides every value column; a missing psi-value shows a plain dash, not the amber `?`; the stale-edit bubble hides the next row | phase-07-final, `T05` (private review) |
+| 62 | `M05`'s and `M07`'s UI polish mediums: the pressed IP/SI choice turns solid teal while focused (kit rule order in `base.css`); the Serves refusal shows twice and its page notice covers the subtabs; the heater type-change dialog enables its commit with every required field empty; a one-row Systems table scrolled sideways hides half its row | phase-07-final, `M05`, `M07` (private reviews) |
+| 63 | Manage Levels: an unfocused long Level name is clipped at the field edge with no ellipsis | phase-07-final, `ZO-H1` |
+| 64 | Case text: `UXR-COLOUR` says "by Escape or Stop" without naming the control; Stop is the Assembly header's paint glyph ("Click to stop painting"), not a menu item as the private recipe guessed; `T04`'s and `T08`'s labels still say a shared roof Edge is "counted twice", where API 1.20 (WT-23) counts it once and Ed accepted that on 2026-11-28 | phase-07-final, `UXR-COLOUR`, `T04`, `T08` |
+| 65 | The open Libraries dialog keeps the providers it read at load after the stored library setup changes outside it; seen only through a labelled store write, not a user path | phase-07-final, `HGUI` |
+| 66 | The "library setup cannot be read" notice stays in the Export library form after Reset until dismissed | phase-07-final, `HGUI` |
+| 67 | Native acceptance tooling: computer use cannot drive macOS Save and Open panels or the folder picker, so those clauses need Ed at the mouse; and typing over the Save panel's preselected base name keeps its hidden ".hbjson", so select all first. Record both in the native acceptance docs | phase-07-final, `HGUI` |
+| 68 | Native acceptance tooling: Edit > Make Group is greyed with one Group selected, so wrapping a single Zone needs a helper Edge selected with it (as `M15` did) | phase-07-final, `M15` |
+| 69 | Agent guide gaps the `M15` agent sessions (eight families) reported: the family recipes do not name `ph_composer.mechanical.locate` or say an equipment record has no geometry, so Locate opens a panel table; there is no single-record read (a full read is `list` with `ids`); update results echo no values; whether a single-value edit needs a preview is unstated; the operation sequence counting across clients that share a token is unexplained; Piping and Ducting groups have no editable value of their own, no group read or Locate, and no operation for their `user_data`; a pipe's or duct's assignment is readable only through the selection, so an agent must `runs.locate` first; writing a subset of a run's Edges splits the run; `runs.locate` advances the revision (by 2 for ducting) | phase-07-final, `M15` (private transcripts) |
+| 70 | `make rbz-check` checks the archived bytes against the archived manifest and the source file names, not their content, so an archive built before a source edit that kept the file names passes. Have it refuse an archive older than its sources; until then the footprint check is `make rbz && make rbz-check` | Codex review of `01c212b5`, 2026-11-28 |
 
 ## Review
 
