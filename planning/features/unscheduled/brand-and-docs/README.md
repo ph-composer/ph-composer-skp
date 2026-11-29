@@ -1,43 +1,60 @@
 # Brand and public documentation
 
-DATE: 2026-11-25
-STATUS: Scoped. Brand direction chosen in a prototyping session on 2026-11-25; plan drafted the same day. Nothing is implemented and no stage is authorized.
-AUTHOR: Ed May, BLDGTYP, with Claude
+DATE: 2026-11-28
+STATUS: Scoped (Tracks 1 and 2 — all gates resolved, ready for stage authorization); Requested / planning deferred (Track 3). Nothing is implemented and no stage is authorized.
+AUTHOR: Ed May, BLDGTYP
 ISSUE: none (local planning draft; open one when Ed authorizes the first stage)
 
-A brand for PH-Composer as a suite, a variant of it for PH-Composer for SketchUp, and the public
-documentation the project needs before a December 2026 soft beta. PH-Composer gets its own landing
-page and docs site. The PH-Tools sites link to it, but PH-Composer is not presented as part of
-PH-Tools.
+A brand for PH-Composer as a suite, its application to PH-Composer for SketchUp, a standalone
+public landing page (mirroring `PH-Tools/PH-Tools.github.io` on GitHub Pages), and (later) a full
+documentation and tutorial suite on `docs.<domain>`. The PH-Tools sites link to PH-Composer, but
+PH-Composer is not presented as part of PH-Tools.
+
+## Three tracks
+
+The work splits into three independent tracks so the app re-skin and basic landing page can move
+forward without blocking on long-form documentation and tutorial authoring:
+
+| Track | Scope | State |
+| --- | --- | --- |
+| **Track 1: Brand assets & app re-skin** (`BR-01` to `BR-04`) | `ph-composer/brand` asset kit, SketchUp toolbar contribution point & icons, panel token/component re-skin, Design System sync | Scoped; all gates resolved |
+| **Track 2: Public landing page, domain & links** (`BR-05` to `BR-07`) | Standalone Astro 5 landing page (`ph-composer/ph-composer.github.io` on GitHub Pages), custom domain purchase & DNS cutover, outbound links from PH-Tools | Scoped; all gates resolved |
+| **Track 3: Docs, API reference & tutorials** (`BR-08`) | Separate docs hub on `docs.<domain>`, docs framework & API auto-doc pipeline, Diátaxis guides, tutorials, and video walkthrough | Requested; held for its own dedicated planning pass |
 
 ## Read order
 
-1. [DECISIONS.md](DECISIONS.md): what was chosen, what was tried and dropped, and what is still open.
-2. [PLAN.md](PLAN.md): the stages, what the December beta needs, and the documentation map.
-3. [STATUS.md](STATUS.md): current state and the next step.
-4. [mockups/](mockups/README.md): the canvas source, the mark generator and the generated marks.
+1. [DECISIONS.md](DECISIONS.md): brand and operational decisions (`BR-D1` to `BR-D19`), ruled-out directions, and Track 3 open questions.
+2. [PLAN.md](PLAN.md): detailed stages for Track 1 and Track 2, verification requirements, and the Track 3 planning brief.
+3. [STATUS.md](STATUS.md): current state, stage table, and next step.
+4. [mockups/](mockups/README.md): the canvas source, the mark generator (`lift_mark.py`), and the generated marks.
 
 ## Scope
 
 In scope:
 
-- The mark, its small-size and per-product variants, and the splash illustration.
-- Colour and type for the web, docs and tutorials.
-- How the brand appears inside SketchUp: icons, splash, and the panel's colours.
-- A landing page and a docs site of PH-Composer's own.
-- The documentation suite, planned on the [Diátaxis](https://diataxis.fr/) frame: tutorials,
-  how-to guides, reference and explanation.
-- A video tutorial, after the beta interface settles.
-- An update to the PH-Composer Design System once the panel changes land.
+- **Track 1**: `ph-composer/brand` asset kit (suite green `#b8d430`, SketchUp orange `#f2691e`,
+  crane splash, lockups, `BRAND_USAGE.md` with trademark note); SketchUp toolbar contribution point
+  (`Open Panel`), extension icons, panel empty states and Support dialog marks; panel stylesheet
+  re-skin (SketchUp greys, espresso chrome, green checkboxes, red errors/amber warnings retained)
+  and Design System sync.
+- **Track 2**: Standalone `ph-composer/ph-composer.github.io` Astro landing page on GitHub Pages,
+  custom domain purchase & DNS/HTTPS cutover, and outbound links from `passivehousetools.com` and
+  `docs.passivehousetools.com`.
+- **Track 3 (deferred)**: Dedicated planning pass, docs hub on `docs.<domain>`, docs engine and
+  API auto-doc tooling, full Diátaxis documentation suite, and video walkthrough.
 
 Out of scope:
 
-- Any change to what the extension does.
-- The PH-Tools sites themselves, apart from adding links.
-- Branding for products that do not exist yet. The system leaves room for them and stops there.
+- Any change to what the SketchUp extension models or exports.
+- Additional toolbar commands beyond `Open Panel` (`zones-entry-points` E1 `Make Zone` stays in
+  its own packet, unblocked by Track 1's reusable toolbar contribution point).
+- The PH-Tools sites themselves, apart from adding links to PH-Composer.
+- Branding for sibling products that do not exist yet (the system leaves room for them and stops
+  there).
 
 ## Why this packet sits here
 
 The brand belongs to the suite, and this repository is one product in it. The packet lives here
-because this is the only PH-Composer repository with a `planning/` tree. Where the brand assets
-and the site live in the end is an open question in [DECISIONS.md](DECISIONS.md#open).
+because this is the only PH-Composer repository with a `planning/` tree. Master brand assets will
+move to `ph-composer/brand` in `BR-01` (`BR-D16`), and the landing site will live in
+`ph-composer/ph-composer.github.io` in `BR-05` (`BR-D18`).
