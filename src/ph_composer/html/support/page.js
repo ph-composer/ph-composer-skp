@@ -44,7 +44,10 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header"], function 
     this.header = header.pageHeader({ title: "Help & Diagnostics", actions: [this.save], primary: this.copy,
       menu: this.menu.root });
     this.root.appendChild(this.header.root);
-    this.identity = el("p", "muted support-identity"); this.root.appendChild(this.identity);
+    var brand = el("div", "support-brand");
+    this.identity = el("p", "muted support-identity");
+    brand.appendChild(this.identity);
+    this.root.appendChild(brand);
 
     this.installation = this.section("This installation");
     this.problems = this.section("Recent problems");

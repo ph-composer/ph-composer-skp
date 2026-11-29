@@ -30,6 +30,7 @@ module PhComposer
         check_colour_modes
         check_colour_readouts
         check_menu_items
+        @diagnostics.concat(ToolbarValidation.new(@live, @staging).diagnostics)
         check_subscriptions
         @diagnostics.concat(CodeValidation.new(@live, @staging).diagnostics)
         @diagnostics
@@ -1016,6 +1017,32 @@ module PhComposer
 
           problem(item, "#{callback}.refuses must be unique library.* codes")
         end
+      end
+    end
+
+    # Validates toolbar_item declarations separately from Validation so Validation stays bounded.
+    class ToolbarValidation < Validation
+      def diagnostics
+        @staging.declared_toolbar_items.each do |item|
+          next if valid?(item)
+
+          add("registration.schema_invalid", item.owner, item.name,
+              "#{item.name} needs a label, macOS and Windows icon paths, and a callable handler; " \
+              "optional tooltip/status_bar_text must be text and state must be callable.")
+        end
+        @diagnostics
+      end
+
+      private
+
+      def valid?(item)
+        text?(item.label) && text?(item.icon_mac) && text?(item.icon_win) &&
+          (item.tooltip.nil? || text?(item.tooltip)) &&
+          (item.status_bar_text.nil? || text?(item.status_bar_text)) &&
+          [true, false].include?(item.separator_after) &&
+          [true, false].include?(item.requires_session) &&
+          item.handler.respond_to?(:call) &&
+          (item.state.nil? || item.state.respond_to?(:call))
       end
     end
   end

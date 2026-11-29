@@ -1028,6 +1028,32 @@ Zones applies the check to Face leaves at its four funnels, and an explicit refe
 refuses `face.outside_envelope` (context/CONTRACTS.md, "Zones geometry rules", "Envelope exclusion"). A
 feature that walks a Zone's Faces itself, as Spaces' candidate Faces do, reads the same check.
 
+### Toolbar items
+
+A feature that wants a button on the `PH-Composer` SketchUp toolbar declares `toolbar_item` in its
+own `install`, using the same namespaced registration contract as `menu_item`:
+
+```ruby
+feature.toolbar_item("ph_composer.zones.make_toolbar",
+                     label: "Make Zone",
+                     tooltip: "Turn the selected Group into a Zone",
+                     icon_mac: File.join(ICONS_DIR, "make-zone.pdf"),
+                     icon_win: File.join(ICONS_DIR, "make-zone.svg"),
+                     state: ->(session) { ... MF_ENABLED or MF_GRAYED }) do |session|
+  ...
+end
+```
+
+`Commands.install_toolbar` places `Open PH-Composer` first, then appends every declared
+`toolbar_item` in registration order without feature-specific branching in `shell/commands.rb`.
+`icon_mac` (PDF) and `icon_win` (SVG) supply SketchUp's platform vector icons. By default
+`requires_session` is `true` and the handler receives the current `ModelSession`; setting
+`requires_session: false` runs the handler even when no Model is active, and passes `nil` to `state`
+when no Model is active. A raising `state` proc is logged and returns `MF_UNCHECKED` so it cannot
+disrupt SketchUp's toolbar redraw loop. `separator_after: true` closes a button group. On startup,
+the toolbar calls `show` when `get_last_state == TB_NEVER_SHOWN` and `restore` thereafter so user
+hide/show preferences persist across restarts.
+
 ### Setup entries
 
 Implemented in WT-12 (#343). Setup for this computer that belongs to no page, such as agent access,

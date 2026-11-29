@@ -224,6 +224,13 @@ module PhComposer
     MenuItem = Struct.new(:name, :owner, :label, :menu, :separator_after, :handler, :state, :available, :entries,
                           :in_setup, :summary, keyword_init: true)
 
+    # One button on the PH-Composer SketchUp toolbar (context/EXTENSIBILITY.md, "Toolbar items").
+    # `icon_mac` is a path to a macOS vector PDF icon; `icon_win` is a path to a Windows SVG icon.
+    # `handler` is `->(session) { }` when `requires_session` is true (default) or `-> { }` when false.
+    # `state` is an optional `->(session) { MF_ENABLED | MF_GRAYED | MF_CHECKED | MF_UNCHECKED }`.
+    ToolbarItem = Struct.new(:name, :owner, :label, :tooltip, :status_bar_text, :icon_mac, :icon_win,
+                             :separator_after, :requires_session, :handler, :state, keyword_init: true)
+
     # Referring features add their rewrite steps to a definition owner's proposal and
     # return the final entity occurrences as Records::ReferencePlan.
     ReferenceRetargeter = Struct.new(:name, :owner, :target_kind, :handler, keyword_init: true)
