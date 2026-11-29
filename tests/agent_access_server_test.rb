@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "minitest/mock"
 require "net/http"
 require_relative "test_helper"
 require_relative "support/test_feature"
@@ -609,6 +610,7 @@ class AgentAccessServerTest < PhComposerTestCase
   def test_the_listener_runs_while_a_token_is_live_and_reports_a_taken_port
     AgentAccess::Listener.stop
     AgentAccess::Listener.server_factory = AgentAccess::Listener::DEFAULT_FACTORY
+    AssumeDefaultAgentPortFree.shipped_probe_only = true
     blocker = TCPServer.new("127.0.0.1", 0)
     port = blocker.addr[1]
     Sketchup.write_default(PhComposer::Preferences::SECTION, AgentAccess::Listener::PORT_KEY, port)
@@ -708,8 +710,24 @@ class AgentAccessServerTest < PhComposerTestCase
     assert_nil AgentAccess::Listener.verified[@row.fetch("id")], "a discover that never ran verifies nothing"
   end
 
+  # A developer's running SketchUp holds the default port while a token is live. The suite assumes that
+  # port free instead of probing it, so the gate reads the same with SketchUp open or closed.
+  def test_the_suite_never_probes_the_default_agent_port
+    AgentAccess::Tokens.revoke(@row.fetch("id"))
+    bound = []
+    taken = lambda do |_host, port|
+      bound << port
+      raise Errno::EADDRINUSE
+    end
+
+    state = TCPServer.stub(:new, taken) { AgentAccess::Listener.status.fetch("state") }
+
+    assert_equal ["stopped", []], [state, bound]
+  end
+
   def test_a_taken_port_shows_before_any_token_is_issued
     AgentAccess::Tokens.revoke(@row.fetch("id"))
+    AssumeDefaultAgentPortFree.shipped_probe_only = true
     blocker = TCPServer.new("127.0.0.1", 0)
     Sketchup.write_default(PhComposer::Preferences::SECTION, AgentAccess::Listener::PORT_KEY, blocker.addr[1])
 

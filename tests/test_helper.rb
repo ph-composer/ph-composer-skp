@@ -51,6 +51,24 @@ StubAgentServer = Struct.new(:port, :tokens) do
   end
 end
 
+# The listener asks whether its port is free by binding it. A SketchUp running on this computer may hold
+# the default port, so the suite assumes that one free; every other port goes through the shipped probe.
+# A test that needs the shipped probe on the default port too sets `shipped_probe_only`.
+module AssumeDefaultAgentPortFree
+  class << self
+    attr_accessor :shipped_probe_only
+  end
+
+  private
+
+  def port_free?
+    return super if AssumeDefaultAgentPortFree.shipped_probe_only
+
+    port == PhComposer::AgentAccess::Server::DEFAULT_PORT || super
+  end
+end
+PhComposer::AgentAccess::Listener.singleton_class.prepend(AssumeDefaultAgentPortFree)
+
 class PhComposerTestCase < Minitest::Test
   def setup
     Sketchup.reset
@@ -58,6 +76,7 @@ class PhComposerTestCase < Minitest::Test
     PhComposer::Diagnostics.strict = true
     # Issuing a token starts the agent listener; no test binds its port unless it supplies a server.
     PhComposer::AgentAccess::Listener.server_factory = ->(port) { StubAgentServer.new(port) }
+    AssumeDefaultAgentPortFree.shipped_probe_only = false
     # Hermetic: a client's saved token and Codex's config go to a scratch folder, and no test runs a client.
     @agent_home = Dir.mktmpdir("ph_composer_agent_home")
     PhComposer::AgentAccess::Connections.directory = File.join(@agent_home, ".ph-composer")
