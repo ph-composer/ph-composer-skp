@@ -33,8 +33,8 @@ M12 is superseded and M14b is covered by the line-group cases. The final sitting
 Codex review of `01c212b5`, owed since #607, so no past-cap review debt remains. The packet is archived flat by slug.
 Not released; METr, SketchUp 2023 and Windows stay their own gates.
 
-Ed's decisions of 2026-11-28, each recorded with its case in [phase-07-final](../../native-acceptance/evidence/phase-07-final.md) and in
-[the P4-15 evidence](evidence/p4-15-acceptance.md#follow-ups):
+Ed's decisions of 2026-11-28, each recorded with its case in [phase-07-final](../../native-acceptance/evidence/phase-07-final.md);
+the follow-ups they name are indexed in [the P4-15 evidence](evidence/p4-15-acceptance.md#follow-ups):
 
 | Item | Decision |
 | --- | --- |

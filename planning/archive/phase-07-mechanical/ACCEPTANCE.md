@@ -224,11 +224,12 @@ a client with only the installed connection discovers its schema, enumerates eve
 empty selection, reads exact references, values and SI units in pages within the reply budget,
 previews and applies each supported edit, reads the outcome back and locates it. Exercise
 unassigned, unreadable, unavailable-extension, orphaned and copied objects, and add the new
-operations to the installed guide. M15's fresh-process run includes one recorded client session
-that does this for each new family, as the agent-workflows AW10 case did. This adds evidence to
-the rows above; it adds no product scope. The final sitting's sessions ran the per-family round trip only; Ed decided
-on 2026-11-28 that the edge objects are not a Phase 7 gate, since `M15`'s label is the gate and those paths have
-offline coverage from the agent-workflows cases (follow-up 71).
+operations to the installed guide. As planned, M15's fresh-process run was to include one recorded client
+session that does this for each new family, as the agent-workflows AW10 case did. This adds evidence to
+the rows above; it adds no product scope. The gate that closed M15 is its case label: the final sitting's sessions
+ran the per-family round trip only, and Ed decided on 2026-11-28 that the edge objects listed here are not a Phase 7
+gate, since those paths have offline coverage from the agent-workflows cases. Exercising them through the installed
+connection stays open as follow-up 71.
 
 ## Completion boundary
 
