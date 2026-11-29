@@ -1040,7 +1040,7 @@ feature.toolbar_item("ph_composer.zones.make_toolbar",
                      icon_mac: File.join(ICONS_DIR, "make-zone.pdf"),
                      icon_win: File.join(ICONS_DIR, "make-zone.svg")) do |session|
   # Check selection eligibility in the click handler rather than greying out in `state:`.
-  Zones::ZoneMenu.make_from_selection(session)
+  Zones::ZoneMenu::Client.new(session).make
 end
 ```
 

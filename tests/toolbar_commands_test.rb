@@ -173,6 +173,36 @@ class ToolbarCommandsTest < PhComposerTestCase
 
     Sketchup.active_model = @model
     assert_equal MF_ENABLED, command.validation_proc.call
+    refute_equal MF_CHECKED, MF_GRAYED
+  end
+
+  def test_toolbar_attachment_failure_does_not_leave_registration_batch_half_published
+    PhComposer::Commands.reset_for_test
+    PhComposer::Commands.install
+    toolbar = PhComposer::Commands.toolbar
+    calls = 0
+    toolbar.define_singleton_method(:add_item) do |cmd|
+      calls += 1
+      raise "native toolbar error" if calls == 2
+
+      super(cmd)
+    end
+
+    feature = Object.new
+    feature.define_singleton_method(:install) do |registry|
+      scope = registry.feature("example.fault_tb", :contract_version => 1)
+      scope.toolbar_item("example.fault_tb.first", :label => "First",
+                                                   :icon_mac => "/a.pdf", :icon_win => "/a.svg") { |_s| nil }
+      scope.toolbar_item("example.fault_tb.second", :label => "Second",
+                                                    :icon_mac => "/b.pdf", :icon_win => "/b.svg") { |_s| nil }
+    end
+
+    PhComposer::Registry.install([feature])
+
+    assert PhComposer::Registry.installed?("example.fault_tb")
+    assert_includes PhComposer::Registry.current.installed_batches.last, feature
+    assert PhComposer::Commands.toolbar_commands.key?("example.fault_tb.first")
+    refute PhComposer::Commands.toolbar_commands.key?("example.fault_tb.second")
   end
 
   def test_invalid_toolbar_item_is_refused_at_registration

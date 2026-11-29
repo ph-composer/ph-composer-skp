@@ -49,7 +49,9 @@ module PhComposer
           raise RegistrationError, diagnostics unless diagnostics.empty?
 
           current.publish(staged)
-          current.installed_batches << features.dup.freeze
+          batches = (current.installed_batches << features.dup.freeze)
+          Commands.append_toolbar_items(staged.declared_toolbar_items) if defined?(Commands)
+          batches
         ensure
           @installing = false
         end
@@ -178,7 +180,6 @@ module PhComposer
       publish_each(staging.declared_colour_readouts, @colour_readouts, :name)
       publish_each(staging.declared_menu_items, @menu_items, :name)
       publish_each(staging.declared_toolbar_items, @toolbar_items, :name)
-      Commands.append_toolbar_items(staging.declared_toolbar_items) if defined?(Commands)
       publish_each(staging.declared_codes, @codes, :code)
       prepared.owners.each { |name, owner| @owners[name] = owner }
       staging.declared_subscriptions.each do |subscription|

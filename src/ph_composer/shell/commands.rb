@@ -57,17 +57,25 @@ module PhComposer
 
       # Appends newly published toolbar items to the live toolbar, so a third-party extension that
       # calls `Registry.install` after PH-Composer starts gets its buttons without recreating the bar.
+      # Failures are isolated per item so a native toolbar error never leaves a registration batch
+      # half-published or prevents sibling buttons from attaching.
       def append_toolbar_items(declarations)
         return unless @toolbar
 
         declarations.each do |declaration|
           next if @toolbar_commands.key?(declaration.name)
 
-          command = build_toolbar_command(declaration)
-          @toolbar_commands[declaration.name] = command
-          @toolbar.add_item(command)
-          @toolbar.add_separator if declaration.separator_after
+          attach_toolbar_item(declaration)
         end
+      end
+
+      def attach_toolbar_item(declaration)
+        command = build_toolbar_command(declaration)
+        @toolbar.add_item(command)
+        @toolbar_commands[declaration.name] = command
+        @toolbar.add_separator if declaration.separator_after
+      rescue StandardError => error
+        Diagnostics.log("toolbar_failed", "operation" => declaration.name, "error_class" => error.class.name)
       end
 
       def build_toolbar_command(declaration)
