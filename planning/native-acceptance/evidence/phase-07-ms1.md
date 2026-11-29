@@ -4,7 +4,7 @@ DATE: 2026-11-25
 STATUS: Recorded. M02, M03 and M04 pass; M01 unknown (one clause not observable on the host).
 ISSUE: #562
 
-Synthetic summary of the MS1 sitting (D4-31) for [Phase 7 Mechanical](../../features/phase-07-mechanical/ACCEPTANCE.md).
+Synthetic summary of the MS1 sitting (D4-31) for [Phase 7 Mechanical](../../archive/phase-07-mechanical/ACCEPTANCE.md).
 Raw Models, HBJSON, reports, logs, drivers and `steps.md` per case stay in gitignored `_private/host/phase-07-ms1/`.
 
 ## Build and host
@@ -47,7 +47,7 @@ The installed RBZ exported the reference model (ERV-1 on Zone A, ERV-2 on Zone B
 `PhVentilationSystem`. The load order (honeybee_phhvac through `stack.load` after honeybee_ph) is not observable on the
 host: the export status and run diagnostics record no module loads, and the runtime reports stack modules only at
 boot. It stays unknown; the order is covered offline by `browser_check.py --translation` in Chromium 88
-([p4-01](../../features/phase-07-mechanical/evidence/p4-01-contracts.md)).
+([p4-01](../../archive/phase-07-mechanical/evidence/p4-01-contracts.md)).
 
 ### M02
 
@@ -91,7 +91,7 @@ fresh-process reopen, `serves.all` reads the three occurrences as before saving.
 
 - `M01/phhvac-loaded-after-honeybee-ph`: needs a host-side probe of the export runtime's module loads, or Ed's
   ruling that the offline browser check covers the order.
-- Ed's decision 3 in [p4-15](../../features/phase-07-mechanical/evidence/p4-15-acceptance.md) (section or whole
+- Ed's decision 3 in [p4-15](../../archive/phase-07-mechanical/evidence/p4-15-acceptance.md) (section or whole
   file) governs whether `M04/reexport-same-ventilation` stands as recorded.
 
 ## Restoration

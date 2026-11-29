@@ -28,7 +28,7 @@ None until Ed schedules it. Then re-scope against available features and intervi
 Phase 7 proves what PHX 1.59.4 builds from its HBJSON by a round trip per export stage (its D4-25); the METr
 file and its import are this packet's. Owner of every row: this packet, when Ed schedules it; a row naming an
 upstream library also needs that library's maintainer. Sources are under
-[phase-07-mechanical](../../phase-07-mechanical/README.md).
+[phase-07-mechanical](../../../archive/phase-07-mechanical/README.md).
 
 | Row | What the HBJSON carries | What to check in METr | Source |
 | --- | --- | --- | --- |

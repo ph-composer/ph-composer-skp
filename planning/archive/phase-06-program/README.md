@@ -12,7 +12,7 @@ schedules, assign them to Zones, and export them in canonical HBJSON so WUFI-Pas
 PHPP receive occupancy, lighting, equipment, ventilation and airtightness without hand entry.
 
 Ed proposed this on 2026-11-14 as the next chunk of work, ahead of the mechanical stages.
-It is the "Zone loads packet" that [Phase 7: Mechanical](../../features/phase-07-mechanical/README.md) defers to: equipment
+It is the "Zone loads packet" that [Phase 7: Mechanical](../phase-07-mechanical/README.md) defers to: equipment
 Q12 left occupancy, lighting and the non-appliance Room loads to it, and Spaces already shows a
 dash where a Zone's ventilation load should be inherited. Its place on the roadmap is Q4a-01.
 

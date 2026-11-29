@@ -15,7 +15,7 @@ P4c-12) under [phases/](phases), [CONTRACTS.md](CONTRACTS.md) for the records an
 [#511](https://github.com/ph-composer/ph-composer-skp/issues/511).
 
 Stage and decision ids here are `P4c-` and `D4c-`. `P4-` and `D4-` belong to the
-[Mechanical packet](../../features/phase-07-mechanical/README.md), which kept its ids when the phases were
+[Mechanical packet](../phase-07-mechanical/README.md), which kept its ids when the phases were
 re-ordered.
 
 Complete and archived 2026-11-18: all twelve stages merged to main (PRs #512 to #523); the review

@@ -4,7 +4,7 @@ DATE: 2026-11-25
 STATUS: Recorded in part. M13a, M14a, T04 and T08 pass (2026-11-25). The conductor's first full-screen hold (2026-11-26) recorded M09, M11 and T09 pass and M08, M10 and M16 unknown on named clauses. After the `groups.make` fix (#600), M13c, M13d, M14d and M14e were rerun with the panel closed and pass on the fixed build (2026-11-26). The second hold (2026-11-26) recorded M13b, M14c, M13e and M14f pass on `groups.make`. M15 is not run. The third hold (2026-11-27, PR #604's hold 2 findings) recorded M13e and M14f pass on the branch commit `0e61dfa5`.
 ISSUE: #562
 
-Synthetic summary of the MS3 sitting (D4-31) for [Phase 7 Mechanical](../../features/phase-07-mechanical/ACCEPTANCE.md):
+Synthetic summary of the MS3 sitting (D4-31) for [Phase 7 Mechanical](../../archive/phase-07-mechanical/ACCEPTANCE.md):
 the cases the bridge, window captures and System Events Edit-menu presses can observe. Raw Models, HBJSON, reports,
 crash logs, drivers, each case's `steps.md` and the hold recipe (`HOLD.md`) stay in gitignored
 `_private/host/phase-07-ms3/`.
@@ -515,7 +515,7 @@ M06, M08 to M11, M13a, M14a, M16 and UXR-FILTER-OCC. MS2's ZO-O7 (unfinished) an
 
 ## Third hold: PR #604's hold 2 findings (2026-11-27)
 
-Decisions D4-39 and D4-42 to D4-48 ([DECISIONS](../../features/phase-07-mechanical/DECISIONS.md), Part 6), checked
+Decisions D4-39 and D4-42 to D4-48 ([DECISIONS](../../archive/phase-07-mechanical/DECISIONS.md), Part 6), checked
 under one full-screen hold from the conductor with Ed at the Mac. The rows record the **branch commit**
 `0e61dfa5` (PR #604's head before merge, code head `cbe1991a`), not a merge head. Build: `dist/ph_composer.rbz`
 sha256 `ab4a6416610e354eb494eb2f98b24909313c87308810c41f2fe6e1969f05e2f8`, installed with `make install`;

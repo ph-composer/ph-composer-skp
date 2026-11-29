@@ -65,14 +65,14 @@ Library, Export. D4 confirms Equipment, ERV ducting and Hot-water piping as peer
 Systems, with one work surface at a time. Do not add separate primary Ducting or Piping tabs.
 
 Revised 2026-11-15 by Phase 4's
-[D4-13](../features/phase-07-mechanical/DECISIONS.md#part-3-wireframe-review-2026-11-15): the
+[D4-13](../archive/phase-07-mechanical/DECISIONS.md#part-3-wireframe-review-2026-11-15): the
 tab is named Mechanical; its subtabs are by system (Ventilation, Heat Pumps, Hot Water, Pumps,
 Fans, Electric Heating); a pill row under the subtabs picks one table inside a system, with
 Ducting under Ventilation and Piping under Hot Water. Still no primary Ducting or Piping tab.
 
 As shipped on 2026-11-22 the row is Climate, Zones, Programs, Assemblies, Window Types, Thermal
 Bridges, Library, Export, then the reserved Systems button, disabled. Phase 4's
-[D4-27](../features/phase-07-mechanical/DECISIONS.md#part-4-review-after-programs-2026-11-22),
+[D4-27](../archive/phase-07-mechanical/DECISIONS.md#part-4-review-after-programs-2026-11-22),
 answered 2026-11-22, puts the Mechanical tab after Thermal Bridges and before Library.
 
 Built by P4-05 on 2026-11-24 (offline; the host review is owed to the MS2 sitting): the row reads Climate, Zones,
@@ -247,7 +247,7 @@ in the polish skill's `patterns.md` once Ed accepts it.
 | Window Schedule for our own units | The predecessor's Schedule layout, minus adoption | window-types |
 | Preferences / Libraries | The predecessor's Library setup surface | libraries |
 | Attached zones subtab and its inline creation from the boundary condition chip | A Library subtab with `formDialog` | face-assignment Q20, Q21 |
-| Systems: Equipment, ERV ducting and Hot-water piping peer subtabs | Shared subtabs nav, one work surface at a time | confirmed by D4; equipment Q9, ducting Q8, piping Q12. Revised 2026-11-15 by Phase 4 D4-13: the Mechanical tab, subtabs by system, a pill row for the tables inside one. Built by P4-05 (Ventilation › Ventilators), host review owed to MS2 |
+| Systems: Equipment, ERV ducting and Hot-water piping peer subtabs | Shared subtabs nav, one work surface at a time | confirmed by D4; equipment Q9, ducting Q8, piping Q12. Revised 2026-11-15 by Phase 4 D4-13: the Mechanical tab, subtabs by system, a pill row for the tables inside one. Built by P4-05 (Ventilation › Ventilators); host case `M05` pass at the final sitting, 2026-11-28 |
 
 ## Decisions recorded
 

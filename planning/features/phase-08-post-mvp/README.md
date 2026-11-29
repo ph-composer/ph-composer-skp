@@ -13,7 +13,7 @@ yet. The connection provider (2.5) moved here under D2-8 on 2026-10-01; D5-1 un-
 2026-11-02 as the generic connection seam for hosted Library providers.
 
 Each packet's acceptance includes the agent [workflow acceptance matrix](../../archive/agent-workflows-review-2026-11/COVERAGE.md#workflow-acceptance-that-every-future-feature-should-meet)
-for the records it adds, as [Phase 4's register](../phase-07-mechanical/ACCEPTANCE.md#agent-workflow-coverage) does.
+for the records it adds, as [Phase 4's register](../../archive/phase-07-mechanical/ACCEPTANCE.md#agent-workflow-coverage) does.
 
 | Packet | Roadmap | State |
 | --- | --- | --- |
