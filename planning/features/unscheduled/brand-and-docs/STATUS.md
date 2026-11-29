@@ -22,13 +22,13 @@ ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
     vector icons and `TB_NEVER_SHOWN` persistence), placed the plain Lift mark in the panel
     no-model state and Support dialog, and added `tests/toolbar_commands_test.rb`. Native SketchUp
     host check owed for the Track 1 sitting.
-  - `BR-03` implemented on PR [#614](https://github.com/ph-composer/ph-composer-skp/pull/614)
-    (auto-merge armed on green CI after 2 Codex review cycles; post-cap contrast fix `4ac24967`
-    logged for pre-archive review): retired teal literals and `--green`/`--green-dark`, applied
-    SketchUp greys (`#f3f3f7`, `#e0e1e9`, `#c9cdd2`, `#4a4d57`, `#6a6e79`), espresso (`#33261d`)
-    chrome, Chromium 88 custom-painted green (`#7d9415`) checkboxes, retained red errors and amber
-    warnings (`BR-D17`), added `tests/brand_tokens_test.js` and `tools/ui-preview/brand_theme_checks.cjs`.
-    Native SketchUp host check owed for the Track 1 host sitting.
+  - `BR-03` merged to `main` via [PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614)
+    (`605ef7d4`; 2 Codex review cycles + post-cap contrast fix `4ac24967` logged for pre-archive
+    review): retired teal literals and `--green`/`--green-dark`, applied SketchUp greys (`#f3f3f7`,
+    `#e0e1e9`, `#c9cdd2`, `#4a4d57`, `#6a6e79`), espresso (`#33261d`) chrome, Chromium 88
+    custom-painted green (`#7d9415`) checkboxes, retained red errors and amber warnings (`BR-D17`),
+    added `tests/brand_tokens_test.js` and `tools/ui-preview/brand_theme_checks.cjs`. Native
+    SketchUp host check owed for the Track 1 host sitting.
 
 ## Next step
 
@@ -41,7 +41,7 @@ Design access), and run the Track 1 native SketchUp host sitting on the merged `
 | --- | --- | --- | --- | --- |
 | 1 · App re-skin | `BR-01` | Asset kit (`ph-composer/brand`) | In review (`ph-composer/brand@f8744ea`; awaits Ed visual proof-sheet check on `index.html`) | None |
 | 1 · App re-skin | `BR-02` | SketchUp toolbar, extension icons and in-app marks | Implemented on branch (`feature/brand-br-02-toolbar-and-marks`; native host check owed) | `BR-01` |
-| 1 · App re-skin | `BR-03` | Panel re-skin and component token update | In review ([PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614), auto-merge armed; native host check owed) | None |
+| 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Merged to main ([PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614), `605ef7d4`; native host check owed) | None |
 | 1 · App re-skin | `BR-04` | Design System sync | Blocked on external Claude Design artifact access (local skill/patterns synced in `BR-03`) | `BR-01`, `BR-03` merged |
 | 2 · Landing site | `BR-05` | Standalone landing page (`ph-composer/ph-composer.github.io`) | Scoped | `BR-01` |
 | 2 · Landing site | `BR-06` | Custom domain purchase, DNS and HTTPS cutover | Scoped | `BR-05` |
