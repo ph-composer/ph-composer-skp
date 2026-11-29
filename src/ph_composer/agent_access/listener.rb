@@ -19,17 +19,8 @@ module PhComposer
                    :on_calls => ->(rows, contacts) { Listener.calls_made(rows, contacts) })
       end
 
-      # Whether a port can be bound on loopback. The offline suite wraps it so no test probes the default
-      # port, which a developer's running SketchUp may hold.
-      DEFAULT_PROBE = lambda do |port|
-        TCPServer.new("127.0.0.1", port).close
-        true
-      rescue SystemCallError
-        false
-      end
-
       class << self
-        attr_writer :server_factory, :port_probe
+        attr_writer :server_factory
 
         # A revoke answers the token's waiting calls first; when it ended the last live token, the listener
         # stops on its next tick, once those answers are written.
@@ -169,7 +160,10 @@ module PhComposer
         end
 
         def port_free?
-          (@port_probe || DEFAULT_PROBE).call(port)
+          TCPServer.new("127.0.0.1", port).close
+          true
+        rescue SystemCallError
+          false
         end
 
         def in_use
