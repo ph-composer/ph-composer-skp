@@ -1,12 +1,14 @@
 # Brand and public documentation: decisions
 
-DATE: 2026-11-25
-STATUS: Scoped. BR-D1 to BR-D12 decided by Ed on 2026-11-25; BR-O1 to BR-O10 open.
-AUTHOR: Ed May, BLDGTYP, with Claude
+DATE: 2026-11-28
+STATUS: Scoped. BR-D1 to BR-D19 decided by Ed (2026-11-25 and 2026-11-28). All Track 1 and Track 2 gates are resolved; only Track 3 planning items remain open.
+AUTHOR: Ed May, BLDGTYP
 ISSUE: none (local planning draft)
 
-Each decision was made by Ed while reviewing boards on a private Design canvas. The board named
-beside a decision is its file under [mockups/canvas/project/](mockups/canvas/project/).
+Decisions `BR-D1` to `BR-D12` were made by Ed on 2026-11-25 while reviewing boards on a private
+Design canvas (files under [mockups/canvas/project/](mockups/canvas/project/)). Decisions `BR-D13`
+to `BR-D19` were made by Ed on 2026-11-28 while restructuring the plan into three tracks and
+closing the Track 1 and Track 2 gates.
 
 ## Decided
 
@@ -25,8 +27,8 @@ SketchUp toolbar. Board: `S-LiftNatural.dc.html`.
 ### BR-D3. A product is told apart by the colour of the lifted block
 
 The suite mark carries a green block. A product keeps the whole mark and changes only that block's
-colour, and its name under the wordmark takes the same colour. Which product gets which colour is
-open (BR-O1).
+colour, and its name under the wordmark takes the same colour. Product assignment is settled in
+`BR-D14`.
 
 ### BR-D4. Palette
 
@@ -35,9 +37,9 @@ open (BR-O1).
 | White | `#f6f3ec` | Blocks, page tint |
 | Maple | `#d9a66b` | Blocks, panels |
 | Deep maple | `#c68a4e` | The slab, rules |
-| Green | `#b8d430` | The lifted block; a chosen or checked state |
-| Orange | `#f2691e` | Second accent; the crane; one product's block |
-| Espresso | `#33261d` | Text, dark grounds |
+| Green | `#b8d430` | The lifted block; bright brand accent |
+| Orange | `#f2691e` | Second accent; the crane; SketchUp product block |
+| Espresso | `#33261d` | Text, dark grounds, in-app structure |
 
 Ed asked for natural tones built on white, maple and green, and kept orange and espresso from a
 second variation. Boards: `S-LiftNatural.dc.html`, `T-LiftBrand.dc.html`.
@@ -71,12 +73,15 @@ how native macOS and Windows controls behave; it was not measured. Board: `V-Typ
 ### BR-D9. In the panel, large fills are SketchUp's greys and brand colour is a highlight
 
 - Table headers, checked and selected rows, group rows and disabled controls use the greys
-  SketchUp's own HTML panels use (`#f3f3f7`, `#e0e1e9` and their neighbours).
-- Espresso carries structure: the active tab, links and the primary button.
-- Green and orange appear only on small elements: green for a check or a chosen state, orange for
-  an error or a strong highlight.
+  SketchUp's own HTML panels use (`#f3f3f7` fills, `#e0e1e9` rules/borders, `#4a4d57` header ink,
+  `#6a6e79` muted ink, `#c9cdd2` control borders).
+- Espresso (`#33261d`) carries structure: the active tab, links and the primary button.
+- Green appears on small chosen-state elements: contrast-safe green (`#7d9415` in the mockup) for
+  checkboxes and chosen states.
+- Errors stay red and warnings stay amber (refined by `BR-D17`); brand orange is reserved for
+  non-error highlights.
 
-The panel's present teal accent, `#075360`, is retired by this rule. Boards:
+The panel's present teal accent (`#075360`, `#064550`, `#e3eff1`) is retired by this rule. Boards:
 `X-InAppColour.dc.html`, `Y-HeaderBar.dc.html` (treatment 2).
 
 ### BR-D10. No mascot and no pixel art
@@ -104,6 +109,60 @@ people are asked to build on it. Draft lines, not final copy:
 Any claim on the site must match the repository. In particular, do not describe the whole suite
 as free and open source while a sibling product is private or its licence is undecided.
 
+### BR-D13. Separate app re-skin, landing page, and rich documentation into three tracks (2026-11-28)
+
+Ed split the original flat `BR-01` to `BR-09` list into three tracks:
+1. **Track 1**: Brand assets and the SketchUp app re-skin (`BR-01` to `BR-04`).
+2. **Track 2**: Standalone public landing page, custom domain cutover, and outbound links from
+   PH-Tools (`BR-05` to `BR-07`) — landing page only, no docs framework locked in yet.
+3. **Track 3**: Detailed documentation, API auto-doc reference, tutorials and video (`BR-08`) —
+   held for its own dedicated planning and content-architecture session.
+
+### BR-D14. Product colours (closes `BR-O1`, `BR-O10`; 2026-11-28)
+
+- Suite mark: green (`#b8d430`).
+- PH-Composer for SketchUp: orange (`#f2691e`).
+- Defer assigning a second product's colour until that product exists. `lift_mark.py` still takes a
+  product-colour argument so future products plug in cleanly.
+
+### BR-D15. White blocks stay as-is; use a tinted ground on pure white (closes `BR-O4`; 2026-11-28)
+
+Keep the mark's white block tones as drawn. Whenever the mark sits on a pure `#ffffff` web page,
+place it on a warm tinted ground (`#f6f3ec`) or a subtle framed surface so the top faces remain
+legible.
+
+### BR-D16. Brand assets live in `ph-composer/brand` (closes `BR-O5`; 2026-11-28)
+
+Create a dedicated suite-level repository `ph-composer/brand` (mirroring `bldgtyp/bt-branding`) to
+hold `lift_mark.py`, master SVGs/PNGs, wordmark lockups, web favicons/social previews, CSS brand
+tokens, and `BRAND_USAGE.md`. Each product repository (such as `ph-composer-skp`) vendors only the
+compiled icon/image files it ships.
+
+### BR-D17. Errors stay red and warnings stay amber in the panel (closes `BR-O3`; 2026-11-28)
+
+Keep red (`#a43a2d`, surface `#fff0ed`) for errors and amber (`#a45d05`, surface `#fff0c2`) for
+warnings in `src/ph_composer/html/base.css`. Reserve brand orange for non-error highlights so
+errors and warnings never visually collide.
+
+### BR-D18. Mirror PH-Tools web architecture on GitHub Pages with a dedicated custom-domain step (closes `BR-O6`; 2026-11-28)
+
+Follow the exact operational pattern of `PH-Tools/PH-Tools.github.io` (`passivehousetools.com`)
+and `PH-Tools/ph-docs` (`docs.passivehousetools.com`):
+- **Landing page**: `ph-composer/ph-composer.github.io`, built with Astro 5 + `pnpm` and deployed
+  to GitHub Pages via GitHub Actions (`actions/deploy-pages`).
+- **Custom domain**: Purchase a dedicated domain (e.g. `ph-composer.com` / `www.ph-composer.com`
+  or similar, depending on availability) and wire DNS (`@` A records, `www` CNAME, `public/CNAME`,
+  HTTPS enforcement) as its own dedicated stage (`BR-06`).
+- **Docs subdomain**: Reserve `docs.<domain>` for Track 3's separate docs hub repository on GitHub
+  Pages (parallel to `PH-Tools/ph-docs`).
+
+### BR-D19. Standard open-source trademark note (closes `BR-O9`; 2026-11-28)
+
+Code is licensed `AGPL-3.0-or-later`. The "PH-Composer" name and Lift mark remain reserved for
+official releases: forks must rename themselves, and third-party extensions/library providers may
+use nominative phrasing ("for PH-Composer"). Record this in `ph-composer/brand` (`BRAND_USAGE.md`)
+and state/link it in the landing page footer.
+
 ## Tried and set aside
 
 | Direction | Outcome |
@@ -111,29 +170,33 @@ as free and open source while a sibling product is private or its licence is und
 | Strata (flat stacked bands), Score (blocks on a staff), Open Grid (tiles with one open) | Judged generic. Strata's foundation idea and Open Grid's colour-per-product idea carried into Lift. |
 | Hi-vis palette (orange, lime, slate on charcoal) | Liked, then replaced by the natural palette; its orange and green stayed. |
 | Brick wall, building elevation and flat crane marks | Set aside in favour of the isometric stack. |
-| Single-colour marks (solid, tone, line) | Removed from the brand board as not working yet (BR-O2). |
+| Single-colour marks (solid, tone, line) | Removed from the brand board as not working yet (`BR-O2`). |
 
-## Open
+## Resolved (historical open items)
 
-- **BR-O1. Product colours.** Which block colour each product takes. The mock-ups used orange for
-  SketchUp and forest green for REVIVE as placeholders.
-- **BR-O2. A one-colour mark.** Needed for one-colour print and for marks reversed out of a dark
-  ground. The first attempts were set aside.
-- **BR-O3. Orange for errors.** BR-D9 uses orange for errors. Today the panel uses red for errors
-  and amber for warnings. Orange must stay distinguishable from amber, by lightness and by an icon
-  or word, before red is replaced.
-- **BR-O4. White blocks on a white page.** The top faces of the white blocks fade on pure white.
-  Either the site uses a tinted ground behind the mark or the block white goes a step darker.
-- **BR-O5. Where the brand assets live.** A suite-level repository under the `ph-composer`
-  organization, or a folder in this one. A suite-level home fits BR-D3 better.
-- **BR-O6. Domain and hosting for the site.** No domain has been chosen.
-- **BR-O7. Where documentation is written.** In each product's `docs/` and pulled into the site,
-  or in the site's own repository. See [PLAN.md](PLAN.md#documentation-map).
-- **BR-O8. When the panel recolour lands.** It changes shipped stylesheets while Phase 7 work is
-  in progress in the same files.
-- **BR-O9. Use of the name and mark by others.** The code is AGPL-3.0-or-later. Whether forks and
-  third-party extensions may use the PH-Composer name and mark is not stated anywhere.
-- **BR-O10. The palette holds one product colour.** The suite mark takes green, which leaves
-  orange as the only accent a product can use. The forest green used for REVIVE in the mock-ups is
-  not in BR-D4. A second product therefore needs a new accent, a neutral block, or the suite mark
-  giving up green. This is part of answering BR-O1.
+| ID | Topic | Resolution |
+| --- | --- | --- |
+| `BR-O1`, `BR-O10` | Product colours & palette capacity | `BR-D14` (2026-11-28) |
+| `BR-O3` | Orange vs red for panel errors | `BR-D17` (2026-11-28) |
+| `BR-O4` | White blocks on pure white | `BR-D15` (2026-11-28) |
+| `BR-O5` | Where brand assets live | `BR-D16` (2026-11-28) |
+| `BR-O6` | Site repo, hosting & custom domain | `BR-D18` (2026-11-28) |
+| `BR-O8` | Panel recolour vs Phase 7 CSS edits | Resolved 2026-11-28: Phase 7 is complete and archived (`archive/phase-07-mechanical/`). |
+| `BR-O9` | Name and mark usage policy | `BR-D19` (2026-11-28) |
+
+## Open (deferred to Track 3 planning pass)
+
+No open questions gate Track 1 or Track 2. The remaining items wait for Track 3's dedicated
+planning session (`BR-08`):
+
+- **BR-O7. Where documentation is authored.** Keeping how-to and reference docs in each product's
+  `docs/` (pulled at build time, like `PH-Tools/ph-docs` fetching from spoke repos) vs authoring
+  in the docs repository.
+- **BR-O11. Docs framework and API auto-doc pipeline.** Whether to use Astro/Starlight (Markdown/MDX
+  only, paired with a generated-Markdown pipeline for Ruby operations/schemas, the agent HTTP API,
+  and Python/HBJSON) or another docs engine with native API autodoc. Reference points Ed flagged on
+  2026-11-28: the custom Python docs script in `PH-Tools.github.io` / `PH-Tools/ph-docs`
+  (`docs.passivehousetools.com`) and Ladybug's `honeybee-core` auto-generated module docs
+  (`ladybug.tools/honeybee-core/docs/modules.html`).
+- **BR-O2. One-colour mark.** Needed for one-colour print and reversed dark-ground lockups. Does
+  not block Track 1 or Track 2, as initial surfaces are full-colour.
