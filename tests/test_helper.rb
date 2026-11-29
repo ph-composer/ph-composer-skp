@@ -53,7 +53,7 @@ end
 
 # The listener asks whether its port is free by binding it. A SketchUp running on this computer may hold
 # the default port, so the suite assumes that one free; every other port goes through the shipped probe.
-# A test that needs the shipped probe on whatever port it was given sets `shipped_probe_only`.
+# A test that needs the shipped probe on the default port too sets `shipped_probe_only`.
 module AssumeDefaultAgentPortFree
   class << self
     attr_accessor :shipped_probe_only
