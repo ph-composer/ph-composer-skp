@@ -7,9 +7,9 @@ UXR-FILTER, UXR-PAINT, UXR-HATCH, ZO-H1, ZO-H2, ZO-H3 and PTAB pass and UXR-COLO
 finished after SketchUp crashed, and HGUI was not run.
 ISSUE: #562
 
-Synthetic summary of the MS2 sitting (D4-31) for [Phase 7 Mechanical](../../features/phase-07-mechanical/ACCEPTANCE.md):
+Synthetic summary of the MS2 sitting (D4-31) for [Phase 7 Mechanical](../../archive/phase-07-mechanical/ACCEPTANCE.md):
 `M05`, `M06`, `M07` and, with `M05`, the twelve Zone views cases listed in
-[p4-15](../../features/phase-07-mechanical/evidence/p4-15-acceptance.md). Raw Models, HBJSON, reports, captures,
+[p4-15](../../archive/phase-07-mechanical/evidence/p4-15-acceptance.md). Raw Models, HBJSON, reports, captures,
 drivers and each case's `steps.md` stay in gitignored `_private/host/phase-07-ms2/`.
 
 ## Build and host

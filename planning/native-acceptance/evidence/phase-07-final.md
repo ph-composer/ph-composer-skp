@@ -3,7 +3,7 @@
 Build: `dist/ph_composer.rbz` from `ae185885` (PR #607 head; its tree is the tree `main` holds after the squash merge), installed with `make install`. Results follow the sitting.
 
 STATUS: Recorded. 40 cases pass and `S10` is blocked on its fixture, `results.jsonl` lines 319 to 359. Every M case of
-the [Phase 7 register](../../features/phase-07-mechanical/ACCEPTANCE.md) passes on the host: M12 is superseded and
+the [Phase 7 register](../../archive/phase-07-mechanical/ACCEPTANCE.md) passes on the host: M12 is superseded and
 M14b, which has no case of its own, is covered by `M13b` to `M13e` and `M14c` to `M14f`. Phase 7 is not marked complete and the packet is not archived here; a later PR does that.
 ISSUE: #562
 
@@ -205,7 +205,7 @@ clauses, all pass (line 359):
    read-only: their prompt barred values that touch other records, and a group's only value is its link, so they made
    no write; a second session for each named the pipe and duct values.
    The sessions did not exercise the unassigned, unreadable, unavailable-extension, orphaned and copied objects that
-   ACCEPTANCE's "Agent workflow coverage" lists; the case label asks only the per-family round trip (follow-up 71). No saved transcript holds the token. Ed revoked the token afterwards; the client entry was removed, and a
+   ACCEPTANCE's "Agent workflow coverage" lists; the case label asks only the per-family round trip (follow-up 71; Ed, 2026-11-28: not blocking, the label is the gate and those paths have offline coverage from the agent-workflows cases). No saved transcript holds the token. Ed revoked the token afterwards; the client entry was removed, and a
    relaunch read the token gone.
 10. The stale repeats: `PG03` and `T05` pass (lines 319, 321); `S10` blocked (line 320), noted by Ed's decision.
 
@@ -224,7 +224,7 @@ All Ed's, 2026-11-28.
   crashed SketchUp 26.1.188 in run 1, in SketchUp's notification dispatch on the mouse-down; hold 2 crashed at the
   same step through a bridge edit-path change. Not isolated between PH-Composer's observers, another installed
   extension and SketchUp. The rerun opened the placement through Edit > Component > Edit Component and passed. Ed:
-  non-blocking; file an issue (follow-up 55, not yet filed).
+  non-blocking; file an issue (follow-up 55, filed as [#609](https://github.com/ph-composer/ph-composer-skp/issues/609)).
 - `S10`: blocked on its fixture. The 2026-10 fixture keeps its Zones under the legacy Building key and Space records
   with no stored Zone id. After the Segment was adopted and the Spaces moved to their Zones by labelled setup, it
   still reads 11 `face.unclassified` (each Space Volume's floor Face and a six-Face group with no attributes) and 2
@@ -233,7 +233,7 @@ All Ed's, 2026-11-28.
 
 ## Follow-ups
 
-Numbered 55 to 71 in the [P4-15 evidence](../../features/phase-07-mechanical/evidence/p4-15-acceptance.md#follow-ups):
+Numbered 55 to 71 in the [P4-15 evidence](../../archive/phase-07-mechanical/evidence/p4-15-acceptance.md#follow-ups):
 the ZO-O7 crash, the S10 fixture, pick reach, the UI polish mediums of M05, M07, M13e, M14f and T05, the ZO-H1 name
 field, case text, two Libraries dialog notes, host tooling traps, the Make Group trap, the agent guide gaps and the
 `rbz-check` stale-archive check, and the agent workflow edge objects M15 did not exercise.

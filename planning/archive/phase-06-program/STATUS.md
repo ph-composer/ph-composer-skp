@@ -220,8 +220,8 @@ Deferred: recorded, not built; each needs its own authorization.
 
 ## Handoff to Phase 7 mechanical
 
-What Phase 6 leaves for the [Mechanical packet](../../features/phase-07-mechanical/README.md), recorded in its
-[STATUS](../../features/phase-07-mechanical/STATUS.md) as owed from elsewhere. It authorizes nothing there.
+What Phase 6 leaves for the [Mechanical packet](../phase-07-mechanical/README.md), recorded in its
+[STATUS](../phase-07-mechanical/STATUS.md) as owed from elsewhere. It authorizes nothing there.
 
 - **Mechanical cooling and the mechanical room temperature (C4a-5).** Phase 7 owns them. The Programs export
   writes each Segment's `BldgSegment.set_points.winter` and `.summer` from its Zones' Programs

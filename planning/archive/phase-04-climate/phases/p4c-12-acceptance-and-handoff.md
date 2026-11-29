@@ -73,7 +73,7 @@ fixed only if a register row fails on it, and is otherwise recorded for Ed.
    `ph_composer.climate.design_temperatures.get` on the host, with a complete and an incomplete
    climate, and confirm the twelve monthly mean air temperatures and the two design temperatures
    with their state (CONTRACTS section 9). Only if that holds, record the entry gate met in
-   `planning/features/phase-07-mechanical/STATUS.md`; authorize nothing there.
+   `planning/archive/phase-07-mechanical/STATUS.md`; authorize nothing there.
 9. **Carry forward** (outline step 7): confirm the Windows settings-file item in the Windows support
    packet and the two-version checks in the 2023 floor packet; leave the Deferred table unchanged.
 10. **Before archive.** List in the packet STATUS the commits that merged unreviewed under the

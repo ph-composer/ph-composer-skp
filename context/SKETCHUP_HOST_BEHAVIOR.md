@@ -209,7 +209,7 @@ Measured in PH-Composer on 26.1.188, 2026-09-20
 Measured in PH-Composer on 26.1.188: the crash and its isolation in the MS3 sitting, 2026-11-25, and the probe of
 the fix's assumptions in the conductor's first full-screen hold, 2026-11-26
 ([phase-07-ms3](../planning/native-acceptance/evidence/phase-07-ms3.md),
-[line-group-create-fix](../planning/features/phase-07-mechanical/evidence/line-group-create-fix.md)).
+[line-group-create-fix](../planning/archive/phase-07-mechanical/evidence/line-group-create-fix.md)).
 
 | Fact | Consequence | Pinned by |
 | --- | --- | --- |

@@ -71,7 +71,7 @@ per id (`src/core/records/dictionary_store.rb`). Registered with `feature.record
    (`src/features/zones/declarations/assembly_assignment.rb`).
 2. A Model default: Windows `default_psi_install_id` (`context/CONTRACTS.md`, "Model settings").
 3. A separate entity record on the Zone Group, planned for equipment "Serves" (dictionary
-   `ph_composer.equipment_serves`, `planning/features/phase-07-mechanical/CONTRACTS.md`, D4-03),
+   `ph_composer.equipment_serves`, `planning/archive/phase-07-mechanical/CONTRACTS.md`, D4-03),
    chosen because "Zones names no feature" (equipment PRD).
 
 Copying a Zone needs a transition contributor for `ph_composer.zones.occurrence_independent`
@@ -119,7 +119,7 @@ are not yet a library kind (roadmap 5.4).
 
 ## 7. What the planning record already says
 
-- **Equipment Q12** (`planning/features/phase-07-mechanical/equipment/PRD.md`), answered
+- **Equipment Q12** (`planning/archive/phase-07-mechanical/equipment/PRD.md`), answered
   2026-10-21: equipment "owns the appliance records and their default set, exported as Process
   loads; the Zone loads packet, when drafted, owns occupancy, lighting and the non-appliance loads
   and reuses the same Room-load section." **This packet is that Zone loads packet.**

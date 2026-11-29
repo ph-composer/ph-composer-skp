@@ -5383,7 +5383,7 @@
       "id": "M01",
       "label": "The mechanical stack seam on the installed RBZ from a fresh process, the panel closed: an export of a synthetic two-Zone Model completes in the export runtime the host boots, and the exact HBJSON reloads in the pinned honeybee stack with both Rooms carrying ph_hvac, each a PhVentilationSystem holding a honeybee_phhvac Ventilator. The load order is no clause of this case (D4-65): the host records no module loads, and offline the hvac_seam probe of tools/runtime/browser_check.py --translation shows stack.load answering for honeybee_ph and then honeybee_phhvac, and a Room's ph_hvac, in the shipped Pyodide page under Chromium 88 once a translation has installed the wheels. Which of the two is imported first is asserted nowhere: honeybee's core imports every installed honeybee_ extension when it first loads",
       "mode": "bridge",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/python/ph_composer_translation/stack.py",
         "src/ph_composer/python/ph_composer_translation/assembly.py",
@@ -5397,7 +5397,7 @@
       "id": "M02",
       "label": "The Ventilator catalog with the panel closed, from a fresh process: the walkthrough (tools/examples/authoring/ventilators_walkthrough.rb) creates two Ventilators, edits one, duplicates one and deletes one through registered actions only; native Undo and Redo of each of the five steps; save, fresh-process reopen and the same catalog, user_data included, read back through ventilators.all",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/features/mechanical/install.rb",
         "src/ph_composer/features/mechanical/ventilators/*",
@@ -5414,7 +5414,7 @@
       "id": "M03",
       "label": "What serves each Zone, from a fresh process on the reference model with Zone B under a rotated wrapper: the walkthrough (tools/examples/authoring/ventilators_walkthrough.rb, serve) assigns ERV-1 to Zone A and ERV-2 to Zone B, replaces, clears and deletes ERV-1 with ERV-2 as its replacement through registered actions only, each one native Undo step; native Undo and Redo of the delete restore ERV-1 and every slot; Zone B copied natively keeps its slots with no Mechanical step in the copy's Undo step; save, fresh-process reopen and the same slots read back through serves.all",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/features/mechanical/install.rb",
         "src/ph_composer/features/mechanical/codes.rb",
@@ -5435,7 +5435,7 @@
       "id": "M04",
       "label": "The Ventilator export on the installed RBZ from a fresh process, the panel closed, on the reference model (Zone A and Zone B in one Building Segment, each with its detailed Space): export the base case (ERV-1 serves A, ERV-2 serves B) and the shared case (ERV-1 serves both, ERV-2 serves nothing), reload each exact HBJSON in the pinned honeybee stack and read back both Rooms' ph_hvac.ventilation_system, sys_type 1, its Ventilator's values and identifiers (two systems in the base case, one identifier on both Rooms in the shared case), with mechanical.item_unserved in the shared case's report; move Zone B to No Building Segment and export again (Room B absent, mechanical.zone_left_out); save, fresh-process reopen and re-export give the same HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records",
       "mode": "bridge",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/features/mechanical/install.rb",
         "src/ph_composer/features/mechanical/codes.rb",
@@ -5456,7 +5456,7 @@
       "id": "M05",
       "label": "The Mechanical tab on the installed RBZ, with Ed at the mouse, on the reference model (Zone A with Space A1 60 / 50 m3/h and Zone B with Space B1 40 / 40 in one Building Segment): the tab sits after Thermal Bridges and before Library; the Ventilation subtab and Ventilators pill; create ERV-1 and ERV-2, edit a value in place and see a stale edit refused with its draft kept; duplicate, delete in use with a replacement and with clearing; the Serves picker grouped by Building Segment assigns ERV-1 to Zone A and ERV-2 to Zone B, then ERV-1 to Zone B after the refusal naming ERV-2 (Replace and assign); the balance reads 60 / 50 amber, 40 / 40, and 100 / 90 in the shared case; Zone A set By Program shows its Program's flow; electric efficiency 0.45 Wh/m3 under SI and its W/cfm value under IP with a draft keeping its unit through a switch; the optional values behind the row's disclosure; Columns hides Manufacturer, Model and Notes; By ventilator from the Serves header colours Zone A and Zone B by their Ventilator and leaves an unserved Zone uncoloured, with Zone counts in the legend; Locate from the Export tab's Mechanical findings opens the Mechanical tab narrowed to the Ventilator and the Zones tab with the Zone checked; each write one native Undo step; the panel at 1280 x 800, 420 px and 360 x 520; the Phase 3a Zone views cases the ledger screens repeated",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/html/index.html",
         "src/ph_composer/html/pill_row.js",
@@ -5491,7 +5491,7 @@
       "id": "M06",
       "label": "Hot water records and export on the installed RBZ from a fresh process, the panel closed, on the reference model (Zone A and Zone B in one Building Segment, each with its detailed Space): create HWS-1 (8 tap points), Tanks T1 (storage, 300 L), T2 (storage, 200 L) and T3 (buffer, 80 L) and Heaters H-E (electric, 0.3) and H-HP (annual heat pump, 0.7, ratio 2.5) naming it, and assign HWS-1 to both Zones; a Heater carrying another variant's value is refused; deleting HWS-1 is refused as reference.in_use, and with HWS-2 as replacement moves both Zones, the Heaters and the Tanks in one native Undo step that Undo restores; export, reload the exact HBJSON in the pinned honeybee stack and read back both Rooms' ph_hvac.hot_water_system (HWS-1's identifier, tank_1 T1, tank_2 T2, tank_buffer T3, tank_solar none, two heaters, 8 tap points, recirculation 60 C and 24 h); add T4 (storage) and see mechanical.tank_unslotted with T4 absent; serve Zone B from HWS-2 and see mechanical.hot_water_pooled; set piping_calc_method 2 and see mechanical.method_not_exported with no method field in the HBJSON; save, fresh-process reopen and re-export give the same HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/features/mechanical/install.rb",
         "src/ph_composer/features/mechanical/codes.rb",
@@ -5517,7 +5517,7 @@
       "id": "M07",
       "label": "The Hot Water subtab on the installed RBZ, with Ed at the mouse, on M06's reference model (HWS-1 serving Zone A and Zone B with 8 tap points, Tanks T1, T2 and T3, Heaters H-E and H-HP): the Hot Water subtab after Ventilation with its Systems, Heaters and Tanks pills; Systems shows HWS-1's Serves chips, tap points edited in place with a stale edit refused and its draft kept, the Heaters' and Tanks' Tags, recirculation 60 C and 24 h read only and muted, calculation method 2 with its info badge, and with HWS-2 serving Zone B the pooling note beneath the table; HWS-1's delete offers no clearing while Heaters and Tanks name it; Heaters shows the System chosen in place, coverage in percent (an edit sent as the stored fraction), H-HP's Type changed to monthly in the dialog naming the performance ratio that goes, only the monthly COP and temperature cells live and a paste over an inactive cell refused; Tanks shows Role, Type, the export slot (Tank 1, Tank 2, Buffer tank) and, after adding T4 (storage), No slot left amber; capacity 300 L under SI and 79.3 gal under IP with a draft keeping its unit through a switch; New Heater and New Tank ask for a Tag and a System; Columns hides Manufacturer, Model and Notes on each table; By hot water system from the Systems Serves header colours Zone A and Zone B by their System and leaves an unserved Zone uncoloured; Locate from the Export tab's hot water findings opens the Tanks table narrowed to T4 and the Systems table narrowed to an unserved System; each write one native Undo step; the panel at 1280 x 800, 420 px and 360 x 520",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/html/inventory_forms.js",
         "src/ph_composer/html/unit_tables.js",
@@ -5540,7 +5540,7 @@
       "id": "M08",
       "label": "Heat pumps on the installed RBZ, with Ed at the mouse, on M06's reference model with a typed climate (twelve monthly means, 99% heating -10 C and 1% cooling 35 C): the Heat Pumps subtab after Ventilation with its five pills; Equipment · Outdoor creates ODU-A from its Tag, shows its capacities amber until entered (kW under SI, kBtu/h under IP), Heating data COPs to HSPF2 muting the COP pair and keeping it, Cooling data EER2/SEER2 and IEER, a paired indoor model chosen in place; Equipment · Indoor shows identity only; Units · Outdoor names ODU-A with a quantity of 2; Units · Indoor asks New for its indoor model and outdoor unit, sits under HP-1 · ODU-A, and its Serves picker gives Zone A two indoor units and takes one off without touching the other; deleting ODU-A in use is refused and with a replacement moves its outdoor units in one native Undo step; the Blended result shows one block per Building Segment in the estimator's five sections and Copy for the estimator pastes the rows into a spreadsheet; with the climate cleared the Blended result and the Export tab say mechanical.hp_climate_missing and the export proceeds; export, reload the exact HBJSON in the pinned honeybee stack and read back one PhHeatPumpRatedMonthly per Building Segment on every served Room with the blend's COPs and recirculation cooling (min_coil_temp 12.0 C); a second Building Segment gives a second identifier; save, fresh-process reopen and re-export give the same HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records; each write one native Undo step; the panel at 1280 x 800, 420 px and 360 x 520",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/html/index.html",
         "src/ph_composer/html/unit_tables.js",
@@ -5570,7 +5570,7 @@
       "id": "M09",
       "label": "Electric heaters on the installed RBZ, with Ed at the mouse, on M06's reference model (Zones A and B, each with a Space, in one Building Segment) plus a Zone C with no Space in the same Segment: the Electric Heating subtab after Hot Water with its Heaters pill; New Electric Heater asks for a Tag and creates EH-1 at 100% coverage; Coverage edited to 60 in percent sends the fraction; 120 is held with its reason, and Escape cancels that draft with 60 still stored; EH-1's Serves picker assigns Zones A and B, and a second heater EH-2 on Zone A sits beside it with nothing replaced; Duplicate copies EH-1; Columns hides Manufacturer, Model and Notes; EH-2 assigned to Zone C shows mechanical.zone_without_spaces in the Export tab, not blocking, whose Locate opens the Heaters table narrowed to EH-2, then clear that filter and take EH-2 off Zone C; the Export tab lists no coverage warning for the two heaters on Zone A, and mechanical.item_unserved for the copy, whose Locate opens the Heaters table narrowed to it, then clear that Tag filter; export, reload the exact HBJSON in the pinned honeybee stack and read Room A's two PhHeatingDirectElectric and Room B's one, each under its heater's id with its Tag and coverage; then deleting EH-1 in use asks for a replacement, and with EH-2 leaves both Zones holding EH-2 once in one native Undo step, which Undo takes back and Redo restores, and a second Undo takes back; unchecking Zone A on EH-2 takes only EH-2 off, and Undo puts it back; save, fresh-process reopen and re-export give the first export's HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records; the panel at 1280 x 800, 420 px and 360 x 520",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/html/index.html",
         "src/ph_composer/html/features/mechanical/*",
@@ -5596,7 +5596,7 @@
       "id": "M10",
       "label": "Pumps on the installed RBZ, with Ed at the mouse, on M06's reference model (Zones A and B, each with a Space, in one Building Segment) plus a Zone C with no Space in the same Segment: the Pumps subtab after Hot Water with its Pumps pill; New Pump asks for a Tag and creates P-1 as a hot water circulation pump at 0 W and 8.76 kh; its Type set to Heating circulation pump, Power to 45 and Operation to 5 each send one guarded update, and -5 W is held with its reason, then Escape cancels it; the row's Internal heat gains arrow opens the Utilization factor and Usage profile, the profile reading From type (Winter); choosing Summer fills the arrow, and From type returns it to null; P-1's Serves picker assigns Zones A and B, and a second pump P-2 on Zone A sits beside it with nothing replaced; Duplicate copies P-1; Columns hides Manufacturer, Model and Notes; P-2 assigned to Zone C shows mechanical.zone_without_spaces in the Export tab, not blocking, whose Locate opens the Pumps table narrowed to P-2, then clear that filter and take P-2 off Zone C; mechanical.item_unserved shows for the copy; export, reload the exact HBJSON in the pinned honeybee stack and read Room A's two PhSupportiveDevice and Room B's one, each under its pump's id with its Tag, values and usage profile; then deleting P-1 in use asks for a replacement, and with P-2 leaves both Zones holding P-2 once in one native Undo step, which Undo takes back and Redo restores, and a second Undo takes back; save, fresh-process reopen and re-export give the first export's HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records; the panel at 1280 x 800, 420 px and 360 x 520",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/html/index.html",
         "src/ph_composer/html/features/mechanical/*",
@@ -5624,7 +5624,7 @@
       "id": "M11",
       "label": "Fans on the installed RBZ, with Ed at the mouse, on M06's reference model (Zones A and B, each with a Space, in one Building Segment) plus a Zone C with no Space in the same Segment: the Fans subtab after Pumps with its Fans pill; New Fan asks for a Tag and creates F-1 as a user-defined exhaust at 0 m3/h and 0 min/yr with no Power; its Type set to Kitchen hood, Flow to 250, Runtime to 10950 and Power to 120 each send one guarded update, and -5 W is held with its reason, then Escape cancels it; the row's Electric values arrow opens In conditioned space and Operation, the empty Operation reading From runtime (0.18 kh/yr); In conditioned space No fills the arrow and Yes empties it; Operation 2.5 fills it and a blank returns it to the runtime's; F-1's Serves picker assigns Zones A and B, and a second fan F-2, a dryer with Power left blank, on Zone A sits beside it with nothing replaced; Duplicate copies F-1; Columns hides Manufacturer, Model and Notes; F-2 assigned to Zone C shows mechanical.zone_without_spaces in the Export tab, not blocking, whose Locate opens the Fans table narrowed to F-2, then clear that filter and take F-2 off Zone C; mechanical.item_unserved shows for the copy; export, reload the exact HBJSON in the pinned honeybee stack and read Room A's two exhaust ventilators and Room B's one, each under its fan's id with its Tag and values, and F-1's linked type 10 PhSupportiveDevice on Rooms A and B with 120 W and 0.1825 kh, F-2 holding none; then deleting F-1 in use asks for a replacement, and with F-2 leaves both Zones holding F-2 once in one native Undo step, which Undo takes back and Redo restores, and a second Undo takes back; save, fresh-process reopen and re-export give the first export's HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records; the panel at 1280 x 800, 420 px and 360 x 520",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/html/index.html",
         "src/ph_composer/html/features/mechanical/*",
@@ -5655,7 +5655,7 @@
       "id": "M13a",
       "label": "Pipe Types with the panel closed, from a fresh process on the installed RBZ: the walkthrough (tools/examples/authoring/pipe_types_walkthrough.rb) creates two Pipe Types, edits one's diameter, duplicates it and deletes the other through registered actions only; native Undo and Redo of each of the five steps; save, fresh-process reopen and the same catalog, user_data included, read back through pipe_types.all, each type under the id PipeTypesWalkthrough.ids recorded before the save",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/piping/install.rb",
@@ -5675,7 +5675,7 @@
       "id": "M13b",
       "label": "Piping groups and pipe assignment with the panel closed, on the installed RBZ (tools/examples/authoring/piping_assignment_walkthrough.rb). H1: three loose lines drawn at the root with the native Line tool and selected; pipes.selection reads make_refusal null, and groups.make linked to HWS-1 wraps them in a new Piping group in one Undo step, the lines keeping their persistent ids, the edit path unchanged; Undo restores the loose lines and Redo the group, which survives save and reopen; a selection with a Face, or lines in an open Zone, reads its make_refusal and groups.make refuses it, writing nothing. H2: the native Line tool, drawing in the made group once opened, puts its Edges in the group's entities. H3: a line started on the middle of a loose Edge in the faceless group splits that Edge and shares the new vertex (one vertex id at the tee), two crossing loose lines split each other, and a tagged Edge split this way carries its record onto both halves, read copied. H4: assign and clear over a native selection, one Undo step each; a pasted Piping group shares storage and its assign refuses until made unique. Deleting the Hot Water System the group names with a replacement retargets it in one Undo step",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/piping/install.rb",
@@ -5700,7 +5700,7 @@
       "id": "M13c",
       "label": "The piping schedule with the panel closed, from a fresh process on the installed RBZ and the reference model carrying ACCEPTANCE's hot water piping case in PG-1, linked to HWS-1: ph_composer.piping.schedule read and compared with the hand measurement (one trunk of 9.000 m with multiplier 12, three branches under it, two twigs under each, two recirculation runs, HWS-1 at 11.000 m, 54.09 C and 19 h); Floor 2's first line moved to start at (1.05,1,6) gives piping.branch_unconnected on it alone; runs.locate into PG-1 placed inside a wrapper Group selects the run and opens PG-1; save, fresh-process reopen and the same run identifiers and segment identifiers (vertex ids of a faceless Group across reopen, not yet measured); the schedule, ph_composer.piping.systems and pipe_types.all timed on a Model of 50,000 Edges with 2,000 pipes in twenty Piping groups against the 200 ms refresh target; and the thermal-bridge cases the chain rule's move to core/edge_runs.rb names (T04, T08, T09) repeated",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/core/edge_runs.rb",
@@ -5728,7 +5728,7 @@
       "id": "M13d",
       "label": "The piping export on the installed RBZ from a fresh process, the panel closed, on the reference model (Zone A and Zone B in one Building Segment, each with its detailed Space, both served by HWS-1 with 8 tap points) carrying ACCEPTANCE's hot water piping case in PG-1 at the Model root, linked to HWS-1: ph_composer.piping.export_preflight lists nothing; export, reload the exact HBJSON in the pinned honeybee stack and read both Rooms' ph_hvac.hot_water_system: one trunk of 9.000 m with multiplier 12 and no demand recirculation, three branches (4.000, 4.000, 3.000 m) of two fixtures each, two recirculation elements (9.000 and 2.000 m), every segment with its Pipe Type's material, diameter and insulation, recirc_temp 54.09 C and recirc_hours 19 equal to ph_composer.piping.systems, number_tap_points 8, and the two Rooms' systems equal; move Floor 2's first line to start at (1.05,1,6) and see the export refuse piping.branch_unconnected with the preflight row's Locate selecting Floor 2's pipes, then Undo; save, fresh-process reopen and re-export give the same HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/core/edge_runs.rb",
@@ -5759,7 +5759,7 @@
       "id": "M13e",
       "label": "The Piping pills, Colour-by and the pipe tool on the installed RBZ from a fresh process with Ed at the mouse, on the reference model with ACCEPTANCE's hot water piping case: two Pipe Types on the Pipe Types pill; the lines drawn loose with the Line tool and selected, Make Piping group (disabled with its reason until the selection is loose lines alone) linked to HWS-1 wraps them in one Undo step, named Piping group N; a planar recirculation loop SketchUp fills with a Face, selected and made with no hand erase: the notice reports the Face removed, the group holds no Face, geometry outside the selection is unchanged, and one Undo restores the loose lines and the Face; a Face with an unselected Edge still disables Make with a reason naming the fix; one riser trunk with multiplier 12, three branches, six twigs and a recirculation loop drawn and assigned from the Piping pill's bar, one Undo step each; one branch assigned with Assign by clicking, one Undo step a gesture, Escape stopping it; the schedule's lengths match hand measurement; break a branch from its trunk and read its finding, whose Locate selects it; Colour by pipe role and by Pipe Type with legend lengths equal to the schedule's totals; the Systems table's Recirc. columns read the loop's temperature and hours; save and reopen; the panel at 1280 x 800, 420 px and 360 x 520; the UI polish review",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/piping/install.rb",
@@ -5790,7 +5790,7 @@
       "id": "M14a",
       "label": "Duct Types with the panel closed, from a fresh process on the installed RBZ: the walkthrough (tools/examples/authoring/duct_types_walkthrough.rb) creates two Duct Types, makes one Rectangular at 200 x 100 mm (its diameter removed in the same step), duplicates it and deletes the other through registered actions only; native Undo and Redo of each of the five steps, the Undo of the shape change bringing the 160 mm diameter back; save, fresh-process reopen and the same catalog, user_data included, read back through duct_types.all, each type under the id DuctTypesWalkthrough.ids recorded before the save",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/ducting/install.rb",
@@ -5811,7 +5811,7 @@
       "id": "M14c",
       "label": "Ducting groups and duct assignment with the panel closed, on the installed RBZ (tools/examples/authoring/ducting_assignment_walkthrough.rb), run after M13b's H1 and H2 in the same sitting: two loose lines drawn with the native Line tool and selected, groups.make linked to ERV-1 wraps them in a new Ducting group in one Undo step keeping their persistent ids and leaving the edit path, and the native Line tool drawing in the group once opened puts its Edges in the group's entities; assign the selection DT-2 as Outdoor air and then quantity 2 keeping both, and clear it, over a native selection, one Undo step each, Undo and Redo restoring each; a pasted Ducting group shares storage, keeps ERV-1, and its assign refuses until made unique; deleting ERV-1 with ERV-2 as replacement retargets the group and the Zone ERV-1 served in one Undo step, which Undo restores",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/ducting/install.rb",
@@ -5839,7 +5839,7 @@
       "id": "M14d",
       "label": "The ducting schedule with the panel closed, from a fresh process on the installed RBZ and the reference model carrying ACCEPTANCE's ERV ducting case (DG-1 linked to ERV-1, DG-2 to ERV-2, ERV-1 serving Zone A): ph_composer.ducting.schedule read and compared with the hand measurement (four runs of 2.500, 1.800, 2.500 and 1.500 m, ERV-1 at 2.500 and 1.800 m, ERV-2 at 2.500 and 3.000 m with quantity 2), and ph_composer.ducting.ventilators and duct_types.all agreeing; DG-1's two Exhaust air lines cleared gives ducting.run_missing on ERV-1 alone, not blocking; runs.locate into DG-1 placed inside a wrapper Group selects the run and opens DG-1, and a hidden wrapper refuses ducting.hidden; save, fresh-process reopen and the same run and segment identifiers; the schedule, ph_composer.ducting.ventilators and duct_types.all timed on a Model of 50,000 Edges with 200 ducts in forty Ducting groups and forty serving Ventilators against the 200 ms refresh target for the two snapshot sections",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/ducting/install.rb",
@@ -5868,7 +5868,7 @@
       "id": "M14e",
       "label": "The ducting export on the installed RBZ from a fresh process, the panel closed, on the reference model (Zone A and Zone B in one Building Segment, each with its detailed Space, ERV-1 serving Zone A and ERV-2 Zone B) carrying ACCEPTANCE's ERV ducting case (DG-1 linked to ERV-1, DG-2 to ERV-2): ph_composer.ducting.export_preflight lists nothing; export, reload the exact HBJSON in the pinned honeybee stack and find Room A's ph_hvac.ventilation_system with one supply element (duct_type 1, two round segments, diameter 0.16, insulation 0.0254 at 0.04, reflective) and one exhaust element of 1.800 m, and Room B's with one rectangular supply element (width 0.2, height 0.1, insulation 0.0508 at 0.035, not reflective) and two exhaust elements of 1.500 m with distinct identifiers, supply_ducting_total_length and exhaust_ducting_total_length 2.5 and 1.8 on Room A and 2.5 and 3.0 on Room B, equal to ph_composer.ducting.ventilators; serve Zone B with ERV-1 too and see both Rooms carry DG-1's two elements with equal identifiers, the reload not refusing, and ducting.ventilator_unexported on ERV-2; delete ERV-2 with null and see the export refuse ducting.group_unlinked with the preflight row's Locate opening DG-2 and selecting that run's ducts, then Undo; save, fresh-process reopen and re-export give the same ventilation systems, the two HBJSON files compared by section (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/ducting/install.rb",
@@ -5903,7 +5903,7 @@
       "id": "M14f",
       "label": "The Duct Types and Ducting pills, the Ventilators duct columns and Colour-by on the installed RBZ from a fresh process with Ed at the mouse, on the reference model with ACCEPTANCE's ERV ducting case: one Round and one Rectangular Duct Type on the Duct Types pill, a Shape change asking for the new sizes, one Undo step; the runs drawn loose with the Line tool and selected, Make Ducting group (disabled with its reason until the selection is loose lines alone) linked to ERV-1 wraps them in one Undo step, named Ducting group N; a planar loop of ducts SketchUp fills with a Face, made with no hand erase, reports the Face removed and one Undo restores the loose lines and the Face; an Outdoor air and an Exhaust air run per Ventilator drawn and assigned from the Ducting pill's bar, one Undo step each, ERV-2's Exhaust air at quantity 2; the schedule's lengths match hand measurement and the Ventilators table's Outdoor air duct and Exhaust air duct columns read ERV-1 2.500 and 1.800 m and ERV-2 2.500 and 3.000 m; delete ERV-2 with null, the dialog naming ERV-2's Ducting group as losing its Ventilator, and read ducting.group_unlinked, whose Locate opens the group and selects that run's ducts; Colour by duct direction and by Duct Type with legend lengths equal to the schedule's totals and used lengths; save and reopen; the panel at 1280 x 800, 420 px and 360 x 520; the UI polish review",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/ducting/install.rb",
@@ -5932,7 +5932,7 @@
       "id": "M15",
       "label": "Phase 7 integrated run on the reference model in a fresh process with the normal installed RBZ, Ed at the mouse, with M08's climate set (the twelve monthly mean temperatures and both design temperatures, so the blend exports): two Ventilators, the Hot Water System with its heaters and tanks, and one heat pump set, Electric Heater, Pump and Fan authored from scratch through the panel; one Building Segment's mechanical settings saved; a nested Zone and a copied Zone served, and one served Zone in no Building Segment; pipes and ducts drawn as loose lines, made into their groups with Make Piping group and Make Ducting group, and assigned; two Models open; native Undo and Redo across the session; save, close, reopen; export, reload the exact HBJSON in the pinned honeybee stack and compare each family with its register row's expected values (ACCEPTANCE's reference model, M08's blend, M09 to M11's devices, M16's Segment settings, and the hot water piping and ERV ducting tables); one recorded agent client session per new family discovering, enumerating, reading, editing, reading back and locating through the installed connection only; and PG03, S10 and T05, the stale cases chosen for repeat, run again",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/mechanical/*",
@@ -5965,7 +5965,7 @@
       "id": "M16",
       "label": "Building Segment mechanical settings on the installed RBZ, with Ed at the mouse, on M08's reference model (Zone A in Main served by ODU-A's indoor unit, which cools; Zone B in Annex served by no heat pump): a Segment's settings dialog lists Mechanical after Comfort with no mechanical cooling, 20 C (68 F under IP), bypass Always, a blank ventilation system rate and both window rates 0; on Main switch mechanical cooling on, enter 18.5 C, Temperature controlled and 0.3, 0.5 and 1.2 1/h, change Phius certification's status in the same dialog and Save: one native Undo step takes both sections back and Redo restores them; a window rate of -1 holds Save with its reason; the Export tab warns mechanical.segment_cooling_mismatch, never blocking, for Annex with cooling switched on and for Main with ODU-A's cooling removed, then native Undo takes both back (Annex unset, ODU-A cooling again) and the Export tab shows no such warning; export, reload the exact HBJSON in the pinned honeybee stack and read Main's set_points.mechanical_cooling, mech_room_temp and summer ventilation as entered, Annex at honeybee-ph's defaults, and both Segments' winter and summer set points as their Programs give; save, fresh-process reopen and re-export give the same HBJSON, compared by section from the two files (D4-52): rooms exact, honeybee-ph's random ids masked wherever they repeat, the unordered energy collections as sets of whole records; the dialog at 1280 x 800, 420 px and 360 x 520",
       "mode": "mixed",
-      "authority": "planning/features/phase-07-mechanical/ACCEPTANCE.md",
+      "authority": "planning/archive/phase-07-mechanical/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/html/index.html",
         "src/ph_composer/html/features/mechanical/segment_settings.js",

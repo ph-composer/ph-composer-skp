@@ -10,7 +10,7 @@ ISSUE: none (local planning draft)
 METr needs a climate. If the export carries none, the consultant sets it in METr after every
 export. If the export carries one, a variant study needs no manual step. The Mechanical phase's
 blended heat pump also needs the climate and two design temperatures before it can be computed
-([Mechanical DECISIONS, Part 3](../../features/phase-07-mechanical/DECISIONS.md#part-3-wireframe-review-2026-11-15),
+([Mechanical DECISIONS, Part 3](../phase-07-mechanical/DECISIONS.md#part-3-wireframe-review-2026-11-15),
 D4-15), which is why this packet now comes first. The climate also feeds two later views, the sun
 path and the window radiation overlay.
 
