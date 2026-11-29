@@ -29,6 +29,8 @@ var RETIRED_PATTERNS = [
   /#425a60/i,
   /#1e2931/i,
   /#edf1f2/i,
+  /#53676e/i,
+  /#8c989e/i,
   /--green(?:-dark)?\b/
 ];
 
