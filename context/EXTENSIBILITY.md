@@ -1038,21 +1038,26 @@ feature.toolbar_item("ph_composer.zones.make_toolbar",
                      label: "Make Zone",
                      tooltip: "Turn the selected Group into a Zone",
                      icon_mac: File.join(ICONS_DIR, "make-zone.pdf"),
-                     icon_win: File.join(ICONS_DIR, "make-zone.svg"),
-                     state: ->(session) { ... MF_ENABLED or MF_GRAYED }) do |session|
-  ...
+                     icon_win: File.join(ICONS_DIR, "make-zone.svg")) do |session|
+  # Check selection eligibility in the click handler rather than greying out in `state:`.
+  Zones::ZoneMenu.make_from_selection(session)
 end
 ```
 
 `Commands.install_toolbar` places `Open PH-Composer` first, then appends every declared
 `toolbar_item` in registration order without feature-specific branching in `shell/commands.rb`.
+Third-party extensions that call `Registry.install` after PH-Composer starts have their toolbar
+items appended automatically to the live toolbar without recreating it.
 `icon_mac` (PDF) and `icon_win` (SVG) supply SketchUp's platform vector icons. By default
-`requires_session` is `true` and the handler receives the current `ModelSession`; setting
-`requires_session: false` runs the handler even when no Model is active, and passes `nil` to `state`
-when no Model is active. A raising `state` proc is logged and returns `MF_UNCHECKED` so it cannot
-disrupt SketchUp's toolbar redraw loop. `separator_after: true` closes a button group. On startup,
-the toolbar calls `show` when `get_last_state == TB_NEVER_SHOWN` and `restore` thereafter so user
-hide/show preferences persist across restarts.
+`requires_session` is `true`, the handler receives the current `ModelSession`, and the button is
+greyed (`MF_GRAYED`) when no Model is active; setting `requires_session: false` runs the handler
+even when no Model is active and passes `nil` to `state` when no Model is active. Because SketchUp
+on macOS does not reliably re-poll toolbar `set_validation_proc` on selection changes, reserve
+`state:` for active-tool or mode toggles rather than selection-dependent greying, and check
+selection eligibility inside the click handler. A raising `state` proc is logged and returns
+`MF_UNCHECKED` so it cannot disrupt SketchUp's toolbar redraw loop. `separator_after: true` closes
+a button group. On startup, the toolbar calls `show` when `get_last_state == TB_NEVER_SHOWN` and
+`restore` thereafter so user hide/show preferences persist across restarts.
 
 ### Setup entries
 

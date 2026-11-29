@@ -144,16 +144,50 @@ class ToolbarCommandsTest < PhComposerTestCase
     assert_equal MF_UNCHECKED, command.validation_proc.call
   end
 
+  def test_toolbar_item_registered_after_startup_appends_to_live_toolbar
+    PhComposer::Commands.reset_for_test
+    PhComposer::Commands.install
+    toolbar = PhComposer::Commands.toolbar
+    assert_equal [PhComposer::Commands.open_panel], toolbar.items
+
+    late = Object.new
+    late.define_singleton_method(:install) do |registry|
+      scope = registry.feature("example.late_ext", :contract_version => 1)
+      scope.toolbar_item(
+        "example.late_ext.btn",
+        :label => "Late Button",
+        :icon_mac => "/tmp/late.pdf",
+        :icon_win => "/tmp/late.svg"
+      ) { |_session| nil }
+    end
+
+    PhComposer::Registry.install([late])
+
+    command = PhComposer::Commands.toolbar_commands.fetch("example.late_ext.btn")
+    assert_same toolbar, PhComposer::Commands.toolbar
+    assert_equal [PhComposer::Commands.open_panel, command], toolbar.items
+    assert_equal MF_ENABLED, command.validation_proc.call
+
+    Sketchup.active_model = nil
+    assert_equal MF_GRAYED, command.validation_proc.call
+
+    Sketchup.active_model = @model
+    assert_equal MF_ENABLED, command.validation_proc.call
+  end
+
   def test_invalid_toolbar_item_is_refused_at_registration
     bad = Object.new
     bad.define_singleton_method(:install) do |registry|
       scope = registry.feature("example.bad_tb", :contract_version => 1)
-      scope.toolbar_item("example.bad_tb.missing", :label => "", :icon_mac => "", :icon_win => "")
+      scope.toolbar_item("example.bad_tb.missing", :label => "Ok", :icon_mac => "/a.pdf", :icon_win => "/a.svg",
+                                                   :requires_session => "false") { nil }
     end
 
     error = assert_raises(PhComposer::RegistrationError) { PhComposer::Registry.install([bad]) }
-    assert(error.diagnostics.any? do |diag|
-      diag.code == "registration.schema_invalid" && diag.subject == "example.bad_tb.missing"
-    end)
+    diag = error.diagnostics.find do |item|
+      item.code == "registration.schema_invalid" && item.subject == "example.bad_tb.missing"
+    end
+    refute_nil diag
+    assert_includes diag.message, "requires_session"
   end
 end

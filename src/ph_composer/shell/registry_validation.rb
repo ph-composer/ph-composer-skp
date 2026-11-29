@@ -1028,7 +1028,8 @@ module PhComposer
 
           add("registration.schema_invalid", item.owner, item.name,
               "#{item.name} needs a label, macOS and Windows icon paths, and a callable handler; " \
-              "optional tooltip/status_bar_text must be text and state must be callable.")
+              "separator_after and requires_session must be true or false; optional tooltip/status_bar_text " \
+              "must be text and state must be callable.")
         end
         @diagnostics
       end

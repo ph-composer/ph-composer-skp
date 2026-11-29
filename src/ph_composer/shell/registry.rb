@@ -178,6 +178,7 @@ module PhComposer
       publish_each(staging.declared_colour_readouts, @colour_readouts, :name)
       publish_each(staging.declared_menu_items, @menu_items, :name)
       publish_each(staging.declared_toolbar_items, @toolbar_items, :name)
+      Commands.append_toolbar_items(staging.declared_toolbar_items) if defined?(Commands)
       publish_each(staging.declared_codes, @codes, :code)
       prepared.owners.each { |name, owner| @owners[name] = owner }
       staging.declared_subscriptions.each do |subscription|

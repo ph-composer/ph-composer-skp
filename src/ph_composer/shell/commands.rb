@@ -48,15 +48,26 @@ module PhComposer
       def install_toolbar
         bar = UI::Toolbar.new(EXTENSION_NAME)
         bar.add_item(@open_panel)
+        @toolbar = bar
         @toolbar_commands = {}
-        Registry.current.toolbar_items.each_value do |declaration|
-          command = build_toolbar_command(declaration)
-          @toolbar_commands[declaration.name] = command
-          bar.add_item(command)
-          bar.add_separator if declaration.separator_after
-        end
+        append_toolbar_items(Registry.current.toolbar_items.values)
         bar.get_last_state == TB_NEVER_SHOWN ? bar.show : bar.restore
         bar
+      end
+
+      # Appends newly published toolbar items to the live toolbar, so a third-party extension that
+      # calls `Registry.install` after PH-Composer starts gets its buttons without recreating the bar.
+      def append_toolbar_items(declarations)
+        return unless @toolbar
+
+        declarations.each do |declaration|
+          next if @toolbar_commands.key?(declaration.name)
+
+          command = build_toolbar_command(declaration)
+          @toolbar_commands[declaration.name] = command
+          @toolbar.add_item(command)
+          @toolbar.add_separator if declaration.separator_after
+        end
       end
 
       def build_toolbar_command(declaration)
@@ -72,13 +83,16 @@ module PhComposer
         command.status_bar_text = declaration.status_bar_text || command.tooltip
         icon = Sketchup.platform == :platform_osx ? declaration.icon_mac : declaration.icon_win
         assign_vector_icon(command, icon)
-        command.set_validation_proc { toolbar_state_check(declaration) } if declaration.state
+        if declaration.state || declaration.requires_session
+          command.set_validation_proc { toolbar_state_check(declaration) }
+        end
         command
       end
 
       def toolbar_state_check(declaration)
         session = Sessions.current
-        return MF_UNCHECKED if declaration.requires_session && !session
+        return MF_GRAYED if declaration.requires_session && !session
+        return MF_ENABLED unless declaration.state
 
         contributed(declaration, MF_UNCHECKED) { declaration.state.call(session) }
       end
