@@ -96,19 +96,19 @@
   background: #fff; color: var(--drawing-highlight); }
 .phc-workspace .assembly-insert:hover:enabled { background: #fff; color: var(--drawing-highlight-hover);
   box-shadow: 0 0 0 3px var(--drawing-highlight-halo); }
-.phc-workspace .assembly-insert.is-blocked { border-color: #8a979c; color: #8a979c; cursor: not-allowed; }
+.phc-workspace .assembly-insert.is-blocked { border-color: var(--muted-faint); color: var(--muted-faint); cursor: not-allowed; }
 .assembly-insert svg { display: block; pointer-events: none; }
 /* One edge cue above every segment, without changing which segment receives pointer events. */
 .assembly-edge-highlight { position: absolute; z-index: 3; pointer-events: none;
   background: var(--drawing-highlight); transform: translateX(-50%); }
 .assembly-edge-highlight.is-horizontal { transform: translateY(-50%); }
-.assembly-edge-highlight.is-blocked { background: #8a979c; }
+.assembly-edge-highlight.is-blocked { background: var(--muted-faint); }
 @keyframes assembly-edge-cue { from { opacity: 0; } to { opacity: 1; } }
 .assembly-edge-highlight:not([hidden]), .phc-workspace .assembly-insert:not([hidden]) {
   animation: assembly-edge-cue .1s ease 120ms both; }
 /* The type and exterior hints are the app's tinted pills, so an Assembly reads like its row in the table. */
 .assembly-hint select.phc-enum-cell { width: 100%; height: 28px; min-height: 28px; padding: 0 30px 0 10px; border: 0;
-  border-radius: var(--radius-pill); font-size: var(--text-sm); background-color: var(--category-fill, #edf1f2); }
+  border-radius: var(--radius-pill); font-size: var(--text-sm); background-color: var(--category-fill, var(--surface-alt)); }
 .phc-workspace .assembly-material-chip { display: inline-flex; align-items: center; gap: 6px; }
 .assembly-drawing { position: relative; flex: 0 0 auto; }
 .assembly-drawing svg { display: block; overflow: visible; }
@@ -177,7 +177,7 @@ body.assembly-layer-dragging, body.assembly-layer-dragging * { cursor: grabbing 
 body.assembly-layer-dragging .assembly-hit-target { pointer-events: none; }
 .assembly-drop-line { position: absolute; left: 0; right: 0; height: 3px; margin-top: -1.5px; z-index: 5;
   background: var(--drawing-highlight); pointer-events: none; }
-.assembly-drop-line.is-noop { background: #8a979c; }
+.assembly-drop-line.is-noop { background: var(--muted-faint); }
 .assembly-drag-ghost { position: fixed; z-index: 100; pointer-events: none; padding: 5px 9px; font-size: 12px;
   white-space: nowrap; background: #fff; border: 1px solid var(--drawing-highlight); border-radius: var(--radius-sm);
   box-shadow: 0 3px 14px #0003; }

@@ -30,7 +30,7 @@ Apply in order from structure down to details:
 - Never put constant captions or readiness text under the title. Show why a primary action is blocked beside it with `ui.reasonButton(action, reason)` (anchored bubble, never a page notice or footer).
 - Inline rename for titles and sidebar rows: field with check/cross icons (Enter or blur applies, Escape cancels); never open a modal for one text field.
 - **New / Duplicate / Delete:** Visual records (Assembly, Window Type) create/duplicate immediately under a free default name with round unit-aware defaults (e.g., 1000 × 1500 mm / 40 × 60 in) and open the title for renaming. Pure-number records (Material, Frame, Glazing, Psi-Install Type, Attached zone) use `formDialog` with required fields marked and a muted status line explaining a disabled Create. Delete confirms in `formDialog` naming what goes. Per-record Rename/Duplicate/Delete live on sidebar rows (revealed on hover/focus).
-- Active setting choices (`aria-pressed="true"`) use `--interaction-highlight-tint` with teal text/border, unchanged on hover. Menu rows show short state values (e.g. unit id) so they never overflow.
+- Active setting choices (`aria-pressed="true"`) use `--interaction-highlight-tint` with espresso (`--interaction-highlight`) text/border, unchanged on hover. Menu rows show short state values (e.g. unit id) so they never overflow.
 
 ### 2. Layout & Navigation
 - Keep headers, sidebars, toolbars, work surfaces, inspectors, and status areas spatially consistent.
@@ -56,7 +56,7 @@ Apply in order from structure down to details:
 
 ### 6. Graphics & Drawing Interaction
 - Prefer unfilled geometry, crisp outlines, and architectural line hierarchy (perimeter heaviest, component boundaries medium, internal details/operation lines lightest). Give selectable unfilled SVG shapes `pointer-events: all`.
-- Two distinct highlight roles: `--drawing-highlight` (red) for transient hover/focus/insert/drop; `--interaction-highlight` (teal) + `--interaction-highlight-tint` fill for selection. Render hover/selection/controls in a top overlay layer above geometry.
+- Two distinct highlight roles: `--drawing-highlight` (red) for transient hover/focus/insert/drop; `--interaction-highlight` (espresso) + `--interaction-highlight-tint` fill for selection. Render hover/selection/controls in a top overlay layer above geometry.
 - Additive edge controls appear on proximity (one per edge, named by visual result like "Insert row above"), apply immediately with a round unit-aware default as one Undo step, and select the created element.
 - Modal drawing tools reflect state in three places at once: pressed toolbar button, icon, and viewport/drawing cursor (stage changes update icon + cursor together). Escape unwinds one layer at a time (bubble/dialog → active tool → selection), including when focus falls to `document.body`.
 - Screen furniture (labels, dimension lines, pills, controls) scales only within 0.9×–1.25× while geometry zooms freely. Edits never change zoom (fit only on open, resize, or Fit action; oversized drawings scroll).

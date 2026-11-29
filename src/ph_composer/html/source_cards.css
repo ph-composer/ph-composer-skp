@@ -1,5 +1,5 @@
 /* Source cards (source_cards.js): a column of cards beside a pane, each with its state. A selected card carries
-   the active-row teal in its border and fill, never a side accent. At narrow widths the select takes their place. */
+   the active-row espresso border and SketchUp grey fill, never a side accent. At narrow widths the select takes their place. */
 .phc-source-cards { flex: 0 0 248px; min-width: 0; }
 .phc-source-card-list { display: flex; flex-direction: column; gap: 8px; }
 .phc-source-card-caption { margin: 8px 0 0; color: var(--muted); font-size: var(--text-xs); text-transform: uppercase;
@@ -21,6 +21,10 @@
   white-space: nowrap; }
 .phc-source-card-chip[data-tone="warning"] { background: var(--warning-surface-alt); color: var(--warning-ink); }
 .phc-source-card-chip[data-tone="ok"] { background: var(--interaction-highlight-soft); color: var(--interaction-highlight); }
+.phc-source-card.is-selected .phc-source-card-chip:not([data-tone="warning"]) {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
 .phc-source-card-select { display: none; }
 @media (max-width: 700px) {
   .phc-source-cards { flex: none; width: 100%; }

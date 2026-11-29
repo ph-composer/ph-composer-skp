@@ -1,37 +1,39 @@
 # Brand and public documentation: status
 
 DATE: 2026-11-28
-STATUS: Scoped (Tracks 1 and 2 — ready for authorization); Requested / deferred (Track 3)
+STATUS: In progress (Track 1 authorized; Track 2 scoped; Track 3 deferred)
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local planning draft; open one when Ed authorizes the first stage)
+ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
 ## Current state
 
 - Brand direction chosen on 2026-11-25 (`BR-D1` to `BR-D12`); plan restructured into three tracks
   and all Track 1 & Track 2 open gates resolved on 2026-11-28 (`BR-D13` to `BR-D19`) in
-  [DECISIONS.md](DECISIONS.md):
-  - **Track 1** (`BR-01` to `BR-04`): `ph-composer/brand` asset kit and SketchUp app re-skin.
-    Phase 7 is archived (`BR-O8` resolved), so panel stylesheets are clear.
-  - **Track 2** (`BR-05` to `BR-07`): `ph-composer/ph-composer.github.io` Astro landing page on
-    GitHub Pages, dedicated custom-domain purchase & DNS cutover (`BR-06`), and links from
-    PH-Tools (`BR-07`).
-  - **Track 3** (`BR-08`): Docs hub on `docs.<domain>`, docs framework & API auto-doc pipeline,
-    Diátaxis suite, and video tutorial — held for its own dedicated planning session.
-- The mark generator and canvas source are saved under [mockups/](mockups/README.md).
-- Nothing is implemented. No shipped file has changed.
+  [DECISIONS.md](DECISIONS.md).
+- Track 1 authorized on 2026-11-28 under [#613](https://github.com/ph-composer/ph-composer-skp/issues/613):
+  - `BR-01` pushed to [`ph-composer/brand`](https://github.com/ph-composer/brand) at `f8744ea`:
+    `lift_mark.py` (with `--product` / `--product-color` CLI args), `export_kit.py`, SVGs,
+    16-512 px PNGs (plain at 16/24 px), SketchUp SVG/PDF toolbar icons, lockups, web favicons,
+    1200x630 social preview, `tokens/brand.css`, `BRAND_USAGE.md`, and static proof sheet `index.html`.
+  - `BR-03` implemented on branch `feature/brand-br-03-panel-reskin`: retired teal literals and
+    `--green`/`--green-dark`, applied SketchUp greys (`#f3f3f7`, `#e0e1e9`, `#c9cdd2`, `#4a4d57`,
+    `#6a6e79`), espresso (`#33261d`) chrome, contrast-safe green (`#7d9415`) checkboxes, retained
+    red errors and amber warnings (`BR-D17`), added `tests/brand_tokens_test.js`, and passed all
+    Playwright `make ui-checks` browser suites. Native SketchUp host check owed for the Track 1
+    host sitting.
 
 ## Next step
 
-Ed authorizes `BR-01` (asset kit in `ph-composer/brand`) and/or `BR-03` (panel re-skin, which has
-no dependency on `BR-01`) and opens the tracking GitHub issue at intake.
+Merge `BR-03`, implement `BR-02` (SketchUp toolbar contribution point, extension icons, and in-app
+marks), then complete `BR-04` and the Track 1 native SketchUp host sitting.
 
 ## Stages
 
 | Track | Stage | Title | State | Depends on |
 | --- | --- | --- | --- | --- |
-| 1 · App re-skin | `BR-01` | Asset kit (`ph-composer/brand`) | Scoped | Ready for authorization |
+| 1 · App re-skin | `BR-01` | Asset kit (`ph-composer/brand`) | In review (`ph-composer/brand@f8744ea`; awaits Ed visual proof-sheet check on `index.html`) | None |
 | 1 · App re-skin | `BR-02` | SketchUp toolbar, extension icons and in-app marks | Scoped | `BR-01` |
-| 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Scoped | Ready for authorization |
+| 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Implemented on branch (`feature/brand-br-03-panel-reskin`; native host check owed) | None |
 | 1 · App re-skin | `BR-04` | Design System sync | Scoped | `BR-01`, `BR-03` merged |
 | 2 · Landing site | `BR-05` | Standalone landing page (`ph-composer/ph-composer.github.io`) | Scoped | `BR-01` |
 | 2 · Landing site | `BR-06` | Custom domain purchase, DNS and HTTPS cutover | Scoped | `BR-05` |
@@ -40,13 +42,14 @@ no dependency on `BR-01`) and opens the tracking GitHub issue at intake.
 
 ## Verification so far
 
-- `lift_mark.py` passes `ruff check` and `ruff format --check`, and its output was rendered and
-  compared by eye with the boards.
-- Confirmed all shipped teal literals (`#075360`, `#064550`, `#e3eff1`) and `--green` usages in
-  `src/ph_composer/html/` are centralized in `base.css` (audited 2026-11-28).
+- `ph-composer/brand@f8744ea`: `generator/lift_mark.py` and `generator/export_kit.py` pass
+  `ruff check` and `ruff format --check`; deterministic SVG regeneration verified via `diff -ru`.
+- `BR-03` (`feature/brand-br-03-panel-reskin`): `tests/brand_tokens_test.js` guards all 20 shipped
+  stylesheets under `src/ph_composer/html/` against retired teal/cool-slate literals and verifies
+  WCAG AA contrast; all Playwright `make ui-checks` suites pass.
 - Checked `PH-Tools/PH-Tools.github.io` (`passivehousetools.com`) to align Track 2's Astro 5 +
   GitHub Pages + separate `docs.` hub architecture (`BR-D18`).
-- The in-app boards are mock-ups. No colour or icon has been tried in SketchUp.
+- Native SketchUp host verification for `BR-03` is owed for the Track 1 host sitting.
 
 ## Blockers
 

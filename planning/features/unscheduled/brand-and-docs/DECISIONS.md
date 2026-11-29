@@ -3,7 +3,7 @@
 DATE: 2026-11-28
 STATUS: Scoped. BR-D1 to BR-D19 decided by Ed (2026-11-25 and 2026-11-28). All Track 1 and Track 2 gates are resolved; only Track 3 planning items remain open.
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local planning draft)
+ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
 Decisions `BR-D1` to `BR-D12` were made by Ed on 2026-11-25 while reviewing boards on a private
 Design canvas (files under [mockups/canvas/project/](mockups/canvas/project/)). Decisions `BR-D13`
