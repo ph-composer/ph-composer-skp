@@ -7,6 +7,7 @@
   --interaction-highlight-hover: #241a13;
   --interaction-highlight-halo: #33261d24;
   --chosen-accent: #7d9415;
+  --chosen-accent-dark: #6b8010;
   --drawing-highlight: #bf5560;
   --drawing-highlight-tint: #bf556014;
   --drawing-highlight-hover: #a53f52;
@@ -135,7 +136,7 @@ html { height: 100%; }
 .phc-workspace input[type=checkbox] {
   appearance: none; -webkit-appearance: none;
   width: 16px; height: 16px; min-height: 16px; padding: 0;
-  border: 1.5px solid var(--line-strong); border-radius: 3px; background: #fff;
+  border: 1.5px solid var(--muted); border-radius: 3px; background: #fff;
   background-repeat: no-repeat; background-position: center; background-size: 12px 12px;
   accent-color: var(--chosen-accent); cursor: pointer;
 }
@@ -186,6 +187,8 @@ html { height: 100%; }
 }
 .phc-workspace button.primary:focus-visible,
 .phc-workspace .phc-icon-button[aria-pressed="true"]:focus-visible,
+.phc-workspace .phc-table .row-icon[aria-pressed="true"]:focus-visible,
+.phc-workspace button[aria-pressed="true"]:not(.phc-setting-choice):not([data-dimension-format]):not(.phc-pill):focus-visible,
 .phc-workspace .phc-tabs [aria-pressed=true]:focus-visible {
   outline: 2px solid var(--interaction-highlight);
   outline-offset: 1px;

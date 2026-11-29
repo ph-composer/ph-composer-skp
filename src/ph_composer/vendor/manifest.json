@@ -16,9 +16,9 @@
       "sha256": "fa30f5a2138759345c09b6da1846600a2351d7ecc71343c7282c85e59e34fae3"
     },
     "html/base.css": {
-      "bytes": 23822,
+      "bytes": 24048,
       "mime": "text/css; charset=utf-8",
-      "sha256": "c713c70501b626489317f6d64ac450c7498a4ba393bc386cb983e46f16019508"
+      "sha256": "d37a90e89381caf237dd8913c2278c5bee6f105f01983bf16d3284f05953228d"
     },
     "html/boot.js": {
       "bytes": 369,
@@ -551,9 +551,9 @@
       "sha256": "f9bdafe79d3675118c31feff05ad4a5c82ada872c75110c636b411239ff6ae2d"
     },
     "html/features/windows/windows.css": {
-      "bytes": 37194,
+      "bytes": 37217,
       "mime": "text/css; charset=utf-8",
-      "sha256": "e84068bb402b2356b67508fe096305cb07ec06f85d6ce92b4b3084cc4fcc7169"
+      "sha256": "f3dcb4f3f2bb30c0cfea3a4d0404c17dd2de8224caa201e54108368ebafb3037"
     },
     "html/features/zones/assembly_assignment.js": {
       "bytes": 14798,
@@ -781,9 +781,9 @@
       "sha256": "337c25f786bea4c89e7ec7dda3d205ae1243de56644d9c0bc75ccfe4949938a3"
     },
     "html/overlay.css": {
-      "bytes": 17352,
+      "bytes": 17486,
       "mime": "text/css; charset=utf-8",
-      "sha256": "33c35032a89259635e06f495694b98929267fac6cf6de28af0b7540658f23d67"
+      "sha256": "80444e4bb15293cb3e8af5604b7b157dba54aa4cabf4a79ea4ffbaa0b1e89ede"
     },
     "html/overlay.js": {
       "bytes": 27966,
@@ -896,9 +896,9 @@
       "sha256": "33da42d9dceb52ee8bd2877126223010e9f1b4871d0761ac90a497e78e1c51fe"
     },
     "html/table.css": {
-      "bytes": 23208,
+      "bytes": 23165,
       "mime": "text/css; charset=utf-8",
-      "sha256": "52030ecfa6896f15afdebf9382f346cd610ea68fca719c785bdba54205d4b20c"
+      "sha256": "c54fc1a3a3653339476c6a40382364b5b8a07e311312ad061981c4e3462ba099"
     },
     "html/table.js": {
       "bytes": 36301,

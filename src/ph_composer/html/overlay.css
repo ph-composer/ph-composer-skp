@@ -220,6 +220,8 @@
   background: transparent;
 }
 .phc-menu-state { display: block; color: var(--muted); font-size: var(--text-xs); margin-top: 3px; }
+.phc-action-menu-item:hover .phc-menu-state,
+.phc-action-menu-item:focus-visible .phc-menu-state { color: var(--muted-strong); }
 .phc-bubble.is-submenu::before { top: var(--bubble-pointer-y); left: -7px; transform: rotate(-45deg); }
 .phc-bubble.is-submenu.opens-left::before { left: auto; right: -7px; transform: rotate(135deg); }
 /* App-wide confirmation buttons: Cancel left, primary action right. */
@@ -363,4 +365,4 @@
 .phc-workspace .phc-action-menu .phc-action-menu-item.phc-setting-choice::before { content: ""; flex: 0 0 14px; width: 14px;
   height: 14px; background: transparent;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
-.phc-workspace .phc-action-menu .phc-action-menu-item.phc-setting-choice[aria-pressed="true"]::before { background: var(--chosen-accent); }
+.phc-workspace .phc-action-menu .phc-action-menu-item.phc-setting-choice[aria-pressed="true"]::before { background: var(--chosen-accent-dark); }

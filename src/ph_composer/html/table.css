@@ -45,8 +45,7 @@ body.phc-column-resizing, body.phc-column-resizing * { cursor: col-resize !impor
    selection), so it never borrows a chip's colour or hides a state. The focused cell keeps its ring. */
 .phc-table tbody tr:hover > td { background-image: linear-gradient(var(--row-hover-wash), var(--row-hover-wash)); }
 .phc-table tbody tr:hover > td.is-muted,
-.phc-table tbody tr:hover > td.col-hierarchy,
-.phc-table tbody tr:hover .phc-row-marker { color: var(--muted-strong); }
+.phc-table tbody tr:hover > td.col-hierarchy { color: var(--muted-strong); }
 .phc-table .phc-editable-cell:focus-within { background: #fff; box-shadow: inset 0 0 0 2px var(--interaction-highlight); }
 .phc-workspace .phc-table .phc-cell-input:focus-visible { outline: 0; }
 .phc-table .phc-cell-input[aria-invalid="true"] { box-shadow: inset 0 -2px var(--red); }

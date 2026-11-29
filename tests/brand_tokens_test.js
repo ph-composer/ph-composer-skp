@@ -31,6 +31,8 @@ var RETIRED_PATTERNS = [
   /#edf1f2/i,
   /#53676e/i,
   /#8c989e/i,
+  /#8a979c/i,
+  /#40535a/i,
   /--green(?:-dark)?\b/
 ];
 
@@ -110,4 +112,10 @@ test("base.css defines panel palette and system-font tokens with WCAG AA contras
   // Non-text UI control contrast >= 3.0:1 (WCAG AA)
   assert.ok(contrastRatio(tokens["--chosen-accent"], "#ffffff") >= 3.0, "checkbox green on white");
   assert.ok(contrastRatio(tokens["--chosen-accent"], tokens["--surface-alt"]) >= 3.0, "checkbox green on checked row");
+  assert.ok(contrastRatio(tokens["--chosen-accent-dark"], "#efeeed") >= 3.0,
+    "menu checkmark green on pressed espresso tint");
+  assert.ok(contrastRatio(tokens["--muted"], tokens["--surface-alt"]) >= 3.0,
+    "unchecked checkbox border on grey header");
+  assert.ok(contrastRatio(tokens["--muted-strong"], "#efeeed") >= 4.5,
+    "menu state value on tinted hover/focus");
 });

@@ -125,7 +125,7 @@
 .window-dimension.is-missing { fill:var(--warning-ink); font-weight:700; pointer-events:none; }
 .window-insert { cursor:pointer; color:var(--drawing-highlight); opacity:0; pointer-events:none; transition:opacity 90ms ease; }
 .window-insert.is-hover { opacity:1; pointer-events:auto; }
-.window-insert.is-blocked,.window-insert.is-blocked:hover { color:#8a979c; cursor:not-allowed; filter:none; }
+.window-insert.is-blocked,.window-insert.is-blocked:hover { color:var(--muted-faint); cursor:not-allowed; filter:none; }
 .window-insert circle { fill:#fff; stroke:currentColor; stroke-width:1.5; vector-effect:non-scaling-stroke; }
 .window-insert path { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; vector-effect:non-scaling-stroke; }
 .window-insert:hover,.window-insert:focus { color:var(--drawing-highlight-hover); filter:drop-shadow(0 0 3px var(--drawing-highlight-halo)); }
@@ -163,7 +163,7 @@
 .window-findings { display:flex; align-items:center; gap:6px; margin:4px 6px 6px; padding:4px 8px; border-radius: var(--radius-sm); background:var(--warning-surface); color:var(--warning-ink); font-size:12px; }
 .window-workspace .window-findings .phc-glyph { flex:none; align-self:center; display:inline-flex; }
 .window-findings strong { flex:none; font-weight:600; }
-.window-findings ul { display:flex; flex-wrap:wrap; min-width:0; margin:0; padding:0; list-style:none; color:#40535a; }
+.window-findings ul { display:flex; flex-wrap:wrap; min-width:0; margin:0; padding:0; list-style:none; color:var(--muted-strong); }
 .window-findings li { overflow-wrap:anywhere; }
 .window-findings li + li::before { content:"·"; margin:0 7px; color:var(--muted); }
 .phc-workspace .window-picker { width:340px; }

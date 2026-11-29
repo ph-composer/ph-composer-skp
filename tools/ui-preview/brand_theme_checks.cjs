@@ -41,7 +41,7 @@ check({ name: "brand_theme", output }, async ({ newPage, step }) => {
   const pressedChoice = page.locator(".phc-action-menu-item.phc-setting-choice[aria-pressed='true']").first();
   await pressedChoice.waitFor();
   const markBg = await pressedChoice.evaluate(node => getComputedStyle(node, "::before").backgroundColor);
-  assert.equal(markBg, "rgb(125, 148, 21)", "enabled menu choice checkmark uses chosen green #7d9415");
+  assert.equal(markBg, "rgb(107, 128, 16)", "enabled menu choice checkmark uses --chosen-accent-dark #6b8010");
   await page.keyboard.press("Escape");
 
   step("verify keyboard focus on filled primary button has high-contrast two-color ring");
