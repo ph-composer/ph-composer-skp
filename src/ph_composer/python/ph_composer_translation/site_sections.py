@@ -170,28 +170,32 @@ class SiteSection(Section[SiteRecord, TranslatedSite]):
                 f"the model has {len(segments)} Building Segments, the site reported {fields.get('building_segments')}"
             )
         site = stack.load("honeybee_ph.site")
-        defaults = {"location": comparable(site.Location().to_dict()), "climate": comparable(site.Climate().to_dict())}
+        default_location = comparable(site.Location().to_dict())
+        default_climate = comparable(site.Climate().to_dict())
         expected_digest = fields.get("site_digest")
-        location = fields.get("location")
+        reported_location = fields.get("location")
+        climate_written = fields.get("climate_written")
         for identifier, segment in sorted(segments.items()):
             actual = segment.site
             if expected_digest is not None and digest(actual) != expected_digest:
                 raise ValueError(f"Building Segment {identifier} does not carry the site that was built")
-            if location is None and comparable(actual.location.to_dict()) != defaults["location"]:
+            if reported_location is None and comparable(actual.location.to_dict()) != default_location:
                 raise ValueError(f"Building Segment {identifier} has a location the record did not carry")
-            if isinstance(location, dict) and _location_fields(actual.location) != location:
+            if isinstance(reported_location, dict) and _location_fields(actual.location) != reported_location:
                 raise ValueError(f"Building Segment {identifier} has a location other than the one reported")
-            if not fields.get("climate_written"):
-                if comparable(actual.climate.to_dict()) != defaults["climate"]:
+            if not climate_written:
+                if comparable(actual.climate.to_dict()) != default_climate:
                     raise ValueError(f"Building Segment {identifier} has a climate the record did not carry")
                 continue
-            peaks = actual.climate.peak_loads
-            if comparable(peaks.cooling_load_2.to_dict()) != comparable(peaks.cooling_load_1.to_dict()):
-                raise ValueError(f"Building Segment {identifier}: Cooling 2 does not repeat Cooling 1")
-            if actual.climate.provenance is None or actual.climate.provenance.source_uri is not None:
-                raise ValueError(
-                    f"Building Segment {identifier}: the climate's provenance names a source_uri or is missing"
-                )
+            _check_written_climate(identifier, actual.climate)
+
+
+def _check_written_climate(segment_id: str, climate: Any) -> None:
+    peaks = climate.peak_loads
+    if comparable(peaks.cooling_load_2.to_dict()) != comparable(peaks.cooling_load_1.to_dict()):
+        raise ValueError(f"Building Segment {segment_id}: Cooling 2 does not repeat Cooling 1")
+    if climate.provenance is None or climate.provenance.source_uri is not None:
+        raise ValueError(f"Building Segment {segment_id}: the climate's provenance names a source_uri or is missing")
 
 
 def build_location(site: Any, location: JSONObject) -> Any:

@@ -2,11 +2,11 @@
 
 require_relative "test_helper"
 
-# Read from SketchUp Geolocation's query, against the shapes owed check 4 measured on SketchUp 2026
+# Read from SketchUp Geolocation's query, against values observed on SketchUp 2026
 # (context/SKETCHUP_HOST_BEHAVIOR.md, "Geolocation"): a Model never geolocated still carries its template's
 # location in ShadowInfo, and only Model#georeferenced? tells the two apart.
 class ClimateGeolocationTest < PhComposerTestCase
-  # Item 1 of the owed check, as the host reported it for a fresh copy of the default template.
+  # Values observed in a fresh copy of the default template.
   TEMPLATE_SHADOW = { "Latitude" => 40.018309, "Longitude" => -105.242139, "TZOffset" => -7.0,
                       "City" => "Boulder (CO)", "Country" => "USA", "DaylightSavings" => false }.freeze
 

@@ -131,19 +131,19 @@
       "sha256": "d8d3f9e688501121ae92196e63ae9936226b9b844d0f20ffdafb9deecea24713"
     },
     "html/features/climate/attached.js": {
-      "bytes": 35858,
+      "bytes": 35800,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "13a4b986d5a9f2964d9a99eda186c8511dc5cd865b0445a73dcba2e82cee139f"
+      "sha256": "114b786ce7c71a594f33ed03c8ae26dbf374236d1c59e89e34d19327eb5c24ac"
     },
     "html/features/climate/climate.css": {
-      "bytes": 14619,
+      "bytes": 14572,
       "mime": "text/css; charset=utf-8",
-      "sha256": "6b19597dd33c760acd6cc155296b0a0e691387f36a636f1107033bf4daedf110"
+      "sha256": "db6138b6ab2f7b0094a8f4cbc4b66fcc78d5dc6310b16ec32d22916951f71621"
     },
     "html/features/climate/data_setup.js": {
-      "bytes": 19477,
+      "bytes": 19419,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d1d8ff03727a83c253ca271ca215f354024700856defe8e980d93827c6b90218"
+      "sha256": "8a5fa245a58977c984a70f1d12e5ab74d5c522601e18b42a2ae7f9d7ee346efc"
     },
     "html/features/climate/design_temperatures.js": {
       "bytes": 8478,
@@ -151,14 +151,14 @@
       "sha256": "8d194678ba2da13408e5182f1c27eee964e6a6f710a764628459735d744c10fd"
     },
     "html/features/climate/phius.js": {
-      "bytes": 8416,
+      "bytes": 8380,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2ff9e8a5d89b86654824d9691232f6f78f115a34165430c1899df7c90e852b68"
+      "sha256": "84b1f98c049d5f49801e64ba3a4fc5e5ed97d7579c36db35ab4f22912ff08707"
     },
     "html/features/climate/picker.js": {
-      "bytes": 24987,
+      "bytes": 25033,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "997354e228c41c56cbd9ed7d95064c3d3433033d67ca00bc4fc4dee0378db8d0"
+      "sha256": "6cc4de1234d5f1f9be7dbda39648738ab8dcb8b6980bcb8ecbe6f42600b9f433"
     },
     "html/features/climate/section.js": {
       "bytes": 9524,
@@ -181,9 +181,9 @@
       "sha256": "40135eed367181148ba5362ea4d60d377f2f8d5e031c752f08c6930221dbfd49"
     },
     "html/features/climate/values_editor.js": {
-      "bytes": 17181,
+      "bytes": 17117,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "72e80a2682eee8d51d1648de5e8543338f05d66d6b1a3db14b323273a51a5be1"
+      "sha256": "04cf416dbacbea987c043c4e55ffe0068a0cc03135e28c656e2d9e9cc9541e6d"
     },
     "html/features/ducting/assign_bar.js": {
       "bytes": 4613,
@@ -381,9 +381,9 @@
       "sha256": "0cab0b54d0cb35a58ac89e6cca25dad97b9954a4dd1381a0b1b983b0ebe39159"
     },
     "html/features/programs/programs.css": {
-      "bytes": 15629,
+      "bytes": 15584,
       "mime": "text/css; charset=utf-8",
-      "sha256": "ab43bd5ab4cac062101eeb35962de29a2447df6b967971536b394b8738823f40"
+      "sha256": "a9800c74ecbf16b3dce62ce136baa4b2cb0af28fc0763c9eb0f86f5ef71b1dec"
     },
     "html/features/programs/record_page.js": {
       "bytes": 16293,
@@ -411,9 +411,9 @@
       "sha256": "4471fdd8cfca4c0a2ce844c2ccb90cf11c7c57bb4e6361f448ab5c12ba14e100"
     },
     "html/features/programs/zones_view.js": {
-      "bytes": 12537,
+      "bytes": 12511,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "49393218b43c9fbf5727f2d660438939fcfba97fb8872ffb09b1294387aaef20"
+      "sha256": "8edec646ebee0398407c75ddb1866cbd045abc8d081708b78bafcc97c089cadb"
     },
     "html/features/spaces/actions.js": {
       "bytes": 18546,
@@ -1106,9 +1106,9 @@
       "sha256": "afda321b2868db06eb5269dec9fddd7000f1894b70a6b056d6cb9e7a363f2a75"
     },
     "python/ph_composer_translation/site_sections.py": {
-      "bytes": 14044,
+      "bytes": 14155,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "1d3634e125e48e13bbbb7e44eab6e2e2e8777fa8d50481511f368540789be783"
+      "sha256": "95c2a2e2aaf46020cf891697d22aa8a1515560790adc806020d96b07220a4187"
     },
     "python/ph_composer_translation/space_sections.py": {
       "bytes": 10311,

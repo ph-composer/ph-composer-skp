@@ -81,14 +81,7 @@ module PhComposer
         zone_paths = reader.section(ZONES).map { |row| row.fetch("zone_path") }
         edges, user_data = LineGroups::ExportScan.edges(LINE_GROUP, reader, :zone_paths => zone_paths,
                                                                             :fields => PIPE_FIELDS)
-        facts = edges.map do |edge|
-          record = edge.record
-          role = record.fetch("role")
-          Runs::Fact.new(:path => edge.path, :group => edge.group, :record_id => record.fetch("id"),
-                         :pipe_type_id => record.fetch("pipe_type_id"), :role => role,
-                         :values => record.slice(*Assignment::ROLE_VALUES.fetch(role).keys),
-                         :points_m => edge.points_m, :vertex_ids => edge.vertex_ids, :shared => edge.shared)
-        end
+        facts = edges.map { |edge| Scan.fact(edge) }
         [facts, user_data]
       end
 

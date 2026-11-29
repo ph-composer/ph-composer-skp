@@ -18,7 +18,7 @@ module PhComposer
     #   a climate, no site                null       null       site_not_set    climate.site_not_set
     module SiteRecord
       ID = "Site"
-      # The climate-zone code a site writes when its zone is unset: Not defined (J8).
+      # The climate-zone code a site writes when its zone is unset: Not defined.
       ZONE_NOT_DEFINED = 1
       # The Model's own provenance fields, which honeybee-ph's ClimateProvenance does not have.
       MODEL_PROVENANCE = %w[dataset_name station_name state].freeze
@@ -80,7 +80,7 @@ module PhComposer
           "hours_from_utc" => site.fetch("hours_from_utc") }
       end
 
-      # The values honeybee-ph's Climate takes, with Cooling 2 added as a copy of Cooling 1 (J8, R5): a Phius
+      # The values honeybee-ph's Climate takes, with Cooling 2 added as a copy of Cooling 1. A Phius
       # file has one cooling case, and honeybee-ph would otherwise write zeros for the second.
       def values(climate)
         peak_loads = DeepCopy.call(climate.fetch("peak_loads"))
@@ -98,7 +98,7 @@ module PhComposer
         stored
       end
 
-      # What the Export report's climate section shows (board 18), which the Python section passes to the
+      # What the Export report's climate section shows, which the Python section passes to the
       # result unchanged: the climate's identity even when it is left out, so the report can name what was
       # left out and why.
       def report(site, design, climate)

@@ -64,7 +64,7 @@ module PhComposer
 
           face, transform = occurrences.first
           problem = ExportSection.geometry_problem(path, FaceCapture.call(face, transform))
-          problem ? [row(problem.first, path, problem.last)] : []
+          problem ? [row(problem.code, path, problem.message)] : []
         rescue CodedError => error
           raise unless error.code == "geometry.invalid"
 
@@ -77,9 +77,9 @@ module PhComposer
       def mark_findings(request, marks)
         records = []
         rows = marks.filter_map do |entity, path|
-          record, whole = ExportSection.parse(entity.get_attribute(Mark::STORE.dictionary, Mark::STORE.key))
-          records << record.merge("id" => ExportSection.identifier(path)) if record
-          row("record.unreadable", path, ExportSection.unreadable(path)) unless whole
+          mark = ExportSection.parse(entity.get_attribute(Mark::STORE.dictionary, Mark::STORE.key))
+          records << mark.record.merge("id" => ExportSection.identifier(path)) if mark.record
+          row("record.unreadable", path, ExportSection.unreadable(path)) unless mark.whole
         end
         rows + Export::MetadataCheck.findings(request, records, :section => SECTION)
       end

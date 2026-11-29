@@ -24,6 +24,8 @@ module PhComposer
       MINIMUM_AREA_M2 = 1.0e-6
       CONTAINER_KINDS = %w[group component_instance].freeze
       METADATA_KEYS = %w[user_data extension_data].freeze
+      MarkRead = Struct.new(:record, :whole, keyword_init: true)
+      Finding = Struct.new(:code, :message, keyword_init: true)
 
       module_function
 
@@ -41,12 +43,12 @@ module PhComposer
         shading_entries(reader, zones).group_by { |entry, _name| identifier(entry.path) }.filter_map do |id, rows|
           entry, name = rows.first
           problem = if rows.length > 1
-                      ["target.ambiguous", ambiguous(entry.path)]
+                      Finding.new(:code => "target.ambiguous", :message => ambiguous(entry.path))
                     else
                       geometry_problem(entry.path, entry.geometry)
                     end
           if problem
-            reader.note(problem.first, id, problem.last)
+            reader.note(problem.code, id, problem.message)
             next
           end
 
@@ -110,32 +112,30 @@ module PhComposer
           next unless Mark::STORE.carried_by?(entry.dictionaries)
 
           id = identifier(entry.path)
-          record, whole = parse(entry.dictionaries.dig(Mark::STORE.dictionary, Mark::STORE.key))
-          reader.note("record.unreadable", id, unreadable(entry.path)) unless whole
-          reader.entity_record(record.merge("id" => id), :fields => []) if record
+          mark = parse(entry.dictionaries.dig(Mark::STORE.dictionary, Mark::STORE.key))
+          reader.note("record.unreadable", id, unreadable(entry.path)) unless mark.whole
+          reader.entity_record(mark.record.merge("id" => id), :fields => []) if mark.record
         end
       end
 
-      # `[record, whole]`: the mark's record with each metadata map that is not an object left out, and whether it
-      # read whole (a JSON object whose metadata maps are objects or null, null read as absent). Text that is not a
-      # JSON object gives `[nil, false]`.
+      # Keep valid metadata even if a sibling map is malformed. Null maps are treated as absent.
       def parse(text)
         record = text.is_a?(String) ? JSON.parse(text) : nil
-        return [nil, false] unless record.is_a?(Hash)
+        return MarkRead.new(:whole => false) unless record.is_a?(Hash)
 
         kept = record.reject { |key, value| METADATA_KEYS.include?(key) && !value.is_a?(Hash) }
-        [kept, record.none? { |key, value| METADATA_KEYS.include?(key) && !value.nil? && !value.is_a?(Hash) }]
+        whole = record.none? { |key, value| METADATA_KEYS.include?(key) && !value.nil? && !value.is_a?(Hash) }
+        MarkRead.new(:record => kept, :whole => whole)
       rescue JSON::ParserError
-        [nil, false]
+        MarkRead.new(:whole => false)
       end
 
-      # Why the Face occurrence at `path`, with its FaceGeometry::Snapshot, cannot become a Shade, as
-      # [code, message], or nil.
       def geometry_problem(path, geometry)
         return nil if geometry.loops_m.all? { |loop| loop.length >= 3 } && geometry.area_m2 >= MINIMUM_AREA_M2
 
-        ["shading.geometry_invalid", "The Shading Face at path #{path.inspect} has no area or too few " \
-                                     "points to become a Shade; it was left out."]
+        Finding.new(:code => "shading.geometry_invalid",
+                    :message => "The Shading Face at path #{path.inspect} has no area or too few " \
+                                "points to become a Shade; it was left out.")
       end
 
       def ambiguous(path)

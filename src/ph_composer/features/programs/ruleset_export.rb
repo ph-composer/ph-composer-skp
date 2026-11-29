@@ -8,14 +8,13 @@ module PhComposer
     # only builds it (python/ph_composer_translation/program_sections.py). The operating day is the form's 24-hour
     # profile (ScheduleProfile). It applies on the first `days_per_week` days from Monday (5: Monday to Friday; 6:
     # to Saturday) and over the year less its weeks off, which are one contiguous block centred on 1 August, a
-    # school year's summer closure (C4a-9). Every other day is the off day: the form's level outside its operating
+    # school year's summer closure. Every other day is the off day: the form's level outside its operating
     # hours (fraction_off, watts_off) or, for ventilation, its minimum period's fraction all day. A Schedule that
     # runs every day of every week has no off day, and its ruleset is the operating day alone.
     #
     # A temperature Schedule is one constant, every day. A ventilation Schedule also carries honeybee-ph's four
     # operating periods, high, standard, basic and minimum end to end from midnight, which PHX reads as the
-    # ventilation utilization pattern (C4a-10); occupancy and lighting Schedules carry none until the honeybee-ph
-    # and PHX fix for F4a-13 (Q4a-08), so PHX reads their hourly values.
+    # ventilation utilization pattern. PHX reads occupancy and lighting from the hourly Schedule values.
     module RulesetExport
       TYPE_LIMITS = { "fractional" => "Fractional", "activity" => "Activity Level", "temperature" => "Temperature",
                       "ventilation" => "Fractional" }.freeze

@@ -104,7 +104,7 @@ class SetupEntriesTest < PhComposerTestCase
     assert_includes listener.stub(:status, stopped) { PhComposer::AgentAccess.setup_summary }, "cannot be read"
   end
 
-  # C4c-3: an entry whose window is a dialog in the panel asks the panel to open its page with an intent. From the
+  # An entry whose window is a dialog in the panel asks the panel to open its page with an intent. From the
   # Setup view the page is started and gets it at once; from the Extensions menu the panel opens first and the
   # page gets it once it has started and shows the Model.
   def test_an_entry_opens_its_page_in_the_panel_now_or_once_the_page_has_started

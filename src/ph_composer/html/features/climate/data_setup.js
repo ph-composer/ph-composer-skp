@@ -1,11 +1,11 @@
 /* Climate Data on This Computer: the climate data folders set up on this computer, read afresh by
-   `folders.list` each time the dialog opens, with no Rescan and no notice of new stations (J1, R4). Each row
+   `folders.list` each time the dialog opens. Each row
    shows the dataset name, the folder's display location, the format found, the stations and states, and the
    files not read grouped by kind, so a folder that also holds other formats does not read as a failure.
 
    Add Folder opens the native chooser first, since the path never reaches the panel, and then the new row's name
    for editing, prefilled from the folder. A folder that cannot be found says so and offers Locate and Remove;
-   PH-Composer never removes one itself (J6). Every command applies at once and touches no Model, so the dialog
+   Remove affects only the folder setting. Every command applies at once and touches no Model, so the dialog
    ends with Done. Its messages stay inside it, above the native modal's top layer. */
 PhComposerUI.define("features/climate/data_setup", ["workspace", "request", "features/climate/shared"],
 function (ui, requests, shared) {

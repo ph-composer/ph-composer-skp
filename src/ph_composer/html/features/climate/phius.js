@@ -1,9 +1,9 @@
 /* The Phius climate data pane: one of three empty states while the Model holds no climate, from the climate data
    folders on this computer (`folders.list`, read each time the pane is shown and after the climate data dialog
-   closes) and the Model's site (J3), or the attached pane (attached.js) once it holds one.
-     no folder   says so, says why PH-Composer ships none, and offers Choose Climate Data Folder (board 2);
-     no site     asks for the site first and offers Set Location (board 9);
-     ready       names the dataset the station picker opens on, with its station count (board 10).
+   closes) and the Model's site, or the attached pane (attached.js) once it holds one.
+     no folder   says so, says why PH-Composer ships none, and offers Choose Climate Data Folder;
+     no site     asks for the site first and offers Set Location;
+     ready       names the dataset the station picker opens on, with its station count.
    Each offers Enter Values by Hand, which opens the values editor. Choose Station opens the station
    picker. The folders are read with a climate attached too: Replace explains instead of opening when none
    is found. */

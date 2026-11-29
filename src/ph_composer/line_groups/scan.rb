@@ -20,6 +20,8 @@ module PhComposer
       # lists it as unreadable and reads none of its Edges; a linked record's delete still meets it
       # (GroupOperations.names_by_link).
       Invalid = Struct.new(:path, :record, :name, keyword_init: true)
+      Walk = Struct.new(:groups, :unreadable, :invalid_groups, keyword_init: true)
+      Container = Struct.new(:entities, :path, :world_transform, :shared, keyword_init: true)
 
       module_function
 
@@ -42,27 +44,26 @@ module PhComposer
         [found, unreadable.sort_by { |row| row.fetch("path") }]
       end
 
-      # Every readable line group occurrence, the groups that cannot be read, each as `{ path, code, message }`, and
-      # among those each one whose record was read but fails its schema as an Invalid. Transforms compose from the
-      # root, so a context open or not gives world points (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit
-      # contexts").
+      # Returns [readable occurrences, unreadable rows, invalid group records]. Transforms compose from the root
+      # regardless of the active edit path (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts").
       def walk(spec, model)
-        found = [[], [], []]
-        pending = [[model.entities, [], Geom::Transformation.new, false]]
+        found = Walk.new(:groups => [], :unreadable => [], :invalid_groups => [])
+        pending = [Container.new(:entities => model.entities, :path => [],
+                                 :world_transform => Geom::Transformation.new, :shared => false)]
         until pending.empty?
-          entities, path, transform, shared = pending.shift
-          entities.each do |entity|
+          container = pending.shift
+          container.entities.each do |entity|
             contents = LineGroups.contents(entity)
             next unless contents
 
-            current = path + [entity.persistent_id]
-            placed = transform * entity.transformation
-            inside = shared || shared?(entity)
-            read_group(spec, entity, current, placed, inside, found) if spec.group?(entity)
-            pending << [contents, current, placed, inside]
+            child = Container.new(:entities => contents, :path => container.path + [entity.persistent_id],
+                                  :world_transform => container.world_transform * entity.transformation,
+                                  :shared => container.shared || shared?(entity))
+            read_group(spec, entity, child, found) if spec.group?(entity)
+            pending << child
           end
         end
-        found
+        found.to_a
       end
 
       # An unreadable record's row, its message cut to MAX_MESSAGE.
@@ -70,16 +71,17 @@ module PhComposer
         { "path" => path, "code" => "record.unreadable", "message" => problem.to_s[0, MAX_MESSAGE] }
       end
 
-      def read_group(spec, entity, path, transform, shared, (groups, unreadable, invalid))
+      def read_group(spec, entity, container, found)
+        path = container.path
         record, problem = LineGroups.read(entity, spec.group_store)
         if record && (problem = spec.group_record_kind.problems(record).first)
-          invalid << Invalid.new(:path => path, :record => record, :name => entity.name.to_s)
+          found.invalid_groups << Invalid.new(:path => path, :record => record, :name => entity.name.to_s)
         end
-        return unreadable << unreadable_row(path, problem) if problem
+        return found.unreadable << unreadable_row(path, problem) if problem
 
         edges = entity.entities.select { |child| spec.edge?(child) }
-        groups << Occurrence.new(:path => path, :record => record, :name => entity.name.to_s, :edges => edges,
-                                 :transform => transform, :shared => shared)
+        found.groups << Occurrence.new(:path => path, :record => record, :name => entity.name.to_s, :edges => edges,
+                                       :transform => container.world_transform, :shared => container.shared)
       end
 
       # One Edge's assignment as an Edge, or nil with a row in `unreadable` for a record that is not a valid one.

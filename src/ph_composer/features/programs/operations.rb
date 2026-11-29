@@ -65,12 +65,7 @@ module PhComposer
       # Program names of the right type.
       def edit(request, proposal, kind, before, values, expected_values)
         id = before.fetch("id")
-        changed = expected_values.keys.reject { |key| before[key] == expected_values[key] }
-        unless changed.empty?
-          raise CodedError.new("target.changed", "#{LABELS.fetch(kind)} #{id} has changed since it was read " \
-                                                 "(#{changed.join(', ')}).", "fields" => changed)
-        end
-
+        guard!(kind, before, expected_values)
         unique!(request, kind, values["name"], :except => id) if values["name"]
         after = DeepCopy.call(before)
         values.each { |key, value| value.nil? ? after.delete(key) : after[key] = DeepCopy.call(value) }

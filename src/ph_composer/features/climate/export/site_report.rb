@@ -2,7 +2,7 @@
 
 module PhComposer
   module Climate
-    # The Export report's climate section (board 18), rendered from the Site section's result fields in the
+    # The Export report's climate section, rendered from the Site section's result fields in the
     # display units the run captured: the site; the dataset and station; the Phius limit check; the edited
     # values with what the file read; the peak-load cases, with the line that Cooling 2 repeats Cooling 1; the
     # wind speed; and the design temperatures, kept in the Model and not written to the HBJSON. A climate left

@@ -24,22 +24,18 @@ module PhComposer
       def run(request, proposal, targets, done:, change:, verb:)
         # The params schema bounds `targets` at Mark::TARGET_LIMIT.
         paths = targets.map { |target| target.fetch("entity_path") }.uniq
-        judged = Targets.facts(request, paths).map { |facts| [facts, *yield(facts)] }
-        value = { done => references(judged, done), "unchanged" => references(judged, "unchanged"),
-                  "left_out" => judged.select { |_facts, outcome, _refusal| outcome == "left_out" }
-                                      .map { |facts, _outcome, refusal| reference(facts).merge(refusal) } }
-        refuse!(value, verb) if value.fetch(done).empty? && value.fetch("unchanged").empty?
+        result = { done => [], "unchanged" => [], "left_out" => [] }
+        Targets.facts(request, paths).each do |facts|
+          decision = yield(facts)
+          entry = { "entity_path" => facts.path }
+          entry.merge!(decision.refusal) if decision.refusal
+          result.fetch(decision.outcome) << entry
+        end
+        changed = result.fetch(done)
+        refuse!(result, verb) if changed.empty? && result.fetch("unchanged").empty?
 
-        propose(request.model, proposal, value.fetch(done), change)
-        value
-      end
-
-      def references(judged, outcome)
-        judged.select { |_facts, found, _refusal| found == outcome }.map { |facts, _found, _refusal| reference(facts) }
-      end
-
-      def reference(facts)
-        { "entity_path" => facts.path }
+        propose(request.model, proposal, changed, change)
+        result
       end
 
       # Every target left out: the first one's code, with the whole result in the detail.

@@ -52,14 +52,15 @@ module PhComposer
         LineGroups::Scan.walk(LINE_GROUP, model)
       end
 
+      # One detached Edge from the Model walk or export snapshot as a pipe-run input.
       def fact(edge)
         record = edge.record
+        role = record.fetch("role")
         Runs::Fact.new(:path => edge.path, :group => edge.group, :record_id => record.fetch("id"),
-                       :pipe_type_id => record.fetch("pipe_type_id"), :role => record.fetch("role"),
-                       :values => record.slice(*Assignment::ROLE_VALUES.fetch(record.fetch("role")).keys),
+                       :pipe_type_id => record.fetch("pipe_type_id"), :role => role,
+                       :values => record.slice(*Assignment::ROLE_VALUES.fetch(role).keys),
                        :points_m => edge.points_m, :vertex_ids => edge.vertex_ids, :shared => edge.shared)
       end
-      private_class_method :fact
     end
   end
 end

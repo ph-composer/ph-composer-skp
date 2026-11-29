@@ -1,9 +1,9 @@
-/* The Phius climate data pane while the Model holds a climate (boards 5, 6, 15, 17 and 19). It paints from
+/* The Phius climate data pane while the Model holds a climate. It paints from
    `climate.get`, read when the pane is shown and again whenever the Model's revision moves while it shows, so the
-   limit check follows a site change (J7); and from `climate.source_status`, which reads the climate data folders on
+   limit check follows a site change. It also reads `climate.source_status`, which reads the climate data folders on
    disk, so it is read only when the pane is shown, when the attached station changes and when asked (after the
    picker or the data dialog closes). Nothing it reads is a notice: a source not on this computer is one line in
-   Where this lives (J6).
+   Where this lives.
      header        the name, the dataset and the station's place, and its tags: the verdict, Edited, Incomplete and
                    Source changed;
      limit check   distance and elevation against Phius's limits, or why it was not checked; a failing station
@@ -11,7 +11,7 @@
      values        monthly temperatures and radiation, the peak loads, the station elevation and daily swing, each
                    edited cell marked with the file's value on hover; Ground and Cooling 2 read as not part of a
                    Phius station file;
-     wind          the average wind speed, typed in place and saved by `save_values`; never an edit (W8);
+     wind          the average wind speed, typed in place and saved by `save_values` and excluded from station edits;
      where         what the Model holds, whether the source is on this computer (with Update from File when it
                    changed) and what the climate is ready for.
    The page header carries the actions (section.js): Edit Values, Replace as the primary and Clear in the overflow;
@@ -117,7 +117,7 @@ function (panel, ui, requests, unitField, preferences, units, fields, shared) {
     // A wind speed saved on blur by this very click is read back first, so the editor opens on the Model's values.
     this.edit = ui.button("Edit Values…", function () { self.editQueued = true; self.openQueuedEdit(); });
     this.replace = ui.button("Replace…", function () { self.onReplace(); });
-    // Replace stays enabled; with no folder or no site it explains here and offers the way on (J6).
+    // Replace stays enabled; with no folder or no site it shows what to set up first.
     this.explain = new ui.Bubble(this.replace, "Replace", { ownTrigger: true, detachedTrigger: true });
     this.explain.root.classList.add("climate-attached-explain");
     this.root.appendChild(this.explain.root);
@@ -308,7 +308,7 @@ function (panel, ui, requests, unitField, preferences, units, fields, shared) {
     return head;
   };
 
-  /* The lines above the values: outside the limits (board 19), edited (board 15) and incomplete. */
+  /* The lines above the values: outside the limits, edited and incomplete. */
   Pane.prototype.notices = function (values, edited) {
     var self = this, lines = [], check = this.failure ? null : this.record.limit_check, keys = Object.keys(edited);
     if (this.failure) {

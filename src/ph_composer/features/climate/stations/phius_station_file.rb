@@ -5,15 +5,8 @@ require "digest"
 module PhComposer
   module Climate
     module Stations
-      # The one built-in reader of Phius station files (`<STATION>-mon.txt`). Pure: bytes in, a parsed station or
-      # an Unreadable naming the row out, and no SketchUp constant. The format, from its structure only
-      # (context/CONTRACTS.md, "The Phius station reader"): tab-delimited Windows-1252 text; a packed header row
-      # holding the station's name in its first cell and label, value pairs for latitude, longitude, height above
-      # sea level and the summer daily temperature variation; eight series rows by label, each twelve months and
-      # three design columns (Heating 1, Heating 2, Cooling), where the dewpoint and sky rows' design cells are
-      # notes rather than numbers; and a packed row with the January and July wind speeds. The first occurrence of
-      # a row wins, since a file may repeat its block. Nothing is guessed: a needed value that is missing or not a
-      # number is Unreadable, and an optional one that is absent reads null.
+      # Parses station bytes without SketchUp. Unreadable identifies the failing row without including its values.
+      # See context/CONTRACTS.md, "The Phius station reader", for the file format and missing-value rules.
       module PhiusStationFile
         SUFFIX = "-mon.txt"
         # Real station files are a few kilobytes; a larger file is not read at all.
@@ -38,6 +31,7 @@ module PhComposer
         MONTHS = 12
         DESIGN_CASES = Schema::CASES
         NUMBER = /\A[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?\z/.freeze
+        SeriesRow = Struct.new(:months, :design, :keyword_init => true)
 
         # A file that is not a station file, with the row that failed: "header", a series label such as
         # "Temperature outdoor", or "Wind speed". The message names the row and never a value of the file.
@@ -68,7 +62,10 @@ module PhComposer
           body = rows.drop(index + 1)
           series = read_series(body)
           monthly = Schema::MONTHLY_ROWS.to_h { |key| [key, nil] }
-          series.each { |label, row| monthly[SERIES.fetch(label).first] = row.fetch(:months) }
+          series.each do |label, row|
+            monthly_key, = SERIES.fetch(label)
+            monthly[monthly_key] = row.months
+          end
           station.merge("monthly" => monthly, "peak_loads" => peak_loads(series)).merge(read_wind(body))
         end
 
@@ -110,7 +107,8 @@ module PhComposer
           end
 
           # The labels follow the name cell, so a station named "Latitude" is not read as its own label.
-          values = HEADER_LABELS.to_h { |label, key| [key, labelled(cells.drop(1), label, "header")] }
+          label_cells = cells.drop(1)
+          values = HEADER_LABELS.to_h { |label, key| [key, labelled(label_cells, label, "header")] }
           %w[latitude_deg longitude_deg elevation_m].each do |key|
             raise Unreadable.new("header", "#{key} is missing") if values.fetch(key).nil?
           end
@@ -137,6 +135,7 @@ module PhComposer
           found = {}
           rows.each do |cells|
             label = normalized(cells.first.to_s)
+            # A file can repeat a station block. The first row for each label wins.
             next unless SERIES.key?(label) && !found.key?(label)
 
             found[label] = series_row(label, cells.drop(1))
@@ -148,8 +147,8 @@ module PhComposer
         end
 
         def series_row(label, cells)
-          design = SERIES.fetch(label).last
-          needed = design ? MONTHS + DESIGN_CASES.length : MONTHS
+          _monthly_key, peak_key = SERIES.fetch(label)
+          needed = peak_key ? MONTHS + DESIGN_CASES.length : MONTHS
           row = LABELS.fetch(label)
           if cells.length < needed || cells.first(needed).any?(&:empty?)
             raise Unreadable.new(row, "the row has #{cells.count { |cell| !cell.empty? }} values; #{needed} " \
@@ -157,7 +156,7 @@ module PhComposer
           end
 
           values = cells.first(needed).map { |cell| number(cell, row) }
-          { :months => values.first(MONTHS), :design => design && values.drop(MONTHS) }
+          SeriesRow.new(:months => values.first(MONTHS), :design => peak_key && values.drop(MONTHS))
         end
 
         # Heating 1, Heating 2 and Cooling from the design columns. The dewpoint and sky design cells are notes in
@@ -166,8 +165,8 @@ module PhComposer
           DESIGN_CASES.each_with_index.to_h do |name, index|
             values = Schema::PEAK_ROWS.to_h { |key| [key, nil] }
             series.each do |label, row|
-              key = SERIES.fetch(label).last
-              values[key] = row.fetch(:design).fetch(index) if key
+              _monthly_key, peak_key = SERIES.fetch(label)
+              values[peak_key] = row.design.fetch(index) if peak_key
             end
             [name, values]
           end

@@ -20,7 +20,7 @@ module PhComposer
       L_PER_US_GALLON = 3.785411784
       # Building America 2014 Table 11 as Set Residential Program codes it, gallons a day: a constant per dwelling
       # unit and a coefficient per bedroom for the clothes washer, dishwasher, shower, bath and sinks. The component's
-      # shower coefficient is 1.17 where its docstring and the table say 4.67 (F4a-20); this matches the code.
+      # shower coefficient is 1.17 here to match the component implementation.
       HOT_WATER_PER_UNIT = 2.35 + 2.26 + 14.0 + 3.5 + 12.5
       HOT_WATER_PER_BEDROOM = 0.78 + 0.75 + 1.17 + 1.17 + 4.16
       VENTILATION_TERMS = %w[flow_per_person flow_per_area flow_per_zone air_changes_per_hour].freeze

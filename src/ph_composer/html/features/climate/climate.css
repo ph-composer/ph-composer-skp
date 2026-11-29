@@ -192,7 +192,7 @@
   .climate-attached-where dd { margin-bottom: 8px; }
   .climate-design-fields, .climate-site-fields, .climate-export-fields { grid-template-columns: 1fr; }
 }
-/* The values editor (board 12): the fields above one grid, which scrolls inside the dialog both ways. */
+/* Keep the grid scroll inside the dialog on both axes. */
 .climate-values { width: min(1160px, calc(100vw - 32px)); }
 .climate-values-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px;
   margin: 0 0 8px; }
