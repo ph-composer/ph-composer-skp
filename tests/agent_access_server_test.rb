@@ -727,7 +727,7 @@ class AgentAccessServerTest < PhComposerTestCase
 
   def test_a_taken_port_shows_before_any_token_is_issued
     AgentAccess::Tokens.revoke(@row.fetch("id"))
-    AgentAccess::Listener.port_probe = AgentAccess::Listener::DEFAULT_PROBE
+    AgentAccess::Listener.port_probe = nil # the shipped fallback: no probe installed, as in SketchUp
     blocker = TCPServer.new("127.0.0.1", 0)
     Sketchup.write_default(PhComposer::Preferences::SECTION, AgentAccess::Listener::PORT_KEY, blocker.addr[1])
 

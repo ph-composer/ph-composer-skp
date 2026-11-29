@@ -58,8 +58,8 @@ class PhComposerTestCase < Minitest::Test
     PhComposer::Diagnostics.strict = true
     # Issuing a token starts the agent listener; no test binds its port unless it supplies a server.
     PhComposer::AgentAccess::Listener.server_factory = ->(port) { StubAgentServer.new(port) }
-    # The default port may be held by a SketchUp running on this computer, so the suite assumes it free
-    # and probes only the ports a test binds itself.
+    # The default port may be held by a SketchUp running on this computer, so the suite assumes it free.
+    # Every other port goes through the real probe.
     listener = PhComposer::AgentAccess::Listener
     listener.port_probe = lambda do |port|
       port == PhComposer::AgentAccess::Server::DEFAULT_PORT || listener::DEFAULT_PROBE.call(port)
