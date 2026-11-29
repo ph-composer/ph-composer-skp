@@ -56,6 +56,8 @@ where they differ.
 - If the stage owns a host case, stop after the last review fix and report "ready for host" with the
   recipe path and the PR head SHA. Do not arm the merge. The conductor runs the case on that head and
   resumes you with the evidence paths; commit the evidence and ledger rows (docs-only, no second review).
+  When the brief says a full sitting on the final head is scheduled, do not stop for the host case: record
+  the stage's native rows as owed and arm the merge on the bridge-only checks.
 - Under `--merge`, once every thread is answered and any host case is recorded, run
   `gh pr merge <N> --auto --squash --delete-branch` and stop. Never poll CI. The conductor starts the
   next stage without waiting for this merge.
