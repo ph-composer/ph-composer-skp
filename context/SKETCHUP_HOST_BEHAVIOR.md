@@ -316,3 +316,13 @@ SketchUp's own Add Location was not run; item 2 is an API stand-in and is labell
 | `TZOffset` is a Float holding whatever is written to it (-5.0, 5.5); setting `DaylightSavings` true did not change it. | What Add Location writes there is not measured, so `site.geolocation` answers `hours_from_utc` null and the panel never fills it (J2: never a guess from the longitude). |
 | Neither `ShadowInfo` nor the `GeoReference` dictionary holds an elevation. | Read from SketchUp Geolocation never fills elevation. |
 | `ShadowInfo` writes survived `abort_operation` (the latitude stayed as written and `modified?` read false); the `GeoReference` attribute write was undone. | A probe that writes `ShadowInfo` changes the open Model's location even when aborted: run it on a scratch copy only. |
+
+## Toolbar vector icons
+
+Per the SketchUp Ruby API (`UI::Command#small_icon=` and `UI::Command#large_icon=`, SketchUp 2016+
+through 2026) and matching the extension's cursor assets (`features/zones/faces/cursors/`):
+
+| Fact | Consequence |
+| --- | --- |
+| SketchUp accepts vector toolbar icons as PDF on macOS (`Sketchup.platform == :platform_osx`) and SVG on Windows. | `Commands.install_toolbar` assigns `icon_mac` (`.pdf`) on macOS and `icon_win` (`.svg`) on Windows to both `small_icon` and `large_icon`. Native macOS visual appearance and toggle persistence are verified in the Track 1 host sitting. |
+| `UI::Toolbar#get_last_state` returns `TB_NEVER_SHOWN` on first load and `TB_VISIBLE` / `TB_HIDDEN` thereafter. | `Commands.install_toolbar` calls `show` only on `TB_NEVER_SHOWN` and `restore` otherwise, preserving whether the user hid or showed the toolbar. |

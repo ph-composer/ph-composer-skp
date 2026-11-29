@@ -13,9 +13,11 @@ module PhComposer
     HELP = "Help and Diagnostics…"
     COLOUR_BY = "Colour by"
     COLOUR_BY_OFF = "Off"
+    ICONS_DIR = File.expand_path("../icons", __dir__)
+    OPEN_PANEL_ICON = "lift-sketchup-plain"
 
     class << self
-      attr_reader :open_panel, :help, :colour_by_menu, :feature_menus
+      attr_reader :open_panel, :help, :colour_by_menu, :feature_menus, :toolbar, :toolbar_commands
 
       def install
         return if @installed
@@ -24,6 +26,7 @@ module PhComposer
         @open_panel.menu_text = OPEN_PANEL
         @open_panel.tooltip = OPEN_PANEL
         @open_panel.status_bar_text = "Open the PH-Composer panel for the active Model"
+        assign_vector_icon(@open_panel, icon_path(OPEN_PANEL_ICON))
         submenu = UI.menu("Extensions").add_submenu(EXTENSION_NAME)
         submenu.add_item(@open_panel)
         install_colour_by(submenu)
@@ -31,11 +34,86 @@ module PhComposer
         # Needs no Model and no panel, so it is reachable when either is the problem.
         submenu.add_separator
         @help = submenu.add_item(HELP) { SupportDialog.show }
+        @toolbar = install_toolbar
         # The same submenus on a right-click, which is where a modal painting tool is reached from
         # in SketchUp's own grammar. A contextual build asks each item whether it applies to what is
         # there, and a submenu whose items all decline does not appear at all.
         UI.add_context_menu_handler { |menu| install_feature_menus(menu, :contextual => true) }
         @installed = true
+      end
+
+      # One PH-Composer toolbar holding Open PH-Composer first, followed by any feature-declared
+      # `toolbar_item` contributions in registration order. Restores prior visibility across restarts
+      # and shows on first install (TB_NEVER_SHOWN).
+      def install_toolbar
+        bar = UI::Toolbar.new(EXTENSION_NAME)
+        bar.add_item(@open_panel)
+        @toolbar = bar
+        @toolbar_commands = {}
+        append_toolbar_items(Registry.current.toolbar_items.values)
+        bar.get_last_state == TB_NEVER_SHOWN ? bar.show : bar.restore
+        bar
+      end
+
+      # Appends newly published toolbar items to the live toolbar, so a third-party extension that
+      # calls `Registry.install` after PH-Composer starts gets its buttons without recreating the bar.
+      # Failures are isolated per item so a native toolbar error never leaves a registration batch
+      # half-published or prevents sibling buttons from attaching.
+      def append_toolbar_items(declarations)
+        return unless @toolbar
+
+        declarations.each do |declaration|
+          next if @toolbar_commands.key?(declaration.name)
+
+          attach_toolbar_item(declaration)
+        end
+      end
+
+      def attach_toolbar_item(declaration)
+        command = build_toolbar_command(declaration)
+        @toolbar.add_item(command)
+        @toolbar_commands[declaration.name] = command
+        @toolbar.add_separator if declaration.separator_after
+      rescue StandardError => error
+        Diagnostics.log("toolbar_failed", "operation" => declaration.name, "error_class" => error.class.name)
+      end
+
+      def build_toolbar_command(declaration)
+        command = UI::Command.new(declaration.label) do
+          if declaration.requires_session
+            with_session { |session| declaration.handler.call(session) }
+          else
+            declaration.handler.call
+          end
+        end
+        command.menu_text = declaration.label
+        command.tooltip = declaration.tooltip || declaration.label
+        command.status_bar_text = declaration.status_bar_text || command.tooltip
+        icon = Sketchup.platform == :platform_osx ? declaration.icon_mac : declaration.icon_win
+        assign_vector_icon(command, icon)
+        if declaration.state || declaration.requires_session
+          command.set_validation_proc { toolbar_state_check(declaration) }
+        end
+        command
+      end
+
+      def toolbar_state_check(declaration)
+        session = Sessions.current
+        return MF_GRAYED if declaration.requires_session && !session
+        return MF_ENABLED unless declaration.state
+
+        contributed(declaration, MF_UNCHECKED) { declaration.state.call(session) }
+      end
+
+      def assign_vector_icon(command, path)
+        command.small_icon = path
+        command.large_icon = path
+      end
+
+      # SketchUp vector toolbar icons: PDF on macOS, SVG on Windows (context/SKETCHUP_HOST_BEHAVIOR.md).
+      def icon_path(stem)
+        ext = Sketchup.platform == :platform_osx ? "pdf" : "svg"
+        File.join(ICONS_DIR, "#{stem}.#{ext}")
       end
 
       # Built from whatever modes are registered, in registration order, so a feature that declares
@@ -192,6 +270,8 @@ module PhComposer
         @open_panel = nil
         @colour_by_menu = nil
         @feature_menus = nil
+        @toolbar = nil
+        @toolbar_commands = nil
       end
     end
   end

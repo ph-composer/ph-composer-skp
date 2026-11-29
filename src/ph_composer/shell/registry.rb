@@ -25,8 +25,8 @@ module PhComposer
                 :reference_targets, :extensions,
                 :snapshot_sections,
                 :export_contributors, :reference_retargeters, :transition_contributors, :proposal_participants,
-                :library_providers, :library_kinds, :colour_modes, :colour_readouts, :menu_items, :codes,
-                :subscriptions
+                :library_providers, :library_kinds, :colour_modes, :colour_readouts, :menu_items, :toolbar_items,
+                :codes, :subscriptions
     # Each batch `Registry.install` published, in order, so a new composition can install again what
     # another extension added (extension.rb, `compose`).
     attr_reader :installed_batches
@@ -49,7 +49,9 @@ module PhComposer
           raise RegistrationError, diagnostics unless diagnostics.empty?
 
           current.publish(staged)
-          current.installed_batches << features.dup.freeze
+          batches = (current.installed_batches << features.dup.freeze)
+          Commands.append_toolbar_items(staged.declared_toolbar_items) if defined?(Commands)
+          batches
         ensure
           @installing = false
         end
@@ -87,6 +89,7 @@ module PhComposer
       @colour_modes = {}
       @colour_readouts = {}
       @menu_items = {}
+      @toolbar_items = {}
       @codes = {}
       @subscriptions = []
       @installed_batches = []
@@ -176,6 +179,7 @@ module PhComposer
       publish_each(staging.declared_colour_modes, @colour_modes, :name)
       publish_each(staging.declared_colour_readouts, @colour_readouts, :name)
       publish_each(staging.declared_menu_items, @menu_items, :name)
+      publish_each(staging.declared_toolbar_items, @toolbar_items, :name)
       publish_each(staging.declared_codes, @codes, :code)
       prepared.owners.each { |name, owner| @owners[name] = owner }
       staging.declared_subscriptions.each do |subscription|
@@ -206,6 +210,8 @@ module PhComposer
       Declarations::ColourMode => %i[name owner label entity_kind group stroke],
       Declarations::ColourReadout => %i[name owner label selection on_by_default],
       Declarations::MenuItem => %i[name owner label menu separator_after],
+      Declarations::ToolbarItem => %i[name owner label tooltip status_bar_text icon_mac icon_win separator_after
+                                      requires_session],
       Declarations::ReferenceRetargeter => %i[name owner target_kind],
       Declarations::TransitionContributor => %i[name owner transition refuses],
       Declarations::ProposalParticipant => %i[name owner description params result examples refuses participants],
@@ -268,7 +274,7 @@ module PhComposer
                   :declared_transition_contributors, :declared_proposal_participants,
                   :declared_library_providers, :declared_library_kinds,
                   :declared_colour_modes, :declared_colour_readouts,
-                  :declared_menu_items, :declared_codes,
+                  :declared_menu_items, :declared_toolbar_items, :declared_codes,
                   :declared_subscriptions, :owners, :named, :admitted_dictionaries
 
       def initialize(live)
@@ -292,6 +298,7 @@ module PhComposer
         @declared_colour_modes = []
         @declared_colour_readouts = []
         @declared_menu_items = []
+        @declared_toolbar_items = []
         @declared_codes = []
         @declared_subscriptions = []
         @owners = {}
@@ -341,7 +348,7 @@ module PhComposer
         declared_features + declared_operations + declared_snapshot_sections + declared_export_contributors +
           declared_reference_retargeters + declared_transition_contributors + declared_proposal_participants +
           declared_library_providers + declared_library_kinds + declared_colour_modes + declared_colour_readouts +
-          declared_menu_items + declared_codes + declared_subscriptions
+          declared_menu_items + declared_toolbar_items + declared_codes + declared_subscriptions
       end
 
       # Every operation the batch declared, of every kind a client can call.
@@ -493,6 +500,18 @@ module PhComposer
         declaration = Declarations::MenuItem.new(:name => name, :owner => id, :menu => menu,
                                                  :available => available, :entries => entries)
         @staging.add(:declared_menu_items, id, name, declaration)
+      end
+
+      # One button on the PH-Composer SketchUp toolbar. `icon_mac` (PDF) and `icon_win` (SVG) are paths
+      # to vector icon files. By default the handler receives the current ModelSession.
+      def toolbar_item(name, label:, icon_mac:, icon_win:, tooltip: nil, status_bar_text: nil,
+                       separator_after: false, requires_session: true, state: nil, &handler)
+        declaration = Declarations::ToolbarItem.new(
+          :name => name, :owner => id, :label => label, :tooltip => tooltip, :status_bar_text => status_bar_text,
+          :icon_mac => icon_mac, :icon_win => icon_win, :separator_after => separator_after,
+          :requires_session => requires_session, :handler => handler, :state => state
+        )
+        @staging.add(:declared_toolbar_items, id, name, declaration)
       end
 
       def reference_retargeter(name, target_kind:, &handler)

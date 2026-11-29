@@ -15,26 +15,34 @@ ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
     `lift_mark.py` (with `--product` / `--product-color` CLI args), `export_kit.py`, SVGs,
     16-512 px PNGs (plain at 16/24 px), SketchUp SVG/PDF toolbar icons, lockups, web favicons,
     1200x630 social preview, `tokens/brand.css`, `BRAND_USAGE.md`, and static proof sheet `index.html`.
-  - `BR-03` implemented on branch `feature/brand-br-03-panel-reskin`: retired teal literals and
-    `--green`/`--green-dark`, applied SketchUp greys (`#f3f3f7`, `#e0e1e9`, `#c9cdd2`, `#4a4d57`,
-    `#6a6e79`), espresso (`#33261d`) chrome, contrast-safe green (`#7d9415`) checkboxes, retained
-    red errors and amber warnings (`BR-D17`), added `tests/brand_tokens_test.js`, and passed all
-    Playwright `make ui-checks` browser suites. Native SketchUp host check owed for the Track 1
-    host sitting.
+  - `BR-02` implemented on branch `feature/brand-br-02-toolbar-and-marks`: vendored compiled
+    SketchUp icons (`lift-sketchup-plain.pdf`, `lift-sketchup-plain.svg`, `extension-icon-256.png`)
+    from `ph-composer/brand@f8744ea`, added reusable `toolbar_item` contribution point in
+    `Registry`/`Commands`, wired the `PH-Composer` toolbar (`Open PH-Composer` with platform
+    vector icons and `TB_NEVER_SHOWN` persistence), placed the plain Lift mark in the panel
+    no-model state and Support dialog, and added `tests/toolbar_commands_test.rb`. Native SketchUp
+    host check owed for the Track 1 sitting.
+  - `BR-03` merged to `main` via [PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614)
+    (`605ef7d4`; 2 Codex review cycles + post-cap contrast fix `4ac24967` logged for pre-archive
+    review): retired teal literals and `--green`/`--green-dark`, applied SketchUp greys (`#f3f3f7`,
+    `#e0e1e9`, `#c9cdd2`, `#4a4d57`, `#6a6e79`), espresso (`#33261d`) chrome, Chromium 88
+    custom-painted green (`#7d9415`) checkboxes, retained red errors and amber warnings (`BR-D17`),
+    added `tests/brand_tokens_test.js` and `tools/ui-preview/brand_theme_checks.cjs`. Native
+    SketchUp host check owed for the Track 1 host sitting.
 
 ## Next step
 
-Merge `BR-03`, implement `BR-02` (SketchUp toolbar contribution point, extension icons, and in-app
-marks), then complete `BR-04` and the Track 1 native SketchUp host sitting.
+Merge `BR-02`, sync the private Claude.ai Design System artifact (`BR-04`, requires Ed's Claude
+Design access), and run the Track 1 native SketchUp host sitting on the merged `main` head.
 
 ## Stages
 
 | Track | Stage | Title | State | Depends on |
 | --- | --- | --- | --- | --- |
 | 1 · App re-skin | `BR-01` | Asset kit (`ph-composer/brand`) | In review (`ph-composer/brand@f8744ea`; awaits Ed visual proof-sheet check on `index.html`) | None |
-| 1 · App re-skin | `BR-02` | SketchUp toolbar, extension icons and in-app marks | Scoped | `BR-01` |
-| 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Implemented on branch (`feature/brand-br-03-panel-reskin`; native host check owed) | None |
-| 1 · App re-skin | `BR-04` | Design System sync | Scoped | `BR-01`, `BR-03` merged |
+| 1 · App re-skin | `BR-02` | SketchUp toolbar, extension icons and in-app marks | Implemented on branch (`feature/brand-br-02-toolbar-and-marks`; native host check owed) | `BR-01` |
+| 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Merged to main ([PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614), `605ef7d4`; native host check owed) | None |
+| 1 · App re-skin | `BR-04` | Design System sync | Blocked on external Claude Design artifact access (local skill/patterns synced in `BR-03`) | `BR-01`, `BR-03` merged |
 | 2 · Landing site | `BR-05` | Standalone landing page (`ph-composer/ph-composer.github.io`) | Scoped | `BR-01` |
 | 2 · Landing site | `BR-06` | Custom domain purchase, DNS and HTTPS cutover | Scoped | `BR-05` |
 | 2 · Landing site | `BR-07` | Links from PH-Tools | Scoped | `BR-06` live |

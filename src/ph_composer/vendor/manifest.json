@@ -25,6 +25,11 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "93522816c422791a597480f7eb8550a4cbbfe19ff65af593ff0933e5c6ffbe40"
     },
+    "html/brand/lift-sketchup-plain.svg": {
+      "bytes": 2381,
+      "mime": "image/svg+xml",
+      "sha256": "884426bea98ae62c61f4563e41df05832fe3c435d02f670825e4fc3303c6431d"
+    },
     "html/choice_cell.js": {
       "bytes": 1390,
       "mime": "text/javascript; charset=utf-8",
@@ -856,9 +861,9 @@
       "sha256": "97b8a246cc4d191842bbdf7efcb2301d596831a9059517a667c3011300b0f605"
     },
     "html/shell.css": {
-      "bytes": 7522,
+      "bytes": 7743,
       "mime": "text/css; charset=utf-8",
-      "sha256": "f582b3d18695a590968be0788cf188b4f946437eb6c8e079efcd8fbee9041a7f"
+      "sha256": "af74976e4650a0d64666a6a345bb7e7217a5022dd3dada690215ec28625951fc"
     },
     "html/snapshot.js": {
       "bytes": 1462,
@@ -886,14 +891,14 @@
       "sha256": "c70d972f4e26dff65790bbfd2908753f1e683fdddbeea3f95bfcfe9589842d6e"
     },
     "html/support/page.js": {
-      "bytes": 12814,
+      "bytes": 12892,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "90238a9908641b163007f151a46dcfa3d1059d5d31de464babc45f43a5e0f234"
+      "sha256": "ec6f8e4a7f29ea1f81c9c8264f29c75509d06ce826426ea43115558d6d26fdd7"
     },
     "html/support/support.css": {
-      "bytes": 2915,
+      "bytes": 3155,
       "mime": "text/css; charset=utf-8",
-      "sha256": "33da42d9dceb52ee8bd2877126223010e9f1b4871d0761ac90a497e78e1c51fe"
+      "sha256": "4d4833e56ebb14eafec2f3b45d41114aad59fa092c8c038f5dbdd56ddad6b719"
     },
     "html/table.css": {
       "bytes": 23165,

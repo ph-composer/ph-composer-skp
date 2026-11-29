@@ -15,7 +15,7 @@ $LOAD_PATH.unshift(STUB_LOAD_DIR)
 # registration order, so this one would fire before Minitest runs a single test and delete
 # `sketchup.rb` out from under a test that re-loads the extension (measured on Ruby 2.7.2).
 
-MF_CHECKED = 1 unless defined?(MF_CHECKED)
+MF_CHECKED = 8 unless defined?(MF_CHECKED)
 MF_UNCHECKED = 0 unless defined?(MF_UNCHECKED)
 MF_ENABLED = 0 unless defined?(MF_ENABLED)
 MF_GRAYED = 1 unless defined?(MF_GRAYED)

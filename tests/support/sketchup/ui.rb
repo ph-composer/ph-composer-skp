@@ -35,11 +35,16 @@ module UI
 
   class Command
     attr_accessor :menu_text, :tooltip, :status_bar_text, :small_icon, :large_icon
-    attr_reader :label
+    attr_reader :label, :validation_proc
 
     def initialize(label, &block)
       @label = label
       @block = block
+      @validation_proc = nil
+    end
+
+    def set_validation_proc(&block)
+      @validation_proc = block
     end
 
     def call
@@ -64,6 +69,10 @@ module UI
       @items << command
     end
 
+    def add_separator
+      @items << :separator
+    end
+
     def restore
       @restored = true
     end
@@ -73,7 +82,15 @@ module UI
     end
 
     def get_last_state
-      TB_NEVER_SHOWN
+      self.class.last_state
+    end
+
+    def self.last_state
+      defined?(@@last_state) && !@@last_state.nil? ? @@last_state : TB_NEVER_SHOWN
+    end
+
+    def self.last_state=(value)
+      @@last_state = value
     end
 
     def self.instances
@@ -82,6 +99,7 @@ module UI
 
     def self.reset
       @@instances = []
+      @@last_state = TB_NEVER_SHOWN
     end
   end
 
