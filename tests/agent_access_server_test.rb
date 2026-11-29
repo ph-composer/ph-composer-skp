@@ -708,6 +708,21 @@ class AgentAccessServerTest < PhComposerTestCase
     assert_nil AgentAccess::Listener.verified[@row.fetch("id")], "a discover that never ran verifies nothing"
   end
 
+  # A developer's running SketchUp holds the default port while a token is live. The suite assumes that
+  # port free instead of probing it, so the gate reads the same with SketchUp open or closed.
+  def test_the_suite_never_probes_the_default_agent_port
+    AgentAccess::Tokens.revoke(@row.fetch("id"))
+    holder = begin
+      TCPServer.new("127.0.0.1", AgentAccess::Server::DEFAULT_PORT)
+    rescue Errno::EADDRINUSE
+      nil # another program already holds it, which is the case under test
+    end
+
+    assert_equal "stopped", AgentAccess::Listener.status.fetch("state")
+  ensure
+    holder&.close
+  end
+
   def test_a_taken_port_shows_before_any_token_is_issued
     AgentAccess::Tokens.revoke(@row.fetch("id"))
     blocker = TCPServer.new("127.0.0.1", 0)

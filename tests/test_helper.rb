@@ -58,6 +58,12 @@ class PhComposerTestCase < Minitest::Test
     PhComposer::Diagnostics.strict = true
     # Issuing a token starts the agent listener; no test binds its port unless it supplies a server.
     PhComposer::AgentAccess::Listener.server_factory = ->(port) { StubAgentServer.new(port) }
+    # The default port may be held by a SketchUp running on this computer, so the suite assumes it free
+    # and probes only the ports a test binds itself.
+    listener = PhComposer::AgentAccess::Listener
+    listener.port_probe = lambda do |port|
+      port == PhComposer::AgentAccess::Server::DEFAULT_PORT || listener::DEFAULT_PROBE.call(port)
+    end
     # Hermetic: a client's saved token and Codex's config go to a scratch folder, and no test runs a client.
     @agent_home = Dir.mktmpdir("ph_composer_agent_home")
     PhComposer::AgentAccess::Connections.directory = File.join(@agent_home, ".ph-composer")

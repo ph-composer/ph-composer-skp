@@ -25,8 +25,9 @@ where they differ.
 
 ## Gate, commit, push
 
-- Run `pgrep -x SketchUp` before `make ci`. If SketchUp is running, stop and report: the gate and the host
-  share port 46110. Do not quit SketchUp yourself.
+- `make ci` runs with SketchUp open: the suite assumes the default Agent Access port (46110) free, so a
+  SketchUp holding it no longer fails a test. Do not quit SketchUp yourself. If a gate fails only while
+  SketchUp is open, stop and report.
 - `make ci && git commit -s ... && git push --no-thin`, chained with `&&`, never `;`, never `--no-verify`.
   `make ci` waits for any other gate on the machine to finish; do not start it while a Codex review runs.
 - A commit that touches only `docs/`, `context/` or `planning/` (a ledger flip, evidence, a status row) gates
