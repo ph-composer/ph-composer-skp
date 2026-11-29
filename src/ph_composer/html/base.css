@@ -2,26 +2,26 @@
    Load first: every other sheet builds on these. */
 :root {
   color-scheme: light;
-  --interaction-highlight: #075360;
-  --interaction-highlight-tint: #07536014;
-  --interaction-highlight-hover: #064550;
+  --interaction-highlight: #33261d;
+  --interaction-highlight-tint: #33261d14;
+  --interaction-highlight-hover: #241a13;
+  --interaction-highlight-halo: #33261d24;
+  --chosen-accent: #7d9415;
   --drawing-highlight: #bf5560;
   --drawing-highlight-tint: #bf556014;
   --drawing-highlight-hover: #a53f52;
   --drawing-highlight-halo: #bf556033;
-  --ink: #132a2b;
-  --choice-chevron-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23132a2b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --ink: #2a211b;
+  --choice-chevron-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a211b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --choice-chevron-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  /* One cool neutral ramp for every page: the panel, its dialogs and the two separate windows. */
-  --muted: #5d6b73;
-  --muted-faint: #7b878e;
+  /* SketchUp neutral grey ramp for every page: the panel, its dialogs and the two separate windows. */
+  --muted: #6a6e79;
+  --muted-faint: #858994;
   --paper: #fff;
   --card: #fff;
-  --line: #e1e6e9;
-  --line-strong: #c9d2d7;
-  --surface-alt: #f6f8f9;
-  --green: #075360;
-  --green-dark: #064550;
+  --line: #e0e1e9;
+  --line-strong: #c9cdd2;
+  --surface-alt: #f3f3f7;
   --amber: #a45d05;
   --red: #a43a2d;
   /* The type scale: metadata, controls, body, section titles, page titles. */
@@ -37,7 +37,7 @@
   --radius-pill: 999px;
   --control-height: 30px;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --shadow-float: 0 6px 20px #10242c1a, 0 1px 2px #10242c14;
+  --shadow-float: 0 6px 20px #2a211b1a, 0 1px 2px #2a211b14;
   /* Semantic roles that repeat across the screens. */
   --warning-ink: #785400;
   --warning-surface: #fff0c2;
@@ -45,13 +45,13 @@
   --warning-surface-alt: #ffe6a0;
   --warning-border: #d8b45c;
   --error-surface: #fff0ed;
-  --muted-strong: #46565e;
+  --muted-strong: #4a4d57;
   /* Glyph ink at rest: a step darker than secondary text, so thin outline icons keep their definition. */
-  --icon-ink: #3a4a51;
-  --interaction-highlight-outline: #07536040;
-  --interaction-highlight-soft: #e3eff1;
+  --icon-ink: #4a4d57;
+  --interaction-highlight-outline: #33261d40;
+  --interaction-highlight-soft: #f3f3f7;
   /* The row hover wash, laid over a cell's own background. */
-  --row-hover-wash: #0753600d;
+  --row-hover-wash: #33261d0a;
   /* Opaque backing for sticky table columns (table.css). */
   --surface: #fff;
   /* The inset every pane's content shares with the tab row. */
@@ -100,7 +100,7 @@ button {
 }
 button:hover { border-color: var(--interaction-highlight); }
 button:focus-visible { outline: 2px solid var(--interaction-highlight); outline-offset: -2px; }
-button.primary { border-color: var(--green); color: #fff; background: var(--green); }
+button.primary { border-color: var(--interaction-highlight); color: #fff; background: var(--interaction-highlight); }
 button.primary:hover, button.primary:focus-visible { background: var(--interaction-highlight-hover); }
 footer { padding: 0 20px 18px; color: var(--muted); font-size: 11px; }
 /* The persistent panel shell. */
@@ -130,7 +130,7 @@ html { height: 100%; }
 .phc-workspace input::placeholder { color: var(--muted-faint); }
 /* A checkbox keeps its own 16 px box, not the text controls' height and padding, so it sits level with its label. */
 .phc-workspace input[type=checkbox] { width: 16px; height: 16px; min-height: 16px; padding: 0;
-  accent-color: var(--interaction-highlight); }
+  accent-color: var(--chosen-accent); }
 /* Every choice reads the same: the field's own outline with the kit's chevron, never the native arrow. */
 .phc-workspace select {
   appearance: none; -webkit-appearance: none; padding-right: 28px;
@@ -149,7 +149,7 @@ html { height: 100%; }
   background: var(--interaction-highlight-hover);
   border-color: var(--interaction-highlight);
 }
-/* The current choice in a setting list reads like the active sidebar row: teal tint, teal text, at rest
+/* The current choice in a setting list reads like the active sidebar row: espresso tint and ink, at rest
    and on hover. A setting list marks its choices `phc-setting-choice`. */
 .phc-workspace button[data-dimension-format][aria-pressed="true"],
 .phc-workspace button[data-dimension-format][aria-pressed="true"]:hover:enabled,
@@ -167,7 +167,7 @@ html { height: 100%; }
   background: var(--interaction-highlight);
   border-color: var(--interaction-highlight);
 }
-/* A primary that cannot run yet is the quiet disabled button: no washed-out teal. */
+/* A primary that cannot run yet is the quiet disabled button. */
 .phc-workspace .primary:disabled { color: var(--muted); background: var(--surface-alt); border-color: var(--line-strong); }
 .phc-app-header {
   display: flex;
@@ -181,10 +181,10 @@ html { height: 100%; }
 /* A tab is as wide as its label. A row too narrow for them all wraps, so no tab is clipped or off-screen. */
 .phc-workspace .phc-tabs button { flex: none; min-height: var(--control-height); padding: 5px 12px; border: 0; border-radius: var(--radius-sm);
   color: var(--muted-strong); font-weight: 500; white-space: nowrap; }
-.phc-workspace .phc-tabs button:hover:enabled { color: var(--ink); background-color: #0d2a3010; }
+.phc-workspace .phc-tabs button:hover:enabled { color: var(--ink); background-color: #33261d10; }
 .phc-workspace .phc-tabs [aria-pressed=true], .phc-workspace .phc-tabs [aria-pressed=true]:hover:enabled { background: var(--accent); color: #fff; }
 .phc-workspace .phc-tabs button:disabled { color: var(--muted-faint); background: transparent; }
-/* Sub-tabs are a quieter second level: text tabs on one rule, the current one underlined in teal. */
+/* Sub-tabs are a quieter second level: text tabs on one rule, the current one underlined in espresso. */
 .phc-subtabs { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 0 var(--page-gutter); border-bottom: 1px solid var(--line); }
 .phc-workspace .phc-subtabs button { min-height: 36px; padding: 0 2px; border: 0; border-radius: 0; background: transparent;
   color: var(--muted); font-weight: 500; }
@@ -197,7 +197,7 @@ html { height: 100%; }
   box-shadow: inset 0 -2px var(--interaction-highlight);
 }
 /* The pill row beneath a page's subtabs picks one table inside the shown subtab: setting choices drawn as pills,
-   the current one in the active teal tint (pill_row.js). */
+   the current one in the active espresso tint (pill_row.js). */
 .phc-pill-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px var(--page-gutter) 0; }
 .phc-workspace .phc-pill-row button.phc-pill { min-height: 28px; height: 28px; padding: 0 12px;
   border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface);
@@ -237,8 +237,8 @@ html { height: 100%; }
 .phc-workspace .phc-unit-toggle button { min-width: 36px; min-height: 28px; padding: 2px 8px; border-radius: 0; color: var(--muted-strong); }
 .phc-workspace .phc-unit-toggle button:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 .phc-workspace .phc-unit-toggle button:last-child { margin-left: -1px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-/* The current unit system is a setting, so it reads as the chosen setting: teal tint and teal text. Solid
-   teal stays with navigation and the primary action. */
+/* The current unit system is a setting, so it reads as the chosen setting: espresso tint and ink. Solid
+   espresso stays with navigation and the primary action. */
 .phc-workspace .phc-unit-toggle button[aria-pressed="true"], .phc-workspace .phc-unit-toggle button[aria-pressed="true"]:hover:enabled {
   position: relative;
   z-index: 1;
@@ -292,7 +292,7 @@ html { height: 100%; }
 .phc-footer .phc-footer-link { width: auto; margin-left: auto; padding: 0; border: 0; background: none;
   color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
 .phc-footer .phc-footer-link:hover, .phc-footer .phc-footer-link:focus-visible { color: var(--ink); }
-.phc-form { padding: 16px; border-bottom: 1px solid var(--line); background: #f5f9fa; }
+.phc-form { padding: 16px; border-bottom: 1px solid var(--line); background: var(--surface-alt); }
 .phc-form form { display: flex; flex-wrap: wrap; gap: 12px; }
 .phc-form label { display: flex; flex-direction: column; gap: 5px; max-width: 100%; }
 .phc-form input, .phc-form select { width: 160px; max-width: 100%; }
@@ -355,7 +355,7 @@ input[type="color"].phc-color-wheel:focus-visible { outline: 2px solid var(--int
   color:var(--icon-ink);
 }
 .phc-workspace .phc-icon-button:hover:enabled, .phc-workspace .phc-help:hover:enabled {
-  color:var(--ink); background-color:#0d2a300f; border-color:transparent; }
+  color:var(--ink); background-color:#33261d0f; border-color:transparent; }
 .phc-workspace .phc-icon-button:disabled { background-color:transparent; border-color:transparent; opacity:.45; }
 /* One held back for a stated reason looks disabled but stays hoverable, so its tooltip can give the reason. */
 .phc-workspace .phc-icon-button[aria-disabled="true"],

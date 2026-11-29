@@ -65,7 +65,7 @@ function saveManifest() {
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>PH-Composer visual atlas</title>
     <style>body{margin:32px;font:14px system-ui;color:#132a2b;background:#f6f8f9}h1{font-size:26px}h2{margin-top:32px}
     h3{font-size:15px;margin:0}p,li{line-height:1.5;color:#46565e}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-    article{background:white;border:1px solid #c9d2d7;border-radius:7px;padding:16px;min-width:0}img{display:block;max-width:100%;max-height:680px;margin:auto;object-fit:contain}a{color:#075360}</style>
+    article{background:white;border:1px solid #c9cdd2;border-radius:7px;padding:16px;min-width:0}img{display:block;max-width:100%;max-height:680px;margin:auto;object-fit:contain}a{color:#33261d}</style>
     <h1>PH-Composer visual atlas</h1><p>${manifest.captures.length} screenshots · ${escapeHtml(manifest.coverage_groups.join(", "))} · ${
     manifest.completed ? "Complete" : "Capture in progress"}. <a href="manifest.json">Machine-readable manifest</a>.</p>
     <p>Chrome screenshots of synthetic state. This gallery does not establish SketchUp acceptance or real export behavior.

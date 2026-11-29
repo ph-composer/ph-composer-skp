@@ -79,7 +79,7 @@
   width: max-content;
   max-width: min(320px, calc(100vw - 16px));
   padding: 7px 10px;
-  background: #233c43;
+  background: var(--interaction-highlight);
   color: white;
   border-radius: var(--radius-sm);
   box-shadow: 0 2px 8px #0002;
@@ -98,9 +98,9 @@
   padding: var(--dialog-padding);
   color: var(--ink);
   background: #fff;
-  box-shadow: 0 16px 48px #10242c24, 0 2px 6px #10242c14;
+  box-shadow: 0 16px 48px #2a211b24, 0 2px 6px #2a211b14;
 }
-.phc-dialog::backdrop { background: rgba(15, 23, 28, .18); }
+.phc-dialog::backdrop { background: rgba(42, 33, 27, .18); }
 .phc-workspace .phc-dialog-close { position: absolute; top: calc(var(--dialog-padding) - 3px); right: calc(var(--dialog-padding) - 6px); width: 30px; height: 30px;
   min-height: 30px; padding: 5px; border-color: transparent; background: transparent; color: var(--muted-strong); }
 .phc-blocked-reason-text { max-width: 280px; margin: 0; line-height: 1.45; }
@@ -335,7 +335,7 @@
 .phc-selection-bar { position: absolute; z-index: 20; left: 0; right: 0; bottom: 36px; width: fit-content;
   margin: 0 auto; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 2 * var(--page-gutter, 20px));
   padding: 8px 10px 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff);
-  box-shadow: 0 6px 24px #0b1f2626, 0 1px 3px #0b1f261a; }
+  box-shadow: 0 6px 24px #2a211b26, 0 1px 3px #2a211b1a; }
 .phc-selection-bar[hidden] { display: none; }
 /* Docked (selection_bar.js `reserve`): in flow beneath the work surface, so it covers nothing. */
 .phc-selection-bar.is-docked { position: relative; bottom: auto; margin-top: 8px; }

@@ -3,12 +3,12 @@
    the widths it sets, so nothing here names a feature's data. */
 .live-panel .phc-table td, .live-panel .phc-table th { font-size: 13px; }
 .live-panel .phc-table [aria-invalid="true"] { border-color: var(--red); }
-.live-panel .phc-table .host-selected td { background: #edf6f7; }
+.live-panel .phc-table .host-selected td { background: var(--surface-alt); }
 .live-panel .phc-table td { overflow: hidden; text-overflow: ellipsis; }
 .phc-table { --col-actions-width: var(--row-actions-width, 80px); --col-hierarchy-width: 110px; --col-name-width: 220px; border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
 /* A quiet grid: a hairline under each row, and column separators only in the header, where they are
    the resize handles' place. */
-.phc-table th, .phc-table td { height: 34px; padding: 3px 8px; border-bottom: 1px solid #edf0f2; text-align: right; white-space: nowrap; }
+.phc-table th, .phc-table td { height: 34px; padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .phc-table th { position: sticky; top: 0; z-index: 3; background: var(--surface-alt); border-bottom-color: var(--line); border-right: 1px solid var(--line); color: var(--muted-strong); font-weight: 600; white-space: normal; height: 38px; }
 .live-panel .phc-table th { font-size: var(--text-sm); }
 /* Only the sticky identity cells are opaque, so the scroller's edge shade shows through the rest. */
@@ -49,7 +49,7 @@ body.phc-column-resizing, body.phc-column-resizing * { cursor: col-resize !impor
 .phc-table .phc-cell-input[aria-invalid="true"] { box-shadow: inset 0 -2px var(--red); }
 /* A number edited in place lines up with the read-only numbers beside it. */
 .phc-table td.is-numeric .phc-cell-input { text-align: right; }
-.phc-table tr:focus-within td { background: #edf6f7; }
+.phc-table tr:focus-within td { background: var(--surface-alt); }
 @media (max-width: 900px) {
   .phc-table td.col-name { position: static; }
   .phc-table th.col-name { left: auto; }
@@ -97,13 +97,13 @@ body.phc-column-resizing, body.phc-column-resizing * { cursor: col-resize !impor
 /* A chip is as wide as its longest choice, never a bar across the column. */
 .phc-table select.phc-enum-cell { width: auto; min-width: 72px; max-width: calc(100% - 8px); height: 24px; min-height: 24px; margin: 0 4px;
   padding: 0 28px 0 10px; border: 0; border-radius: var(--radius-pill); font: inherit; font-size: var(--text-sm);
-  text-overflow: ellipsis; background-color: var(--category-fill, #edf1f2); color: var(--category-ink, inherit); }
+  text-overflow: ellipsis; background-color: var(--category-fill, var(--surface-alt)); color: var(--category-ink, inherit); }
 /* A value set elsewhere (a paired Surface): retain its category colour, with a lock instead of the editable
    chip's chevron. Keep the label at full contrast. */
 .phc-table .phc-enum-pill { display: inline-block; width: auto; min-width: 72px; max-width: 100%; height: 24px; padding: 0 30px 0 10px; overflow: hidden;
   border-radius: var(--radius-pill); font-size: var(--text-sm); line-height: 24px; text-overflow: ellipsis; vertical-align: middle; white-space: nowrap;
-  cursor: default; background-color: var(--category-fill, #edf1f2);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23132a2b' stroke-opacity='.55' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V6a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+  cursor: default; background-color: var(--category-fill, var(--surface-alt));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a211b' stroke-opacity='.55' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V6a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
   background-position: right 9px center; background-size: 13px 13px; background-repeat: no-repeat; }
 .phc-table td.phc-pill-cell { padding: 0 4px; text-align: left; }
 /* The pill covers its cell, so it carries the focus ring and the locked look itself. */
@@ -136,7 +136,7 @@ body.phc-column-resizing, body.phc-column-resizing * { cursor: col-resize !impor
 /* A heading row's name is a field; it takes the row's weight too. */
 .phc-table.is-tree tr.tier-0 .phc-cell-input { font-weight: 600; }
 .phc-table.has-check-only-actions th.col-actions .phc-th-label { display: none; }
-.live-panel .phc-table.is-tree .host-selected td, .phc-table.is-tree tr.tier-0:focus-within > td { background-color: #e6f1f3; }
+.live-panel .phc-table.is-tree .host-selected td, .phc-table.is-tree tr.tier-0:focus-within > td { background-color: var(--surface-alt); }
 /* A heading row (`row.heading`) opens a run of top-level rows without holding them: a firmer band than the rows it
    heads, its cells at the top of the band so a two-line name and the row's actions line up. A muted cell stands
    for rows left aside (the Zones tab's No Building Segment). */
@@ -192,8 +192,8 @@ body.phc-column-resizing, body.phc-column-resizing * { cursor: col-resize !impor
 
 /* A row's checkbox heads its Actions cell. */
 .phc-table .row-check, .phc-table th .row-check { width: 16px; height: 16px; min-height: 0; margin: 0 8px 0 2px;
-  vertical-align: middle; accent-color: var(--interaction-highlight); }
-.live-panel .phc-table tr.is-checked td { background: var(--interaction-highlight-soft); }
+  vertical-align: middle; accent-color: var(--chosen-accent); }
+.live-panel .phc-table tr.is-checked td { background: var(--surface-alt); }
 /* A screen that asks for it keeps its row icons quiet: shown while the pointer is over the row or focus is in
    it. A checked box is state, so it stays, and while any row is checked every row shows its box. */
 .phc-table.reveals-row-actions td .row-icon, .phc-table.reveals-row-actions td .row-check { opacity: 0; }
@@ -240,7 +240,7 @@ body.phc-column-resizing, body.phc-column-resizing * { cursor: col-resize !impor
 /* A table wider than its pane shades the edge it continues past; the shade lifts once scrolled to the end. */
 .phc-inventory-table, .phc-table-mount, .tb-schedule-table, .tb-totals-table {
   background-color: #fff;
-  background-image: linear-gradient(to left, #fff 40%, #fff0), linear-gradient(to left, #10242c1a, #10242c00);
+  background-image: linear-gradient(to left, #fff 40%, #fff0), linear-gradient(to left, #2a211b1a, #2a211b00);
   background-position: right center, right center; background-size: 48px 100%, 20px 100%;
   background-repeat: no-repeat; background-attachment: local, scroll; }
 .is-empty-table, .phc-inventory-table:not(.is-overflowing), .phc-table-mount:not(.is-overflowing) { background-image: none !important; }

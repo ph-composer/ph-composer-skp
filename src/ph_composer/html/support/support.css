@@ -12,7 +12,7 @@
 .support-problems { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .support-problem { display: grid; grid-template-columns: max-content 1fr max-content; gap: 12px; padding: 6px 0;
   border-bottom: 1px solid var(--line); }
-/* The incident this window opened for is marked by its code in teal, not a resting tint that reads as hover. */
+/* The incident this window opened for is marked by its code in espresso, not a resting tint that reads as hover. */
 .support-problem.is-selected .support-problem-label { font-weight: 600; }
 .support-problem.is-selected .support-problem-incident { color: var(--interaction-highlight); font-weight: 600; }
 .support-problem-time, .support-problem-incident { color: var(--muted); font-variant-numeric: tabular-nums; }

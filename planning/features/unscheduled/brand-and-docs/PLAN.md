@@ -1,9 +1,9 @@
 # Brand and public documentation: plan
 
 DATE: 2026-11-28
-STATUS: Scoped (Tracks 1 and 2 — all gates resolved, ready for stage authorization); Requested / deferred (Track 3). No stage is authorized yet.
+STATUS: In progress (Track 1 authorized; Track 2 scoped; Track 3 deferred).
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local planning draft; open one when Ed authorizes the first stage)
+ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
 The brand and operational decisions are settled in [DECISIONS.md](DECISIONS.md) (`BR-D1` to
 `BR-D19`). This plan breaks delivery into three independent tracks so the SketchUp app re-skin

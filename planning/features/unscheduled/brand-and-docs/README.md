@@ -1,9 +1,9 @@
 # Brand and public documentation
 
 DATE: 2026-11-28
-STATUS: Scoped (Tracks 1 and 2 — all gates resolved, ready for stage authorization); Requested / planning deferred (Track 3). Nothing is implemented and no stage is authorized.
+STATUS: In progress (Track 1 authorized; Track 2 scoped; Track 3 deferred).
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local planning draft; open one when Ed authorizes the first stage)
+ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
 A brand for PH-Composer as a suite, its application to PH-Composer for SketchUp, a standalone
 public landing page (mirroring `PH-Tools/PH-Tools.github.io` on GitHub Pages), and (later) a full

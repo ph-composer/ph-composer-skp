@@ -1,8 +1,8 @@
 /* Shared drawing furniture, matching the Window Type rules and values. */
 .phc-dimension-lines { pointer-events: none; }
-.phc-dimension-lines line { stroke: #8a979c; stroke-width: .75; vector-effect: non-scaling-stroke; }
-.phc-dimension-lines circle { fill: #6c7e82; }
-.phc-dimension-value { cursor: pointer; fill: #425a60; color: #425a60;
+.phc-dimension-lines line { stroke: var(--muted-faint); stroke-width: .75; vector-effect: non-scaling-stroke; }
+.phc-dimension-lines circle { fill: var(--muted); }
+.phc-dimension-value { cursor: pointer; fill: var(--muted-strong); color: var(--muted-strong);
   font-size: calc(13px * var(--phc-dimension-scale, 1)); font-variant-numeric: tabular-nums; }
 .phc-dimension-value:hover { fill: var(--drawing-highlight-hover); color: var(--drawing-highlight-hover);
   font-weight: 600; }

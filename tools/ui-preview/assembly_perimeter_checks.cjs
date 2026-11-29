@@ -59,10 +59,10 @@ check({ name: "assembly_perimeter", output }, async ({ newPage, step }) => {
           return result;
         }, { image, box });
         for (const sample of samples) {
-          assert.deepEqual(sample.colors.slice(1, 3), [[7, 83, 96], [7, 83, 96]],
+          assert.deepEqual(sample.colors.slice(1, 3), [[51, 38, 29], [51, 38, 29]],
             `${id} ${sample.side} at ${width}px has the same two highlighted pixels over its base stroke`);
           for (const outside of [sample.colors[0], sample.colors[3]]) {
-            assert.notDeepEqual(outside, [7, 83, 96], "the perimeter has no third selected pixel");
+            assert.notDeepEqual(outside, [51, 38, 29], "the perimeter has no third selected pixel");
             assert.notDeepEqual(outside, [70, 91, 99], "no uncovered SVG base stroke extends its thickness");
           }
         }

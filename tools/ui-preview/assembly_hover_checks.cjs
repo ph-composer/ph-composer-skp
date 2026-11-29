@@ -50,7 +50,7 @@ check({ name: "assembly_hover", output }, async ({ newPage, step }) => {
     await page.mouse.move(20, 600);
     const idleSelection = await selectionStyle();
     assert.equal(idleSelection.background, "rgba(0, 0, 0, 0)", "focused selection stays transparent after leaving");
-    assert.equal(idleSelection.color, "rgb(7, 83, 96)");
+    assert.equal(idleSelection.color, "rgb(51, 38, 29)");
     const zIndex = locator => locator.evaluate(node => Number(getComputedStyle(node).zIndex));
     const selectedZ = await zIndex(wool);
     const neighborZ = await drawing.locator(".assembly-hit-target[aria-pressed='false']").evaluateAll(nodes =>
