@@ -25,9 +25,9 @@ where they differ.
 
 ## Gate, commit, push
 
-- `make ci` runs with SketchUp open: the suite assumes the default Agent Access port (46110) free, so a
-  SketchUp holding it no longer fails a test. Do not quit SketchUp yourself. If a gate fails only while
-  SketchUp is open, stop and report.
+- Run `make ci` whether or not SketchUp is open. The offline suite's stopped-listener checks treat the
+  default Agent Access port (46110) as available, so a SketchUp holding it does not fail them. Do not quit
+  SketchUp yourself. If a gate fails only while SketchUp is open, stop and report.
 - `make ci && git commit -s ... && git push --no-thin`, chained with `&&`, never `;`, never `--no-verify`.
   `make ci` waits for any other gate on the machine to finish; do not start it while a Codex review runs.
 - A commit that touches only `docs/`, `context/` or `planning/` (a ledger flip, evidence, a status row) gates
