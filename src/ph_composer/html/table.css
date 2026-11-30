@@ -222,10 +222,10 @@ body.phc-column-resizing, body.phc-column-resizing * { cursor: col-resize !impor
 /* A sticky cell is its own stacking context, so a bubble inside it would rank only as high as the cell: the
    next row's sticky cells paint over it unless the cell that holds an open bubble rises above them. */
 .phc-table th.has-open-bubble, .phc-table td.has-open-bubble { z-index: 30; }
-/* A table with no rows says so once, centred in the space the rows would take, under the plain Lift mark. */
+/* A table with no rows says so once, centred in the space the rows would take, under the crane mark. */
 .phc-empty { margin: 0; padding: 36px 16px 32px; color: var(--muted); text-align: center; line-height: 1.5; }
-.phc-empty::before { content: ""; display: block; width: 32px; height: 32px; margin: 0 auto 12px;
-  background: url("brand/lift-sketchup-plain.svg") center / contain no-repeat; }
+.phc-empty::before { content: ""; display: block; width: 64px; height: 64px; margin: 0 auto 12px;
+  background: url("brand/crane.svg") center / contain no-repeat; }
 .phc-empty:empty { display: none; }
 .phc-empty-action { display: block; margin: -16px auto 32px; }
 .phc-empty .phc-empty-action { margin: 12px auto 0; }

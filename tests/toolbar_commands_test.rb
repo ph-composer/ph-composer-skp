@@ -26,7 +26,7 @@ class ToolbarCommandsTest < PhComposerTestCase
 
     icon = PhComposer::Commands.open_panel.small_icon
     assert_equal icon, PhComposer::Commands.open_panel.large_icon
-    assert icon.end_with?("lift-sketchup-plain.pdf"), "macOS uses PDF vector icon: #{icon}"
+    assert icon.end_with?("lift-plain.pdf"), "macOS uses green PDF vector icon: #{icon}"
     assert File.file?(icon), "vendored macOS toolbar icon exists at #{icon}"
     assert File.file?(File.expand_path("../assets/extension-icon-256.png", __dir__)),
            "vendored 256px extension packaging icon exists"
@@ -39,7 +39,7 @@ class ToolbarCommandsTest < PhComposerTestCase
 
     icon = PhComposer::Commands.open_panel.small_icon
     assert_equal icon, PhComposer::Commands.open_panel.large_icon
-    assert icon.end_with?("lift-sketchup-plain.svg"), "Windows uses SVG vector icon: #{icon}"
+    assert icon.end_with?("lift-plain.svg"), "Windows uses green SVG vector icon: #{icon}"
     assert File.file?(icon), "vendored Windows toolbar icon exists at #{icon}"
   end
 
