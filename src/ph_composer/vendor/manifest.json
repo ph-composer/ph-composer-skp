@@ -25,10 +25,15 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "93522816c422791a597480f7eb8550a4cbbfe19ff65af593ff0933e5c6ffbe40"
     },
-    "html/brand/lift-sketchup-plain.svg": {
+    "html/brand/crane.svg": {
+      "bytes": 10947,
+      "mime": "image/svg+xml",
+      "sha256": "032d3110fd58d8c7d104fddd631bdd610ab681561115a9b6e5a81c80efef84b9"
+    },
+    "html/brand/lift-plain.svg": {
       "bytes": 2381,
       "mime": "image/svg+xml",
-      "sha256": "884426bea98ae62c61f4563e41df05832fe3c435d02f670825e4fc3303c6431d"
+      "sha256": "b188a34eacc4075600a26ca7b605a958caaf0b493e6f1d2b494a950fe27517ee"
     },
     "html/choice_cell.js": {
       "bytes": 1390,
@@ -861,9 +866,9 @@
       "sha256": "97b8a246cc4d191842bbdf7efcb2301d596831a9059517a667c3011300b0f605"
     },
     "html/shell.css": {
-      "bytes": 7743,
+      "bytes": 7724,
       "mime": "text/css; charset=utf-8",
-      "sha256": "af74976e4650a0d64666a6a345bb7e7217a5022dd3dada690215ec28625951fc"
+      "sha256": "91c251d19e6cd7cf8862f37412dbd351fcf0867539c040a50f1bbdb4f2748a9a"
     },
     "html/snapshot.js": {
       "bytes": 1462,
@@ -896,14 +901,14 @@
       "sha256": "ec6f8e4a7f29ea1f81c9c8264f29c75509d06ce826426ea43115558d6d26fdd7"
     },
     "html/support/support.css": {
-      "bytes": 3155,
+      "bytes": 3146,
       "mime": "text/css; charset=utf-8",
-      "sha256": "4d4833e56ebb14eafec2f3b45d41114aad59fa092c8c038f5dbdd56ddad6b719"
+      "sha256": "24d7107a877cce540eb51695870061db07cee75a0c551d87446b279d4038f668"
     },
     "html/table.css": {
-      "bytes": 22818,
+      "bytes": 22799,
       "mime": "text/css; charset=utf-8",
-      "sha256": "fbc6348a9d671cc9fc56ef7cee8873763dbca0e273c82ed7bd070c469ba12801"
+      "sha256": "f78b70126db08558596c6aa2f5a9146fd3578db8eeb0affa41d7ea95b375a7dc"
     },
     "html/table.js": {
       "bytes": 36301,

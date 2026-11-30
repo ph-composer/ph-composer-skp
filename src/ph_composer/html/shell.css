@@ -1,10 +1,10 @@
 /* The panel shell: the tab row, the panes under it, the notice layer and the status bar. */
 .live-panel .panel-panes { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 0; }
-/* No Model active: the plain Lift mark over one muted line where the panes were (panel.js renderNoModel). */
+/* No Model active: the crane mark over one muted line where the panes were (panel.js renderNoModel). */
 .live-panel .phc-no-model { margin: 48px var(--page-gutter); color: var(--muted); text-align: center; }
 .live-panel .phc-no-model::before {
-  content: ""; display: block; width: 32px; height: 32px; margin: 0 auto 12px;
-  background: url("brand/lift-sketchup-plain.svg") center / contain no-repeat;
+  content: ""; display: block; width: 64px; height: 64px; margin: 0 auto 12px;
+  background: url("brand/crane.svg") center / contain no-repeat;
 }
 .live-panel section { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .live-panel button { width: auto; font-weight: 400; }

@@ -118,10 +118,13 @@ Ed split the original flat `BR-01` to `BR-09` list into three tracks:
 3. **Track 3**: Detailed documentation, API auto-doc reference, tutorials and video (`BR-08`) —
    held for its own dedicated planning and content-architecture session.
 
-### BR-D14. Product colours (closes `BR-O1`, `BR-O10`; 2026-11-28)
+### BR-D14. Product colours (closes `BR-O1`, `BR-O10`; 2026-11-28, updated 2026-11-30)
 
-- Suite mark: green (`#b8d430`).
-- PH-Composer for SketchUp: orange (`#f2691e`).
+- Suite mark and default PH-Composer for SketchUp icon: green (`#b8d430`) — updated 2026-11-30
+  by Ed so the flagship SketchUp extension carries the green lifted block, with the 64 px crane
+  illustration (`crane.svg`) on blank/empty screens.
+- Orange (`#f2691e`) remains the crane steel accent and is retained in `ph-composer/brand` as an
+  alternate product colour.
 - Defer assigning a second product's colour until that product exists. `lift_mark.py` still takes a
   product-colour argument so future products plug in cleanly.
 

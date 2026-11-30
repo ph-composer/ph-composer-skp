@@ -3,7 +3,7 @@
 .support-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
 .support-brand::before {
   content: ""; flex: none; width: 24px; height: 24px;
-  background: url("../brand/lift-sketchup-plain.svg") center / contain no-repeat;
+  background: url("../brand/lift-plain.svg") center / contain no-repeat;
 }
 .support-identity { margin: 0; }
 /* Section titles are captions over their rows, as the sidebar group captions are. */
