@@ -1,9 +1,9 @@
 # Code quality review for Climate, Shading, Programs and Mechanical
 
 DATE: 2026-11-29
-STATUS: Implemented on branch
+STATUS: Complete
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local refactor receipt)
+PR: [#620](https://github.com/ph-composer/ph-composer-skp/pull/620)
 
 ## Scope and acceptance
 
@@ -22,10 +22,10 @@ mutation, rendering or another host-sensitive path.
 
 | Slice | Responsibilities | Archived contract |
 | --- | --- | --- |
-| Climate | Site and design conditions, record validation, computer settings, station parsing and selection, panel forms and export | [Phase 4](../archive/phase-04-climate/README.md) |
-| Shading | Marks, target eligibility, occurrence inventory, Zone exclusion, menus, Colour-by and export | [Phase 5](../archive/phase-05-shading/README.md) |
-| Programs | Segment membership and settings, occupancy and airflows, records, library copies, panel views and export | [Phase 6](../archive/phase-06-program/README.md) |
-| Mechanical | Equipment records and assignments, Segment settings, piping, ducting, shared line groups, panel views and export | [Phase 7](../archive/phase-07-mechanical/README.md) |
+| Climate | Site and design conditions, record validation, computer settings, station parsing and selection, panel forms and export | [Phase 4](phase-04-climate/README.md) |
+| Shading | Marks, target eligibility, occurrence inventory, Zone exclusion, menus, Colour-by and export | [Phase 5](phase-05-shading/README.md) |
+| Programs | Segment membership and settings, occupancy and airflows, records, library copies, panel views and export | [Phase 6](phase-06-program/README.md) |
+| Mechanical | Equipment records and assignments, Segment settings, piping, ducting, shared line groups, panel views and export | [Phase 7](phase-07-mechanical/README.md) |
 
 ## Review and verification
 
