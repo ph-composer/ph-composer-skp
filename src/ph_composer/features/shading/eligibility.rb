@@ -18,6 +18,7 @@ module PhComposer
       # Zone, how many classified Zone Faces the mark would reach.
       Facts = Struct.new(:path, :kind, :marked, :containers, :locked, :shared, :cutting, :owned, :classified,
                          :zone, :zone_target, :holds_owned, :classified_inside, keyword_init: true)
+      Decision = Struct.new(:outcome, :refusal, keyword_init: true)
 
       SHARED = "The %s is in storage another placement shares (a Component placed more than once, or a copied " \
                "Group not yet made unique), so the mark would reach every placement. Tag the Component or Group " \
@@ -25,28 +26,31 @@ module PhComposer
 
       module_function
 
-      # `[outcome, refusal]`: "assigned" or "unchanged" with nil, or "left_out" with `{code, message}`.
       def assign(facts)
         refusal = assign_refusal(facts)
-        return ["left_out", refusal] if refusal
+        return left_out(refusal) if refusal
 
-        [facts.marked ? "unchanged" : "assigned", nil]
+        Decision.new(:outcome => facts.marked ? "unchanged" : "assigned")
       end
 
-      # `[outcome, refusal]`: "cleared" or "unchanged" with nil, or "left_out" with `{code, message}`. Clear
-      # only removes a mark, so a target's nature never refuses it; its path's lock and sharing do.
+      # A marked target can be cleared regardless of how it would be judged for assignment.
       def clear(facts)
-        return ["left_out", wrong_kind] unless facts.kind
+        return left_out(wrong_kind) unless facts.kind
 
         unless facts.marked
-          through = inherits?(facts) && Reads.inherited_from(facts.containers)
-          return ["left_out", inherited(through)] if through
+          source = inherits?(facts) && Reads.inherited_from(facts.containers)
+          return left_out(inherited(source)) if source
 
-          return ["unchanged", nil]
+          return Decision.new(:outcome => "unchanged")
         end
         refusal = write_refusal(facts)
-        refusal ? ["left_out", refusal] : ["cleared", nil]
+        refusal ? left_out(refusal) : Decision.new(:outcome => "cleared")
       end
+
+      def left_out(refusal)
+        Decision.new(:outcome => "left_out", :refusal => refusal)
+      end
+      private_class_method :left_out
 
       def assign_refusal(facts)
         return wrong_kind unless facts.kind

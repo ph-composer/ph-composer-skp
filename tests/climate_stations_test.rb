@@ -295,7 +295,7 @@ class ClimateStationsTest < PhComposerTestCase
     changed = query("climate.source_status").dig("value", "status")
     FileUtils.rm_rf(path)
     gone = query("climate.source_status").dig("value", "status")
-    # The same file in a folder of another name is the same source (J6).
+    # The source matches even when the containing folder has a different name.
     other_id, other = add_folder("second_folder", "Renamed dataset")
     File.binwrite(File.join(other, INSIDE), ClimateStationFiles.folder_files.fetch(INSIDE))
     again = query("climate.source_status").fetch("value")

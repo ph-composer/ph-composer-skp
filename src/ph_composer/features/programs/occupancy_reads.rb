@@ -6,10 +6,14 @@ module PhComposer
     # findings, and each Building Segment's occupancy; `programs.dwellings`, each Dwelling with its Zones. Reads
     # never write: an unwritten default Program or Equipment Set is read from its definition.
     #
-    # Findings report what the generic metadata routes can store but Programs' own actions refuse or advise
-    # against (context/CONTRACTS.md, "Occupancy"). None blocks anything here; the Program export is to turn them
-    # into preflight rows.
+    # Read findings are advisory here. Export preflight applies its own checks to the model.
     module OccupancyReads
+      Rows = Struct.new(:zones, :segments, :dwellings, keyword_init: true)
+      ZoneInput = Struct.new(:zone, :program_id, :dwelling, :input, keyword_init: true) do
+        def dwelling_key
+          dwelling&.fetch("key")
+        end
+      end
       SPACES = "ph_composer.spaces.all"
       FINDINGS = {
         "programs.dwelling_across_segments" => "A Dwelling holds Zones in more than one Building Segment.",
@@ -31,8 +35,8 @@ module PhComposer
 
       def zones(request)
         rows = build(request)
-        { "zones" => rows.fetch(:zones), "building_segments" => rows.fetch(:segments),
-          "dwellings" => rows.fetch(:dwellings), "choices" => choices(request) }
+        { "zones" => rows.zones, "building_segments" => rows.segments,
+          "dwellings" => rows.dwellings, "choices" => choices(request) }
       end
 
       # The Programs and Equipment Sets a Zone or a Segment may name, by name, and the Model's defaults.
@@ -47,7 +51,7 @@ module PhComposer
       end
 
       def dwellings(request)
-        { "dwellings" => build(request).fetch(:dwellings) }
+        { "dwellings" => build(request).dwellings }
       end
 
       # Every row the two reads answer, from one pass over the Model.
@@ -55,27 +59,27 @@ module PhComposer
         state = OccupancyState.read(request)
         inputs = Inputs.new(request, state)
         zones = state.zones.map { |zone| inputs.zone(zone) }
-        groups = zones.group_by { |row| row.fetch(:dwelling)&.fetch("key") }
-        counts = groups.reject { |key, _rows| key.nil? }.to_h do |key, rows|
-          [key, Derive.counts(rows.first.fetch(:dwelling), rows.map { |row| row.fetch(:input) })]
+        groups = zones.select(&:dwelling).group_by(&:dwelling_key)
+        counts = groups.to_h do |key, rows|
+          [key, Derive.counts(rows.first.dwelling, rows.map(&:input))]
         end
         zone_rows = zones.map { |row| zone_row(inputs, row, groups, counts) }
-        dwelling_rows = groups.reject { |key, _rows| key.nil? }.map do |key, rows|
+        dwelling_rows = groups.map do |key, rows|
           dwelling_row(rows, counts.fetch(key))
         end
         dwelling_rows += unused_dwellings(state, groups)
         segment_rows = state.segments.map { |segment| segment_row(inputs, segment, zone_rows, dwelling_rows, state) }
         dwelling_rows = dwelling_rows.sort_by { |row| row.fetch("name") }
-        { :zones => zone_rows, :segments => segment_rows, :dwellings => dwelling_rows }
+        Rows.new(:zones => zone_rows, :segments => segment_rows, :dwellings => dwelling_rows)
       end
 
       def zone_row(inputs, row, groups, counts)
-        zone = row.fetch(:zone)
-        input = row.fetch(:input)
-        program = inputs.program(row.fetch(:program_id))
-        dwelling = row.fetch(:dwelling)
-        members = dwelling ? groups.fetch(dwelling.fetch("key")).map { |member| member.fetch(:input) } : []
-        dwelling_counts = dwelling && counts.fetch(dwelling.fetch("key"))
+        zone = row.zone
+        input = row.input
+        program = inputs.program(row.program_id)
+        dwelling = row.dwelling
+        members = dwelling ? groups.fetch(row.dwelling_key).map(&:input) : []
+        dwelling_counts = dwelling && counts.fetch(row.dwelling_key)
         means = program ? { "people" => inputs.mean(program, "people", "occupancy_schedule_id"),
                             "lighting" => inputs.mean(program, "lighting", "schedule_id") } : {}
         people = program && Derive.people(program, input, :dwelling_counts => dwelling_counts,
@@ -92,7 +96,7 @@ module PhComposer
                                                                        :counts => dwelling_counts, :means => means))
         { "zone_id" => zone.id, "reference" => zone.reference, "name" => zone.name,
           "building_segment_id" => zone.segment_id, "assignment" => zone.assignment,
-          "program_id" => row.fetch(:program_id), "program_name" => program&.fetch("name"),
+          "program_id" => row.program_id, "program_name" => program&.fetch("name"),
           "dwelling_id" => dwelling&.fetch("id"), "dwelling_name" => dwelling&.fetch("name"),
           "single_dwelling" => dwelling ? dwelling.fetch("single") : false,
           "dwelling_units" => dwelling&.fetch("units"),
@@ -137,8 +141,8 @@ module PhComposer
       end
 
       def dwelling_row(rows, counts)
-        dwelling = rows.first.fetch(:dwelling)
-        segments = rows.map { |row| row.fetch(:zone).segment_id }.uniq
+        dwelling = rows.first.dwelling
+        segments = rows.map { |row| row.zone.segment_id }.uniq
         findings = segments.length > 1 ? [finding("programs.dwelling_across_segments",
                                                   "#{dwelling.fetch('name')} holds Zones in more than one " \
                                                   "Building Segment.")] : []
@@ -146,9 +150,9 @@ module PhComposer
           "single_dwelling" => dwelling.fetch("single"),
           "own_bedrooms" => dwelling["bedrooms"], "own_occupants" => dwelling["occupants"],
           "equipment_set_id" => dwelling["equipment_set_id"],
-          "zone_ids" => rows.map { |row| row.fetch(:zone).id }, "building_segment_ids" => segments.compact,
-          "floor_area_m2" => rows.sum { |row| row.fetch(:input).floor_area_m2 },
-          "icfa_m2" => rows.sum { |row| row.fetch(:input).icfa_m2 }, "findings" => findings }.merge(counts)
+          "zone_ids" => rows.map { |row| row.zone.id }, "building_segment_ids" => segments.compact,
+          "floor_area_m2" => rows.sum { |row| row.input.floor_area_m2 },
+          "icfa_m2" => rows.sum { |row| row.input.icfa_m2 }, "findings" => findings }.merge(counts)
       end
 
       # Dwellings no Zone counts in: kept as stored, read with no Zones.
@@ -251,8 +255,8 @@ module PhComposer
 
         def zone(zone)
           segment = @state.segment(zone.segment_id)
-          { :zone => zone, :program_id => Derive.program_id(zone, segment, @default_program_id),
-            :dwelling => Derive.dwelling(zone, segment, @dwellings), :input => input(zone) }
+          ZoneInput.new(:zone => zone, :program_id => Derive.program_id(zone, segment, @default_program_id),
+                        :dwelling => Derive.dwelling(zone, segment, @dwellings), :input => input(zone))
         end
 
         def input(zone)

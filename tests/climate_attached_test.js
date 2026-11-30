@@ -177,7 +177,7 @@ test("a failing verdict, a changed site and no site each show their limit block 
     ["Outside Phius limits"]);
   assert.deepStrictEqual(rows(section(p, "Phius limit check"))[2], ["Elevation", "310 m", "400 ft", "Fail"]);
 
-  // A site change bumps the revision: the climate is read again and the check follows (J7); the source is not.
+  // A site change refreshes the limit check and leaves the source read alone.
   p.site = Object.assign({}, SITE, { elevation_m: 300 }); p.revision = 2; p.publish();
   assert.strictEqual(named(p, P + "climate.get").length, 2);
   assert.strictEqual(named(p, P + "climate.source_status").length, 1, "the disk is not read on a revision");

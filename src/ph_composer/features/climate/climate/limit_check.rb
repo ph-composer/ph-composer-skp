@@ -25,14 +25,17 @@ module PhComposer
       # elevation_ok }`. `not_checked` gives a reason and nulls: no_station_coordinates for a climate typed
       # without them, which no site can repair, else no_site.
       def call(site, climate)
-        station = climate.values_at("station_latitude_deg", "station_longitude_deg")
-        return not_checked("no_station_coordinates") if station.include?(nil)
+        station_latitude_deg, station_longitude_deg = climate.values_at("station_latitude_deg", "station_longitude_deg")
+        return not_checked("no_station_coordinates") if station_latitude_deg.nil? || station_longitude_deg.nil?
 
-        location = site.values_at("latitude_deg", "longitude_deg", "elevation_m")
-        return not_checked("no_site") if location.include?(nil)
+        site_latitude_deg, site_longitude_deg, site_elevation_m = site.values_at(
+          "latitude_deg", "longitude_deg", "elevation_m"
+        )
+        return not_checked("no_site") if site_latitude_deg.nil? || site_longitude_deg.nil? || site_elevation_m.nil?
 
-        distance = distance_km(location.fetch(0), location.fetch(1), station.fetch(0), station.fetch(1))
-        compare(distance, (location.fetch(2) - climate.fetch("station_elevation_m")).abs)
+        distance = distance_km(site_latitude_deg, site_longitude_deg, station_latitude_deg, station_longitude_deg)
+        elevation_difference_m = (site_elevation_m - climate.fetch("station_elevation_m")).abs
+        compare(distance, elevation_difference_m)
       end
 
       # The verdict for a distance and an elevation difference already worked out.

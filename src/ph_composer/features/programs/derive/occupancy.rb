@@ -102,7 +102,7 @@ module PhComposer
 
       # A Zone's ventilation, m³/h, and its source. Detailed: the larger of its Spaces' supply and extract sums.
       # By Program: the Program's four terms summed, per person over the peak people, per m² of floor, per Zone and
-      # air changes over the net volume (F4a-10); nil when the Program sets none of them.
+      # air changes over the net volume. The total is nil when the Program sets none of them.
       def ventilation(program, zone, people:)
         if zone.airflow_mode == "detailed"
           return { "m3h" => [zone.supply_m3h.to_f, zone.extract_m3h.to_f].max, "source" => "detailed" }

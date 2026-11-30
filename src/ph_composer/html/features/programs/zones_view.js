@@ -17,7 +17,7 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
   var SECTION = "ph_composer.programs.occupancy";
   var AREA = fields.AREA_M2, AIRFLOW = fields.AIRFLOW_M3H;
   var POWER = { quantity: "power", unit: "w" };
-  // Each column header's tooltip names the basis its values are worked out on (Q4a-17).
+  // Each column header's tooltip names the calculation basis.
   var HELP = {
     bedrooms: "Per Zone in a Dwelling, totalled for the Dwelling. A Dwelling that holds its own count shows it " +
       "on each of its Zones.",

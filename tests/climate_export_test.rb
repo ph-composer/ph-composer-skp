@@ -7,7 +7,7 @@ require_relative "support/climate_station_files"
 
 # The Site export section (CONTRACTS section 7): the one record by the table's five rows, the provenance passed
 # through, the findings and the preflight, and the Export report's climate section. The golden extraction is
-# board 18's case, an attached station with one edit and an unset UTC offset, read from a copy of the invented
+# an attached station with one edit and an unset UTC offset, read from a copy of the invented
 # fixture folder; tests/python/test_site_sections.py translates it, and its result (tests/fixtures/climate/
 # result.json) is what the report test renders.
 class ClimateExportTest < PhComposerTestCase
@@ -219,7 +219,7 @@ class ClimateExportTest < PhComposerTestCase
     write_or_compare(RESULT_FIELDS, X::RESULT.keys)
   end
 
-  # The report renders the Python section's own result for board 18's extraction (tests/fixtures/climate/
+  # The report renders the Python section's own result for the station extraction (tests/fixtures/climate/
   # result.json), every line of the board, in SI and IP.
   def test_the_report_shows_every_line_of_board_18_in_si_and_ip
     si = report(result_fields, "SI")

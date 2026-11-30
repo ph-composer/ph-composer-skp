@@ -3,14 +3,8 @@
 module PhComposer
   module Climate
     module Stations
-      # One walk of a climate data folder, subfolders included, read when it is asked for and never kept (a
-      # real-size folder of 1,007 station files walks and reads its headers in under 0.1 s in SketchUp's Ruby, so
-      # the walk is synchronous and has no cache). A station is a `-mon.txt` file, with a name before the suffix,
-      # whose header reads; its state is the name of the folder it sits in and its key its path relative to the
-      # climate data folder, which is unique. Everything else is counted as not read, by extension, a `-mon.txt`
-      # whose header does not read among them. Hidden files and folders are skipped and links are not followed,
-      # so a link cannot loop or leave the folder. The walk is bounded: past MAX_ENTRIES entries or MAX_DEPTH
-      # folders down, or at a folder that cannot be listed, it stops there and says the scan is not complete.
+      # Walks the folder synchronously without caching. SketchUp 2026 read a 1,007-file folder in under 0.1 s.
+      # See context/CONTRACTS.md, "The Phius station reader", for file classification and scan bounds.
       module FolderScan
         MAX_ENTRIES = 20_000
         MAX_DEPTH = 16
@@ -21,6 +15,8 @@ module PhComposer
         # feature's reads; every public row is built from the other fields.
         Station = Struct.new(:key, :stem, :name, :state, :latitude_deg, :longitude_deg, :elevation_m, :path,
                              :keyword_init => true)
+        Folder = Struct.new(:path, :relative_segments, :state, :keyword_init => true)
+        Listing = Struct.new(:visible_names, :entries_read, :keyword_init => true)
         # What one walk found: the stations in key order, files not read as { extension => count }, and whether
         # the walk read the whole folder.
         # `unreadable` holds the `-mon.txt` files whose header does not read, as Stations with only key, stem, state
@@ -38,13 +34,12 @@ module PhComposer
           not_read = Hash.new(0)
           complete = true
           entries = 0
-          pending = [[root, [], File.basename(root)]]
+          pending = [Folder.new(:path => root, :relative_segments => [], :state => File.basename(root))]
           until pending.empty?
-            folder, segments, state = pending.shift
-            children, enumerated = list(folder, max_entries - entries)
-            # Every entry read counts, hidden ones and those of a folder that failed part way.
-            entries += enumerated
-            if children.nil?
+            folder = pending.shift
+            listing = list(folder.path, max_entries - entries)
+            entries += listing.entries_read
+            if listing.visible_names.nil?
               complete = false
               # Past the budget nothing more is read anywhere; a folder that cannot be listed stops only itself.
               break if entries >= max_entries
@@ -52,19 +47,21 @@ module PhComposer
               next
             end
 
-            children.each do |name|
-              path = File.join(folder, name)
+            listing.visible_names.each do |name|
+              path = File.join(folder.path, name)
               stat = File.lstat(path)
-              if stat.directory? && segments.length < max_depth
-                pending << [path, segments + [name], name]
+              if stat.directory? && folder.relative_segments.length < max_depth
+                pending << Folder.new(:path => path, :relative_segments => folder.relative_segments + [name],
+                                      :state => name)
               elsif stat.directory?
                 complete = false
               elsif stat.file?
-                station = station(path, stat, (segments + [name]).join("/"), state)
-                if station&.name
-                  stations << station
+                key = (folder.relative_segments + [name]).join("/")
+                candidate = station(path, stat, key, folder.state)
+                if candidate&.name
+                  stations << candidate
                 else
-                  unreadable << station if station
+                  unreadable << candidate if candidate
                   not_read[extension(name)] += 1
                 end
               end
@@ -76,22 +73,19 @@ module PhComposer
                    :not_read => not_read, :complete => complete)
         end
 
-        # [the folder's visible children in name order, how many entries were read]. The children are nil when
-        # the folder cannot be listed or holds more than `budget` entries, hidden ones included; then the count is
-        # the budget, so the walk stops. Names are counted as they are read, so a huge folder is never listed
-        # whole.
+        # A failed listing consumes the entries already read. Hidden names count toward the same budget.
         def list(folder, budget)
           names = []
           count = 0
           Dir.each_child(folder) do |name|
             count += 1
-            return [nil, budget] if count > budget
+            return Listing.new(:entries_read => budget) if count > budget
 
             names << name unless name.start_with?(".")
           end
-          [names.sort, count]
+          Listing.new(:visible_names => names.sort, :entries_read => count)
         rescue SystemCallError, IOError
-          [nil, count]
+          Listing.new(:entries_read => count)
         end
 
         # The station a regular file is, nil when it is not a `-mon.txt` file with a name before the suffix, or a

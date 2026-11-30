@@ -79,7 +79,7 @@
 .pgm-sidebar-count { order: 2; margin-left: auto; color: var(--muted); font-size: var(--text-xs);
   font-variant-numeric: tabular-nums; }
 
-/* The accordion cards (Q4a-34): a header band each, one line of values while closed, two columns while open. */
+/* Closed cards fit a summary line. Open cards show two columns. */
 .pgm-loads { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; }
 .pgm-group { margin: 10px 0 0; color: var(--muted); font-size: var(--text-xs); font-weight: 600;
   letter-spacing: .04em; text-transform: uppercase; }

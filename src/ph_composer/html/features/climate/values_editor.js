@@ -1,7 +1,7 @@
-/* The values editor behind Enter Values by Hand and Edit Values (boards 12 and 15): the name, the station values
+/* The values editor behind Enter Values by Hand and Edit Values: the name, the station values
    and coordinates above one grid in the order of a Phius climate file, eight series rows by twelve months and the
-   three design columns. One paste of tab-separated rows fills it from the focused cell (owed check 5: a label
-   column copied with the rows is left out); any cell can be typed, and the arrow keys move between cells. The grid's
+   three design columns. Paste tab-separated rows from the focused cell. A leading label column is ignored.
+   Any cell can be typed, and the arrow keys move between cells. The grid's
    units follow the preference until the first key or paste, then hold for the draft. A value whose text is as it
    opened sends the value it opened with, so Edit Values marks only what changed. Save sends one `enter_values`, or
    `save_values` guarded by the values opened, one Undo step; it saves with gaps, and a refusal keeps the draft.

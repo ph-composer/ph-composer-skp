@@ -129,14 +129,14 @@ module PhComposer
       def read_rows(request, state)
         read = OccupancyReads.build(request)
         paths = state.zones.map { |zone| zone.reference.fetch("zone_path") }
-        zones = read.fetch(:zones).select { |row| paths.include?(row.dig("reference", "zone_path")) }
+        zones = read.zones.select { |row| paths.include?(row.dig("reference", "zone_path")) }
         zone_rows = zones.flat_map do |zone|
           zone.fetch("findings").map do |finding|
             row(finding.fetch("code"), zone.fetch("zone_id"), finding.fetch("message"), false,
                 locate_params(state, [zone.fetch("zone_id")], nil))
           end
         end
-        segments = read.fetch(:segments).select { |segment| state.segment(segment.fetch("id")) }
+        segments = read.segments.select { |segment| state.segment(segment.fetch("id")) }
         zone_rows + segments.flat_map do |segment|
           segment.fetch("findings").select { |finding| SEGMENT_CODES.include?(finding.fetch("code")) }.map do |finding|
             row(finding.fetch("code"), segment.fetch("id"), finding.fetch("message"), false,

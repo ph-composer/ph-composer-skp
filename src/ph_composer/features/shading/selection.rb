@@ -30,9 +30,9 @@ module PhComposer
           "assign" => outcome(Eligibility.assign(facts)), "clear" => outcome(Eligibility.clear(facts)) }
       end
 
-      def outcome(judged)
-        found, refusal = judged
-        { "outcome" => found, "code" => refusal&.fetch("code"), "message" => refusal&.fetch("message") }
+      def outcome(decision)
+        refusal = decision.refusal
+        { "outcome" => decision.outcome, "code" => refusal&.fetch("code"), "message" => refusal&.fetch("message") }
       end
     end
   end

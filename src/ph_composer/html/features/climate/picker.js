@@ -10,9 +10,11 @@ PhComposerUI.define("features/climate/picker", ["workspace", "record_form", "req
 function (ui, RecordForm, requests, snapshot, tables, controls, outlineMap, projection, shared) {
   "use strict";
   var el = ui.element, P = shared.PREFIX;
-  // [the chip's word, its tone, the hover tip's words]
-  var VERDICT = { pass: ["Pass", "is-ok", "Pass"], fail: ["Fail", "is-warning", "Outside Phius limits"],
-    not_checked: ["Not checked", "", "Not checked"] };
+  var VERDICT = {
+    pass: { label: "Pass", tone: "is-ok", tooltip: "Pass" },
+    fail: { label: "Fail", tone: "is-warning", tooltip: "Outside Phius limits" },
+    not_checked: { label: "Not checked", tone: "", tooltip: "Not checked" }
+  };
   var COLUMNS = [["station", "Station"], ["state", "State"], ["distance", "Distance"], ["elevation", "Elevation"],
     ["verdict", "Result"]];
   // The Station column holds a name and, in Replace, the Attached chip; narrow, it starts at its name alone.
@@ -30,7 +32,10 @@ function (ui, RecordForm, requests, snapshot, tables, controls, outlineMap, proj
     return sign + shared.formatted(check.elevation_difference_m, shared.ELEVATION);
   }
   function verdict(check) { return VERDICT[(check && check.verdict) || "not_checked"]; }
-  function chip(check) { var words = verdict(check); return el("span", "climate-data-chip " + words[1], words[0]); }
+  function chip(check) {
+    var words = verdict(check);
+    return el("span", "climate-data-chip " + words.tone, words.label);
+  }
 
   /* `options`: { site, replacing, preselect: { folder_id, station_key } or null }; `closed()` runs when it closes. */
   function Picker(session, send, options, closed) {
@@ -334,7 +339,7 @@ function (ui, RecordForm, requests, snapshot, tables, controls, outlineMap, proj
     node.appendChild(el("strong", "", station.name));
     node.appendChild(el("span", "", distance(station.limit_check) + " · " + rise(station.limit_check,
       station.elevation_m, this.site)));
-    node.appendChild(el("span", "", verdict(station.limit_check)[2]));
+    node.appendChild(el("span", "", verdict(station.limit_check).tooltip));
     return node;
   };
 

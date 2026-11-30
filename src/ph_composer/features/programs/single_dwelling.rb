@@ -48,7 +48,7 @@ module PhComposer
         if after.single?
           on(request, proposal, OccupancyState.read(request), after)
         elsif before.single? && after.category == "residential"
-          off(request, proposal, OccupancyState.read(request), before, after)
+          off(request, proposal, OccupancyState.read(request), after)
         else
           []
         end
@@ -57,37 +57,41 @@ module PhComposer
       def on(request, proposal, state, segment)
         zones = state.zones_in(segment.id).reject { |zone| Occupancy.unassigned?(zone.assignment) }
         entries = Assignments.stage(request, proposal, zones.to_h { |zone| [zone, Occupancy::UNASSIGNED.dup] })
-        named = state.zones.reject { |zone| zones.include?(zone) }.map { |zone| zone.assignment["dwelling_id"] }
-        emptied = zones.map { |zone| zone.assignment["dwelling_id"] }.compact.uniq - named
+        emptied = dwellings_emptied_by(state, zones)
         # A transition answers only the references it affects, so a deleted Dwelling's map is not reported here.
-        Assignments.delete_dwellings(request, proposal, emptied, entries).first.map do |dwelling_id|
+        Assignments.delete_dwellings(request, proposal, emptied, entries).ids.map do |dwelling_id|
           { "kind" => DWELLING_KIND, "id" => dwelling_id }
         end
       end
 
-      # The house's counts and Set come from the Save when it sends them, else from the settings it replaced.
-      def off(request, proposal, state, before, after)
-        zones = state.zones_in(after.id)
+      # Read the outgoing household's counts and Set from the proposed Segment settings.
+      def off(request, proposal, state, segment)
+        zones = state.zones_in(segment.id)
         return [] if zones.empty?
 
-        house = after.settings.slice("bedrooms", "occupants", "equipment_set_id")
-        dwelling_id = Operations.create(request, proposal, DWELLING_KIND,
-                                        :values => house.merge("name" => Assignments.free_name(request,
-                                                                                               after.name,
-                                                                                               :proposal => proposal)))
-                                .fetch("id")
-        program_id = after.settings["default_program_id"] && Assignments.stored_id!(
+        house = segment.settings.slice("bedrooms", "occupants", "equipment_set_id")
+        name = Assignments.free_name(request, segment.name, :proposal => proposal)
+        dwelling = Operations.create(request, proposal, DWELLING_KIND, :values => house.merge("name" => name))
+        dwelling_id = dwelling.fetch("id")
+        program_id = segment.settings["default_program_id"] && Assignments.stored_id!(
           request, proposal, PROGRAM_KIND, Settings.default_id(request.model, PROGRAM_KIND)
         )
         entries = Assignments.stage(request, proposal, zones.to_h do |zone|
           [zone, Occupancy::UNASSIGNED.merge("program_id" => program_id, "dwelling_id" => dwelling_id)]
         end)
         # Assignments a Zone kept while the setting overrode them (after a category change) give way too.
-        named = state.zones.reject { |zone| zones.include?(zone) }.map { |zone| zone.assignment["dwelling_id"] }
-        emptied = zones.map { |zone| zone.assignment["dwelling_id"] }.compact.uniq - named
-        deleted = Assignments.delete_dwellings(request, proposal, emptied, entries).first
+        emptied = dwellings_emptied_by(state, zones)
+        deleted = Assignments.delete_dwellings(request, proposal, emptied, entries).ids
         ([dwelling_id] + deleted).map { |id| { "kind" => DWELLING_KIND, "id" => id } }
       end
+
+      def dwellings_emptied_by(state, changing_zones)
+        unchanged_zones = state.zones.reject { |zone| changing_zones.include?(zone) }
+        still_named = unchanged_zones.map { |zone| zone.assignment["dwelling_id"] }
+        vacated = changing_zones.map { |zone| zone.assignment["dwelling_id"] }.compact.uniq
+        vacated - still_named
+      end
+      private_class_method :dwellings_emptied_by
 
       # What switching Single dwelling on in a Segment replaces, for the confirmation, and the bedrooms and occupants
       # it would hold: its Dwellings' and Zones' counts summed, null where none holds one.

@@ -1,4 +1,4 @@
-"""The Site section over board 18's record, which tests/climate_export_test.rb writes
+"""The Site section over an attached station record, which tests/climate_export_test.rb writes
 (tests/fixtures/climate/extraction.json), on the two-Zone reference model of the thermal-bridge golden: one
 honeybee-ph `Site` on every Building Segment, read back from the canonical HBJSON; a part the record does not
 carry is honeybee-ph's default; Cooling 2 repeats Cooling 1; no `source_uri`. The section's result is the

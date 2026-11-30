@@ -18,6 +18,8 @@ module PhComposer
       SLOT = "hp_indoor_unit_ids"
       Finding = ExportZones::Finding
       Plan = Struct.new(:blends, :pairs, :findings, keyword_init: true)
+      ZoneEquipment = Struct.new(:zone, :outdoor_equipment_ids, keyword_init: true)
+      SegmentEquipment = Struct.new(:name, :served_zones, :outdoor_unit_ids, :outdoor_equipment_ids, keyword_init: true)
       # Above this the estimator would split cooling over more systems; 200 kW is WUFI-Passive's per-device limit.
       OVER_LIMIT_KBTUH = HeatPumps::Blend::SYSTEM_LIMIT_KBTUH
 
@@ -72,8 +74,11 @@ module PhComposer
         end
         exported.group_by(&:segment).sort_by { |segment, _zones| segment.to_s }.filter_map do |segment, group|
           served = group.filter_map do |zone|
-            units = zone.slot(SLOT).select { |id| indoor_units.key?(id) }
-            units.empty? ? nil : [zone, units.filter_map { |id| model_of.call(id) }.uniq]
+            indoor_unit_ids = zone.slot(SLOT).select { |id| indoor_units.key?(id) }
+            next if indoor_unit_ids.empty?
+
+            equipment_ids = indoor_unit_ids.filter_map { |id| model_of.call(id) }.uniq
+            ZoneEquipment.new(:zone => zone, :outdoor_equipment_ids => equipment_ids)
           end
           next if served.empty?
 
@@ -81,8 +86,8 @@ module PhComposer
                          .map { |id| indoor_units.fetch(id).fetch("outdoor_unit_id") }.uniq.select do |id|
             outdoor_units.key?(id)
           end
-          { :segment => segment, :zones => served, :outdoor_unit_ids => outdoor.sort,
-            :equipment_ids => served.flat_map { |_zone, models| models }.uniq }
+          SegmentEquipment.new(:name => segment, :served_zones => served, :outdoor_unit_ids => outdoor.sort,
+                               :outdoor_equipment_ids => served.flat_map(&:outdoor_equipment_ids).uniq)
         end
       end
 
@@ -90,13 +95,13 @@ module PhComposer
       def blend_segments(segments, outdoor_equipment, outdoor_units, climate)
         notes = []
         blends = segments.filter_map do |entry|
-          rows = rows(entry.fetch(:outdoor_unit_ids), outdoor_equipment, outdoor_units)
-          next if rows.empty?
+          blend_rows = rows(entry.outdoor_unit_ids, outdoor_equipment, outdoor_units)
+          next if blend_rows.empty?
 
-          result = HeatPumps::Blend.call(rows, climate)
-          blend = blend_entry(entry, rows, result)
+          result = HeatPumps::Blend.call(blend_rows, climate)
+          blend = blend_entry(entry, blend_rows, result)
           heats = heating?(result)
-          notes.concat(weightless(entry.fetch(:segment), result, heats))
+          notes.concat(weightless(entry.name, result, heats))
           next unless heats
 
           notes << over_limit(blend) if over_limit?(result)
@@ -119,12 +124,14 @@ module PhComposer
       end
 
       def blend_entry(entry, rows, result)
-        segment = entry.fetch(:segment)
-        equipment = rows.map(&:id)
-        zones = entry.fetch(:zones).select { |_zone, models| (models & equipment).any? }
+        segment = entry.name
+        equipment_ids = rows.map(&:id)
+        zones = entry.served_zones.filter_map do |served|
+          served.zone if (served.outdoor_equipment_ids & equipment_ids).any?
+        end
         { "segment" => segment, "identifier" => identifier(segment), "display_name" => "Heat pumps: #{segment}",
-          "zones" => zones.map { |zone, _units| { "zone_id" => zone.id, "name" => zone.label } },
-          "outdoor_unit_ids" => entry.fetch(:outdoor_unit_ids), "result" => result }
+          "zones" => zones.map { |zone| { "zone_id" => zone.id, "name" => zone.label } },
+          "outdoor_unit_ids" => entry.outdoor_unit_ids, "result" => result }
       end
 
       # The Segment's blended heat pump's identifier: the same on every Room it is written to, and the same from one
@@ -221,7 +228,7 @@ module PhComposer
 
       # Each outdoor model a served Segment installs that lacks a value the blend needs, once.
       def incomplete(segments, outdoor_equipment)
-        ids = segments.flat_map { |entry| entry.fetch(:equipment_ids) }.uniq.sort
+        ids = segments.flat_map(&:outdoor_equipment_ids).uniq.sort
         ids.filter_map do |id|
           equipment = outdoor_equipment[id]
           missing = equipment && HeatPumps::OutdoorEquipment.missing_inputs(equipment)
