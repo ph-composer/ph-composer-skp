@@ -901,9 +901,9 @@
       "sha256": "4d4833e56ebb14eafec2f3b45d41114aad59fa092c8c038f5dbdd56ddad6b719"
     },
     "html/table.css": {
-      "bytes": 23165,
+      "bytes": 22818,
       "mime": "text/css; charset=utf-8",
-      "sha256": "c54fc1a3a3653339476c6a40382364b5b8a07e311312ad061981c4e3462ba099"
+      "sha256": "fbc6348a9d671cc9fc56ef7cee8873763dbca0e273c82ed7bd070c469ba12801"
     },
     "html/table.js": {
       "bytes": 36301,

@@ -119,3 +119,14 @@ test("base.css defines panel palette and system-font tokens with WCAG AA contras
   assert.ok(contrastRatio(tokens["--muted-strong"], "#efeeed") >= 4.5,
     "menu state value on tinted hover/focus");
 });
+
+test("empty states and Support dialog reference the vendored Lift mark", function () {
+  var tableCss = fs.readFileSync(path.join(panelFiles.html, "table.css"), "utf8");
+  var shellCss = fs.readFileSync(path.join(panelFiles.html, "shell.css"), "utf8");
+  var supportCss = fs.readFileSync(path.join(panelFiles.html, "support", "support.css"), "utf8");
+  assert.ok(tableCss.indexOf('url("brand/lift-sketchup-plain.svg")') >= 0, "table empty state uses Lift mark");
+  assert.ok(shellCss.indexOf('url("brand/lift-sketchup-plain.svg")') >= 0, "no-model state uses Lift mark");
+  assert.ok(supportCss.indexOf('url("../brand/lift-sketchup-plain.svg")') >= 0, "Support dialog uses Lift mark");
+  assert.ok(fs.existsSync(path.join(panelFiles.html, "brand", "lift-sketchup-plain.svg")),
+    "vendored plain Lift SVG exists");
+});
