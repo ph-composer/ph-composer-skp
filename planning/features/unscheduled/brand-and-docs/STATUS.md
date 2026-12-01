@@ -1,7 +1,7 @@
 # Brand and public documentation: status
 
-DATE: 2026-11-28
-STATUS: In progress (Track 1 authorized; Track 2 scoped; Track 3 deferred)
+DATE: 2026-11-30
+STATUS: In progress (Track 1 authorized; Track 2 complete; Track 3 deferred)
 AUTHOR: Ed May, BLDGTYP
 ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
@@ -33,6 +33,21 @@ ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
     macOS PDF icon, hide/show persistence across restarts, live `HtmlDialog` tokens/checkboxes/tabs,
     no-model and Support Lift SVG marks, and zero-warning normal-build restoration verified
     ([evidence](../../../native-acceptance/evidence/brand-track1-2026-11-29.md)).
+- Track 2 authorized and completed on 2026-11-30:
+  - `BR-05`: Created [`ph-composer/ph-composer.github.io`](https://github.com/ph-composer/ph-composer.github.io)
+    (`a3a5d48`), built standalone Astro 5 + `pnpm` landing site with self-hosted Figtree and DM Mono,
+    vendored `ph-composer/brand` assets, verified zero external asset requests, `1280px` and `375px`
+    Playwright layout, 14 outbound HTTP `200` links, independent 27-claim fact check, and live
+    GitHub Pages Actions deploy.
+  - `BR-06`: Purchased `ph-composer.com` at DreamHost (DNS Only, expires `2027-12-01`), configured
+    4x apex `A` records (`185.199.108-111.153`), `www` and `docs` `CNAME` records to
+    `ph-composer.github.io`, pushed `public/CNAME` and `https://ph-composer.com` site config
+    (`5dfc4f8`), approved Let's Encrypt certificate for `ph-composer.com` and `www.ph-composer.com`,
+    enabled Enforce HTTPS, and verified `https://ph-composer.com/` (`200`) and `https://www.ph-composer.com/`
+    (`301` to apex).
+  - `BR-07`: Added independent outbound PH-Composer cards linking to `https://ph-composer.com` on
+    `PH-Tools/PH-Tools.github.io` (`d7e0ef5`, `passivehousetools.com`) and `PH-Tools/ph-docs`
+    (`bcf0f39`, `docs.passivehousetools.com`).
 
 ## Next step
 
@@ -47,9 +62,9 @@ sync (`BR-04`), plus pre-archive review of post-cap fixes `4ac24967` and `e83b7a
 | 1 · App re-skin | `BR-02` | SketchUp toolbar, extension icons and in-app marks | Merged to main ([PR #615](https://github.com/ph-composer/ph-composer-skp/pull/615), `a4e46878`; macOS host sitting passed 2026-11-29) | `BR-01` |
 | 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Merged to main ([PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614), `605ef7d4`; macOS host sitting passed 2026-11-29) | None |
 | 1 · App re-skin | `BR-04` | Design System sync | Blocked on external Claude Design artifact access (local skill/patterns synced in `BR-03`) | `BR-01`, `BR-03` merged |
-| 2 · Landing site | `BR-05` | Standalone landing page (`ph-composer/ph-composer.github.io`) | Scoped | `BR-01` |
-| 2 · Landing site | `BR-06` | Custom domain purchase, DNS and HTTPS cutover | Scoped | `BR-05` |
-| 2 · Landing site | `BR-07` | Links from PH-Tools | Scoped | `BR-06` live |
+| 2 · Landing site | `BR-05` | Standalone landing page (`ph-composer/ph-composer.github.io`) | Complete (`ph-composer/ph-composer.github.io@a3a5d48`, live via GitHub Actions) | `BR-01` |
+| 2 · Landing site | `BR-06` | Custom domain purchase, DNS and HTTPS cutover | Complete (`ph-composer.com`, DreamHost DNS Only, `5dfc4f8`, HTTPS enforced) | `BR-05` |
+| 2 · Landing site | `BR-07` | Links from PH-Tools | Complete (`PH-Tools.github.io@d7e0ef5`, `ph-docs@bcf0f39`) | `BR-06` live |
 | 3 · Docs & tutorials | `BR-08` | Dedicated documentation planning pass (`docs.<domain>`, API autodoc, Diátaxis suite, video) | Requested | Separate planning session (`BR-O7`, `BR-O11`) |
 
 ## Verification so far

@@ -1,7 +1,7 @@
 # Brand and public documentation
 
 DATE: 2026-11-28
-STATUS: In progress (Track 1 authorized; Track 2 scoped; Track 3 deferred).
+STATUS: In progress (Track 1 authorized; Track 2 complete; Track 3 deferred).
 AUTHOR: Ed May, BLDGTYP
 ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
@@ -18,7 +18,7 @@ forward without blocking on long-form documentation and tutorial authoring:
 | Track | Scope | State |
 | --- | --- | --- |
 | **Track 1: Brand assets & app re-skin** (`BR-01` to `BR-04`) | `ph-composer/brand` asset kit, SketchUp toolbar contribution point & icons, panel token/component re-skin, Design System sync | Scoped; all gates resolved |
-| **Track 2: Public landing page, domain & links** (`BR-05` to `BR-07`) | Standalone Astro 5 landing page (`ph-composer/ph-composer.github.io` on GitHub Pages), custom domain purchase & DNS cutover, outbound links from PH-Tools | Scoped; all gates resolved |
+| **Track 2: Public landing page, domain & links** (`BR-05` to `BR-07`) | Standalone Astro 5 landing page (`ph-composer/ph-composer.github.io` on GitHub Pages), custom domain purchase & DNS cutover, outbound links from PH-Tools | Complete (`https://ph-composer.com`, 2026-11-30) |
 | **Track 3: Docs, API reference & tutorials** (`BR-08`) | Separate docs hub on `docs.<domain>`, docs framework & API auto-doc pipeline, Diátaxis guides, tutorials, and video walkthrough | Requested; held for its own dedicated planning pass |
 
 ## Read order
