@@ -1018,6 +1018,10 @@ outside the engine, such as one pasted from another Model, can carry; an error t
 through `ph_composer.zones.all`. Serves rows also carry `building_segment`, the Segment's name or the name a Zone not
 yet adopted carries.
 
+`serves.ventilator_ids` reads the distinct `ventilator_id` slots in id order from the same Zone occurrences.
+It includes shared occurrences and Zones in no Building Segment. The read uses the slots alone, so the result can
+include ids missing from the Ventilator inventory.
+
 **Airflow balance.** Each `ventilators.all` and `ventilators.list` row carries `balance`: `supply_m3h`,
 `extract_m3h`, `imbalanced` and `missing`, worked out by the pure `Serves::Balance`
 (`features/mechanical/serves/balance.rb`) over the Zones the export writes the Ventilator to: each served Zone once,
@@ -1470,9 +1474,10 @@ walk and selection rows follow Piping groups' and pipes' rules (see "Hot water p
   and messages cut, `compact` leaving out the paths and lists, `ph_composer.ducting.schedule.details` paging the
   `ventilators`, `types` and `unreadable` rows and `ph_composer.ducting.runs.members` one run's ducts. A duct or group
   record that cannot be read, or fails its schema, a duct with no direction included, is an `unreadable` row
-  (`record.unreadable`), never a raise, and blocks export. Which Ventilators serve a Zone it reads from
-  `ph_composer.mechanical.ventilators.all`. `ph_composer.ducting.ventilators` answers the `ventilators` rows without
-  findings and is the snapshot section `ph_composer.ducting.ducting_ventilators`; `duct_types.list` and
+  (`record.unreadable`), never a raise, and blocks export. A stored Ventilator counts as served if any Zone
+  occurrence names it in `ph_composer.mechanical.serves.ventilator_ids`, including shared occurrences and Zones in
+  no Building Segment. `ph_composer.ducting.ventilators` answers the `ventilators` rows without findings and is
+  the snapshot section `ph_composer.ducting.ducting_ventilators`; `duct_types.list` and
   `duct_types.all` add `used_length_m`. Both walk without Zones' containment or Mechanical's read.
 - **Findings.** On a run, each `{code, message, blocks_export, locate: {edge_paths}}`: blocking
   `ducting.type_missing` (no or a deleted Duct Type), `ducting.group_unlinked` (no or a deleted Ventilator),

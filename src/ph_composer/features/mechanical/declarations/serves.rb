@@ -96,6 +96,14 @@ module PhComposer
                                        :result => Shapes.object({ "zones" => Shapes.list(ROW) }),
                                        :examples => [{}]) { |request| Serves::Reads.all(request) }
         feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
+        ids = Shapes.list(Shapes.id("vnt", "A Ventilator id named by a Zone."))
+        feature.query("#{PREFIX}.ventilator_ids",
+                      :description => "Distinct Ventilator ids in the Serves slots of every Zone occurrence, " \
+                                      "in id order. Includes Zones in no Building Segment and ids missing from " \
+                                      "the Ventilator inventory.",
+                      :response => { "bounded" => false, "prefer" => Serves::Reads::LIST },
+                      :refuses => READ, :params => Shapes::NONE, :result => Shapes.object({ "ventilator_ids" => ids }),
+                      :examples => [{}]) { |request| Serves::Reads.ventilator_ids(request) }
       end
 
       def install_assign(feature)

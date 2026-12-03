@@ -930,7 +930,9 @@ supportive device, the preflight lists its findings with `mechanical.zone_withou
 Spaces, and `locate` takes `pump_ids`. Since API 1.97 Fans are the catalog `ph_composer.mechanical.fans`, with the
 same operations; they serve Zones through the list slot `fan_ids`, the export adds each to every Room it serves as an
 exhaust ventilator and, when the fan has Power, a linked supportive device under the same id, the preflight lists its
-findings with `mechanical.zone_without_spaces`, and `locate` takes `fan_ids`. The
+findings with `mechanical.zone_without_spaces`, and `locate` takes `fan_ids`. Since API 1.115
+`ph_composer.mechanical.serves.ventilator_ids` reads the distinct Ventilator ids named by Zone occurrences,
+including Zones in no Building Segment. It reads slots without looking up equipment or calculating airflow balance. The
 [Ventilators walkthrough](../tools/examples/authoring/ventilators_walkthrough.rb) authors with the panel closed;
 [AGENT_GUIDE](../docs/AGENT_GUIDE.md), "Mechanical: Ventilators", "Mechanical: what serves each Zone",
 "Mechanical: the Ventilator export", "Mechanical: hot water", "Mechanical: the hot water export", "Mechanical: heat
