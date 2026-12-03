@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "json"
 
 # Opt-in development instrumentation of the installed extension. Load through the local host bridge.
@@ -8,47 +9,56 @@ module PhComposerInteractionProbe
   LIMIT = 12_000
   TICK_MS = 25
   PANEL_CALLBACK = "ph_composer_perf"
+  PANEL_READY_CALLBACK = "ph_composer_perf_ready"
   PANEL_SCRIPT = File.join(__dir__, "interaction_probe.js")
+  PAGE_SOURCE = File.binread(PANEL_SCRIPT).freeze
+  SOURCE_SHA256 = {
+    File.basename(__FILE__) => Digest::SHA256.file(__FILE__).hexdigest.freeze,
+    File.basename(PANEL_SCRIPT) => Digest::SHA256.hexdigest(PAGE_SOURCE).freeze
+  }.freeze
+  MESSAGE_TYPES = { "panel.snapshot" => "full", "panel.delta" => "partial" }.freeze
 
   TARGETS = {
     PhComposer::HostObservers::SelectionObserver => { :selection_changed => "host.selection" },
     PhComposer::HostObservers::ModelObserver => {
-      :onActivePathChanged => "host.edit_path", :onTransactionCommit => "host.commit"
+      :onActivePathChanged => "host.edit_path", :onTransactionCommit => "host.commit",
+      :onTransactionUndo => "host.undo", :onTransactionRedo => "host.redo"
     },
     PhComposer::HostObservers::LayersObserver => { :tags_changed => "host.tags" },
+    PhComposer::HostObservers::ToolsObserver => { :onActiveToolChanged => "host.tool",
+                                                  :onToolStateChanged => "host.tool_state" },
     PhComposer::Sessions.singleton_class => { :notify_refresh => "session.refresh" },
-    PhComposer::Panel.singleton_class => { :publish_snapshot => "panel.snapshot" },
-    PhComposer::Snapshot.singleton_class => {
-      :build => "snapshot.build", :section_outcome => ->(args) { "query.#{args.fetch(1).name}" }
-    },
     PhComposer::ColourBy::Service => { :rebuild => "colour_by.rebuild", :rebuild_readouts => "colour_by.readouts" },
     PhComposer::ColourBy::Overlay => { :draw => "colour_by.draw" }
   }.freeze
 
   class Capture
-    attr_reader :id
+    attr_reader :id, :last_tick_ms
 
-    def initialize(id, tick_ms)
+    def initialize(id, tick_ms, expected)
       @id = id
       @tick_ms = tick_ms
+      @expected = JSON.generate(expected).gsub("\u2028", "\\u2028").gsub("\u2029", "\\u2029")
       @started_ms = now
       @last_tick_ms = @started_ms
       @events = []
       @dropped = 0
       @messages = 0
+      @builds = 0
+      @param_ids = {}
     end
 
     def now
       Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_millisecond)
     end
 
-    def span(name)
+    def span(name, **details)
       started = now
       result = yield
       completed = true
       result
     ensure
-      record(name, started, now - started, :failed => !completed)
+      record(name, started, now - started, :failed => !completed, **details)
     end
 
     def tick
@@ -57,38 +67,87 @@ module PhComposerInteractionProbe
       @last_tick_ms = current
     end
 
-    def wire(script)
+    def publication
+      previous = @publication
+      @publication = {}
+      span("panel.snapshot") { yield }
+    ensure
+      @publication = previous
+    end
+
+    def build
+      previous = @build
+      @builds += 1
+      @build = @builds
+      @publication[:build] = @build if @publication
+      span("snapshot.build", :build => @build) { yield }
+    ensure
+      @build = previous
+    end
+
+    def section(section)
+      started = now
+      outcome = yield
+    ensure
+      record("snapshot.section", started, now - started, :build => @build, :section => section.name,
+                                                         :query => section.query, :outcome => section_status(outcome))
+    end
+
+    def measure_query(query, handler)
+      return handler unless @build
+
+      lambda do |request|
+        key = [query.name, request.params]
+        params_id = @param_ids[key] ||= @param_ids.size + 1
+        span("query.handler", :build => @build, :query => query.name, :params_id => params_id,
+                              :inventory => query.response&.fetch("bounded", true) == false) do
+          handler.call(request)
+        end
+      end
+    end
+
+    def wire(script, type, payload)
       @messages += 1
       message = @messages
-      record("panel.script", now, 0, :message => message, :bytes => script.bytesize)
-      # Keep the original expression at script scope so parsing happens before the page's clock starts.
-      "if (window.PhComposerInteractionProbe) PhComposerInteractionProbe.before(#{id}, #{message});\n" \
-        "try { #{script}; } finally {\n" \
-        "if (window.PhComposerInteractionProbe) PhComposerInteractionProbe.after(#{id}, #{message});\n}"
+      sections = payload.fetch("sections", {}).transform_values { |outcome| section_status(outcome) }
+      record("panel.script", now, 0, :message => message, :bytes => script.bytesize,
+                                     :type => type, :message_type => MESSAGE_TYPES.fetch(type),
+                                     :build => @publication&.fetch(:build, nil), :sections => sections)
+      # Keep the original expression so the page's clock starts after Chromium parses it.
+      "{ const perf = window.PhComposerInteractionProbe; const mark = perf && perf.before();\n" \
+        "let delivered = false; try { #{script}; delivered = true; } finally {\n" \
+        "if (perf) perf.after(#{id}, #{message}, mark, delivered, #{@expected});\n} }"
     end
 
     def panel(raw)
       return unless raw.is_a?(String) && raw.bytesize <= 512
 
       values = JSON.parse(raw)
-      return unless values.is_a?(Array) && values.length == 6
+      return unless values.is_a?(Array) && values.length == 8
 
-      run, message, stage, started, elapsed, visibility = values
+      run, message, stage, started, elapsed, visibility, disposition, matched = values
       return unless run == id && message.is_a?(Integer) && message.between?(1, @messages)
       return unless [started, elapsed].all? { |value| value.is_a?(Numeric) && value.finite? && value >= 0 }
       return unless %w[receive frame].include?(stage) && %w[visible hidden].include?(visibility)
+      return unless %w[applied obsolete failed superseded].include?(disposition) && [true, false, nil].include?(matched)
 
-      record("web.#{stage}", now, elapsed, :message => message, :page_start_ms => started, :visibility => visibility)
+      record("web.#{stage}", now, elapsed, :message => message, :page_start_ms => started, :visibility => visibility,
+                                           :disposition => disposition, :matched => matched)
     rescue JSON::ParserError
       nil
     end
 
     def result
-      { :schema => 1, :capture => id, :clock => "host monotonic ms", :start_ms => @started_ms,
+      { :schema => 2, :capture => id, :clock => "host monotonic ms", :start_ms => @started_ms,
         :stop_ms => now, :tick_ms => @tick_ms, :dropped => @dropped, :events => @events }
     end
 
     private
+
+    def section_status(outcome)
+      status = outcome["status"] if outcome.is_a?(Hash)
+      %w[completed refused].include?(status) ? status : "failed"
+    end
 
     def record(name, started, elapsed, **details)
       if @events.size < LIMIT
@@ -111,15 +170,40 @@ module PhComposerInteractionProbe
       PhComposerInteractionProbe.load_page(dialog)
       super
     end
+
+    def publish_snapshot(...)
+      capture = PhComposerInteractionProbe.capture
+      capture ? capture.publication { super } : super
+    end
   end
 
   module Wire
     def script(type, payload)
       capture = PhComposerInteractionProbe.capture
-      return super unless capture && type == "panel.snapshot"
+      return super unless capture && MESSAGE_TYPES.key?(type)
 
       script = capture.span("panel.encode") { super }
-      capture.wire(script)
+      capture.wire(script, type, payload)
+    end
+  end
+
+  module SnapshotBuild
+    def build(...)
+      capture = PhComposerInteractionProbe.capture
+      capture ? capture.build { super } : super
+    end
+
+    def section_outcome(_context, section)
+      capture = PhComposerInteractionProbe.capture
+      capture ? capture.section(section) { super } : super
+    end
+  end
+
+  module QueryHandler
+    def handler
+      original = super
+      capture = PhComposerInteractionProbe.capture
+      capture ? capture.measure_query(self, original) : original
     end
   end
 
@@ -139,21 +223,29 @@ module PhComposerInteractionProbe
       end
       PhComposer::Panel.singleton_class.prepend(PanelAttachment)
       PhComposer::PanelMessages.singleton_class.prepend(Wire)
+      PhComposer::Snapshot.singleton_class.prepend(SnapshotBuild)
+      PhComposer::Declarations::Query.prepend(QueryHandler)
       @installed = true
     end
 
-    def start(tick_ms: TICK_MS)
+    def start(tick_ms: TICK_MS, expected: nil)
       raise ArgumentError, "Stop the active capture first." if @capture
       raise ArgumentError, "Use a timer interval of 10–250 ms." unless (10..250).cover?(tick_ms)
 
       install
       dialog = PhComposer::Panel.instance_variable_get(:@dialog)
       @next_id = @next_id.to_i + 1
-      capture = Capture.new(@next_id, tick_ms)
+      capture = Capture.new(@next_id, tick_ms, expected)
       @timer = UI.start_timer(tick_ms / 1000.0, true) { capture.tick if @capture.equal?(capture) }
       @capture = capture
       { :capture => capture.id, :now_ms => capture.now,
         :web_needs_reopen => dialog && !dialog.instance_variable_get(:@ph_composer_perf_attached) }
+    end
+
+    def source_identity
+      dialog = PhComposer::Panel.instance_variable_get(:@dialog)
+      { :sources => SOURCE_SHA256, :dialog_open => !dialog.nil?,
+        :page_sha256 => dialog&.instance_variable_get(:@ph_composer_perf_page_sha256) }
     end
 
     def stop
@@ -169,13 +261,19 @@ module PhComposerInteractionProbe
       return unless dialog && !dialog.instance_variable_get(:@ph_composer_perf_attached)
 
       dialog.add_action_callback(PANEL_CALLBACK) { |_context, raw| @capture&.panel(raw) }
+      dialog.add_action_callback(PANEL_READY_CALLBACK) do |_context, sha256|
+        next unless sha256.is_a?(String) && /\A[0-9a-f]{64}\z/.match?(sha256)
+
+        dialog.instance_variable_set(:@ph_composer_perf_page_sha256, sha256)
+      end
       dialog.instance_variable_set(:@ph_composer_perf_attached, true)
     end
 
     def load_page(dialog)
       return unless dialog
 
-      @page_script ||= File.read(PANEL_SCRIPT)
+      sha256 = SOURCE_SHA256.fetch(File.basename(PANEL_SCRIPT))
+      @page_script ||= "((phcProbeHash) => {\n#{PAGE_SOURCE}\n})(#{JSON.generate(sha256)});"
       dialog.execute_script(@page_script)
     end
 
@@ -186,8 +284,12 @@ module PhComposerInteractionProbe
         capture = PhComposerInteractionProbe.capture
         return super(*args, **keywords, &block) unless capture
 
-        name = label.respond_to?(:call) ? label.call(args) : label
-        capture.span(name) { super(*args, **keywords, &block) }
+        details = case label
+                  when "host.tool" then { :tool => args.fetch(2) }
+                  when "host.tool_state" then { :tool => args.fetch(2), :state => args.fetch(3) }
+                  else {}
+                  end
+        capture.span(label, **details) { super(*args, **keywords, &block) }
       end
       wrappers.send(:private, method) if target.private_method_defined?(method)
     end

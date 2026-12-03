@@ -20,6 +20,31 @@ the panel's Chromium page. It does not install a persistent preference or send t
    order across blocks to reduce warm-up and drift. Keep profiling runs free of builds,
    unrelated input and other active host probes.
 
+### Synthetic geometry lanes
+
+Build in an empty unsaved SketchUp document with the panel closed. For each size, load
+the same fixture script and run the build command, then read the state in a separate
+bridge call after SketchUp has handled deferred work:
+
+```sh
+uv run tools/hostkit/host_bridge.py eval \
+  "require \"$PWD/tools/hostkit/interaction_fixture.rb\"; PhComposerInteractionFixture.build(42)"
+uv run tools/hostkit/host_bridge.py eval 'PhComposerInteractionFixture.readback'
+```
+
+Repeat with 167 boxes in a second empty document. The generator reuses the
+[gesture-cost geometry and authoring](../examples/authoring/gesture_cost_walkthrough.rb)
+and [Window Type authoring](../examples/authoring/windows_walkthrough.rb). Its readback
+includes actual Zone, Face and current reciprocal-pair counts, the first Zone's roof
+and west wall references, the roof's bounding Edge paths, a hosted Window Unit and its
+Type ID, and a separate edit Group. That Group is 3 m square and stands at
+(-6 m, -6 m), clear of the Zone rows. Save each model under `_private/host/`, set the
+same camera and view size for both by explicit position and target, and reopen each
+saved file on the proving build before its run. Record the readback and calibrate each
+pointer coordinate against those occurrence paths. Select the same Face and the same
+number of Edges in both lanes. Use actual Face counts in evidence because native
+reconciliation can change the pre-reconciliation totals of 252 and 1,002.
+
 ## Capture a manual gesture
 
 Start with the panel closed so the probe can register its separate callback before the
@@ -54,40 +79,98 @@ counts for double-clicks. Use the local Mac while the pointer run is idle.
 ```sh
 swiftc tools/hostkit/native_pointer.swift -o _private/host/native-pointer
 uv run tools/hostkit/interaction_benchmark.py run _private/host/scenarios.json \
-  _private/host/native-pointer _private/host/trials.json
+  _private/host/native-pointer _private/host/trials.json --rbz dist/ph_composer.rbz
 uv run tools/hostkit/interaction_benchmark.py summary _private/host/trials.json
 ```
 
 The local specification contains an absolute `model` path, a list of `blocks`, and a list of
-`scenarios`. A block has a `name`, `repetitions`, Ruby `prepare` and `check` expressions,
-an `expected` JSON value, and optionally an `applescript` for native window setup and
-`wait_s`. A scenario has its own `name`, `prepare`, `check` and `expected`, plus one
-action. Use `"native": ["double", "620", "565"]` for a viewport gesture, `applescript`
-for a native menu action, or `ruby` for a bridge-driven diagnostic. Set `prepare_wait_s`
-and `observe_s` for the workload. Confirm the settle window captures the last callbacks
-without a growing queue at the end. The Ruby and AppleScript fields are executable local
-driver instructions. Use a specification you wrote or reviewed.
+`scenarios`. For an acceptance run record the expected `fixture_sha256`, the `controller`
+and its geometry and camera setup. Pass the exact proving package as `--rbz`. The runner
+checks the open Model's path and clean state, compares the installed extension byte
+for byte with the archive and checks the build and source commit loaded in the host.
+The record includes SHA-256 for the controller sources and compiled pointer helper.
+The runner compares those probe sources with fingerprints held by the running Ruby
+probe and acknowledged by its open Chromium page. Restart SketchUp after updating
+the probe sources. Reopen the dialog if it has not acknowledged the loaded script.
+Use `--plugins` only to override the standard Plugins folder for the selected host
+version. A run without an RBZ is exploratory.
+
+- A block has a `name`, `visibility` (`visible`, `hidden` or `closed`), `repetitions`,
+  Ruby `prepare` and `check` expressions, and an `expected` JSON value. Use an optional
+  `applescript` to set native window minimization and `wait_s` for settling. A
+  `check_applescript` can assert the native minimized flag after every trial, outside
+  capture. Raise an AppleScript error if the flag differs.
+  Run three repetitions for a pilot. For the formal sample set `repetitions` to the
+  target valid trials per scenario per block and an optional `max_attempts` to bound
+  retries if trials are rejected. The summary keeps both denominators.
+- A scenario has its own `name`, `prepare`, `check` and `expected`, plus one action.
+  Use `"native": ["double", "620", "565"]` for a viewport gesture, `applescript` for a
+  native menu action, or `ruby` for a bridge diagnostic. The pointer helper also
+  accepts `click X Y`, `move X Y`, and `sequence INTERVAL_MS X1 Y1 X2 Y2 ...`. A
+  sequence posts a move 40 ms before each independent click and reports every move,
+  down and up on the host monotonic clock. For E1 use 250 ms and check the observed
+  down-to-down spacing in the raw trace. Prepare the tool and restore exact starting
+  geometry outside capture.
+- For visible feedback, set `panel_expected` to `[path, expected]` pairs from the
+  page's applied state, e.g. `[[["edit_path"], ["Synthetic Zone"]]]`. Use exact
+  references from the selected-Face section at
+  `["sections", "ph_composer.zones.faces.selected", "value", "faces"]` for one Face.
+  A Face with bounding Edges selected produces `selection.invalid` in this section.
+  In that case use the section's `status` and `code`, the edit path, and confirm the
+  exact Face and Edge paths in the native `check`. Set the expected value of
+  `["sections", "ph_composer.zones.faces.selection_change", "value", "generation"]`
+  to distinguish the final Face-and-Edges state from a refused selection with no
+  selected Faces. Read the starting value and pilot its expected advance with
+  `panel_expected_ruby`, which supplies additional pairs from a pre-capture Ruby
+  read. The runner checks the active session automatically. A visible block run
+  with `--rbz` needs assertions for each scenario. Use `"panel_feedback": "skip"`
+  only for an exploratory scenario that deliberately omits browser feedback.
+- For multi-input host timing, use `input_callbacks` with one entry per click.
+  Each entry is a list of alternatives that match trace fields such as
+  `[{"name":"host.commit"},{"name":"host.tool_state","state":2}]`. Use `null` if
+  the click has no observed callback to time. Calibrate by event order in the
+  pilot. If an earlier click has no attributable callback, a later callback that
+  also fits the earlier click is ambiguous. Repeated Line commits have no per-input
+  identifier. Missing, unobserved or ambiguous callbacks make the input-delay
+  gate unavailable while leaving valid native geometry and timer measurements in
+  the run. Set `window_until_feedback` to true for E1 to end the visible timing
+  window at the first qualifying acknowledgement.
+
+Set `prepare_wait_s` and `observe_s` to the same values for matched comparisons.
+`observe_s` is the cutoff from the decisive post. The runner observes for optional
+`late_s` seconds beyond that cutoff (default 0.25 s) to identify late acknowledgements.
+Confirm the prepare wait leaves no work from setup in the trial window. The Ruby and
+AppleScript fields are executable local driver instructions. Use a specification you
+wrote or reviewed.
 
 The runner checks the active fixture before setup and confirms the resulting selection,
 edit path, visibility or other specified state in a later call. It writes traces to
 `_private/host/` after every trial. Reject trials with a failed state assertion, invalid
 timestamps or dropped events. Keep failed and interrupted attempts in the run record.
-Report sample counts alongside nearest-rank p95, which is the maximum for fewer than
-20 accepted trials. Keep manual captures, fixtures and any project identifiers private.
+Host timing also needs a continuous chain of timer intervals from the first input
+through the measured cutoff. The runner gives the host an opportunity to record
+the interval crossing the cutoff before stopping capture.
+A valid native trial with a visible feedback timeout still contributes to the feedback
+p95 at the cutoff or 151 ms, whichever is greater. Neither hidden nor closed trials
+expect a frame. Report sample counts alongside nearest-rank p95, which is the maximum
+for fewer than 20 accepted trials. Keep manual captures, assertion values, coordinates,
+fixtures and any project identifiers private.
 
 ## Read the timings
 
 | Signal | What it measures |
 | --- | --- |
-| `host.selection`, `host.edit_path`, `host.commit`, `host.tags` | Time inside Composer's native callbacks, including their synchronous subscribers |
-| `host.timer_gap` | Gap between nominal 25 ms main-thread callbacks. A proxy for SketchUp's ability to service work, with a floor set by its timer interval |
-| `session.refresh`, `panel.snapshot`, `snapshot.build`, `query.*` | Nested spans for the refresh, snapshot, and registered section queries. A section's query time includes work it calls. Compare parent and child spans without summing both |
-| `panel.encode`, `panel.script` | Ruby script serialization time and outgoing script bytes |
-| `web.receive` | Synchronous execution of the snapshot receive expression in Chromium after script parsing |
-| `web.frame` | Time from receive to the second animation frame callback. An estimate of a rendering opportunity. Minimized or occluded pages may never report it |
+| `host.selection`, `host.edit_path`, `host.commit`, `host.tags`, `host.tool_state` | Time inside Composer's native callbacks, including their synchronous subscribers |
+| `host.timer_gap` | Gap between nominal 25 ms main-thread callbacks. A proxy for SketchUp's ability to service work, with a floor set by its timer interval. The runner includes whole measured intervals that overlap the window |
+| `session.refresh`, `panel.snapshot`, `snapshot.build`, `snapshot.section`, `query.handler` | Nested Ruby spans. Section events carry outcome status. Handler runs share a capture-local parameter ID per query and equal params. A section's span includes the handlers it calls |
+| `panel.encode`, `panel.script` | Ruby script serialization time and original bytes. The script event links the build and message IDs and records the dispatched type and section outcomes |
+| `web.receive` | Synchronous execution of the receive expression after script parsing. Reports whether the page applied the message and whether the applied state matched the assertion |
+| `web.frame` | Second animation frame callback for that message. A newer authoritative update supersedes it. Minimized or occluded pages may never report it |
 | Native action timestamps | OS input posting times in the same clock domain as Ruby. For AppleScript the mark is before the AppleScript process starts, so menu latency includes automation overhead |
 
-The summarized host onset and span times provide separate evidence from the Chromium
-callback acknowledgement. A page report's host timestamp includes the callback queue on
-both sides. Paint and GPU presentation are outside these measurements. Use scoped native
-window evidence or a separate graphics profiler when a fix needs a viewport paint claim.
+The feedback measurement uses the host receipt of the first visible frame for an applied
+message that still shows the expected state. It measures from the single or final
+mouse-up. For correlation, the matching message needs a recorded build that started
+at or after that click's mouse-down, since SketchUp can react before the up is posted.
+Native menu timings use the dispatch mark. The receipt includes callback queuing.
+Viewport paint and GPU presentation require native evidence.

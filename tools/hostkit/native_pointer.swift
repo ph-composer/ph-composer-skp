@@ -16,36 +16,78 @@ else { fail("Expected the PID of the frontmost SketchUp application.") }
 
 guard CGPreflightPostEventAccess() else { fail("The caller lacks macOS permission to post input events.") }
 
-func post(_ event: CGEvent?) -> UInt64 {
+func monotonicNanoseconds() -> UInt64 {
+    clock_gettime_nsec_np(CLOCK_MONOTONIC)
+}
+
+var marks: [[String: Any]] = []
+func post(_ event: CGEvent?, named name: String, input: Int) {
     guard let event, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
     else { fail("SketchUp lost focus or macOS could not create the input event.") }
-    let now = clock_gettime_nsec_np(CLOCK_MONOTONIC)
+    let now = monotonicNanoseconds()
     event.post(tap: .cghidEventTap)
-    return now
+    marks.append(["event": name, "input": input, "at_ms": Double(now) / 1_000_000])
+}
+
+func point(_ xText: String, _ yText: String) -> CGPoint {
+    guard let x = Double(xText), let y = Double(yText), x.isFinite, y.isFinite
+    else { fail("Use finite global screen coordinates.") }
+    return CGPoint(x: x, y: y)
+}
+
+func click(_ target: CGPoint, input: Int, count: Int) {
+    let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: target, mouseButton: .left)
+    let up = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: target, mouseButton: .left)
+    for event in [down, up] { event?.setIntegerValueField(.mouseEventClickState, value: Int64(count)) }
+    post(down, named: "down", input: input)
+    usleep(12_000)
+    post(up, named: "up", input: input)
+}
+
+func move(_ target: CGPoint, input: Int) {
+    post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: target, mouseButton: .left),
+         named: "move", input: input)
+}
+
+func waitUntil(_ deadline: UInt64) {
+    let now = monotonicNanoseconds()
+    if now < deadline { usleep(useconds_t((deadline - now + 999) / 1_000)) }
 }
 
 let inputs = Array(arguments.dropFirst())
-var marks: [UInt64] = []
 switch inputs.first {
 case "click", "double":
-    guard inputs.count == 3, let x = Double(inputs[1]), let y = Double(inputs[2]),
-          x.isFinite, y.isFinite else { fail("Use click|double X Y with global screen coordinates.") }
-    let point = CGPoint(x: x, y: y)
+    guard inputs.count == 3 else { fail("Use click|double X Y.") }
+    let target = point(inputs[1], inputs[2])
     let count = inputs[0] == "double" ? 2 : 1
     for index in 1...count {
         if index == 2 { usleep(95_000) }
-        for kind in [CGEventType.leftMouseDown, .leftMouseUp] {
-            let event = CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)
-            event?.setIntegerValueField(.mouseEventClickState, value: Int64(index))
-            marks.append(post(event))
-            if kind == .leftMouseDown { usleep(12_000) }
-        }
+        click(target, input: index, count: index)
     }
+case "sequence":
+    guard inputs.count >= 4, inputs.count <= 26, inputs.count.isMultiple(of: 2),
+          let interval = UInt64(inputs[1]), (60...1000).contains(interval)
+    else { fail("Use sequence INTERVAL_MS X1 Y1 [X2 Y2 ...] with 1–12 points and 60–1000 ms spacing.") }
+    let points = stride(from: 2, to: inputs.count, by: 2).map { point(inputs[$0], inputs[$0 + 1]) }
+    let lead: UInt64 = 40_000_000
+    let start = monotonicNanoseconds()
+    for (index, target) in points.enumerated() {
+        let moveAt = start + UInt64(index) * interval * 1_000_000
+        waitUntil(moveAt)
+        move(target, input: index + 1)
+        waitUntil(moveAt + lead)
+        click(target, input: index + 1, count: 1)
+    }
+case "move":
+    guard inputs.count == 3 else { fail("Use move X Y.") }
+    move(point(inputs[1], inputs[2]), input: 1)
 case "escape":
     guard inputs.count == 1 else { fail("Use escape without coordinates.") }
-    marks.append(post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: true)))
-    marks.append(post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false)))
+    post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: true), named: "key_down", input: 1)
+    post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false), named: "key_up", input: 1)
 default:
-    fail("Use click, double, or escape.")
+    fail("Use click, double, sequence, move, or escape.")
 }
-print("[" + marks.map { String(Double($0) / 1_000_000) }.joined(separator: ",") + "]")
+let encoded = try JSONSerialization.data(withJSONObject: marks)
+FileHandle.standardOutput.write(encoded)
+FileHandle.standardOutput.write(Data("\n".utf8))

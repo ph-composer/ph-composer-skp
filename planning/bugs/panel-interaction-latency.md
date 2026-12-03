@@ -1,7 +1,7 @@
 # Panel interaction latency
 
 DATE: 2026-12-02  
-STATUS: Scoped. Stage order and gates revised after a design review on 2026-12-02. See [review outcome](#review-outcome).  
+STATUS: In progress. P0 benchmark tooling and native pilots are under verification. See [P0 evidence](#p0-evidence).\
 AUTHOR: Codex  
 ISSUE: [#631](https://github.com/ph-composer/ph-composer-skp/issues/631)
 
@@ -134,13 +134,13 @@ against a held draft and gates P2. Cases E1 and R1 are new.
 ## Implementation order
 
 This packet is scoped for implementation. The profiler and the investigation above are
-complete in the workspace. The six stages below are pending. Work in order and record each stage's build,
+complete in the workspace. Work through the six stages below in order and record each stage's build,
 checks and evidence in the status table. A stage can land independently only when its
 correctness checks and applicable native gates pass.
 
 | Stage | Deliverable | Status |
 | --- | --- | --- |
-| P0 | Reproducible acceptance baseline and instrumentation for partial updates | Scoped |
+| P0 | Reproducible acceptance baseline and instrumentation for partial updates | Implemented on branch |
 | P1 | One shared read per query in a snapshot build | Scoped |
 | P2 | Bounded selection and edit-path refresh | Scoped |
 | P3 | No background delivery while the panel is hidden | Scoped |
@@ -193,6 +193,29 @@ scopes the latency defect to the panel path. Rendering changes apply to that pat
 cover action marks, mixed message types, unmatched or absent frames, and dropped events.
 A no-capture run has the normal panel message format and no probe timer. The candidate
 can be compared using the same clock, thresholds, fixture and controller.
+
+#### P0 evidence
+
+- The opt-in host kit records query handlers by query and canonical params, full and
+  partial deliveries, linked build and receive/frame spans, and named native input
+  marks. The runner checks loaded controller identity, installed RBZ bytes, the
+  active disposable fixture, exact final-state readbacks and timer coverage. Visible
+  timeouts stay in the feedback denominator. Ambiguous callback attribution keeps
+  the input-delay comparison open.
+- SketchUp 26.1.188 on macOS with Ruby 3.2.2 ran a byte-verified pre-change build
+  (`9ba0fea9e1cb`). The residential pilot had 54 valid readbacks across open,
+  minimized and closed conditions. The open-panel Face selection median timer gap
+  was 628 ms, versus 627 ms minimized and 28 ms closed. This three-repeat pilot
+  calibrated the formal comparison.
+- The synthetic fixture authoring procedure produced 42 Zones, 252 Faces and 37
+  reciprocal pairs in the smaller Model, and 167 Zones, 1,002 Faces and 150 pairs
+  in the larger one. Each Model contained a Window Unit with its verified host
+  occurrence and Window Type. Native Move, Push/Pull and five-segment Line
+  calibration reached the intended geometry at the 250 ms input spacing on the
+  residential copy and both synthetic sizes.
+- Formal matched samples, including visible-frame and per-input coverage, remain
+  open. Run specifications and raw evidence are under gitignored
+  `_private/host/panel-latency-p0/`.
 
 ### P1. Run each read once in a snapshot build
 

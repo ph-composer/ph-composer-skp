@@ -13,7 +13,7 @@ class InteractionProbeTest < PhComposerTestCase
   def test_stop_removes_timer_and_next_capture_rejects_an_old_frame
     timers = UI.timer_count
     old = Probe.start.fetch(:capture)
-    Probe.capture.wire("original()")
+    Probe.capture.wire("original()", "panel.snapshot", {})
     assert_equal timers + 1, UI.timer_count
     assert_raises(ArgumentError) { Probe.start }
     assert_equal ["panel.script"], Probe.stop.fetch(:events).map { |row| row.fetch(:name) }
@@ -21,13 +21,14 @@ class InteractionProbeTest < PhComposerTestCase
     assert_nil Probe.capture
 
     current = Probe.start.fetch(:capture)
-    Probe.capture.wire("nextMessage()")
-    Probe.capture.panel(JSON.generate([old, 1, "frame", 5, 25, "visible"]))
-    Probe.capture.panel(JSON.generate([current, 1, "receive", 5, 20, "visible"]))
-    Probe.capture.panel(JSON.generate([current, 2, "frame", 5, 25, "visible"]))
+    Probe.capture.wire("nextMessage()", "panel.delta", {})
+    Probe.capture.panel(JSON.generate([old, 1, "frame", 5, 25, "visible", "applied", true]))
+    Probe.capture.panel(JSON.generate([current, 1, "receive", 5, 20, "visible", "applied", true]))
+    Probe.capture.panel(JSON.generate([current, 2, "frame", 5, 25, "visible", "applied", true]))
     Probe.capture.panel("malformed")
     events = Probe.stop.fetch(:events)
     assert_equal %w[panel.script web.receive], events.map { |row| row.fetch(:name) }
+    assert_equal "partial", events.first.fetch(:message_type)
     assert_equal 20, events.last.fetch(:ms)
     assert_equal timers, UI.timer_count
   end
@@ -37,6 +38,7 @@ class InteractionProbeTest < PhComposerTestCase
     payload = { "revision" => 1 }
     original = PhComposer::PanelMessages.script(type, payload)
     notice = PhComposer::PanelMessages.script("panel.notice", {})
+    timers = UI.timer_count
     Probe.start
     assert_includes PhComposer::PanelMessages.script(type, payload), original
     assert_equal notice, PhComposer::PanelMessages.script("panel.notice", {})
@@ -44,6 +46,43 @@ class InteractionProbeTest < PhComposerTestCase
     assert_equal %w[panel.encode panel.script], events.map { |row| row.fetch(:name) }
     assert_equal original.bytesize, events.last.fetch(:bytes)
     assert_equal original, PhComposer::PanelMessages.script(type, payload)
+    assert_equal timers, UI.timer_count
+  end
+
+  def test_snapshot_script_and_handler_calls_share_the_build_id_without_params
+    Probe.start
+    panel = PhComposer::Panel
+    panel.show
+    panel.send(:publish_snapshot, PhComposer::Sessions.current)
+    events = Probe.stop.fetch(:events)
+    build = events.find { |row| row.fetch(:name) == "snapshot.build" }.fetch(:build)
+    message = events.find { |row| row.fetch(:name) == "panel.script" }
+    assert_equal build, message.fetch(:build)
+    assert_equal "full", message.fetch(:message_type)
+    assert_includes message.fetch(:sections), "ph_composer.zones.faces.selected"
+    assert_equal "refused", message.fetch(:sections).fetch("ph_composer.zones.faces.selected")
+    handlers = events.select { |row| row.fetch(:name) == "query.handler" }
+    assert handlers.any? { |row| row[:inventory] }
+    assert handlers.all? { |row| row[:build] == build && row[:params_id].is_a?(Integer) && !row.key?(:params) }
+    sections = events.select { |row| row.fetch(:name) == "snapshot.section" }
+    assert sections.any? { |row| row[:section] == "ph_composer.zones.faces.selected" && row[:outcome] == "refused" }
+  end
+
+  def test_page_identity_requires_a_callback_from_the_current_dialog
+    Probe.install
+    dialog = PhComposer::Panel.show
+    Probe.load_page(dialog)
+    identity = Probe.source_identity
+    sha = identity.fetch(:sources).fetch("interaction_probe.js")
+    assert_equal Digest::SHA256.hexdigest(File.binread(Probe::PANEL_SCRIPT)), sha
+    assert_includes dialog.scripts.last, sha
+    assert_nil identity.fetch(:page_sha256)
+    dialog.fire(Probe::PANEL_READY_CALLBACK, "bad hash")
+    assert_nil Probe.source_identity.fetch(:page_sha256)
+    dialog.fire(Probe::PANEL_READY_CALLBACK, sha)
+    assert_equal sha, Probe.source_identity.fetch(:page_sha256)
+    PhComposer::Panel.reopen
+    assert_nil Probe.source_identity.fetch(:page_sha256)
   end
 
   def test_failed_span_does_not_swallow_the_original_exception

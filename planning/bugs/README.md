@@ -9,4 +9,4 @@ Reproduced defects whose evidence is too long for a status row. One file per bug
 
 | Bug | State | Issue |
 | --- | --- | --- |
-| [Panel interaction latency](panel-interaction-latency.md) | Scoped | [#631](https://github.com/ph-composer/ph-composer-skp/issues/631) |
+| [Panel interaction latency](panel-interaction-latency.md) | In progress | [#631](https://github.com/ph-composer/ph-composer-skp/issues/631) |
