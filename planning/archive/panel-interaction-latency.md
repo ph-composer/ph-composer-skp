@@ -855,6 +855,20 @@ invalid in-place draft and focus during a partial update and a query reply,
 refused a stale save after a real record change, and showed the current Face
 selection on the first allowed return to Zones.
 
+The archive review found a pending native route could survive a Model switch and
+open unexpectedly on returning to its target. A usable presentation now discards a
+route held for a different Model. A targeted check used installed build
+`3284a9812956` from `aedbb6bd325d` on the same macOS SketchUp host. With the panel
+minimized, the driver queued a route for the 167-Zone Model. The 42-Zone Model's
+replacement cleared it on restore. Returning to the 167-Zone Model showed Zones
+without replaying navigation. A fresh route opened Climate once.
+
+The benchmark now leaves the matched timing gate unavailable when an edit run
+has multiple closed control blocks. It attributes a moved click using qualifying
+transaction callbacks. Replaying the 1,350 captured P4 edit trials matched every
+recorded callback and the original summaries. Timing receipts retain the source
+fingerprints for their capture build.
+
 Orbit used the same initial camera, native 180-by-60-point drag and 1.2-second
 motion in each lane. A SketchUp document-window stream from ScreenCaptureKit
 provided changed viewport frames. Each table row covers three runs. Frame spacing
