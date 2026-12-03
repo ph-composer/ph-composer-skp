@@ -266,17 +266,18 @@ operation. An action marked `detail: true` is also offered on the record's own p
 composes the same table (Paint on the Assembly Builder). Duplicate column or action ids refuse composition. The returned registration disposer
 removes the contribution. An absent contributor leaves the owner's table intact.
 
-Snapshot sections using the same query and equal parameters share one read within one build.
-Each receives a detached outcome; no Index or result survives into the next build. This lets the
-Face table and Assembly usage share one walk while keeping the shell independent of feature names.
+During one snapshot build, section reads and handler-side dependency reads can share a successful
+plain query with the same name and canonical parameters. Each consumer receives a detached result.
+Results and indexes end with the build. The shell can therefore reuse the Face inventory for the
+Face table, Assembly usage and Window area calculations through their declared query dependencies.
 
 ### Snapshot section work
 
 A snapshot section puts its query on the shared panel refresh path. Register the smallest
 read needed for current panel feedback. Selection and edit-path affordances need bounded
 reads of the current context. Whole-Model inventories and derived tables belong behind the
-reads that consume them. Look through nested dependency reads when assessing cost. Two
-different top-level sections can each run the same expensive Model walk.
+reads that consume them. Look through nested dependency reads when assessing cost. Separate
+query handlers can each run the same expensive Model walk inside their own calculations.
 
 For a new or widened snapshot section, check which native events can reach it, what grows
 with Model size, and what work repeats when the panel gets several events for one gesture.

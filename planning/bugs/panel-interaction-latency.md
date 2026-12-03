@@ -141,7 +141,7 @@ correctness checks and applicable native gates pass.
 | Stage | Deliverable | Status |
 | --- | --- | --- |
 | P0 | Reproducible acceptance baseline and instrumentation for partial updates | Implemented on branch |
-| P1 | One shared read per query in a snapshot build | Scoped |
+| P1 | One shared read per query in a snapshot build | Implemented on branch |
 | P2 | Bounded selection and edit-path refresh | Scoped |
 | P3 | No background delivery while the panel is hidden | Scoped |
 | P4 | Budgeted native edits and lower cost after a real change | Scoped |
@@ -284,6 +284,13 @@ than once per query and params in a build of the standard composition. Section o
 match the baseline exactly. C7 passes. No timing in the matrix is slower. Record the
 snapshot build and panel open times beside the baseline. This stage alone is not
 expected to meet the I1–I4 budget.
+
+The branch shares validated plain results across the top-level and dependency
+reads of a synchronous snapshot. Each caller still passes admission, ownership,
+recursive-call and params checks. Projected callbacks, request memos and ancestry-dependent
+results stay local to their original call. Focused tests cover both call orders,
+busy and restricted callers, copy isolation and retry in the next build. The
+native R1, C7 and timing comparisons remain open.
 
 ### P2. Keep selection and edit-path refresh bounded
 
