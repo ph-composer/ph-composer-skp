@@ -1,7 +1,7 @@
 # Panel interaction latency
 
 DATE: 2026-12-02  
-STATUS: In progress. P0 benchmark tooling and native pilots are under verification. See [P0 evidence](#p0-evidence).\
+STATUS: In progress. P0 matched native baseline complete. See [P0 evidence](#p0-evidence).\
 AUTHOR: Codex  
 ISSUE: [#631](https://github.com/ph-composer/ph-composer-skp/issues/631)
 
@@ -219,9 +219,44 @@ can be compared using the same clock, thresholds, fixture and controller.
   rejected. Move and Push/Pull reached their intended geometry. Their browser
   feedback missed the initial 2.2 s cutoff. The matched native edit budget is
   still gated in P4.
-- Formal matched samples, including visible-frame and per-input coverage, remain
-  open. Run specifications and raw evidence are under gitignored
-  `_private/host/panel-latency-p0/`.
+- The formal residential I1–I4 comparison captured 360 valid trials, 30 per action
+  and condition. Five attempts missed the expected Face selection. Every valid
+  visible trial acknowledged its expected state before the cutoff. Foreground
+  focus changed during the first run. The first three completed blocks retained
+  their original provenance, and the last two were run from a fresh process using
+  the same fixture, installed package, controller and window setup. The interrupted
+  block remains in the private evidence.
+
+Each timer cell reports p50, nearest-rank p95 and maximum in milliseconds. Visible
+feedback p95 is measured separately from the decisive pointer or native menu mark.
+
+| Action | Open timer p50 / p95 / max | Minimized timer p50 / p95 / max | Closed timer p50 / p95 / max | Open feedback p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Select a Face | 631 / 697 / 713 | 608 / 635 / 635 | 29 / 38 / 46 | 794 |
+| Select a Face and bounding Edges | 632 / 701 / 703 | 604 / 625 / 626 | 30 / 33 / 36 | 1,320 |
+| Enter a Zone | 674 / 698 / 710 | 649 / 683 / 689 | 54 / 73 / 75 | 1,247 |
+| Exit a Zone | 571 / 631 / 636 | 596 / 645 / 726 | 44 / 62 / 68 | 930 |
+
+The synthetic comparison produced 45 valid readbacks at each Model size. Two
+attempts in the smaller Model missed the expected west Face. The viewport camera
+was set explicitly and checked because reopening the saved fixture changed its
+view. In the 42-Zone Model, Face-selection timer-gap p95 was 773 ms open, 753 ms
+minimized and 36 ms closed. In the 167-Zone Model it was 2,824 ms open, 3,155 ms
+minimized and 35 ms closed. With three valid trials per cell, these p95 values are
+also the cell maxima.
+
+Three fresh native menu opens had matching feedback acknowledgements. First usable
+feedback took 1,332 ms at the median and 1,344 ms at the maximum. Their Ruby
+snapshot builds took 562 ms at the median and 578 ms at the maximum. The open
+timing includes native menu dispatch.
+
+`make ci` passed on `c6cb3eef`. The focused benchmark tests cover continuous timer
+coverage, renderer failures, the visibility and provenance checks, dropped events,
+unmatched frames and matched native-edit windows. The P0 PR review threads are
+resolved. The final follow-through after the second posted review has focused
+regressions and the full gate, and remains in scope for the packet's archive review.
+
+Run specifications and raw evidence are under gitignored `_private/host/panel-latency-p0/`.
 
 ### P1. Run each read once in a snapshot build
 
