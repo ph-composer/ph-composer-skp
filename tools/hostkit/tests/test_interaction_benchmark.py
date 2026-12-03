@@ -302,6 +302,17 @@ def test_delayed_move_callback_is_ambiguous_even_after_its_click_has_posted() ->
     assert callback_delays(trial, [callback])[-1]["status"] == "ambiguous"
 
 
+@pytest.mark.parametrize("commit_choice", [{"name": "host.commit"}, {"tool": "Line"}])
+def test_delayed_move_callback_does_not_mask_the_click_commit(commit_choice: dict[str, str]) -> None:
+    trial = modern_sample()
+    trial["input_callbacks"][1] = [{"name": "host.tool_state", "state": 2}, commit_choice]
+    move = {"name": "host.tool_state", "at_ms": 121, "ms": 0, "state": 2, "tool": "Line"}
+    commit = {"name": "host.commit", "at_ms": 126, "ms": 0, "tool": "Line"}
+
+    result = callback_delays(trial, [move, commit])[-1]
+    assert (result["status"], result["delay_ms"]) == ("attributed", 6)
+
+
 def test_timer_comparison_covers_the_same_window_in_visible_and_closed_trials() -> None:
     trial = modern_sample()
     trial["trace"]["stop_ms"] = 250
@@ -337,6 +348,28 @@ def test_matched_native_edit_gate_excludes_common_stalls_after_acknowledgement()
     assert matched["gate_available"] is True
     assert matched["p95_open_minus_closed_ms"] == 175
     assert match_edit_windows([opened, opened], [reference])["gate_available"] is False
+
+
+@pytest.mark.parametrize("same_label", [False, True])
+def test_native_edit_gate_requires_a_single_closed_block(same_label: bool) -> None:
+    opened = {**modern_sample(), "visibility": "visible", "window_until_feedback": True}
+    opened["feedback"] = message_feedback(opened, 120, 124)
+    first: dict[str, Any] = {
+        **opened,
+        "condition": "closed",
+        "visibility": "closed",
+        "feedback": {"status": "not_expected"},
+    }
+    second = {**first, "condition": "closed" if same_label else "closed repeat"}
+    second["trace"] = {**first["trace"], "events": [{"name": "host.timer_gap", "at_ms": 100, "ms": 100}]}
+    result: dict[str, Any] = {"trials": [opened, first, second]}
+    if same_label:
+        result["specification"] = {"blocks": [{"visibility": "closed"}, {"visibility": "closed"}]}
+
+    comparison = summarize(result)["open/enter"]["native_edit_comparison"]
+    assert comparison["gate_available"] is False
+    assert comparison["reason"] == "multiple_closed_blocks"
+    assert comparison["p95_open_minus_closed_ms"] is None
 
 
 def test_formal_summary_requires_a_completed_and_unchanged_receipt() -> None:

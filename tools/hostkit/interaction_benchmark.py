@@ -176,19 +176,25 @@ def callback_delays(trial: dict[str, Any], observers: list[dict[str, Any]]) -> l
             continue
         # The next pointer move can elicit a callback before the next down is posted.
         deadline = min(stop, input_starts.get(input_id + 1, stop))
-        candidates = [
+        matching = [
             row for row in observers if post["at_ms"] <= row["at_ms"] < deadline and matches_callback(row, choices)
         ]
-        if (
-            len(candidates) == 1
-            and not matches_callback(candidates[0], unresolved)
-            and (input_id not in moved_inputs or candidates[0]["name"] in CLICK_CALLBACKS)
-        ):
+        candidates = matching
+        if input_id in moved_inputs:
+            # A tool-state callback can come from the pointer move even after button-down.
+            candidates = [row for row in matching if row["name"] in CLICK_CALLBACKS]
+            choices = [
+                {**choice, "name": callback}
+                for choice in choices
+                for callback in CLICK_CALLBACKS
+                if choice.get("name", callback) == callback
+            ]
+        if len(candidates) == 1 and not matches_callback(candidates[0], unresolved):
             received = candidates[0]["at_ms"]
             record.update(status="attributed", received_ms=received, delay_ms=received - post["at_ms"])
         else:
             unresolved.extend(choices)
-            record["status"] = "ambiguous" if candidates else "missing"
+            record["status"] = "ambiguous" if matching else "missing"
         records.append(record)
     return records
 
@@ -336,11 +342,15 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
             "The formal run did not complete with verified provenance. Use --exploratory to inspect it."
         )
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    closed_edits: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    closed_edits: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    blocks = result.get("specification", {}).get("blocks", [])
+    multiple_closed_blocks = sum(block.get("visibility") == "closed" for block in blocks) > 1
     for trial in result["trials"]:
         groups[f"{trial['condition']}/{trial['scenario']}"].append(trial)
-        if trial["accepted"] and trial.get("window_until_feedback") and trial.get("visibility") == "closed":
-            closed_edits[trial["scenario"]].append(trial)
+        if trial.get("window_until_feedback") and trial.get("visibility") == "closed":
+            reference = closed_edits[trial["scenario"]][trial["condition"]]
+            if trial["accepted"]:
+                reference.append(trial)
 
     summary = {}
     for group, trials in sorted(groups.items()):
@@ -395,7 +405,13 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
             "per_span": {name: distribution(values) for name, values in sorted(per_span.items())},
         }
         if trials[0].get("window_until_feedback") and trials[0].get("visibility") == "visible":
-            summary[group]["native_edit_comparison"] = match_edit_windows(accepted, closed_edits[trials[0]["scenario"]])
+            controls = closed_edits[trials[0]["scenario"]]
+            ambiguous = multiple_closed_blocks or len(controls) > 1
+            reference = [] if ambiguous else next(iter(controls.values()), [])
+            comparison = match_edit_windows(accepted, reference)
+            if ambiguous:
+                comparison["reason"] = "multiple_closed_blocks"
+            summary[group]["native_edit_comparison"] = comparison
     return {"status": "exploratory", "groups": summary} if exploratory else summary
 
 

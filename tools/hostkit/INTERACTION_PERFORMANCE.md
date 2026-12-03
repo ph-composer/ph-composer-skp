@@ -143,7 +143,8 @@ version. A run without an RBZ is exploratory.
   the visible acknowledgement and end click attribution there. Use `native_edit_comparison`
   for the E1 timer gate. It pairs valid visible and closed trials in order within
   the same scenario and compares each pair over the same first-input-to-ack duration.
-  A visible frame missing its match keeps that comparison unavailable. The general
+  Use one closed control block per run. Multiple closed blocks leave the comparison
+  unavailable, as does a visible frame missing its match. The general
   `largest_timer_gap_ms` describes the full fixed cutoff.
 
 Set `prepare_wait_s` and `observe_s` to the same values for matched comparisons.

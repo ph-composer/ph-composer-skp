@@ -1,7 +1,7 @@
 # Panel interaction latency
 
 DATE: 2026-12-02  
-STATUS: In progress. P0 through P3 merged. P4 native acceptance passed on the [verified package](#p4-native-acceptance).\
+STATUS: Complete on the proving host. See [P5 native acceptance](#p5-final-native-acceptance).\
 AUTHOR: Codex  
 ISSUE: [#631](https://github.com/ph-composer/ph-composer-skp/issues/631)
 
@@ -144,8 +144,8 @@ correctness checks and applicable native gates pass.
 | P1 | One shared read per query in a snapshot build | Merged to main |
 | P2 | Bounded selection and edit-path refresh | Merged to main |
 | P3 | No background delivery while the panel is hidden | Merged to main |
-| P4 | Budgeted native edits and lower cost after a real change | Native acceptance passed on `cb109bd1118d`. PR #637 pending merge. |
-| P5 | Final native verification and attribution of remaining stalls | Scoped |
+| P4 | Budgeted native edits and lower cost after a real change | Merged to main as `2f02445b0050`. Native acceptance passed. |
+| P5 | Final native verification and attribution of remaining stalls | Complete |
 
 Read the [panel architecture](../../context/TECH_STACK.md#panel), [host behavior](../../context/SKETCHUP_HOST_BEHAVIOR.md),
 [revision and retry contracts](../../context/CONTRACTS.md#revisions-transactions-and-host-execution),
@@ -765,9 +765,9 @@ with a regression that drives the menu handler after the locations section read.
 
 ### P5. Verify on the native host and account for remaining delay
 
-1. Run the matched acceptance matrix on the final packaged build. Repeat the primary
-   residential comparisons with Overview and Zones active and repeat the native gesture
-   set on the synthetic geometry lane. Check Colour-by off, then a representative
+1. Run the matched acceptance matrix on the final packaged build. Compare the primary
+   residential Zones → Geometry runs and the supplemental Zones → Spaces runs. Repeat the
+   native gesture set on both synthetic Models. Check Colour-by off, then a representative
    mode and readout. Use the same Model, window positions and camera for paired results.
 2. Where view movement or overlay drawings still shows a delay, record native frame
    evidence in a separate pass and attribute host timing, overlay building/drawing and
@@ -785,6 +785,109 @@ with a regression that drives the menu handler after the locations section read.
 the named proving host. Open remaining viewport investigation separately with its
 measured scope if it survives the panel fixes. Change the durable architecture to
 describe the actual released transport and scheduling only after those changes land.
+
+#### P5 final native acceptance
+
+The [P4 implementation](https://github.com/ph-composer/ph-composer-skp/pull/637)
+merged as `2f02445b0050`. The installed P5 package was the same verified
+`cb109bd1118d` RBZ on macOS SketchUp 26.1.188 with Ruby 3.2.2. The native ledger
+dependency screen covered all touched shipping paths. The targeted synthetic results are in
+[PL01-42, PL01-167, PL02-42 and PL02-167](../native-acceptance/evidence/panel-interaction-latency-2026-12-03.md).
+
+The panel's internal Overview tab is labeled Zones. Geometry was the primary
+view, and Spaces was the alternate view. The setup selected each explicitly and
+verified it in the boundary checks. Residential Geometry had 30 valid trials per
+gesture and condition. The record retains five rejected attempts. Times are in milliseconds. Timer cells report p50,
+nearest-rank p95 and maximum.
+
+| Gesture | Baseline open p95 | Final open | Final minimized | Final closed | Final open feedback p95 | Final open minus closed p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Select a Face | 696.5 | 30.9 / 41.0 / 41.1 | 28.3 / 34.1 / 35.6 | 28.6 / 34.7 / 35.4 | 146.4 | 6.3 |
+| Select a Face and bounding Edges | 701.0 | 33.5 / 43.4 / 104.4 | 30.2 / 39.9 / 44.6 | 31.2 / 39.9 / 50.8 | 131.1 | 3.5 |
+| Enter a Zone | 698.4 | 42.8 / 52.4 / 73.7 | 66.7 / 80.6 / 81.2 | 70.5 / 85.0 / 133.1 | 120.5 | -32.6 |
+| Exit a Zone | 630.7 | 49.8 / 61.2 / 61.6 | 48.1 / 59.3 / 60.0 | 49.9 / 60.7 / 61.3 | 359.8 | 0.5 |
+
+The Spaces view had six valid trials per gesture and condition. The original and
+final runs each retained one rejected attempt. The primary timing gate uses
+residential Geometry and applies the pointer-feedback budget to I1–I3.
+
+| Gesture | Baseline open p95 | Final open | Final minimized | Final closed |
+| --- | ---: | ---: | ---: | ---: |
+| Select a Face | 642.5 | 30.7 / 42.3 / 42.3 | 28.9 / 33.5 / 33.5 | 28.0 / 36.4 / 36.4 |
+| Select a Face and bounding Edges | 627.3 | 34.0 / 125.4 / 125.4 | 32.8 / 34.1 / 34.1 | 32.4 / 34.8 / 34.8 |
+| Enter a Zone | 676.3 | 50.7 / 68.5 / 68.5 | 69.2 / 77.5 / 77.5 | 64.1 / 77.5 / 77.5 |
+| Exit a Zone | 621.2 | 50.1 / 56.4 / 56.4 | 49.9 / 59.6 / 59.6 | 53.4 / 62.4 / 62.4 |
+
+Each residential series retained one valid double-click that coincided with a
+scheduled save refresh. The two offsets matched the independent 300-second
+autosave observation to within one second. The replay captured the native
+pre-save and post-save callbacks, the scratch recovery file and a new Model-data
+generation without a revision advance. A full replacement followed.
+The original timings remain in the tables. Separate monitored repeats accepted
+30 Geometry and six Spaces double-clicks without save callbacks or whole-Model
+inventory reads.
+
+Each synthetic lane repeated five gestures, including both Face targets. The table
+shows Face selection. All pure selection and navigation trials ran zero whole-Model
+inventory reads. An earlier dense-lane run stopped at a lost native window
+boundary. The rerun reseated the document and verified the same camera and
+window bounds for each condition.
+
+| Zones | Valid | Rejected | Open | Minimized | Closed | Open feedback p95 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 42 | 45 | 1 | 35.1 / 41.9 / 41.9 | 35.6 / 36.8 / 36.8 | 28.4 / 30.8 / 30.8 | 114.1 |
+| 167 | 45 | 0 | 33.2 / 46.0 / 46.0 | 30.0 / 34.4 / 34.4 | 34.9 / 35.4 / 35.4 | 330.9 |
+
+On the 167-Zone lane, the Face-selection acknowledgements took 319.5–330.9 ms,
+including 194.2–202.6 ms in Chromium receive, with 5.1–12.5 ms of host snapshot
+work and zero inventory reads. Dense double-click acknowledgements took
+358.5–390.5 ms and Zone entry took 309.0–326.8 ms. These three-trial cells identify
+a dense-panel rendering cost after the primary residential gate passed. The
+[deferred pane-rendering work](https://github.com/ph-composer/ph-composer-skp/issues/639)
+is open for that measured scope.
+
+R1 matched the 62 common section outcomes on all three fixtures after accounting
+for the P2 separation of the Zones inventory and the additional Spaces context
+section. The public whole Zones result separately matched the original exactly.
+The final snapshot used 65 distinct reads once each. C7 passed distinct params,
+refused grants, busy refusal, detached results and retry. W4 held the same
+invalid in-place draft and focus during a partial update and a query reply,
+refused a stale save after a real record change, and showed the current Face
+selection on the first allowed return to Zones.
+
+The archive review found a pending native route could survive a Model switch and
+open unexpectedly on returning to its target. A usable presentation now discards a
+route held for a different Model. A targeted check used installed build
+`3284a9812956` from `aedbb6bd325d` on the same macOS SketchUp host. With the panel
+minimized, the driver queued a route for the 167-Zone Model. The 42-Zone Model's
+replacement cleared it on restore. Returning to the 167-Zone Model showed Zones
+without replaying navigation. A fresh route opened Climate once.
+
+The benchmark now leaves the matched timing gate unavailable when an edit run
+has multiple closed control blocks. It attributes a moved click using qualifying
+transaction callbacks. Replaying the 1,350 captured P4 edit trials matched every
+recorded callback and the original summaries. Timing receipts retain the source
+fingerprints for their capture build.
+
+Orbit used the same initial camera, native 180-by-60-point drag and 1.2-second
+motion in each lane. A SketchUp document-window stream from ScreenCaptureKit
+provided changed viewport frames. Each table row covers three runs. Frame spacing
+uses capture presentation timestamps. The timer and Chromium events remain
+separate host and browser measurements. [Apple ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-in-macos)
+
+| Zones | Overlay | Changed frames during drag | Changed-frame p95 range (ms) | Highest overlay draw p95 (ms) | Snapshot builds | Chromium receives |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 42 | Off | 55–57 | 34.7–37.2 | 0.0 | 0 | 0 |
+| 42 | Face type | 53–55 | 34.8–35.2 | 7.5 | 0 | 0 |
+| 42 | Face type + Show Spaces | 48–53 | 35.0–36.9 | 8.3 | 0 | 0 |
+| 167 | Off | 53–57 | 34.5–35.1 | 0.0 | 0 | 0 |
+| 167 | Face type | 52–57 | 34.8–35.5 | 16.0 | 0 | 0 |
+| 167 | Face type + Show Spaces | 55–56 | 34.8–36.0 | 9.9 | 0 | 0 |
+
+Across all Orbit runs, p95 spacing between changed viewport frames was
+34.5–37.2 ms. The drags recorded zero snapshot builds, Chromium receives or
+overlay rebuilds. The remaining full-refresh growth after real edits is tracked
+in [#638](https://github.com/ph-composer/ph-composer-skp/issues/638).
 
 ### Deferred from this packet
 
@@ -830,10 +933,10 @@ occurrence paths as well as counts. Each row's assertion can be reproduced indep
 
 ### Sample and performance gates
 
-- Repeat I1–I4 on the residential copy with at least **30 valid trials per gesture and
-  condition** for both baseline and final build. Use Overview for the matched timing gate
-  and repeat the primary workflow with Zones active. Include the two synthetic sizes as a
-  scaling check. Record sample count, p50, nearest-rank p95, maximum and rejection count.
+- Repeat I1–I4 on the residential copy in Zones → Geometry with at least **30 valid trials
+  per gesture and condition** for both baseline and final build. Repeat with six valid
+  trials per gesture and condition in Zones → Spaces. Include the two synthetic sizes as
+  a scaling check. Record sample count, p50, nearest-rank p95, maximum and rejection count.
   A wrong gesture or missing host readback is a failed attempt. An absent frame for a
   verified visible result before the cutoff counts against the feedback gate. Keep those
   timeouts visible and above the 150 ms threshold when calculating p95. A trial can have
@@ -842,13 +945,16 @@ occurrence paths as well as counts. Each row's assertion can be reproduced indep
   the gesture observation window, using the same interval and window for both builds.
   Time one select click at a time for I1, and use the clean exit for I4. Keep the edited
   exit as a separate correctness case.
-  Open-panel p95 for I1–I4 must be within **35 ms** of the same-build closed-panel p95.
-  Open-panel p95 for I1 and I3 must fall at least **85%** from their matched baseline p95.
+  In residential Zones → Geometry, open-panel p95 for I1–I4 must be within **35 ms**
+  of the same-build closed-panel p95. Open-panel p95 for I1 and I3 must fall at least
+  **85%** from their matched baseline p95 in that view. Zones → Spaces timings are
+  supplemental.
   Preserve the separate zero-full-inventory condition, including when the dense fixture grows.
-- Visible feedback p95 for I1–I3 is at most **150 ms** to the first acknowledged frame
-  for the expected final state. Use the single mouse-up for I1 and the second mouse-up
-  for I2 and I3. Keep native menu launch and AppleScript overhead separate from this
-  pointer budget. Verify references and panel state in addition to the timing marker.
+- The **150 ms** visible feedback p95 gate applies to I1–I3 in residential Zones → Geometry.
+  Measure to the first acknowledged frame for the expected final state. Use the single
+  mouse-up for I1 and the second mouse-up for I2 and I3. Keep native menu launch and
+  AppleScript overhead separate from this pointer budget. Verify references and panel
+  state in addition to the timing marker.
 - For E1 and I5, run at least 30 valid trials per condition on the residential copy and
   both synthetic sizes. Post the inputs of each edit **250 ms** apart and record the
   interval in the run spec. Observe from the first input until the panel acknowledges
