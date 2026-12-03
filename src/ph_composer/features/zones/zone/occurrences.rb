@@ -178,14 +178,42 @@ module PhComposer
       def resolve_face(model, reference, mutable: false, allow_unassigned: false, index: nil)
         zone = resolve_zone(model, reference, :mutable => mutable, :index => index)
         occurrence = face_at(zone, reference.fetch("entity_path"), :mutable => mutable)
+        resolve_face_record(occurrence, reference, :mutable => mutable, :allow_unassigned => allow_unassigned) do |id|
+          faces_with_id(model, id, :index => index).length > 1
+        end
+      end
+
+      # A picked Face's live path and the panel's current detached identity facts give the same checks
+      # as the strict resolver. A pick missing from those facts goes through the strict resolver instead.
+      def resolve_selected_face(model, picked, reference, path:, index:, identities:)
+        unless identities&.covers?(reference) && path.all? { |entity| !entity.respond_to?(:valid?) || entity.valid? }
+          return resolve_face(model, reference, :mutable => true, :index => index)
+        end
+
+        zone = picked.zone
+        zone_id = reference.fetch("zone_id")
+        raise_target("target.ambiguous",
+                     "Zone #{zone_id} occurs more than once.") if identities.duplicate_zone?(zone_id)
+
+        writable_zone!(zone)
+        # The live selection already supplies each path member. Apply the same writable checks
+        # as explicit resolution without looking these entities up among all their siblings.
+        path[zone.path.length...-1].each { |entity| face_container(entity, true, "Face") }
+        unlocked_element!(picked.entity, "Face")
+        resolve_face_record(picked, reference, :mutable => true, :allow_unassigned => false) do |id|
+          identities.duplicate_face?(id)
+        end
+      end
+
+      def resolve_face_record(occurrence, reference, mutable:, allow_unassigned:)
+        zone = occurrence.zone
         entity = occurrence.entity
         record = face_record(entity)
         expected_id = reference["entity_id"]
         if expected_id
           raise_target("target.not_found", "Face #{expected_id} has no assignment record.") unless record
           raise_target("target.changed", "The Face identity has changed.") unless record["id"] == expected_id
-          copies = faces_with_id(model, expected_id, :index => index)
-          raise_target("target.ambiguous", "Face #{expected_id} occurs more than once.") if copies.length > 1
+          raise_target("target.ambiguous", "Face #{expected_id} occurs more than once.") if yield expected_id
         elsif record && !allow_unassigned
           raise_target("target.changed", "The Face now has an assignment record.")
         end
@@ -194,6 +222,7 @@ module PhComposer
         unlocked_zone!(zone) if mutable
         occurrence
       end
+      private_class_method :resolve_face_record
 
       def stamped_for!(zone, entity)
         stamp = STAMP_STORE.read(entity)
@@ -405,36 +434,45 @@ module PhComposer
           inside << entity
           break if index == path.length - 1
 
-          if ZONE_STORE.read(entity)
-            raise_target("target.wrong_hierarchy", "The #{noun} path crosses another Zone.")
-          elsif entity.is_a?(Sketchup::ComponentInstance)
-            if cutting_component?(entity)
-              raise_target("target.wrong_kind", "Cutting component geometry is not part of the Zone.")
-            end
-            raise_target("target.shared_definition", "That #{noun} is inside shared component storage.") if mutable
-            current = entity.definition.entities
-          elsif entity.is_a?(Sketchup::Group)
-            raise_target("target.locked", "The #{noun} is inside a locked Group.") if mutable && entity.locked?
-            if mutable && shared_storage?(entity)
-              raise_target("target.shared_definition",
-                           "That #{noun} is inside a Group shared with a copy. Open that Group with Edit Group, or " \
-                           "double-click it, then close it, and try again.")
-            end
-            current = entity.entities
-          else
-            raise_target("target.wrong_kind", "The occurrence path passes through a non-container entity.")
-          end
+          current = face_container(entity, mutable, noun)
           transform *= entity.transformation
         end
         if envelope && envelope_excluded?(inside)
           raise_target("face.outside_envelope", "That Face is not part of the Zone's envelope.")
         end
         # A locked container at the end of the path refuses a write to itself, as one above it does.
-        if mutable && entity.respond_to?(:locked?) && entity.locked?
-          raise_target("target.locked", "The #{noun} is locked.")
-        end
+        unlocked_element!(entity, noun) if mutable
         [entity, transform, current]
       end
+
+      def face_container(entity, mutable, noun)
+        if ZONE_STORE.read(entity)
+          raise_target("target.wrong_hierarchy", "The #{noun} path crosses another Zone.")
+        elsif entity.is_a?(Sketchup::ComponentInstance)
+          if cutting_component?(entity)
+            raise_target("target.wrong_kind", "Cutting component geometry is not part of the Zone.")
+          end
+          raise_target("target.shared_definition", "That #{noun} is inside shared component storage.") if mutable
+          entity.definition.entities
+        elsif entity.is_a?(Sketchup::Group)
+          raise_target("target.locked", "The #{noun} is inside a locked Group.") if mutable && entity.locked?
+          if mutable && shared_storage?(entity)
+            raise_target("target.shared_definition",
+                         "That #{noun} is inside a Group shared with a copy. Open that Group with Edit Group, or " \
+                         "double-click it, then close it, and try again.")
+          end
+          entity.entities
+        else
+          raise_target("target.wrong_kind", "The occurrence path passes through a non-container entity.")
+        end
+      end
+
+      def unlocked_element!(entity, noun)
+        if entity.respond_to?(:locked?) && entity.locked?
+          raise_target("target.locked", "The #{noun} is locked.")
+        end
+      end
+      private_class_method :face_container, :unlocked_element!
 
       # The identity of one Face occurrence inside a gesture: the full root-to-Face persistent-id
       # path. Two references naming the same Face deduplicate to one affected target.

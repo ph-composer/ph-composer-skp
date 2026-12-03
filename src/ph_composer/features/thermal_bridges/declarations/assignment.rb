@@ -210,7 +210,8 @@ module PhComposer
                       :response => { "bounded" => false, "prefer" => "#{PREFIX}.selection" },
                       :refuses => SELECTION, :params => Shapes::NONE, :result => SELECTION_ALL,
                       :examples => [{}]) { |request| Assignment::Selection.all(request) }
-        feature.snapshot_section("#{PREFIX}.selected", :query => "#{PREFIX}.selection_all")
+        feature.snapshot_section("#{PREFIX}.selected", :query => "#{PREFIX}.selection_all",
+                                                       :dependencies => %i[selection edit_path model])
         install_path_reads(feature)
         install_repair(feature)
       end

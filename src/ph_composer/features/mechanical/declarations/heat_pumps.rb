@@ -139,7 +139,7 @@ module PhComposer
                                        :examples => [{}]) do |request|
           HeatPumps::Reads.all(request, kind.id, :extra => HeatPumpReads.extra(request, kind.id))
         end
-        feature.snapshot_section(prefix, :query => "#{prefix}.all")
+        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model])
       end
 
       def install_create_and_update(feature, kind)
@@ -258,7 +258,7 @@ module PhComposer
                                                "every heat pump finding. Fans and pumps are left out.",
                                :refuses => READ, :params => Shapes::NONE, :result => BLENDED_RESULT,
                                :examples => [{}]) { |request| HeatPumpReads.blended(request) }
-        feature.snapshot_section(BLENDED_SECTION, :query => BLENDED)
+        feature.snapshot_section(BLENDED_SECTION, :query => BLENDED, :dependencies => [:model])
       end
     end
   end

@@ -78,7 +78,7 @@ module PhComposer
                                        :examples => [{}]) do |request|
           PipeType::Reads.all(request, Scan.used_lengths(request))
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
       end
 
       def install_create_and_update(feature)

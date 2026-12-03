@@ -24,7 +24,7 @@ module PhComposer
                                          :examples => [{}]) do |request|
           Units::ConvertRoute.dialog(request.session).snapshot
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.state")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.state", :dependencies => :always)
         install_view_commands(feature, dialog, paths_param)
       end
 
@@ -46,7 +46,7 @@ module PhComposer
                              }),
                              :result => dialog, :examples => [{ "token" => "example-review-token" }]) do |request|
           value = Units::ConvertRoute.dialog(request.session).close(request.params.fetch("token"))
-          request.session.changed(:windows, :convert_dialog)
+          request.session.changed(:windows, :convert_dialog, :model_data => false)
           value
         end
       end

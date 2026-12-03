@@ -8,7 +8,7 @@
  * A section owns its local editing state and resets it when `state.session` changes.
  *
  * The panel acts only on the Model it shows: `action.invoke` carries the shown session and the revision the
- * panel last rendered, and a result or notice for another session is not painted.
+ * panel last rendered. View updates have their own sequence, so selection can change at the same revision.
  */
 PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request"], function (preferences, ui,
   tableViews, request) {
@@ -24,10 +24,13 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var pendingPreferences = {};
   var notice = null;
   var shownNotice = null;
+  var snapshotResyncAt = null;
+  var snapshotResyncThrough = 0;
   var api;
 
   var HANDLERS = {
     "panel.snapshot": reduceSnapshot,
+    "panel.delta": reduceDelta,
     "action.result": reduceActionResult,
     "view.result": reduceViewResult,
     "setup.result": reduceSetupResult,
@@ -60,8 +63,18 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return result;
   }
 
+  function presentationSequence(value) { return Number.isSafeInteger(value) && value > 0; }
+
   /* A snapshot for another Model drops the previous Model's result and notice; the tab stays. */
   function reduceSnapshot(previous, payload) {
+    var sequence = payload.presentation_sequence, published = presentationSequence(previous.presentation_sequence);
+    if (sequence !== undefined && !presentationSequence(sequence)) return previous;
+    // The offline preview can still supply an unsequenced initial snapshot.
+    if (published && (sequence === undefined || sequence <= previous.presentation_sequence)) return previous;
+    if ((sequence || 0) >= snapshotResyncThrough) {
+      snapshotResyncAt = null;
+      snapshotResyncThrough = 0;
+    }
     var next = copy(payload);
     next.ui = copy(previous.ui);
     if (previous.session !== next.session) {
@@ -77,6 +90,46 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     next.ui.noModel = next.session === null;
     preferences.replace(next.preferences, pendingPreferences);
     return next;
+  }
+
+  /* A delta applies only on the publication it extends. The displayed state stays usable while a
+     replacement is queued. Further activity can retry an unanswered request after the recovery interval. */
+  function reduceDelta(previous, payload) {
+    var base = payload.base_sequence, sequence = payload.presentation_sequence;
+    var published = previous.presentation_sequence || 0;
+    if (typeof payload.session !== "string" || !payload.session) return previous;
+    if (!presentationSequence(base) || !presentationSequence(sequence) ||
+        sequence !== base + 1 || sequence <= published) return previous;
+    var sameSession = payload.session === previous.session;
+    if (!Number.isSafeInteger(payload.revision) || payload.revision < 0 ||
+        (sameSession && payload.revision < previous.revision) ||
+        !Array.isArray(payload.edit_path) || !payload.sections ||
+        typeof payload.sections !== "object" || Array.isArray(payload.sections)) return previous;
+    // Another Model needs an intervening replacement. Its forward base can show that replacement was lost.
+    if (!sameSession && base <= published) return previous;
+    if (snapshotResyncAt !== null || !published || base !== published) {
+      snapshotResyncThrough = Math.max(snapshotResyncThrough, sequence);
+      markSnapshotResync();
+      return previous;
+    }
+
+    var next = copy(previous);
+    next.presentation_sequence = sequence;
+    next.revision = payload.revision;
+    next.edit_path = payload.edit_path;
+    next.sections = Object.assign(Object.create(null), previous.sections, payload.sections);
+    return next;
+  }
+
+  function markSnapshotResync() {
+    var now = Date.now();
+    if (snapshotResyncAt !== null && now - snapshotResyncAt < request.RECOVERY_MS) return false;
+    snapshotResyncAt = now;
+    return true;
+  }
+
+  function requestSnapshot() {
+    send("panel.resync", { session: state.session, base_sequence: state.presentation_sequence || 0 });
   }
 
   /* The owning view reads the outcome; a refusal or failure also stays on screen as a warning until the
@@ -191,12 +244,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      nothing: a confirmed preference, a result for another Model. */
   function receive(envelope) {
     var handler = envelope && HANDLERS[envelope.type], payload = (envelope && envelope.payload) || {};
-    var before = state, moved;
+    var before = state, lastResync = snapshotResyncAt, moved;
     if (!handler) return;
     moved = holdingProfileRepaint(function () { state = handler(state, payload); });
     offerHelp(before, payload);
-    if (state === before && !moved) return;
-    render();
+    if (state !== before || moved) render();
+    if (snapshotResyncAt !== null && snapshotResyncAt !== lastResync) requestSnapshot();
   }
 
   /* A native route (a menu item, a Setup entry) asks for the page where an owner's operations are worked on,
@@ -387,7 +440,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   }
   if (document.addEventListener) document.addEventListener("keydown", historyKey);
   // Closing the active document tells the host nothing; the panel's window gaining focus lets it catch up.
-  if (window.addEventListener) window.addEventListener("focus", function () { send("panel.focus", {}); });
+  if (window.addEventListener) window.addEventListener("focus", function () {
+    if (snapshotResyncAt !== null && markSnapshotResync()) requestSnapshot();
+    else send("panel.focus", {});
+  });
   if (window.addEventListener) {
     window.addEventListener("error", function (event) { report("panel_uncaught_error", null, event && event.error); });
     window.addEventListener("unhandledrejection", function (event) {

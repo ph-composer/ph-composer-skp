@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "minitest/mock"
 
 # The pipe assignment through its registered actions and selection read (context/CONTRACTS.md, "Hot water piping"):
 # every write names explicit Edges directly in a Piping group, carries exactly its role's values, refuses as a whole
@@ -253,6 +254,21 @@ class PipingAssignmentTest < PhComposerTestCase
     @model.selection.add([@edges[1], @edges[2]])
     assert_equal "committed", client.assign(@copper, "recirculation", "daily_period" => 12)["effect"]
     assert_equal [12, 12], [@edges[1], @edges[2]].map { |entity| STORE.read(entity)["daily_period"] }
+  end
+
+  def test_the_panel_selection_keeps_the_copy_flag_of_a_pipe_with_a_stranded_copy
+    pipe = @edges.first
+    assert_equal "committed", assign([target(pipe)], @pex, "trunk")["effect"]
+    STORE.write(live(630, 631), STORE.read(pipe))
+    expected = select(pipe).fetch("edges")
+    assert_equal [true, nil], expected.first.values_at("copied", "write_refusal")
+    PhComposer::Snapshot.build(@context)
+
+    section = PhComposer::Registry.current.snapshot_sections.fetch("#{PREFIX}.pipes.selected")
+    partial = PhComposer::LineGroups::EdgeTarget.stub(:entries, ->(*) { raise "whole Pipe scan" }) do
+      PhComposer::Snapshot.build(@context, :sections => [section]).dig("sections", section.name, "value")
+    end
+    assert_equal expected, partial.fetch("edges")
   end
 
   private

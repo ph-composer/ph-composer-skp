@@ -4,9 +4,65 @@ module PhComposer
   module Zones
     module Faces
       module Selection
+        # Only identifiers and paths survive a full panel read. The Model-data counter covers true
+        # commits, Undo/Redo, deferred repairs and uncertain writes. Transforms, locks, references
+        # and Face values still come from the live selection path every time.
+        class Identities
+          Paths = Struct.new(:members, :count)
+          private_constant :Paths
+
+          def initialize
+            @generation = nil
+          end
+
+          def remember(generation, zones, faces)
+            @zones = paths_by_id(zones.map(&:reference), "zone_id") { |ref| ref.fetch("zone_path") }
+            @faces = paths_by_id(faces, "entity_id") { |ref| face_path(ref) }
+            @generation = generation
+          end
+
+          def current(generation)
+            self if @generation == generation
+          end
+
+          def covers?(reference)
+            @zones[reference.fetch("zone_id")]&.members&.key?(reference.fetch("zone_path")) &&
+              (!reference["entity_id"] || @faces[reference.fetch("entity_id")]&.members&.key?(face_path(reference)))
+          end
+
+          def duplicate_zone?(id)
+            @zones.fetch(id).count > 1
+          end
+
+          def duplicate_face?(id)
+            @faces.fetch(id).count > 1
+          end
+
+          private
+
+          def paths_by_id(references, key)
+            references.each_with_object({}) do |reference, result|
+              id = reference.fetch(key)
+              next unless id
+
+              paths = (result[id.dup] ||= Paths.new({}, 0))
+              paths.members[yield(reference).dup] = true
+              paths.count += 1
+            end
+          end
+
+          def face_path(reference)
+            reference.fetch("zone_path") + reference.fetch("entity_path")
+          end
+        end
+
         module_function
 
         def selected(model, index: nil)
+          targets(model, :index => index).map(&:first)
+        end
+
+        def targets(model, index: nil, identities: nil)
           entities = model.selection.to_a
           unless !entities.empty? && entities.all? { |entity| entity.is_a?(Sketchup::Face) }
             raise CodedError.new("selection.invalid", "Select Faces inside authored Zones. Nothing was written.")
@@ -19,7 +75,8 @@ module PhComposer
           index ||= Zones::Index.new(model)
           parent = Array(model.active_path)
           entities.map do |entity|
-            picked = Zones::Occurrences.occurrence_for_path(parent + [entity])
+            path = parent + [entity]
+            picked = Zones::Occurrences.occurrence_for_path(path)
             unless picked
               raise CodedError.new("target.wrong_zone", "A selected Face is outside an authored Zone.")
             end
@@ -27,22 +84,29 @@ module PhComposer
             record = FACE_STORE.read(entity)
             Schema.validate!(record) if record
             reference = picked.reference(record && record.fetch("id"))
-            resolved = Zones::Occurrences.resolve_face(model, reference, :mutable => true, :index => index)
-            Zones::Selection.resolve(model, resolved.zone.reference, index)
-            reference
+            resolved = Zones::Occurrences.resolve_selected_face(model, picked, reference, :path => path,
+                                                                                          :index => index,
+                                                                                          :identities => identities)
+            [reference, resolved]
           end
         end
 
         def read(request)
-          index = Zones::Index.new(request.model)
-          references = selected(request.model, :index => index)
-          targets = references.map do |reference|
-            face = Zones::Occurrences.resolve_face(request.model, reference, :index => index)
+          identities = if request.snapshot_reads
+                         self.identities(request.session).current(request.session.panel_generations.model_generation)
+                       end
+          selected = targets(request.model, :identities => identities)
+          rows = selected.map do |reference, face|
             record = FACE_STORE.read(face.entity)
             { "reference" => reference, "expected_values" => record ? Schema.values(record) : {} }
           end
-          { "faces" => references, "targets" => targets }
+          { "faces" => selected.map(&:first), "targets" => rows }
         end
+
+        def identities(session)
+          session.feature_state(:faces_selection_identities) { Identities.new }
+        end
+        private_class_method :targets
 
         def available?(session)
           !selected(session.model).empty?
@@ -95,7 +159,7 @@ module PhComposer
           end
 
           state.open(references, request.revision)
-          request.session.changed(:zones, :attached_assignment)
+          request.session.changed(:zones, :attached_assignment, :model_data => false)
           state.snapshot
         end
 

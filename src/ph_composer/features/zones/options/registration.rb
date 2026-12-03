@@ -80,7 +80,7 @@ module PhComposer
           install_sources_page(feature)
           install_sources_detail(feature)
           install_actions(feature)
-          feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all")
+          feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
           install_retargeters(feature)
         end
 

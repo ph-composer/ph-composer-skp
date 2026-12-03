@@ -38,7 +38,7 @@ module PhComposer
                       :refuses => [], :params => Shapes::NONE, :result => STATE, :examples => [{}]) do |request|
           state(request.session)
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.state")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.state", :dependencies => :always)
         install_commands(feature)
         install_menus(feature)
       end

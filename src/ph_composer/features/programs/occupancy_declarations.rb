@@ -286,7 +286,7 @@ module PhComposer
                                              :examples => [{}]) do |request|
           OccupancyReads.dwellings(request)
         end
-        feature.snapshot_section("#{PREFIX}.occupancy", :query => "#{PREFIX}.zones")
+        feature.snapshot_section("#{PREFIX}.occupancy", :query => "#{PREFIX}.zones", :dependencies => [:model])
         feature.query("#{PREFIX}.single_dwelling_preview",
                       :description => "What switching Single dwelling on in one Building Segment replaces: Programs " \
                                       "chosen per Zone, Dwellings and Equipment Sets, and the Zones' summed bedrooms " \

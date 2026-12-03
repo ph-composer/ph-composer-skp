@@ -256,7 +256,7 @@ module PhComposer
           declare_locate(feature)
           declare_attached_zones(feature)
           declare_attached_zone_offer(feature)
-          feature.snapshot_section("#{PREFIX}.faces", :query => "#{PREFIX}.all")
+          feature.snapshot_section("#{PREFIX}.faces", :query => "#{PREFIX}.all", :dependencies => [:model])
           ExportProjection.install(feature)
         end
 
@@ -344,7 +344,7 @@ module PhComposer
                                                    :examples => [{}]) do |request|
             Faces.tool_state(request.session)
           end
-          feature.snapshot_section("#{PREFIX}.palette", :query => "#{PREFIX}.classify_tool")
+          feature.snapshot_section("#{PREFIX}.palette", :query => "#{PREFIX}.classify_tool", :dependencies => :always)
           feature.view_command("#{PREFIX}.choose",
                                :description => "Set one Classify palette field and give the tool the viewport.",
                                :refuses => %w[record.unreadable reference.invalid],
@@ -403,8 +403,9 @@ module PhComposer
         def declare_attached_zones(feature)
           feature.record_kind(AttachedZone::RECORD_KIND)
           # Read through the foundation's own records query, so the picker needs no reader of its own.
-          feature.snapshot_section("#{AttachedZone::KIND_ID}.list", :query => "ph_composer.records.list",
-                                                                    :params => { "kind" => AttachedZone::KIND_ID })
+          feature.snapshot_section("#{AttachedZone::KIND_ID}.list", :query => RecordQueries::LIST,
+                                                                    :params => { "kind" => AttachedZone::KIND_ID },
+                                                                    :dependencies => [:model])
           feature.action("#{AttachedZone::KIND_ID}.save",
                          :description => "Create or edit one Attached zone.",
                          :refuses => Refuses::RECORD_EDIT,
@@ -427,8 +428,7 @@ module PhComposer
                                           "step.") do |request, proposal|
             params = request.params
             Faces.create_and_assign_attached_zone(request, proposal,
-                                                  :values => params.fetch("values"),
-                                                  :faces => params.fetch("faces"),
+                                                  :values => params.fetch("values"), :faces => params.fetch("faces"),
                                                   :intent => params.fetch("intent", {}),
                                                   :expected_values => params.fetch("expected_values", {}),
                                                   :user_data => params["user_data"])

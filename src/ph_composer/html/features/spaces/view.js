@@ -18,6 +18,8 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
           MarkPaint, CreateReview, colourBy, requests) {
   "use strict";
   var SECTION = "ph_composer.spaces.spaces";
+  var VOLUME_CONTEXT = "ph_composer.spaces.volume_context";
+  var CONTEXT_FINDINGS = ["space.volume_unprotected", "space.volume_moved"];
   var AIRFLOWS = [["v_sup_m3h", "Supply"], ["v_eta_m3h", "Extract"], ["v_tran_m3h", "Transfer"]];
   var AIRFLOW_FIELDS = { v_sup_m3h: true, v_eta_m3h: true, v_tran_m3h: true };
   // Each column, the quantity it shows, and the metric or value a row reads it from.
@@ -72,11 +74,32 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     return JSON.stringify(path || []);
   }
 
+  function contextualVolumes(spaces, context) {
+    if (!context || !context.volumes.length) return spaces;
+    var statuses = Object.create(null);
+    context.volumes.forEach(function (status) {
+      statuses[occurrence(status.reference.entity_path)] = status;
+    });
+    return spaces.map(function (space) {
+      var volumes = space.volumes.map(function (volume) {
+        var status = statuses[occurrence(volume.reference.entity_path)];
+        if (!status || status.reference.volume_id !== volume.reference.volume_id) return volume;
+        var findings = (volume.findings || []).filter(function (finding) {
+          return CONTEXT_FINDINGS.indexOf(finding.code) < 0;
+        });
+        return Object.assign({}, volume, { open: status.open, moved: status.moved,
+          findings: findings.concat(status.findings) });
+      });
+      return Object.assign({}, space, { volumes: volumes });
+    });
+  }
+
   /* The Spaces under each Zone occurrence and each Zone's sums, by the path that names the occurrence. */
   function consume(vs, state) {
     var value = snapshot.value(state, SECTION) || { spaces: [], zones: [] };
+    var context = snapshot.value(state, VOLUME_CONTEXT);
     // By number within each Zone, read as numbers (9 before 101); the host's order is the order drawn.
-    vs.spaces = (value.spaces || []).slice().sort(function (a, b) {
+    vs.spaces = contextualVolumes(value.spaces || [], context).slice().sort(function (a, b) {
       return ui.compareText(a.values.number, b.values.number);
     });
     vs.byZone = Object.create(null);
@@ -90,7 +113,7 @@ function (panel, ui, snapshot, units, preferences, fields, tableViews, SpaceCell
     vs.sums = Object.create(null);
     (value.zones || []).forEach(function (zone) { vs.sums[occurrence(zone.zone_path)] = zone; });
     noticeSwitch(vs, before);
-    vs.actions.consume(state, value.zones || []);
+    vs.actions.consume(state, value.zones || [], context && context.edit_path);
     vs.paint.consume(state);
     vs.review.consume(state);
     // Mark floor runs only while this view is shown on the Zones tab: a start that lands after a switch away

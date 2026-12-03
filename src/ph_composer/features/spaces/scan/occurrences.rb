@@ -152,13 +152,17 @@ module PhComposer
 
       # The entity a root-to-entity path names, through Groups and ComponentInstances; nil when the path
       # no longer resolves to exactly one entity at each step.
-      def entity_at(model, path)
+      def entity_at(model, path, lookup: nil)
         entities = model.entities
         entity = nil
         path.each do |persistent_id|
           return nil unless entities
 
-          matches = entities.to_a.select { |candidate| candidate.persistent_id == persistent_id }
+          matches = if lookup
+                      lookup.matching(entities, persistent_id)
+                    else
+                      entities.to_a.select { |candidate| candidate.persistent_id == persistent_id }
+                    end
           return nil unless matches.length == 1
 
           entity = matches.first

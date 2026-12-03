@@ -46269,6 +46269,124 @@ Example params:
 {}
 ```
 
+### `ph_composer.spaces.volume_context.get`
+
+Active edit path and Volume status affected by the edit context. Owner: `ph_composer.spaces`.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edit_path",
+    "volumes"
+  ],
+  "properties": {
+    "edit_path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "open",
+          "moved",
+          "findings"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "volume_id",
+              "entity_path"
+            ],
+            "properties": {
+              "volume_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "description": "The root-to-entity persistent-id path."
+              }
+            }
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "moved": {
+            "type": "boolean"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "message",
+                "blocks_export"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "blocks_export": {
+                  "type": "boolean"
+                },
+                "repair": {
+                  "type": "string",
+                  "enum": [
+                    "make_independent",
+                    "restore_position",
+                    "unhost"
+                  ],
+                  "description": "The operation that repairs it, when one does."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.spaces.volumes.height_from_solid_preview`
 
 The height a solid would give a Volume: the solid's volume over the Volume's net floor area. Writes nothing. Owner: `ph_composer.spaces`.
@@ -59134,7 +59252,7 @@ Example params:
 
 ### `ph_composer.zones.all`
 
-Every Zone occurrence in one complete projection, for the panel. Scripts page ph_composer.zones.list instead. Owner: `ph_composer.zones`.
+Every Zone occurrence and the current Make Zone target. Scripts page ph_composer.zones.list instead. Owner: `ph_composer.zones`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.zones.list` instead.
 
@@ -61836,6 +61954,433 @@ Result:
       "type": "integer",
       "minimum": 0,
       "description": "Rows matching the filter, on every page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.zones.inventory`
+
+Every Zone occurrence, restore offer, finding and Segment sum, for the panel. Owner: `ph_composer.zones`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.zones.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zones",
+    "restorable",
+    "findings",
+    "building_segments",
+    "units"
+  ],
+  "properties": {
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "schema_version",
+          "values",
+          "user_data",
+          "extension_data",
+          "display",
+          "extension_status",
+          "reference",
+          "state",
+          "face_count",
+          "face_area_m2",
+          "unclassified_face_area_m2",
+          "independence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "ground_depth_mm"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "building_segment": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "level": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
+              },
+              "building_segment_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "level_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "user_data": {
+            "type": "object",
+            "description": "Contributor metadata, preserved as written."
+          },
+          "extension_data": {
+            "type": "object",
+            "description": "Versioned payloads registered extensions own."
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "building_segment": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "level": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "building_segment_colour": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "level_colour": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "extension_status": {
+            "type": "object",
+            "description": "Each extension envelope's status against what is installed, by namespace."
+          },
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "found",
+              "ambiguous",
+              "shared_definition",
+              "wrong_hierarchy"
+            ]
+          },
+          "face_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "face_area_m2": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "Summed over this occurrence's Faces, each through its own transform."
+          },
+          "unclassified_face_area_m2": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "Summed over this occurrence's Faces, each through its own transform."
+          },
+          "independence": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "available",
+              "code",
+              "reason",
+              "retired_pairs"
+            ],
+            "properties": {
+              "available": {
+                "type": "boolean",
+                "description": "Whether make_independent can act on it."
+              },
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The refusal make_independent would give."
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "That refusal's message: what to do first."
+              },
+              "retired_pairs": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Surface pairs acting would retire."
+              }
+            },
+            "description": "For an occurrence that is not found cleanly, whether Make Zone independent applies; null otherwise."
+          }
+        }
+      },
+      "description": "Every Zone occurrence, copies and nested Zones included."
+    },
+    "restorable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "building_segment",
+          "level",
+          "parent_path",
+          "entity_ids",
+          "member_count",
+          "refusal",
+          "unrecoverable"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "building_segment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "member_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refusal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              null,
+              "mixed_context",
+              "stamps_conflict",
+              "shared_edge"
+            ],
+            "description": "Why Restore would refuse, or null when it can run."
+          },
+          "choice_record": {
+            "type": "object"
+          },
+          "unrecoverable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Zone fields Restore cannot recover."
+          }
+        },
+        "description": "An exploded Zone whose stamped members Restore can regroup."
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "reference"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "zone.component",
+              "zone.ownership_conflict"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "entity_path"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "description": "A Zone record no read takes as a Zone, such as one on a component, with the way back, or a Zone on or inside a Group another feature owns."
+      }
+    },
+    "building_segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "zone_count",
+          "face_area_m2",
+          "unclassified_face_area_m2"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The Segment's id, a legacy Zone's Segment name, or an empty string for Zones in no Building Segment."
+          },
+          "zone_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "face_area_m2": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "Summed over this occurrence's Faces, each through its own transform."
+          },
+          "unclassified_face_area_m2": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "m2",
+            "description": "Summed over this occurrence's Faces, each through its own transform."
+          }
+        }
+      },
+      "description": "Each Building Segment's Face area over its Zone occurrences."
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ground_depth_mm",
+        "face_area_m2",
+        "unclassified_face_area_m2"
+      ],
+      "properties": {
+        "ground_depth_mm": {
+          "type": "string",
+          "enum": [
+            "mm"
+          ]
+        },
+        "face_area_m2": {
+          "type": "string",
+          "enum": [
+            "m2"
+          ]
+        },
+        "unclassified_face_area_m2": {
+          "type": "string",
+          "enum": [
+            "m2"
+          ]
+        }
+      }
     }
   }
 }
@@ -131491,3 +132036,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.110 | 2026-11-27 | groups.make (piping and ducting) names the new group the first free "Piping group N" or "Ducting group N" and erases, in the same Undo step, each Face the lines alone close; its result adds name and removed_faces. A Face with an unselected Edge still refuses target.wrong_kind. Pipe Types and Duct Types add assigned_color, the next unused colour of the shared categorical ramp, set on create and duplicate; a null color returns to it. ph_composer.ducting.ventilators rows add group_names and group_count. session.busy from ph_composer.context.open and ph_composer.context.root names a native tool by its menu name, or "A SketchUp tool". Messages quote a Zone's name after the word Zone. |
 | 1.111 | 2026-11-27 | ph_composer.ducting.ventilators rows add blocking_group_names and blocking_group_count: the Ducting groups whose record fails its schema but still names the Ventilator, over which every delete of it refuses reference.in_use. group_names and group_count no longer list them. When the retargeter of a Ventilator or System delete with replacement_id or null cannot rewrite a group because its record fails its schema, its refusal says to repair the record. |
 | 1.112 | 2026-11-27 | ph_composer.mechanical.preflight and the export note mechanical.zone_without_spaces for an Electric Heater serving an exported Zone with no Spaces, once per heater and never blocking, as for Pumps and Fans. The export section ph_composer.mechanical.export.electric_heaters requires the Spaces export. |
+| 1.113 | 2026-12-03 | ph_composer.zones.inventory reads the whole Zone overview without the Make Zone target. The panel's ph_composer.zones.overview snapshot section uses it. |
+| 1.114 | 2026-12-03 | ph_composer.spaces.volume_context.get reads the active edit path and the Volume status affected by it. The Spaces pane uses it alongside the whole inventory. |

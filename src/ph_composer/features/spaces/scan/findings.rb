@@ -58,6 +58,17 @@ module PhComposer
           found << finding("space.floor_disconnected", "#{name} has Floor Segments that share no Edge with the " \
                                                        "others, so its floor is in separate pieces.")
         end
+        found.concat(volume_context(row))
+        unless row.dig("values", "avg_ceiling_height_m")
+          found << finding("space.height_missing", "#{name} needs an average clear ceiling height.")
+        end
+        found
+      end
+
+      # The two findings whose status can move with the edit path without a Model-data change.
+      def volume_context(row)
+        name = "Volume #{row.dig('values', 'number')}"
+        found = []
         if !row["open"] && !row["protected"]
           found << finding("space.volume_unprotected", "#{name} is not protected; its Faces can be edited from the " \
                                                        "Space.")
@@ -65,9 +76,6 @@ module PhComposer
         if row["moved"]
           found << finding("space.volume_moved", "#{name} moved inside its Space. Restore its position.",
                            :repair => "restore_position")
-        end
-        unless row.dig("values", "avg_ceiling_height_m")
-          found << finding("space.height_missing", "#{name} needs an average clear ceiling height.")
         end
         found
       end

@@ -18,6 +18,7 @@ module PhComposer
       "panel.redo" => %w[session],
       # The panel's window gained focus, so the host can bring it to the active Model, or to none.
       "panel.focus" => [],
+      "panel.resync" => %w[session base_sequence],
       # The Setup view's entries, and running one by name (SetupEntries). Neither is an API operation.
       "panel.setup_entries" => [],
       "panel.setup_open" => %w[name],
@@ -45,7 +46,9 @@ module PhComposer
     }.freeze
 
     OUTBOUND = {
-      "panel.snapshot" => %w[product version session revision file_name edit_path preferences sections],
+      "panel.snapshot" => %w[product version session revision file_name edit_path preferences sections
+                             presentation_sequence],
+      "panel.delta" => %w[session revision edit_path sections base_sequence presentation_sequence],
       "action.result" => %w[request_id session outcome],
       "view.result" => %w[request_id session outcome],
       "setup.result" => %w[request_id session outcome],
@@ -77,10 +80,22 @@ module PhComposer
       stray = payload.keys - INBOUND.fetch(type)
       raise Malformed, "The #{type} payload carries #{stray.join(', ')}." unless stray.empty?
 
+      check_resync!(payload) if type == "panel.resync"
+
       [type, payload]
     rescue JSON::ParserError
       raise Malformed, "The panel message is not JSON."
     end
+
+    def check_resync!(payload)
+      base = payload["base_sequence"]
+      session = payload["session"]
+      session_valid = payload.key?("session") && (session.nil? || (session.is_a?(String) && !session.empty?))
+      return if session_valid && base.is_a?(Integer) && base >= 0
+
+      raise Malformed, "The panel's resync request needs a session and base sequence."
+    end
+    private_class_method :check_resync!
 
     # The script that delivers one message to the page.
     def script(type, payload)

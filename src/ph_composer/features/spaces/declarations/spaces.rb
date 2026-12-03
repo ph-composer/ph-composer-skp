@@ -335,7 +335,20 @@ module PhComposer
                                       "page #{FEATURE_ID}.list instead.",
                       :refuses => READ, :params => Shapes::NONE, :result => ALL_RESULT,
                       :examples => [{}]) { |request| Reads.all(request) }
-        feature.snapshot_section("#{FEATURE_ID}.spaces", :query => "#{FEATURE_ID}.all")
+        feature.snapshot_section("#{FEATURE_ID}.spaces", :query => "#{FEATURE_ID}.all", :dependencies => [:model])
+        install_volume_context(feature)
+      end
+
+      def install_volume_context(feature)
+        row = Shapes.object({ "reference" => VOLUME_REFERENCE, "open" => { "type" => "boolean" },
+                              "moved" => { "type" => "boolean" }, "findings" => FINDINGS })
+        result = Shapes.object({ "edit_path" => Shapes::ZONE_PATH, "volumes" => Shapes.list(row) })
+        feature.query(VolumeContextRead::QUERY,
+                      :description => "Active edit path and Volume status affected by the edit context.",
+                      :refuses => READ, :params => Shapes::NONE, :examples => [{}],
+                      :result => result) { |request| VolumeContextRead.read(request) }
+        feature.snapshot_section(VolumeContextRead::SECTION, :query => VolumeContextRead::QUERY,
+                                                             :dependencies => %i[model edit_path])
       end
     end
   end

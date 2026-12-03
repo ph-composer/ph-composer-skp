@@ -34,7 +34,7 @@ module PhComposer
             measure(request.query("ph_composer.zones.faces.all").fetch("faces"),
                     request.query("#{FEATURE_ID}.units.all").fetch("units"), types)
           end
-          feature.snapshot_section(SECTION, :query => QUERY)
+          feature.snapshot_section(SECTION, :query => QUERY, :dependencies => [:model])
           install_pages(feature, row, result)
         end
 

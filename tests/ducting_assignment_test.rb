@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "minitest/mock"
 
 # The duct assignment through its registered actions and selection read (context/CONTRACTS.md, "ERV ducting"): every
 # write names explicit Edges directly in a Ducting group, carries a Duct Type, a direction and a quantity, refuses as
@@ -246,6 +247,21 @@ class DuctingAssignmentTest < PhComposerTestCase
     assert_equal [nil, nil], rows.map { |row| row.fetch("write_refusal") }
     section = PhComposer::Snapshot.build(@context).dig("sections", "#{PREFIX}.ducts.selected", "value")
     assert_equal rows, section.fetch("edges")
+  end
+
+  def test_the_panel_selection_keeps_the_copy_flag_of_a_duct_with_a_stranded_copy
+    duct = @edges.first
+    assert_equal "committed", assign([target(duct)], "duct_type_id" => @dt1, "direction" => "outdoor_air")["effect"]
+    STORE.write(live(630, 631), STORE.read(duct))
+    expected = select(duct).fetch("edges")
+    assert_equal [true, nil], expected.first.values_at("copied", "write_refusal")
+    PhComposer::Snapshot.build(@context)
+
+    section = PhComposer::Registry.current.snapshot_sections.fetch("#{PREFIX}.ducts.selected")
+    partial = PhComposer::LineGroups::EdgeTarget.stub(:entries, ->(*) { raise "whole Duct scan" }) do
+      PhComposer::Snapshot.build(@context, :sections => [section]).dig("sections", section.name, "value")
+    end
+    assert_equal expected, partial.fetch("edges")
   end
 
   private

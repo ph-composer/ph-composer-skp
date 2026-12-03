@@ -137,6 +137,64 @@ check({ name: "dimension", output }, async ({ newPage, step }) => {
       await openWidth("seg_stud_0");
       await cancelWidth();
     }
+    step("partial refresh during an Assembly draft");
+    await page.setViewportSize({ width: 900, height: 470 });
+    await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=rich`);
+    await page.getByRole("cell", { name: "Living Zone", exact: true }).waitFor();
+    await page.evaluate(() => {
+      const panel = PhComposerUI.get("panel");
+      previewHost.publish("panel.snapshot", Object.assign({}, panel.state, { presentation_sequence: 1 }));
+    });
+    await page.locator("[data-tab='assemblies']").click();
+    await page.getByRole("button", { name: "Open Wall", exact: true }).click();
+    await thinTrigger.click();
+    await thinField.fill("25");
+    const scroll = await page.locator(".panel-panes").evaluate(node => {
+      node.scrollTop = Math.max(24, node.scrollTop);
+      return node.scrollTop;
+    });
+    assert(scroll > 0, "the Assembly page is scrolled before the update");
+    await page.evaluate(() => {
+      const state = PhComposerUI.get("panel").state, key = "ph_composer.zones.overview";
+      const section = structuredClone(state.sections[key]);
+      section.value.zones[0].values.name = "Updated Living Zone";
+      previewHost.publish("panel.delta", {
+        session: state.session, revision: state.revision, edit_path: state.edit_path,
+        base_sequence: 1, presentation_sequence: 2, sections: { [key]: section }
+      });
+      previewHost.publish("action.result", {
+        session: state.session, request_id: "partial-refresh-result", outcome: { status: "completed" }
+      });
+    });
+    assert.equal(await thinField.inputValue(), "25");
+    assert.equal(await thinField.evaluate(node => document.activeElement === node), true);
+    assert.equal(await page.locator(".panel-panes").evaluate(node => node.scrollTop), scroll);
+    const writes = await page.evaluate(() => previewHost.sent.filter(m => m.type === "action.invoke").length);
+    await page.evaluate(() => {
+      const state = PhComposerUI.get("panel").state, key = "ph_composer.assemblies.materials";
+      const outcome = structuredClone(state.sections[key]);
+      const materialId = previewHost.assemblies.records[0].values.layers[0].segments[0].material_id;
+      outcome.value.records.find(record => record.id === materialId).values.category = "membrane";
+      previewHost.publish("panel.delta", {
+        session: state.session, revision: state.revision + 1, edit_path: state.edit_path,
+        base_sequence: 2, presentation_sequence: 3, sections: { [key]: outcome }
+      });
+    });
+    assert.equal(await thinField.inputValue(), "25");
+    assert.equal(await thinField.evaluate(node => document.activeElement === node && node.readOnly), true);
+    assert.equal(await thinField.getAttribute("aria-invalid"), "true");
+    await thinField.press("Enter");
+    assert.equal(await page.evaluate(() => previewHost.sent.filter(m => m.type === "action.invoke").length), writes);
+    const zonesTab = page.locator("[data-tab='overview']");
+    await zonesTab.click();
+    assert.equal(await zonesTab.getAttribute("aria-pressed"), "false");
+    assert.equal(await thinField.inputValue(), "25");
+    await thinField.press("Escape");
+    await thinField.waitFor({ state: "hidden" });
+    assert.equal(await thinTrigger.textContent(), "Membrane");
+    await zonesTab.click();
+    await page.getByRole("cell", { name: "Updated Living Zone", exact: true }).waitFor();
+
     await page.setViewportSize({ width: 1600, height: 900 });
     step("open the windows fixture");
     await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=windows`);

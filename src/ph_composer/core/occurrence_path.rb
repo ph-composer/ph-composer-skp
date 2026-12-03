@@ -17,6 +17,26 @@ module PhComposer
     # are at most 1 KiB of UTF-8.
     NAME_CHARACTERS = 256
 
+    # One read's lookup of a collection's children. SketchUp can look up an id without enumerating
+    # the collection. The native result still has to belong to this parent, since a path through
+    # shared component storage names an occurrence, not just its leaf's id.
+    class Lookup
+      def initialize(model)
+        @model = model
+        @by_id = {}
+        @by_collection = {}.compare_by_identity
+      end
+
+      def matching(entities, id)
+        if @model.respond_to?(:find_entity_by_persistent_id) && entities.respond_to?(:parent)
+          entity = @by_id.fetch(id) { @by_id[id] = @model.find_entity_by_persistent_id(id, :entities => true) }
+          return entity && entity.parent == entities.parent ? [entity] : []
+        end
+
+        (@by_collection[entities] ||= entities.to_a.group_by(&:persistent_id)).fetch(id, [])
+      end
+    end
+
     module_function
 
     def resolve(model, path)

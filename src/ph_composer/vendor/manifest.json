@@ -421,9 +421,9 @@
       "sha256": "8edec646ebee0398407c75ddb1866cbd045abc8d081708b78bafcc97c089cadb"
     },
     "html/features/spaces/actions.js": {
-      "bytes": 18546,
+      "bytes": 18568,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "11ad4084ef6dbf15822324d09e18b185583519029513f33365679d194985bc5d"
+      "sha256": "b4ff16fcdcd97b0a82bbfe1ddef5fbc2615762cb3b054a8eeb518791fdc29702"
     },
     "html/features/spaces/cells.js": {
       "bytes": 10396,
@@ -446,9 +446,9 @@
       "sha256": "2cc1d826be20472e89379addbb605b89d32778b4cbcf1a658b81c55512c2568d"
     },
     "html/features/spaces/view.js": {
-      "bytes": 25281,
+      "bytes": 26443,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "a91eec1ac498a5a1e40660f1b5929d9b8ef2fd3a401cdb7a83478afbc867f02b"
+      "sha256": "df313e7ddc1b38e9f9a53e9aa6d433cc1959cbd2d91227ba4e4cfba48f5a004f"
     },
     "html/features/thermal_bridges/assign_bar.js": {
       "bytes": 11913,
@@ -606,9 +606,9 @@
       "sha256": "918fe136617fd341fd5bd51d85125284fe06b0f99c978070010234b46a1576fa"
     },
     "html/features/zones/overview.js": {
-      "bytes": 60582,
+      "bytes": 60565,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "aff113a35c020539f0a4d63537acc775e0bcadf4bf8da53850f6da6d71e1b76f"
+      "sha256": "aca61e992c5d41fd878c3a449633449590ee64358ddba9c338ac1b02e636bb08"
     },
     "html/features/zones/segment_rows.js": {
       "bytes": 31812,
@@ -806,9 +806,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 40211,
+      "bytes": 43096,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f5d97495a5da2710d32594f8702082f8f76eaae31cff7796d7c3a307823c5604"
+      "sha256": "88bc7d02eefc242d2969e095a45a367574d14a4d123570fcbd5589f4c9d1bbab"
     },
     "html/pill_row.js": {
       "bytes": 2839,

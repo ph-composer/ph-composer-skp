@@ -52,8 +52,12 @@ module PhComposer
                                        :response => { "bounded" => false, "prefer" => "#{PREFIX}.list" },
                                        :refuses => [], :params => Shapes::NONE,
                                        :result => DefinitionLists.result(ROW, :paged => false),
-                                       :examples => [{}]) { |request| Type::Reads.all(request) }
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all")
+                                       :examples => [{}]) do |request|
+          counts = PanelOccurrenceCounts.for(request, EDGE_KIND)
+          counts&.remember(Assignment::Target.readable_ids(request.model).tally)
+          Type::Reads.all(request)
+        end
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
       end
 
       def install_create_and_update(feature)

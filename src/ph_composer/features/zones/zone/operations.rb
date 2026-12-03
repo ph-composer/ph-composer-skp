@@ -16,7 +16,7 @@ module PhComposer
     # Which Zone occurrence holds each root-to-entity path, or why none does, and the refusal a write through
     # the path meets (Occurrences.containment). It walks only along each path, so a pointer move may ask.
     def containment(request, paths:)
-      children = ChildLookup.new
+      children = OccurrencePath::Lookup.new(request.model)
       { "paths" => paths.map do |path|
         found = Occurrences.containment(request.model, path, :children => children)
         { "path" => path, "zone" => found.zone && containment_zone(request.engine, found.zone),
@@ -139,7 +139,7 @@ module PhComposer
         row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
         params.key?("fields") ? project_row(row, params["fields"]) : row
       end
-      whole = overview(request.model, rows)
+      whole = overview(request.model, rows).merge("make_zone" => make_target(request.model))
       if params["overview"] == "summary"
         target = whole.fetch("make_zone")
         whole = whole.reject { |key, _value| %w[make_zone restorable findings].include?(key) }
@@ -154,6 +154,7 @@ module PhComposer
     RESTORABLE_DETAIL = "#{FEATURE_ID}.restorable.detail"
     FINDINGS_LIST = "#{FEATURE_ID}.findings.list"
     OCCURRENCES_READ = "#{FEATURE_ID}.occurrences"
+    INVENTORY_READ = "#{FEATURE_ID}.inventory"
     # What a restore offer row leaves out, which grows with the exploded Zone: restorable.detail reads them.
     OFFER_DETAIL = %w[entity_ids choice_record].freeze
 
@@ -205,8 +206,13 @@ module PhComposer
       { "zones" => rows }
     end
 
-    # Every Zone occurrence, whole: the panel's projection. Scripts page `list` instead.
+    # Keep the selection-sensitive Make Zone target in the public whole read.
     def all(request)
+      request.query(INVENTORY_READ).merge("make_zone" => make_target(request.model))
+    end
+
+    # Every Zone occurrence, without native selection. Scripts page `list` instead.
+    def inventory(request)
       zones = Occurrences.zones(request.model)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
@@ -226,7 +232,7 @@ module PhComposer
     end
 
     def overview(model, rows)
-      { "zones" => rows, "make_zone" => make_target(model), "restorable" => Repair.orphans(model),
+      { "zones" => rows, "restorable" => Repair.orphans(model),
         "findings" => Occurrences.component_findings(model) + Occurrences.ownership_findings(model),
         "units" => { "ground_depth_mm" => "mm", "face_area_m2" => "m2", "unclassified_face_area_m2" => "m2" } }
     end

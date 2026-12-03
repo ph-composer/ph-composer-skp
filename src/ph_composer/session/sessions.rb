@@ -11,9 +11,9 @@ module PhComposer
     # `container_added` carries the added Group or ComponentInstance and `instance_modified` the changed
     # ComponentInstance (ContainerWatch).
     HOST_EVENTS = %i[
-      session_created model_opened model_activated transaction_committed transaction_undone transaction_redone
-      active_path_changed selection_changed camera_changed tags_changed pre_save post_save container_added
-      instance_modified rendering_options_changed section_plane_changed
+      session_created session_detached model_opened model_activated transaction_committed transaction_undone
+      transaction_redone active_path_changed selection_changed camera_changed tags_changed pre_save post_save
+      container_added instance_modified rendering_options_changed section_plane_changed
     ].freeze
 
     class << self
@@ -85,7 +85,7 @@ module PhComposer
         return owner.host_event(:transaction_committed) if owner
 
         named = self.for(model)
-        open_sessions.each { |session| session.outside_commit unless session.equal?(named) }
+        open_sessions.each { |session| session.unattributed_commit unless session.equal?(named) }
         named.host_event(:transaction_committed)
       end
 
@@ -166,6 +166,7 @@ module PhComposer
         ensure
           session.detach
         end
+        notify_host_event(session, :session_detached)
         true
       end
 

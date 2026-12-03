@@ -67,6 +67,275 @@ class PanelTest < PhComposerTestCase
     assert_equal ["Level 1"], messages(dialog, "panel.snapshot").last.fetch("edit_path")
   end
 
+  def test_selection_publishes_context_and_undeclared_sections_at_the_same_model_revision
+    dialog = open_panel
+    initial = messages(dialog, "panel.snapshot").last
+
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+    @model.selection.clear
+    UI.run_timers
+
+    first, second = messages(dialog, "panel.delta")
+    assert_equal [@session.id, initial.fetch("revision"), 1, 2],
+                 first.values_at("session", "revision", "base_sequence", "presentation_sequence")
+    assert_equal [initial.fetch("revision"), 2, 3],
+                 second.values_at("revision", "base_sequence", "presentation_sequence")
+    assert_equal 1, messages(dialog, "panel.snapshot").length
+    sections = first.fetch("sections")
+    assert_equal "selection.invalid", sections.dig("ph_composer.zones.faces.selected", "code")
+    assert_equal [], sections.dig("ph_composer.windows.units.selected", "value", "units")
+    %w[ph_composer.ducting.ducts.selected ph_composer.piping.pipes.selected ph_composer.thermal_bridges.edges.selected]
+      .each { |name| assert_equal [], sections.dig(name, "value", "edges") }
+    assert_equal "completed", sections.dig("test.fixture.parts", "status"), "a legacy contribution is refreshed"
+    assert_equal "completed", sections.dig("ph_composer.library.provider_catalogs", "status")
+    %w[ph_composer.zones.overview ph_composer.zones.faces.faces ph_composer.spaces.spaces
+       ph_composer.windows.units ph_composer.mechanical.ventilators ph_composer.ducting.ducting_ventilators]
+      .each { |name| refute sections.key?(name) }
+    assert_equal first.dig("sections", "ph_composer.zones.faces.selection_change", "value", "generation") + 1,
+                 second.dig("sections", "ph_composer.zones.faces.selection_change", "value", "generation")
+  end
+
+  def test_a_content_commit_before_navigation_keeps_both_revision_advances_and_refreshes_inventory
+    Sketchup.version_value = "26.1.188"
+    group = @model.entities.add_group
+    group.name = "Level 1"
+    dialog = open_panel
+    before = @session.revision
+
+    @model.start_operation("Edit at the root")
+    @model.set_attribute("test", "value", 1)
+    @model.commit_operation
+    navigate_like_measured_host([group])
+    UI.run_timers
+
+    combined = messages(dialog, "panel.snapshot").last
+    assert_equal [before + 3, ["Level 1"], 2], combined.values_at("revision", "edit_path", "presentation_sequence")
+    assert_equal "completed", combined.dig("sections", "ph_composer.zones.overview", "status")
+    navigate_like_measured_host(nil)
+    UI.run_timers
+    clean = messages(dialog, "panel.delta").last
+    assert_equal [before + 5, [], 2, 3],
+                 clean.values_at("revision", "edit_path", "base_sequence", "presentation_sequence")
+    refute clean.fetch("sections").key?("ph_composer.zones.overview")
+
+    @session.changed(:spaces, :copy_watch)
+    UI.run_timers
+    assert_equal 4, messages(dialog, "panel.snapshot").last.fetch("presentation_sequence")
+  end
+
+  def test_opening_a_shared_group_refreshes_sibling_face_paths_even_if_the_opened_definition_did_not_change
+    Sketchup.version_value = "26.1.188"
+    contents = Sketchup::Entities.new([Sketchup::Face.new(111)])
+    opened = Sketchup::Group.new(110, contents, :name => "Opened")
+    sibling = Sketchup::Group.new(120, contents, :name => "Sibling")
+    zone = Sketchup::Group.new(100, Sketchup::Entities.new([opened, sibling]), :name => "Zone 1")
+    record = { "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone 1",
+               "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
+               "user_data" => {}, "extension_data" => {} }
+    PhComposer::Zones::ZONE_STORE.write(zone, record)
+    @model.entities << zone
+    @model.active_path = [zone]
+    UI.run_timers
+    dialog = open_panel
+    before = @session.revision
+    original_definition = opened.definition.persistent_id
+
+    # The measured host kept the opened placement's definition and moved the sibling to a new one.
+    sibling.make_unique
+    navigate_like_measured_host([zone, opened])
+    UI.run_timers
+
+    assert_equal original_definition, opened.definition.persistent_id
+    snapshot = messages(dialog, "panel.snapshot").last
+    assert_equal [before + 2, ["Zone 1", "Opened"], 2],
+                 snapshot.values_at("revision", "edit_path", "presentation_sequence")
+    rows = snapshot.dig("sections", "ph_composer.zones.faces.faces", "value", "faces")
+    assert_equal [[110, 111], [120, sibling.entities.to_a.first.persistent_id]],
+                 rows.map { |row| row.dig("reference", "entity_path") }
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_opening_a_zone_shared_with_an_unplaced_definition_refreshes_its_shared_storage_state
+    Sketchup.version_value = "26.1.188"
+    contents = Sketchup::Entities.new([Sketchup::Face.new(111)])
+    opened = Sketchup::Group.new(110, contents, :name => "Opened")
+    sibling = Sketchup::Group.new(120, contents, :name => "Sibling")
+    @model.definitions.add("Unused").entities << sibling
+    record = { "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone 1",
+               "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
+               "user_data" => {}, "extension_data" => {} }
+    PhComposer::Zones::ZONE_STORE.write(opened, record)
+    @model.entities << opened
+    dialog = open_panel
+    original_definition = opened.definition.persistent_id
+    path = ["sections", "ph_composer.zones.overview", "value", "zones", 0, "state"]
+    assert_equal "shared_definition", messages(dialog, "panel.snapshot").last.dig(*path)
+
+    sibling.make_unique
+    navigate_like_measured_host([opened])
+    UI.run_timers
+
+    assert_equal original_definition, opened.definition.persistent_id
+    assert_equal "found", messages(dialog, "panel.snapshot").last.dig(*path)
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_the_refresh_after_busy_retries_unchanged_model_inventory
+    pending = Struct.new(:pending?).new(true)
+    @session.feature_state(:test_pending) { pending }
+    dialog = open_panel
+    assert_equal "session.busy", messages(dialog, "panel.snapshot").last.dig("sections", "test.fixture.parts", "code")
+
+    pending[:pending?] = false
+    @session.request_refresh
+    UI.run_timers
+    assert_equal "completed", messages(dialog, "panel.snapshot").last.dig("sections", "test.fixture.parts", "status")
+
+    pending[:pending?] = true
+    @session.request_refresh
+    UI.run_timers
+    assert_equal "session.busy", messages(dialog, "panel.delta").last.dig("sections", "test.fixture.parts", "code")
+
+    pending[:pending?] = false
+    @session.request_refresh
+    UI.run_timers
+    shown = messages(dialog, "panel.snapshot").last
+    assert_equal [@session.revision, 4], shown.values_at("revision", "presentation_sequence")
+    assert_equal "completed", shown.dig("sections", "ph_composer.zones.overview", "status")
+  end
+
+  def test_path_callbacks_without_a_verified_commit_pair_refresh_the_whole_model
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    group = @model.entities.add_group
+    @model.active_path = [group]
+    UI.run_timers
+    assert_equal 2, messages(dialog, "panel.snapshot").length
+
+    # The commit was heard, but the callback that confirms the destination has not arrived.
+    @model.instance_variable_set(:@active_path, nil)
+    PhComposer::Sessions.transaction_committed(@model)
+    UI.run_timers
+    assert_equal 3, messages(dialog, "panel.snapshot").length
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_a_stale_action_publishes_queued_path_and_selection_before_its_result
+    Sketchup.version_value = "26.1.188"
+    group = @model.entities.add_group
+    group.name = "Level 1"
+    dialog = open_panel
+    stale = @session.revision
+    navigate_like_measured_host([group])
+    @model.selection.add(group.entities.add_group)
+
+    send_message(dialog, "action.invoke", "request_id" => "after-nav", "session" => @session.id,
+                                          "name" => "test.fixture.create", "params" => parts(1),
+                                          "expected_revision" => stale)
+    refute_predicate @session.refresh, :pending?
+    assert_equal %w[panel.snapshot action.result], dialog.scripts.last(2).map { |script| decode(script).fetch("type") }
+    assert_equal [@session.revision, ["Level 1"]],
+                 messages(dialog, "panel.snapshot").last.values_at("revision", "edit_path")
+    assert_equal "revision.stale", messages(dialog, "action.result").last.dig("outcome", "code")
+    assert_empty PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART)
+
+    @model.selection.clear
+    UI.run_timers
+    assert_equal [2, 3], messages(dialog, "panel.delta").last.values_at("base_sequence", "presentation_sequence")
+  end
+
+  def test_resync_uses_one_new_sequence_even_if_the_model_closed_and_a_new_page_starts_again
+    dialog = open_panel
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+    send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    assert_equal [@session.id, 3], messages(dialog, "panel.snapshot").last.values_at("session", "presentation_sequence")
+
+    Sketchup.active_model = nil
+    send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 3)
+    assert_equal [[@session.id, 1], [@session.id, 3], [nil, 4]],
+                 messages(dialog, "panel.snapshot").map { |payload|
+                   payload.values_at("session", "presentation_sequence")
+                 }
+
+    dialog.close
+    replacement = open_panel
+    assert_equal [[nil, 1]], messages(replacement, "panel.snapshot").map { |p|
+      p.values_at("session", "presentation_sequence")
+    }
+  end
+
+  def test_a_repeated_ready_on_the_same_dialog_keeps_its_presentation_sequence
+    dialog = open_panel
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+    send_message(dialog, "panel.ready", {})
+    @model.selection.clear
+    UI.run_timers
+
+    assert_equal 3, messages(dialog, "panel.snapshot").last.fetch("presentation_sequence")
+    assert_equal [3, 4], messages(dialog, "panel.delta").last.values_at("base_sequence", "presentation_sequence")
+  end
+
+  def test_a_resync_without_a_displayed_model_publishes_the_current_model
+    dialog = open_panel
+    send_message(dialog, "panel.resync", "session" => nil, "base_sequence" => 0)
+
+    assert_equal [[@session.id, 1], [@session.id, 2]], messages(dialog, "panel.snapshot").map { |shown|
+      shown.values_at("session", "presentation_sequence")
+    }
+  end
+
+  def test_a_failed_replacement_retries_the_full_inventory_on_the_next_refresh
+    dialog = open_panel
+    dialog.stub(:execute_script, ->(*) { raise IOError, "Panel delivery failed" }) do
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    end
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_a_failed_delivery_for_the_former_model_cannot_invalidate_its_replacement
+    dialog = open_panel
+    other = switch_model_during_delivery(dialog, :failed => true)
+    other.model.selection.add(other.model.entities.add_group)
+    UI.run_timers
+
+    shown = messages(dialog, "panel.snapshot").last
+    assert_equal [other.id, 3], shown.values_at("session", "presentation_sequence")
+    assert_equal [other.id, 3, 4],
+                 messages(dialog, "panel.delta").last.values_at("session", "base_sequence", "presentation_sequence")
+  end
+
+  def test_a_successful_delivery_for_the_former_model_leaves_the_replacement_as_the_base
+    dialog = open_panel
+    other = switch_model_during_delivery(dialog, :failed => false)
+    other.model.selection.add(other.model.entities.add_group)
+    UI.run_timers
+
+    snapshots = messages(dialog, "panel.snapshot").map { |shown| shown.values_at("session", "presentation_sequence") }
+    assert_equal [[@session.id, 1], [@session.id, 2], [other.id, 3]], snapshots
+    assert_equal [other.id, 3, 4],
+                 messages(dialog, "panel.delta").last.values_at("session", "base_sequence", "presentation_sequence")
+  end
+
+  def test_a_queued_refresh_clears_the_closed_model_without_its_old_sections
+    dialog = open_panel
+    @model.selection.add(@model.entities.add_group)
+    @model.close
+    PhComposer::Sessions.all
+    refute_predicate @session.refresh, :pending?
+    UI.run_timers
+
+    shown = messages(dialog, "panel.snapshot").last
+    assert_equal [nil, {}, 2], shown.values_at("session", "sections", "presentation_sequence")
+    assert_empty messages(dialog, "panel.delta")
+  end
+
   # ------------------------------------------------------------------ mutations
 
   def test_an_action_uses_the_panels_own_caller_and_answers_after_the_authoritative_snapshot
@@ -636,6 +905,32 @@ class PanelTest < PhComposerTestCase
   end
 
   private
+
+  def switch_model_during_delivery(dialog, failed:)
+    other = Sketchup::Model.new
+    other_session = PhComposer::Sessions.for(other)
+    deliver = dialog.method(:execute_script)
+    switched = false
+    deliver_after_switch = lambda do |script|
+      next deliver.call(script) if switched
+
+      switched = true
+      deliver.call(script) unless failed
+      Sketchup.active_model = other
+      send_message(dialog, "panel.focus", {})
+      raise IOError, "The former Model's delivery failed" if failed
+    end
+    dialog.stub(:execute_script, deliver_after_switch) do
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    end
+    other_session
+  end
+
+  def navigate_like_measured_host(path)
+    @model.instance_variable_set(:@active_path, path)
+    PhComposer::Sessions.transaction_committed(@model)
+    @model.active_path = path
+  end
 
   def with_ready_export(&block)
     outcome = PhComposer::Outcome.completed(:revision => @session.revision,

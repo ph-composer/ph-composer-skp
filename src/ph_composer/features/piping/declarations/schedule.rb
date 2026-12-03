@@ -150,7 +150,7 @@ module PhComposer
                       :refuses => READ, :params => Shapes::NONE,
                       :result => Shapes.object({ "systems" => RESULT.dig("properties", "systems") }),
                       :examples => [{}]) { |request| Scan.systems(request) }
-        feature.snapshot_section(SYSTEMS_SECTION, :query => SYSTEMS)
+        feature.snapshot_section(SYSTEMS_SECTION, :query => SYSTEMS, :dependencies => [:model])
         Common.install_locate(feature, LINE_GROUP, LOCATE)
       end
     end

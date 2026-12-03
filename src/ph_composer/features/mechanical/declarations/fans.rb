@@ -59,7 +59,7 @@ module PhComposer
                                        :examples => [{}]) do |request|
           Fans::Reads.all(request, :extra => Serves::Reads.usage(request, KIND.id))
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
       end
 
       def install_create_and_update(feature)

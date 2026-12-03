@@ -686,7 +686,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
   }
 
   function render(root, state, send) {
-    var zones = snapshot.value(state, "ph_composer.zones.overview") || { zones: [], make_zone: null };
+    var zones = snapshot.value(state, "ph_composer.zones.overview") || { zones: [] };
     var screenState = forSession(state.session, send), profile = units.profile(AREA, preferences.current());
     var host = screenState.host;
     screenState.send = host.send = send;

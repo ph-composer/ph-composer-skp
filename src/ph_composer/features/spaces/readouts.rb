@@ -52,7 +52,8 @@ module PhComposer
                       :refuses => [], :params => Shapes::NONE, :result => result, :examples => [{}]) do |request|
           options(request.session).dup
         end
-        feature.snapshot_section("#{FEATURE_ID}.label_options", :query => "#{FEATURE_ID}.labels.options")
+        feature.snapshot_section("#{FEATURE_ID}.label_options", :query => "#{FEATURE_ID}.labels.options",
+                                                                :dependencies => :always)
         feature.view_command("#{FEATURE_ID}.labels.set_options",
                              :description => "Show or hide the Space labels' optional lines for this Model session.",
                              :refuses => [], :params => Shapes.object(result.fetch("properties"),
@@ -91,7 +92,7 @@ module PhComposer
       # Merges the given options and redraws the labels, which the revision alone would not rebuild.
       def set_options(session, values)
         options(session).merge!(values.slice(*OPTIONS.keys).transform_values { |value| value == true })
-        session.changed(:spaces, :label_options)
+        session.changed(:spaces, :label_options, :model_data => false)
         ColourBy.for(session).invalidate!(:force => true)
         options(session).dup
       end

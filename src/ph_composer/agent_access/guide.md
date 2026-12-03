@@ -265,6 +265,8 @@ the selection, edit path and authored records alone. Pass their paths and IDs to
   and PH-Composer records. Use `kinds` to narrow the list.
 - Feature candidate reads show what each operation can use and why it would refuse a
   candidate. Follow `open_required` or `requires` to open the context before the write.
+- `ph_composer.zones.inventory` reads all Zone occurrences, restore offers, findings and Building
+  Segment sums without consulting the selection. Use `ph_composer.zones.list` for bounded replies.
 
 ### A first Zone
 
@@ -542,6 +544,8 @@ Use separate surfaces for separate Spaces. Create Space rejects classified Zone 
    Space's record and moves no geometry. Read every changed reference back.
 
 Leaving a Volume locks it again; the navigation commands say so in `side_effects`.
+`ph_composer.spaces.volume_context.get` reads the current edit path and the open, moved and
+protection status of the Volumes affected by it.
 
 Airflows apply per Zone. A Zone is `by_program` until any of its Spaces has a supply, extract or transfer
 rate: its Spaces then take the Zone's Program ventilation, split by floor area. Once one Space has a rate the

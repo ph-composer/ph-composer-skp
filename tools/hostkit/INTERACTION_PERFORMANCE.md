@@ -181,6 +181,13 @@ fixtures and any project identifiers private.
 | `web.frame` | Second animation frame callback for that message. A newer authoritative update supersedes it. Minimized or occluded pages may never report it |
 | Native action timestamps | OS input posting times in the same clock domain as Ruby. For AppleScript the mark is before the AppleScript process starts, so menu latency includes automation overhead |
 
+The benchmark sums the `inventory` flag on query handlers for its whole-Model read count.
+The Window Unit, Duct, Pipe and Thermal Bridge selection handlers can return unbounded API
+replies and are classified as contextual reads. Their query names remain in the trace. Original
+baseline receipts retain their original flags. For a historical inventory-count comparison,
+classify these handlers from their recorded names. This change only affects the flag. The
+timing windows, capture schema and collection of timing events stay the same.
+
 The feedback measurement uses the host receipt of the first visible frame for an applied
 message that still shows the expected state. It measures from the single or final
 mouse-up. For correlation, the matching message needs a recorded build that started

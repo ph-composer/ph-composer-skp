@@ -105,6 +105,51 @@ class RegistryTest < PhComposerTestCase
     assert Registry.installed?("probe.empty")
   end
 
+  def test_snapshot_dependencies_refuse_bad_declarations_and_preserve_legacy_registration
+    declare = lambda do |dependencies|
+      feature do |registry|
+        scope = registry.feature("probe.snapshot", :contract_version => 1)
+        scope.query("probe.snapshot.read", :description => "Read.", :params => OBJECT, :result => OBJECT,
+                                           :refuses => []) { {} }
+        options = dependencies.nil? ? {} : { :dependencies => dependencies }
+        scope.snapshot_section("probe.snapshot.section", :query => "probe.snapshot.read", **options)
+        scope.snapshot_section("probe.snapshot.always", :query => "probe.snapshot.read", :dependencies => :always)
+      end
+    end
+
+    [:selection, [:always], [:camera], %i[model model], ["selection"]].each do |dependencies|
+      error = refused(declare.call(dependencies)).first
+      assert_equal ["registration.schema_invalid", "probe.snapshot.section"], [error.code, error.subject]
+    end
+    Registry.install([declare.call(nil)])
+    sections = Registry.current.snapshot_sections
+    assert_nil sections.fetch("probe.snapshot.section").dependencies
+    assert_equal :always, sections.fetch("probe.snapshot.always").dependencies
+    warnings = PhComposer::Diagnostics.tail.filter_map do |line|
+      record = JSON.parse(line)
+      record.fetch("operation") if record.fetch("event") == "snapshot_section_dependencies_undeclared"
+    end
+    assert_equal ["probe.snapshot.section"], warnings
+  end
+
+  def test_a_long_legacy_snapshot_section_logs_a_bounded_name
+    name = "probe.snapshot.#{'section' * 20}"
+    Registry.install([feature do |registry|
+      scope = registry.feature("probe.snapshot", :contract_version => 1)
+      scope.query("probe.snapshot.read", :description => "Read.", :params => OBJECT, :result => OBJECT,
+                                         :refuses => []) { {} }
+      scope.snapshot_section(name, :query => "probe.snapshot.read")
+    end])
+    assert_nil Registry.current.snapshot_sections.fetch(name).dependencies
+    warning = PhComposer::Diagnostics.tail.map { |line| JSON.parse(line) }.find do |record|
+      record["event"] == "snapshot_section_dependencies_undeclared"
+    end
+    operation = warning.fetch("operation")
+    assert_match PhComposer::Diagnostics::NAME, operation
+    assert operation.start_with?("probe.snapshot.")
+    assert_equal Digest::SHA256.hexdigest(name)[0, 16], operation.split(".").last
+  end
+
   def test_dynamic_context_menu_entries_are_rebuilt_for_current_session
     labels = ["First"]
     called = []

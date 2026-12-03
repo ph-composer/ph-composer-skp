@@ -141,8 +141,8 @@ correctness checks and applicable native gates pass.
 | Stage | Deliverable | Status |
 | --- | --- | --- |
 | P0 | Reproducible acceptance baseline and instrumentation for partial updates | Merged to main |
-| P1 | One shared read per query in a snapshot build | Implemented on branch |
-| P2 | Bounded selection and edit-path refresh | Scoped |
+| P1 | One shared read per query in a snapshot build | Merged to main |
+| P2 | Bounded selection and edit-path refresh | Implemented on branch |
 | P3 | No background delivery while the panel is hidden | Scoped |
 | P4 | Budgeted native edits and lower cost after a real change | Scoped |
 | P5 | Final native verification and attribution of remaining stalls | Scoped |
@@ -397,6 +397,108 @@ Run I1–I5, W4 and the Model/action overlap cases C1–C3 below. Query counters
 the standard composition's pure selection and verified navigation issue zero full inventory
 reads. Cover same-revision deltas, stale/duplicate/missing bases, session replacement,
 empty/error outcomes, and unchanged section identity with Ruby and JS tests.
+
+#### P2 dependency audit
+
+The standard composition registers 63 sections. The five selected-object sections
+read the edit path and Model state along with selection. The selected-Face generation
+reads selection alone. The Space Volume context reads the edit path and Model data to
+update open, moved and unprotected status. The 42 Model-only sections keep the
+previous published outcome when only selection or edit path changes.
+
+| Owner | Sections that depend on Model data alone |
+| --- | --- |
+| Assemblies | Materials and Assemblies |
+| Zones | Options, overview, Attached Zone list, Faces, Face usage, Assembly choices and Face settings |
+| Windows | Settings, Frames, Glazings, Psi-install Types, Window Types, Units and glazed area by Face |
+| Spaces | Spaces |
+| Thermal Bridges | Thermal Bridge Types |
+| Climate | Site, design temperatures and summary |
+| Programs | Programs, Schedules, Equipment Sets and Zone occupancy |
+| Mechanical | Zone service, Ventilators, Hot Water Systems, Water Heaters and Tanks, outdoor and indoor Heat Pump equipment and units, blended Heat Pumps, Electric Heaters, Pumps and Fans |
+| Piping | Pipe Types and Piping Systems |
+| Ducting | Duct Types and Ducting Ventilators |
+
+Fourteen sections explicitly opt into every refresh because their state has no
+declared generation. These cover the Colour-by legend, Library provider setup,
+connections and catalogs, approved locations, attached-Face assignment, Face
+classification palette, Window conversion and placement, Space label options,
+marking and creation review, Thermal Bridge tool and Pipe tool.
+
+Selection observers and the panel's Model observers request a refresh after
+recording host events. Open and activation also refresh the active document. Tool
+controllers, Library connection tasks and export request a refresh for session
+state. Window conversion, Space review and label options, and attached-Face
+assignment announce session changes. Zone names and copy repair, Space copy and
+context reconciliation, Window repair and Model operations invalidate Model data.
+Model changes with uncertain effects use the same authoritative path.
+
+The Model-only Zones overview uses the Zones inventory projection. The public
+whole read still includes the selection-dependent Make Zone target. Face usage
+and Window area still share the Face inventory on authoritative builds. Selected
+Face and Window rows now read from live occurrences in the active edit context.
+Selected Duct, Pipe and Thermal Bridge rows use contextual reads and the current
+Model's identity data to preserve duplicate and editability checks.
+
+#### P2 review follow-up
+
+The changes after the second posted review keep resync active through an older
+replacement, reserve publication sequences per dialog, include root-level Volumes
+in the standalone context read, and align the probe's inventory count with the
+acceptance gate. The archive review covers these four changes.
+
+The probe now distinguishes the four selected Window and Edge projections from
+full inventory reads. Earlier captures keep their original flags. P2 reused
+the timing windows, clock and native controller.
+
+#### P2 evidence
+
+The RBZ from `31db9bc9` matched its installed files and loaded as build
+`c7300f24fe8a` in SketchUp 26.1.188 on macOS with Ruby 3.2.2. The native pilot
+accepted 108 trials. One closed-panel Face click missed its target and was
+excluded. Pure selection and verified clean navigation ran zero inventory
+handlers on all three fixtures. I5 hid and showed the disposable Group through
+SketchUp's menus, with the exact visibility readback and one authoritative
+replacement per trial.
+
+| Fixture | P1 open Face selection gap p95 | P2 open gap p95 | P2 closed gap p95 | P2 visible feedback p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Residential | 280 ms | 40 ms | 29 ms | 73 ms |
+| 42 Zones | 223 ms | 36 ms | 30 ms | 72 ms |
+| 167 Zones | 630 ms | 33 ms | 35 ms | 83 ms |
+
+Each timing cell has three valid trials. Residential double-click Face and
+Zone entry feedback p95 were 50 ms and 55 ms. On 167 Zones they were 66 ms
+and 67 ms. Across the three fixtures, the first publication after the first
+release in these double-clicks was acknowledged within 108 ms. I5's 42-Zone
+timer-gap p95 was 180 ms for Hide and 198 ms for Show. Those Model edits
+still call the full inventory handlers. The P4 and P5 samples carry the
+formal timing gates.
+
+- C1 matched the baseline revision advances. Clean entry and exit each
+  advanced twice and sent a delta. Content followed by entry advanced three
+  times and rebuilt the inventories. Copy repair followed by exit advanced
+  four times and preserved distinct Zone identities. Live checks confirmed
+  that editing a shared Group rebuilt its sibling's Face references, that a
+  sibling inside unused storage still affected the Zone's shared status, and
+  that an opened unprotected Volume cleared its finding through a delta.
+- C2 returned `revision.stale` with no write, recovered the same retained
+  result, and applied the next current action once. Each result followed its
+  authoritative replacement.
+- C3 omitted one real publication and recovered with one replacement after
+  the next delta. Native Model switch and close showed the correct session or
+  no-Model state. A delayed former-session delta had no effect.
+- W4 kept the draft, focus and scroll through a partial update and query
+  result. A native-session Material write then changed the held thickness
+  field to read-only. Enter made no additional write. Escape released the
+  guard, and Zones showed the current selection.
+
+`make ci` passed on the installed source. Ruby ran 3,690 tests with one
+fixture skip, and JavaScript passed 1,271 tests. The Assembly dimension and Spaces browser checks
+passed. Both posted reviews' threads are resolved. Raw native receipts,
+fixture and build comparisons are under gitignored
+`_private/host/panel-latency-p2/`. The native navigation fast path is proven
+on SketchUp 26.1.188 on macOS. Other hosts keep conservative replacements.
 
 ### P3. Stop background delivery while the panel is hidden
 

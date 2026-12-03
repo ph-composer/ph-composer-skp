@@ -126,7 +126,8 @@ and the revision; reusing it against any other refuses (`params.invalid`, or
 `query.cursor_expired` after a revision change). `ph_composer.zones.list` and
 `ph_composer.zones.faces.list` filter by id and path and project with `fields`, which returns a
 row's reference and the named values without geometry or metadata. The panel reads the complete
-projections `ph_composer.zones.all` and `ph_composer.zones.faces.all`; scripts page the lists.
+projections `ph_composer.zones.inventory` and `ph_composer.zones.faces.all`. `ph_composer.zones.all`
+also supplies the current Make Zone target. Scripts page the lists.
 `ph_composer.zones.faces.host_context` answers explicit root-to-Face paths with each Face's
 reference, values and the write refusal its path shows, scanning only the collections on each path,
 for a caller that holds a path and needs no Face table.
@@ -143,7 +144,9 @@ Building-Segments its page's Spaces belong to. `spaces.volumes.list` (one Space)
 Model or one Space, optionally by `codes`, each finding with the reference of what it is about)
 answer the children; a scope reference resolves by path and then id (`target.not_found`,
 `target.changed`). `spaces.all` stays whole for the panel and names `spaces.list` as its bounded
-alternative. `spaces.candidate_faces.list` (one Space or one Volume) answers the Faces that carry no
+alternative. `spaces.volume_context.get` reads persistent IDs of the active edit path and the open,
+moved and protection findings of Volumes affected by it. It reads no Floor Segment geometry.
+`spaces.candidate_faces.list` (one Space or one Volume) answers the Faces that carry no
 record yet: a Face directly in a Volume is a Floor candidate for `spaces.floors.mark`, a Face loose
 at a Space's root a candidate for `spaces.volumes.create` (which also needs the Space open). Each row
 gives its path, plan area and normal (loops when `fields` asks), the operation, and the refusal that

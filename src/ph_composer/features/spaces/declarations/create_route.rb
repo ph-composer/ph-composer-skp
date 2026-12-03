@@ -39,7 +39,8 @@ module PhComposer
                       :refuses => [], :params => Shapes::NONE, :result => REVIEW, :examples => [{}]) do |request|
           CreateRoute.review(request.session).snapshot
         end
-        feature.snapshot_section("#{FEATURE_ID}.create_review", :query => "#{FEATURE_ID}.create_review.state")
+        feature.snapshot_section("#{FEATURE_ID}.create_review", :query => "#{FEATURE_ID}.create_review.state",
+                                                                :dependencies => :always)
         feature.view_command("#{FEATURE_ID}.create_review.open",
                              :description => "Review which explicit Faces Create Space would take into a new Space, " \
                                              "why it leaves each other one out, and which Zone hosts it, for the " \
@@ -60,7 +61,7 @@ module PhComposer
                              }),
                              :result => REVIEW, :examples => [{ "token" => "example-review-token" }]) do |request|
           value = CreateRoute.review(request.session).close(request.params.fetch("token"))
-          request.session.changed(:spaces, :create_review)
+          request.session.changed(:spaces, :create_review, :model_data => false)
           value
         end
       end

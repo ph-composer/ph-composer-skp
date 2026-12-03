@@ -31,7 +31,8 @@ module PhComposer
 
       # Each Pipe Type id's used length, the drawn length of its runs, as the schedule's types rows add it.
       def used_lengths(request)
-        facts, = call(request, :zones => false)
+        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
+        facts, = call(request, :zones => false, :walked => walked)
         Runs::Tree.call(facts).group_by(&:pipe_type_id).transform_values { |runs| runs.sum(0.0, &:length_m) }
       end
 

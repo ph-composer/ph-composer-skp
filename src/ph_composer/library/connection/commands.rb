@@ -27,7 +27,7 @@ module PhComposer
                                 :examples => [{}]) do |request|
             read(request.registry)
           end
-          feature.snapshot_section("ph_composer.library.connection_states", :query => PREFIX)
+          feature.snapshot_section("ph_composer.library.connection_states", :query => PREFIX, :dependencies => :always)
           ACTIONS.each do |action, description|
             lifecycle(feature, "#{PREFIX}.#{action}", description, REFUSES) do |declaration|
               Manager.act(declaration, action.to_sym)

@@ -54,7 +54,7 @@ module PhComposer
         def open(request, paths)
           read = request.query(REVIEW_QUERY, "paths" => paths)
           dialog(request.session).open(read, request.revision)
-          request.session.changed(:windows, :convert_dialog)
+          request.session.changed(:windows, :convert_dialog, :model_data => false)
           dialog(request.session).snapshot
         end
 

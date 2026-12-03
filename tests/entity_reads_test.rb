@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "minitest/mock"
 
 # The Zone and Face reads are bounded, filtered and projected. Rows come in occurrence-path order a
 # page at a time; a cursor answers only its own query, filter, session and revision; a projection
@@ -109,14 +110,57 @@ class EntityReadsTest < PhComposerTestCase
   def test_the_panel_reads_complete_projections
     make_zone(box(100, 2))
 
-    assert_equal "ph_composer.zones.all", PhComposer::Registry.current.snapshot_sections
-                                                              .fetch("ph_composer.zones.overview").query
+    inventory = PhComposer::Registry.current.snapshot_sections.fetch("ph_composer.zones.overview").query
+    assert_equal "ph_composer.zones.inventory", inventory
+    assert_equal read("ph_composer.zones.all").fetch("value").reject { |key, _value| key == "make_zone" },
+                 read(inventory).fetch("value")
     assert_equal "ph_composer.zones.faces.all", PhComposer::Registry.current.snapshot_sections
                                                                     .fetch("ph_composer.zones.faces.faces").query
     assert_equal 2, read("ph_composer.zones.faces.all").dig("value", "faces").length
   end
 
+  def test_the_selected_face_delta_reuses_detached_identity_facts_and_refreshes_them_after_a_commit
+    original = box(100, 1)
+    other = box(200, 1)
+    make_zone(original)
+    make_zone(other)
+    face = original.entities.to_a.first
+    record = { "id" => "fac_Ab12Cd34Ef56", "schema_version" => 1, "face_type" => "Wall" }
+    PhComposer::Zones::Faces::FACE_STORE.write(face, record)
+    @model.active_path = [original]
+    PhComposer::Snapshot.build(@context)
+    @model.selection.add(face)
+
+    strict = read("ph_composer.zones.faces.selection")
+    assert_equal "completed", strict.fetch("status")
+    assert_equal strict, selected_without_whole_walk
+    original.locked = true
+    assert_equal "target.locked", selected_without_whole_walk.fetch("code"), "lock state is read live"
+    original.locked = false
+
+    @model.start_operation("Copy a Face identity")
+    PhComposer::Zones::Faces::FACE_STORE.write(other.entities.to_a.first, record)
+    @model.commit_operation
+
+    assert_equal "target.ambiguous", selected_section.fetch("code"), "stale facts cannot hide the copy"
+    PhComposer::Snapshot.build(@context)
+    assert_equal "target.ambiguous", selected_without_whole_walk.fetch("code"), "current facts count copies"
+  end
+
   private
+
+  def selected_without_whole_walk
+    PhComposer::Zones::Occurrences.stub(:scan_zones, ->(*) { raise "selection walked every Zone" }) do
+      PhComposer::Zones::Occurrences.stub(:with_id, ->(*) { raise "selection enumerated sibling entities" }) do
+        selected_section
+      end
+    end
+  end
+
+  def selected_section
+    section = PhComposer::Registry.current.snapshot_sections.fetch("ph_composer.zones.faces.selected")
+    PhComposer::Snapshot.build(@context, :sections => [section]).fetch("sections").fetch(section.name)
+  end
 
   def read(name, params = {})
     API.query(:context => @context, :name => name, :params => params)
