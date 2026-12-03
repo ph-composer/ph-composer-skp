@@ -12,6 +12,7 @@ module PhComposer
   module FaceGeometry
     INCH_TO_M = 0.0254
     QUANTUM_M = 0.000001 # 0.001 mm, the geometry-stamp normalization.
+    COLLINEAR_TOLERANCE_M = 1.0e-9 # Roundoff in captured world points.
 
     # Glue is detached host state used to decide whether adjacency may cut, not geometric identity.
     # It stays out of the geometry digest and exported geometry payload.
@@ -74,15 +75,50 @@ module PhComposer
       return false if left.area_m2 < 0.01 || right.area_m2 < 0.01
       return false unless opposite_normals?(left.normal, right.normal, angle_tolerance_degrees)
       return false unless coplanar?(left, right, plane_tolerance_m)
-      return false unless same_outline?(left, right, point_tolerance_m)
 
-      minimum_edge(left.outer_loop) >= 0.01 && minimum_edge(right.outer_loop) >= 0.01
+      left_outline = outline_loops(left)
+      right_outline = outline_loops(right)
+      return false unless same_loops?(left_outline, right_outline, point_tolerance_m)
+
+      minimum_edge(left_outline.first) >= 0.01 && minimum_edge(right_outline.first) >= 0.01
     end
 
     # Outline equality is independent of normal direction and cut thresholds. The solver uses
     # it to identify same-normal overlapping Zones, including identical holed or concave Faces.
     def same_outline?(left, right, tolerance_m)
-      same_loops?(left.loops_m, right.loops_m, tolerance_m)
+      same_loops?(outline_loops(left), outline_loops(right), tolerance_m)
+    end
+
+    # Full-outline comparisons use corners; the captured vertices still identify the live
+    # geometry and verify the results of native cuts.
+    def outline_loops(geometry)
+      geometry.loops_m.map { |loop| outline_corners(loop) }
+    end
+
+    def outline_corners(loop)
+      corners = loop.each_index.reject do |index|
+        edge_subdivision?(loop[index - 1], loop[index], loop[(index + 1) % loop.length])
+      end
+      return loop if corners.length < 3 || corners.length == loop.length
+
+      # Check each candidate run against one segment. Several locally straight
+      # steps can otherwise hide a real bend between the retained corners.
+      corners << corners.first + loop.length
+      corners.each_cons(2).flat_map do |start, finish|
+        first = loop[start]
+        last = loop[finish % loop.length]
+        between = ((start + 1)...finish).map { |index| loop[index % loop.length] }
+        between.all? { |point| edge_subdivision?(first, point, last) } ? [first] : [first, *between]
+      end
+    end
+
+    def edge_subdivision?(previous, point, following)
+      incoming = Vector3.subtract(point, previous)
+      outgoing = Vector3.subtract(following, point)
+      return false unless Vector3.dot(incoming, outgoing).positive?
+
+      span = Vector3.subtract(following, previous)
+      Vector3.length(Vector3.cross(incoming, outgoing)) <= Vector3.length(span) * COLLINEAR_TOLERANCE_M
     end
 
     def opposite_normals?(left, right, tolerance_degrees)
@@ -185,7 +221,8 @@ module PhComposer
       rounded.zero? ? 0.0 : rounded
     end
 
-    private_class_method :opposite_normals?, :same_loops?, :match_unordered,
+    private_class_method :outline_loops, :outline_corners, :edge_subdivision?,
+                         :opposite_normals?, :same_loops?, :match_unordered,
                          :point_close?, :minimum_edge, :distance, :canonical_loop, :quantize,
                          :loop_area_m2
   end

@@ -1947,6 +1947,10 @@ counterpart is split, because that glued side is not cut. Detached cut permissio
 proposal digest separately from the unchanged geometry digest; the apply step checks live glue
 on every cut side before the first split. Native split primitives check it again.
 
+Full-outline comparisons use the corners of the outer and inner loops. Subdividing a straight
+edge leaves its outline and the full-match minimum edge check unchanged. The solver retains
+the captured vertices for geometry stamps and verification of native cuts.
+
 **Adjacency pair.** Each side of a Surface pair stores the same `pair_id` and both directed
 endpoints:
 

@@ -132,6 +132,46 @@ class ZoneOverlapTest < PhComposerTestCase
     assert_equal :full, between(chevron, chevron(:facing => :west)).kind
   end
 
+  def test_a_concave_outline_pairs_across_collinear_subdivisions
+    left = chevron
+    outline = left.outer_loop.dup.insert(1, [0, 0.005, 0], [0, 2, 0])
+    right = capture(outline.rotate(1).reverse, [-1, 0, 0])
+
+    result = between(left, right)
+
+    assert_equal :full, result.kind
+    assert_equal left.outer_loop, result.polygon_m
+    refute_equal left.digest, capture(outline, left.normal).digest
+  end
+
+  def test_a_shallow_bend_in_a_concave_outline_is_kept
+    left = chevron
+    outline = left.outer_loop.dup.insert(1, [0, 2, TOLERANCES.fetch(:point_tolerance_m) / 2])
+    right = capture(outline.reverse, [-1, 0, 0])
+
+    assert_equal :unsupported, between(left, right).kind
+  end
+
+  def test_a_run_of_almost_collinear_vertices_does_not_erase_a_bend
+    left = chevron
+    # Each inserted vertex is almost on the chord between its immediate neighbors, but
+    # the peak is outside the full edge's point tolerance.
+    peak = 0.00003
+    shoulder = peak * 2.99995 / 3
+    outline = left.outer_loop.dup.insert(1, [0, 2.99995, shoulder], [0, 3, peak], [0, 3.00005, shoulder])
+    right = capture(outline.reverse, [-1, 0, 0])
+
+    assert_equal :unsupported, between(left, right).kind
+  end
+
+  def test_a_holed_outline_pairs_across_a_subdivided_hole_boundary
+    hole = [[0, 1, 1], [0, 3, 1], [0, 3, 2], [0, 1, 2]]
+    left = wall(0, 4, 0, 3, :hole => hole)
+    right = wall(0, 4, 0, 3, :facing => :west, :hole => hole.dup.insert(1, [0, 2, 1]))
+
+    assert_equal :full, between(left, right).kind
+  end
+
   def test_a_partial_match_reports_what_each_face_would_be_left_holding
     result = between(wall(0, 4, 0, 3), wall(2, 6, 0, 3, :facing => :west))
 
