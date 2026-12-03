@@ -10,6 +10,7 @@ import fnmatch
 import hashlib
 import json
 import re
+import subprocess
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -159,6 +160,37 @@ def installed_package(rbz: Path, plugins: Path) -> dict[str, Any]:
     }
 
 
+def installed_build(root: Path, plugins: Path) -> dict[str, Any]:
+    """Compare the installed metadata's source commit with Git HEAD."""
+    path = plugins / "ph_composer" / "build.json"
+    try:
+        metadata = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"invalid build metadata in {path}: {error}") from error
+    if not isinstance(metadata, dict):
+        raise ValueError(f"expected a build metadata object in {path}")
+    build = metadata.get("build")
+    commit = metadata.get("commit")
+    if not isinstance(build, str) or not re.fullmatch(r"[0-9a-f]{12}", build):
+        raise ValueError(f"invalid or missing build in {path}")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{7,40}(?:-dirty)?", commit):
+        raise ValueError(f"invalid or missing source commit in {path}")
+
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "--verify", "HEAD"], cwd=root, capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f"cannot read Git HEAD in {root}: {error.stderr.strip()}") from error
+    return {
+        "installed_build": build,
+        "installed_commit": commit,
+        "head": head,
+        "commit_matches_head": head.startswith(commit.removesuffix("-dirty")),
+        "dirty": commit.endswith("-dirty"),
+    }
+
+
 def check_links(root: Path, paths: list[Path]) -> list[str]:
     """Check local Markdown file targets, including archive symlinks; ignore URLs and anchors."""
     missing = []
@@ -191,6 +223,8 @@ def main() -> None:
     package = commands.add_parser("package")
     package.add_argument("--rbz", type=Path, required=True)
     package.add_argument("--plugins", type=Path, required=True)
+    build = commands.add_parser("installed-build", help="Compare installed build metadata with Git HEAD")
+    build.add_argument("--plugins", type=Path, required=True)
     links = commands.add_parser("links")
     links.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args()
@@ -207,6 +241,11 @@ def main() -> None:
         receipt = installed_package(args.rbz, args.plugins)
         print(json.dumps(receipt, indent=2))
         if not receipt["matches"]:
+            raise SystemExit(1)
+    elif args.command == "installed-build":
+        receipt = installed_build(root, args.plugins)
+        print(json.dumps(receipt, indent=2))
+        if not receipt["commit_matches_head"] or receipt["dirty"]:
             raise SystemExit(1)
     else:
         missing = check_links(root, [path.resolve() for path in args.paths])
