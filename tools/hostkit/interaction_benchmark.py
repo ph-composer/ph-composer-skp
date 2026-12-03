@@ -183,7 +183,12 @@ def callback_delays(trial: dict[str, Any], observers: list[dict[str, Any]]) -> l
         if input_id in moved_inputs:
             # A tool-state callback can come from the pointer move even after button-down.
             candidates = [row for row in matching if row["name"] in CLICK_CALLBACKS]
-            choices = [choice for choice in choices if choice["name"] in CLICK_CALLBACKS]
+            choices = [
+                {**choice, "name": callback}
+                for choice in choices
+                for callback in CLICK_CALLBACKS
+                if choice.get("name", callback) == callback
+            ]
         if len(candidates) == 1 and not matches_callback(candidates[0], unresolved):
             received = candidates[0]["at_ms"]
             record.update(status="attributed", received_ms=received, delay_ms=received - post["at_ms"])

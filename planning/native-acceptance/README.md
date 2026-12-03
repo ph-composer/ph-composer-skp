@@ -38,7 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
-| [Panel interaction latency](evidence/panel-interaction-latency-2026-12-03.md) | PL01 and PL02 on the two synthetic Models: native Zone/Face gestures, Move, Push/Pull, Line, Hide and Show, and paired timing |
+| [Panel interaction latency](evidence/panel-interaction-latency-2026-12-03.md) | Native Zone/Face gestures (`PL01-42`, `PL01-167`) and Move, Push/Pull, Line, Hide and Show with paired timing (`PL02-42`, `PL02-167`) |
 | [AW01 target safety](evidence/aw01-target-safety-2026-11-10.md) | Agent-workflows AW-01: claimed-contents Make Zone refusal, legacy overlap finding and removal guard, strict null Face identity, locked Zone edits, Space create receipt, native Undo/Redo and fresh-process reopen (`AW01`) |
 | [AW03 inventory and candidates](evidence/aw03-inventory-candidates-2026-11-10.md) | Agent-workflows AW-03: side-effect-free candidate reads, Make Zone at the root and in a rotated wrapper, first Space, Edge assignment by path with world end points, stale refusals, native Undo/Redo (`AW03`) |
 | [AW04 definition detail](evidence/aw04-definition-detail-2026-11-10.md) | Agent-workflows AW-04: 30 KB metadata fragments, 10 x 10 Type, 30 x 12 Assembly and uses pages, oversized preview by part (`AW04`) |

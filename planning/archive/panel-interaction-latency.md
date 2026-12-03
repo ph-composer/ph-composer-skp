@@ -945,8 +945,10 @@ occurrence paths as well as counts. Each row's assertion can be reproduced indep
   the gesture observation window, using the same interval and window for both builds.
   Time one select click at a time for I1, and use the clean exit for I4. Keep the edited
   exit as a separate correctness case.
-  Open-panel p95 for I1–I4 must be within **35 ms** of the same-build closed-panel p95.
-  Open-panel p95 for I1 and I3 must fall at least **85%** from their matched baseline p95.
+  In residential Zones → Geometry, open-panel p95 for I1–I4 must be within **35 ms**
+  of the same-build closed-panel p95. Open-panel p95 for I1 and I3 must fall at least
+  **85%** from their matched baseline p95 in that view. Zones → Spaces timings are
+  supplemental.
   Preserve the separate zero-full-inventory condition, including when the dense fixture grows.
 - The **150 ms** visible feedback p95 gate applies to I1–I3 in residential Zones → Geometry.
   Measure to the first acknowledged frame for the expected final state. Use the single

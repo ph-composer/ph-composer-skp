@@ -302,11 +302,12 @@ def test_delayed_move_callback_is_ambiguous_even_after_its_click_has_posted() ->
     assert callback_delays(trial, [callback])[-1]["status"] == "ambiguous"
 
 
-def test_delayed_move_callback_does_not_mask_the_click_commit() -> None:
+@pytest.mark.parametrize("commit_choice", [{"name": "host.commit"}, {"tool": "Line"}])
+def test_delayed_move_callback_does_not_mask_the_click_commit(commit_choice: dict[str, str]) -> None:
     trial = modern_sample()
-    trial["input_callbacks"][1] = [{"name": "host.tool_state", "state": 2}, {"name": "host.commit"}]
-    move = {"name": "host.tool_state", "at_ms": 121, "ms": 0, "state": 2}
-    commit = {"name": "host.commit", "at_ms": 126, "ms": 0}
+    trial["input_callbacks"][1] = [{"name": "host.tool_state", "state": 2}, commit_choice]
+    move = {"name": "host.tool_state", "at_ms": 121, "ms": 0, "state": 2, "tool": "Line"}
+    commit = {"name": "host.commit", "at_ms": 126, "ms": 0, "tool": "Line"}
 
     result = callback_delays(trial, [move, commit])[-1]
     assert (result["status"], result["delay_ms"]) == ("attributed", 6)
