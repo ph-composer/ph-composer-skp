@@ -72,7 +72,8 @@ module PhComposer
                       :description => "The Model's installation defaults.",
                       :refuses => %w[record.unreadable],
                       :params => Shapes::NONE, :result => VALUES, :examples => [{}]) { |request| read(request.model) }
-        feature.snapshot_section("#{FEATURE_ID}.settings", :query => "#{FEATURE_ID}.settings.get")
+        feature.snapshot_section("#{FEATURE_ID}.settings", :query => "#{FEATURE_ID}.settings.get",
+                                                           :dependencies => [:model])
         feature.action("#{FEATURE_ID}.settings.update",
                        :description => "Set guarded installation defaults.",
                        :refuses => Refuses::EDIT,

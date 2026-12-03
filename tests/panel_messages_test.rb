@@ -37,6 +37,17 @@ class PanelMessagesTest < PhComposerTestCase
     assert_raises(ArgumentError) { Messages.script("action.invoke", {}) }
   end
 
+  def test_resync_accepts_explicit_empty_and_model_bases_and_refuses_invalid_ones
+    encode = ->(payload) { JSON.generate("type" => "panel.resync", "payload" => payload) }
+    [{ "session" => nil, "base_sequence" => 0 }, { "session" => "session", "base_sequence" => 12 }].each do |payload|
+      assert_equal ["panel.resync", payload], Messages.parse(encode.call(payload))
+    end
+    [{ "base_sequence" => 0 }, { "session" => "", "base_sequence" => 0 }, { "session" => nil, "base_sequence" => -1 },
+     { "session" => nil, "base_sequence" => 0.5 }].each do |payload|
+      assert_raises(Messages::Malformed) { Messages.parse(encode.call(payload)) }
+    end
+  end
+
   private
 
   # The panel's own scripts. The runtime page (html/runtime/) speaks to RuntimeHost, and the Agent Access and

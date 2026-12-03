@@ -53,7 +53,8 @@ module PhComposer
                       :result => Shapes.object({ "faces" => Shapes.list(Faces::FACE_REFERENCE),
                                                  "targets" => Shapes.list(Faces::AssemblyRegistration::TARGET) }),
                       :examples => [{}]) { |request| Faces::Selection.read(request) }
-        feature.snapshot_section("#{prefix}.selected", :query => "#{prefix}.selection")
+        feature.snapshot_section("#{prefix}.selected", :query => "#{prefix}.selection",
+                                                       :dependencies => %i[selection edit_path model])
         # Never refuses, so a selection with no Faces in it still reports that the selection changed.
         feature.query("#{prefix}.selection_generation",
                       :description => "How many times SketchUp's selection has changed in this session.",
@@ -64,7 +65,8 @@ module PhComposer
                       :examples => [{}]) do |request|
           { "generation" => Faces::Selection.generation(request.session).value }
         end
-        feature.snapshot_section("#{prefix}.selection_change", :query => "#{prefix}.selection_generation")
+        feature.snapshot_section("#{prefix}.selection_change", :query => "#{prefix}.selection_generation",
+                                                               :dependencies => [:selection])
         feature.on_host_event(:selection_changed) { |session| Faces::Selection.generation(session).advance }
         install_attached_assignment(feature, prefix)
       end
@@ -76,7 +78,8 @@ module PhComposer
                       :refuses => [],
                       :params => Shapes::NONE, :result => ASSIGNMENT,
                       :examples => [{}]) { |request| Faces::Selection.handoff(request.session).snapshot }
-        feature.snapshot_section("#{prefix}.selection_assignment", :query => "#{prefix}.attached_assignment")
+        feature.snapshot_section("#{prefix}.selection_assignment", :query => "#{prefix}.attached_assignment",
+                                                                   :dependencies => :always)
         feature.view_command("#{prefix}.open_attached_assignment",
                              :description => "Review a new Attached zone assignment for explicit Faces.",
                              :refuses => Refuses::FACE_TARGET + %w[assignment.pending gesture.too_large revision.stale],
@@ -104,7 +107,7 @@ module PhComposer
                              :result => ASSIGNMENT,
                              :examples => [{ "token" => "example-review-token" }]) do |request|
           value = Faces::Selection.handoff(request.session).close(request.params.fetch("token"))
-          request.session.changed(:zones, :attached_assignment)
+          request.session.changed(:zones, :attached_assignment, :model_data => false)
           value
         end
       end

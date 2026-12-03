@@ -95,7 +95,7 @@ module PhComposer
                                        :refuses => READ, :params => Shapes::NONE,
                                        :result => Shapes.object({ "zones" => Shapes.list(ROW) }),
                                        :examples => [{}]) { |request| Serves::Reads.all(request) }
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
       end
 
       def install_assign(feature)

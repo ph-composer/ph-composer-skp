@@ -141,8 +141,8 @@ correctness checks and applicable native gates pass.
 | Stage | Deliverable | Status |
 | --- | --- | --- |
 | P0 | Reproducible acceptance baseline and instrumentation for partial updates | Merged to main |
-| P1 | One shared read per query in a snapshot build | Implemented on branch |
-| P2 | Bounded selection and edit-path refresh | Scoped |
+| P1 | One shared read per query in a snapshot build | Merged to main |
+| P2 | Bounded selection and edit-path refresh | Implemented on branch |
 | P3 | No background delivery while the panel is hidden | Scoped |
 | P4 | Budgeted native edits and lower cost after a real change | Scoped |
 | P5 | Final native verification and attribution of remaining stalls | Scoped |
@@ -397,6 +397,47 @@ Run I1–I5, W4 and the Model/action overlap cases C1–C3 below. Query counters
 the standard composition's pure selection and verified navigation issue zero full inventory
 reads. Cover same-revision deltas, stale/duplicate/missing bases, session replacement,
 empty/error outcomes, and unchanged section identity with Ruby and JS tests.
+
+#### P2 dependency audit
+
+The standard composition registers 62 sections. The five selected-object sections
+read the edit path and Model state along with selection. The selected-Face generation
+reads selection alone. The 42 Model-only sections keep the previous published outcome
+when only selection or edit path changes.
+
+| Owner | Sections that depend on Model data alone |
+| --- | --- |
+| Assemblies | Materials and Assemblies |
+| Zones | Options, overview, Attached Zone list, Faces, Face usage, Assembly choices and Face settings |
+| Windows | Settings, Frames, Glazings, Psi-install Types, Window Types, Units and glazed area by Face |
+| Spaces | Spaces |
+| Thermal Bridges | Thermal Bridge Types |
+| Climate | Site, design temperatures and summary |
+| Programs | Programs, Schedules, Equipment Sets and Zone occupancy |
+| Mechanical | Zone service, Ventilators, Hot Water Systems, Water Heaters and Tanks, outdoor and indoor Heat Pump equipment and units, blended Heat Pumps, Electric Heaters, Pumps and Fans |
+| Piping | Pipe Types and Piping Systems |
+| Ducting | Duct Types and Ducting Ventilators |
+
+Fourteen sections explicitly opt into every refresh because their state has no
+declared generation. These cover the Colour-by legend, Library provider setup,
+connections and catalogs, approved locations, attached-Face assignment, Face
+classification palette, Window conversion and placement, Space label options,
+marking and creation review, Thermal Bridge tool and Pipe tool.
+
+Selection observers and the panel's Model observers request a refresh after
+recording host events. Open and activation also refresh the active document. Tool
+controllers, Library connection tasks and export request a refresh for session
+state. Window conversion, Space review and label options, and attached-Face
+assignment announce session changes. Zone names and copy repair, Space copy and
+context reconciliation, Window repair and Model operations invalidate Model data.
+Model changes with uncertain effects use the same authoritative path.
+
+The Model-only Zones overview uses the Zones inventory projection. The public
+whole read still includes the selection-dependent Make Zone target. Face usage
+and Window area still share the Face inventory on authoritative builds. Selected
+Face and Window rows now read from live occurrences in the active edit context.
+Selected Duct, Pipe and Thermal Bridge rows use contextual reads and the current
+Model's identity data to preserve duplicate and editability checks.
 
 ### P3. Stop background delivery while the panel is hidden
 

@@ -64,7 +64,7 @@ module PhComposer
           row.fetch("reference").merge("name" => row.dig("values", "name").to_s)
         end
         review(request.session).open(preview, zones, request.revision)
-        request.session.changed(:spaces, :create_review)
+        request.session.changed(:spaces, :create_review, :model_data => false)
         review(request.session).snapshot
       end
 

@@ -23,7 +23,7 @@ module PhComposer
         feature.query("#{NAME}.get", :description => "The state of the site, design-temperature and climate cards.",
                                      :refuses => %w[record.unreadable], :params => Shapes::NONE, :result => RESULT,
                                      :examples => [{}]) { |request| read(request) }
-        feature.snapshot_section(NAME, :query => "#{NAME}.get")
+        feature.snapshot_section(NAME, :query => "#{NAME}.get", :dependencies => [:model])
       end
 
       def read(request)

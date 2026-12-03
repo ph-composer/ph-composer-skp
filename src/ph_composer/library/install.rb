@@ -79,7 +79,8 @@ module PhComposer
         State.for(request.session).metadata(request.registry)
       end
       install_commands(feature)
-      feature.snapshot_section("#{FEATURE_ID}.provider_catalogs", :query => "#{FEATURE_ID}.providers")
+      feature.snapshot_section("#{FEATURE_ID}.provider_catalogs", :query => "#{FEATURE_ID}.providers",
+                                                                  :dependencies => :always)
       install_catalog(feature)
       feature.action("#{FEATURE_ID}.copy",
                      :description => "Copy or reuse one library record with optional assignment.",

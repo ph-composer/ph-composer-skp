@@ -449,13 +449,22 @@ panel's window gained focus; since closing the active document fires no callback
 panel to the active Model, or to a snapshot of no Model, as it also does on any request once no Model is
 active), `panel.setup_entries` and `panel.setup_open` (the Setup view's entries, and running one by name:
 `shell/setup_entries.rb`), `action.invoke`, `action.status`, `view.invoke`, `setup.invoke`, `query.invoke`, `file_export.invoke`, `preferences.set` and the shell's Export command (`export.start`,
-`export.preflight`, `export.status`, `export.cancel`, `export.latest`) inbound; `panel.snapshot`,
+`export.preflight`, `export.status`, `export.cancel`, `export.latest`) inbound, along with `panel.resync`
+for a missed publication. Ruby sends `panel.snapshot`, `panel.delta`,
 `action.result`, `view.result`, `setup.result`, `query.result`, `file_export.result`,
 `preferences.result`, `export.result`, `panel.notice`, `panel.setup`, `panel.navigate` (a native route's
 request to show the page where an owner's operations are worked on, with an intent: `Panel.open_at`) and
 `panel.failure` outbound. Ruby refuses an inbound type or payload key the table does not declare and answers with
 `panel.failure`; it refuses to publish an undeclared outbound key. `tests/panel_messages_test.rb`
 reads the page sources and fails when the page sends or handles a type the table does not declare.
+
+Each dialog orders its snapshots and deltas with a presentation sequence. Model revision still
+admits actions, and can stay the same across several selection updates. A delta names the Model
+session, current revision, edit path, base sequence and replacement section outcomes. The page
+merges it only into the matching publication, preserving omitted outcomes and current pane state.
+A forward gap requests one replacement snapshot while the page keeps displaying its last complete
+state. Replacements serve startup, Model switches, resync and the authoritative update before an
+action result. A Model switch clears the previous Model's page state.
 
 A `run` request unanswered after 20 seconds (`html/request.js`) stays pending
 and raises a warning. For an action the warning offers Check status, which sends `action.status`

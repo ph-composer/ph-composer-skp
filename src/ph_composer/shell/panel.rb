@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "panel_presentation"
+
 module PhComposer
   # The HtmlDialog panel: one client of the public interface (context/CONTRACTS.md, "Public
   # interface"), showing the active Model. It connects to each session it shows with its own caller
@@ -17,7 +19,8 @@ module PhComposer
     # Host events after which the shown Model's snapshot is stale. A new session matters where activation
     # is not reported (SketchUp documents onActivateModel for macOS only).
     REFRESH_EVENTS = %i[
-      session_created transaction_committed transaction_undone transaction_redone active_path_changed
+      session_created model_opened transaction_committed transaction_undone transaction_redone active_path_changed
+      tags_changed post_save
     ].freeze
     # Once a request id has been forgotten, an id the host does not hold may have been received and run.
     FORGOTTEN = Outcome.build(
@@ -55,6 +58,7 @@ module PhComposer
         return if @installed
 
         Sessions.on_refresh { |session| refresh(session) }
+        PanelPresence.observe_detach(-> { [@dialog, @presentation&.session] }, method(:publish_snapshot))
         Sessions.on_notice { |session, message, tone| notice(session, message, tone) }
         Sessions.on_panel_open { |session, owner, intent| open_at(session, owner, intent) }
         REFRESH_EVENTS.each do |kind|
@@ -93,9 +97,13 @@ module PhComposer
         development_scripts << File.expand_path(path) unless development_scripts.include?(File.expand_path(path))
       end
 
-      # Republishes the shown Model's snapshot when `session` is that Model.
+      # Refreshes the current Model, or clears a closed Model if the queued refresh learns it is gone.
       def refresh(session)
-        publish_snapshot(session) if showing?(session)
+        if showing?(session) && session.valid?
+          publish_snapshot(session, :incremental => true)
+        elsif @ready && @presentation&.session && Sessions.current.nil?
+          publish_snapshot(nil)
+        end
       end
 
       # Whether an open, started panel shows this session's Model.
@@ -120,6 +128,7 @@ module PhComposer
         @dialog&.close
         @dialog = nil
         @ready = false
+        @presentation = nil
         @contexts = {}
         @sequences = {}
         @development_scripts = []
@@ -138,6 +147,7 @@ module PhComposer
         dialog.add_action_callback("ph_composer_message") { |_context, raw| receive(dialog, raw) }
         dialog.set_on_closed { closed(dialog) }
         @ready = false
+        @presentation = nil
         dialog
       end
 
@@ -146,6 +156,7 @@ module PhComposer
 
         @dialog = nil
         @ready = false
+        @presentation = nil
         PanelOutbox.forget_route
       end
 
@@ -168,9 +179,10 @@ module PhComposer
       # A request the page is waiting on is always answered in its own shape, so the view that asked can
       # settle; an unexpected error is logged under an incident reference the failed outcome carries.
       def route(type, payload)
-        PanelPresence.catch_up(type, method(:publish), method(:publish_snapshot))
+        PanelPresence.catch_up(type, @presentation&.session, method(:publish_snapshot)) if @ready
         case type
         when "panel.ready" then ready
+        when "panel.resync" then publish_snapshot(Sessions.current) if @ready
         when "panel.diagnostic" then PanelDiagnostics.record(payload)
         when "panel.support" then SupportDialog.show(:incident => payload["incident"])
         when *SetupEntries::MESSAGES then publish("panel.setup", "entries" => SetupEntries.answer(type, payload))
@@ -205,10 +217,8 @@ module PhComposer
         @ready = true
         development_scripts.each { |path| run_development_script(path) }
         session = Sessions.current
-        return publish("panel.snapshot", PanelPresence.empty_snapshot) unless session
-
         publish_snapshot(session)
-        PanelOutbox.take(session.id).each { |type, item| publish(type, item) }
+        PanelOutbox.take(session.id).each { |type, item| publish(type, item) } if session
       end
 
       def deliver(session, type, item)
@@ -382,8 +392,16 @@ module PhComposer
 
       # A snapshot that cannot be built is logged and skipped; the result that follows still settles the
       # request, and the next refresh tries again.
-      def publish_snapshot(session)
-        publish("panel.snapshot", snapshot(session).tap { PanelPresence.shown(session.id) })
+      def publish_snapshot(session, incremental: false)
+        dialog = @dialog
+        current = PanelPresentation.new(session, @presentation&.sequence.to_i + 1)
+        type, payload = current.message(session, :previous => (incremental ? @presentation : nil)) {
+          context_for(session)
+        }
+        return unless @ready && @dialog.equal?(dialog) && Sessions.current.equal?(session)
+
+        publish(type, payload)
+        @presentation = current
       rescue StandardError => error
         Diagnostics.exception("panel_snapshot", error)
       end
@@ -409,22 +427,6 @@ module PhComposer
       def publish_preferences(payload, status, message)
         publish("preferences.result", "request_id" => payload["request_id"], "status" => status,
                                       "message" => message, "preferences" => Preferences.snapshot)
-      end
-
-      def snapshot(session)
-        Snapshot.build(context_for(session)).merge(
-          "product" => EXTENSION_NAME, "version" => VERSION, "file_name" => File.basename(session.model.path.to_s),
-          "edit_path" => edit_path(session.model), "preferences" => Preferences.snapshot
-        )
-      end
-
-      # The names of the groups and components the user has opened for editing, outermost first.
-      def edit_path(model)
-        Array(model.active_path).map do |instance|
-          name = instance.respond_to?(:name) ? instance.name.to_s : ""
-          name = instance.definition.name.to_s if name.empty? && instance.respond_to?(:definition)
-          name
-        end
       end
 
       # The panel's caller handle for a session, issued on first use and kept while the session lives.

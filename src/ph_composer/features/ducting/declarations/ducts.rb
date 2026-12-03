@@ -97,7 +97,8 @@ module PhComposer
                       :result => Shapes.object({ "edges" => Shapes.list(ROW) }.merge(IGNORED)
                                                                                 .merge(MAKE_REFUSAL)),
                       :examples => [{}]) { |request| Assignment::Selection.all(request) }
-        feature.snapshot_section("#{PREFIX}.selected", :query => "#{PREFIX}.selection_all")
+        feature.snapshot_section("#{PREFIX}.selected", :query => "#{PREFIX}.selection_all",
+                                                       :dependencies => %i[selection edit_path model])
       end
 
       def install_writes(feature)

@@ -8,7 +8,7 @@
  * A section owns its local editing state and resets it when `state.session` changes.
  *
  * The panel acts only on the Model it shows: `action.invoke` carries the shown session and the revision the
- * panel last rendered, and a result or notice for another session is not painted.
+ * panel last rendered. View updates have their own sequence, so selection can change at the same revision.
  */
 PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request"], function (preferences, ui,
   tableViews, request) {
@@ -24,10 +24,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var pendingPreferences = {};
   var notice = null;
   var shownNotice = null;
+  var snapshotResyncPending = false;
   var api;
 
   var HANDLERS = {
     "panel.snapshot": reduceSnapshot,
+    "panel.delta": reduceDelta,
     "action.result": reduceActionResult,
     "view.result": reduceViewResult,
     "setup.result": reduceSetupResult,
@@ -60,8 +62,15 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return result;
   }
 
+  function presentationSequence(value) { return Number.isSafeInteger(value) && value > 0; }
+
   /* A snapshot for another Model drops the previous Model's result and notice; the tab stays. */
   function reduceSnapshot(previous, payload) {
+    var sequence = payload.presentation_sequence, published = presentationSequence(previous.presentation_sequence);
+    if (sequence !== undefined && !presentationSequence(sequence)) return previous;
+    // The offline preview can still supply an unsequenced initial snapshot.
+    if (published && (sequence === undefined || sequence <= previous.presentation_sequence)) return previous;
+    snapshotResyncPending = false;
     var next = copy(payload);
     next.ui = copy(previous.ui);
     if (previous.session !== next.session) {
@@ -76,6 +85,34 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     // A snapshot of no Model: the one shown closed and no other is active (PanelPresence).
     next.ui.noModel = next.session === null;
     preferences.replace(next.preferences, pendingPreferences);
+    return next;
+  }
+
+  /* A delta applies only on the publication it extends. A later publication with an unknown base
+     asks the host for a replacement once. The displayed state stays usable while that reply is queued. */
+  function reduceDelta(previous, payload) {
+    var base = payload.base_sequence, sequence = payload.presentation_sequence;
+    var published = previous.presentation_sequence || 0;
+    if (snapshotResyncPending || typeof payload.session !== "string" || !payload.session) return previous;
+    if (!presentationSequence(base) || !presentationSequence(sequence) ||
+        sequence !== base + 1 || sequence <= published) return previous;
+    var sameSession = payload.session === previous.session;
+    if (!Number.isSafeInteger(payload.revision) || payload.revision < 0 ||
+        (sameSession && payload.revision < previous.revision) ||
+        !Array.isArray(payload.edit_path) || !payload.sections ||
+        typeof payload.sections !== "object" || Array.isArray(payload.sections)) return previous;
+    // Another Model needs an intervening replacement. Its forward base can show that replacement was lost.
+    if (!sameSession && base <= published) return previous;
+    if (!published || base !== published) {
+      snapshotResyncPending = true;
+      return previous;
+    }
+
+    var next = copy(previous);
+    next.presentation_sequence = sequence;
+    next.revision = payload.revision;
+    next.edit_path = payload.edit_path;
+    next.sections = Object.assign(Object.create(null), previous.sections, payload.sections);
     return next;
   }
 
@@ -191,12 +228,14 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      nothing: a confirmed preference, a result for another Model. */
   function receive(envelope) {
     var handler = envelope && HANDLERS[envelope.type], payload = (envelope && envelope.payload) || {};
-    var before = state, moved;
+    var before = state, resyncWasPending = snapshotResyncPending, moved;
     if (!handler) return;
     moved = holdingProfileRepaint(function () { state = handler(state, payload); });
     offerHelp(before, payload);
-    if (state === before && !moved) return;
-    render();
+    if (state !== before || moved) render();
+    if (!resyncWasPending && snapshotResyncPending) {
+      send("panel.resync", { session: state.session, base_sequence: state.presentation_sequence || 0 });
+    }
   }
 
   /* A native route (a menu item, a Setup entry) asks for the page where an owner's operations are worked on,

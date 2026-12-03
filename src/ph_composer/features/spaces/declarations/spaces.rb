@@ -335,7 +335,7 @@ module PhComposer
                                       "page #{FEATURE_ID}.list instead.",
                       :refuses => READ, :params => Shapes::NONE, :result => ALL_RESULT,
                       :examples => [{}]) { |request| Reads.all(request) }
-        feature.snapshot_section("#{FEATURE_ID}.spaces", :query => "#{FEATURE_ID}.all")
+        feature.snapshot_section("#{FEATURE_ID}.spaces", :query => "#{FEATURE_ID}.all", :dependencies => [:model])
       end
     end
   end

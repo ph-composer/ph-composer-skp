@@ -57,11 +57,18 @@ module PhComposer
         zone = contained.call(group_paths).first
         reads = edges.map { |edge| LineGroups.read(edge, spec.edge_store) }
         ids = reads.filter_map { |record, _problem| record && record["id"] }
-        counts = ids.empty? ? {} : EdgeTarget.entries(spec, model).map { |entry| entry.record["id"] }.tally
+        counts = occurrence_counts(spec, request, ids)
         found = edges.zip(reads).map do |edge, read|
           row(spec, parent, edge, read, :zone => zone && zone["zone"], :counts => counts)
         end
         [found.sort_by { |row| row.fetch("path") }, others]
+      end
+
+      def occurrence_counts(spec, request, ids)
+        return {} if ids.empty?
+
+        PanelOccurrenceCounts.for(request, spec.edge_kind)&.current(ids) ||
+          EdgeTarget.entries(spec, request.model).map { |entry| entry.record["id"] }.tally
       end
 
       def row(spec, parent, edge, (record, problem), zone:, counts:)

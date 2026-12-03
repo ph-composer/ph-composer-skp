@@ -118,6 +118,7 @@ module PhComposer
                                    "face_area_m2" => { "type" => "string", "enum" => ["m2"] },
                                    "unclassified_face_area_m2" => { "type" => "string", "enum" => ["m2"] } })
       }).freeze
+      INVENTORY_RESULT = Shapes.object(ALL_RESULT.fetch("properties").reject { |key, _| key == "make_zone" }).freeze
       LIST_RESULT = Shapes.object(
         ALL_RESULT.fetch("properties").reject { |key, _value| key == "building_segments" }.merge(
           "zones" => Shapes.list(PROJECTED_ZONE_ROW, :description => "One page of Zone occurrences in path order."),
@@ -147,12 +148,17 @@ module PhComposer
                       :examples => [{}, { "fields" => ["name"], "limit" => 20 }]) { |request| Zones.list(request) }
         feature.query("#{FEATURE_ID}.all",
                       :response => { "bounded" => false, "prefer" => "#{FEATURE_ID}.list" },
-                      :description => "Every Zone occurrence in one complete projection, for the panel. Scripts " \
+                      :description => "Every Zone occurrence and the current Make Zone target. Scripts " \
                                       "page #{FEATURE_ID}.list instead.",
                       :refuses => READ,
                       :params => Shapes::NONE, :result => ALL_RESULT, :examples => [{}]) do |request|
           Zones.all(request)
         end
+        feature.query(Zones::INVENTORY_READ,
+                      :response => { "bounded" => false, "prefer" => "#{FEATURE_ID}.list" },
+                      :description => "Every Zone occurrence, restore offer, finding and Segment sum, for the panel.",
+                      :refuses => READ, :params => Shapes::NONE, :result => INVENTORY_RESULT,
+                      :examples => [{}]) { |request| Zones.inventory(request) }
         feature.query(Zones::OCCURRENCES_READ,
                       :response => { "bounded" => false, "prefer" => "#{FEATURE_ID}.list" },
                       :description => "Every Zone occurrence's id, reference, state, values and extension data, " \
@@ -331,8 +337,7 @@ module PhComposer
                      :entity_ids => request.params.fetch("entity_ids"), :name => request.params["name"])
         end
         declare_edits(feature)
-        feature.snapshot_section("#{FEATURE_ID}.overview", :query => "#{FEATURE_ID}.all")
-        feature.on_host_event(:selection_changed) { |session| session.request_refresh }
+        feature.snapshot_section("#{FEATURE_ID}.overview", :query => Zones::INVENTORY_READ, :dependencies => [:model])
       end
     end
   end

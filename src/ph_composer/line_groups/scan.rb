@@ -46,13 +46,14 @@ module PhComposer
 
       # Returns [readable occurrences, unreadable rows, invalid group records]. Transforms compose from the root
       # regardless of the active edit path (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts").
-      def walk(spec, model)
+      def walk(spec, model, edge_ids: nil)
         found = Walk.new(:groups => [], :unreadable => [], :invalid_groups => [])
         pending = [Container.new(:entities => model.entities, :path => [],
                                  :world_transform => Geom::Transformation.new, :shared => false)]
         until pending.empty?
           container = pending.shift
           container.entities.each do |entity|
+            count_edge_id(spec, entity, edge_ids) if edge_ids
             contents = LineGroups.contents(entity)
             next unless contents
 
@@ -64,6 +65,25 @@ module PhComposer
           end
         end
         found.to_a
+      end
+
+      # Type inventory and copied-selection flags share one traversal. Count readable records even
+      # on stranded Edges or in an invalid group: they still participate in the copy check.
+      def walk_for_type_inventory(spec, request)
+        counts = PanelOccurrenceCounts.for(request, spec.edge_kind)
+        return walk(spec, request.model) unless counts
+
+        edge_ids = Hash.new(0)
+        result = walk(spec, request.model, :edge_ids => edge_ids)
+        counts.remember(edge_ids)
+        result
+      end
+
+      def count_edge_id(spec, entity, edge_ids)
+        return unless entity.is_a?(Sketchup::Edge) && spec.edge_store.marks?(entity)
+
+        record, = LineGroups.read(entity, spec.edge_store)
+        edge_ids[record["id"]] += 1 if record
       end
 
       # An unreadable record's row, its message cut to MAX_MESSAGE.
@@ -108,7 +128,7 @@ module PhComposer
         definition = entity.respond_to?(:definition) ? entity.definition : nil
         definition.respond_to?(:instances) && definition.instances.length > 1
       end
-      private_class_method :read_group, :detach, :shared?
+      private_class_method :read_group, :detach, :shared?, :count_edge_id
     end
   end
 end

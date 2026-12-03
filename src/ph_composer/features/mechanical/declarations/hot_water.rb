@@ -99,7 +99,7 @@ module PhComposer
                                        :examples => [{}]) do |request|
           HotWater::Reads.all(request, kind.id, :extra => extra(request, kind))
         end
-        feature.snapshot_section(prefix, :query => "#{prefix}.all")
+        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model])
       end
 
       def read_detail(kind)

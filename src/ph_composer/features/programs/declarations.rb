@@ -218,7 +218,8 @@ module PhComposer
           Inventory.all(request, kind.id)
         end
         # The Programs tab reads the three catalogs it edits from the snapshot; Dwellings are read with occupancy.
-        feature.snapshot_section(prefix, :query => "#{prefix}.all") unless collection == "dwellings"
+        feature.snapshot_section(prefix, :query => "#{prefix}.all",
+                                         :dependencies => [:model]) if collection != "dwellings"
       end
 
       def row(collection, kind)

@@ -170,6 +170,12 @@ module PhComposer
       publish_each(staging.declared_reference_targets, @reference_targets, :id)
       publish_each(staging.declared_extensions, @extensions, :namespace)
       publish_each(staging.declared_snapshot_sections, @snapshot_sections, :name)
+      staging.declared_snapshot_sections.each do |section|
+        next if section.dependencies || !Diagnostics::NAME.match?(section.name)
+
+        Diagnostics.log("snapshot_section_dependencies_undeclared", "operation" => section.name,
+                                                                    "severity" => "warning")
+      end
       publish_each(staging.declared_export_contributors, @export_contributors, :name)
       publish_each(staging.declared_reference_retargeters, @reference_retargeters, :name)
       publish_each(staging.declared_transition_contributors, @transition_contributors, :name)
@@ -204,7 +210,7 @@ module PhComposer
                                       preconditions],
       Declarations::SetupCommand => %i[name owner description params result examples refuses preconditions],
       Declarations::FileExport => %i[name owner description params result examples refuses preconditions],
-      Declarations::SnapshotSection => %i[name owner query params],
+      Declarations::SnapshotSection => %i[name owner query params dependencies],
       Declarations::ExportContributor => %i[name owner section_version result preflight user_data_keys requires
                                             entity_projections],
       Declarations::ColourMode => %i[name owner label entity_kind group stroke],
@@ -431,8 +437,9 @@ module PhComposer
         @staging.add(:declared_setup_commands, id, name, declaration)
       end
 
-      def snapshot_section(name, query:, params: {})
-        declaration = Declarations::SnapshotSection.new(:name => name, :owner => id, :query => query, :params => params)
+      def snapshot_section(name, query:, params: {}, dependencies: nil)
+        declaration = Declarations::SnapshotSection.new(:name => name, :owner => id, :query => query, :params => params,
+                                                        :dependencies => dependencies)
         @staging.add(:declared_snapshot_sections, id, name, declaration)
       end
 

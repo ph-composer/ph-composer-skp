@@ -285,6 +285,18 @@ Exercise a fixed selection on a small and a larger Model. If a contribution need
 schedule and a selection affordance, keep the focused contextual read distinct from the
 schedule. Keep those reads and their invalidation facts with their feature. The panel
 shell coordinates refresh and rendering without knowing feature identities.
+
+Declare `snapshot_section` dependencies as an array of `:model`, `:selection` and `:edit_path`
+symbols. Include each source the query reads directly or through a dependency. For example,
+`dependencies: %i[model selection edit_path]` describes a selection projection whose references
+are relative to the active edit path and whose values come from the Model. Use `dependencies: :always`
+when a query reads tool, session or machine state with no generation. A section that omits
+`dependencies` also remains eligible on every refresh. Registration logs
+`snapshot_section_dependencies_undeclared` for the omitted declaration.
+An explicitly empty array describes data constant for the life of the displayed Model state.
+`ModelSession#request_refresh` schedules delivery. `ModelSession#changed` also invalidates Model
+data by default, including changes from a deferred watcher. For a change to session state alone
+such as opening a review handoff, pass `model_data: false` when publishing that notification.
 See [panel interaction performance](TECH_STACK.md#panel-interaction-performance).
 
 ## Contribution contracts

@@ -104,7 +104,7 @@ module PhComposer
           install_usage_pages(feature)
           # Identical snapshot queries are memoized for this build by the shared shell. Usage and the
           # Face table therefore share one walk, without retaining an Index after the read phase.
-          feature.snapshot_section("#{PREFIX}.usage", :query => "#{PREFIX}.all")
+          feature.snapshot_section("#{PREFIX}.usage", :query => "#{PREFIX}.all", :dependencies => [:model])
           feature.query("#{PREFIX}.assembly_choices",
                         :description => "Current Assembly names, hints and colours.",
                         :refuses => [],
@@ -114,7 +114,8 @@ module PhComposer
                 "type" => row.fetch("values")["type"], "color" => row.fetch("display").fetch("color") }
             end }
           end
-          feature.snapshot_section("#{PREFIX}.assemblies", :query => "#{PREFIX}.assembly_choices")
+          feature.snapshot_section("#{PREFIX}.assemblies", :query => "#{PREFIX}.assembly_choices",
+                                                           :dependencies => [:model])
         end
       end
     end

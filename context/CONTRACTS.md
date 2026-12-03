@@ -1648,7 +1648,9 @@ a write to it meets from its path alone (a shared, nested or locked Zone, or loc
 storage on the path), or null. It scans only the collections along each path, never the whole
 Model, so a viewport tool may call it on a pointer move. A duplicated Zone or Face id needs a walk,
 so `write_refusal` cannot show it and the write still resolves strictly. Zone state needs every
-Zone occurrence and stays in `ph_composer.zones.all`.
+Zone occurrence. `ph_composer.zones.inventory` gives the whole Zone overview, including each
+Building Segment's Face-area sums. `ph_composer.zones.all` keeps its existing Make Zone target for
+the current selection in addition to that overview.
 
 ### The shading mark
 

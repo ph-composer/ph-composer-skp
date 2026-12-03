@@ -51,9 +51,8 @@ class InteractionProbeTest < PhComposerTestCase
 
   def test_snapshot_script_and_handler_calls_share_the_build_id_without_params
     Probe.start
-    panel = PhComposer::Panel
-    panel.show
-    panel.send(:publish_snapshot, PhComposer::Sessions.current)
+    dialog = PhComposer::Panel.show
+    dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
     events = Probe.stop.fetch(:events)
     build = events.find { |row| row.fetch(:name) == "snapshot.build" }.fetch(:build)
     message = events.find { |row| row.fetch(:name) == "panel.script" }
@@ -66,6 +65,29 @@ class InteractionProbeTest < PhComposerTestCase
     assert handlers.all? { |row| row[:build] == build && row[:params_id].is_a?(Integer) && !row.key?(:params) }
     sections = events.select { |row| row.fetch(:name) == "snapshot.section" }
     assert sections.any? { |row| row[:section] == "ph_composer.zones.faces.selected" && row[:outcome] == "refused" }
+  end
+
+  def test_a_selection_delta_shares_a_new_build_id_and_runs_no_inventory_handlers
+    panel = PhComposer::Panel
+    dialog = panel.show
+    dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
+    session = PhComposer::Sessions.current
+    Probe.start
+    session.model.selection.add(session.model.entities.add_group)
+    panel.refresh(session)
+
+    events = Probe.stop.fetch(:events)
+    build = events.find { |row| row.fetch(:name) == "snapshot.build" }.fetch(:build)
+    message = events.find { |row| row.fetch(:name) == "panel.script" }
+    assert_equal ["partial", build], message.values_at(:message_type, :build)
+    assert_includes message.fetch(:sections), "ph_composer.zones.faces.selected"
+    refute_includes message.fetch(:sections), "ph_composer.zones.overview"
+    # The probe's inventory flag measures reply size metadata. These four contextual reads carry
+    # up to a gesture's selection and are not whole-Model inventories.
+    contextual = %w[ph_composer.ducting.ducts.selection_all ph_composer.piping.pipes.selection_all
+                    ph_composer.thermal_bridges.edges.selection_all ph_composer.windows.units.selection]
+    unbounded = events.filter_map { |row| row[:query] if row.fetch(:name) == "query.handler" && row[:inventory] }
+    assert_empty unbounded - contextual
   end
 
   def test_page_identity_requires_a_callback_from_the_current_dialog

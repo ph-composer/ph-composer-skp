@@ -123,7 +123,7 @@ module PhComposer
         state(request.session)
       end
       declare_views(feature)
-      feature.snapshot_section("#{FEATURE_ID}.legend", :query => STATE)
+      feature.snapshot_section("#{FEATURE_ID}.legend", :query => STATE, :dependencies => :always)
       subscribe_to_invalidation(feature)
     end
 

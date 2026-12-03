@@ -50,7 +50,8 @@ module PhComposer
 
       # Each Duct Type id's used length, quantity applied, as the schedule's types rows give it.
       def used_lengths(request)
-        facts, = call(request, :zones => false)
+        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
+        facts, = call(request, :zones => false, :walked => walked)
         Schedule.used_lengths(Runs.call(facts))
       end
 

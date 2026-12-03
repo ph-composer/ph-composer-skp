@@ -21,7 +21,7 @@ module PhComposer
         @diagnostics.concat(TermsValidation.new(@live, @staging).diagnostics)
         check_reference_targets
         check_extensions
-        check_snapshot_sections
+        @diagnostics.concat(SnapshotValidation.new(@live, @staging).diagnostics)
         @diagnostics.concat(ExportValidation.new(@live, @staging).diagnostics)
         check_reference_retargeters
         @diagnostics.concat(TransitionValidation.new(@live, @staging).diagnostics)
@@ -268,16 +268,6 @@ module PhComposer
         end
       end
 
-      def check_snapshot_sections
-        @staging.declared_snapshot_sections.each do |section|
-          staged = @staging.declared_queries.any? { |query| query.name == section.query }
-          next if staged || @live.queries.key?(section.query)
-
-          add("registration.missing_dependency", section.owner, section.name,
-              "#{section.name} projects query #{section.query}, which is not registered.", section.query)
-        end
-      end
-
       def check_subscriptions
         @staging.declared_subscriptions.each do |subscription|
           next if Sessions::HOST_EVENTS.include?(subscription.kind) && subscription.handler.respond_to?(:call)
@@ -365,6 +355,33 @@ module PhComposer
       def add(code, owner, subject, message, dependency = nil)
         @diagnostics << Declarations::Diagnostic.new(:code => code, :owner => owner, :subject => subject,
                                                      :message => message, :dependency => dependency)
+      end
+    end
+
+    class SnapshotValidation < Validation
+      def diagnostics
+        @staging.declared_snapshot_sections.each do |section|
+          check_dependencies(section)
+          staged = @staging.declared_queries.any? { |query| query.name == section.query }
+          next if staged || @live.queries.key?(section.query)
+
+          add("registration.missing_dependency", section.owner, section.name,
+              "#{section.name} projects query #{section.query}, which is not registered.", section.query)
+        end
+        @diagnostics
+      end
+
+      private
+
+      def check_dependencies(section)
+        declared = section.dependencies
+        return if declared.nil? || declared == :always
+        return if declared.is_a?(Array) && declared.uniq == declared &&
+                  (declared - PanelGenerations::DEPENDENCIES).empty?
+
+        add("registration.schema_invalid", section.owner, section.name,
+            "#{section.name} must declare :always or unique dependencies from " \
+            "#{PanelGenerations::DEPENDENCIES.join(', ')}.")
       end
     end
 

@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 112
+    MINOR = 113
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -703,7 +703,10 @@ module PhComposer
         "change" => "ph_composer.mechanical.preflight and the export note mechanical.zone_without_spaces for an " \
                     "Electric Heater serving an exported Zone with no Spaces, once per heater and never blocking, " \
                     "as for Pumps and Fans. The export section ph_composer.mechanical.export.electric_heaters " \
-                    "requires the Spaces export." }
+                    "requires the Spaces export." },
+      { "minor" => 113, "date" => "2026-12-03",
+        "change" => "ph_composer.zones.inventory reads the whole Zone overview without the Make Zone target. " \
+                    "The panel's ph_composer.zones.overview snapshot section uses it." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -126,7 +126,8 @@ and the revision; reusing it against any other refuses (`params.invalid`, or
 `query.cursor_expired` after a revision change). `ph_composer.zones.list` and
 `ph_composer.zones.faces.list` filter by id and path and project with `fields`, which returns a
 row's reference and the named values without geometry or metadata. The panel reads the complete
-projections `ph_composer.zones.all` and `ph_composer.zones.faces.all`; scripts page the lists.
+projections `ph_composer.zones.inventory` and `ph_composer.zones.faces.all`. `ph_composer.zones.all`
+also supplies the current Make Zone target. Scripts page the lists.
 `ph_composer.zones.faces.host_context` answers explicit root-to-Face paths with each Face's
 reference, values and the write refusal its path shows, scanning only the collections on each path,
 for a caller that holds a path and needs no Face table.

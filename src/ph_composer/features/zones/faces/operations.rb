@@ -76,9 +76,14 @@ module PhComposer
       def all(request)
         index = Zones::Index.new(request.model)
         load_catalog = AssemblyAssignment.catalog_reader(request)
-        rows = Zones::Occurrences.zones(request.model, :index => index).flat_map do |zone|
+        zones = Zones::Occurrences.zones(request.model, :index => index)
+        rows = zones.flat_map do |zone|
           Zones::Occurrences.faces(zone, :index => index)
                             .map { |face| face_view(request, face, :index => index, :load_catalog => load_catalog) }
+        end
+        if request.snapshot_reads
+          Selection.identities(request.session).remember(request.session.panel_generations.model_generation,
+                                                         zones, rows.map { |row| row.fetch("reference") })
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" }, "assembly_usage" => AssemblyAssignment.usage(rows) }
       end

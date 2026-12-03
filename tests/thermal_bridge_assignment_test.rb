@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "minitest/mock"
 
 # Edge assignment through its registered actions and selection read: every write names explicit Edge
 # references inside a Zone, refuses as a whole, and is one native Undo step (context/CONTRACTS.md,
@@ -226,6 +227,23 @@ class ThermalBridgeAssignmentTest < PhComposerTestCase
     refused = TB::Assignment::Selection.client(@session).assign(@parapet)
     assert_equal "refused", refused["status"]
     assert_nil STORE.read(@loose)
+  end
+
+  def test_the_panel_selection_keeps_the_copy_flag_of_a_thermal_bridge_with_a_stranded_copy
+    bridge = @edges.first
+    assert_equal "committed", assign([target(bridge)], @parapet)["effect"]
+    STORE.write(@loose, STORE.read(bridge))
+    @model.active_path = [@zone_a]
+    @model.selection.add(bridge)
+    expected = selection.fetch("edges")
+    assert_equal [true, nil], expected.first.values_at("copied", "write_refusal")
+    PhComposer::Snapshot.build(@context)
+
+    section = PhComposer::Registry.current.snapshot_sections.fetch("#{TB::FEATURE_ID}.edges.selected")
+    partial = TB::Assignment::Target.stub(:readable_ids, ->(*) { raise "whole Thermal Bridge scan" }) do
+      PhComposer::Snapshot.build(@context, :sections => [section]).dig("sections", section.name, "value")
+    end
+    assert_equal expected, partial.fetch("edges")
   end
 
   def test_delete_with_a_replacement_rewrites_direct_and_nested_edges_in_one_undo_step

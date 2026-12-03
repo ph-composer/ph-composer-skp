@@ -18,7 +18,7 @@ module PhComposer
                       :refuses => %w[record.unreadable], :params => Shapes::NONE,
                       :result => Shapes::DESIGN_TEMPERATURES,
                       :examples => [{}]) { |request| Settings.design_temperatures(request.model) }
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get", :dependencies => [:model])
         feature.action("#{PREFIX}.update",
                        :description => "Set any of the two design temperatures and the source note; null unsets " \
                                        "one. Each field given is guarded by its value in expected_values, which " \

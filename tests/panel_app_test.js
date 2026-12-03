@@ -38,6 +38,119 @@ function snapshot(session, revision, extra) {
 
 function types(sent) { return sent.map(function (message) { return message.type; }); }
 
+test("a same-revision delta preserves omitted sections, preferences and results", function () {
+  var p = page(), inventory = { status: "completed", value: ["Wall"] };
+  var full = snapshot("session-a", 7, {
+    presentation_sequence: 1, sections: { inventory: inventory, selection: inventory, path: inventory }
+  });
+  p.receive("panel.snapshot", full);
+  p.receive("action.result", { session: "session-a", request_id: "a1", outcome: { status: "completed" } });
+  var before = p.panel.state;
+  var failure = { status: "failed", code: "section.failed" };
+  p.receive("panel.delta", {
+    session: "session-a", revision: 7, base_sequence: 1, presentation_sequence: 2, edit_path: ["Level 1"],
+    sections: { selection: failure, path: null }
+  });
+  var after = p.panel.state;
+  assert.strictEqual(after.revision, 7);
+  assert.strictEqual(after.presentation_sequence, 2);
+  assert.strictEqual(after.edit_path[0], "Level 1");
+  assert.strictEqual(after.sections.inventory, inventory);
+  assert.strictEqual(before.sections.selection, inventory);
+  assert.strictEqual(after.sections.selection, failure);
+  assert.strictEqual(after.sections.path, null);
+  assert.strictEqual(after.preferences, before.preferences);
+  assert.strictEqual(after.ui.actionResult, before.ui.actionResult);
+  assert.deepStrictEqual(p.sent, []);
+});
+
+test("stale deltas and snapshots stay out, and a forward gap resyncs once", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 2 }));
+  var before = p.panel.state;
+  function delta(session, base, changes) {
+    p.receive("panel.delta", Object.assign({
+      session: session, revision: 7, base_sequence: base, presentation_sequence: base + 1, edit_path: [],
+      sections: { selection: { status: "completed", value: [] } }
+    }, changes || {}));
+  }
+  delta("session-b", 2);
+  delta("session-a", 1);
+  delta("session-a", 2, { edit_path: null });
+  delta("session-a", 2, { sections: [] });
+  delta("session-a", 2, { revision: 6 });
+  p.receive("panel.snapshot", snapshot("session-b", 1, { presentation_sequence: 1 }));
+  p.receive("panel.snapshot", snapshot("session-b", 1));
+  assert.strictEqual(p.panel.state, before);
+  assert.deepStrictEqual(p.sent, []);
+
+  delta("session-a", 3);
+  delta("session-a", 4);
+  delta("session-a", 2);
+  assert.deepStrictEqual(p.sent, [{ type: "panel.resync", payload: { session: "session-a", base_sequence: 2 } }]);
+  assert.strictEqual(p.panel.state, before);
+  p.receive("query.result", { request_id: "q1", session: "session-a", outcome: { status: "completed" } });
+  p.receive("panel.snapshot", snapshot("session-a", 8, { presentation_sequence: 6, sections: { inventory: null } }));
+  delta("session-a", 6, { revision: 9 });
+  assert.strictEqual(p.panel.state.presentation_sequence, 7);
+  assert.strictEqual(p.panel.state.sections.inventory, null);
+  assert.strictEqual(p.panel.state.ui.queryResults.q1.request_id, "q1");
+  p.panel.send("action.invoke", { session: "session-a" });
+  assert.strictEqual(p.sent[1].payload.expected_revision, 9);
+  delta("session-a", 8, { revision: 9 });
+  assert.deepStrictEqual(p.sent[2], { type: "panel.resync", payload: { session: "session-a", base_sequence: 7 } });
+
+  p.receive("panel.snapshot", snapshot("session-b", 1, { presentation_sequence: 10 }));
+  delta("session-a", 10, { revision: 9 });
+  assert.strictEqual(p.panel.state.session, "session-b");
+  assert.strictEqual(p.panel.state.sections.inventory, undefined);
+  assert.strictEqual(p.panel.state.ui.queryResults.q1, undefined);
+  p.receive("panel.snapshot", snapshot(null, null, { presentation_sequence: 11, file_name: null }));
+  delta("session-b", 11);
+  assert.strictEqual(p.panel.state.session, null);
+  assert.strictEqual(p.sent.length, 3);
+});
+
+test("a delta without a sequenced base can recover through a synchronous replacement", function () {
+  var p = page(), outgoing;
+  p.receive("panel.snapshot", snapshot("session-a", 7));
+  p.context.sketchup.ph_composer_message = function (message) {
+    outgoing = JSON.parse(message);
+    p.receive("panel.snapshot", snapshot("session-a", 8, { presentation_sequence: 4 }));
+  };
+  p.receive("panel.delta", {
+    session: "session-a", revision: 7, base_sequence: 1, presentation_sequence: 2, edit_path: [], sections: {}
+  });
+  assert.deepStrictEqual(outgoing, { type: "panel.resync", payload: { session: "session-a", base_sequence: 0 } });
+  assert.strictEqual(p.panel.state.presentation_sequence, 4);
+  assert.strictEqual(p.panel.state.revision, 8);
+});
+
+test("a missing initial or Model-switch replacement resyncs without applying a foreign delta", function () {
+  var p = page();
+  p.receive("panel.delta", {
+    session: "session-a", revision: 7, base_sequence: 1, presentation_sequence: 2, edit_path: ["Group A"],
+    sections: { selection: null }
+  });
+  assert.deepStrictEqual(p.sent, [{ type: "panel.resync", payload: { session: null, base_sequence: 0 } }]);
+  assert.strictEqual(p.panel.state.session, null);
+  assert.strictEqual(p.panel.state.sections.selection, undefined);
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 3 }));
+
+  var delta = { session: "session-b", revision: 1, base_sequence: 4, presentation_sequence: 5,
+    edit_path: ["Group B"], sections: { selection: null } };
+  p.receive("panel.delta", delta);
+  p.receive("panel.delta", delta);
+  assert.deepStrictEqual(p.sent[1], { type: "panel.resync", payload: { session: "session-a", base_sequence: 3 } });
+  assert.strictEqual(p.sent.length, 2);
+  assert.strictEqual(p.panel.state.session, "session-a");
+  assert.strictEqual(p.panel.state.sections.selection, undefined);
+  p.receive("panel.snapshot", snapshot("session-b", 1, { presentation_sequence: 6 }));
+  p.receive("panel.delta", delta);
+  assert.strictEqual(p.panel.state.session, "session-b");
+  assert.strictEqual(p.sent.length, 2);
+});
+
 test("query results stay keyed, reject another session and clear on Model switch", function () {
   var p = page(); p.receive("panel.snapshot", snapshot("session-a", 7));
   p.receive("query.result", { request_id: "q1", session: "session-a", outcome: { status: "completed", value: [] } });

@@ -105,16 +105,26 @@ module PhComposer
       @observed = {}
     end
 
+    # Detached definition ids for the native instances a panel snapshot can reference. The walk
+    # visits shared storage once, while still distinguishing each instance using that storage.
+    def definitions_by_instance
+      definitions = {}
+      walk(@session.model.entities, :model, {}, :definitions => definitions)
+      definitions
+    end
+
     private
 
-    def walk(entities, container_key, found)
+    def walk(entities, container_key, found, definitions: nil)
       return if found.key?(container_key)
 
       found[container_key] = entities
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
-        walk(contents(entity), key(entity), found)
+        definition_id = key(entity)
+        definitions[entity.persistent_id] = definition_id if definitions
+        walk(contents(entity), definition_id, found, :definitions => definitions)
       end
     end
 

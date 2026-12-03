@@ -197,7 +197,7 @@ module PhComposer
       end
       # Subscribers may use public queries. Publish only after the request is retained and the
       # mutation lock is released, so those reads see the committed Model rather than session.busy.
-      session.changed(:action, action.name) if outcome["effect"] == "committed"
+      session.action_finished(action.name, outcome.fetch("effect"))
       outcome
     rescue CodedError => error
       coded_outcome(error, session, :mutation => true)

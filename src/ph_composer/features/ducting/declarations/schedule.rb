@@ -150,7 +150,7 @@ module PhComposer
                       :refuses => READ, :params => Shapes::NONE,
                       :result => Shapes.object({ "ventilators" => Shapes.list(LINKED_VENTILATOR) }),
                       :examples => [{}]) { |request| Scan.ventilators(request) }
-        feature.snapshot_section(VENTILATORS_SECTION, :query => VENTILATORS)
+        feature.snapshot_section(VENTILATORS_SECTION, :query => VENTILATORS, :dependencies => [:model])
         Common.install_locate(feature, LINE_GROUP, LOCATE)
       end
 

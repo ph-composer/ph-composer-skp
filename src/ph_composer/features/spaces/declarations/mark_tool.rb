@@ -23,7 +23,8 @@ module PhComposer
                       :refuses => [], :params => Shapes::NONE, :result => STATE, :examples => [{}]) do |request|
           state(request.session)
         end
-        feature.snapshot_section("#{FEATURE_ID}.mark_tool", :query => "#{FEATURE_ID}.mark_tool.state")
+        feature.snapshot_section("#{FEATURE_ID}.mark_tool", :query => "#{FEATURE_ID}.mark_tool.state",
+                                                            :dependencies => :always)
         feature.view_command("#{FEATURE_ID}.mark_tool.start",
                              :description => "Give the viewport to the Mark floor tool with one weighting factor, " \
                                              "and colour the Model by weighting factor.",

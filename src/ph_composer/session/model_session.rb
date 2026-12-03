@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "securerandom"
+require_relative "panel_generations"
 
 module PhComposer
   # One open Model: its session identity, revision, callers, retained outcomes, refresh timer and
@@ -14,7 +15,7 @@ module PhComposer
   # selection can tell a page of an older selection from the current one.
   class ModelSession
     attr_reader :model, :id, :revision, :view_generation, :export_generation, :refresh, :observers, :callers,
-                :outcomes
+                :outcomes, :panel_generations
 
     # Host events that change what the host shows and not the Model.
     VIEW_EVENTS = %i[selection_changed camera_changed].freeze
@@ -38,6 +39,7 @@ module PhComposer
       @view_generation = 1
       @export_generation = 1
       @export_path = Array(model.active_path)
+      @panel_generations = PanelGenerations.new(model)
       @own_commits_pending = 0
       @exclusive = false
       @committing = false
@@ -125,6 +127,7 @@ module PhComposer
       if committed || @commits_seen.positive?
         @revision += 1
         @export_generation += 1
+        @panel_generations.model_changed
         @own_commits_pending += 1 if @commits_seen.zero?
       end
     end
@@ -164,6 +167,12 @@ module PhComposer
       end
     end
 
+    # This Model may have changed even when SketchUp only notified the active document.
+    def unattributed_commit
+      outside_commit
+      @panel_generations.model_changed
+    end
+
     # Completes deferred Model work before something reads the Model as a whole.
     def settle
       @feature_state.each_value { |state| state.settle if state.respond_to?(:settle) }
@@ -175,7 +184,13 @@ module PhComposer
       # SketchUp 26.1 emits a commit for the new edit path immediately before its path callback.
       # It commits preceding content changes separately while the old path is still active.
       navigation_commit = kind == :transaction_committed && path != @export_path
+      owned_operation = if kind == :transaction_undone
+                          @committing
+                        else
+                          operating? || (kind == :transaction_committed && @own_commits_pending.positive?)
+                        end
       advance_revision_for(kind)
+      @panel_generations.host_event(kind, :owned_operation => owned_operation)
       @view_generation += 1 if VIEW_EVENTS.include?(kind)
       if %i[transaction_committed transaction_undone transaction_redone].include?(kind) &&
          @revision != previous && !navigation_commit
@@ -186,9 +201,20 @@ module PhComposer
       Sessions.notify_host_event(self, kind, *arguments)
     end
 
-    def changed(source, detail = nil)
+    def changed(source, detail = nil, model_data: true)
+      @panel_generations.model_changed if model_data
       Sessions.notify_change(self, source, detail)
       request_refresh
+    end
+
+    def action_finished(name, effect)
+      case effect
+      when "committed"
+        changed(:action, name)
+      when "unknown"
+        @panel_generations.model_changed
+        request_refresh
+      end
     end
 
     def notice(message, tone: :info)

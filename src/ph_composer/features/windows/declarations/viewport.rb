@@ -31,7 +31,7 @@ module PhComposer
                                        :params => Shapes::NONE, :result => state, :examples => [{}]) do |request|
           Windows.place_tool(request.session).state
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get", :dependencies => :always)
         feature.view_command("#{PREFIX}.choose",
                              :description => "Choose a Type and anchor, then start Place.",
                              :refuses => Refuses::PLACE_TOOL_CHOOSE,
@@ -76,7 +76,8 @@ module PhComposer
                       :result => Shapes.object({ "units" => Shapes.list(reference) }),
                       :response => { "bounded" => false, "prefer" => "#{FEATURE_ID}.units.list" },
                       :examples => [{}]) { |request| { "units" => Units::Naming.selected(request.model) } }
-        feature.snapshot_section("#{FEATURE_ID}.units.selected", :query => "#{FEATURE_ID}.units.selection")
+        feature.snapshot_section("#{FEATURE_ID}.units.selected", :query => "#{FEATURE_ID}.units.selection",
+                                                                 :dependencies => %i[selection edit_path model])
       end
 
       def menus(feature)

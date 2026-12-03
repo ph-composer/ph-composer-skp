@@ -52,7 +52,7 @@ module PhComposer
                     :examples => [{}]) do |_request|
         { "state" => ApprovedLocations.state, "locations" => ApprovedLocations.list }
       end
-      feature.snapshot_section(SNAPSHOT, :query => "#{PREFIX}.list")
+      feature.snapshot_section(SNAPSHOT, :query => "#{PREFIX}.list", :dependencies => :always)
       install_approvals(feature)
       install_changes(feature)
     end

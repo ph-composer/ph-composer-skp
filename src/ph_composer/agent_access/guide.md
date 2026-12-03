@@ -265,6 +265,8 @@ the selection, edit path and authored records alone. Pass their paths and IDs to
   and PH-Composer records. Use `kinds` to narrow the list.
 - Feature candidate reads show what each operation can use and why it would refuse a
   candidate. Follow `open_required` or `requires` to open the context before the write.
+- `ph_composer.zones.inventory` reads all Zone occurrences, restore offers, findings and Building
+  Segment sums without consulting the selection. Use `ph_composer.zones.list` for bounded replies.
 
 ### A first Zone
 

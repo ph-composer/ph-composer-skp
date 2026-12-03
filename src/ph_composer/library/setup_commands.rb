@@ -84,7 +84,8 @@ module PhComposer
                       :params => Library.object({}), :result => setup_state, :examples => [{}]) do |_request|
           { "state" => Setup.state }
         end
-        feature.snapshot_section("ph_composer.library.provider_setup", :query => "#{PREFIX}.setup_state")
+        feature.snapshot_section("ph_composer.library.provider_setup", :query => "#{PREFIX}.setup_state",
+                                                                       :dependencies => :always)
         feature.setup_command("#{PREFIX}.reset",
                               :description => "Clear this machine's library setup when setup_state reports it " \
                                               "unreadable. A readable setup is left unchanged.",

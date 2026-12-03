@@ -38,7 +38,7 @@ module PhComposer
                                                           :expected_values => request.params.fetch("expected_values"))
           site.merge("limit_check" => Operations.limit_check(request.engine, site))
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get")
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get", :dependencies => [:model])
         feature.query("#{PREFIX}.geolocation",
                       :description => "What SketchUp reports for the Model's geolocation: latitude and longitude " \
                                       "when SketchUp reports the Model geolocated, else nulls. Never an elevation. " \

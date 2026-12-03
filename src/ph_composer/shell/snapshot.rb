@@ -9,17 +9,17 @@ module PhComposer
   module Snapshot
     module_function
 
-    def build(context)
+    def build(context, sections: Registry.current.snapshot_sections.values)
       registry = Registry.current
       reads = SnapshotReads.new
       dispatch = Dispatch.new(registry)
       query = ->(name, params) { dispatch.query(context, name, params, :snapshot_reads => reads) }
-      sections = registry.snapshot_sections.values.to_h do |section|
+      outcomes = sections.to_h do |section|
         outcome = section_outcome(query, section)
         [section.name, DeepCopy.call(outcome)]
       end
       session = Sessions.find(context.session_id)
-      { "session" => context.session_id, "revision" => session&.revision, "sections" => sections }
+      { "session" => context.session_id, "revision" => session&.revision, "sections" => outcomes }
     ensure
       reads&.close
     end
