@@ -60,8 +60,11 @@ module PhComposer
         occurrences = occurrences.sort_by { |face| face.zone.path + face.path }
         page, next_cursor = Pages.slice(request, "#{PREFIX}.list", occurrences,
                                         :key => ->(face) { face.zone.path + face.path })
+        load_catalog = AssemblyAssignment.catalog_reader(request)
         rows = page.map do |face|
-          params.key?("fields") ? projected_view(face, params["fields"]) : face_view(request, face, :index => index)
+          next projected_view(face, params["fields"]) if params.key?("fields")
+
+          face_view(request, face, :index => index, :load_catalog => load_catalog)
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" }, "next_cursor" => next_cursor,
           "total" => occurrences.length }
@@ -72,9 +75,10 @@ module PhComposer
       # the Model again for each one and made the read quadratic in Faces.
       def all(request)
         index = Zones::Index.new(request.model)
+        load_catalog = AssemblyAssignment.catalog_reader(request)
         rows = Zones::Occurrences.zones(request.model, :index => index).flat_map do |zone|
           Zones::Occurrences.faces(zone, :index => index)
-                            .map { |face| face_view(request, face, :index => index) }
+                            .map { |face| face_view(request, face, :index => index, :load_catalog => load_catalog) }
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" }, "assembly_usage" => AssemblyAssignment.usage(rows) }
       end
@@ -283,7 +287,7 @@ module PhComposer
         reason == "outside_envelope" ? reason : "outside_zone"
       end
 
-      def face_view(request, occurrence, index:)
+      def face_view(request, occurrence, index:, load_catalog:)
         record = FACE_STORE.read(occurrence.entity)
         Schema.validate!(record) if record
         id = record&.fetch("id", nil)
@@ -296,8 +300,8 @@ module PhComposer
           "suggested" => Geometry.suggested_values(occurrence, :settings => Settings.read(request.model)),
           "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
           "adjacency_state" => Zones::Adjacency.state(request.model, occurrence, record, :index => index),
-          "assembly_state" => AssemblyAssignment.state(request, record),
-          "findings" => AssemblyAssignment.findings(request, occurrence, record, index)
+          "assembly_state" => AssemblyAssignment.state(request, record, :load_catalog => load_catalog),
+          "findings" => AssemblyAssignment.findings(request, occurrence, record, index, :load_catalog => load_catalog)
         }
         view.merge("state" => row_state(view))
       end

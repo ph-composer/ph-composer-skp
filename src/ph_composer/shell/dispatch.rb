@@ -16,8 +16,9 @@ module PhComposer
       @registry = registry
     end
 
-    def query(context, name, params)
-      Refusals.report(@registry.queries[name], answer(context, capability("query"), name, @registry.queries, params))
+    def query(context, name, params, snapshot_reads: nil)
+      Refusals.report(@registry.queries[name], answer(context, capability("query"), name, @registry.queries, params,
+                                                      :snapshot_reads => snapshot_reads))
     end
 
     # File export has its own grant and never enters a Model mutation. Polling and cancellation
@@ -209,7 +210,7 @@ module PhComposer
     # A read, a view command and a setup command run the same way: validate, refuse while busy, call the
     # handler, check the result against its declared schema. They differ in the capability they need and in what the
     # handler is allowed to touch, which is the declaration's business rather than this method's.
-    def answer(context, capability, name, declarations, params, approval: nil)
+    def answer(context, capability, name, declarations, params, approval: nil, snapshot_reads: nil)
       session, _caller, declaration = resolve(context, capability, name, declarations)
       check_params!(declaration, params, session)
       approval, params = NativeApproval.admit(declaration, approval, params)
@@ -217,16 +218,31 @@ module PhComposer
       check_precondition!(session, params, declaration)
       # A call that does not complete, even one whose result fails its schema after writing, keeps the
       # location for a retry.
-      request = request_for(session, params, declaration, :approval => approval)
-      value = ApprovedLocations.consuming(approval) { check_result!(declaration, declaration.handler.call(request)) }
+      request = request_for(session, params, declaration, :approval => approval, :snapshot_reads => snapshot_reads)
+      key = snapshot_reads&.key(name, request.params)
+      failure = snapshot_reads&.section_failure(key)
+      return failure if failure
+
+      run = -> { check_result!(declaration, declaration.handler.call(request)) }
+      value = ApprovedLocations.consuming(approval) do
+        snapshot_reads ? snapshot_reads.read(request.query_stack, key, &run) : run.call
+      end
       Outcome.completed(:revision => session.revision, :value => value)
-    rescue CodedError => error
-      coded_outcome(error, session)
-    rescue UserError => error
+    rescue StandardError => error
+      outcome = answer_failure(error, session, name)
+      snapshot_reads.remember_section_failure(key, outcome) if key
+      outcome
+    end
+
+    def answer_failure(error, session, name)
+      return coded_outcome(error, session) if error.is_a?(CodedError)
+
       # A handler that refuses what it was asked for says why, as an operation does: "There is no
       # Colour-by mode named ..." is the answer, not a generic failure.
-      Outcome.refused("validation.failed", error.message, :revision => session&.revision)
-    rescue StandardError => error
+      if error.is_a?(UserError)
+        return Outcome.refused("validation.failed", error.message, :revision => session&.revision)
+      end
+
       unexpected_outcome(error, session, name)
     end
 

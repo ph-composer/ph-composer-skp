@@ -1,0 +1,90 @@
+# frozen_string_literal: true
+
+require "set"
+
+module PhComposer
+  # Validated results shared by the plain queries of one synchronous snapshot build. Dispatch and
+  # HandlerRequest still admit each caller and detach the answer at their respective boundaries.
+  class SnapshotReads
+    Read = Struct.new(:dependencies, :reusable, :value)
+    private_constant :Read
+
+    def initialize
+      @values = {}
+      @section_failures = {}
+      @pending = []
+    end
+
+    def key(name, params)
+      [name, CanonicalJson.generate(params)]
+    rescue JSON::GeneratorError, JSON::NestingError, Encoding::CompatibilityError
+      # Keep the normal read path if the params cannot be serialized for sharing.
+      nil
+    end
+
+    def section_failure(key)
+      @section_failures[key]
+    end
+
+    def remember_section_failure(key, outcome)
+      @section_failures[key] = DeepCopy.call(outcome)
+    end
+
+    # Record attempts before the cycle and params checks. Even an attempted read whose error was
+    # rescued can change a result under a different ancestry.
+    def dependency(name, recursive)
+      current = @pending.last
+      return unless current
+
+      current.dependencies.add(name)
+      current.reusable = false if recursive
+    end
+
+    # Reuse would skip request-local memo access or dependency checks from a derived proposal or
+    # projection. A successful read that does either cannot answer for another request.
+    def exclude_current
+      current = @pending.last
+      current.reusable = false if current
+    end
+
+    def read(stack, key)
+      return yield unless @values
+
+      saved = @values[key]
+      if saved && stack.none? { |name| saved.dependencies.include?(name) }
+        @pending.last&.dependencies&.merge(saved.dependencies)
+        return saved.value
+      end
+
+      evaluate(key) { yield }
+    end
+
+    # An accidentally retained handler request cannot use this build's results after it returns.
+    def close
+      @values = nil
+      @section_failures.clear
+    end
+
+    private
+
+    def evaluate(key)
+      current = Read.new(Set.new, !key.nil?)
+      @pending << current
+      complete = false
+      value = yield
+      if current.reusable
+        current.value = DeepCopy.call(value)
+        @values[key] = current
+      end
+      complete = true
+      value
+    ensure
+      @pending.pop
+      parent = @pending.last
+      if parent
+        parent.dependencies.merge(current.dependencies)
+        parent.reusable &&= complete && current.reusable
+      end
+    end
+  end
+end

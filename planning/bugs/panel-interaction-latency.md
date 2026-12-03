@@ -1,7 +1,7 @@
 # Panel interaction latency
 
 DATE: 2026-12-02  
-STATUS: In progress. P0 matched native baseline complete. See [P0 evidence](#p0-evidence).\
+STATUS: In progress. P0 merged. P1 matched native checks complete. See [P0 evidence](#p0-evidence) and [P1 evidence](#p1-evidence).\
 AUTHOR: Codex  
 ISSUE: [#631](https://github.com/ph-composer/ph-composer-skp/issues/631)
 
@@ -140,8 +140,8 @@ correctness checks and applicable native gates pass.
 
 | Stage | Deliverable | Status |
 | --- | --- | --- |
-| P0 | Reproducible acceptance baseline and instrumentation for partial updates | Implemented on branch |
-| P1 | One shared read per query in a snapshot build | Scoped |
+| P0 | Reproducible acceptance baseline and instrumentation for partial updates | Merged to main |
+| P1 | One shared read per query in a snapshot build | Implemented on branch |
 | P2 | Bounded selection and edit-path refresh | Scoped |
 | P3 | No background delivery while the panel is hidden | Scoped |
 | P4 | Budgeted native edits and lower cost after a real change | Scoped |
@@ -284,6 +284,56 @@ than once per query and params in a build of the standard composition. Section o
 match the baseline exactly. C7 passes. No timing in the matrix is slower. Record the
 snapshot build and panel open times beside the baseline. This stage alone is not
 expected to meet the I1–I4 budget.
+
+The branch shares validated plain results across the top-level and dependency
+reads of a synchronous snapshot. Each caller still passes admission, ownership,
+recursive-call and params checks. Projected callbacks, request memos and ancestry-dependent
+results stay local to their original call. Focused tests cover both call orders,
+busy and restricted callers, copy isolation and retry in the next build.
+
+The first installed candidate matched all 62 section outcomes on each fixture.
+The synthetic fixtures already ran each distinct handler once. On the residential
+fixture, Assembly assignment made the Face inventory use a request memo, leaving
+three calls to that inventory per build. The Face projection now gives its own
+read a lazy Assembly lookup. A regression with an assigned Assembly asserts one
+inventory call for the Face table, Assembly usage and Window areas.
+
+#### P1 evidence
+
+The package from `f2f3950a` was verified against its installed files in SketchUp
+26.1.188 on macOS. Every fixture returned the same 62 section outcomes as the
+pre-change package. Counts below are for a fresh build of each fixture at its
+root with the panel closed.
+
+| Fixture | Handler calls before / after | Distinct reads | Ruby build before / after |
+| --- | ---: | ---: | ---: |
+| Residential | 95 / 63 | 63 | 607 / 236 ms |
+| 42 Zones | 93 / 63 | 63 | 715 / 177 ms |
+| 167 Zones | 93 / 63 | 63 | 2,888 / 603 ms |
+
+R1 found one invocation per query and params on each fixture. Native C7 preserved
+the exact results for valid and invalid params, a restricted caller, a busy
+snapshot and a subsequent read. The Model stayed unmodified.
+
+The timing pilots produced 129 valid trials and zero rejected attempts across
+the three fixtures and three fresh menu opens. The measured open and minimized
+cells had lower timer-gap p95 than the pre-change cells. Four closed synthetic
+cells had higher p95 by 0.3 to 3.7 ms. Those cells ran zero snapshots and stayed
+close to the 25 ms timer interval. They provide a control for native timing
+variation outside the changed read path.
+
+| Trial | Pre-change median | P1 median |
+| --- | ---: | ---: |
+| Residential open Face selection timer gap | 631 ms | 279 ms |
+| 42-Zone open Face selection timer gap | 760 ms | 207 ms |
+| 167-Zone open Face selection timer gap | 2,816 ms | 623 ms |
+| Residential fresh panel first usable feedback | 1,332 ms | 989 ms |
+
+`make ci` passed on the source used for the installed candidate. The focused
+snapshot suite passed on Ruby 2.7.2 and 3.2.2. The populated Assembly regression
+and exact native comparisons cover the first PR review finding. The follow-up
+review found no remaining issues. The timing receipts are under gitignored
+`_private/host/panel-latency-p1/`.
 
 ### P2. Keep selection and edit-path refresh bounded
 

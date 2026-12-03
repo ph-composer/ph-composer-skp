@@ -16,13 +16,25 @@ module PhComposer
 
         module_function
 
-        def catalog(request)
-          request.memo(:assembly_catalog) do
-            result = request.query(READ)
-            { :records => result.fetch("records").to_h { |row| [row.fetch("id"), row] },
-              :unreadable => result.fetch("unreadable").map { |row| row.fetch("id") } }
-          end
+        def catalog(request, load_catalog: nil)
+          return load_catalog.call if load_catalog
+
+          request.memo(:assembly_catalog) { read_catalog(request) }
         end
+
+        # A Face inventory needs the catalog once and only if one of its Faces names an Assembly.
+        # Keep that lookup local to the inventory so another query can safely reuse its result.
+        def catalog_reader(request)
+          rows = nil
+          -> { rows ||= read_catalog(request) }
+        end
+
+        def read_catalog(request)
+          result = request.query(READ)
+          { :records => result.fetch("records").to_h { |row| [row.fetch("id"), row] },
+            :unreadable => result.fetch("unreadable").map { |row| row.fetch("id") } }
+        end
+        private_class_method :read_catalog
 
         def resolve(request, id)
           valid = request.memo(:assembly_validated) { {} }
@@ -59,20 +71,21 @@ module PhComposer
           end
         end
 
-        def state(request, record)
+        def state(request, record, load_catalog: nil)
           id = record && record["assembly_id"]
           return "absent" if id.nil?
 
-          rows = catalog(request)
+          rows = catalog(request, :load_catalog => load_catalog)
           return "resolved" if rows.fetch(:records).key?(id)
 
           rows.fetch(:unreadable).include?(id) ? "invalid" : "dangling"
         end
 
-        def findings(request, occurrence, record, index)
+        def findings(request, occurrence, record, index, load_catalog: nil)
           return [] unless record
 
-          assembly = record["assembly_id"] && catalog(request).fetch(:records)[record["assembly_id"]]
+          id = record["assembly_id"]
+          assembly = id && catalog(request, :load_catalog => load_catalog).fetch(:records)[id]
           found = []
           # The reversed side of a pair holds its Assembly from the other Zone: a Floor Assembly's
           # counterpart is a ceiling, so its hints describe the authored side, not this one.

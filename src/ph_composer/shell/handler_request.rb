@@ -13,16 +13,16 @@ module PhComposer
   # `selection` is the selected occurrences as full persistent-id paths, given only to a Colour-by readout
   # that declares it reads the selection; nil everywhere else.
   HandlerRequest = Struct.new(:session, :model, :params, :engine, :revision, :registry, :owner, :proposal, :query_stack,
-                              :memos, :approval, :selection, keyword_init: true) do
+                              :memos, :approval, :selection, :snapshot_reads, keyword_init: true) do
     # The one place a request is built from a session. `name` is the declaration the request runs
     # for, so a nested read of the same name is refused as recursive.
     def self.for(session, owner:, name:, registry: Registry.current, params: {}, proposal: nil, approval: nil,
-                 selection: nil)
+                 selection: nil, snapshot_reads: nil)
       engine = Records::Engine.new(session.model, registry.catalog, :identity => proposal_ids(session, name, params))
       new(:session => session, :model => session.model, :params => params, :engine => engine,
           :revision => session.revision,
           :registry => registry, :owner => owner, :proposal => proposal, :query_stack => [name],
-          :approval => approval, :selection => selection)
+          :approval => approval, :selection => selection, :snapshot_reads => snapshot_reads)
     end
 
     # The ids this request's creates and duplicates stage: derived from the session, revision, declaration and
@@ -40,6 +40,7 @@ module PhComposer
       self.selection = DeepCopy.frozen(selection) if selection
       self.query_stack ||= []
       self.memos ||= {}.compare_by_identity
+      self.snapshot_reads = nil if proposal
       freeze
     end
 
@@ -47,14 +48,20 @@ module PhComposer
     # library callback or participant. Memos stay shared, so nested reads reuse what the caller computed.
     def with(params: self.params, owner: self.owner, proposal: self.proposal, engine: self.engine,
              query_stack: self.query_stack)
+      reads = snapshot_reads
+      if proposal || !engine.equal?(self.engine)
+        reads&.exclude_current
+        reads = nil
+      end
       HandlerRequest.new(**to_h, :params => params, :owner => owner, :proposal => proposal, :engine => engine,
-                                 :query_stack => query_stack)
+                                 :query_stack => query_stack, :snapshot_reads => reads)
     end
 
     # A value computed once per request, shared with the nested reads and callbacks it makes. Keys
     # are scoped to the current owner, so two features cannot collide, and to the current engine, so
     # a value read through one engine is never reused under a projected one.
     def memo(key)
+      snapshot_reads&.exclude_current
       slot = (memos[engine] ||= {})
       return slot[[owner, key]] if slot.key?([owner, key])
 
@@ -74,7 +81,10 @@ module PhComposer
       unless may_use?(declaration.owner)
         raise CodedError.new("operation.dependency_missing", "#{owner} does not require #{declaration.owner}.")
       end
-      if query_stack.include?(name)
+
+      recursive = query_stack.include?(name)
+      snapshot_reads&.dependency(name, recursive)
+      if recursive
         raise CodedError.new("operation.query_cycle", "Recursive query #{name} was refused.")
       end
       unless params.is_a?(Hash) && JsonValue.problems(params).empty? &&
@@ -84,13 +94,25 @@ module PhComposer
 
       nested = with(:params => params, :owner => declaration.owner, :proposal => nil,
                     :query_stack => query_stack + [name])
-      value = declaration.handler.call(nested)
-      unless JsonValue.problems(value).empty? && JsonSchema.validate(value, declaration.result).empty?
-        raise InternalError, "#{name} returned a result outside its schema."
-      end
-
+      value = if snapshot_reads
+                snapshot_reads.read(nested.query_stack, snapshot_reads.key(name, nested.params)) do
+                  nested_result(declaration, nested)
+                end
+              else
+                nested_result(declaration, nested)
+              end
       DeepCopy.call(value)
     end
+
+    def nested_result(declaration, nested)
+      value = declaration.handler.call(nested)
+      unless JsonValue.problems(value).empty? && JsonSchema.validate(value, declaration.result).empty?
+        raise InternalError, "#{declaration.name} returned a result outside its schema."
+      end
+
+      value
+    end
+    private :nested_result
 
     # The owner's resolver for one entity reference target, under the same dependency rule as `query`.
     # A step keeps the returned callable and re-locates on the live Model at apply, where it has no
