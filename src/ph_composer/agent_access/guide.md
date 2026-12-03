@@ -561,6 +561,48 @@ true and no Spaces record. `ph_composer.spaces.volumes.height_from_solid_preview
 solid's `path` says the height it would give, or refuses a solid that is not closed; nothing proves which
 solid belongs to which Volume, so ask the user when it is not plain.
 
+#### Guarded Space and Floor Segment edits
+
+For `ph_composer.spaces.update` and each edit in `ph_composer.spaces.batch_update`, copy the
+target row's `reference` and put your changes in `values`. The reference identifies the kind
+with `space_id`, `volume_id` or `floor_segment_id`. The descriptions in `describe` list which
+kinds accept each field. A Space accepts `name`, `number`, `default_height_m` and the airflow
+fields. To change `weighting_factor`, target a Floor Segment. On `ph_composer.spaces.create`,
+`weighting_factor` sets the factor on each new Floor Segment.
+
+In `expected_values`, copy the last-read values for the editable fields you want to guard.
+You can guard an editable field without changing it. A key in `values` that you omit from
+`expected_values` is expected to be unset, as is any key you set to `null` in `expected_values`.
+Leave out read-only fields such as a Space's `zone_id` and `next_volume_sequence`. If a guarded
+value has changed, the action refuses with `target.changed`.
+
+Read the Space with `ph_composer.spaces.list`. If its current name is `Living`, these
+`ph_composer.spaces.update` params rename it to `Living Room`. Use your row's reference and
+last-read name.
+
+```json
+{
+  "reference": { "space_id": "spc_Ab12Cd34Ef56", "entity_path": [1201, 1300] },
+  "values": { "name": "Living Room" },
+  "expected_values": { "name": "Living" }
+}
+```
+
+Read the Floor Segment with `ph_composer.spaces.floor_segments.list`, scoped to its Space or
+Volume. If its current factor is `1.0`, these `ph_composer.spaces.update` params count half its
+area. Use your Floor Segment's reference and last-read factor.
+
+```json
+{
+  "reference": { "floor_segment_id": "fsg_Ab12Cd34Ef56", "entity_path": [1201, 1300, 1310, 1311] },
+  "values": { "weighting_factor": 0.5 },
+  "expected_values": { "weighting_factor": 1.0 }
+}
+```
+
+Pass both parameter objects in `{"edits": [...]}` to `ph_composer.spaces.batch_update` to apply
+them together in one Undo step. A refusal on any edit leaves the whole batch unwritten.
+
 ### Assemblies
 
 Read `ph_composer.assemblies.assemblies.list`, check `ph_composer.zones.faces.assembly_choices`

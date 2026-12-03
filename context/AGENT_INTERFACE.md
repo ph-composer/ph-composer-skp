@@ -225,8 +225,12 @@ path naming no Edge is a row with its reason. Each computes only its page's rows
 linking a solid to a Volume: `context.children`' `solid` and `volumes.height_from_solid_preview` are its
 route.
 `spaces.update` and `spaces.batch_update` type `values` and `expected_values` field by field from the
-record definitions, with units; null clears an optional value, and a field the referenced kind does
-not take is refused. Airflows apply per Zone: `spaces.list` and `spaces.all` name each
+record definitions, with units and the kinds that accept each field. The reference's id key selects
+the kind. Copy only the editable values you want to guard from that target's last read. The check
+covers the union of both maps' keys: an omitted expectation for a changed field, or an explicit null
+expectation, requires the stored value to be absent. Null in `values` clears an optional field.
+See the [guarded edit examples](../docs/AGENT_GUIDE.md#guarded-space-and-floor-segment-edits).
+Airflows apply per Zone: `spaces.list` and `spaces.all` name each
 Zone row's `airflow_mode` (`by_program` until any of its Spaces has a rate, then `detailed`), and each
 Space row carries a copy of its Zone's, kept for API 1.77, so an agent reading one Space needs no join;
 the Zone row is the source. `spaces.clear_zone_airflows` returns named Zones to By Program in one Undo

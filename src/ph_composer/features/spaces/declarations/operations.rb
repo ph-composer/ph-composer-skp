@@ -44,15 +44,18 @@ module PhComposer
       end
 
       EDIT = Shapes.object({
-        "reference" => REFERENCE,
+        "reference" => REFERENCE.merge("description" => "Copy the target row's reference: entity_path and exactly " \
+                                                        "one of space_id (Space), volume_id (Volume) or " \
+                                                        "floor_segment_id (Floor Segment)."),
         "values" => { "type" => "object", "additionalProperties" => false,
                       "properties" => editable_fields(:nullable => false),
                       "description" => "The values to change, each taken by the kinds named; null removes " \
                                        "an optional value." },
         "expected_values" => { "type" => "object", "additionalProperties" => false,
                                "properties" => editable_fields(:nullable => true),
-                               "description" => "Each named value as last read; a key absent here, or null, " \
-                                                "expects the value absent." }
+                               "description" => "Copy last-read values only for editable keys of the referenced kind " \
+                                                "that you want to guard. A key in values that is omitted here, " \
+                                                "or any key set to null here, expects the value to be absent." }
       })
       IDS = Shapes.object({ "ids" => Shapes.list(Shapes::TEXT) })
       LEFT_OUT = Shapes.object({ "path" => PATH, "reason" => Shapes::TEXT, "message" => Shapes::TEXT })
@@ -93,6 +96,12 @@ module PhComposer
       EXAMPLE_ZONE = { "zone_id" => "zon_Ab12Cd34Ef56", "zone_path" => [1201] }.freeze
       EXAMPLE_SPACE = { "space_id" => "spc_Ab12Cd34Ef56", "entity_path" => [1201, 1300] }.freeze
       EXAMPLE_VOLUME = { "volume_id" => "vol_Ab12Cd34Ef56", "entity_path" => [1201, 1300, 1310] }.freeze
+      EXAMPLE_FLOOR_SEGMENT = { "floor_segment_id" => "fsg_Ab12Cd34Ef56",
+                                "entity_path" => [1201, 1300, 1310, 1311] }.freeze
+      EXAMPLE_SPACE_EDIT = { "reference" => EXAMPLE_SPACE, "values" => { "name" => "Living Room" },
+                             "expected_values" => { "name" => "Living" } }.freeze
+      EXAMPLE_WEIGHTING_EDIT = { "reference" => EXAMPLE_FLOOR_SEGMENT, "values" => { "weighting_factor" => 0.5 },
+                                 "expected_values" => { "weighting_factor" => 1.0 } }.freeze
 
       PREVIEW_PARAMS = Shapes.object({ "faces" => PATHS })
       DEFAULT_FACTOR = 1.0
@@ -113,7 +122,8 @@ module PhComposer
             "number" => Shapes::TEXT.merge("description" => "The new Space's number; the " \
                                                             "next free one in its Zone, or among Spaces " \
                                                             "in no Zone, when absent."),
-            "weighting_factor" => FACTOR
+            "weighting_factor" => FACTOR.merge("description" => "The factor for each new Floor Segment, 0 to 1. " \
+                                                                "Defaults to 1, which counts the whole area.")
           ), :optional => %w[zone name number weighting_factor]),
           :result => CREATED, :undo_name => "Create Space",
           :side_effects => "Groups each set of joined Faces as a Volume, the Volumes as the Space, and writes the " \
@@ -145,7 +155,7 @@ module PhComposer
           :description => "Change one Space, Volume or Floor Segment's values, guarded by the values last read.",
           :refuses => TARGET, :params => EDIT, :result => IDS, :undo_name => "Edit Space",
           :side_effects => "Rewrites the record; a height edit also records the Model's last height.",
-          :examples => [{ "reference" => EXAMPLE_SPACE, "values" => { "v_sup_m3h" => 60.0 }, "expected_values" => {} }]
+          :examples => [EXAMPLE_SPACE_EDIT, EXAMPLE_WEIGHTING_EDIT]
         }, lambda { |request, proposal, params|
           Authoring.update(request, proposal, :reference => params.fetch("reference"),
                                               :values => params.fetch("values"),
@@ -158,7 +168,8 @@ module PhComposer
                                                                         "maxItems" => Pages::MAXIMUM_LIMIT,
                                                                         "description" => "The edits, all or none.") }),
           :result => IDS, :undo_name => "Edit Spaces", :side_effects => "Rewrites every named record in one Undo step.",
-          :examples => [{ "edits" => [{ "reference" => EXAMPLE_VOLUME, "values" => { "avg_ceiling_height_m" => 2.7 },
+          :examples => [{ "edits" => [EXAMPLE_SPACE_EDIT, EXAMPLE_WEIGHTING_EDIT] },
+                        { "edits" => [{ "reference" => EXAMPLE_VOLUME, "values" => { "avg_ceiling_height_m" => 2.7 },
                                         "expected_values" => { "avg_ceiling_height_m" => 2.5 } }] }]
         }, ->(request, proposal, params) {
              Authoring.batch_update(request, proposal, :edits => params.fetch("edits"))
@@ -298,8 +309,7 @@ module PhComposer
           ) }),
           :result => Shapes.object({ "floor_segment_ids" => Shapes.list(Shapes::TEXT) }),
           :undo_name => "Unmark Floor", :side_effects => "Removes Floor Segment records.",
-          :examples => [{ "floor_segments" => [{ "floor_segment_id" => "fsg_Ab12Cd34Ef56",
-                                                 "entity_path" => [1201, 1300, 1310, 1311] }] }]
+          :examples => [{ "floor_segments" => [EXAMPLE_FLOOR_SEGMENT] }]
         }, lambda { |request, proposal, params|
           Authoring.unmark_floors(request, proposal, :floor_segments => params.fetch("floor_segments"))
         }]
