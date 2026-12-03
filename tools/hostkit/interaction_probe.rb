@@ -72,9 +72,15 @@ module PhComposerInteractionProbe
 
     def publication
       previous = @publication
-      @publication = {}
-      span("panel.snapshot") { yield }
+      publication = @publication = {}
+      started = now
+      result = yield
+      completed = true
+      result
     ensure
+      if publication[:build] || publication[:script]
+        record("panel.snapshot", started, now - started, :failed => !completed)
+      end
       @publication = previous
     end
 
@@ -112,6 +118,7 @@ module PhComposerInteractionProbe
 
     def wire(script, type, payload)
       @messages += 1
+      @publication[:script] = true if @publication
       message = @messages
       sections = payload.fetch("sections", {}).transform_values { |outcome| section_status(outcome) }
       record("panel.script", now, 0, :message => message, :bytes => script.bytesize,

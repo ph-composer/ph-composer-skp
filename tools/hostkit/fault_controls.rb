@@ -41,12 +41,14 @@ module PhComposerFaults
   # The interceptors. Each asks whether its fault is live for this call and, if so, records the hit and
   # answers the fault's result instead of the normal one.
   module LostReply
-    def publish(type, payload, **options)
+    def publish(type, *arguments, **options)
       dialog = options.fetch(:dialog, @dialog)
-      return super unless dialog && @dialog.equal?(dialog) && type == "action.result" &&
-                          PhComposerFaults.intercept("lost_reply", "request" => payload["request_id"])
+      payload = arguments.first || options
+      return if dialog && @dialog.equal?(dialog) && type == "action.result" &&
+                PhComposerFaults.intercept("lost_reply", "request" => payload["request_id"])
 
-      nil
+      # Earlier builds passed the payload as a bare hash, which Ruby can receive as keywords.
+      arguments.empty? ? super(type, payload) : super
     end
     private :publish
   end

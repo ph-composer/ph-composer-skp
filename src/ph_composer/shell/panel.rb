@@ -118,6 +118,7 @@ module PhComposer
       # Shows the panel (a user command asked) and its page for `owner` with `intent`, now or once the page shows
       # this session. The page finds the tab for `owner` itself, so nothing here names a feature or a tab.
       def open_at(session, owner, intent)
+        PanelOutbox.forget_route
         show
         deliver(session, "panel.navigate", "session" => session.id, "owner" => owner, "intent" => intent)
         session.request_refresh if showing?(session) && @publications.session != session.id
@@ -181,13 +182,16 @@ module PhComposer
       # A request the page is waiting on is always answered in its own shape, so the view that asked can
       # settle; an unexpected error is logged under an incident reference the failed outcome carries.
       def route(page, type, payload)
-        PanelPresence.catch_up(type, page.session, page.method(:publish)) if @ready
+        PanelPresence.catch_up(type, page.presence_session, page.method(:publish)) if @ready
         return unless page.equal?(@publications)
 
         case type
         when "panel.ready" then ready(page)
         when "panel.focus" then page.retry_deferred if @ready
-        when "panel.visibility" then page.visibility_changed(payload.fetch("state")) if @ready
+        when "panel.visibility"
+          if @ready
+            page.visibility_changed(payload.fetch("state"), :needs_resync => payload.fetch("needs_resync", false))
+          end
         when "panel.resync" then page.publish(Sessions.current) if @ready
         when "panel.diagnostic" then PanelDiagnostics.record(payload)
         when "panel.support" then SupportDialog.show(:incident => payload["incident"])

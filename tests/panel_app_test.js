@@ -204,6 +204,30 @@ test("visibility changes report the page state and focus can repeat a visible si
   ]);
 });
 
+test("restoring without focus reports an unanswered resync within its retry interval", function () {
+  var p = page(), document = p.context.document, now = 5000;
+  p.context.Date = class extends Date { static now() { return now; } };
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 1 }));
+  p.receive("panel.delta", { session: "session-a", revision: 8, base_sequence: 2,
+    presentation_sequence: 3, edit_path: [], sections: {} });
+
+  document.visibilityState = "hidden";
+  document.dispatchEvent({ type: "visibilitychange" });
+  now += p.modules.request.RECOVERY_MS - 1;
+  document.visibilityState = "visible";
+  document.dispatchEvent({ type: "visibilitychange" });
+
+  assert.deepStrictEqual(p.sent, [
+    { type: "panel.resync", payload: { session: "session-a", base_sequence: 1 } },
+    { type: "panel.visibility", payload: { state: "hidden" } },
+    { type: "panel.visibility", payload: { state: "visible", needs_resync: true } }
+  ]);
+  p.receive("panel.snapshot", snapshot("session-a", 8, { presentation_sequence: 4 }));
+  document.dispatchEvent({ type: "visibilitychange" });
+  assert.deepStrictEqual(p.sent[3], { type: "panel.visibility", payload: { state: "visible" } });
+  assert.strictEqual(p.panel.state.revision, 8);
+});
+
 test("a replacement below a newer observed delta keeps recovery active", function () {
   var p = page(), now = 5000;
   p.context.Date = class extends Date { static now() { return now; } };

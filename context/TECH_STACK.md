@@ -447,7 +447,8 @@ between the page and Ruby, with the payload keys each carries: `panel.ready`, `p
 SketchUp's own Undo for the shown Model unless a text field being edited has focus), `panel.focus` (the
 panel's window gained focus; since closing the active document fires no callback, the host then brings the
 panel to the active Model, or to a snapshot of no Model, as it also does on any request once no Model is
-active), `panel.visibility` (the page reports `state` as `hidden` or `visible`),
+active), `panel.visibility` (the page reports `state` as `hidden` or `visible` and can include
+the Boolean `needs_resync` when visible),
 `panel.setup_entries` and `panel.setup_open` (the Setup view's entries, and running one by name:
 `shell/setup_entries.rb`), `action.invoke`, `action.status`, `view.invoke`, `setup.invoke`, `query.invoke`, `file_export.invoke`, `preferences.set` and the shell's Export command (`export.start`,
 `export.preflight`, `export.status`, `export.cancel`, `export.latest`) inbound, along with `panel.resync`
@@ -520,7 +521,7 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
   (host gate in [SKETCHUP_HOST_BEHAVIOR.md](SKETCHUP_HOST_BEHAVIOR.md)).
 - A session notice reaches the open panel once it shows that session and otherwise waits in the
   bounded outbox. A native route to a different session's pane waits for that session's snapshot.
-  Only a user command opens or raises the panel.
+  A newer route supersedes a pending one. Only a user command opens or raises the panel.
 - A development composition entry may add a script the page runs after the kit starts
   (`Panel.add_development_script`). Shipping features declare their modules under
   `html/features/<feature>/` ([EXTENSIBILITY.md](EXTENSIBILITY.md), "Organization and dependencies").
@@ -593,9 +594,11 @@ snapshot build. Model events, revision checks, explicit snapshots and request re
 running.
 
 On restore, one coalesced callback reads the active Model and folds in any refresh
-already queued. The same session uses its section generations. Another active Model
-gets a replacement snapshot, and a closed last Model gets the empty snapshot.
-A newer explicit reply can already cover deferred work. A failed or busy catch-up remains
+already queued. The same session uses its section generations unless the page reports
+an unanswered resync. That request needs a full snapshot even if the usual retry interval
+is still running. Another active Model gets a replacement snapshot, and a closed last Model
+gets the empty snapshot. Focus during delivery to the same Model uses the in-progress
+publication. A newer explicit reply can already cover deferred work. A failed or busy catch-up remains
 pending for a later refresh or focus. Closing the dialog discards its queued presentation
 callbacks. See [measured panel behavior](SKETCHUP_HOST_BEHAVIOR.md#the-panels-embedded-browser)
 and [the development benchmark](../docs/DEVELOPMENT.md#profile-interaction-latency).

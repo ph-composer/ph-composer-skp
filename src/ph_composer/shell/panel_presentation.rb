@@ -88,6 +88,11 @@ module PhComposer
       @presented&.session
     end
 
+    # A focus callback can arrive while execute_script is delivering a Model replacement.
+    def presence_session
+      @publishing ? @publishing.session : session
+    end
+
     def reply(type, payload)
       @deliver.call(type, payload)
     end
@@ -109,6 +114,7 @@ module PhComposer
       base = @presented if incremental && @presented&.sequence == @sequence
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
+      @publishing = presentation
       type, payload = presentation.message(session, :previous => base) { @context_for.call(session) }
       return unless owns?(sequence, session)
 
@@ -117,14 +123,18 @@ module PhComposer
 
       @deferred_at = sequence if presentation.requires_replacement? && deferred?
       @presented = presentation
-      if session && !presentation.requires_replacement?
-        PanelOutbox.take(session.id).each { |outbound_type, item| reply(outbound_type, item) }
-      end
+      return if presentation.requires_replacement?
+
+      # An explicit full reply can satisfy the resync before the restore timer runs.
+      @resync_at = nil if type == "panel.snapshot" && @resync_at && @resync_at < sequence
+      PanelOutbox.take(session.id).each { |outbound_type, item| reply(outbound_type, item) } if session
     rescue StandardError => error
       Diagnostics.exception("panel_snapshot", error)
+    ensure
+      @publishing = nil if presentation && @publishing.equal?(presentation)
     end
 
-    def visibility_changed(state)
+    def visibility_changed(state, needs_resync: false)
       # Both visibility transitions have been verified on this host (context/SKETCHUP_HOST_BEHAVIOR.md).
       return unless Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
 
@@ -135,6 +145,7 @@ module PhComposer
       if hidden
         @restore.cancel
       else
+        @resync_at = @sequence if needs_resync
         @restore.schedule { catch_up }
       end
     end
@@ -142,11 +153,14 @@ module PhComposer
     def reset_visibility
       @hidden = false
       @deferred_at = nil
+      @resync_at = nil
       @restore.cancel
     end
 
     def retry_deferred
-      @restore.schedule { catch_up } if !@hidden && deferred?
+      return if @hidden || (@publishing && @publishing.session == Sessions.current&.id)
+
+      @restore.schedule { catch_up } if @resync_at || deferred?
     end
 
     # Pruning cancels the closed session's refresh. Defer the presence check until pruning is over.
@@ -172,10 +186,10 @@ module PhComposer
       return unless @current_dialog.call
 
       current = Sessions.current
-      return unless deferred? || current&.refresh&.pending? || current&.id != session
+      return unless @resync_at || deferred? || current&.refresh&.pending? || current&.id != session
 
       @deferred_at = @sequence
-      publish(current, :incremental => true, :background => true, :consume_refresh => true)
+      publish(current, :incremental => @resync_at.nil?, :background => true, :consume_refresh => true)
     end
 
     def deferred?

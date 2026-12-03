@@ -263,6 +263,27 @@ class FaultControlsTest < PhComposerTestCase
     assert Faults.restore("lost_reply").dig("restore", "restored")
   end
 
+  def test_lost_reply_accepts_a_legacy_unbraced_payload
+    legacy = Class.new do
+      prepend PhComposerFaults::LostReply
+
+      def initialize(dialog)
+        @dialog = dialog
+      end
+
+      def publish(type, payload)
+        [type, payload]
+      end
+    end.new(Object.new)
+    request = "#{@session.id}:panel:11"
+    Faults.arm("lost_reply", "session" => @session.id, "request" => request)
+
+    assert_nil legacy.send(:publish, "action.result", "request_id" => request)
+    assert_equal ["action.result", { "request_id" => request }],
+                 legacy.send(:publish, "action.result", "request_id" => request)
+    assert_equal 1, Faults.observe("lost_reply").fetch("interceptions")
+  end
+
   def test_restore_of_a_fault_never_armed_says_so
     restore = Faults.restore("lost_reply").fetch("restore")
     refute restore.fetch("restored"), "with no arm baseline here, nothing can be read back"

@@ -441,7 +441,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   if (document.addEventListener) document.addEventListener("keydown", historyKey);
   function reportVisibility() {
     var visibility = document.visibilityState;
-    if (visibility === "hidden" || visibility === "visible") send("panel.visibility", { state: visibility });
+    if (visibility !== "hidden" && visibility !== "visible") return;
+    var payload = { state: visibility };
+    if (visibility === "visible" && snapshotResyncAt !== null) payload.needs_resync = true;
+    send("panel.visibility", payload);
   }
   if (document.addEventListener) document.addEventListener("visibilitychange", reportVisibility);
   // Closing the active document tells the host nothing; the panel's window gaining focus lets it catch up.

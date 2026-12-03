@@ -403,6 +403,7 @@ class PanelTest < PhComposerTestCase
       Sketchup.version_value = "26.1.188"
       Sketchup.platform_value = :platform_win
       visibility(dialog, "hidden")
+      visibility(dialog, "visible", :needs_resync => true)
       @model.selection.clear
       UI.run_timers
 
@@ -439,6 +440,43 @@ class PanelTest < PhComposerTestCase
       }
       assert_equal other_session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
     end
+  end
+
+  def test_focus_during_restore_coalesces_for_the_in_flight_model_and_can_show_a_different_model
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    Sketchup.active_model = Sketchup::Model.new
+    restoring = PhComposer::Sessions.current
+    UI.run_timers
+    latest = nil
+    reentered = false
+    write = dialog.method(:execute_script)
+    deliver = ->(script) do
+      write.call(script)
+      message = decode(script)
+      next unless message.fetch("type") == "panel.snapshot" && message.dig("payload", "session") == restoring.id
+      next if reentered
+
+      reentered = true
+      send_message(dialog, "panel.focus", {})
+      UI.run_timers
+      Sketchup.active_model = Sketchup::Model.new
+      latest = PhComposer::Sessions.current
+      send_message(dialog, "panel.focus", {})
+    end
+
+    count_snapshot_builds do |builds|
+      dialog.stub(:execute_script, deliver) do
+        visibility(dialog, "visible")
+        UI.run_timers
+      end
+      assert_equal 2, builds.count { |sections| sections.include?("ph_composer.zones.overview") }
+    end
+
+    assert_equal [[@session.id, 1], [restoring.id, 2], [latest.id, 3]], messages(dialog, "panel.snapshot").map { |shown|
+      shown.values_at("session", "presentation_sequence")
+    }
   end
 
   def test_hidden_detach_and_focus_leave_one_no_model_snapshot_for_restore
@@ -515,6 +553,35 @@ class PanelTest < PhComposerTestCase
     assert_equal "completed", messages(dialog, "panel.snapshot").last.dig("sections", "test.fixture.parts", "status")
   end
 
+  def test_restore_sends_one_replacement_for_pending_resync_with_or_without_background_work
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+
+    [false, true].each do |dirty|
+      visibility(dialog, "hidden")
+      @model.selection.add(@model.entities.add_group) if dirty
+      visibility(dialog, "visible", :needs_resync => true)
+      visibility(dialog, "visible", :needs_resync => true)
+      UI.run_timers
+    end
+
+    assert_equal [1, 2, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_an_explicit_resync_covers_a_queued_restore_resync
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    @model.selection.add(@model.entities.add_group)
+    visibility(dialog, "visible", :needs_resync => true)
+    send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    UI.run_timers
+
+    assert_equal [1, 2], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_empty messages(dialog, "panel.delta")
+  end
+
   def test_a_native_route_and_notice_wait_for_the_target_models_snapshot_after_restore
     Sketchup.version_value = "26.1.188"
     dialog = open_panel
@@ -533,6 +600,29 @@ class PanelTest < PhComposerTestCase
     assert_equal %w[panel.snapshot panel.notice panel.navigate], publications.map { |item| item.fetch("type") }
     assert_equal [other.id] * 3, publications.map { |item| item.dig("payload", "session") }
     assert_equal({ "record" => "part-2" }, publications.last.dig("payload", "intent"))
+  end
+
+  def test_a_native_route_delivered_after_busy_restore_replaces_an_older_queued_route
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    Sketchup.active_model = Sketchup::Model.new
+    other = PhComposer::Sessions.current
+    pending = Struct.new(:pending?).new(true)
+    other.feature_state(:test_pending) { pending }
+    Panel.open_at(other, "test.fixture", { "record" => "older" })
+    visibility(dialog, "visible")
+    UI.run_timers
+    assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    assert_equal "session.busy", messages(dialog, "panel.snapshot").last.dig("sections", "test.fixture.parts", "code")
+    assert_empty messages(dialog, "panel.navigate")
+
+    Panel.open_at(other, "test.fixture", { "record" => "newer" })
+    pending[:pending?] = false
+    other.request_refresh
+    UI.run_timers
+
+    assert_equal ["newer"], messages(dialog, "panel.navigate").map { |item| item.dig("intent", "record") }
   end
 
   def test_reopening_discards_old_dialog_visibility_and_its_pending_presence_work
@@ -1269,8 +1359,10 @@ class PanelTest < PhComposerTestCase
     dialog.fire("ph_composer_message", envelope(type, payload))
   end
 
-  def visibility(dialog, state)
-    send_message(dialog, "panel.visibility", "state" => state)
+  def visibility(dialog, state, needs_resync: false)
+    payload = { "state" => state }
+    payload["needs_resync"] = true if needs_resync
+    send_message(dialog, "panel.visibility", payload)
   end
 
   def count_snapshot_builds
