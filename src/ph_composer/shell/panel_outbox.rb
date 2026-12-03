@@ -4,7 +4,7 @@ module PhComposer
   # What waits for the panel's page to show a session's Model: that session's notices, bounded, and the one
   # native route asking for the page where an owner's operations are worked on (Panel.open_at). The page gets
   # them once it has started and shows that Model, notices first, the route after its snapshot. A later route
-  # replaces one waiting, and a window closed before its page started takes its route with it.
+  # replaces one waiting, and closing the window discards its pending route.
   module PanelOutbox
     MAX_NOTICES = 20
 

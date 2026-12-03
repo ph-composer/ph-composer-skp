@@ -170,13 +170,24 @@ module PhComposerInteractionProbe
       super.tap { |dialog| PhComposerInteractionProbe.attach_page(dialog) }
     end
 
-    def ready
+    def ready(...)
       dialog = @dialog
       PhComposerInteractionProbe.load_page(dialog)
       super
     end
+  end
+
+  module LegacyPublication
+    private
 
     def publish_snapshot(...)
+      capture = PhComposerInteractionProbe.capture
+      capture ? capture.publication { super } : super
+    end
+  end
+
+  module DialogPublication
+    def publish(...)
       capture = PhComposerInteractionProbe.capture
       capture ? capture.publication { super } : super
     end
@@ -227,6 +238,11 @@ module PhComposerInteractionProbe
         target.prepend(wrappers)
       end
       PhComposer::Panel.singleton_class.prepend(PanelAttachment)
+      if PhComposer::Panel.respond_to?(:publish_snapshot, true)
+        PhComposer::Panel.singleton_class.prepend(LegacyPublication)
+      else
+        PhComposer::PanelPublications.prepend(DialogPublication)
+      end
       PhComposer::PanelMessages.singleton_class.prepend(Wire)
       PhComposer::Snapshot.singleton_class.prepend(SnapshotBuild)
       PhComposer::Declarations::Query.prepend(QueryHandler)

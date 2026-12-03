@@ -181,6 +181,29 @@ test("a lost resync can retry after the recovery interval on a delta or focus", 
   assert.strictEqual(p.panel.state.presentation_sequence, 8);
 });
 
+test("visibility changes report the page state and focus can repeat a visible signal", function () {
+  var p = page(), document = p.context.document;
+  document.visibilityState = "prerender";
+  document.dispatchEvent({ type: "visibilitychange" });
+  document.visibilityState = "visible";
+  p.context.dispatchEvent({ type: "blur" });
+  assert.deepStrictEqual(p.sent, []);
+
+  document.visibilityState = "hidden";
+  document.dispatchEvent({ type: "visibilitychange" });
+  p.context.dispatchEvent({ type: "focus" });
+  document.visibilityState = "visible";
+  document.dispatchEvent({ type: "visibilitychange" });
+  p.context.dispatchEvent({ type: "focus" });
+  assert.deepStrictEqual(p.sent, [
+    { type: "panel.visibility", payload: { state: "hidden" } },
+    { type: "panel.focus", payload: {} },
+    { type: "panel.visibility", payload: { state: "visible" } },
+    { type: "panel.visibility", payload: { state: "visible" } },
+    { type: "panel.focus", payload: {} }
+  ]);
+});
+
 test("a replacement below a newer observed delta keeps recovery active", function () {
   var p = page(), now = 5000;
   p.context.Date = class extends Date { static now() { return now; } };
@@ -242,6 +265,16 @@ test("ready asks for the first snapshot, which fills the status bar", function (
     ["PH-Composer 0.1.0-dev", "Editing: Level 1 / Unnamed group", "Help & Diagnostics"]);
   footer[2].listeners.click({});
   assert.deepStrictEqual(p.sent[p.sent.length - 1], { type: "panel.support", payload: { incident: null } });
+});
+
+test("a page loaded while minimized reports its state after asking for the startup snapshot", function () {
+  var p = page();
+  p.context.document.visibilityState = "hidden";
+  p.panel.ready();
+  assert.deepStrictEqual(p.sent, [
+    { type: "panel.ready", payload: {} },
+    { type: "panel.visibility", payload: { state: "hidden" } }
+  ]);
 });
 
 test("opening Export reads preflight and retained tasks without starting a write", function () {
@@ -463,6 +496,41 @@ test("the way out shows inside an open form, where it can be reached", function 
   assert.notStrictEqual(p.recovery().parentNode, form, "back above the page as the form closes, with no render");
   form.openModal();
   assert.strictEqual(p.recovery().parentNode, form, "and into a form as it opens");
+});
+
+test("restoring with a pending form keeps the draft and request through catch-up", function () {
+  var p = timedPage(), document = p.context.document;
+  p.receive("panel.snapshot", snapshot("session-a", 4, { presentation_sequence: 1 }));
+  var form = p.modules.workspace.formDialog("example-form", function () { form.closeModal(); });
+  var input = document.createElement("input");
+  form.appendChild(input);
+  document.body.appendChild(form);
+  form.openModal();
+  input.value = "Current draft";
+  input.focus();
+  var channel = p.modules.request.channel("session-a", p.panel.send, "form");
+  var id = channel.run("example.create", {});
+
+  document.visibilityState = "hidden";
+  document.dispatchEvent({ type: "visibilitychange" });
+  document.visibilityState = "visible";
+  document.dispatchEvent({ type: "visibilitychange" });
+  p.receive("panel.snapshot", snapshot("session-a", 5, { presentation_sequence: 2 }));
+
+  assert.strictEqual(input.value, "Current draft");
+  assert.strictEqual(document.activeElement, input);
+  assert.strictEqual(channel.busy(), true);
+  assert.strictEqual(p.panel.state.revision, 5);
+  assert.deepStrictEqual(types(p.sent), ["action.invoke", "panel.visibility", "panel.visibility"]);
+  p.timers[0]();
+  assert.strictEqual(p.recovery().parentNode, form);
+  recoveryButton(p).listeners.click({});
+  assert.deepStrictEqual(p.sent[3], { type: "action.status", payload: { request_id: id, session: "session-a" } });
+  p.receive("action.result", { session: "session-a", request_id: id, outcome: { status: "completed" } });
+  assert.strictEqual(channel.consume(p.panel.state).status, "completed");
+  p.panel.repaint();
+  assert.strictEqual(channel.busy(), false);
+  assert.strictEqual(p.recovery().hidden, true);
 });
 
 test("a way out acts only on the request that raised it", function () {

@@ -142,8 +142,8 @@ correctness checks and applicable native gates pass.
 | --- | --- | --- |
 | P0 | Reproducible acceptance baseline and instrumentation for partial updates | Merged to main |
 | P1 | One shared read per query in a snapshot build | Merged to main |
-| P2 | Bounded selection and edit-path refresh | Implemented on branch |
-| P3 | No background delivery while the panel is hidden | Scoped |
+| P2 | Bounded selection and edit-path refresh | Merged to main |
+| P3 | No background delivery while the panel is hidden | Implemented on branch. Final native checks pending. |
 | P4 | Budgeted native edits and lower cost after a real change | Scoped |
 | P5 | Final native verification and attribution of remaining stalls | Scoped |
 

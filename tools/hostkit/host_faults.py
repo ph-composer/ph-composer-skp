@@ -25,7 +25,7 @@ import host_diagnostics
 
 CONTROLS = Path(__file__).resolve().parent / "fault_controls.rb"
 # PhComposerFaults::REVISION this client drives; `load` runs once per process, so another is refused.
-REVISION = 3
+REVISION = 4
 KIND = "ph-composer.fault-control"
 NAMES = ("lost_reply", "silent_runtime", "failed_write")
 OPERATIONS = ("arm", "observe", "restore")

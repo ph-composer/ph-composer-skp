@@ -71,33 +71,118 @@ module PhComposer
     end
   end
 
-  # One dialog's publication order. Reserve before building or sending, since the host can
-  # deliver another callback while Ruby is still sending a message to this page.
+  # One dialog's publication order and background delivery. Reserve before building or sending,
+  # since the host can deliver another callback while Ruby is still sending a message to this page.
   class PanelPublications
-    def initialize(current_dialog, deliver)
+    def initialize(current_dialog, deliver, context_for)
       @current_dialog = current_dialog
       @deliver = deliver
+      @context_for = context_for
       @sequence = 0
+      @restore = CoalescedTimer.new
+      @detach = CoalescedTimer.new
+      reset_visibility
     end
 
     def session
       @presented&.session
     end
 
-    def publish(session, incremental:)
+    def reply(type, payload)
+      @deliver.call(type, payload)
+    end
+
+    def publish(session, incremental: false, background: false, consume_refresh: false)
+      return unless @current_dialog.call && Sessions.current.equal?(session)
+
+      paused = @hidden || @restore.pending?
+      if background && paused
+        @deferred_at = @sequence
+        return
+      end
+
+      # An explicit snapshot can cover a paused refresh. Keep that work pending until a usable snapshot is sent.
+      if paused || consume_refresh
+        canceled = session&.refresh&.cancel
+        @deferred_at = @sequence if paused && canceled
+      end
       base = @presented if incremental && @presented&.sequence == @sequence
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
-      type, payload = presentation.message(session, :previous => base) { yield }
+      type, payload = presentation.message(session, :previous => base) { @context_for.call(session) }
       return unless owns?(sequence, session)
 
-      @deliver.call(type, payload)
-      @presented = presentation if owns?(sequence, session)
+      reply(type, payload)
+      return unless owns?(sequence, session)
+
+      @deferred_at = sequence if presentation.requires_replacement? && deferred?
+      @presented = presentation
+      if session && !presentation.requires_replacement?
+        PanelOutbox.take(session.id).each { |outbound_type, item| reply(outbound_type, item) }
+      end
     rescue StandardError => error
       Diagnostics.exception("panel_snapshot", error)
     end
 
+    def visibility_changed(state)
+      # Both visibility transitions have been verified on this host (context/SKETCHUP_HOST_BEHAVIOR.md).
+      return unless Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
+
+      hidden = state == "hidden"
+      return if hidden == @hidden
+
+      @hidden = hidden
+      if hidden
+        @restore.cancel
+      else
+        @restore.schedule { catch_up }
+      end
+    end
+
+    def reset_visibility
+      @hidden = false
+      @deferred_at = nil
+      @restore.cancel
+    end
+
+    def retry_deferred
+      @restore.schedule { catch_up } if !@hidden && deferred?
+    end
+
+    # Pruning cancels the closed session's refresh. Defer the presence check until pruning is over.
+    def detached(detached_session)
+      return unless session == detached_session.id
+
+      @detach.schedule do
+        shown = session
+        next unless @current_dialog.call && shown && Sessions.find(shown).nil?
+
+        publish(Sessions.current, :incremental => false, :background => true)
+      end
+    end
+
+    def close
+      @restore.cancel
+      @detach.cancel
+    end
+
     private
+
+    def catch_up
+      return unless @current_dialog.call
+
+      current = Sessions.current
+      return unless deferred? || current&.refresh&.pending? || current&.id != session
+
+      @deferred_at = @sequence
+      publish(current, :incremental => true, :background => true, :consume_refresh => true)
+    end
+
+    def deferred?
+      # Work deferred during a build or delivery is newer than that publication. An explicit reply can
+      # otherwise cover the deferred work before restoration.
+      @deferred_at && @deferred_at >= (@presented&.sequence || 0)
+    end
 
     def owns?(sequence, session)
       Sessions.current.equal?(session) && @current_dialog.call && @sequence == sequence

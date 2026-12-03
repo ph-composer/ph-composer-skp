@@ -222,7 +222,7 @@ class DiagnosticsTest < PhComposerTestCase
   # Every field is bounded, so even the largest event the log accepts fits in one line's bound.
   def test_the_largest_accepted_event_stays_within_its_bound
     frames = Array.new(Diagnostics::MAX_FRAMES) do |index|
-      { "file" => "ph_composer/shell/panel.rb", "line" => index, "method" => "publish_snapshot" }
+      { "file" => "ph_composer/shell/panel.rb", "line" => index, "method" => "run_development_script" }
     end
     name = Array.new(24) { "abc" }.join(".")
 

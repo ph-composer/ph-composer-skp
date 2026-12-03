@@ -289,10 +289,10 @@ class PanelTest < PhComposerTestCase
 
   def test_a_failed_replacement_retries_the_full_inventory_on_the_next_refresh
     dialog = open_panel
+    @model.selection.add(@model.entities.add_group)
     dialog.stub(:execute_script, ->(*) { raise IOError, "Panel delivery failed" }) do
       send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
     end
-    @model.selection.add(@model.entities.add_group)
     UI.run_timers
 
     assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
@@ -334,6 +334,284 @@ class PanelTest < PhComposerTestCase
     shown = messages(dialog, "panel.snapshot").last
     assert_equal [nil, {}, 2], shown.values_at("session", "sections", "presentation_sequence")
     assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_hidden_events_skip_snapshot_queries_and_restore_once_with_the_latest_revision_and_path
+    Sketchup.version_value = "26.1.188"
+    group = @model.entities.add_group
+    group.name = "Level 1"
+    dialog = open_panel
+    revision = @session.revision
+
+    count_snapshot_builds do |builds|
+      @model.selection.add(group)
+      visibility(dialog, "hidden")
+      UI.run_timers
+      @model.start_operation("External", true)
+      @model.set_attribute("test", "value", 1)
+      @model.commit_operation
+      UI.run_timers
+
+      assert_equal revision + 1, @session.revision
+      assert_equal 1, @model.get_attribute("test", "value")
+      assert_empty builds
+      assert_empty messages(dialog, "panel.delta")
+
+      visibility(dialog, "visible")
+      navigate_like_measured_host([group])
+      visibility(dialog, "visible")
+      send_message(dialog, "panel.focus", {})
+      UI.run_timers
+      send_message(dialog, "panel.focus", {})
+
+      assert_equal 1, builds.length
+      assert_includes builds.first, "ph_composer.zones.overview"
+      shown = messages(dialog, "panel.snapshot").last
+      assert_equal [@session.revision, ["Level 1"], 2],
+                   shown.values_at("revision", "edit_path", "presentation_sequence")
+      assert_empty messages(dialog, "panel.delta")
+    end
+  end
+
+  def test_hidden_selection_only_catches_up_with_a_delta_when_the_last_visibility_is_visible
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    count_snapshot_builds do |builds|
+      visibility(dialog, "hidden")
+      @model.selection.add(@model.entities.add_group)
+      visibility(dialog, "visible")
+      visibility(dialog, "hidden")
+      visibility(dialog, "hidden")
+      send_message(dialog, "panel.focus", {})
+      UI.run_timers
+      assert_empty builds
+
+      visibility(dialog, "visible")
+      UI.run_timers
+      assert_equal 1, builds.length
+      refute_includes builds.first, "ph_composer.zones.overview"
+      assert_equal [1, 2], messages(dialog, "panel.delta").last.values_at("base_sequence", "presentation_sequence")
+    end
+  end
+
+  def test_background_refresh_continues_when_host_visibility_is_unverified
+    dialog = open_panel
+    count_snapshot_builds do |builds|
+      visibility(dialog, "hidden")
+      @model.selection.add(@model.entities.add_group)
+      UI.run_timers
+      Sketchup.version_value = "26.1.188"
+      Sketchup.platform_value = :platform_win
+      visibility(dialog, "hidden")
+      @model.selection.clear
+      UI.run_timers
+
+      assert_equal 2, builds.length
+      assert_equal [2, 3], messages(dialog, "panel.delta").map { |shown| shown.fetch("presentation_sequence") }
+    end
+  end
+
+  def test_restore_replaces_a_closed_model_with_the_latest_active_model_once
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+
+    count_snapshot_builds do |builds|
+      other_model = Sketchup::Model.new
+      Sketchup.active_model = other_model
+      other_session = PhComposer::Sessions.for(other_model)
+      PhComposer::Sessions.notify_refresh(other_session)
+      @model.close
+      PhComposer::Sessions.all
+      UI.run_timers
+      send_message(dialog, "panel.focus", {})
+      assert_empty builds
+      assert_equal @session.id, messages(dialog, "panel.snapshot").last.fetch("session")
+
+      visibility(dialog, "visible")
+      other_model.start_operation("Edit after restoring", true)
+      other_model.commit_operation
+      UI.run_timers
+
+      assert_equal 1, builds.length
+      assert_equal [[@session.id, 1], [other_session.id, 2]], messages(dialog, "panel.snapshot").map { |shown|
+        shown.values_at("session", "presentation_sequence")
+      }
+      assert_equal other_session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+    end
+  end
+
+  def test_hidden_detach_and_focus_leave_one_no_model_snapshot_for_restore
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    @model.close
+    PhComposer::Sessions.all
+    send_message(dialog, "panel.diagnostic", "event" => "panel_uncaught_error", "error_class" => "Error")
+    UI.run_timers
+    send_message(dialog, "panel.focus", {})
+    assert_equal 1, messages(dialog, "panel.snapshot").length
+
+    visibility(dialog, "visible")
+    send_message(dialog, "panel.focus", {})
+    UI.run_timers
+
+    assert_equal 2, messages(dialog, "panel.snapshot").length
+    shown = messages(dialog, "panel.snapshot").last
+    assert_equal [nil, {}, 2], shown.values_at("session", "sections", "presentation_sequence")
+  end
+
+  def test_hidden_work_retries_on_restore_after_an_explicit_resync_failed
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    @model.selection.add(@model.entities.add_group)
+    dialog.stub(:execute_script, ->(*) { raise IOError, "Panel delivery failed" }) do
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    end
+    UI.run_timers
+
+    visibility(dialog, "visible")
+    UI.run_timers
+
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_focus_retries_a_failed_restore_for_the_same_model_without_a_new_model_event
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    visibility(dialog, "visible")
+    @model.selection.add(@model.entities.add_group)
+    dialog.stub(:execute_script, ->(*) { raise IOError, "Panel delivery failed" }) { UI.run_timers }
+
+    2.times do
+      send_message(dialog, "panel.focus", {})
+      UI.run_timers
+    end
+
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_focus_retries_a_busy_restore_for_the_same_model_without_a_new_model_event
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    pending = Struct.new(:pending?).new(true)
+    @session.feature_state(:test_pending) { pending }
+    visibility(dialog, "hidden")
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+    visibility(dialog, "visible")
+    UI.run_timers
+    assert_equal "session.busy", messages(dialog, "panel.delta").last.dig("sections", "test.fixture.parts", "code")
+
+    pending[:pending?] = false
+    send_message(dialog, "panel.focus", {})
+    UI.run_timers
+
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_equal "completed", messages(dialog, "panel.snapshot").last.dig("sections", "test.fixture.parts", "status")
+  end
+
+  def test_a_native_route_and_notice_wait_for_the_target_models_snapshot_after_restore
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    Sketchup.active_model = Sketchup::Model.new
+    other = PhComposer::Sessions.current
+    Panel.notice(other, "Ready to review.", :info)
+    Panel.open_at(other, "test.fixture", { "record" => "part-2" })
+    UI.run_timers
+    assert_equal ["panel.snapshot"], dialog.scripts.map { |script| decode(script).fetch("type") }
+
+    visibility(dialog, "visible")
+    UI.run_timers
+
+    publications = dialog.scripts.drop(1).map { |script| decode(script) }
+    assert_equal %w[panel.snapshot panel.notice panel.navigate], publications.map { |item| item.fetch("type") }
+    assert_equal [other.id] * 3, publications.map { |item| item.dig("payload", "session") }
+    assert_equal({ "record" => "part-2" }, publications.last.dig("payload", "intent"))
+  end
+
+  def test_reopening_discards_old_dialog_visibility_and_its_pending_presence_work
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    @model.close
+    PhComposer::Sessions.all
+    visibility(dialog, "visible")
+    Panel.reopen
+    replacement = open_panel
+    visibility(dialog, "hidden")
+    UI.run_timers
+
+    assert_equal [[nil, 1]], messages(replacement, "panel.snapshot").map { |shown|
+      shown.values_at("session", "presentation_sequence")
+    }
+    assert_equal 1, messages(dialog, "panel.snapshot").length
+    other_model = Sketchup::Model.new
+    Sketchup.active_model = other_model
+    other_session = PhComposer::Sessions.for(other_model)
+    UI.run_timers
+    assert_equal [other_session.id, 2],
+                 messages(replacement, "panel.snapshot").last.values_at("session", "presentation_sequence")
+  end
+
+  def test_hidden_status_stale_action_and_resync_publish_required_replies_and_cover_deferred_work
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    create(dialog, "first")
+    visibility(dialog, "hidden")
+    revision = @session.revision
+    @model.start_operation("Edit while hidden", true)
+    @model.commit_operation
+    UI.run_timers
+
+    send_message(dialog, "action.invoke", "request_id" => "stale", "session" => @session.id,
+                                          "name" => "test.fixture.create", "params" => parts(1),
+                                          "expected_revision" => revision)
+    assert_equal %w[panel.snapshot action.result], dialog.scripts.last(2).map { |script| decode(script).fetch("type") }
+    assert_equal "revision.stale", messages(dialog, "action.result").last.dig("outcome", "code")
+    assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+
+    @model.selection.add(@model.entities.add_group)
+    send_message(dialog, "action.status", "request_id" => "first", "session" => @session.id)
+    assert_equal "completed", messages(dialog, "action.result").last.dig("outcome", "status")
+    assert_equal %w[panel.snapshot action.result], dialog.scripts.last(2).map { |script| decode(script).fetch("type") }
+    assert_equal 1, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
+
+    send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    assert_equal 5, messages(dialog, "panel.snapshot").last.fetch("presentation_sequence")
+    count_snapshot_builds do |builds|
+      visibility(dialog, "visible")
+      UI.run_timers
+      assert_empty builds
+    end
+  end
+
+  def test_background_work_during_explicit_delivery_stays_pending_for_restore
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    write = dialog.method(:execute_script)
+    deliver = ->(script) do
+      write.call(script)
+      next unless decode(script).fetch("type") == "panel.snapshot"
+
+      @model.selection.add(@model.entities.add_group)
+      UI.run_timers
+    end
+    dialog.stub(:execute_script, deliver) do
+      send_message(dialog, "action.status", "request_id" => "unknown", "session" => @session.id)
+    end
+    assert_empty messages(dialog, "panel.delta")
+
+    visibility(dialog, "visible")
+    UI.run_timers
+    assert_equal 1, messages(dialog, "panel.delta").length
+    assert_equal [2, 3], messages(dialog, "panel.delta").last.values_at("base_sequence", "presentation_sequence")
   end
 
   # ------------------------------------------------------------------ mutations
@@ -393,6 +671,32 @@ class PanelTest < PhComposerTestCase
     outcome = messages(dialog, "action.result").last.fetch("outcome")
     assert_equal %w[refused request.not_received none], outcome.values_at("status", "code", "effect")
     assert_equal 0, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
+  end
+
+  def test_a_status_reply_in_progress_cannot_settle_a_reopened_pages_request_with_the_same_id
+    dialog = open_panel
+    create(dialog, "same-id")
+    replacement = nil
+    write = dialog.method(:execute_script)
+    deliver = ->(script) do
+      write.call(script)
+      next unless decode(script).fetch("type") == "panel.snapshot"
+
+      Panel.reopen
+      replacement = open_panel
+      create(replacement, "same-id")
+      Panel.notice(@session, "For the current page.", :info)
+    end
+    dialog.stub(:execute_script, deliver) do
+      send_message(dialog, "action.status", "request_id" => "same-id", "session" => @session.id)
+    end
+
+    assert_equal 1, messages(dialog, "action.result").length
+    assert_equal 1, messages(replacement, "action.result").length
+    result = messages(replacement, "action.result").last
+    assert_equal "same-id", result.fetch("request_id")
+    assert_equal @session.revision, result.dig("outcome", "revision")
+    assert_equal "For the current page.", messages(replacement, "panel.notice").last.fetch("message")
   end
 
   # Once an id has been dropped to keep the map bounded, a missing one may have run.
@@ -963,6 +1267,20 @@ class PanelTest < PhComposerTestCase
 
   def send_message(dialog, type, payload)
     dialog.fire("ph_composer_message", envelope(type, payload))
+  end
+
+  def visibility(dialog, state)
+    send_message(dialog, "panel.visibility", "state" => state)
+  end
+
+  def count_snapshot_builds
+    build = PhComposer::Snapshot.method(:build)
+    builds = []
+    recorder = ->(context, **options) do
+      builds << options.fetch(:sections).map(&:name)
+      build.call(context, **options)
+    end
+    PhComposer::Snapshot.stub(:build, recorder) { yield builds }
   end
 
   def envelope(type, payload)

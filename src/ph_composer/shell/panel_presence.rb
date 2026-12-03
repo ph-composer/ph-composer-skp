@@ -21,45 +21,26 @@ module PhComposer
         "edit_path" => [], "preferences" => Preferences.snapshot, "sections" => {} }
     end
 
-    # Pruning cancels the closed session's own refresh timer. Schedule a separate presence check
-    # so there is no synchronous publication while Sessions is pruning, or need for a focus event.
-    def observe_detach(page, publish_snapshot)
-      Sessions.on_host_event(:session_detached) do |session|
-        next unless page.call.last == session.id
-
-        detach_timer.schedule do
-          dialog, shown = page.call
-          publish_snapshot.call(Sessions.current) if dialog && shown && Sessions.find(shown).nil?
-        end
-      end
-    end
-
-    def detach_timer
-      @detach_timer ||= CoalescedTimer.new
-    end
-
     def refresh(session, shown, publish_snapshot)
       current = Sessions.current
       if session&.valid? && current.equal?(session)
-        publish_snapshot.call(session, :incremental => true)
+        publish_snapshot.call(session, :incremental => true, :background => true)
       elsif current.nil? && shown
-        publish_snapshot.call(nil)
+        publish_snapshot.call(nil, :background => true)
       end
     end
 
-    # Before the panel handles any message: once no Model is active, show none, once; when its window gains
-    # focus (`panel.focus`) and another Model is active than the one shown, show that one.
+    # A message can reveal that the shown Model closed. Focus can also reveal that a different Model
+    # is active. These background updates run separately from any reply the message needs.
     def catch_up(type, shown, publish_snapshot)
-      return if type == "panel.ready" || type == "panel.resync"
+      return if %w[panel.ready panel.resync panel.visibility].include?(type)
 
       current = Sessions.current
       if current.nil?
-        publish_snapshot.call(nil) if shown
+        publish_snapshot.call(nil, :background => true) if shown
       elsif type == "panel.focus" && current.id != shown
-        publish_snapshot.call(current)
+        publish_snapshot.call(current, :background => true)
       end
     end
   end
-
-  on_reset("panel_presence") { PanelPresence.detach_timer.cancel }
 end

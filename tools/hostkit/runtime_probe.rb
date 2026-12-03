@@ -111,7 +111,7 @@ end
 module PhComposerRuntimeProbePanelClock
   private
 
-  def ready
+  def ready(...)
     PhComposerRuntimeProbe.mark_panel_ready
     super
   end

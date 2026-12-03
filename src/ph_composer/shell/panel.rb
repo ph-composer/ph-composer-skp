@@ -58,7 +58,7 @@ module PhComposer
         return if @installed
 
         Sessions.on_refresh { |session| refresh(session) }
-        PanelPresence.observe_detach(-> { [@dialog, @publications&.session] }, method(:publish_snapshot))
+        Sessions.on_host_event(:session_detached) { |session| @publications&.detached(session) }
         Sessions.on_notice { |session, message, tone| notice(session, message, tone) }
         Sessions.on_panel_open { |session, owner, intent| open_at(session, owner, intent) }
         REFRESH_EVENTS.each do |kind|
@@ -85,8 +85,9 @@ module PhComposer
       # Closes the panel's window and opens a new one, for a page that stopped rendering. An unsaved edit in
       # the old page goes with it; what was applied to the Model stays.
       def reopen
-        @dialog&.close
-        @dialog = nil
+        dialog = @dialog
+        dialog&.close
+        closed(dialog) if dialog
         show
       end
 
@@ -99,7 +100,8 @@ module PhComposer
 
       # Refreshes the current Model, or clears a closed Model if the queued refresh learns it is gone.
       def refresh(session)
-        PanelPresence.refresh(session, @publications&.session, method(:publish_snapshot)) if @ready
+        page = @publications
+        PanelPresence.refresh(session, page.session, page.method(:publish)) if @ready
       end
 
       # Whether an open, started panel shows this session's Model.
@@ -118,6 +120,7 @@ module PhComposer
       def open_at(session, owner, intent)
         show
         deliver(session, "panel.navigate", "session" => session.id, "owner" => owner, "intent" => intent)
+        session.request_refresh if showing?(session) && @publications.session != session.id
       end
 
       def reset_for_test
@@ -143,7 +146,8 @@ module PhComposer
         dialog.add_action_callback("ph_composer_message") { |_context, raw| receive(dialog, raw) }
         dialog.set_on_closed { closed(dialog) }
         @ready = false
-        @publications = PanelPublications.new(-> { @ready && @dialog.equal?(dialog) }, method(:publish))
+        reply = ->(type, payload) { publish(type, payload, :dialog => dialog) }
+        @publications = PanelPublications.new(-> { @ready && @dialog.equal?(dialog) }, reply, method(:context_for))
         dialog
       end
 
@@ -152,6 +156,7 @@ module PhComposer
 
         @dialog = nil
         @ready = false
+        @publications.close
         @publications = nil
         PanelOutbox.forget_route
       end
@@ -159,66 +164,75 @@ module PhComposer
       def receive(dialog, raw)
         return unless @dialog.equal?(dialog)
 
+        page = @publications
         type, payload = PanelMessages.parse(raw)
       rescue PanelMessages::Malformed => error
-        publish("panel.failure", "message" => error.message)
+        page.reply("panel.failure", "message" => error.message)
       else
-        handle(type, payload)
+        handle(page, type, payload)
       end
 
       # Every event logged while serving a message names the session and request it served.
-      def handle(type, payload)
+      def handle(page, type, payload)
         references = Diagnostics.accepted("session" => payload["session"], "request" => payload["request_id"])
-        Diagnostics.with_context(references) { route(type, payload) }
+        Diagnostics.with_context(references) { route(page, type, payload) }
       end
 
       # A request the page is waiting on is always answered in its own shape, so the view that asked can
       # settle; an unexpected error is logged under an incident reference the failed outcome carries.
-      def route(type, payload)
-        PanelPresence.catch_up(type, @publications&.session, method(:publish_snapshot)) if @ready
+      def route(page, type, payload)
+        PanelPresence.catch_up(type, page.session, page.method(:publish)) if @ready
+        return unless page.equal?(@publications)
+
         case type
-        when "panel.ready" then ready
-        when "panel.resync" then publish_snapshot(Sessions.current) if @ready
+        when "panel.ready" then ready(page)
+        when "panel.focus" then page.retry_deferred if @ready
+        when "panel.visibility" then page.visibility_changed(payload.fetch("state")) if @ready
+        when "panel.resync" then page.publish(Sessions.current) if @ready
         when "panel.diagnostic" then PanelDiagnostics.record(payload)
         when "panel.support" then SupportDialog.show(:incident => payload["incident"])
-        when *SetupEntries::MESSAGES then publish("panel.setup", "entries" => SetupEntries.answer(type, payload))
+        when *SetupEntries::MESSAGES then page.reply("panel.setup", "entries" => SetupEntries.answer(type, payload))
         when "panel.undo", "panel.redo" then PanelHistory.step(type, payload["session"])
-        when "action.invoke" then invoke(payload)
-        when "action.status" then status(payload)
-        when "view.invoke" then view(payload)
-        when "setup.invoke" then setup(payload)
-        when "query.invoke" then query(payload)
-        when "file_export.invoke" then file_export(payload)
-        when "preferences.set" then set_preference(payload)
-        when *EXPORT_TYPES then export(type, payload)
+        when "action.invoke" then invoke(page, payload)
+        when "action.status" then status(page, payload)
+        when "view.invoke" then view(page, payload)
+        when "setup.invoke" then setup(page, payload)
+        when "query.invoke" then query(page, payload)
+        when "file_export.invoke" then file_export(page, payload)
+        when "preferences.set" then set_preference(page, payload)
+        when *EXPORT_TYPES then export(page, type, payload)
         end
       rescue StandardError => error
         detail = { "detail" => Outcome.failure_detail(Diagnostics.incident("panel_message", error), error) }
         case type
-        when "action.invoke", "action.status" then publish_result(payload, UNEXPECTED.merge(detail))
-        when "view.invoke" then publish_view(payload, VIEW_FAILED.merge(detail))
-        when "setup.invoke" then publish_setup(payload, SETUP_FAILED.merge(detail))
-        when "query.invoke" then publish_query(payload, QUERY_FAILED.merge(detail))
-        when "file_export.invoke" then publish_file_export(payload, EXPORT_FAILED.merge(detail))
-        when *EXPORT_TYPES then publish_export(payload, EXPORT_FAILED.merge(detail))
-        when "preferences.set" then publish_preferences(payload, "failed", "The display preference could not be saved.")
-        else publish("panel.failure", "message" => "The panel could not complete that request.")
+        when "action.invoke", "action.status"
+          reply_result(page, "action.result", payload, UNEXPECTED.merge(detail))
+        when "view.invoke" then reply_result(page, "view.result", payload, VIEW_FAILED.merge(detail))
+        when "setup.invoke" then reply_result(page, "setup.result", payload, SETUP_FAILED.merge(detail))
+        when "query.invoke" then reply_result(page, "query.result", payload, QUERY_FAILED.merge(detail))
+        when "file_export.invoke" then reply_result(page, "file_export.result", payload, EXPORT_FAILED.merge(detail))
+        when *EXPORT_TYPES then reply_result(page, "export.result", payload, EXPORT_FAILED.merge(detail))
+        when "preferences.set" then reply_preferences(page, payload, "failed", "Display preference could not be saved.")
+        else page.reply("panel.failure", "message" => "The panel could not complete that request.")
         end
       end
 
       # A page that has just loaded numbers its requests from the start again, so the ids an earlier page
       # used are forgotten here rather than matched to the new page's.
-      def ready
+      def ready(page)
         PanelRequests.reset
+        page.reset_visibility
         @ready = true
-        development_scripts.each { |path| run_development_script(path) }
-        session = Sessions.current
-        publish_snapshot(session)
-        PanelOutbox.take(session.id).each { |type, item| publish(type, item) } if session
+        development_scripts.each { |path| run_development_script(path) if page.equal?(@publications) }
+        page.publish(Sessions.current)
       end
 
       def deliver(session, type, item)
-        showing?(session) ? publish(type, item) : PanelOutbox.hold(type, item)
+        if showing?(session) && @publications.session == session.id
+          publish(type, item)
+        else
+          PanelOutbox.hold(type, item)
+        end
       end
 
       # The active Model's session when the payload names it: the panel acts only on the Model it shows.
@@ -233,18 +247,18 @@ module PhComposer
 
       # The panel acts only on the Model it shows. The result follows the authoritative snapshot, so
       # the page confirms an edit against values the Model already holds.
-      def invoke(payload)
+      def invoke(page, payload)
         session = Sessions.current
         unless session && payload["session"] == session.id
           outcome = inactive_outcome(:mutation => true)
-          publish_result(payload, outcome)
+          reply_result(page, "action.result", payload, outcome)
           # The page was showing another Model than the active one: bring it up to date and say why the
           # change it sent was not applied.
           return unless session
 
-          publish_snapshot(session)
-          return publish("panel.notice", "session" => session.id, "message" => outcome.fetch("message"),
-                                         "tone" => "warning")
+          page.publish(session)
+          return page.reply("panel.notice", "session" => session.id, "message" => outcome.fetch("message"),
+                                            "tone" => "warning")
         end
 
         sequence = next_sequence(session)
@@ -253,22 +267,21 @@ module PhComposer
           :context => context_for(session), :name => payload["name"].to_s, :params => payload.fetch("params", {}),
           :request => { "sequence" => sequence, "expected_revision" => payload["expected_revision"] }
         )
-        session.refresh.cancel
-        publish_snapshot(session)
-        publish_result(payload, outcome)
+        page.publish(session, :consume_refresh => true)
+        reply_result(page, "action.result", payload, outcome)
       end
 
       # The retained outcome of an action whose result the page lost, under its original sequence; it never
       # runs again (TECH_STACK, "Panel protocol"). The snapshot comes first, so the answer reads against it.
-      def status(payload)
+      def status(page, payload)
         session = shown_session(payload)
-        return publish_result(payload, inactive_outcome) unless session
+        return reply_result(page, "action.result", payload, inactive_outcome) unless session
 
         sequence = PanelRequests.sequence(session, payload["request_id"])
         unknown = PanelRequests.forgotten?(session) ? FORGOTTEN : NOT_RECEIVED
         outcome = sequence ? retained_outcome(session, sequence) : unknown.merge("revision" => session.revision)
-        publish_snapshot(session)
-        publish_result(payload, outcome)
+        page.publish(session)
+        reply_result(page, "action.result", payload, outcome)
       end
 
       # An expired outcome cannot say whether the change was kept, so it never reads as nothing written.
@@ -281,49 +294,31 @@ module PhComposer
       # what the command changed, so a snapshot follows; the revision does not move, so nothing the page has
       # in flight goes stale.
       #
-      # Changing the selection raises a host event, which schedules a refresh that would publish the same
-      # snapshot again a tick later: cancelling it first keeps one viewport click to one Model read. A
-      # refusal publishes nothing, because a section that refused with it would replace good data with the
-      # same refusal.
-      def view(payload)
+      # A refusal publishes no snapshot, because a section that refused with it would replace good data
+      # with the same refusal.
+      def view(page, payload)
         session = shown_session(payload)
-        return publish_view(payload, inactive_outcome) unless session
+        return reply_result(page, "view.result", payload, inactive_outcome) unless session
 
         outcome = API.view(:context => context_for(session), :name => payload["name"].to_s,
                            :params => payload.fetch("params", {}))
-        if outcome.fetch("status") == "completed"
-          session.refresh.cancel
-          publish_snapshot(session)
-        end
-        publish_view(payload, outcome)
-      end
-
-      def publish_view(payload, outcome)
-        publish("view.result", "request_id" => payload["request_id"], "session" => payload["session"],
-                               "outcome" => outcome)
+        page.publish(session, :consume_refresh => true) if outcome.fetch("status") == "completed"
+        reply_result(page, "view.result", payload, outcome)
       end
 
       # Session and machine state for the Model the panel shows. A completed command is followed by a
       # snapshot, because a section may show what it changed; the revision does not move.
-      def setup(payload)
+      def setup(page, payload)
         session = shown_session(payload)
-        return publish_setup(payload, inactive_outcome) unless session
+        return reply_result(page, "setup.result", payload, inactive_outcome) unless session
 
         outcome = NativeApproval.setup(context_for(session), payload["name"].to_s, payload.fetch("params", {}))
-        if outcome.fetch("status") == "completed"
-          session.refresh.cancel
-          publish_snapshot(session)
-        end
-        publish_setup(payload, outcome)
-      end
-
-      def publish_setup(payload, outcome)
-        publish("setup.result", "request_id" => payload["request_id"], "session" => payload["session"],
-                                "outcome" => outcome)
+        page.publish(session, :consume_refresh => true) if outcome.fetch("status") == "completed"
+        reply_result(page, "setup.result", payload, outcome)
       end
 
       # Read-only queries answer directly; they neither refresh the page nor consume a mutation sequence.
-      def query(payload)
+      def query(page, payload)
         session = shown_session(payload)
         outcome = if session
                     API.query(:context => context_for(session), :name => payload["name"].to_s,
@@ -331,17 +326,12 @@ module PhComposer
                   else
                     inactive_outcome
                   end
-        publish_query(payload, outcome)
-      end
-
-      def publish_query(payload, outcome)
-        publish("query.result", "request_id" => payload["request_id"], "session" => payload["session"],
-                                "outcome" => outcome)
+        reply_result(page, "query.result", payload, outcome)
       end
 
       # Registered local file commands use their export grant without a mutation sequence or snapshot refresh.
       # The panel is a native client: it asks the user for a declared destination first (NativeApproval).
-      def file_export(payload)
+      def file_export(page, payload)
         session = shown_session(payload)
         outcome = if session
                     NativeApproval.file_export(context_for(session), payload["name"].to_s,
@@ -349,20 +339,15 @@ module PhComposer
                   else
                     inactive_outcome
                   end
-        publish_file_export(payload, outcome)
-      end
-
-      def publish_file_export(payload, outcome)
-        publish("file_export.result", "request_id" => payload["request_id"], "session" => payload["session"],
-                                      "outcome" => outcome)
+        reply_result(page, "file_export.result", payload, outcome)
       end
 
       # Export acts on the Model the panel shows, like an action, but it is the shell's command: it opens a
       # native destination dialog, so it never runs inside a Model operation.
-      def export(type, payload)
+      def export(page, type, payload)
         session = shown_session(payload)
         outcome = session ? export_request(type, payload, session) : inactive_outcome
-        publish_export(payload, outcome)
+        reply_result(page, "export.result", payload, outcome)
       end
 
       def export_request(type, payload, session)
@@ -381,38 +366,26 @@ module PhComposer
         end
       end
 
-      def publish_export(payload, outcome)
-        publish("export.result", "request_id" => payload["request_id"], "session" => payload["session"],
-                                 "outcome" => outcome)
-      end
-
-      # A snapshot that cannot be built is logged and skipped; the result that follows still settles the
-      # request, and the next refresh tries again.
-      def publish_snapshot(session, incremental: false)
-        @publications&.publish(session, :incremental => incremental) { context_for(session) }
-      end
-
       def run_development_script(path)
         @dialog.execute_script(File.read(path))
       rescue StandardError => error
         Diagnostics.exception("panel_development_script", error)
       end
 
-      def publish_result(payload, outcome)
-        publish("action.result", "request_id" => payload["request_id"], "session" => payload["session"],
-                                 "outcome" => outcome)
+      def reply_result(page, type, payload, outcome)
+        page.reply(type, "request_id" => payload["request_id"], "session" => payload["session"], "outcome" => outcome)
       end
 
-      def set_preference(payload)
+      def set_preference(page, payload)
         Preferences.set(payload["key"], payload["value"], :scope => payload["scope"], :system => payload["system"])
-        publish_preferences(payload, "completed", "Display preference saved.")
+        reply_preferences(page, payload, "completed", "Display preference saved.")
       rescue UserError => error
-        publish_preferences(payload, "refused", error.message)
+        reply_preferences(page, payload, "refused", error.message)
       end
 
-      def publish_preferences(payload, status, message)
-        publish("preferences.result", "request_id" => payload["request_id"], "status" => status,
-                                      "message" => message, "preferences" => Preferences.snapshot)
+      def reply_preferences(page, payload, status, message)
+        page.reply("preferences.result", "request_id" => payload["request_id"], "status" => status,
+                                         "message" => message, "preferences" => Preferences.snapshot)
       end
 
       # The panel's caller handle for a session, issued on first use and kept while the session lives.
@@ -428,8 +401,8 @@ module PhComposer
         @sequences[session.id] = @sequences.fetch(session.id, 0) + 1
       end
 
-      def publish(type, payload)
-        @dialog&.execute_script(PanelMessages.script(type, payload))
+      def publish(type, payload, dialog: @dialog)
+        dialog.execute_script(PanelMessages.script(type, payload)) if dialog && @dialog.equal?(dialog)
       end
 
       def development_scripts

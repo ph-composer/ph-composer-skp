@@ -163,7 +163,8 @@ class FaultControlsTest < PhComposerTestCase
     Faults.arm("failed_write", "session" => @session.id, "key" => "unit_system")
     Sketchup.write_default(PhComposer::Preferences::SECTION, "table_views", "x")
     Faults.arm("lost_reply", "session" => @session.id, "request" => "#{@session.id}:panel:1")
-    PhComposer::Panel.send(:publish_result, { "request_id" => "#{@session.id}:panel:2" }, {})
+    dialog = PhComposer::Panel.show
+    panel_status(dialog, "#{@session.id}:panel:2")
     Faults.arm("silent_runtime", "session" => @session.id, "drop" => ["runtime.ready"])
     other = PhComposer::Sessions.for(Sketchup::Model.new)
     @runtime = PhComposer::RuntimeHost.new(:session_id => other.id).start
@@ -247,20 +248,19 @@ class FaultControlsTest < PhComposerTestCase
 
   def test_lost_reply_drops_one_result_for_its_request_only
     request = "#{@session.id}:panel:7"
-    dialog = RecordingDialog.new
-    PhComposer::Panel.instance_variable_set(:@dialog, dialog)
+    dialog = PhComposer::Panel.show
+    dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
     Faults.arm("lost_reply", "session" => @session.id, "request" => request)
 
-    PhComposer::Panel.send(:publish_result, { "request_id" => request, "session" => @session.id }, {})
-    PhComposer::Panel.send(:publish_result, { "request_id" => request, "session" => @session.id }, {})
+    panel_status(dialog, request)
+    panel_status(dialog, request)
 
-    assert_equal 1, dialog.scripts.length, "only the first result for the request is lost"
+    assert_equal 1, dialog.scripts.count { |script| script.include?('"action.result"') },
+                 "only the first result for the request is lost"
     observed = Faults.observe("lost_reply")
     assert observed.fetch("spent")
     assert_equal [request], observed.fetch("hits").map { |hit| hit.fetch("request") }
     assert Faults.restore("lost_reply").dig("restore", "restored")
-  ensure
-    PhComposer::Panel.instance_variable_set(:@dialog, nil)
   end
 
   def test_restore_of_a_fault_never_armed_says_so
@@ -272,14 +272,10 @@ class FaultControlsTest < PhComposerTestCase
 
   private
 
-  RecordingDialog = Struct.new(:scripts) do
-    def initialize
-      super([])
-    end
-
-    def execute_script(script)
-      scripts << script
-    end
+  def panel_status(dialog, request)
+    dialog.fire("ph_composer_message", JSON.generate("type" => "action.status",
+                                                     "payload" => { "session" => @session.id,
+                                                                    "request_id" => request }))
   end
 
   def page_says(type)
