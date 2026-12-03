@@ -93,6 +93,26 @@ class ClimateStationFileTest < PhComposerTestCase
     assert_nil READER.parse(no_swing).fetch("daily_temp_swing_k")
   end
 
+  def test_blank_wind_cells_are_read_independently
+    { "\tJan\t\tJul\t2.0\tm/s" => [nil, 2.0],
+      "\tJan\t0.0\tJul\t\tm/s" => [0.0, nil],
+      "\tJan\t\tJul\t\tm/s" => [nil, nil] }.each do |wind_cells, expected|
+      raw = bytes.sub("\tJan\t4.0\tJul\t2.0\tm/s", wind_cells)
+
+      assert_equal expected, READER.parse(raw).values_at("wind_speed_january_m_s", "wind_speed_july_m_s")
+    end
+  end
+
+  def test_a_present_nonnumeric_wind_cell_is_unreadable
+    ["\tJan\tunknown\tJul\t2.0", "\tJan\t4.0\tJul\tunknown"].each do |wind_cells|
+      raw = bytes.sub("\tJan\t4.0\tJul\t2.0", wind_cells)
+
+      error = assert_raises(READER::Unreadable) { READER.parse(raw) }
+      assert_equal "Wind speed", error.row
+      refute_includes error.message, "unknown"
+    end
+  end
+
   def test_a_file_too_large_or_out_of_range_is_not_a_station
     assert_equal "file", assert_raises(READER::Unreadable) { READER.header(bytes + (" " * READER::MAX_BYTES)) }.row
     assert_equal "header", unreadable(:latitude => 95.0).row

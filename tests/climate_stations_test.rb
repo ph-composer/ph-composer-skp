@@ -249,6 +249,42 @@ class ClimateStationsTest < PhComposerTestCase
     assert_equal ["Inside Both XA", 2], [climate.dig("climate", "values", "name"), climate.fetch("edited_cells").length]
   end
 
+  def test_attach_uses_the_supplied_wind_when_one_cell_is_blank_and_null_when_both_are_blank
+    id, path = add_folder("folder", "Phius A")
+    set_site
+    station_path = File.join(path, INSIDE)
+    bytes = File.binread(station_path)
+
+    { "\tJan\t\tJul\t2.0" => ["complete", 2.0],
+      "\tJan\t0.0\tJul\t" => ["complete", 0.0],
+      "\tJan\t\tJul\t" => ["incomplete", nil] }.each do |wind_cells, (state, speed)|
+      File.binwrite(station_path, bytes.sub("\tJan\t4.0\tJul\t2.0", wind_cells))
+
+      result = invoke("climate.attach_station", "folder_id" => id, "station_key" => INSIDE)
+
+      assert_equal ["committed", state], [result.fetch("effect"), result.dig("value", "state")]
+      values = climate.dig("climate", "values")
+      assert_equal [speed], values.values_at("wind_speed_m_s")
+      refute values.fetch("as_read").key?("wind_speed_m_s")
+      @model.undo
+      assert_equal "none", climate.fetch("state")
+    end
+  end
+
+  def test_attach_refuses_a_nonnumeric_wind_without_writing_a_climate
+    id, path = add_folder("folder", "Phius A")
+    set_site
+    station_path = File.join(path, INSIDE)
+    File.binwrite(station_path, File.binread(station_path).sub("\tJul\t2.0", "\tJul\tunknown"))
+
+    result = invoke("climate.attach_station", "folder_id" => id, "station_key" => INSIDE)
+
+    assert_equal "climate.station_unreadable", result.fetch("code")
+    assert_includes result.fetch("message"), "Wind speed"
+    refute_includes result.fetch("message"), "unknown"
+    assert_equal "none", climate.fetch("state")
+  end
+
   # A file whose optional swing and winds are absent attaches with them null; a file gone after the walk is
   # refused without its path.
   def test_attach_takes_null_optional_values_and_refuses_a_file_gone_after_the_walk

@@ -22,8 +22,8 @@ module PhComposer
       # latitude_deg, longitude_deg, elevation_m, daily_temp_swing_k, monthly and peak_loads in the record's
       # shape, and wind_speed_january_m_s and wind_speed_july_m_s; `source` holds dataset_name, station_name (the
       # file name's stem, which source_status matches with the state), state and the file's SHA-256 as
-      # checksum. The wind speed starts as the mean of January and July, and the values are
-      # copied into `as_read` as separate objects.
+      # checksum. Wind speed starts from the supplied month values. The values tracked for edits are copied
+      # into `as_read` as separate objects.
       def from_station(parsed, source)
         read = {
           "station_elevation_m" => parsed.fetch("elevation_m"),
@@ -39,7 +39,7 @@ module PhComposer
           "name" => parsed.fetch("name"), "origin" => "station",
           "station_latitude_deg" => parsed.fetch("latitude_deg"),
           "station_longitude_deg" => parsed.fetch("longitude_deg"),
-          "wind_speed_m_s" => mean(parsed.fetch("wind_speed_january_m_s"), parsed.fetch("wind_speed_july_m_s")),
+          "wind_speed_m_s" => station_wind_speed(parsed),
           "as_read" => DeepCopy.call(read), "provenance" => PROVENANCE_DEFAULTS.merge(identity)
         )
         with_provenance(values)
@@ -79,8 +79,12 @@ module PhComposer
         values.merge("provenance" => provenance)
       end
 
-      def mean(january, july)
-        january.nil? || july.nil? ? nil : (january + july) / 2.0
+      def station_wind_speed(parsed)
+        january = parsed.fetch("wind_speed_january_m_s")
+        july = parsed.fetch("wind_speed_july_m_s")
+        return january || july if january.nil? || july.nil?
+
+        (january + july) / 2.0
       end
     end
   end

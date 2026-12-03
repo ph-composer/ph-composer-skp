@@ -161,7 +161,7 @@ test("a station-origin climate shows every table, the limit block and Cooling 2 
   assert.strictEqual(peaks[0].length, 9, "the eight values of each case");
   assert.deepStrictEqual(peaks[4], ["Cooling 2", "Not part of a Phius station file"]);
   assert.strictEqual(all(attached(p), ".is-edited").length, 0);
-  assert.ok(/Prefilled with the mean of the file's January and July/.test(text(section(p, "Station values"))));
+  assert.match(text(section(p, "Station values")), /Uses the file's January and July wind speeds when available/);
   assert.strictEqual(attached(p).querySelector(".climate-attached-notice"), null, "no line above the values");
 });
 
