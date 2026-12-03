@@ -13,6 +13,8 @@ from interaction_benchmark import (
     callback_delays,
     check_dialog_condition,
     check_probe_sources,
+    chromium_matches_condition,
+    match_edit_windows,
     message_feedback,
     require_panel_assertions,
     summarize,
@@ -81,14 +83,14 @@ def modern_sample() -> dict[str, Any]:
         visibility="visible",
         panel_asserted=True,
         feedback_cutoff_ms=185,
-        input_callbacks=[[{"name": "host.selection"}], [{"name": "host.tool_state", "state": 2}]],
+        input_callbacks=[[{"name": "host.selection"}], [{"name": "host.commit"}]],
     )
     trial["trace"]["events"] = [
         {"name": "host.timer_gap", "at_ms": 100, "ms": 40},
         {"name": "host.timer_gap", "at_ms": 140, "ms": 25},
         {"name": "host.timer_gap", "at_ms": 165, "ms": 25},
         {"name": "host.edit_path", "at_ms": 120, "ms": 1},
-        {"name": "host.tool_state", "at_ms": 126, "ms": 0, "state": 2},
+        {"name": "host.commit", "at_ms": 126, "ms": 0},
         {"name": "snapshot.build", "at_ms": 121, "ms": 8, "build": 1},
         {"name": "snapshot.build", "at_ms": 143, "ms": 3, "build": 3},
         {"name": "snapshot.section", "at_ms": 122, "ms": 1, "build": 1, "outcome": "failed"},
@@ -244,7 +246,7 @@ def test_input_delay_window_ends_at_the_matching_frame() -> None:
     trial = modern_sample()
     trial["window_until_feedback"] = True
     trial["feedback"] = message_feedback(trial, 120, 124)
-    callback = {"name": "host.tool_state", "at_ms": 171, "ms": 0, "state": 2}
+    callback = {"name": "host.commit", "at_ms": 171, "ms": 0}
     assert callback_delays(trial, [callback])[-1]["status"] == "missing"
     assert callback_delays(trial, [{**callback, "at_ms": 169}])[-1]["delay_ms"] == 49
 
@@ -253,6 +255,13 @@ def test_next_pointer_move_cannot_be_the_previous_clicks_callback() -> None:
     trial = modern_sample()
     observer = {"name": "host.selection", "at_ms": 119, "ms": 0}
     assert callback_delays(trial, [observer])[0]["status"] == "missing"
+
+
+def test_delayed_move_callback_is_ambiguous_even_after_its_click_has_posted() -> None:
+    trial = modern_sample()
+    trial["input_callbacks"][1] = [{"name": "host.tool_state", "state": 2}]
+    callback = {"name": "host.tool_state", "at_ms": 121, "ms": 0, "state": 2}
+    assert callback_delays(trial, [callback])[-1]["status"] == "ambiguous"
 
 
 def test_timer_comparison_covers_the_same_window_in_visible_and_closed_trials() -> None:
@@ -269,6 +278,27 @@ def test_timer_comparison_covers_the_same_window_in_visible_and_closed_trials() 
     closed = trial_metrics({**trial, "feedback": {"status": "not_expected"}})
     assert visible["largest_timer_gap_ms"] == closed["largest_timer_gap_ms"] == 60
     assert visible["largest_timer_gap_through_feedback_ms"] == 25
+
+
+def test_matched_native_edit_gate_excludes_common_stalls_after_acknowledgement() -> None:
+    opened = modern_sample()
+    opened["feedback_cutoff_ms"] = 500
+    opened["window_until_feedback"] = True
+    opened["feedback"] = {"status": "acknowledged", "acknowledged_ms": 320}
+
+    def timer_trace(intervals: list[tuple[int, int]]) -> dict[str, Any]:
+        return {
+            "start_ms": 100,
+            "stop_ms": 620,
+            "events": [{"name": "host.timer_gap", "at_ms": at, "ms": gap} for at, gap in intervals],
+        }
+
+    opened["trace"] = timer_trace([(100, 200), (300, 25), (325, 275)])
+    reference = {**opened, "trace": timer_trace([(at, 25) for at in range(100, 325, 25)] + [(325, 275)])}
+    matched = match_edit_windows([opened], [reference])
+    assert matched["gate_available"] is True
+    assert matched["p95_open_minus_closed_ms"] == 175
+    assert match_edit_windows([opened, opened], [reference])["gate_available"] is False
 
 
 def test_formal_summary_requires_a_completed_and_unchanged_receipt() -> None:
@@ -307,6 +337,12 @@ def test_closed_condition_requires_actual_dialog_to_be_closed() -> None:
     with pytest.raises(BenchmarkRefused, match="differs from the declared"):
         check_dialog_condition(state, hashes, "closed")
     check_dialog_condition({**state, "dialog_open": False}, hashes, "closed")
+
+
+@pytest.mark.parametrize(("expected", "actual"), [("visible", "hidden"), ("hidden", "visible")])
+def test_chromium_visibility_cannot_contradict_the_native_window_check(expected: str, actual: str) -> None:
+    assert chromium_matches_condition([], expected)
+    assert not chromium_matches_condition([{"name": "web.receive", "visibility": actual}], expected)
 
 
 def test_driver_failure_details_are_written_only_to_private_receipt(

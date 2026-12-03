@@ -34,6 +34,7 @@ HOST_CALLBACKS = {
     "host.tool",
     "host.tool_state",
 }
+CLICK_CALLBACKS = {"host.commit", "host.undo", "host.redo"}
 
 
 class BenchmarkRefused(ValueError):
@@ -159,8 +160,11 @@ def callback_delays(trial: dict[str, Any], observers: list[dict[str, Any]]) -> l
         raise ValueError("Each native click needs a corresponding input_callbacks entry.")
     stop = observation_end(trial, action_window(trial)[2])
     input_starts: dict[int, float] = {}
+    moved_inputs = set()
     for post in trial["posts"]:
         input_starts.setdefault(post["input"], post["at_ms"])
+        if post["event"] == "move":
+            moved_inputs.add(post["input"])
     records = []
     unresolved: list[dict[str, Any]] = []
     for post, choices in zip(posts, checks, strict=True):
@@ -175,7 +179,11 @@ def callback_delays(trial: dict[str, Any], observers: list[dict[str, Any]]) -> l
         candidates = [
             row for row in observers if post["at_ms"] <= row["at_ms"] < deadline and matches_callback(row, choices)
         ]
-        if len(candidates) == 1 and not matches_callback(candidates[0], unresolved):
+        if (
+            len(candidates) == 1
+            and not matches_callback(candidates[0], unresolved)
+            and (input_id not in moved_inputs or candidates[0]["name"] in CLICK_CALLBACKS)
+        ):
             received = candidates[0]["at_ms"]
             record.update(status="attributed", received_ms=received, delay_ms=received - post["at_ms"])
         else:
@@ -265,6 +273,37 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
     return metrics
 
 
+def match_edit_windows(visible: list[dict[str, Any]], closed: list[dict[str, Any]]) -> dict[str, Any]:
+    """Use each visible frame's first-input-to-ack duration in both paired trials."""
+    open_gaps = []
+    closed_gaps = []
+    for opened, reference in zip(visible, closed, strict=False):
+        if opened["feedback"]["status"] != "acknowledged":
+            continue
+        first, _, last = action_window(opened)
+        end = observation_end(opened, last)
+        reference_first, _, reference_last = action_window(reference)
+        reference_end = reference_first + (end - first)
+        if not reference_last <= reference_end <= reference["feedback_cutoff_ms"]:
+            continue
+        open_gaps.append(max(measured_gaps(opened["trace"], first, end)))
+        closed_gaps.append(max(measured_gaps(reference["trace"], reference_first, reference_end)))
+    enough = len(open_gaps) == len(visible) and bool(visible)
+    open_p95 = percentile(open_gaps, 0.95)
+    closed_p95 = percentile(closed_gaps, 0.95)
+    return {
+        "matched": len(open_gaps),
+        "visible_valid_trials": len(visible),
+        "closed_valid_trials": len(closed),
+        "gate_available": enough,
+        "visible_gap_ms": distribution(open_gaps),
+        "matched_closed_gap_ms": distribution(closed_gaps),
+        "p95_open_minus_closed_ms": (
+            round(open_p95 - closed_p95, 1) if enough and open_p95 is not None and closed_p95 is not None else None
+        ),
+    }
+
+
 def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str, Any]:
     formal = result.get("formal") or result.get("installed_package") is not None
     if (
@@ -281,8 +320,11 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
             "The formal run did not complete with verified provenance. Use --exploratory to inspect it."
         )
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    closed_edits: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for trial in result["trials"]:
         groups[f"{trial['condition']}/{trial['scenario']}"].append(trial)
+        if trial["accepted"] and trial.get("window_until_feedback") and trial.get("visibility") == "closed":
+            closed_edits[trial["scenario"]].append(trial)
 
     summary = {}
     for group, trials in sorted(groups.items()):
@@ -333,6 +375,8 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
             "per_trial": {name: distribution(values) for name, values in sorted(per_trial.items())},
             "per_span": {name: distribution(values) for name, values in sorted(per_span.items())},
         }
+        if trials[0].get("window_until_feedback") and trials[0].get("visibility") == "visible":
+            summary[group]["native_edit_comparison"] = match_edit_windows(accepted, closed_edits[trials[0]["scenario"]])
     return {"status": "exploratory", "groups": summary} if exploratory else summary
 
 
@@ -422,6 +466,12 @@ def check_dialog_condition(
         raise BenchmarkRefused("The live SketchUp dialog differs from the declared trial condition.")
 
 
+def chromium_matches_condition(events: list[dict[str, Any]], visibility: str | None) -> bool:
+    if visibility not in ("visible", "hidden"):
+        return True
+    return all(event["visibility"] == visibility for event in events if event["name"] in ("web.receive", "web.frame"))
+
+
 def wait_for_timer_coverage(version: str, cutoff_ms: float) -> None:
     deadline = time.monotonic() + 1
     while (remaining := deadline - time.monotonic()) > 0:
@@ -456,6 +506,9 @@ def run_trial(
         raise BenchmarkRefused("Use panel_initially_closed for a scenario that opens into a visible block.")
     initial_visibility = "closed" if open_from_closed else visibility
     check_dialog_condition(host_probe_identity(version, model), controller_hashes, initial_visibility)
+    native_check = condition.get("check_applescript")
+    if native_check and not open_from_closed:
+        osascript(native_check)
     probe_expectation = [["session"], session]
     criteria = [probe_expectation, *expected_panel] if expected_panel else None
     serialized = ruby_string(json.dumps(criteria))
@@ -487,7 +540,7 @@ def run_trial(
             ),
             30,
         )
-        if native_check := condition.get("check_applescript"):
+        if native_check:
             osascript(native_check)
         check_dialog_condition(host_probe_identity(version, model), controller_hashes, visibility)
     except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as failure:
@@ -500,10 +553,8 @@ def run_trial(
             error = "The native action did not reach the expected state."
         elif condition_observed != condition["expected"]:
             error = "The panel condition changed during the trial."
-        elif visibility == "hidden" and any(
-            event["name"] == "web.receive" and event["visibility"] != "hidden" for event in trace["events"]
-        ):
-            error = "Chromium received a visible update during a minimized trial."
+        elif not chromium_matches_condition(trace["events"], visibility):
+            error = "Chromium reported a different visibility than the verified native window condition."
     trial = {
         "condition": condition["name"],
         "scenario": scenario["name"],
@@ -590,9 +641,9 @@ def collect(args: argparse.Namespace, output: Path, private: Path, result: dict[
     ):
         raise SystemExit("Each package-verified block must name its visibility.")
     if package and any(
-        not block.get("check_applescript") for block in specification["blocks"] if block["visibility"] == "hidden"
+        not block.get("check_applescript") for block in specification["blocks"] if block["visibility"] != "closed"
     ):
-        raise SystemExit("A package-verified minimized block needs a native window check in check_applescript.")
+        raise SystemExit("A package-verified open or minimized block needs a native window check in check_applescript.")
     controller_hashes = source_hashes()
     guarded = model_guard(
         model, f"require {ruby_string(str(PROBE))} unless defined?({PROBE_NAME}); {PROBE_NAME}.install; true"

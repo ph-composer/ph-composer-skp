@@ -97,10 +97,11 @@ version. A run without an RBZ is exploratory.
 
 - A block has a `name`, `visibility` (`visible`, `hidden` or `closed`), `repetitions`,
   Ruby `prepare` and `check` expressions, and an `expected` JSON value. Use an optional
-  `applescript` to set native window minimization and `wait_s` for settling. A
-  A package-verified minimized block requires `check_applescript` to assert the
-  native minimized flag after every trial, outside capture. Raise an AppleScript
-  error if the flag differs. The runner also checks whether the dialog actually exists.
+  `applescript` to set native window minimization and `wait_s` for settling.
+  A package-verified open or minimized block requires `check_applescript` to check
+  the native window condition before and after each trial, outside capture. Raise an
+  AppleScript error if the condition differs. The runner also checks dialog presence
+  and rejects a trial if reported Chromium visibility contradicts the native condition.
   Run three repetitions for a pilot. For the formal sample set `repetitions` to the
   target valid trials per scenario per block and an optional `max_attempts` to bound
   retries if trials are rejected. The summary keeps both denominators.
@@ -135,10 +136,15 @@ version. A run without an RBZ is exploratory.
   also fits the earlier click is ambiguous. Repeated Line commits have no per-input
   identifier. Missing, unobserved or ambiguous callbacks make the input-delay
   gate unavailable while leaving valid native geometry and timer measurements in
-  the run. A later pointer move ends the previous click's attribution window.
+  the run. A later pointer move ends the previous click's attribution window. In a
+  sequence that posts a move before its down, only transaction callbacks qualify.
+  A queued movement can deliver a tool-state callback after its own down.
   Set `window_until_feedback` to true for E1 to report the largest timer gap through
-  the visible acknowledgement and end click attribution there. The comparative
-  `largest_timer_gap_ms` always uses the fixed cutoff across conditions and builds.
+  the visible acknowledgement and end click attribution there. Use `native_edit_comparison`
+  for the E1 timer gate. It pairs valid visible and closed trials in order within
+  the same scenario and compares each pair over the same first-input-to-ack duration.
+  A visible frame missing its match keeps that comparison unavailable. The general
+  `largest_timer_gap_ms` describes the full fixed cutoff.
 
 Set `prepare_wait_s` and `observe_s` to the same values for matched comparisons.
 `observe_s` is the cutoff from the decisive post. The runner observes for optional
