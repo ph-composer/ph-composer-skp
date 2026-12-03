@@ -4,7 +4,8 @@
 
    The report is captured once in Ruby and shown here before anything leaves the window. Copy takes the text
    on screen; Save asks Ruby to write the same capture's bytes; Refresh captures again. */
-PhComposerUI.define("support/page", ["dom", "overlay", "page_header"], function (dom, overlay, header) {
+PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_label"],
+  function (dom, overlay, header, buildLabel) {
   "use strict";
   var el = dom.element;
   var PUBLIC_ISSUE = "This opens a public GitHub issue. Paste or attach your support report there, and leave out " +
@@ -66,6 +67,7 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header"], function 
 
     this.buildPreview(); this.buildConfirm();
     document.body.appendChild(this.root);
+    overlay.attachTooltip(this.root);
   }
 
   Page.prototype.section = function (title) {
@@ -89,9 +91,8 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header"], function 
   Page.prototype.paint = function (state) {
     var about = state.about, host = about.host, log = about.log, self = this;
     this.incident = state.incident; this.resettable = state.resettable;
-    this.identity.textContent = "PH-Composer " + about.version + "  ·  " +
-      (about.development ? "Development build" : about.build === "unavailable" ? "Build unavailable" :
-        "Build " + about.build);
+    this.identity.textContent = "PH-Composer " + about.version + "  ·  " + buildLabel.label(about);
+    buildLabel.tooltip(this.identity, about);
     this.installation.replaceChildren(
       row("SketchUp " + host.sketchup + " on " + host.platform,
         host.supported ? "Supported" : "Not supported (" + host.supported_text + ")",

@@ -422,6 +422,11 @@ If its page cannot be built or does not report ready within five seconds, a nati
 the version, build, log folder and help address. It reads build, manifest and log health when it
 opens and never writes the Model.
 
+Both the panel footer and the Help & Diagnostics identity line use `core/build_identity.rb` to
+identify the running installation. Both show the recorded build ID, Development build, or
+Build unavailable. A recorded commit ending in `-dirty` marks the displayed build as dirty source.
+The commit is available in a tooltip when recorded.
+
 `shell/support_report.rb` builds one plain-text capture: a header (report format 1, capture time,
 version, build and commit, manifest, host, supported-host verdict, log health, the selected
 incident, the included event range or the reason there is none, and what is never included),
@@ -506,6 +511,9 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
   that dialog, even if another dialog opens during a request. The panel refreshes the shown Model's
   snapshot after committed changes, Undo, Redo, an edit-path change and activation, through the
   session's coalesced timer.
+- Both full panel snapshots carry the installation's `product`, `version` and `build` header fields,
+  including when no Model is active. The `build` object holds the recorded `build` and `commit`
+  values. The page formats them for display.
 - Every shipped page (the panel, Agent Access, Help & Diagnostics, the runtime page and the offline
   help) declares a `Content-Security-Policy` meta, with `tests/page_csp_test.js` holding each page to its
   policy: no inline script or event handler, and only the extension's own files. The panel and its two

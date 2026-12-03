@@ -47,7 +47,7 @@ module PhComposer
     }.freeze
 
     OUTBOUND = {
-      "panel.snapshot" => %w[product version session revision file_name edit_path preferences sections
+      "panel.snapshot" => %w[product version build session revision file_name edit_path preferences sections
                              presentation_sequence],
       "panel.delta" => %w[session revision edit_path sections base_sequence presentation_sequence],
       "action.result" => %w[request_id session outcome],

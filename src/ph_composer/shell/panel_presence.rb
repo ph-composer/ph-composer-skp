@@ -17,7 +17,8 @@ module PhComposer
 
     # A snapshot of no Model, with the keys `panel.snapshot` declares; the page shows its no-Model state.
     def empty_snapshot
-      { "product" => EXTENSION_NAME, "version" => VERSION, "session" => nil, "revision" => nil, "file_name" => nil,
+      { "product" => EXTENSION_NAME, "version" => VERSION, "build" => BuildIdentity.recorded,
+        "session" => nil, "revision" => nil, "file_name" => nil,
         "edit_path" => [], "preferences" => Preferences.snapshot, "sections" => {} }
     end
 

@@ -2,7 +2,7 @@
    the snapshot's shape, that a section may be absent, and that each section is the outcome of its
    registered query (a refused or failed section carries its message instead of a value).
 
-   Snapshot: { product, version, session, revision, file_name, edit_path, preferences,
+   Snapshot: { product, version, build: { build, commit }, session, revision, file_name, edit_path, preferences,
                sections: { name: outcome } } */
 PhComposerUI.define("snapshot", ["units"], function (units) {
   "use strict";

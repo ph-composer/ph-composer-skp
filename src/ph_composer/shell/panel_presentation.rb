@@ -79,8 +79,8 @@ module PhComposer
     end
 
     def snapshot_header(session)
-      { "product" => EXTENSION_NAME, "version" => VERSION, "file_name" => File.basename(session.model.path.to_s),
-        "preferences" => Preferences.snapshot }
+      { "product" => EXTENSION_NAME, "version" => VERSION, "build" => BuildIdentity.recorded,
+        "file_name" => File.basename(session.model.path.to_s), "preferences" => Preferences.snapshot }
     end
 
     # The names of the groups and components the user has opened for editing, outermost first.
