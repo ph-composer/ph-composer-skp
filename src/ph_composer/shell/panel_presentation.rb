@@ -302,6 +302,7 @@ module PhComposer
       @presented = presentation
       return if presentation.requires_replacement?
 
+      PanelOutbox.forget_other_route(session&.id)
       # An explicit full reply can satisfy the resync before the restore timer runs.
       @resync_at = nil if type == "panel.snapshot" && @resync_at && @resync_at < sequence
       if session && PanelOutbox.waiting?

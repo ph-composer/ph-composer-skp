@@ -653,6 +653,32 @@ class PanelTest < PhComposerTestCase
     assert_equal({ "record" => "part-2" }, publications.last.dig("payload", "intent"))
   end
 
+  def test_a_native_route_is_discarded_when_another_models_presentation_wins
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    visibility(dialog, "hidden")
+    other_model = Sketchup.active_model = Sketchup::Model.new
+    other = PhComposer::Sessions.current
+    Panel.open_at(other, "test.fixture", { "record" => "stale" })
+    UI.run_timers
+
+    Sketchup.active_model = @model
+    PhComposer::Sessions.current.request_refresh
+    visibility(dialog, "visible")
+    send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    UI.run_timers
+    assert_equal [@session.id, @session.id], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("session") }
+
+    Sketchup.active_model = other_model
+    PhComposer::Sessions.current.request_refresh
+    UI.run_timers
+    assert_equal other.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    assert_empty messages(dialog, "panel.navigate")
+
+    Panel.open_at(other, "test.fixture", { "record" => "current" })
+    assert_equal ["current"], messages(dialog, "panel.navigate").map { |item| item.dig("intent", "record") }
+  end
+
   def test_a_native_route_requested_during_notice_delivery_replaces_an_older_queued_route
     Sketchup.version_value = "26.1.188"
     dialog = open_panel

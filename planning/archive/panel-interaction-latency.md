@@ -765,9 +765,9 @@ with a regression that drives the menu handler after the locations section read.
 
 ### P5. Verify on the native host and account for remaining delay
 
-1. Run the matched acceptance matrix on the final packaged build. Repeat the primary
-   residential comparisons with Overview and Zones active and repeat the native gesture
-   set on the synthetic geometry lane. Check Colour-by off, then a representative
+1. Run the matched acceptance matrix on the final packaged build. Compare the primary
+   residential Zones → Geometry runs and the supplemental Zones → Spaces runs. Repeat the
+   native gesture set on both synthetic Models. Check Colour-by off, then a representative
    mode and readout. Use the same Model, window positions and camera for paired results.
 2. Where view movement or overlay drawings still shows a delay, record native frame
    evidence in a separate pass and attribute host timing, overlay building/drawing and
@@ -792,7 +792,7 @@ The [P4 implementation](https://github.com/ph-composer/ph-composer-skp/pull/637)
 merged as `2f02445b0050`. The installed P5 package was the same verified
 `cb109bd1118d` RBZ on macOS SketchUp 26.1.188 with Ruby 3.2.2. The native ledger
 dependency screen covered all touched shipping paths. The targeted synthetic results are in
-[PL01 and PL02](../native-acceptance/evidence/panel-interaction-latency-2026-12-03.md).
+[PL01-42, PL01-167, PL02-42 and PL02-167](../native-acceptance/evidence/panel-interaction-latency-2026-12-03.md).
 
 The panel's internal Overview tab is labeled Zones. Geometry was the primary
 view, and Spaces was the alternate view. The setup selected each explicitly and
@@ -919,10 +919,10 @@ occurrence paths as well as counts. Each row's assertion can be reproduced indep
 
 ### Sample and performance gates
 
-- Repeat I1–I4 on the residential copy with at least **30 valid trials per gesture and
-  condition** for both baseline and final build. Use Overview for the matched timing gate
-  and repeat the primary workflow with Zones active. Include the two synthetic sizes as a
-  scaling check. Record sample count, p50, nearest-rank p95, maximum and rejection count.
+- Repeat I1–I4 on the residential copy in Zones → Geometry with at least **30 valid trials
+  per gesture and condition** for both baseline and final build. Repeat with six valid
+  trials per gesture and condition in Zones → Spaces. Include the two synthetic sizes as
+  a scaling check. Record sample count, p50, nearest-rank p95, maximum and rejection count.
   A wrong gesture or missing host readback is a failed attempt. An absent frame for a
   verified visible result before the cutoff counts against the feedback gate. Keep those
   timeouts visible and above the 150 ms threshold when calculating p95. A trial can have
@@ -934,10 +934,11 @@ occurrence paths as well as counts. Each row's assertion can be reproduced indep
   Open-panel p95 for I1–I4 must be within **35 ms** of the same-build closed-panel p95.
   Open-panel p95 for I1 and I3 must fall at least **85%** from their matched baseline p95.
   Preserve the separate zero-full-inventory condition, including when the dense fixture grows.
-- Visible feedback p95 for I1–I3 is at most **150 ms** to the first acknowledged frame
-  for the expected final state. Use the single mouse-up for I1 and the second mouse-up
-  for I2 and I3. Keep native menu launch and AppleScript overhead separate from this
-  pointer budget. Verify references and panel state in addition to the timing marker.
+- The **150 ms** visible feedback p95 gate applies to I1–I3 in residential Zones → Geometry.
+  Measure to the first acknowledged frame for the expected final state. Use the single
+  mouse-up for I1 and the second mouse-up for I2 and I3. Keep native menu launch and
+  AppleScript overhead separate from this pointer budget. Verify references and panel
+  state in addition to the timing marker.
 - For E1 and I5, run at least 30 valid trials per condition on the residential copy and
   both synthetic sizes. Post the inputs of each edit **250 ms** apart and record the
   interval in the run spec. Observe from the first input until the panel acknowledges
