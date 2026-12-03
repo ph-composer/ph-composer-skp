@@ -88,6 +88,26 @@ class InteractionProbeTest < PhComposerTestCase
     assert_empty Probe::CONTEXTUAL_READS - handlers.map { |row| row.fetch(:query) }
   end
 
+  def test_a_suppressed_refresh_records_no_publication
+    panel = PhComposer::Panel
+    session = PhComposer::Sessions.current
+    Sketchup.stub(:platform, :platform_osx) do
+      Sketchup.stub(:version, "26.1.188") do
+        dialog = panel.show
+        dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
+        dialog.fire("ph_composer_message", JSON.generate("type" => "panel.visibility",
+                                                         "payload" => { "state" => "hidden" }))
+
+        Probe.start
+        session.model.selection.add(session.model.entities.add_group)
+        panel.refresh(session)
+        names = Probe.stop.fetch(:events).map { |row| row.fetch(:name) }
+
+        assert_empty names & %w[panel.snapshot panel.script snapshot.build snapshot.section query.handler]
+      end
+    end
+  end
+
   def test_page_identity_requires_a_callback_from_the_current_dialog
     Probe.install
     dialog = PhComposer::Panel.show

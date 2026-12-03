@@ -48,6 +48,19 @@ class PanelMessagesTest < PhComposerTestCase
     end
   end
 
+  def test_visibility_requires_one_known_state
+    encode = ->(payload) { JSON.generate("type" => "panel.visibility", "payload" => payload) }
+    %w[hidden visible].each do |state|
+      payload = { "state" => state }
+      assert_equal ["panel.visibility", payload], Messages.parse(encode.call(payload))
+    end
+    invalid = [{}, { "state" => nil }, { "state" => false }, { "state" => "occluded" },
+               { "state" => "hidden", "session" => "s" }]
+    invalid.each do |payload|
+      assert_raises(Messages::Malformed) { Messages.parse(encode.call(payload)) }
+    end
+  end
+
   private
 
   # The panel's own scripts. The runtime page (html/runtime/) speaks to RuntimeHost, and the Agent Access and

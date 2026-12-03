@@ -25,7 +25,7 @@ module PhComposerFaults
   KIND = "ph-composer.fault-control"
   # Raised with any change to these controls. The client refuses to drive a process holding another revision,
   # because `load` runs once per process and an earlier one would keep running.
-  REVISION = 3
+  REVISION = 4
   NAMES = %w[lost_reply silent_runtime failed_write].freeze
   RUNTIME_MESSAGES = %w[runtime.ready runtime.translation].freeze
   PREFERENCE_KEYS = %w[unit_system colour_by_mode table_views dimension_formats].freeze
@@ -41,12 +41,16 @@ module PhComposerFaults
   # The interceptors. Each asks whether its fault is live for this call and, if so, records the hit and
   # answers the fault's result instead of the normal one.
   module LostReply
-    def publish_result(payload, outcome)
-      return super unless PhComposerFaults.intercept("lost_reply", "request" => payload["request_id"])
+    def publish(type, *arguments, **options)
+      dialog = options.fetch(:dialog, @dialog)
+      payload = arguments.first || options
+      return if dialog && @dialog.equal?(dialog) && type == "action.result" &&
+                PhComposerFaults.intercept("lost_reply", "request" => payload["request_id"])
 
-      nil
+      # Earlier builds passed the payload as a bare hash, which Ruby can receive as keywords.
+      arguments.empty? ? super(type, payload) : super
     end
-    private :publish_result
+    private :publish
   end
 
   module SilentRuntime

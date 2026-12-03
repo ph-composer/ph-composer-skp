@@ -18,6 +18,7 @@ module PhComposer
       "panel.redo" => %w[session],
       # The panel's window gained focus, so the host can bring it to the active Model, or to none.
       "panel.focus" => [],
+      "panel.visibility" => %w[state],
       "panel.resync" => %w[session base_sequence],
       # The Setup view's entries, and running one by name (SetupEntries). Neither is an API operation.
       "panel.setup_entries" => [],
@@ -81,6 +82,7 @@ module PhComposer
       raise Malformed, "The #{type} payload carries #{stray.join(', ')}." unless stray.empty?
 
       check_resync!(payload) if type == "panel.resync"
+      check_visibility!(payload) if type == "panel.visibility"
 
       [type, payload]
     rescue JSON::ParserError
@@ -96,6 +98,13 @@ module PhComposer
       raise Malformed, "The panel's resync request needs a session and base sequence."
     end
     private_class_method :check_resync!
+
+    def check_visibility!(payload)
+      return if %w[hidden visible].include?(payload["state"])
+
+      raise Malformed, "The panel's visibility message needs a visible or hidden state."
+    end
+    private_class_method :check_visibility!
 
     # The script that delivers one message to the page.
     def script(type, payload)

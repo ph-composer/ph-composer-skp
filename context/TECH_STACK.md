@@ -447,7 +447,8 @@ between the page and Ruby, with the payload keys each carries: `panel.ready`, `p
 SketchUp's own Undo for the shown Model unless a text field being edited has focus), `panel.focus` (the
 panel's window gained focus; since closing the active document fires no callback, the host then brings the
 panel to the active Model, or to a snapshot of no Model, as it also does on any request once no Model is
-active), `panel.setup_entries` and `panel.setup_open` (the Setup view's entries, and running one by name:
+active), `panel.visibility` (the page reports `state` as `hidden` or `visible`),
+`panel.setup_entries` and `panel.setup_open` (the Setup view's entries, and running one by name:
 `shell/setup_entries.rb`), `action.invoke`, `action.status`, `view.invoke`, `setup.invoke`, `query.invoke`, `file_export.invoke`, `preferences.set` and the shell's Export command (`export.start`,
 `export.preflight`, `export.status`, `export.cancel`, `export.latest`) inbound, along with `panel.resync`
 for a missed publication. Ruby sends `panel.snapshot`, `panel.delta`,
@@ -501,8 +502,8 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
 - `action.invoke` carries the session the page showed and the revision it last rendered. An action
   for a session the panel no longer shows is refused as `session.inactive` with nothing written.
   The result is published after the authoritative snapshot ([Revisions and transactions](CONTRACTS.md#revisions-transactions-and-host-execution)).
-- The page loads from the shipped file with `set_file`. The message callback is bound to its
-  dialog, so a closed page's late message is ignored. The panel refreshes the shown Model's
+- The page loads from the shipped file with `set_file`. Requests and their replies belong to
+  that dialog, even if another dialog opens during a request. The panel refreshes the shown Model's
   snapshot after committed changes, Undo, Redo, an edit-path change and activation, through the
   session's coalesced timer.
 - Every shipped page (the panel, Agent Access, Help & Diagnostics, the runtime page and the offline
@@ -517,9 +518,10 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
   page; nowhere else. The panel reports a blocked load as `panel_csp_violation`. Ruby's
   `execute_script` runs under the policy; a script element it creates is held to it like any other
   (host gate in [SKETCHUP_HOST_BEHAVIOR.md](SKETCHUP_HOST_BEHAVIOR.md)).
-- A session notice reaches the open panel if it shows that session and otherwise waits, bounded,
-  for the panel to show it. Nothing a programmatic caller does opens or raises the panel; only the
-  Extensions menu command does.
+- A session notice reaches the open panel once it shows that session and otherwise waits in the
+  bounded outbox. A native route waits for a usable snapshot of its current session and follows
+  that session's waiting notices. The latest route can replace a pending one while notices are
+  being delivered. Only a user command opens or raises the panel.
 - A development composition entry may add a script the page runs after the kit starts
   (`Panel.add_development_script`). Shipping features declare their modules under
   `html/features/<feature>/` ([EXTENSIBILITY.md](EXTENSIBILITY.md), "Organization and dependencies").
@@ -584,11 +586,22 @@ nested reads, before adding work to the interaction path. Repainting a pane also
 state consequences. Preserve correlated results, drafts, inspector choices and focus
 when reducing render work.
 
-An existing dialog may be minimized or occluded. Ruby's dialog visibility and
-Chromium's ability to schedule frames are separate observations. Verify both hide and
-restore on the target host before using a signal to suppress background delivery.
-Make the latest Model state available on restore, and keep replies and Model-side work
-independent of background delivery. See [measured panel behavior](SKETCHUP_HOST_BEHAVIOR.md#the-panels-embedded-browser)
+On macOS SketchUp 26.1.188, `visibilitychange` reports native minimization and restoration.
+The page also reports its initial state after `panel.ready` and repeats a `visible` signal
+on focus while visible. Ordinary delivery applies until a dialog reports hidden and on
+unverified builds. A confirmed hidden dialog defers background publication before the
+snapshot build. Model events, revision checks, explicit snapshots and request recovery keep
+running.
+
+On restore, the page retries an unanswered resync before reporting it is visible, even if the
+usual retry interval is still running. Focus and visibility share that transition, so either can
+report it first. A usable full reply can cover the deferred work. Otherwise one coalesced callback
+reads the active Model and folds in any refresh already queued. The same session uses its section
+generations unless resync is still pending. Another active Model gets a replacement snapshot, and
+a closed last Model gets the empty snapshot. Focus during delivery to the same Model uses the
+in-progress publication. A detach during delivery waits to see whether the replacement succeeded.
+A failed or busy catch-up remains pending for a later refresh or focus. Closing the dialog discards
+its queued presentation callbacks. See [measured panel behavior](SKETCHUP_HOST_BEHAVIOR.md#the-panels-embedded-browser)
 and [the development benchmark](../docs/DEVELOPMENT.md#profile-interaction-latency).
 
 ## Display units

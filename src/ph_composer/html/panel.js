@@ -26,6 +26,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var shownNotice = null;
   var snapshotResyncAt = null;
   var snapshotResyncThrough = 0;
+  var lastVisibility;
   var api;
 
   var HANDLERS = {
@@ -439,8 +440,22 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     else send("panel.undo", { session: state.session });
   }
   if (document.addEventListener) document.addEventListener("keydown", historyKey);
+  function reportVisibility() {
+    var visibility = document.visibilityState;
+    if (visibility !== "hidden" && visibility !== "visible") return;
+    var restored = visibility === "visible" && lastVisibility === "hidden";
+    lastVisibility = visibility;
+    // Send the resync first so its full snapshot can also cover the refresh queued on restore.
+    if (restored && snapshotResyncAt !== null) {
+      snapshotResyncAt = Date.now();
+      requestSnapshot();
+    }
+    send("panel.visibility", { state: visibility });
+  }
+  if (document.addEventListener) document.addEventListener("visibilitychange", reportVisibility);
   // Closing the active document tells the host nothing; the panel's window gaining focus lets it catch up.
   if (window.addEventListener) window.addEventListener("focus", function () {
+    if (document.visibilityState === "visible") reportVisibility();
     if (snapshotResyncAt !== null && markSnapshotResync()) requestSnapshot();
     else send("panel.focus", {});
   });
@@ -752,6 +767,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     var orphans = tableViews.unhosted();
     if (orphans.length && window.console) window.console.error("table views with no host: " + orphans.join(", "));
     send("panel.ready", {});
+    reportVisibility();
   }
 
   /* A presentation-only change: a section that owns local view state (a selection, a filter, an open
