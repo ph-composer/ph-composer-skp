@@ -180,6 +180,44 @@ test("a row's findings are its marker, those that block export named first", fun
   assert.ok(markers.indexOf("Blocks export. Volume 1 needs a height. Volume 1 is not protected.") >= 0, markers);
 });
 
+test("an edit-path delta updates the Volume's findings and actions without replacing its inventory", function () {
+  var p = page(), reference;
+  var state = snapshot(function (section) {
+    var volume = section.spaces[0].volumes[0];
+    reference = volume.reference;
+    volume.findings = [
+      { code: "space.volume_unprotected", blocks_export: false, message: "Volume 1 is not protected." },
+      { code: "space.height_missing", blocks_export: true, message: "Volume 1 needs a height." }
+    ];
+  });
+  state.presentation_sequence = 1;
+  p.receive(state);
+  expandAll(p);
+  var enter = function () {
+    var row = p.section().querySelectorAll("[data-row-key]").filter(function (node) {
+      return node.getAttribute("data-row-key") === JSON.stringify(["Volume", reference.entity_path]);
+    })[0];
+    return row.querySelector("[aria-label='Enter Volume 1']");
+  };
+  assert.ok(enter());
+
+  var context = { edit_path: reference.entity_path, volumes: [
+    { reference: reference, open: true, moved: false, findings: [] }
+  ] };
+  p.panel.receive({ type: "panel.delta", payload: {
+    session: state.session, revision: state.revision + 2, edit_path: ["Zone A", "Living", "Volume 1"],
+    base_sequence: 1, presentation_sequence: 2,
+    sections: { "ph_composer.spaces.volume_context": { status: "completed", value: context } }
+  } });
+
+  assert.ok(!enter());
+  assert.ok(p.action("Close Living"));
+  var markers = p.section().querySelectorAll(".phc-row-marker").filter(function (node) { return !node.hidden; })
+    .map(function (node) { return node.getAttribute("aria-label"); });
+  assert.ok(markers.indexOf("Blocks export. Volume 1 needs a height.") >= 0, markers);
+  assert.strictEqual(state.sections["ph_composer.spaces.spaces"].value.spaces[0].volumes[0].findings.length, 2);
+});
+
 test("the weighting factor column filters by band and its toggle colours the Model by it", function () {
   var p = page(), state = snapshot();
   state.sections["ph_composer.colour_by.legend"] = { status: "completed", value: { mode: null, rows: [], modes: [

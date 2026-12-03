@@ -24,7 +24,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var pendingPreferences = {};
   var notice = null;
   var shownNotice = null;
-  var snapshotResyncPending = false;
+  var snapshotResyncAt = null;
   var api;
 
   var HANDLERS = {
@@ -70,7 +70,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     if (sequence !== undefined && !presentationSequence(sequence)) return previous;
     // The offline preview can still supply an unsequenced initial snapshot.
     if (published && (sequence === undefined || sequence <= previous.presentation_sequence)) return previous;
-    snapshotResyncPending = false;
+    snapshotResyncAt = null;
     var next = copy(payload);
     next.ui = copy(previous.ui);
     if (previous.session !== next.session) {
@@ -88,12 +88,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return next;
   }
 
-  /* A delta applies only on the publication it extends. A later publication with an unknown base
-     asks the host for a replacement once. The displayed state stays usable while that reply is queued. */
+  /* A delta applies only on the publication it extends. The displayed state stays usable while a
+     replacement is queued. Further activity can retry an unanswered request after the recovery interval. */
   function reduceDelta(previous, payload) {
     var base = payload.base_sequence, sequence = payload.presentation_sequence;
     var published = previous.presentation_sequence || 0;
-    if (snapshotResyncPending || typeof payload.session !== "string" || !payload.session) return previous;
+    if (typeof payload.session !== "string" || !payload.session) return previous;
     if (!presentationSequence(base) || !presentationSequence(sequence) ||
         sequence !== base + 1 || sequence <= published) return previous;
     var sameSession = payload.session === previous.session;
@@ -103,8 +103,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
         typeof payload.sections !== "object" || Array.isArray(payload.sections)) return previous;
     // Another Model needs an intervening replacement. Its forward base can show that replacement was lost.
     if (!sameSession && base <= published) return previous;
-    if (!published || base !== published) {
-      snapshotResyncPending = true;
+    if (snapshotResyncAt !== null || !published || base !== published) {
+      markSnapshotResync();
       return previous;
     }
 
@@ -114,6 +114,17 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     next.edit_path = payload.edit_path;
     next.sections = Object.assign(Object.create(null), previous.sections, payload.sections);
     return next;
+  }
+
+  function markSnapshotResync() {
+    var now = Date.now();
+    if (snapshotResyncAt !== null && now - snapshotResyncAt < request.RECOVERY_MS) return false;
+    snapshotResyncAt = now;
+    return true;
+  }
+
+  function requestSnapshot() {
+    send("panel.resync", { session: state.session, base_sequence: state.presentation_sequence || 0 });
   }
 
   /* The owning view reads the outcome; a refusal or failure also stays on screen as a warning until the
@@ -228,14 +239,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      nothing: a confirmed preference, a result for another Model. */
   function receive(envelope) {
     var handler = envelope && HANDLERS[envelope.type], payload = (envelope && envelope.payload) || {};
-    var before = state, resyncWasPending = snapshotResyncPending, moved;
+    var before = state, lastResync = snapshotResyncAt, moved;
     if (!handler) return;
     moved = holdingProfileRepaint(function () { state = handler(state, payload); });
     offerHelp(before, payload);
     if (state !== before || moved) render();
-    if (!resyncWasPending && snapshotResyncPending) {
-      send("panel.resync", { session: state.session, base_sequence: state.presentation_sequence || 0 });
-    }
+    if (snapshotResyncAt !== null && snapshotResyncAt !== lastResync) requestSnapshot();
   }
 
   /* A native route (a menu item, a Setup entry) asks for the page where an owner's operations are worked on,
@@ -426,7 +435,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   }
   if (document.addEventListener) document.addEventListener("keydown", historyKey);
   // Closing the active document tells the host nothing; the panel's window gaining focus lets it catch up.
-  if (window.addEventListener) window.addEventListener("focus", function () { send("panel.focus", {}); });
+  if (window.addEventListener) window.addEventListener("focus", function () {
+    if (snapshotResyncAt !== null && markSnapshotResync()) requestSnapshot();
+    else send("panel.focus", {});
+  });
   if (window.addEventListener) {
     window.addEventListener("error", function (event) { report("panel_uncaught_error", null, event && event.error); });
     window.addEventListener("unhandledrejection", function (event) {

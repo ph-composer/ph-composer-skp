@@ -14,6 +14,7 @@ module PhComposer
     # The host events after which the set of containers may have changed.
     REDISCOVER = %i[session_created model_activated transaction_committed transaction_undone
                     transaction_redone].freeze
+    DefinitionInventory = Struct.new(:by_instance, :placements)
 
     class Observer < Sketchup::EntitiesObserver
       def initialize(watch)
@@ -108,7 +109,7 @@ module PhComposer
     # Detached definition ids for the native instances a panel snapshot can reference. The walk
     # visits shared storage once, while still distinguishing each instance using that storage.
     def definitions_by_instance
-      definitions = {}
+      definitions = DefinitionInventory.new({}, {})
       walk(@session.model.entities, :model, {}, :definitions => definitions)
       definitions
     end
@@ -123,7 +124,11 @@ module PhComposer
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
         definition_id = key(entity)
-        definitions[entity.persistent_id] = definition_id if definitions
+        if definitions
+          definitions.by_instance[entity.persistent_id] = definition_id
+          # An instance in unused storage still shares the definition when SketchUp opens the placed Group.
+          definitions.placements[definition_id] ||= entity.definition.instances.length
+        end
         walk(contents(entity), definition_id, found, :definitions => definitions)
       end
     end

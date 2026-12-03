@@ -156,6 +156,31 @@ class PanelTest < PhComposerTestCase
     assert_empty messages(dialog, "panel.delta")
   end
 
+  def test_opening_a_zone_shared_with_an_unplaced_definition_refreshes_its_shared_storage_state
+    Sketchup.version_value = "26.1.188"
+    contents = Sketchup::Entities.new([Sketchup::Face.new(111)])
+    opened = Sketchup::Group.new(110, contents, :name => "Opened")
+    sibling = Sketchup::Group.new(120, contents, :name => "Sibling")
+    @model.definitions.add("Unused").entities << sibling
+    record = { "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone 1",
+               "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
+               "user_data" => {}, "extension_data" => {} }
+    PhComposer::Zones::ZONE_STORE.write(opened, record)
+    @model.entities << opened
+    dialog = open_panel
+    original_definition = opened.definition.persistent_id
+    path = ["sections", "ph_composer.zones.overview", "value", "zones", 0, "state"]
+    assert_equal "shared_definition", messages(dialog, "panel.snapshot").last.dig(*path)
+
+    sibling.make_unique
+    navigate_like_measured_host([opened])
+    UI.run_timers
+
+    assert_equal original_definition, opened.definition.persistent_id
+    assert_equal "found", messages(dialog, "panel.snapshot").last.dig(*path)
+    assert_empty messages(dialog, "panel.delta")
+  end
+
   def test_the_refresh_after_busy_retries_unchanged_model_inventory
     pending = Struct.new(:pending?).new(true)
     @session.feature_state(:test_pending) { pending }
@@ -260,6 +285,44 @@ class PanelTest < PhComposerTestCase
     assert_equal [[@session.id, 1], [@session.id, 2]], messages(dialog, "panel.snapshot").map { |shown|
       shown.values_at("session", "presentation_sequence")
     }
+  end
+
+  def test_a_failed_replacement_retries_the_full_inventory_on_the_next_refresh
+    dialog = open_panel
+    dialog.stub(:execute_script, ->(*) { raise IOError, "Panel delivery failed" }) do
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    end
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+
+    assert_equal [1, 2], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_a_failed_delivery_for_the_former_model_cannot_invalidate_its_replacement
+    dialog = open_panel
+    other = Sketchup::Model.new
+    other_session = PhComposer::Sessions.for(other)
+    deliver = dialog.method(:execute_script)
+    switched = false
+    deliver_after_switch = lambda do |script|
+      next deliver.call(script) if switched
+
+      switched = true
+      Sketchup.active_model = other
+      send_message(dialog, "panel.focus", {})
+      raise IOError, "The former Model's delivery failed"
+    end
+    dialog.stub(:execute_script, deliver_after_switch) do
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    end
+    other.selection.add(other.entities.add_group)
+    UI.run_timers
+
+    shown = messages(dialog, "panel.snapshot").last
+    assert_equal [other_session.id, 2], shown.values_at("session", "presentation_sequence")
+    assert_equal [other_session.id, 2, 3],
+                 messages(dialog, "panel.delta").last.values_at("session", "base_sequence", "presentation_sequence")
   end
 
   def test_a_queued_refresh_clears_the_closed_model_without_its_old_sections

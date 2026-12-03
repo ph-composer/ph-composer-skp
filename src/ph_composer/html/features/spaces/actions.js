@@ -38,8 +38,8 @@ function (panel, requests, ui, units, preferences, fields) {
   }
 
   /* What a snapshot says: the edit path, the Zones a Space may move to, and the outcomes this view awaits. */
-  SpaceActions.prototype.consume = function (state, zones) {
-    this.editPath = state.edit_path || [];
+  SpaceActions.prototype.consume = function (state, zones, editPath) {
+    this.editPath = editPath || state.edit_path || [];
     this.zones = zones || [];
     var self = this;
     this.reads.consume(state);

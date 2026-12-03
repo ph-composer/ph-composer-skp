@@ -328,6 +328,49 @@ class SpacesContextTest < PhComposerTestCase
     assert_equal ["space.volume_unprotected"], codes.map { |finding| finding["code"] }
   end
 
+  def test_clean_volume_entry_updates_open_and_moved_findings_without_a_spaces_inventory_read
+    Sketchup.version_value = "26.1.188"
+    @first.locked = false
+    @second.transformation = Geom::Transformation.translation([10, 0, 0])
+    dialog = PhComposer::Panel.show
+    dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
+    initial = JSON.parse(dialog.scripts.last[/receive\((.*)\)\z/m, 1]).fetch("payload")
+    volumes = initial.dig("sections", "ph_composer.spaces.spaces", "value", "spaces", 0, "volumes")
+    assert_includes volumes.first.fetch("findings").map { |finding| finding.fetch("code") }, "space.volume_unprotected"
+    assert volumes.last.fetch("moved")
+
+    path = [@zone, @space, @first]
+    @model.instance_variable_set(:@active_path, path)
+    PhComposer::Sessions.transaction_committed(@model)
+    @model.active_path = path
+    UI.run_timers
+
+    message = JSON.parse(dialog.scripts.last[/receive\((.*)\)\z/m, 1])
+    assert_equal "panel.delta", message.fetch("type")
+    changed = message.dig("payload", "sections")
+    refute changed.key?("ph_composer.spaces.spaces")
+    value = changed.fetch("ph_composer.spaces.volume_context").fetch("value")
+    assert_equal [100, 110, 111], value.fetch("edit_path")
+    opened, sibling = value.fetch("volumes")
+    assert_equal [reference(@first), true, false, []], opened.values_at("reference", "open", "moved", "findings")
+    assert_equal [reference(@second), false, false, []], sibling.values_at("reference", "open", "moved", "findings")
+    direct = API.query(:context => @context, :name => "ph_composer.spaces.volume_context.get")
+    assert_equal value, direct.fetch("value")
+  end
+
+  def test_leaving_the_inventorys_original_edit_path_restores_a_siblings_moved_status
+    @second.transformation = Geom::Transformation.translation([10, 0, 0])
+    @model.active_path = [@zone, @space, @first]
+    PhComposer::Snapshot.build(@context)
+    @model.instance_variable_set(:@active_path, nil)
+    section = PhComposer::Registry.current.snapshot_sections.fetch("ph_composer.spaces.volume_context")
+
+    status = PhComposer::Snapshot.build(@context, :sections => [section]).dig("sections", section.name, "value")
+    sibling = status.fetch("volumes").find { |row| row.fetch("reference") == reference(@second) }
+    assert_equal [false, true], sibling.values_at("open", "moved")
+    assert_equal ["space.volume_moved"], sibling.fetch("findings").map { |finding| finding.fetch("code") }
+  end
+
   # The host reports the open context's children in world coordinates; the stub does not, so the child's
   # transform is stubbed to what the host would answer.
   def test_a_child_of_the_open_context_reads_and_writes_relative_to_its_parent

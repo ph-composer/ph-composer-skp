@@ -463,7 +463,8 @@ admits actions, and can stay the same across several selection updates. A delta 
 session, current revision, edit path, base sequence and replacement section outcomes. The page
 merges it only into the matching publication, preserving omitted outcomes and current pane state.
 A forward gap requests one replacement snapshot while the page keeps displaying its last complete
-state. Replacements serve startup, Model switches, resync and the authoritative update before an
+state. After the request recovery interval, a later update or window focus can ask again.
+Replacements serve startup, Model switches, resync and the authoritative update before an
 action result. A Model switch clears the previous Model's page state.
 
 A `run` request unanswered after 20 seconds (`html/request.js`) stays pending

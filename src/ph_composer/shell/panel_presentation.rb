@@ -20,15 +20,19 @@ module PhComposer
       delta = delta_base?(previous)
       changed = delta ? sections.select { |section| dirty?(section, previous) } : sections
       payload = Snapshot.build(yield, :sections => changed).merge(order).merge("edit_path" => edit_path(session.model))
-      @busy = payload.fetch("sections").values.any? { |outcome| outcome["code"] == "session.busy" }
+      require_replacement if payload.fetch("sections").values.any? { |outcome| outcome["code"] == "session.busy" }
       return ["panel.delta", payload.merge("base_sequence" => previous.sequence)] if delta
 
       session.panel_generations.remember_definitions { ContainerWatch.for(session).definitions_by_instance }
       ["panel.snapshot", payload.merge(header)]
     end
 
-    def busy?
-      @busy
+    def require_replacement
+      @requires_replacement = true
+    end
+
+    def requires_replacement?
+      @requires_replacement
     end
 
     private
@@ -38,7 +42,7 @@ module PhComposer
     end
 
     def delta_base?(previous)
-      previous && !previous.busy? && previous.session == session && previous.header == header &&
+      previous && !previous.requires_replacement? && previous.session == session && previous.header == header &&
         previous.sections == sections &&
         previous.generations.fetch(:model) == generations.fetch(:model)
     end

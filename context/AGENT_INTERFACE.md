@@ -144,7 +144,9 @@ Building-Segments its page's Spaces belong to. `spaces.volumes.list` (one Space)
 Model or one Space, optionally by `codes`, each finding with the reference of what it is about)
 answer the children; a scope reference resolves by path and then id (`target.not_found`,
 `target.changed`). `spaces.all` stays whole for the panel and names `spaces.list` as its bounded
-alternative. `spaces.candidate_faces.list` (one Space or one Volume) answers the Faces that carry no
+alternative. `spaces.volume_context.get` reads persistent IDs of the active edit path and the open,
+moved and protection findings of Volumes affected by it. It reads no Floor Segment geometry.
+`spaces.candidate_faces.list` (one Space or one Volume) answers the Faces that carry no
 record yet: a Face directly in a Volume is a Floor candidate for `spaces.floors.mark`, a Face loose
 at a Space's root a candidate for `spaces.volumes.create` (which also needs the Space open). Each row
 gives its path, plan area and normal (loops when `fields` asks), the operation, and the refusal that

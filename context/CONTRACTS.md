@@ -1762,6 +1762,12 @@ A Space, Volume or Floor Segment target is reached from the Model root too, as `
 The Spaces inventories include every placement of shared storage and every record found where the
 hierarchy does not put it (a Volume outside a Space, a Floor Segment not directly in a Volume).
 
+`ph_composer.spaces.volume_context.get` returns the active persistent-id edit path and, for each
+affected Volume occurrence, its reference, `open`, `moved` and the context-sensitive findings
+`space.volume_unprotected` and `space.volume_moved`. The panel reads those values alongside the
+whole inventory. It revisits Volumes held by Groups on the current path or the path the inventory
+was built under. Floor Segment geometry, metrics and other findings stay in the inventory.
+
 **Space membership.** A Space's Zone is the `zone_id` core reference on its record
 (`ph_composer.zones.zone`), wherever its Group sits; nothing derives it from the Group's parent or a stamp.
 Reads resolve it against the Zones read (the first occurrence in path order for a repeated id, which carries

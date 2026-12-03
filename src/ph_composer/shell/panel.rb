@@ -99,11 +99,7 @@ module PhComposer
 
       # Refreshes the current Model, or clears a closed Model if the queued refresh learns it is gone.
       def refresh(session)
-        if showing?(session) && session.valid?
-          publish_snapshot(session, :incremental => true)
-        elsif @ready && @presentation&.session && Sessions.current.nil?
-          publish_snapshot(nil)
-        end
+        PanelPresence.refresh(session, @presentation&.session, method(:publish_snapshot)) if @ready
       end
 
       # Whether an open, started panel shows this session's Model.
@@ -394,8 +390,9 @@ module PhComposer
       # request, and the next refresh tries again.
       def publish_snapshot(session, incremental: false)
         dialog = @dialog
-        current = PanelPresentation.new(session, @presentation&.sequence.to_i + 1)
-        type, payload = current.message(session, :previous => (incremental ? @presentation : nil)) {
+        previous = @presentation
+        current = PanelPresentation.new(session, previous&.sequence.to_i + 1)
+        type, payload = current.message(session, :previous => (incremental ? previous : nil)) {
           context_for(session)
         }
         return unless @ready && @dialog.equal?(dialog) && Sessions.current.equal?(session)
@@ -404,6 +401,9 @@ module PhComposer
         @presentation = current
       rescue StandardError => error
         Diagnostics.exception("panel_snapshot", error)
+        if @dialog.equal?(dialog) && @presentation.equal?(previous) && Sessions.current.equal?(session)
+          previous&.require_replacement
+        end
       end
 
       def run_development_script(path)

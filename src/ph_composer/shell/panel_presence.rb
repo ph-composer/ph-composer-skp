@@ -38,6 +38,15 @@ module PhComposer
       @detach_timer ||= CoalescedTimer.new
     end
 
+    def refresh(session, shown, publish_snapshot)
+      current = Sessions.current
+      if session&.valid? && current.equal?(session)
+        publish_snapshot.call(session, :incremental => true)
+      elsif current.nil? && shown
+        publish_snapshot.call(nil)
+      end
+    end
+
     # Before the panel handles any message: once no Model is active, show none, once; when its window gains
     # focus (`panel.focus`) and another Model is active than the one shown, show that one.
     def catch_up(type, shown, publish_snapshot)

@@ -48,8 +48,9 @@ module PhComposer
     def remember_definitions
       return unless measured_host? && @definition_generation != model_generation
 
-      @definitions = yield
-      @placements = @definitions.values.tally
+      inventory = yield
+      @definitions = inventory.by_instance
+      @placements = inventory.placements
       @definition_generation = model_generation
     end
 
@@ -95,7 +96,9 @@ module PhComposer
         next false unless valid?(instance)
 
         definition = @definitions[instance.persistent_id]
-        definition && @placements.fetch(definition) == 1 && definition == instance.definition.persistent_id
+        current = instance.definition
+        definition && @placements.fetch(definition) == 1 &&
+          definition == current.persistent_id && current.instances.length == 1
       end
     end
 

@@ -15,6 +15,10 @@ module PhComposer
       # Every Space occurrence, whole: the panel's projection. Scripts page `list` instead.
       def all(request)
         rows, zones, findings = assemble(request)
+        if request.snapshot_reads
+          generation = request.session.panel_generations.model_generation
+          VolumeContextRead.for(request.session).remember(generation, EditContext.current_ids(request.model), rows)
+        end
         totals(rows, zones).merge("spaces" => rows, "findings" => findings, "units" => UNITS)
       end
 

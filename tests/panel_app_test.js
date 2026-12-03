@@ -151,6 +151,36 @@ test("a missing initial or Model-switch replacement resyncs without applying a f
   assert.strictEqual(p.sent.length, 2);
 });
 
+test("a lost resync can retry after the recovery interval on a delta or focus", function () {
+  var p = page(), now = 5000, wait = p.modules.request.RECOVERY_MS;
+  p.context.Date = class extends Date { static now() { return now; } };
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 1 }));
+  var before = p.panel.state;
+  function gap(base) {
+    p.receive("panel.delta", { session: "session-a", revision: 7, base_sequence: base,
+      presentation_sequence: base + 1, edit_path: [], sections: { future: null } });
+  }
+  gap(2);
+  now += wait - 1;
+  gap(4);
+  assert.deepStrictEqual(types(p.sent), ["panel.resync"]);
+
+  now += 1;
+  gap(5);
+  gap(6);
+  assert.deepStrictEqual(types(p.sent), ["panel.resync", "panel.resync"]);
+  assert.strictEqual(p.panel.state, before);
+  now += wait;
+  p.context.dispatchEvent({ type: "focus" });
+  assert.deepStrictEqual(types(p.sent), ["panel.resync", "panel.resync", "panel.resync"]);
+  assert(p.sent.every(function (message) { return message.payload.base_sequence === 1; }));
+
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 8 }));
+  p.context.dispatchEvent({ type: "focus" });
+  assert.strictEqual(p.sent[3].type, "panel.focus");
+  assert.strictEqual(p.panel.state.presentation_sequence, 8);
+});
+
 test("query results stay keyed, reject another session and clear on Model switch", function () {
   var p = page(); p.receive("panel.snapshot", snapshot("session-a", 7));
   p.receive("query.result", { request_id: "q1", session: "session-a", outcome: { status: "completed", value: [] } });

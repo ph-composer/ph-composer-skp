@@ -16,7 +16,7 @@ module PhComposer
     # Which Zone occurrence holds each root-to-entity path, or why none does, and the refusal a write through
     # the path meets (Occurrences.containment). It walks only along each path, so a pointer move may ask.
     def containment(request, paths:)
-      children = ChildLookup.new
+      children = OccurrencePath::Lookup.new(request.model)
       { "paths" => paths.map do |path|
         found = Occurrences.containment(request.model, path, :children => children)
         { "path" => path, "zone" => found.zone && containment_zone(request.engine, found.zone),

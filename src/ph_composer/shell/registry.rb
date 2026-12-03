@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module PhComposer
   # Every capability the extension offers, registered through one explicit entrypoint
   # (context/CONTRACTS.md, "Registration"). A feature is a module with `install(registry)`; the
@@ -171,10 +173,10 @@ module PhComposer
       publish_each(staging.declared_extensions, @extensions, :namespace)
       publish_each(staging.declared_snapshot_sections, @snapshot_sections, :name)
       staging.declared_snapshot_sections.each do |section|
-        next if section.dependencies || !Diagnostics::NAME.match?(section.name)
+        next if section.dependencies
 
-        Diagnostics.log("snapshot_section_dependencies_undeclared", "operation" => section.name,
-                                                                    "severity" => "warning")
+        Diagnostics.log("snapshot_section_dependencies_undeclared",
+                        "operation" => diagnostic_section_name(section.name), "severity" => "warning")
       end
       publish_each(staging.declared_export_contributors, @export_contributors, :name)
       publish_each(staging.declared_reference_retargeters, @reference_retargeters, :name)
@@ -192,6 +194,12 @@ module PhComposer
         @subscriptions << subscription
         @unsubscribers << Sessions.on_host_event(subscription.kind, &subscription.handler)
       end
+    end
+
+    def diagnostic_section_name(name)
+      return name if Diagnostics::NAME.match?(name)
+
+      "#{name[0, 79].delete_suffix('.')}.#{Digest::SHA256.hexdigest(name)[0, 16]}"
     end
 
     # The value members of each declaration: what validation, discovery and dispatch read. Publishing

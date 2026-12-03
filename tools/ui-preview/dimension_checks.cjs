@@ -169,11 +169,29 @@ check({ name: "dimension", output }, async ({ newPage, step }) => {
     assert.equal(await thinField.inputValue(), "25");
     assert.equal(await thinField.evaluate(node => document.activeElement === node), true);
     assert.equal(await page.locator(".panel-panes").evaluate(node => node.scrollTop), scroll);
+    const writes = await page.evaluate(() => previewHost.sent.filter(m => m.type === "action.invoke").length);
+    await page.evaluate(() => {
+      const state = PhComposerUI.get("panel").state, key = "ph_composer.assemblies.materials";
+      const outcome = structuredClone(state.sections[key]);
+      const materialId = previewHost.assemblies.records[0].values.layers[0].segments[0].material_id;
+      outcome.value.records.find(record => record.id === materialId).values.category = "membrane";
+      previewHost.publish("panel.delta", {
+        session: state.session, revision: state.revision + 1, edit_path: state.edit_path,
+        base_sequence: 2, presentation_sequence: 3, sections: { [key]: outcome }
+      });
+    });
+    assert.equal(await thinField.inputValue(), "25");
+    assert.equal(await thinField.evaluate(node => document.activeElement === node && node.readOnly), true);
+    assert.equal(await thinField.getAttribute("aria-invalid"), "true");
+    await thinField.press("Enter");
+    assert.equal(await page.evaluate(() => previewHost.sent.filter(m => m.type === "action.invoke").length), writes);
     const zonesTab = page.locator("[data-tab='overview']");
     await zonesTab.click();
     assert.equal(await zonesTab.getAttribute("aria-pressed"), "false");
     assert.equal(await thinField.inputValue(), "25");
     await thinField.press("Escape");
+    await thinField.waitFor({ state: "hidden" });
+    assert.equal(await thinTrigger.textContent(), "Membrane");
     await zonesTab.click();
     await page.getByRole("cell", { name: "Updated Living Zone", exact: true }).waitFor();
 

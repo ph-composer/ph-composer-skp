@@ -544,6 +544,8 @@ Use separate surfaces for separate Spaces. Create Space rejects classified Zone 
    Space's record and moves no geometry. Read every changed reference back.
 
 Leaving a Volume locks it again; the navigation commands say so in `side_effects`.
+`ph_composer.spaces.volume_context.get` reads the current edit path and the open, moved and
+protection status of the Volumes affected by it.
 
 Airflows apply per Zone. A Zone is `by_program` until any of its Spaces has a supply, extract or transfer
 rate: its Spaces then take the Zone's Program ventilation, split by floor area. Once one Space has a rate the

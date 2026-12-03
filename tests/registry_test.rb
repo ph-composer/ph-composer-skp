@@ -132,6 +132,24 @@ class RegistryTest < PhComposerTestCase
     assert_equal ["probe.snapshot.section"], warnings
   end
 
+  def test_a_long_legacy_snapshot_section_logs_a_bounded_name
+    name = "probe.snapshot.#{'section' * 20}"
+    Registry.install([feature do |registry|
+      scope = registry.feature("probe.snapshot", :contract_version => 1)
+      scope.query("probe.snapshot.read", :description => "Read.", :params => OBJECT, :result => OBJECT,
+                                         :refuses => []) { {} }
+      scope.snapshot_section(name, :query => "probe.snapshot.read")
+    end])
+    assert_nil Registry.current.snapshot_sections.fetch(name).dependencies
+    warning = PhComposer::Diagnostics.tail.map { |line| JSON.parse(line) }.find do |record|
+      record["event"] == "snapshot_section_dependencies_undeclared"
+    end
+    operation = warning.fetch("operation")
+    assert_match PhComposer::Diagnostics::NAME, operation
+    assert operation.start_with?("probe.snapshot.")
+    assert_equal Digest::SHA256.hexdigest(name)[0, 16], operation.split(".").last
+  end
+
   def test_dynamic_context_menu_entries_are_rebuilt_for_current_session
     labels = ["First"]
     called = []

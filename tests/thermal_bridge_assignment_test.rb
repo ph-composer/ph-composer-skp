@@ -246,6 +246,29 @@ class ThermalBridgeAssignmentTest < PhComposerTestCase
     assert_equal expected, partial.fetch("edges")
   end
 
+  def test_fixed_edge_selection_does_not_enumerate_a_dense_root_collection
+    names = %w[ph_composer.thermal_bridges.edges.selection_all ph_composer.piping.pipes.selection_all
+               ph_composer.ducting.ducts.selection_all]
+    @model.selection.add(@loose)
+    expected = names.map { |name| API.query(:context => @context, :name => name) }
+    assert expected.all? { |outcome| outcome.fetch("status") == "completed" }
+    (7001..9000).each { |id| @model.entities << edge(id) }
+    lookup = { @loose.persistent_id => @loose, @zone_a.persistent_id => @zone_a }
+    @model.define_singleton_method(:find_entity_by_persistent_id) { |id, **| lookup[id] }
+    root_parent = @loose.parent
+    zone_parent = @edges.first.parent
+    @model.entities.define_singleton_method(:parent) { root_parent }
+    @zone_a.entities.define_singleton_method(:parent) { zone_parent }
+    @model.entities.stub(:to_a, -> { raise "selection enumerated the root" }) do
+      assert_equal expected, names.map { |name| API.query(:context => @context, :name => name) }
+
+      # The root Edge exists, but is not a child of the Zone named at the preceding step.
+      wrong = API.query(:context => @context, :name => "ph_composer.zones.containment",
+                        :params => { "paths" => [[@zone_a.persistent_id, @loose.persistent_id]] })
+      assert_equal "not_found", wrong.dig("value", "paths", 0, "reason")
+    end
+  end
+
   def test_delete_with_a_replacement_rewrites_direct_and_nested_edges_in_one_undo_step
     assign([target(@edges.first)], @parapet)
     assign([target(@nested, [20, 200])], @parapet)

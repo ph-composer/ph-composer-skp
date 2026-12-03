@@ -400,10 +400,11 @@ empty/error outcomes, and unchanged section identity with Ruby and JS tests.
 
 #### P2 dependency audit
 
-The standard composition registers 62 sections. The five selected-object sections
+The standard composition registers 63 sections. The five selected-object sections
 read the edit path and Model state along with selection. The selected-Face generation
-reads selection alone. The 42 Model-only sections keep the previous published outcome
-when only selection or edit path changes.
+reads selection alone. The Space Volume context reads the edit path and Model data to
+update open, moved and unprotected status. The 42 Model-only sections keep the
+previous published outcome when only selection or edit path changes.
 
 | Owner | Sections that depend on Model data alone |
 | --- | --- |

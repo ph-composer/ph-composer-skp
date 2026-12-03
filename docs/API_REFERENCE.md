@@ -46269,6 +46269,124 @@ Example params:
 {}
 ```
 
+### `ph_composer.spaces.volume_context.get`
+
+Active edit path and Volume status affected by the edit context. Owner: `ph_composer.spaces`.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edit_path",
+    "volumes"
+  ],
+  "properties": {
+    "edit_path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "open",
+          "moved",
+          "findings"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "volume_id",
+              "entity_path"
+            ],
+            "properties": {
+              "volume_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "description": "The root-to-entity persistent-id path."
+              }
+            }
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "moved": {
+            "type": "boolean"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "message",
+                "blocks_export"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "blocks_export": {
+                  "type": "boolean"
+                },
+                "repair": {
+                  "type": "string",
+                  "enum": [
+                    "make_independent",
+                    "restore_position",
+                    "unhost"
+                  ],
+                  "description": "The operation that repairs it, when one does."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.spaces.volumes.height_from_solid_preview`
 
 The height a solid would give a Volume: the solid's volume over the Volume's net floor area. Writes nothing. Owner: `ph_composer.spaces`.
@@ -131919,3 +132037,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.111 | 2026-11-27 | ph_composer.ducting.ventilators rows add blocking_group_names and blocking_group_count: the Ducting groups whose record fails its schema but still names the Ventilator, over which every delete of it refuses reference.in_use. group_names and group_count no longer list them. When the retargeter of a Ventilator or System delete with replacement_id or null cannot rewrite a group because its record fails its schema, its refusal says to repair the record. |
 | 1.112 | 2026-11-27 | ph_composer.mechanical.preflight and the export note mechanical.zone_without_spaces for an Electric Heater serving an exported Zone with no Spaces, once per heater and never blocking, as for Pumps and Fans. The export section ph_composer.mechanical.export.electric_heaters requires the Spaces export. |
 | 1.113 | 2026-12-03 | ph_composer.zones.inventory reads the whole Zone overview without the Make Zone target. The panel's ph_composer.zones.overview snapshot section uses it. |
+| 1.114 | 2026-12-03 | ph_composer.spaces.volume_context.get reads the active edit path and the Volume status affected by it. The Spaces pane uses it alongside the whole inventory. |
