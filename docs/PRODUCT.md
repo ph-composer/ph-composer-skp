@@ -98,9 +98,10 @@ With a climate in the Model, **Phius climate data** shows it in full, read from 
 - The monthly temperatures and radiation, and the peak loads for Heating 1, Heating 2 and Cooling 1.
   Ground temperatures and a second cooling case are not part of a Phius station file and are shown
   as such. On a narrow panel each table scrolls sideways inside its own box.
-- The station elevation, the daily temperature swing and the average wind speed. The wind speed
-  starts as the mean of the file's January and July values; type another and press Enter to change
-  it. Changing it does not count as an edit.
+- The station elevation, the daily temperature swing and the wind speed. The wind speed starts as
+  the mean of the file's January and July values when both are available. If the file supplies
+  one value, PH-Composer uses that value. If both are missing, the field starts blank. Type a value
+  and press Enter to change it. Changing it does not count as an edit.
 - **Where this lives**: what the Model holds, whether the station file is on this computer, and what
   the climate is ready for.
 

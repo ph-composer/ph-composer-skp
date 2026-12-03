@@ -179,8 +179,17 @@ module PhComposer
           return winds if cells.nil?
 
           after = cells.drop(cells.index { |cell| normalized(cell) == "wind speed" } + 1)
-          { "wind_speed_january_m_s" => labelled(after, "jan", "Wind speed"),
-            "wind_speed_july_m_s" => labelled(after, "jul", "Wind speed") }
+          { "wind_speed_january_m_s" => wind_value(after, "jan"),
+            "wind_speed_july_m_s" => wind_value(after, "jul") }
+        end
+
+        # The cell immediately after the month label is its value, even when blank.
+        def wind_value(cells, label)
+          index = cells.index { |cell| normalized(cell) == label }
+          return nil if index.nil?
+
+          value = cells[index + 1]
+          number(value, "Wind speed") unless value.nil? || value.empty?
         end
 
         def number(text, row)
@@ -190,7 +199,7 @@ module PhComposer
           value
         end
         private_class_method :lines, :normalized, :header_index, :read_header, :labelled, :read_series,
-                             :series_row, :peak_loads, :read_wind, :number
+                             :series_row, :peak_loads, :read_wind, :wind_value, :number
       end
     end
   end

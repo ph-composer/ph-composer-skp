@@ -514,7 +514,7 @@ function (panel, ui, requests, unitField, preferences, units, fields, shared) {
     var wind = el("dd", "climate-attached-wind");
     wind.appendChild(this.wind.root);
     wind.appendChild(el("span", "climate-dialog-note", values.origin === "station" ?
-      "Prefilled with the mean of the file's January and July wind speeds. A change here is not an edit." :
+      "Uses the file's January and July wind speeds when available. A change here is not an edit." :
       "Typed; a station file does not give one."));
     list.appendChild(wind);
     block.appendChild(list);

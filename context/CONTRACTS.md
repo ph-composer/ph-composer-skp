@@ -1540,7 +1540,8 @@ reads its headers in under 0.1 s in SketchUp 2026's Ruby, so the read is synchro
   `monthly` (`air_c`, the `rad_*_kwh_m2` rows, `dewpoint_c`, `sky_c`), and cells 13 to 15 of the
   temperature and five radiation rows are Heating 1, Heating 2 and Cooling into `peak_loads`
   (`air_c`, `rad_*_w_m2`). The dewpoint and sky design cells are notes, so those peak values are
-  null. The row holding `Wind speed` gives the cells after `Jan` and `Jul`. A number is plain
+  null. The row holding `Wind speed` gives the cell immediately after each of `Jan` and `Jul`. A
+  blank or absent cell reads null. A number is plain
   decimal with an optional exponent; a comma is not a decimal separator. Name, latitude (within 90),
   longitude (within 180), height and every month and numeric design cell are needed: a missing row,
   a short row or a non-number raises `Unreadable` naming the row (`header`, the series label, `Wind
@@ -1559,7 +1560,8 @@ reads its headers in under 0.1 s in SketchUp 2026's Ruby, so the read is synchro
   is the header's name; `provenance.station_name` is the stem, `provenance.state` the state and
   `source_checksum` the SHA-256 of the bytes read. Attach and Replace are two actions because an
   action has one Undo name; both are guarded by the request's `expected_revision`, so no station
-  value travels in params.
+  value travels in params. The record's wind speed is the mean when both months have values, the
+  supplied value when only one has a value, and null when neither has a value.
 - **Station picker** reads one folder whole with `stations.all`, `stations.list`'s rows unpaged
   (`response.bounded: false`): a 1,007-station folder is 19 bounded pages, and the picker shows them
   all on one map. It holds no rule: the order, the limit check and the verdict are the host's.

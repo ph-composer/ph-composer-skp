@@ -863,8 +863,9 @@ To attach the nearest station that meets Phius's limits:
    A failing station can be attached too; the limit check then reads `fail` wherever it shows.
 
 Attach is one Undo step, "Attach Climate Station". The Model keeps the values, a copy as read, the
-dataset name, the station name and state, the file's SHA-256, and a wind speed that starts as the
-mean of the file's January and July values. With a climate already in the Model, attach is refused
+dataset name, the station name and state, and the file's SHA-256. The wind speed starts as the
+mean of the file's January and July values if both are present, the supplied value if only one
+is present, or null if both are absent. With a climate already in the Model, attach is refused
 with `target.changed`: call `ph_composer.climate.climate.replace_station` instead, one Undo step,
 "Replace Climate Station". Its result names the climate it replaced and `lost_edited_cells`, how
 many edited values that loses. A key that is not in the folder now is refused with
