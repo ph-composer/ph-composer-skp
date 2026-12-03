@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+import json
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -123,6 +125,65 @@ class AcceptanceRunTest(unittest.TestCase):
                     archive.writestr(name, "bytes")
             with self.assertRaises(ValueError):
                 run.installed_package(rbz, self.root)
+
+    def run_installed_build(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, run.__file__, "--root", str(self.root), "installed-build", "--plugins", str(self.root)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_installed_build_reports_metadata_against_head(self) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "c", "--allow-empty"],
+            cwd=self.root,
+            check=True,
+        )
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
+        different = ("1" if head[0] == "0" else "0") + head[1:12]
+        path = self.root / "ph_composer" / "build.json"
+        path.parent.mkdir()
+        build = "0123456789ab"
+        for commit, matches, dirty in (
+            (head[:12], True, False),
+            (head + "-dirty", True, True),
+            (different, False, False),
+        ):
+            with self.subTest(commit=commit):
+                path.write_text(json.dumps({"build": build, "commit": commit}))
+                result = self.run_installed_build()
+                self.assertEqual(0 if matches and not dirty else 1, result.returncode, result.stderr)
+                self.assertEqual(
+                    {
+                        "installed_build": build,
+                        "installed_commit": commit,
+                        "head": head,
+                        "commit_matches_head": matches,
+                        "dirty": dirty,
+                    },
+                    json.loads(result.stdout),
+                )
+
+    def test_installed_build_refuses_missing_or_invalid_metadata(self) -> None:
+        path = self.root / "ph_composer" / "build.json"
+        result = self.run_installed_build()
+        self.assertEqual(1, result.returncode)
+        self.assertIn(str(path), result.stderr)
+        path.parent.mkdir()
+        for contents, message in (
+            ("[", "invalid build metadata"),
+            ("[]", "expected a build metadata object"),
+            ('{"build": 123}', "invalid or missing build"),
+            ('{"build": "0123456789ab", "commit": null}', "invalid or missing source commit"),
+        ):
+            with self.subTest(contents=contents):
+                path.write_text(contents)
+                result = self.run_installed_build()
+                self.assertEqual(1, result.returncode)
+                self.assertIn(message, result.stderr)
+                self.assertIn(str(path), result.stderr)
+                self.assertEqual("", result.stdout)
 
     def test_links_follow_archive_symlink_and_report_missing_targets(self) -> None:
         (self.root / "archive").mkdir()

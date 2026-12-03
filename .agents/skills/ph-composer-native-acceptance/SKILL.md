@@ -34,11 +34,13 @@ Run bounded real-host acceptance batches against the owning packet and [case led
 - **Warn before changing the screen:** Tell Ed in one line before bringing SketchUp forward (`host_bridge.py show-model` fires `onActivateModel`) or running anything that may trigger a macOS permission/System Settings prompt. Never answer OS prompts yourself. Front and restore apps via System Events (`set frontmost of process "<App>"`), not `tell application`.
 - **Human handoffs:** State the exact action, expected visual cue, and release condition.
 
-## 3. Faults & Normal-Build Restoration
+## 3. Faults & Closeout
 
 - Reproduce faults with `host_bridge.py fault arm|observe|restore` on a fixture under `_private/host/`. If `restore` does not return `restored: true`, stop the case.
 - Check open documents before `launch` (which can quit/kill the host); never discard unrelated work.
 - After private fault or provider overrides, verify normal-build restoration as its own observed result: fresh SketchUp process, normal installed RBZ, no dev monkeypatches or live runtimes, clean saved synthetic model, and expected normal success/refusal.
+- Close the sitting with the package built from the merged `main` commit when the work has merged. When the work is unmerged, restore the identified original package. A restoration handoff names the original artifact and build and states why it is required.
+- Follow [end-of-sitting package verification](../../../tools/hostkit/ACCEPTANCE_RUN.md#end-of-sitting-package). Record the installed-files comparison and the build and commit read from a fresh SketchUp process as separate checks beside restoration status. Use `acceptance_run.py installed-build` to compare the installed metadata with Git `HEAD` before investigating a report about a previous fix.
 
 ## 4. Agent-Client Benchmarks
 
@@ -50,4 +52,4 @@ When measuring an agent client against PH-Composer, isolate it from operator con
 
 ## 5. Receipts & Resume Notes
 
-Update the [current execution receipt](../../../tools/hostkit/ACCEPTANCE_RUN.md#current-execution-receipt) in the owning packet while preserving linked historical evidence. Maintain a compact resume note (batch/case, fixture/session/build, accepted decisions, verified checks and invalidation triggers, reviewer, remaining action, restoration state); do not reload closed phases or rerun passing checks after chat compaction.
+Update the [current execution receipt](../../../tools/hostkit/ACCEPTANCE_RUN.md#current-execution-receipt) in the owning packet while preserving linked historical evidence. Maintain a compact resume note (batch/case, fixture/session/build, accepted decisions, verified checks and invalidation triggers, reviewer, remaining action, restoration state, package and fresh-process receipts). Reuse the note and its passing checks after chat compaction.

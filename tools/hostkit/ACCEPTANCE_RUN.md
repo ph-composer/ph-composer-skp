@@ -83,6 +83,22 @@ host object itself. Missing or changed environment fields invalidate dependent a
 session invalidates only assertions explicitly dependent on session identity. Unchanged dependencies
 still require evidence review, preconditions and the owning packet's final gates.
 
+## Installed build check
+
+Compare the installed build metadata with the checkout's Git `HEAD` before investigating a report
+that a fix is still broken.
+
+```sh
+uv run tools/hostkit/acceptance_run.py installed-build --plugins '/actual/SketchUp/Plugins'
+```
+
+The command reads `ph_composer/build.json` in the specified Plugins directory and reports
+`installed_build`, `installed_commit`, `head`, `commit_matches_head` and `dirty`. It accepts an
+abbreviated commit that matches the start of `HEAD`. A mismatch, a dirty recorded
+build, missing or invalid metadata, or an unreadable `HEAD` exits nonzero. The `dirty` field refers
+to the installed build's source metadata. This read needs only Git and the metadata file. Use the
+package comparison and fresh-process readback below for installed bytes and loaded identity.
+
 ## Observation and closeout receipts
 
 After action and readback in separate calls, create an input with `assertions`, each containing
@@ -99,10 +115,45 @@ uv run tools/hostkit/acceptance_run.py links planning/native-acceptance/README.m
 uv run tools/hostkit/acceptance_ledger.py validate
 ```
 
-Use the actual RBZ path from `make rbz`. Package comparison reads every archived file and checks
+Pass the actual RBZ you installed. Package comparison reads every archived file and checks
 for extra extension files; it does not install, launch, or prove which bytes a live process loaded.
 The links command checks explicit local Markdown targets, including archive symlinks. It does not
 validate anchors or reference-style links. Supply affected Markdown files, including routers.
+
+### End-of-sitting package
+
+Before installing a test build, identify and retain the original RBZ. Record its path, SHA-256,
+build and source commit, and use `package` to match it against the starting installation.
+Keep it outside `dist/ph_composer.rbz`, which a new build overwrites.
+If that RBZ is unavailable, retain an exact copy of the installed loader and extension folder.
+Record the copy's path, build and source commit, and compare its files with the starting installation.
+
+Use the sitting's SketchUp version for installation, the Plugins directory, and every bridge
+command. The example below uses `closeout_sketchup_version=2026`.
+
+- **Work merged.** Install the package built from the merged `main` commit. On a checkout of that
+  commit with clean shipped sources, `make install SKETCHUP_VERSION="$closeout_sketchup_version"`
+  builds and installs `dist/ph_composer.rbz`.
+- **Work unmerged.** Reinstall the identified original RBZ or restore the verified copy. If
+  restoration passes to another session, name the exact artifact and build in the handoff and state
+  why the original is needed.
+
+Run `package` against the selected RBZ and the actual Plugins directory, or compare all restored
+files against the verified copy, and save the result. Check the open documents and record the
+existing PID before restarting. The bridge's launch command quits the running SketchUp process.
+Use it with the intended SketchUp release and a disposable fixture, then read the loaded identity.
+
+```sh
+uv run tools/hostkit/host_bridge.py --sketchup-version "$closeout_sketchup_version" launch _private/host/run/fixture.skp
+uv run tools/hostkit/host_bridge.py --sketchup-version "$closeout_sketchup_version" eval \
+  'PhComposerHost.state.merge("pid" => Process.pid, "build" => PhComposer::BuildIdentity.recorded)'
+```
+
+Confirm the SketchUp version and that the readback PID matches launch and differs from the prior
+PID. Confirm `extension.loaded` and compare the build and commit with the selected artifact's
+`ph_composer/build.json`. Keep the package comparison and process readback as separate
+entries in the execution receipt beside restoration status. An unavailable or mismatched check
+leaves closeout unverified.
 
 ## Current execution receipt
 
@@ -111,11 +162,13 @@ at each material checkpoint; retain history in linked evidence and Git. This is 
 an obligation to stop or create a chat.
 
 - Scope and next action: completed slice, exact next command/case, remaining decisions.
-- Source/build: relevant source fingerprint, installed RBZ hash, package receipt.
+- Source/build: relevant source fingerprint, selected package path, RBZ SHA-256 when applicable,
+  build and commit, and the installed-files comparison receipt.
 - Verification: command, time, exit status, source/dependency scope and log/evidence link for each
   gate; covered review scope and unresolved findings. Explain invalidation before repeating a gate.
 - Native state: case/assertion IDs, session, fixture/hash, tool/edit path, preflight and observation
-  receipts, unresolved human actions, and normal-build restoration status.
+  receipts, unresolved human actions, restoration status, and the fresh process PID, SketchUp
+  version, loaded build and commit, and readback receipt.
 - Handoff: for each human action, starting state, exact action, release/stop condition, expected
   visual cue and tool-collected readback. A dotted Group boundary is an edit-context cue, not a dialog.
 
