@@ -116,14 +116,17 @@ module PhComposer
           attach_overlay
           remember_mode(name) if remember
         end
+        @session.request_refresh
         self
       end
 
       def deactivate
+        changed = active?
         @switches += 1
         clear
         sync_overlay
         invalidate_view
+        @session.request_refresh if changed
         self
       end
 
@@ -150,11 +153,13 @@ module PhComposer
         known = Registry.current.colour_readouts.key?(name)
         raise UserError, "There is no Colour-by readout named #{name}." unless known
 
+        previous = @readouts_on
         @readouts_on = on ? (@readouts_on | [name]) : (@readouts_on - [name])
         @readout_drawings = @readout_drawings.slice(*@readouts_on)
         rebuild_readouts
         attach_overlay if on && drawing?
         invalidate_view
+        @session.request_refresh if previous != @readouts_on
         self
       end
 
@@ -232,6 +237,7 @@ module PhComposer
 
         @isolated = row && [row.first, row.last.to_sym]
         rebuild
+        @session.request_refresh
         self
       end
 
@@ -248,6 +254,7 @@ module PhComposer
         end
         rebuild if active?
         rebuild_readouts unless @readouts_on.empty?
+        @session.request_refresh
         self
       end
 

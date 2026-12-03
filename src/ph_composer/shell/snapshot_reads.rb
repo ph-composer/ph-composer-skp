@@ -57,6 +57,7 @@ module PhComposer
     end
 
     def read(stack, key)
+      checkpoint
       return yield unless @values
 
       saved = @values[key]

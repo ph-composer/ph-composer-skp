@@ -261,11 +261,12 @@ module PhComposer
     # point. Only those commits delay a background publication. Undo and Redo clear that delay.
     def record_line_commit(kind, native_content:)
       return unless %i[transaction_committed transaction_undone transaction_redone].include?(kind)
+      return if kind == :transaction_committed && !native_content
 
       if kind == :transaction_committed && @tool_state == LINE_TOOL_DRAWING &&
          active_tool_name == LINE_TOOL_DRAWING.first &&
          Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
-        @line_quiet_until = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LINE_QUIET_SECONDS if native_content
+        @line_quiet_until = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LINE_QUIET_SECONDS
       else
         @line_quiet_until = nil
       end

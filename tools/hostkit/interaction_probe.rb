@@ -36,7 +36,7 @@ module PhComposerInteractionProbe
   }.freeze
 
   class Capture
-    GroupedBuild = Struct.new(:id, :started, :read_ms, :publication_ms, :ended, keyword_init: true)
+    GroupedBuild = Struct.new(:id, :started, :read_ms, :publication_ms, :canceled_at, keyword_init: true)
 
     attr_reader :id, :last_tick_ms
 
@@ -110,14 +110,20 @@ module PhComposerInteractionProbe
       grouped = @grouped_builds[work]
       if grouped
         finished = now
-        grouped.publication_ms += finished - started
-        if publication[:script]
+        sent = publication[:script]
+        turn_end = sent ? finished : grouped.canceled_at || finished
+        turn_ms = turn_end - started
+        grouped.publication_ms += turn_ms
+        record("panel.snapshot.turn", started, turn_ms, :build => grouped.id)
+        if sent
           record("snapshot.build", grouped.started, grouped.read_ms, :build => grouped.id,
                                                                      :wall_ms => finished - grouped.started)
-          record("panel.snapshot", grouped.started, grouped.publication_ms, :failed => !complete)
+          record("panel.snapshot", grouped.started, grouped.publication_ms, :build => grouped.id,
+                                                                            :script_at_ms => sent,
+                                                                            :failed => !complete)
           @grouped_builds.delete(work)
-        elsif grouped.ended
-          record_grouped_end(work, "snapshot.discarded", finished)
+        elsif grouped.canceled_at
+          record_grouped_end(work, "snapshot.discarded", turn_end)
         end
       end
       @publication, @grouped_work = previous_publication, previous_work
@@ -133,7 +139,7 @@ module PhComposerInteractionProbe
 
       if @grouped_work.equal?(work)
         # The final turn removes the pending build before it sends the script.
-        grouped.ended = true
+        grouped.canceled_at = now
       else
         record_grouped_end(work, "snapshot.discarded", now)
       end
@@ -183,12 +189,13 @@ module PhComposerInteractionProbe
 
     def wire(script, type, payload)
       @messages += 1
-      @publication[:script] = true if @publication
+      posted = now
+      @publication[:script] = posted if @publication
       message = @messages
       sections = payload.fetch("sections", {}).transform_values { |outcome| section_status(outcome) }
-      record("panel.script", now, 0, :message => message, :bytes => script.bytesize,
-                                     :type => type, :message_type => MESSAGE_TYPES.fetch(type),
-                                     :build => @publication&.fetch(:build, nil), :sections => sections)
+      record("panel.script", posted, 0, :message => message, :bytes => script.bytesize,
+                                        :type => type, :message_type => MESSAGE_TYPES.fetch(type),
+                                        :build => @publication&.fetch(:build, nil), :sections => sections)
       # Keep the original expression so the page's clock starts after Chromium parses it.
       "{ const perf = window.PhComposerInteractionProbe; const mark = perf && perf.before();\n" \
         "let delivered = false; try { #{script}; delivered = true; } finally {\n" \

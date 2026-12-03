@@ -68,6 +68,34 @@ def test_discarded_build_time_is_counted_without_a_publication() -> None:
     assert metrics["discarded_snapshot_work_ms"] == 8
 
 
+def test_grouped_work_is_clipped_and_only_scripts_in_the_window_count_as_publications() -> None:
+    trial = modern_sample()
+    trial["feedback"] = {"status": "missing"}
+    trial["trace"]["events"] += [
+        {"name": "panel.snapshot.turn", "at_ms": 110, "ms": 7, "build": 4},
+        {"name": "panel.snapshot.turn", "at_ms": 180, "ms": 10, "build": 4},
+        {"name": "panel.snapshot", "at_ms": 110, "ms": 17, "build": 4, "script_at_ms": 187},
+        {"name": "panel.snapshot.turn", "at_ms": 102, "ms": 8, "build": 5},
+        {"name": "panel.snapshot.turn", "at_ms": 193, "ms": 4, "build": 5},
+        {"name": "snapshot.discarded", "at_ms": 102, "ms": 12, "build": 5},
+    ]
+    assert trial_metrics(trial)["snapshots"] == 0
+    assert trial_metrics(trial)["snapshot_work_ms"] == 18
+    assert trial_metrics(trial)["discarded_snapshot_work_ms"] == 6
+
+
+def test_summary_distinguishes_elapsed_handlers_and_sections_from_active_work() -> None:
+    trial = modern_sample()
+    trial["feedback"] = {"status": "missing"}
+    for event in list(trial["trace"]["events"]):
+        if event["name"] in {"query.handler", "snapshot.section"}:
+            trial["trace"]["events"].append({**event, "ms": 110, "timing": "elapsed"})
+    spans = summarize({"trials": [trial]})["open/enter"]["per_span"]
+    for name in ("query.handler", "snapshot.section"):
+        assert spans[name]["p50"] == 1
+        assert spans[name + ".elapsed"]["p50"] == 110
+
+
 @pytest.mark.parametrize("marks", [[], [110, 109], [90, 110], [110, 201]])
 def test_invalid_clocks_cannot_produce_a_latency(marks: list[int]) -> None:
     trial = sample()

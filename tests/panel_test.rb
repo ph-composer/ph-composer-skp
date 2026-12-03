@@ -1239,6 +1239,49 @@ class PanelTest < PhComposerTestCase
     end
   end
 
+  def test_a_native_route_waits_for_the_grouped_snapshot_canceled_by_hiding
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+      visibility(dialog, "hidden")
+      Panel.open_at(@session, "test.fixture", { "record" => "new" })
+      UI.run_timers
+      assert_empty messages(dialog, "panel.navigate")
+
+      visibility(dialog, "visible")
+      UI.run_timers
+
+      replies = dialog.scripts.drop(1).map { |script| decode(script) }
+      assert_equal %w[panel.snapshot panel.navigate], replies.map { |reply| reply.fetch("type") }
+      assert_equal @session.revision, replies.first.dig("payload", "revision")
+      assert_equal "new", replies.last.dig("payload", "intent", "record")
+    end
+  end
+
+  def test_a_native_colour_by_menu_change_restarts_a_build_that_has_read_the_legend
+    PhComposer::Commands.install
+    menu = UI.menu("Extensions").entries.last.entries.grep(UI::Menu).find { |item| item.name == "Colour by" }
+    readout = menu.entries.grep(Array).assoc("Show Spaces").last
+    dialog = open_panel
+    legend = "ph_composer.colour_by.legend"
+    with_grouped_sections do |sections|
+      commit_native_edit
+      UI.run_next_timer while !sections.include?(legend) && UI.timer_count.positive?
+      assert_includes sections, legend
+      assert_equal 1, messages(dialog, "panel.snapshot").length
+      readout.call
+      UI.run_timers
+
+      snapshots = messages(dialog, "panel.snapshot")
+      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      assert_equal 2, sections.count(legend)
+      readouts = snapshots.last.dig("sections", legend, "value", "readouts")
+      refute readouts.find { |row| row.fetch("name") == "ph_composer.spaces.show" }.fetch("on")
+    end
+  end
+
   def test_hiding_while_context_lookup_prunes_another_model_runs_no_background_queries
     Sketchup.version_value = "26.1.188"
     dialog = open_panel
@@ -1263,6 +1306,40 @@ class PanelTest < PhComposerTestCase
       assert_equal 1, builds.length
     end
     assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+  ensure
+    detach&.call
+  end
+
+  def test_hiding_during_admission_of_a_later_slice_never_starts_its_handler
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    closed = PhComposer::Sessions.for(Sketchup::Model.new)
+    detach = PhComposer::Sessions.on_host_event(:session_detached) do |session|
+      visibility(dialog, "hidden") if session.equal?(closed)
+    end
+    registry = PhComposer::Registry.current
+    name = registry.snapshot_sections.values.fetch(1).query
+    original = registry.queries.fetch(name)
+    calls = 0
+    query = original.dup
+    query.handler = lambda do |request|
+      calls += 1
+      original.handler.call(request)
+    end
+
+    registry.stub(:queries, registry.queries.merge(name => query)) do
+      with_grouped_sections do |sections|
+        commit_native_edit
+        run_first_section(sections)
+        calls = 0
+        closed.model.close
+        UI.run_timers
+
+        assert_equal 2, sections.length
+        assert_equal 0, calls
+        assert_equal 1, messages(dialog, "panel.snapshot").length
+      end
+    end
   ensure
     detach&.call
   end
@@ -1355,6 +1432,7 @@ class PanelTest < PhComposerTestCase
         assert_in_delta 0.300, UI.timer_intervals.fetch(first), 0.001
 
         now += 0.200
+        @model.tools.use_native_tool("MoveTool", 0)
         @session.operating { commit_native_edit }
         @session.refresh.cancel
         Panel.refresh(@session)
@@ -1362,6 +1440,7 @@ class PanelTest < PhComposerTestCase
         assert_in_delta 0.100, UI.timer_intervals.fetch(follow_up), 0.001
 
         now += 0.050
+        @model.tools.use_native_tool("SketchTool", 1)
         commit_native_edit
         @session.refresh.cancel
         Panel.refresh(@session)
@@ -1641,9 +1720,10 @@ class PanelTest < PhComposerTestCase
     sections = []
     now = 0.0
     recorder = ->(query, section) do
-      now += 0.050
       sections << section.name
-      read.call(query, section)
+      outcome = read.call(query, section)
+      now += 0.050
+      outcome
     end
     Process.stub(:clock_gettime, ->(*) { now }) do
       PhComposer::Snapshot.stub(:section_outcome, recorder) { yield sections }

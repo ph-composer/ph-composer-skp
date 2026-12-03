@@ -2067,13 +2067,14 @@ collide, and by the current engine, so a value read through one engine is never 
 projected one (a library callback's). A memo does not observe writes the request stages after
 computing it. Memos end with the request.
 
-For one synchronous panel snapshot build, plain section queries and their dependency reads
+Within one panel snapshot build, plain section queries and their dependency reads
 share successful validated results with the same query name and canonical params. Each caller
 still passes its own admission, params and dependency checks and receives detached data.
 Reads that use request memos or projected callbacks, and results affected by the recursive
-call chain, stay local to their original request. The build closes its
-shared results before returning. Standalone API reads, native menu and Colour-by reads, and
-reads through a proposal or a projected engine keep their own request scope.
+call chain, stay local to their original request. A background build keeps its cache across
+timer turns and closes it when the build completes or is canceled. Standalone API reads,
+native menu and Colour-by reads, and reads through a proposal or a projected engine keep their
+own request scope.
 
 ## Compound proposals
 

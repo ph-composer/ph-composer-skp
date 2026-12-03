@@ -121,8 +121,8 @@ class InteractionProbeTest < PhComposerTestCase
     end
 
     events = Probe.stop.fetch(:events)
-    assert_equal %w[snapshot.section snapshot.slice snapshot.section snapshot.slice panel.script snapshot.build
-                    panel.snapshot], events.map { |event| event.fetch(:name) }
+    assert_equal %w[snapshot.section snapshot.slice panel.snapshot.turn snapshot.section snapshot.slice panel.script
+                    panel.snapshot.turn snapshot.build panel.snapshot], events.map { |event| event.fetch(:name) }
     assert_equal [1], events.filter_map { |event| event[:build] }.uniq
     total = events.find { |event| event.fetch(:name) == "snapshot.build" }
     assert_operator total.fetch(:wall_ms), :>=, total.fetch(:ms)
@@ -139,10 +139,36 @@ class InteractionProbeTest < PhComposerTestCase
     capture.end_grouped(work)
 
     events = Probe.stop.fetch(:events)
-    assert_equal %w[snapshot.slice snapshot.section snapshot.discarded], events.map { |event| event.fetch(:name) }
-    assert_equal [1, 1, 1], events.map { |event| event.fetch(:build) }
-    assert_equal "elapsed", events[1].fetch(:timing)
-    assert_equal "failed", events[1].fetch(:outcome)
+    assert_equal %w[snapshot.slice panel.snapshot.turn snapshot.section snapshot.discarded],
+                 events.map { |event| event.fetch(:name) }
+    assert_equal [1, 1, 1, 1], events.map { |event| event.fetch(:build) }
+    assert_equal "elapsed", events[2].fetch(:timing)
+    assert_equal "failed", events[2].fetch(:outcome)
+  end
+
+  def test_discarded_turn_does_not_charge_the_synchronous_replacement
+    work = Struct.new(:build).new(Object.new)
+    capture = Probe::Capture.new(1, 25, nil)
+    now = 0
+    capture.stub(:now, -> { now }) do
+      capture.grouped_publication(work) { capture.slice { now += 10 } }
+      now = 20
+      capture.grouped_publication(work) do
+        now += 2
+        capture.end_grouped(work)
+        capture.publication do
+          capture.build { now += 100 }
+          capture.wire("snapshot()", "panel.snapshot", {})
+        end
+      end
+    end
+
+    events = capture.result.fetch(:events)
+    discarded = events.find { |event| event.fetch(:name) == "snapshot.discarded" }
+    replacement = events.find { |event| event.fetch(:name) == "panel.snapshot" }
+    assert_equal 12, discarded.fetch(:ms)
+    assert_equal 22, discarded.fetch(:wall_ms)
+    assert_equal 100, replacement.fetch(:ms)
   end
 
   def test_page_identity_requires_a_callback_from_the_current_dialog
