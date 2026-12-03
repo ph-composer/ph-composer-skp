@@ -1260,6 +1260,27 @@ class PanelTest < PhComposerTestCase
     end
   end
 
+  def test_a_native_route_waits_when_a_stale_grouped_turn_runs_before_the_pending_refresh
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+      stale_turn = UI.timer_intervals.keys.last
+      commit_native_edit
+      assert UI.run_timer(stale_turn)
+      assert @session.refresh.pending?
+      Panel.open_at(@session, "test.fixture", { "record" => "latest" })
+      assert_empty messages(dialog, "panel.navigate")
+
+      UI.run_timers
+
+      replies = dialog.scripts.drop(1).map { |script| decode(script) }
+      assert_equal %w[panel.snapshot panel.navigate], replies.map { |reply| reply.fetch("type") }
+      assert_equal @session.revision, replies.first.dig("payload", "revision")
+      assert_equal "latest", replies.last.dig("payload", "intent", "record")
+    end
+  end
+
   def test_a_native_colour_by_menu_change_restarts_a_build_that_has_read_the_legend
     PhComposer::Commands.install
     menu = UI.menu("Extensions").entries.last.entries.grep(UI::Menu).find { |item| item.name == "Colour by" }
@@ -1279,6 +1300,28 @@ class PanelTest < PhComposerTestCase
       assert_equal 2, sections.count(legend)
       readouts = snapshots.last.dig("sections", legend, "value", "readouts")
       refute readouts.find { |row| row.fetch("name") == "ph_composer.spaces.show" }.fetch("on")
+    end
+  end
+
+  def test_a_native_library_approval_restarts_a_build_that_has_read_approved_locations
+    menu = PhComposer::Registry.current.menu_items.fetch("ph_composer.locations.approve_destination_menu")
+    dialog = open_panel
+    section = "ph_composer.locations.approved"
+    with_grouped_sections do |sections|
+      commit_native_edit
+      UI.run_next_timer while !sections.include?(section) && UI.timer_count.positive?
+      assert_includes sections, section
+      assert_equal 1, messages(dialog, "panel.snapshot").length
+
+      destination = File.join(Dir.tmpdir, "snapshot-benchmark.hbjson")
+      UI.stub(:savepanel, destination) { menu.handler.call(@session) }
+      UI.run_timers
+
+      snapshots = messages(dialog, "panel.snapshot")
+      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      assert_equal 2, sections.count(section)
+      approvals = snapshots.last.dig("sections", section, "value", "locations")
+      assert_equal ["Export destination 1"], approvals.map { |row| row.fetch("label") }
     end
   end
 

@@ -330,7 +330,8 @@ module PhComposer
 
     def usable_for?(session)
       @current_dialog.call && Sessions.current.equal?(session) && @presented&.session == session.id &&
-        !@presented.requires_replacement? && !deferred? && (!in_flight || in_flight.equal?(@presented))
+        @presented.sequence == @sequence && !@presented.requires_replacement? && !deferred? &&
+        (!in_flight || in_flight.equal?(@presented))
     end
 
     def flush_notices(session)

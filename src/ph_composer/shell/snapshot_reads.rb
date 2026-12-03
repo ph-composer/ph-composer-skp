@@ -21,7 +21,7 @@ module PhComposer
 
     # Call between units of read work, after any native collection iteration has returned.
     def checkpoint
-      @checkpoint&.call
+      @checkpoint&.call(@pending.length <= 1)
     end
 
     def key(name, params)
@@ -57,7 +57,9 @@ module PhComposer
     end
 
     def read(stack, key)
-      checkpoint
+      # A dependency can be called from a native iterator higher in the stack. Only the
+      # top-level admission can yield here, although any admission checks for cancellation.
+      @checkpoint&.call(@pending.empty?)
       return yield unless @values
 
       saved = @values[key]

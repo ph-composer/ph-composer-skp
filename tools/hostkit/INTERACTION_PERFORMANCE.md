@@ -178,15 +178,15 @@ fixtures and any project identifiers private.
 | `session.refresh`, `panel.snapshot`, `snapshot.build`, `snapshot.section`, `query.handler` | Nested Ruby spans. Section events carry outcome status. Handler runs share a capture-local parameter ID per query and equal params. A section's span includes the handlers it calls |
 | `snapshot.slice`, `panel.snapshot.turn` | Active time spent reading during a grouped turn and the total active time of that turn, including publication work. Per-trial work includes only the part of a turn inside the observation window |
 | `snapshot.discarded`, `snapshot.incomplete` | Work from a group canceled before delivery or still pending when capture stopped. A grouped snapshot counts as a publication when its script is sent within the observation window |
+| `panel.encode`, `panel.script` | Ruby script serialization time and original bytes. The script event links the build and message IDs and records the dispatched type and section outcomes |
+| `web.receive` | Synchronous execution of the receive expression after script parsing. Reports whether the page applied the message and whether the applied state matched the assertion. A caught section-render error disqualifies the delivery |
+| `web.frame` | Second animation frame callback for that message. A newer authoritative update supersedes it. Minimized or occluded pages may never report it |
+| Native action timestamps | OS input posting times in the same clock domain as Ruby. For AppleScript the mark is before the AppleScript process starts, so menu latency includes automation overhead |
 
 For a completed grouped build, `snapshot.build` records active read time and `wall_ms`
 records elapsed time from the first slice to delivery. Section and query spans marked
 `elapsed` can include time between turns. The summary reports those spans under names
 ending in `.elapsed` so they can be read alongside the separate active-work spans.
-| `panel.encode`, `panel.script` | Ruby script serialization time and original bytes. The script event links the build and message IDs and records the dispatched type and section outcomes |
-| `web.receive` | Synchronous execution of the receive expression after script parsing. Reports whether the page applied the message and whether the applied state matched the assertion. A caught section-render error disqualifies the delivery |
-| `web.frame` | Second animation frame callback for that message. A newer authoritative update supersedes it. Minimized or occluded pages may never report it |
-| Native action timestamps | OS input posting times in the same clock domain as Ruby. For AppleScript the mark is before the AppleScript process starts, so menu latency includes automation overhead |
 
 The benchmark sums the `inventory` flag on query handlers for its whole-Model read count.
 The Window Unit, Duct, Pipe and Thermal Bridge selection handlers can return unbounded API

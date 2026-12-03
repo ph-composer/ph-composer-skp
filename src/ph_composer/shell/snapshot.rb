@@ -20,7 +20,7 @@ module PhComposer
         @revision = session&.revision
         @sections = sections
         @outcomes = {}
-        @reads = SnapshotReads.new(session&.panel_generations&.model_generation) { checkpoint }
+        @reads = SnapshotReads.new(session&.panel_generations&.model_generation) { |can_yield| checkpoint(can_yield) }
         dispatch = Dispatch.new(Registry.current)
         @query = ->(name, params) { dispatch.query(context, name, params, :snapshot_reads => @reads) }
       end
@@ -71,12 +71,12 @@ module PhComposer
         @reads.close
       end
 
-      def checkpoint
+      def checkpoint(can_yield = true)
         return unless @fiber && Fiber.current.equal?(@fiber)
 
         raise Canceled if @closed
 
-        Fiber.yield(false) if monotonic_time >= @deadline
+        Fiber.yield(false) if can_yield && monotonic_time >= @deadline
       end
 
       def monotonic_time

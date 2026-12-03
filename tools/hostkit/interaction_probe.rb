@@ -36,7 +36,7 @@ module PhComposerInteractionProbe
   }.freeze
 
   class Capture
-    GroupedBuild = Struct.new(:id, :started, :read_ms, :publication_ms, :canceled_at, keyword_init: true)
+    GroupedBuild = Struct.new(:id, :started, :read_ms, :publication_ms, :canceled, keyword_init: true)
 
     attr_reader :id, :last_tick_ms
 
@@ -82,7 +82,9 @@ module PhComposerInteractionProbe
       result
     ensure
       if publication[:build] || publication[:script]
-        record("panel.snapshot", started, now - started, :failed => !completed)
+        finished = now
+        previous&.fetch(:nested, nil)&.push([started, finished])
+        record("panel.snapshot", started, finished - started, :failed => !completed)
       end
       @publication = previous
     end
@@ -100,7 +102,7 @@ module PhComposerInteractionProbe
     def grouped_publication(work)
       previous_publication, previous_work = @publication, @grouped_work
       @grouped_work = work
-      publication = @publication = {}
+      publication = @publication = { :nested => [] }
       publication[:build] = @grouped_builds[work]&.id
       started = now
       result = yield
@@ -111,10 +113,7 @@ module PhComposerInteractionProbe
       if grouped
         finished = now
         sent = publication[:script]
-        turn_end = sent ? finished : grouped.canceled_at || finished
-        turn_ms = turn_end - started
-        grouped.publication_ms += turn_ms
-        record("panel.snapshot.turn", started, turn_ms, :build => grouped.id)
+        turn_end = grouped_turn(grouped, started, finished, publication.fetch(:nested))
         if sent
           record("snapshot.build", grouped.started, grouped.read_ms, :build => grouped.id,
                                                                      :wall_ms => finished - grouped.started)
@@ -122,7 +121,7 @@ module PhComposerInteractionProbe
                                                                             :script_at_ms => sent,
                                                                             :failed => !complete)
           @grouped_builds.delete(work)
-        elsif grouped.canceled_at
+        elsif grouped.canceled
           record_grouped_end(work, "snapshot.discarded", turn_end)
         end
       end
@@ -139,7 +138,7 @@ module PhComposerInteractionProbe
 
       if @grouped_work.equal?(work)
         # The final turn removes the pending build before it sends the script.
-        grouped.canceled_at = now
+        grouped.canceled = true
       else
         record_grouped_end(work, "snapshot.discarded", now)
       end
@@ -148,6 +147,8 @@ module PhComposerInteractionProbe
     def slice
       previous = @build
       started = now
+      nested = @publication.fetch(:nested)
+      first_nested = nested.length
       grouped = @grouped_builds[@grouped_work] ||= GroupedBuild.new(
         :id => (@builds += 1), :started => started, :read_ms => 0.0, :publication_ms => 0.0
       )
@@ -156,7 +157,7 @@ module PhComposerInteractionProbe
       complete = true
       result
     ensure
-      elapsed = now - started
+      elapsed = now - started - nested.drop(first_nested).sum { |before, after| after - before }
       grouped.read_ms += elapsed
       record("snapshot.slice", started, elapsed, :build => grouped.id, :failed => !complete)
       @build = previous
@@ -232,6 +233,22 @@ module PhComposerInteractionProbe
 
     def read_timing(build)
       build && @grouped_builds[@grouped_work]&.id == build ? "elapsed" : "active"
+    end
+
+    # A canceled handler can finish active work after a synchronous replacement returns.
+    # Keep both active intervals with their original timestamps for the observation window.
+    def grouped_turn(grouped, start, finish, nested)
+      first = start
+      last_active = start
+      (nested + [[finish, finish]]).each do |pause_at, resume_at|
+        if pause_at > first
+          grouped.publication_ms += pause_at - first
+          record("panel.snapshot.turn", first, pause_at - first, :build => grouped.id)
+          last_active = pause_at
+        end
+        first = resume_at
+      end
+      last_active
     end
 
     def record_grouped_end(work, name, finished)

@@ -139,6 +139,40 @@ class SnapshotQueriesTest < PhComposerTestCase
     build&.close
   end
 
+  def test_dependency_admission_and_result_copy_do_not_suspend_the_callers_native_iteration
+    now = 0.0
+    calls = []
+    Sketchup.active_model.entities.add_group
+    context = install_feature do |registry|
+      scope = registry.feature('test.snapshot', :contract_version => 1)
+      register_read(scope, CHILD) do |request|
+        calls << :dependency
+        request.snapshot_reads.checkpoint
+        {}
+      end
+      register_read(scope, ROOT) do |request|
+        request.model.entities.each do |_entity|
+          calls << :iteration_enter
+          now += 0.050
+          request.query(CHILD)
+          calls << :iteration_exit
+        end
+        {}
+      end
+      scope.snapshot_section('test.snapshot.iteration', :query => ROOT)
+    end
+    build, = grouped_probe(context)
+
+    Process.stub(:clock_gettime, ->(*) { now }) do
+      refute build.advance(:budget => 0.040)
+      assert_equal %i[iteration_enter dependency iteration_exit], calls
+      assert build.advance(:budget => 0.040)
+    end
+    assert_equal 'completed', build.result.dig('sections', 'test.snapshot.iteration', 'status')
+  ensure
+    build&.close
+  end
+
   def test_failed_reads_share_the_outcome_without_hiding_other_sections
     calls = []
     fail_read = true
