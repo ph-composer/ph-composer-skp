@@ -1,7 +1,7 @@
 # Panel interaction latency
 
 DATE: 2026-12-02  
-STATUS: In progress. P0 merged. P1 matched native checks complete. See [P0 evidence](#p0-evidence) and [P1 evidence](#p1-evidence).\
+STATUS: In progress. P0 through P2 merged. See [P3 evidence](#p3-evidence) for the hidden-panel acceptance.\
 AUTHOR: Codex  
 ISSUE: [#631](https://github.com/ph-composer/ph-composer-skp/issues/631)
 
@@ -143,7 +143,7 @@ correctness checks and applicable native gates pass.
 | P0 | Reproducible acceptance baseline and instrumentation for partial updates | Merged to main |
 | P1 | One shared read per query in a snapshot build | Merged to main |
 | P2 | Bounded selection and edit-path refresh | Merged to main |
-| P3 | No background delivery while the panel is hidden | Implemented on branch. Final native checks pending. |
+| P3 | No background delivery while the panel is hidden | Implemented on branch. Native gate passed. |
 | P4 | Budgeted native edits and lower cost after a real change | Scoped |
 | P5 | Final native verification and attribution of remaining stalls | Scoped |
 
@@ -530,6 +530,46 @@ record the observed fallback and leave that host's hidden-delivery claim open.
 PR [#636](https://github.com/ph-composer/ph-composer-skp/pull/636) completed two posted
 review cycles. Include the subsequent changes to queued native navigation, resync ordering
 and detach during replacement in the final archive review.
+
+#### P3 evidence
+
+The native run used SketchUp 26.1.188 on macOS with Ruby 3.2.2. The installed package
+matched build `da58419ec126` from `d3376238a518` byte for byte. W1–W3 and C1–C3
+passed on that package.
+
+- Hidden selection, edit-path and committed changes produced zero background snapshots
+  and zero snapshot queries. Restoration showed the latest Model in one replacement.
+  A held Assembly draft survived a hidden Material edit. It became read-only when its
+  Material changed, Enter made no write, and Escape cleared the guard.
+- Restoration showed the newly active Model after a switch and after the previous Model
+  closed. Closing the only Model while minimized produced one empty snapshot on restore.
+  Duplicate focus produced no additional snapshots.
+- A covering SketchUp dialog kept Chromium visible and the panel updated. In a separate
+  run, a native document window fully occluded the panel and Chromium reported hidden
+  while the native minimize flag was false. Resizing the document clear of the panel
+  delivered one replacement without a click. The visible switch-and-close case was rerun
+  with the native document and panel side by side.
+- Closing and reopening the panel reset its presentation, and callbacks from the old
+  dialog could not refresh the new one. After two deliberately dropped replacements,
+  restoring inside the normal resync interval sent one full replacement without a click.
+  The lost-reply control intercepted one action result. Check status delivered the
+  retained stale refusal after a snapshot and made no write. Fault restoration returned
+  `restored: true`.
+- C1 matched the previous package's revisions and outcomes. Clean entry and exit sent
+  deltas with zero full inventory handlers. Content commits and repaired copies still
+  sent replacements. C2 matched the refusal, retained status and successful action
+  order. C3 recovered from the induced gap and showed the correct Model after switch,
+  close and final empty state.
+
+The matched minimized residential pilot accepted all 12 I1–I4 trials. P2 sent 18
+partial snapshots and ran 378 query handlers in the corresponding pilot. P3 sent
+zero and ran zero. Six additional minimized synthetic I5 hide/show trials also
+changed native visibility and ran zero snapshot work. These trials followed a fresh
+process after the fault case.
+
+The hidden-delivery claim is verified on this macOS build. Other supported host builds
+continue ordinary background delivery. Raw recordings, exact package and fixture receipts
+are under `_private/host/panel-latency-p3/`.
 
 ### P4. Bound native edits and reduce work after a real change
 
