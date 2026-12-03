@@ -35,6 +35,11 @@
       "mime": "image/svg+xml",
       "sha256": "b188a34eacc4075600a26ca7b605a958caaf0b493e6f1d2b494a950fe27517ee"
     },
+    "html/build_label.js": {
+      "bytes": 783,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "01ecd8d47a4d14e95286f6110715ee27965c949a1e4a132ea7e5763420b3ecd2"
+    },
     "html/choice_cell.js": {
       "bytes": 1390,
       "mime": "text/javascript; charset=utf-8",
@@ -656,9 +661,9 @@
       "sha256": "ae769a7d0c4b07031ab9812cd350d17b6e4638549d0f5295ccaafe1f1390ed54"
     },
     "html/index.html": {
-      "bytes": 12851,
+      "bytes": 12894,
       "mime": "text/html; charset=utf-8",
-      "sha256": "061316699bc2660b8160c49384b4fbfb3a3d15fc7b70e3637096e01954be04a0"
+      "sha256": "f8e0f8d7001893bd4c55a7802c3c478bad01c709358fbcfd67d22f78184f3b61"
     },
     "html/inventory.js": {
       "bytes": 15568,
@@ -856,9 +861,9 @@
       "sha256": "82ab3e36e2e71b20d8ace888a27bc0536cfac1b645899152a01eccc615032ac3"
     },
     "html/sections/shell.js": {
-      "bytes": 1287,
+      "bytes": 1458,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "e41acdab4d59a0591c74e9048f0b242ce8919802b0566930789ae061b17b34f7"
+      "sha256": "934429433f3068e10b6dcab2eed0ac743c58ae3113d0413dc62b4e16d8f44911"
     },
     "html/selection_bar.js": {
       "bytes": 3573,
@@ -871,9 +876,9 @@
       "sha256": "91c251d19e6cd7cf8862f37412dbd351fcf0867539c040a50f1bbdb4f2748a9a"
     },
     "html/snapshot.js": {
-      "bytes": 1462,
+      "bytes": 1488,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ebd42866e75a1c4ba916861e9dfef089f80463ad8ce7ef7184ba459cd3da4fd7"
+      "sha256": "2b94185f2e31ea8e04ae2ed3665e8aa2e66545c50584fd9624484f576d42275e"
     },
     "html/source_cards.css": {
       "bytes": 2428,
@@ -891,14 +896,14 @@
       "sha256": "a06f080522bdce18699c9aa04ba3d8dfe3db37564be108d05d9ba8623aee839f"
     },
     "html/support/index.html": {
-      "bytes": 1144,
+      "bytes": 1190,
       "mime": "text/html; charset=utf-8",
-      "sha256": "c70d972f4e26dff65790bbfd2908753f1e683fdddbeea3f95bfcfe9589842d6e"
+      "sha256": "692784d7932e5f716eccdff2852174b3cd737872b4d7f528efa61582e1e01056"
     },
     "html/support/page.js": {
-      "bytes": 12892,
+      "bytes": 12894,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ec6f8e4a7f29ea1f81c9c8264f29c75509d06ce826426ea43115558d6d26fdd7"
+      "sha256": "71f65a8db3180f33fb9aff1ed4331fc5e7caf10366d2b718425bbc35cb498b93"
     },
     "html/support/support.css": {
       "bytes": 3146,

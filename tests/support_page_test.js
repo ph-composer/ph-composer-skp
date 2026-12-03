@@ -48,6 +48,24 @@ test("it shows the build, the host, the log and the recent problems, marking the
   assert.ok(!items[0].classList.contains("is-selected"));
 });
 
+test("the identity shows the recorded build, source commit, and unavailable state", function () {
+  var o = setup();
+  function show(build, commit) {
+    var about = Object.assign({}, STATE.about, { build: build, commit: commit, development: false });
+    o.view.receive({ type: "support.state", payload: Object.assign({}, STATE, { about: about }) });
+    return o.view.identity;
+  }
+  var clean = show("0123456789ab", "a1b2c3d4e5f6");
+  assert.match(clean.textContent, /Build 0123456789ab$/);
+  assert.strictEqual(clean.getAttribute("data-tooltip"), "Source commit a1b2c3d4e5f6");
+  var dirty = show("0123456789ab", "a1b2c3d4e5f6-dirty");
+  assert.match(dirty.textContent, /Build 0123456789ab \(dirty source\)$/);
+  assert.strictEqual(dirty.getAttribute("data-tooltip"), "Source commit a1b2c3d4e5f6-dirty");
+  var unavailable = show("unavailable", null);
+  assert.match(unavailable.textContent, /Build unavailable$/);
+  assert.strictEqual(unavailable.getAttribute("data-tooltip"), null);
+});
+
 test("an unsupported host and a log that is not writing read as warnings, never as passed", function () {
   var o = setup({ state: { about: Object.assign({}, STATE.about, {
     host: Object.assign({}, STATE.about.host, { sketchup: "22.0.354", supported: false }),

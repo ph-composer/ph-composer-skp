@@ -11,6 +11,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { check } = require("./support/browser_evidence.cjs");
+const { PANEL_SIZES, paneFacts, setPanelSize } = require("./support/pane_fit.cjs");
 
 const BASE = `http://127.0.0.1:${process.env.UI_PREVIEW_PORT || "8765"}/src/ph_composer/html/`;
 const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE || fs.mkdtempSync(path.join(os.tmpdir(), "phc-policy-"));
@@ -22,6 +23,7 @@ const REPORT = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><
   "<p>Resolve the blocking findings.</p></main>" +
   "<script id=\"ph-composer-result\" type=\"application/json\">{\"findings\":[]}</script></body></html>";
 const SNAPSHOT = { product: "PH-Composer", version: "0.1.0-dev", session: "session-a", revision: 1,
+  build: { build: "0123456789ab", commit: "16c9789ed795811d253fed08e4e61c2b597272c4-dirty" },
   file_name: "house.skp", edit_path: [], sections: {},
   preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } } };
 
@@ -44,6 +46,26 @@ check({ name: "panel_policy", output }, async ({ newPage, step, expect }) => {
     /script-src 'self';/);
   assert.equal((await sent("panel.ready")).length, 1, "boot.js started the panel");
   await deliver("panel.snapshot", SNAPSHOT);
+
+  step("the build identity and help remain visible at each panel size");
+  const identity = page.locator(".phc-footer-build");
+  const supportLink = page.getByRole("button", { name: "Help & Diagnostics" });
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    const facts = await paneFacts(page, { floating: [], header: null });
+    assert.equal(facts.sideways, false, `${width} x ${height}: the pane does not scroll sideways`);
+    assert.match(await identity.innerText(), /Build 0123456789ab \(dirty source\)$/);
+    for (const control of [identity, supportLink]) {
+      const box = await control.boundingBox();
+      assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height,
+        `${width} x ${height}: the footer element fits the viewport`);
+    }
+  }
+  await identity.focus();
+  const tip = page.getByRole("tooltip");
+  assert.equal(await tip.innerText(), `Source commit ${SNAPSHOT.build.commit}`);
+  await page.screenshot({ path: path.join(output, "footer-build-at-minimum.png") });
+  await setPanelSize(page, 1100, 800);
 
   step("a blocked run's report in its sandboxed frame");
   await page.evaluate(() => PhComposerUI.get("panel").showTab("export"));
@@ -83,8 +105,24 @@ check({ name: "panel_policy", output }, async ({ newPage, step, expect }) => {
     await page.goto(`${BASE}${folder}/index.html`);
     assert.equal((await sent(ready)).length, 1, `${folder} announced ${ready}`);
   }
+  step("the Help & Diagnostics identity uses the same dirty-source label and tooltip");
+  await setPanelSize(page, 360, 520);
+  await page.evaluate(({ version, build }) => PhComposerUI.get("support/page").receive({
+    type: "support.state", payload: { about: { version, ...build, development: false,
+      host: { sketchup: "26.1.188", platform: "macOS", supported: true }, log: { writing: true } },
+      problems: [], retention_days: 7 }
+  }), SNAPSHOT);
+  const supportIdentity = page.locator(".support-identity");
+  assert.match(await supportIdentity.innerText(), /Build 0123456789ab \(dirty source\)$/);
+  await supportIdentity.focus();
+  assert.equal(await tip.innerText(), `Source commit ${SNAPSHOT.build.commit}`);
+  const tipBox = await tip.boundingBox();
+  assert.ok(tipBox && tipBox.x >= 0 && tipBox.y >= 0 && tipBox.x + tipBox.width <= 360 &&
+    tipBox.y + tipBox.height <= 520, "the diagnostics tooltip fits the minimum viewport");
+  await page.screenshot({ path: path.join(output, "support-build-at-minimum.png") });
 
-  return `PASS: pages under their policies: panel boot.js start, blocked-run report heading and inline style ` +
+  return `PASS: pages under their policies: panel boot.js start, footer fit and shared build identity, ` +
+    `blocked-run report heading and inline style ` +
     `in its srcdoc frame, an inline script refused and reported, Agent Access and Help & Diagnostics started; ` +
     `evidence in ${output}`;
 });

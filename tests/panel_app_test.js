@@ -30,13 +30,31 @@ function page(extra) {
 
 function snapshot(session, revision, extra) {
   return Object.assign({
-    product: "PH-Composer", version: "0.1.0-dev", session: session, revision: revision, file_name: "house.skp",
+    product: "PH-Composer", version: "0.1.0-dev", build: { build: "development", commit: null },
+    session: session, revision: revision, file_name: "house.skp",
     edit_path: [], sections: {},
     preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } }
   }, extra || {});
 }
 
 function types(sent) { return sent.map(function (message) { return message.type; }); }
+
+test("the footer updates the installed build at the same version, including without a Model", function () {
+  var p = page();
+  var packaged = { build: "0123456789ab", commit: "a1b2c3d4e5f6" };
+  var dirty = { build: packaged.build, commit: packaged.commit + "-dirty" };
+  function show(session, build, label, tooltip) {
+    p.receive("panel.snapshot", snapshot(session, 1, { build: build }));
+    var identity = p.query(".phc-footer-build");
+    assert.strictEqual(identity.children[1].textContent, "0.1.0-dev · " + label);
+    assert.strictEqual(identity.getAttribute("data-tooltip"), tooltip);
+  }
+  show("session-a", undefined, "Build unavailable", "PH-Composer 0.1.0-dev");
+  show("session-a", packaged, "Build 0123456789ab", "Source commit a1b2c3d4e5f6");
+  show("session-a", dirty, "Build 0123456789ab (dirty source)", "Source commit a1b2c3d4e5f6-dirty");
+  show(null, { build: "development", commit: null }, "Development build", "PH-Composer 0.1.0-dev");
+  show(null, { build: "unavailable", commit: null }, "Build unavailable", "PH-Composer 0.1.0-dev");
+});
 
 test("a same-revision delta preserves omitted sections, preferences and results", function () {
   var p = page(), inventory = { status: "completed", value: ["Wall"] };
@@ -309,7 +327,7 @@ test("ready asks for the first snapshot, which fills the status bar", function (
     return node.children.length ? node.children.map(function (child) { return child.textContent; }).join("") :
       node.textContent;
   }),
-    ["PH-Composer 0.1.0-dev", "Editing: Level 1 / Unnamed group", "Help & Diagnostics"]);
+    ["PH-Composer 0.1.0-dev · Development build", "Editing: Level 1 / Unnamed group", "Help & Diagnostics"]);
   footer[2].listeners.click({});
   assert.deepStrictEqual(p.sent[p.sent.length - 1], { type: "panel.support", payload: { incident: null } });
 });

@@ -58,6 +58,25 @@ class PanelTest < PhComposerTestCase
     assert_equal [], snapshot.fetch("edit_path")
   end
 
+  def test_snapshot_identifies_the_installed_build_with_and_without_an_active_model
+    Dir.mktmpdir("phc-panel-build-") do |directory|
+      record = File.join(directory, "build.json")
+      identity = { "build" => "0123456789ab", "commit" => "a1b2c3d4e5f6-dirty" }
+      File.write(record, JSON.generate(identity))
+      PhComposer::BuildIdentity.reset_for_test
+      PhComposer::BuildIdentity.record_path = record
+
+      dialog = open_panel
+      assert_equal identity, messages(dialog, "panel.snapshot").last.fetch("build")
+
+      Sketchup.active_model = nil
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+      empty = messages(dialog, "panel.snapshot").last
+      assert_nil empty.fetch("session")
+      assert_equal identity, empty.fetch("build")
+    end
+  end
+
   def test_the_edit_path_names_what_the_user_has_opened
     group = @model.entities.add_group
     group.name = "Level 1"
