@@ -134,6 +134,22 @@ The [foundation example](../tools/examples/foundation/README.md) shows a complet
 against the public contracts. The [authoring walkthroughs](../tools/examples/authoring/README.md)
 exercise commands with the panel closed.
 
+## Profile interaction latency
+
+Use the [interaction benchmark](../tools/hostkit/INTERACTION_PERFORMANCE.md) when a
+change adds work to SketchUp observers, panel snapshot sections, or panel rendering.
+Start with the same installed build, camera, tool, click target, panel tab, and
+fixture in each condition. Compare the panel open, minimized, and closed. Verify the
+resulting selection or edit path after the gesture. Use a larger synthetic Model
+with the same gesture to check whether work grows with unrelated inventory.
+
+Record SketchUp main-thread timer gaps, per-query Ruby timings, outgoing script size,
+and Chromium receive and frame acknowledgements separately. Keep timeouts and failed
+gestures in the run record. For a native paint claim, capture the relevant native
+window in a separate pass. Store raw traces and real Models under `_private/`, and
+stop the opt-in capture after the trial. Review the [panel performance guidance](../context/TECH_STACK.md#panel-interaction-performance)
+before putting a new whole-Model read on this path.
+
 ## Answer a support report
 
 1. Match the incident reference to its log record. Use `session`, `request` or `run_id` to

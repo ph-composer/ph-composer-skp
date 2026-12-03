@@ -270,6 +270,22 @@ Snapshot sections using the same query and equal parameters share one read withi
 Each receives a detached outcome; no Index or result survives into the next build. This lets the
 Face table and Assembly usage share one walk while keeping the shell independent of feature names.
 
+### Snapshot section work
+
+A snapshot section puts its query on the shared panel refresh path. Register the smallest
+read needed for current panel feedback. Selection and edit-path affordances need bounded
+reads of the current context. Whole-Model inventories and derived tables belong behind the
+reads that consume them. Look through nested dependency reads when assessing cost. Two
+different top-level sections can each run the same expensive Model walk.
+
+For a new or widened snapshot section, check which native events can reach it, what grows
+with Model size, and what work repeats when the panel gets several events for one gesture.
+Exercise a fixed selection on a small and a larger Model. If a contribution needs both a
+schedule and a selection affordance, keep the focused contextual read distinct from the
+schedule. Keep those reads and their invalidation facts with their feature. The panel
+shell coordinates refresh and rendering without knowing feature identities.
+See [panel interaction performance](TECH_STACK.md#panel-interaction-performance).
+
 ## Contribution contracts
 
 Use several small contracts. A contributor implements only the capabilities their contribution
