@@ -21,9 +21,15 @@ func monotonicNanoseconds() -> UInt64 {
 }
 
 var marks: [[String: Any]] = []
-func post(_ event: CGEvent?, named name: String, input: Int) {
-    guard let event, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
-    else { fail("SketchUp lost focus or macOS could not create the input event.") }
+func post(_ event: CGEvent?, named name: String, input: Int, releaseOnFocusLoss: Bool = false) {
+    guard let event else { fail("macOS could not create the input event.") }
+    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+        if releaseOnFocusLoss {
+            // Use the PID only to complete the posted press. Normal gestures use the HID tap.
+            event.postToPid(pid)
+        }
+        fail("SketchUp lost focus during the input sequence.")
+    }
     let now = monotonicNanoseconds()
     event.post(tap: .cghidEventTap)
     marks.append(["event": name, "input": input, "at_ms": Double(now) / 1_000_000])
@@ -36,12 +42,15 @@ func point(_ xText: String, _ yText: String) -> CGPoint {
 }
 
 func click(_ target: CGPoint, input: Int, count: Int) {
-    let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: target, mouseButton: .left)
-    let up = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: target, mouseButton: .left)
-    for event in [down, up] { event?.setIntegerValueField(.mouseEventClickState, value: Int64(count)) }
+    guard let down = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: target,
+                             mouseButton: .left),
+          let up = CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: target,
+                           mouseButton: .left)
+    else { fail("macOS could not create the mouse event pair.") }
+    for event in [down, up] { event.setIntegerValueField(.mouseEventClickState, value: Int64(count)) }
     post(down, named: "down", input: input)
     usleep(12_000)
-    post(up, named: "up", input: input)
+    post(up, named: "up", input: input, releaseOnFocusLoss: true)
 }
 
 func move(_ target: CGPoint, input: Int) {
@@ -83,8 +92,11 @@ case "move":
     move(point(inputs[1], inputs[2]), input: 1)
 case "escape":
     guard inputs.count == 1 else { fail("Use escape without coordinates.") }
-    post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: true), named: "key_down", input: 1)
-    post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false), named: "key_up", input: 1)
+    guard let down = CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: true),
+          let up = CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false)
+    else { fail("macOS could not create the key event pair.") }
+    post(down, named: "key_down", input: 1)
+    post(up, named: "key_up", input: 1, releaseOnFocusLoss: true)
 default:
     fail("Use click, double, sequence, move, or escape.")
 }

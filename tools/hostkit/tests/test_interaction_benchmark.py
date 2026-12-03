@@ -11,6 +11,7 @@ from interaction_benchmark import (
     BenchmarkRefused,
     action_window,
     callback_delays,
+    check_dialog_condition,
     check_probe_sources,
     message_feedback,
     require_panel_assertions,
@@ -108,6 +109,7 @@ def modern_sample() -> dict[str, Any]:
             "message_type": "full",
             "build": 1,
             "bytes": 1_000,
+            "sections": {"faces": "failed", "assignment": "failed"},
         },
         {
             "name": "panel.script",
@@ -151,7 +153,7 @@ def modern_sample() -> dict[str, Any]:
 
 def test_named_marks_and_exact_panel_acknowledgement_ignore_obsolete_or_unmatched_frames() -> None:
     trial = modern_sample()
-    assert action_window(trial) == (110, 120, 124)
+    assert action_window(trial) == (104, 120, 124)
     trial["feedback"] = message_feedback(trial, 120, 124)
     assert trial["feedback"] == {
         "status": "acknowledged",
@@ -170,7 +172,7 @@ def test_named_marks_and_exact_panel_acknowledgement_ignore_obsolete_or_unmatche
     assert metrics["full_messages"] == 1
     assert metrics["partial_messages"] == 2
     assert metrics["script_bytes"] == 1_100
-    assert metrics["failed_sections"] == 1
+    assert metrics["failed_sections"] == 2
     assert metrics["superseded_frames"] == 1
     assert metrics["unmatched_frames"] == 1
 
@@ -247,6 +249,39 @@ def test_input_delay_window_ends_at_the_matching_frame() -> None:
     assert callback_delays(trial, [{**callback, "at_ms": 169}])[-1]["delay_ms"] == 49
 
 
+def test_next_pointer_move_cannot_be_the_previous_clicks_callback() -> None:
+    trial = modern_sample()
+    observer = {"name": "host.selection", "at_ms": 119, "ms": 0}
+    assert callback_delays(trial, [observer])[0]["status"] == "missing"
+
+
+def test_timer_comparison_covers_the_same_window_in_visible_and_closed_trials() -> None:
+    trial = modern_sample()
+    trial["trace"]["stop_ms"] = 250
+    trial["trace"]["events"] = [row for row in trial["trace"]["events"] if row["name"] != "host.timer_gap"] + [
+        {"name": "host.timer_gap", "at_ms": start, "ms": duration}
+        for start, duration in [(100, 25), (125, 25), (150, 25), (175, 60)]
+    ]
+    trial["feedback_cutoff_ms"] = 230
+    trial["window_until_feedback"] = True
+    trial["feedback"] = message_feedback(trial, 120, 124)
+    visible = trial_metrics(trial)
+    closed = trial_metrics({**trial, "feedback": {"status": "not_expected"}})
+    assert visible["largest_timer_gap_ms"] == closed["largest_timer_gap_ms"] == 60
+    assert visible["largest_timer_gap_through_feedback_ms"] == 25
+
+
+def test_formal_summary_requires_a_completed_and_unchanged_receipt() -> None:
+    run = {"formal": True, "status": "running", "trials": [sample()]}
+    with pytest.raises(BenchmarkRefused, match="verified provenance"):
+        summarize(run)
+    assert summarize(run, exploratory=True)["status"] == "exploratory"
+    valid = {**run, "status": "completed", "fixture_unchanged": True, "controller_unchanged": True}
+    assert summarize(valid)["open/enter"]["accepted"] == 1
+    with pytest.raises(BenchmarkRefused, match="verified provenance"):
+        summarize({**valid, "fixture_unchanged": False})
+
+
 def test_formal_visible_trials_require_expectations_or_explicit_opt_out() -> None:
     with pytest.raises(BenchmarkRefused, match="explicit panel expectations"):
         require_panel_assertions({}, "visible", [], package_verified=True)
@@ -266,6 +301,14 @@ def test_warm_process_and_open_page_must_prove_expected_sources() -> None:
     check_probe_sources({**state, "dialog_open": False, "page_sha256": None}, hashes, check_page=True)
 
 
+def test_closed_condition_requires_actual_dialog_to_be_closed() -> None:
+    hashes = {"interaction_probe.rb": "Ruby", "interaction_probe.js": "JS"}
+    state = {"sources": hashes, "dialog_open": True, "page_sha256": hashes["interaction_probe.js"]}
+    with pytest.raises(BenchmarkRefused, match="differs from the declared"):
+        check_dialog_condition(state, hashes, "closed")
+    check_dialog_condition({**state, "dialog_open": False}, hashes, "closed")
+
+
 def test_driver_failure_details_are_written_only_to_private_receipt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -281,7 +324,7 @@ def test_driver_failure_details_are_written_only_to_private_receipt(
 
     monkeypatch.setattr(interaction_benchmark, "collect", fail)
     with pytest.raises(SystemExit, match="See the private run record") as raised:
-        interaction_benchmark.run(argparse.Namespace(output=output, spec=spec))
+        interaction_benchmark.run(argparse.Namespace(output=output, spec=spec, rbz=None))
     assert "private model readback" not in str(raised.value)
     assert json.loads(output.read_text())["failure"] == "private model readback"
     assert stat.S_IMODE(output.stat().st_mode) == 0o600

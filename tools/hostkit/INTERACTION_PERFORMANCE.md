@@ -98,8 +98,9 @@ version. A run without an RBZ is exploratory.
 - A block has a `name`, `visibility` (`visible`, `hidden` or `closed`), `repetitions`,
   Ruby `prepare` and `check` expressions, and an `expected` JSON value. Use an optional
   `applescript` to set native window minimization and `wait_s` for settling. A
-  `check_applescript` can assert the native minimized flag after every trial, outside
-  capture. Raise an AppleScript error if the flag differs.
+  A package-verified minimized block requires `check_applescript` to assert the
+  native minimized flag after every trial, outside capture. Raise an AppleScript
+  error if the flag differs. The runner also checks whether the dialog actually exists.
   Run three repetitions for a pilot. For the formal sample set `repetitions` to the
   target valid trials per scenario per block and an optional `max_attempts` to bound
   retries if trials are rejected. The summary keeps both denominators.
@@ -125,6 +126,7 @@ version. A run without an RBZ is exploratory.
   read. The runner checks the active session automatically. A visible block run
   with `--rbz` needs assertions for each scenario. Use `"panel_feedback": "skip"`
   only for an exploratory scenario that deliberately omits browser feedback.
+  Set `panel_initially_closed` to true for a scenario that opens a new visible dialog.
 - For multi-input host timing, use `input_callbacks` with one entry per click.
   Each entry is a list of alternatives that match trace fields such as
   `[{"name":"host.commit"},{"name":"host.tool_state","state":2}]`. Use `null` if
@@ -133,8 +135,10 @@ version. A run without an RBZ is exploratory.
   also fits the earlier click is ambiguous. Repeated Line commits have no per-input
   identifier. Missing, unobserved or ambiguous callbacks make the input-delay
   gate unavailable while leaving valid native geometry and timer measurements in
-  the run. Set `window_until_feedback` to true for E1 to end the visible timing
-  window at the first qualifying acknowledgement.
+  the run. A later pointer move ends the previous click's attribution window.
+  Set `window_until_feedback` to true for E1 to report the largest timer gap through
+  the visible acknowledgement and end click attribution there. The comparative
+  `largest_timer_gap_ms` always uses the fixed cutoff across conditions and builds.
 
 Set `prepare_wait_s` and `observe_s` to the same values for matched comparisons.
 `observe_s` is the cutoff from the decisive post. The runner observes for optional
@@ -147,6 +151,9 @@ The runner checks the active fixture before setup and confirms the resulting sel
 edit path, visibility or other specified state in a later call. It writes traces to
 `_private/host/` after every trial. Reject trials with a failed state assertion, invalid
 timestamps or dropped events. Keep failed and interrupted attempts in the run record.
+The formal summary requires a completed run that verified its fixture and controller
+through the end of capture. Use `summary <trace> --exploratory` for diagnostic statistics
+from an unfinished or failed run.
 Host timing also needs a continuous chain of timer intervals from the first input
 through the measured cutoff. The runner gives the host an opportunity to record
 the interval crossing the cutoff before stopping capture.
@@ -164,7 +171,7 @@ fixtures and any project identifiers private.
 | `host.timer_gap` | Gap between nominal 25 ms main-thread callbacks. A proxy for SketchUp's ability to service work, with a floor set by its timer interval. The runner includes whole measured intervals that overlap the window |
 | `session.refresh`, `panel.snapshot`, `snapshot.build`, `snapshot.section`, `query.handler` | Nested Ruby spans. Section events carry outcome status. Handler runs share a capture-local parameter ID per query and equal params. A section's span includes the handlers it calls |
 | `panel.encode`, `panel.script` | Ruby script serialization time and original bytes. The script event links the build and message IDs and records the dispatched type and section outcomes |
-| `web.receive` | Synchronous execution of the receive expression after script parsing. Reports whether the page applied the message and whether the applied state matched the assertion |
+| `web.receive` | Synchronous execution of the receive expression after script parsing. Reports whether the page applied the message and whether the applied state matched the assertion. A caught section-render error disqualifies the delivery |
 | `web.frame` | Second animation frame callback for that message. A newer authoritative update supersedes it. Minimized or occluded pages may never report it |
 | Native action timestamps | OS input posting times in the same clock domain as Ruby. For AppleScript the mark is before the AppleScript process starts, so menu latency includes automation overhead |
 

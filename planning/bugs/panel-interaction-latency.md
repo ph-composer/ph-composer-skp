@@ -213,6 +213,12 @@ can be compared using the same clock, thresholds, fixture and controller.
   occurrence and Window Type. Native Move, Push/Pull and five-segment Line
   calibration reached the intended geometry at the 250 ms input spacing on the
   residential copy and both synthetic sizes.
+- In the larger Model's pre-change open-panel pilot, the native Line sequence
+  posted all six clicks and created five native commits. The actual segment
+  endpoints differed from the fixture's expected points, so the trial was
+  rejected. Move and Push/Pull reached their intended geometry. Their browser
+  feedback missed the initial 2.2 s cutoff. The matched native edit budget is
+  still gated in P4.
 - Formal matched samples, including visible-frame and per-input coverage, remain
   open. Run specifications and raw evidence are under gitignored
   `_private/host/panel-latency-p0/`.

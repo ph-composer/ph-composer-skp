@@ -24,6 +24,25 @@
     return PhComposerUI.get("panel").state;
   }
 
+  function observeRenderErrors(mark) {
+    const logger = window.console;
+    if (!logger || typeof logger.error !== "function") return null;
+    const original = logger.error;
+    function error(...args) {
+      // The shipped renderSection reports every caught renderer error here. The host diagnostic has a rate limit.
+      if (typeof args[0] === "string" && /^panel section ".+" failed to render$/.test(args[0])) {
+        mark.renderFailed = true;
+      }
+      return original.apply(this, args);
+    }
+    try {
+      logger.error = error;
+      return () => { if (logger.error === error) logger.error = original; };
+    } catch (ignored) {
+      return null;
+    }
+  }
+
   function report(capture, message, stage, time, elapsed, disposition, matched) {
     try {
       window.sketchup.ph_composer_perf(JSON.stringify([
@@ -35,12 +54,19 @@
   }
 
   window.PhComposerInteractionProbe = {
-    before() { return { state: currentState(), time: performance.now() }; },
+    before() {
+      const mark = { state: currentState(), renderFailed: false };
+      mark.restore = observeRenderErrors(mark);
+      mark.time = performance.now();
+      return mark;
+    },
     after(capture, message, mark, delivered, criteria) {
       const elapsed = performance.now() - mark.time;
+      if (mark.restore) mark.restore();
       const state = currentState();
       if (state !== mark.state) latestUpdate = mark;
-      const disposition = !delivered ? "failed" : state === mark.state ? "obsolete" : "applied";
+      const disposition = mark.renderFailed ? "render_failed" :
+        !delivered || !mark.restore ? "failed" : state === mark.state ? "obsolete" : "applied";
       const matched = disposition === "applied" && matches(state, criteria);
       report(capture, message, "receive", mark.time, elapsed, disposition, matched);
       if (disposition !== "applied") return;

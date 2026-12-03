@@ -94,7 +94,7 @@ def action_window(trial: dict[str, Any]) -> tuple[float, float, float]:
             if [(row["input"], row["event"]) for row in clicks] != expected:
                 raise ValueError("Native click timestamps must include each ordered down/up pair.")
             # The second down can trigger handling before the second up is posted.
-            return clicks[0]["at_ms"], clicks[-2]["at_ms"], clicks[-1]["at_ms"]
+            return marks[0], clicks[-2]["at_ms"], clicks[-1]["at_ms"]
     return marks[0], marks[0], marks[-1]
 
 
@@ -158,6 +158,9 @@ def callback_delays(trial: dict[str, Any], observers: list[dict[str, Any]]) -> l
     if len(checks) != len(posts):
         raise ValueError("Each native click needs a corresponding input_callbacks entry.")
     stop = observation_end(trial, action_window(trial)[2])
+    input_starts: dict[int, float] = {}
+    for post in trial["posts"]:
+        input_starts.setdefault(post["input"], post["at_ms"])
     records = []
     unresolved: list[dict[str, Any]] = []
     for post, choices in zip(posts, checks, strict=True):
@@ -167,10 +170,8 @@ def callback_delays(trial: dict[str, Any], observers: list[dict[str, Any]]) -> l
             if input_id > 1:
                 records.append({**record, "status": "unobserved"})
             continue
-        # A callback past the next click is attributable only by other evidence. Keep a
-        # missing sample instead of assigning a later click's callback to this input.
-        next_post = posts[input_id] if input_id < len(posts) else None
-        deadline = next_post["at_ms"] if next_post else stop
+        # The next pointer move can elicit a callback before the next down is posted.
+        deadline = min(stop, input_starts.get(input_id + 1, stop))
         candidates = [
             row for row in observers if post["at_ms"] <= row["at_ms"] < deadline and matches_callback(row, choices)
         ]
@@ -205,7 +206,7 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
     events = trial["trace"]["events"]
     if trial["trace"].get("dropped", 0):
         raise ValueError("The capture dropped events.")
-    stop = observation_end(trial, last)
+    stop = trial.get("feedback_cutoff_ms", trial["trace"]["stop_ms"])
 
     trace = [
         event
@@ -244,12 +245,12 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
                 "messages_without_receive": len(scripts.keys() - receives.keys()),
                 "unmatched_frames": len(frames.keys() - (scripts.keys() & receives.keys())),
                 "obsolete_receives": sum(row["disposition"] == "obsolete" for row in receives.values()),
-                "failed_receives": sum(row["disposition"] == "failed" for row in receives.values()),
+                "failed_receives": sum(row["disposition"] in ("failed", "render_failed") for row in receives.values()),
                 "superseded_frames": sum(row["disposition"] == "superseded" for row in frames.values()),
                 "script_bytes": sum(row["bytes"] for row in scripts.values()),
                 "section_calls": sum(row["name"] == "snapshot.section" for row in trace),
                 "failed_sections": sum(
-                    row["name"] == "snapshot.section" and row["outcome"] == "failed" for row in trace
+                    status == "failed" for row in scripts.values() for status in row.get("sections", {}).values()
                 ),
                 "handler_runs": sum(row["name"] == "query.handler" for row in trace),
                 "inventory_handler_runs": sum(row["name"] == "query.handler" and row["inventory"] for row in trace),
@@ -257,10 +258,28 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
         )
         if "sample_ms" in trial["feedback"]:
             metrics["final_state_feedback_ms"] = trial["feedback"]["sample_ms"]
+        if trial.get("window_until_feedback") and trial["feedback"]["status"] == "acknowledged":
+            metrics["largest_timer_gap_through_feedback_ms"] = max(
+                measured_gaps(trial["trace"], first, observation_end(trial, last))
+            )
     return metrics
 
 
-def summarize(result: dict[str, Any]) -> dict[str, Any]:
+def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str, Any]:
+    formal = result.get("formal") or result.get("installed_package") is not None
+    if (
+        formal
+        and not exploratory
+        and not (
+            result.get("status") == "completed"
+            and result.get("fixture_unchanged") is True
+            and result.get("controller_unchanged") is True
+            and not result.get("failure")
+        )
+    ):
+        raise BenchmarkRefused(
+            "The formal run did not complete with verified provenance. Use --exploratory to inspect it."
+        )
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for trial in result["trials"]:
         groups[f"{trial['condition']}/{trial['scenario']}"].append(trial)
@@ -314,7 +333,7 @@ def summarize(result: dict[str, Any]) -> dict[str, Any]:
             "per_trial": {name: distribution(values) for name, values in sorted(per_trial.items())},
             "per_span": {name: distribution(values) for name, values in sorted(per_span.items())},
         }
-    return summary
+    return {"status": "exploratory", "groups": summary} if exploratory else summary
 
 
 def write_result(path: Path, result: dict[str, Any]) -> None:
@@ -392,6 +411,17 @@ def host_probe_identity(version: str, model: Path) -> dict[str, Any] | None:
     )
 
 
+def check_dialog_condition(
+    identity: dict[str, Any] | None,
+    controller_hashes: dict[str, str],
+    visibility: str | None,
+) -> None:
+    expected_open = {"closed": False, "visible": True, "hidden": True}.get(visibility)
+    check_probe_sources(identity, controller_hashes, check_page=expected_open is True)
+    if expected_open is not None and identity is not None and identity["dialog_open"] != expected_open:
+        raise BenchmarkRefused("The live SketchUp dialog differs from the declared trial condition.")
+
+
 def wait_for_timer_coverage(version: str, cutoff_ms: float) -> None:
     deadline = time.monotonic() + 1
     while (remaining := deadline - time.monotonic()) > 0:
@@ -421,8 +451,11 @@ def run_trial(
     visibility = condition.get("visibility")
     expected_panel = panel_assertions(scenario, visibility, version, model)
     require_panel_assertions(scenario, visibility, expected_panel, package_verified=package_verified)
-    check_page = visibility in ("visible", "hidden")
-    check_probe_sources(host_probe_identity(version, model), controller_hashes, check_page=check_page)
+    open_from_closed = scenario.get("panel_initially_closed", False)
+    if type(open_from_closed) is not bool or (open_from_closed and visibility != "visible"):
+        raise BenchmarkRefused("Use panel_initially_closed for a scenario that opens into a visible block.")
+    initial_visibility = "closed" if open_from_closed else visibility
+    check_dialog_condition(host_probe_identity(version, model), controller_hashes, initial_visibility)
     probe_expectation = [["session"], session]
     criteria = [probe_expectation, *expected_panel] if expected_panel else None
     serialized = ruby_string(json.dumps(criteria))
@@ -456,7 +489,7 @@ def run_trial(
         )
         if native_check := condition.get("check_applescript"):
             osascript(native_check)
-        check_probe_sources(host_probe_identity(version, model), controller_hashes, check_page=check_page)
+        check_dialog_condition(host_probe_identity(version, model), controller_hashes, visibility)
     except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as failure:
         error = f"Host readback failed: {failure}"
         observed, condition_observed, active_session = None, None, None
@@ -467,6 +500,10 @@ def run_trial(
             error = "The native action did not reach the expected state."
         elif condition_observed != condition["expected"]:
             error = "The panel condition changed during the trial."
+        elif visibility == "hidden" and any(
+            event["name"] == "web.receive" and event["visibility"] != "hidden" for event in trace["events"]
+        ):
+            error = "Chromium received a visible update during a minimized trial."
     trial = {
         "condition": condition["name"],
         "scenario": scenario["name"],
@@ -552,6 +589,10 @@ def collect(args: argparse.Namespace, output: Path, private: Path, result: dict[
         block.get("visibility") not in ("visible", "hidden", "closed") for block in specification["blocks"]
     ):
         raise SystemExit("Each package-verified block must name its visibility.")
+    if package and any(
+        not block.get("check_applescript") for block in specification["blocks"] if block["visibility"] == "hidden"
+    ):
+        raise SystemExit("A package-verified minimized block needs a native window check in check_applescript.")
     controller_hashes = source_hashes()
     guarded = model_guard(
         model, f"require {ruby_string(str(PROBE))} unless defined?({PROBE_NAME}); {PROBE_NAME}.install; true"
@@ -611,13 +652,20 @@ def collect(args: argparse.Namespace, output: Path, private: Path, result: dict[
     result["fixture_unchanged"] = hashlib.sha256(model.read_bytes()).hexdigest() == fixture_hash
     final_probe = host_probe_identity(args.version, model)
     result["host_probe_end"] = final_probe
-    result["controller_unchanged"] = source_hashes() == controller_hashes
+    result["controller_unchanged"] = (
+        source_hashes() == controller_hashes
+        and hashlib.sha256(args.pointer.read_bytes()).hexdigest() == result["pointer_sha256"]
+    )
     write_result(output, result)
     if not result["fixture_unchanged"]:
         raise RuntimeError("The fixture was saved during the benchmark.")
     if not result["controller_unchanged"]:
-        raise RuntimeError("The controller source changed during the benchmark.")
+        raise RuntimeError("The controller source or executable changed during the benchmark.")
     check_probe_sources(final_probe, controller_hashes, check_page=False)
+    if package is not None and provenance(args, identity) != package:
+        raise RuntimeError("The installed extension or source RBZ changed during the benchmark.")
+    result["status"] = "completed"
+    write_result(output, result)
 
 
 def run(args: argparse.Namespace) -> None:
@@ -629,11 +677,12 @@ def run(args: argparse.Namespace) -> None:
         raise SystemExit("Write run traces under _private/host.")
     if not output.parent.is_dir():
         raise SystemExit("Create the private output directory before running the benchmark.")
-    result: dict[str, Any] = {"schema": 2, "trials": []}
+    result: dict[str, Any] = {"schema": 2, "status": "running", "formal": args.rbz is not None, "trials": []}
     try:
         result["specification"] = json.loads(args.spec.read_text())
         collect(args, output, private, result)
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as failure:
+        result["status"] = "failed"
         result["failure"] = str(failure)
         try:
             write_result(output, result)
@@ -658,11 +707,18 @@ def main() -> None:
     )
     summary = subcommands.add_parser("summary")
     summary.add_argument("trace", type=Path)
+    summary.add_argument(
+        "--exploratory", action="store_true", help="Label statistics from an unfinished or failed run."
+    )
     args = parser.parse_args()
     if args.command == "run":
         run(args)
     else:
-        print(json.dumps(summarize(json.loads(args.trace.read_text())), indent=2))
+        try:
+            result = summarize(json.loads(args.trace.read_text()), exploratory=args.exploratory)
+        except BenchmarkRefused as failure:
+            raise SystemExit(str(failure)) from None
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

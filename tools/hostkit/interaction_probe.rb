@@ -129,7 +129,8 @@ module PhComposerInteractionProbe
       return unless run == id && message.is_a?(Integer) && message.between?(1, @messages)
       return unless [started, elapsed].all? { |value| value.is_a?(Numeric) && value.finite? && value >= 0 }
       return unless %w[receive frame].include?(stage) && %w[visible hidden].include?(visibility)
-      return unless %w[applied obsolete failed superseded].include?(disposition) && [true, false, nil].include?(matched)
+      return unless %w[applied obsolete failed render_failed superseded].include?(disposition)
+      return unless [true, false, nil].include?(matched)
 
       record("web.#{stage}", now, elapsed, :message => message, :page_start_ms => started, :visibility => visibility,
                                            :disposition => disposition, :matched => matched)

@@ -85,6 +85,16 @@ class InteractionProbeTest < PhComposerTestCase
     assert_nil Probe.source_identity.fetch(:page_sha256)
   end
 
+  def test_renderer_failure_receipt_survives_the_bridge
+    run = Probe.start.fetch(:capture)
+    Probe.capture.wire("snapshot()", "panel.snapshot", {})
+    Probe.capture.panel(JSON.generate([run, 1, "receive", 5, 20, "visible", "render_failed", false]))
+    receipt = Probe.stop.fetch(:events).last
+    assert_equal "web.receive", receipt.fetch(:name)
+    assert_equal "render_failed", receipt.fetch(:disposition)
+    assert_equal false, receipt.fetch(:matched)
+  end
+
   def test_failed_span_does_not_swallow_the_original_exception
     Probe.start
     assert_raises(ArgumentError) { Probe.capture.span("host.test") { raise ArgumentError, "failure" } }
