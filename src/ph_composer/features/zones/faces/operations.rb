@@ -61,10 +61,11 @@ module PhComposer
         page, next_cursor = Pages.slice(request, "#{PREFIX}.list", occurrences,
                                         :key => ->(face) { face.zone.path + face.path })
         load_catalog = AssemblyAssignment.catalog_reader(request)
+        load_settings = settings_reader(request.model)
         rows = page.map do |face|
           next projected_view(face, params["fields"]) if params.key?("fields")
 
-          face_view(request, face, :index => index, :load_catalog => load_catalog)
+          face_view(request, face, :index => index, :load_catalog => load_catalog, :load_settings => load_settings)
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" }, "next_cursor" => next_cursor,
           "total" => occurrences.length }
@@ -76,14 +77,17 @@ module PhComposer
       def all(request)
         index = Zones::Index.new(request.model)
         load_catalog = AssemblyAssignment.catalog_reader(request)
+        load_settings = settings_reader(request.model)
         zones = Zones::Occurrences.zones(request.model, :index => index)
         rows = zones.flat_map do |zone|
-          Zones::Occurrences.faces(zone, :index => index)
-                            .map { |face| face_view(request, face, :index => index, :load_catalog => load_catalog) }
+          Zones::Occurrences.faces(zone, :index => index).map do |face|
+            request.snapshot_reads&.checkpoint
+            face_view(request, face, :index => index, :load_catalog => load_catalog, :load_settings => load_settings)
+          end
         end
-        if request.snapshot_reads
-          Selection.identities(request.session).remember(request.session.panel_generations.model_generation,
-                                                         zones, rows.map { |row| row.fetch("reference") })
+        generation = request.snapshot_reads&.model_generation
+        if generation && generation == request.session.panel_generations.model_generation
+          Selection.identities(request.session).remember(generation, zones, rows.map { |row| row.fetch("reference") })
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" }, "assembly_usage" => AssemblyAssignment.usage(rows) }
       end
@@ -292,17 +296,26 @@ module PhComposer
         reason == "outside_envelope" ? reason : "outside_zone"
       end
 
-      def face_view(request, occurrence, index:, load_catalog:)
+      # The first measured row reads settings after validating the record and measuring its area.
+      def settings_reader(model)
+        settings = nil
+        -> { settings ||= Settings.read(model) }
+      end
+
+      def face_view(request, occurrence, index:, load_catalog:, load_settings:)
         record = FACE_STORE.read(occurrence.entity)
         Schema.validate!(record) if record
-        id = record&.fetch("id", nil)
+        reference = occurrence.reference(record&.fetch("id", nil))
+        zone_name = occurrence.zone.record.fetch("name")
+        measurements = Geometry.measure(occurrence)
         view = {
-          "reference" => occurrence.reference(id), "zone_name" => occurrence.zone.record.fetch("name"),
-          "area_m2" => Geometry.area_m2(occurrence), "values" => record ? Schema.values(record) : {},
+          "reference" => reference, "zone_name" => zone_name,
+          "area_m2" => measurements.area_m2, "values" => record ? Schema.values(record) : {},
           "user_data" => record ? DeepCopy.call(record.fetch("user_data", {})) : {},
           "extension_data" => record ? DeepCopy.call(record.fetch("extension_data", {})) : {},
           "extension_status" => record ? Records::Metadata.status_map(record, request.registry.catalog) : {},
-          "suggested" => Geometry.suggested_values(occurrence, :settings => Settings.read(request.model)),
+          "suggested" => Geometry.suggested_values(occurrence, :settings => load_settings.call,
+                                                               :measurements => measurements),
           "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
           "adjacency_state" => Zones::Adjacency.state(request.model, occurrence, record, :index => index),
           "assembly_state" => AssemblyAssignment.state(request, record, :load_catalog => load_catalog),
@@ -445,7 +458,7 @@ module PhComposer
         raise CodedError.new("target.changed", "The Face changed since it was read (#{changed.join(', ')}).")
       end
       private_class_method :projected_view
-      private_class_method :face_view, :patched_record, :validate_intent!, :deduplicate,
+      private_class_method :settings_reader, :face_view, :patched_record, :validate_intent!, :deduplicate,
                            :retiring?, :plan_retirements, :classify_updates,
                            :retirement_only_updates, :plan_classification, :check_clearable!
     end

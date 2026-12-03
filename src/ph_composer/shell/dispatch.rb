@@ -223,12 +223,17 @@ module PhComposer
       failure = snapshot_reads&.section_failure(key)
       return failure if failure
 
-      run = -> { check_result!(declaration, declaration.handler.call(request)) }
+      run = lambda do
+        value = declaration.handler.call(request)
+        snapshot_reads&.checkpoint
+        check_result!(declaration, value, :snapshot_reads => snapshot_reads)
+      end
       value = ApprovedLocations.consuming(approval) do
         snapshot_reads ? snapshot_reads.read(request.query_stack, key, &run) : run.call
       end
       Outcome.completed(:revision => session.revision, :value => value)
     rescue StandardError => error
+      snapshot_reads&.checkpoint
       outcome = answer_failure(error, session, name)
       snapshot_reads.remember_section_failure(key, outcome) if key
       outcome
@@ -332,14 +337,6 @@ module PhComposer
       return unless declaration.respond_to?(:precondition) && declaration.precondition
 
       declaration.precondition.call(request_for(session, params, declaration))
-    end
-
-    # `value`, once it is within the declared result schema.
-    def check_result!(declaration, value)
-      findings = JsonSchema.validate(value, declaration.result)
-      return value if findings.empty? && JsonValue.problems(value).empty?
-
-      raise InternalError, "#{declaration.name} returned a result outside its schema: #{findings.first}"
     end
 
     # ---------------------------------------------------------------- the mutation

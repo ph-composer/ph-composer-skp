@@ -46,6 +46,14 @@ class SnapshotQueriesTest < PhComposerTestCase
     end
   end
 
+  def grouped_probe(context)
+    session = PhComposer::Sessions.find(context.session_id)
+    declarations = PhComposer::Registry.current.snapshot_sections.values.select do |section|
+      section.name.start_with?('test.snapshot.')
+    end
+    [PhComposer::Snapshot::Build.new(context, declarations, session), session]
+  end
+
   def test_identical_reads_run_once_per_build_and_sections_remain_independent
     calls = []
     context = install_probe do |request|
@@ -65,6 +73,70 @@ class SnapshotQueriesTest < PhComposerTestCase
     assert_equal 4, calls.length
     assert_equal [3], next_snapshot.dig('sections', 'test.snapshot.first', 'value', 'rows')
     assert_empty Sketchup.active_model.operations
+  end
+
+  def test_grouped_reads_share_one_generation_and_copy_each_section_outcome
+    calls = []
+    now = 0.0
+    context = install_probe do |request|
+      calls << request.snapshot_reads.model_generation
+      now += 0.050
+      { 'rows' => [request.params.fetch('offset')] }
+    end
+    build, session = grouped_probe(context)
+    validate = PhComposer::JsonSchema.method(:validate)
+    validations = []
+    observe_validation = ->(value, schema) do
+      validations << value.fetch('rows') if value.is_a?(Hash) && value.key?('rows')
+      validate.call(value, schema)
+    end
+
+    Process.stub(:clock_gettime, ->(*) { now }) do
+      PhComposer::JsonSchema.stub(:validate, observe_validation) do
+        refute build.advance(:budget => 0.040)
+        assert_empty validations
+        refute build.advance(:budget => 0.040)
+        assert_equal [[3]], validations
+        assert build.advance(:budget => 0.040)
+      end
+    end
+    assert_equal [session.panel_generations.model_generation] * 2, calls
+
+    outcomes = build.result.fetch('sections')
+    outcomes.fetch('test.snapshot.first').fetch('value').fetch('rows') << 99
+    assert_equal [3], outcomes.dig('test.snapshot.second', 'value', 'rows')
+    assert_equal [4], outcomes.dig('test.snapshot.third', 'value', 'rows')
+  ensure
+    build&.close
+  end
+
+  def test_canceling_a_suspended_read_unwinds_it_and_sync_reads_do_not_yield
+    now = 0.0
+    calls = []
+    context = install_probe do |request|
+      calls << :enter
+      now += 0.050
+      request.snapshot_reads.checkpoint
+      calls << :resume
+      { 'rows' => [request.params.fetch('offset')] }
+    ensure
+      calls << :cleanup
+    end
+    build, = grouped_probe(context)
+
+    Process.stub(:clock_gettime, ->(*) { now }) do
+      refute build.advance(:budget => 0.040)
+      assert_equal [:enter], calls
+      build.close
+
+      assert_equal %i[enter cleanup], calls
+      assert_empty build.result.fetch('sections')
+      refute build.advance(:budget => 0.040)
+      assert_equal [3], sections(context).dig('test.snapshot.first', 'value', 'rows')
+      assert_equal %i[enter cleanup enter resume cleanup enter resume cleanup], calls
+    end
+  ensure
+    build&.close
   end
 
   def test_failed_reads_share_the_outcome_without_hiding_other_sections

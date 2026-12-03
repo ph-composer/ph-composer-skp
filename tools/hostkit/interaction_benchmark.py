@@ -223,6 +223,9 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
         and (event["at_ms"] >= first or (event["name"] == "host.timer_gap" and event["at_ms"] + event["ms"] >= first))
     ]
     snapshots = [event for event in trace if event["name"] == "panel.snapshot"]
+    discarded_work = sum(
+        event["ms"] for event in trace if event["name"] in ("snapshot.discarded", "snapshot.incomplete")
+    )
     gaps = (
         measured_gaps(trial["trace"], first, stop)
         if "feedback_cutoff_ms" in trial
@@ -232,7 +235,8 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
     metrics = {
         "snapshots": len(snapshots),
         "largest_timer_gap_ms": max(gaps, default=0),
-        "snapshot_work_ms": sum(event["ms"] for event in snapshots),
+        "snapshot_work_ms": sum(event["ms"] for event in snapshots) + discarded_work,
+        "discarded_snapshot_work_ms": discarded_work,
     }
     if observers:
         end = max(event["at_ms"] + event["ms"] for event in observers)

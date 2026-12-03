@@ -108,6 +108,43 @@ class InteractionProbeTest < PhComposerTestCase
     end
   end
 
+  def test_a_grouped_publication_uses_one_build_id_across_turns
+    work = Struct.new(:build).new(Object.new)
+    section = Struct.new(:name, :query).new("test.section", "test.query")
+    Probe.start
+    2.times do |index|
+      Probe.capture.grouped_publication(work) do
+        assert Probe.capture.grouped_builder?(work.build)
+        Probe.capture.slice { Probe.capture.section(section) { { "status" => "completed" } } }
+        Probe.capture.wire("snapshot()", "panel.snapshot", {}) if index == 1
+      end
+    end
+
+    events = Probe.stop.fetch(:events)
+    assert_equal %w[snapshot.section snapshot.slice snapshot.section snapshot.slice panel.script snapshot.build
+                    panel.snapshot], events.map { |event| event.fetch(:name) }
+    assert_equal [1], events.filter_map { |event| event[:build] }.uniq
+    total = events.find { |event| event.fetch(:name) == "snapshot.build" }
+    assert_operator total.fetch(:wall_ms), :>=, total.fetch(:ms)
+  end
+
+  def test_canceling_a_suspended_read_keeps_its_timing_and_build_id
+    work = Struct.new(:build).new(Object.new)
+    section = Struct.new(:name, :query).new("test.section", "test.query")
+    Probe.start
+    capture = Probe.capture
+    reader = Fiber.new { capture.section(section) { Fiber.yield } }
+    capture.grouped_publication(work) { capture.slice { reader.resume } }
+    assert_raises(Interrupt) { reader.raise(Interrupt) }
+    capture.end_grouped(work)
+
+    events = Probe.stop.fetch(:events)
+    assert_equal %w[snapshot.slice snapshot.section snapshot.discarded], events.map { |event| event.fetch(:name) }
+    assert_equal [1, 1, 1], events.map { |event| event.fetch(:build) }
+    assert_equal "elapsed", events[1].fetch(:timing)
+    assert_equal "failed", events[1].fetch(:outcome)
+  end
+
   def test_page_identity_requires_a_callback_from_the_current_dialog
     Probe.install
     dialog = PhComposer::Panel.show

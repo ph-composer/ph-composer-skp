@@ -36,6 +36,8 @@ module PhComposerInteractionProbe
   }.freeze
 
   class Capture
+    GroupedBuild = Struct.new(:id, :started, :read_ms, :publication_ms, :ended, keyword_init: true)
+
     attr_reader :id, :last_tick_ms
 
     def initialize(id, tick_ms, expected)
@@ -48,6 +50,7 @@ module PhComposerInteractionProbe
       @dropped = 0
       @messages = 0
       @builds = 0
+      @grouped_builds = {}.compare_by_identity
       @param_ids = {}
     end
 
@@ -94,12 +97,74 @@ module PhComposerInteractionProbe
       @build = previous
     end
 
+    def grouped_publication(work)
+      previous_publication, previous_work = @publication, @grouped_work
+      @grouped_work = work
+      publication = @publication = {}
+      publication[:build] = @grouped_builds[work]&.id
+      started = now
+      result = yield
+      complete = true
+      result
+    ensure
+      grouped = @grouped_builds[work]
+      if grouped
+        finished = now
+        grouped.publication_ms += finished - started
+        if publication[:script]
+          record("snapshot.build", grouped.started, grouped.read_ms, :build => grouped.id,
+                                                                     :wall_ms => finished - grouped.started)
+          record("panel.snapshot", grouped.started, grouped.publication_ms, :failed => !complete)
+          @grouped_builds.delete(work)
+        elsif grouped.ended
+          record_grouped_end(work, "snapshot.discarded", finished)
+        end
+      end
+      @publication, @grouped_work = previous_publication, previous_work
+    end
+
+    def grouped_builder?(builder)
+      @grouped_work&.build.equal?(builder)
+    end
+
+    def end_grouped(work)
+      grouped = @grouped_builds[work]
+      return unless grouped
+
+      if @grouped_work.equal?(work)
+        # The final turn removes the pending build before it sends the script.
+        grouped.ended = true
+      else
+        record_grouped_end(work, "snapshot.discarded", now)
+      end
+    end
+
+    def slice
+      previous = @build
+      started = now
+      grouped = @grouped_builds[@grouped_work] ||= GroupedBuild.new(
+        :id => (@builds += 1), :started => started, :read_ms => 0.0, :publication_ms => 0.0
+      )
+      @build = @publication[:build] = grouped.id
+      result = yield
+      complete = true
+      result
+    ensure
+      elapsed = now - started
+      grouped.read_ms += elapsed
+      record("snapshot.slice", started, elapsed, :build => grouped.id, :failed => !complete)
+      @build = previous
+    end
+
     def section(section)
       started = now
+      build = @build
+      timing = read_timing(build)
       outcome = yield
     ensure
-      record("snapshot.section", started, now - started, :build => @build, :section => section.name,
-                                                         :query => section.query, :outcome => section_status(outcome))
+      record("snapshot.section", started, now - started, :build => build, :section => section.name,
+                                                         :query => section.query, :outcome => section_status(outcome),
+                                                         :timing => timing)
     end
 
     def measure_query(query, handler)
@@ -110,7 +175,7 @@ module PhComposerInteractionProbe
         key = [query.name, request.params]
         params_id = @param_ids[key] ||= @param_ids.size + 1
         span("query.handler", :build => @build, :query => query.name, :params_id => params_id,
-                              :inventory => inventory) do
+                              :inventory => inventory, :timing => read_timing(@build)) do
           handler.call(request)
         end
       end
@@ -150,11 +215,23 @@ module PhComposerInteractionProbe
     end
 
     def result
+      stopped = now
+      @grouped_builds.keys.each { |work| record_grouped_end(work, "snapshot.incomplete", stopped) }
       { :schema => 2, :capture => id, :clock => "host monotonic ms", :start_ms => @started_ms,
-        :stop_ms => now, :tick_ms => @tick_ms, :dropped => @dropped, :events => @events }
+        :stop_ms => stopped, :tick_ms => @tick_ms, :dropped => @dropped, :events => @events.dup }
     end
 
     private
+
+    def read_timing(build)
+      build && @grouped_builds[@grouped_work]&.id == build ? "elapsed" : "active"
+    end
+
+    def record_grouped_end(work, name, finished)
+      grouped = @grouped_builds.delete(work)
+      record(name, grouped.started, grouped.publication_ms, :build => grouped.id,
+                                                            :wall_ms => finished - grouped.started)
+    end
 
     def section_status(outcome)
       status = outcome["status"] if outcome.is_a?(Hash)
@@ -197,6 +274,29 @@ module PhComposerInteractionProbe
     def publish(...)
       capture = PhComposerInteractionProbe.capture
       capture ? capture.publication { super } : super
+    end
+  end
+
+  module GroupedPublication
+    private
+
+    def advance_background(work)
+      capture = PhComposerInteractionProbe.capture
+      capture ? capture.grouped_publication(work) { super } : super
+    end
+
+    def cancel_background
+      work = @background
+      super
+    ensure
+      PhComposerInteractionProbe.capture&.end_grouped(work) if work
+    end
+  end
+
+  module SnapshotSlice
+    def advance(...)
+      capture = PhComposerInteractionProbe.capture
+      capture&.grouped_builder?(self) ? capture.slice { super } : super
     end
   end
 
@@ -249,6 +349,11 @@ module PhComposerInteractionProbe
         PhComposer::Panel.singleton_class.prepend(LegacyPublication)
       else
         PhComposer::PanelPublications.prepend(DialogPublication)
+      end
+      if defined?(PhComposer::Snapshot::Build) &&
+         PhComposer::PanelPublications.private_method_defined?(:advance_background)
+        PhComposer::PanelPublications.prepend(GroupedPublication)
+        PhComposer::Snapshot::Build.prepend(SnapshotSlice)
       end
       PhComposer::PanelMessages.singleton_class.prepend(Wire)
       PhComposer::Snapshot.singleton_class.prepend(SnapshotBuild)

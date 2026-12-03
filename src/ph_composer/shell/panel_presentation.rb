@@ -11,7 +11,23 @@ module PhComposer
       @sequence = sequence
       @sections = Registry.current.snapshot_sections.values
       @generations = session&.panel_generations&.for_publication
+      @revision = session&.revision
+      @refresh_generation = session&.refresh_generation
+      @busy_reason = session&.busy_reason
       @header = snapshot_header(session) if session
+    end
+
+    def current?(session)
+      session.revision == @revision && session.refresh_generation == @refresh_generation &&
+        session.panel_generations.for_publication == generations &&
+        session.busy_reason == @busy_reason && snapshot_header(session) == header &&
+        Registry.current.snapshot_sections.values == sections
+    end
+
+    def delta_base?(previous)
+      previous && !previous.requires_replacement? && previous.session == session && previous.header == header &&
+        previous.sections == sections &&
+        previous.generations.fetch(:model) == generations.fetch(:model)
     end
 
     def message(session, previous: nil)
@@ -19,11 +35,18 @@ module PhComposer
 
       delta = delta_base?(previous)
       changed = delta ? sections.select { |section| dirty?(section, previous) } : sections
-      payload = Snapshot.build(yield, :sections => changed).merge(order).merge("edit_path" => edit_path(session.model))
-      require_replacement if payload.fetch("sections").values.any? { |outcome| outcome["code"] == "session.busy" }
-      return ["panel.delta", payload.merge("base_sequence" => previous.sequence)] if delta
+      snapshot = Snapshot.build(yield, :sections => changed)
+      return full_message(session, snapshot) unless delta
 
-      session.panel_generations.remember_definitions { ContainerWatch.for(session).definitions_by_instance }
+      payload = publication_payload(session, snapshot)
+      ["panel.delta", payload.merge("base_sequence" => previous.sequence)]
+    end
+
+    def full_message(session, snapshot)
+      payload = publication_payload(session, snapshot)
+      session.panel_generations.remember_definitions(generations.fetch(:model)) do
+        ContainerWatch.for(session).definitions_by_instance
+      end
       ["panel.snapshot", payload.merge(header)]
     end
 
@@ -41,10 +64,9 @@ module PhComposer
       { "presentation_sequence" => sequence }
     end
 
-    def delta_base?(previous)
-      previous && !previous.requires_replacement? && previous.session == session && previous.header == header &&
-        previous.sections == sections &&
-        previous.generations.fetch(:model) == generations.fetch(:model)
+    def publication_payload(session, snapshot)
+      require_replacement if snapshot.fetch("sections").values.any? { |outcome| outcome["code"] == "session.busy" }
+      snapshot.merge(order).merge("edit_path" => edit_path(session.model))
     end
 
     def dirty?(section, previous)
@@ -74,6 +96,10 @@ module PhComposer
   # One dialog's publication order and background delivery. Reserve before building or sending,
   # since the host can deliver another callback while Ruby is still sending a message to this page.
   class PanelPublications
+    Background = Struct.new(:presentation, :session, :build)
+    private_constant :Background
+    SECTION_BUDGET = 0.040
+
     def initialize(current_dialog, deliver, context_for)
       @current_dialog = current_dialog
       @deliver = deliver
@@ -81,6 +107,7 @@ module PhComposer
       @sequence = 0
       @restore = CoalescedTimer.new
       @detach = CoalescedTimer.new
+      @background_timer = CoalescedTimer.new
       reset_visibility
     end
 
@@ -90,7 +117,8 @@ module PhComposer
 
     # A focus callback can arrive while execute_script is delivering a Model replacement.
     def presence_session
-      @publishing ? @publishing.session : session
+      presentation = in_flight
+      presentation ? presentation.session : session
     end
 
     def reply(type, payload)
@@ -111,33 +139,24 @@ module PhComposer
         canceled = session&.refresh&.cancel
         @deferred_at = @sequence if paused && canceled
       end
+      cancel_background
       base = @presented if incremental && @presented&.sequence == @sequence
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
+      if background && session && @presented&.session == session.id && !presentation.delta_base?(base)
+        @background = Background.new(presentation, session)
+        schedule_background(@background, :delay => session.panel_line_quiet_remaining)
+        return
+      end
+
       @publishing = presentation
       type, payload = presentation.message(session, :previous => base) { @context_for.call(session) }
-      return unless owns?(sequence, session)
-
-      reply(type, payload)
-      return unless owns?(sequence, session)
-
-      @deferred_at = sequence if presentation.requires_replacement? && deferred?
-      @presented = presentation
-      return if presentation.requires_replacement?
-
-      # An explicit full reply can satisfy the resync before the restore timer runs.
-      @resync_at = nil if type == "panel.snapshot" && @resync_at && @resync_at < sequence
-      if session && PanelOutbox.waiting?
-        flush_notices(session)
-        deliver_route(session)
-      end
+      deliver_presentation(presentation, session, type, payload)
     rescue StandardError => error
+      cancel_background if presentation && @background&.presentation.equal?(presentation)
       Diagnostics.exception("panel_snapshot", error)
     ensure
-      if presentation && @publishing.equal?(presentation)
-        @publishing = nil
-        schedule_detach_check if @pending_detach
-      end
+      finish_publication(presentation)
     end
 
     def resync
@@ -156,12 +175,14 @@ module PhComposer
       @hidden = hidden
       if hidden
         @restore.cancel
+        @deferred_at = @sequence if cancel_background
       else
         @restore.schedule { catch_up }
       end
     end
 
     def reset_visibility
+      cancel_background
       @hidden = false
       @deferred_at = nil
       @resync_at = nil
@@ -169,7 +190,8 @@ module PhComposer
     end
 
     def retry_deferred
-      return if @hidden || (@publishing && @publishing.session == Sessions.current&.id)
+      presentation = in_flight
+      return if @hidden || (presentation && presentation.session == Sessions.current&.id)
 
       @restore.schedule { catch_up } if @resync_at || deferred?
     end
@@ -179,7 +201,7 @@ module PhComposer
 
       if usable_for?(session)
         deliver_route(session)
-      elsif @publishing&.session != session.id
+      elsif in_flight&.session != session.id
         session.request_refresh
       end
     end
@@ -188,17 +210,112 @@ module PhComposer
     def detached(detached_session)
       return unless session == detached_session.id
 
+      cancel_background if @background&.session.equal?(detached_session)
       @pending_detach = detached_session.id
       schedule_detach_check unless @publishing
     end
 
     def close
+      cancel_background
       @restore.cancel
       @detach.cancel
       @pending_detach = nil
     end
 
     private
+
+    def in_flight
+      @publishing || @background&.presentation
+    end
+
+    def schedule_background(work, delay: 0.0)
+      @background_timer.schedule(:delay => delay) { advance_background(work) }
+    end
+
+    # Publish only after all sections still describe the same Model state, and keep the reserved
+    # sequence even if this work is discarded.
+    def advance_background(work)
+      return unless @background.equal?(work)
+      return restart_background(work) unless current_background?(work)
+
+      session = work.session
+      quiet = session.panel_line_quiet_remaining
+      return schedule_background(work, :delay => quiet) if quiet.positive?
+
+      presentation = work.presentation
+      unless work.build
+        context = @context_for.call(session)
+        return restart_background(work) unless current_background?(work)
+
+        work.build = Snapshot::Build.new(context, presentation.sections, session)
+      end
+      complete = work.build.advance(:budget => SECTION_BUDGET)
+      return unless @background.equal?(work)
+      return schedule_background(work) unless complete
+      return restart_background(work) unless current_background?(work)
+
+      type, payload = presentation.full_message(session, work.build.result)
+      return restart_background(work) unless current_background?(work)
+
+      cancel_background
+      @publishing = presentation
+      deliver_presentation(presentation, session, type, payload)
+    rescue StandardError => error
+      cancel_background if @background.equal?(work)
+      Diagnostics.exception("panel_snapshot", error)
+    ensure
+      finish_publication(presentation)
+    end
+
+    def current_background?(work)
+      @background.equal?(work) && !@hidden && work.session.valid? &&
+        owns?(work.presentation.sequence, work.session) && work.presentation.current?(work.session)
+    end
+
+    def restart_background(work)
+      return unless @background.equal?(work)
+
+      cancel_background
+      current = Sessions.current
+      return if current && (!current.valid? || current.refresh.pending?)
+
+      publish(current, :incremental => true, :background => true)
+    end
+
+    def cancel_background
+      return false unless @background
+
+      @background_timer.cancel
+      work, @background = @background, nil
+      work.build&.close
+      true
+    end
+
+    def deliver_presentation(presentation, session, type, payload)
+      sequence = presentation.sequence
+      return unless owns?(sequence, session)
+
+      reply(type, payload)
+      return unless owns?(sequence, session)
+
+      @deferred_at = sequence if presentation.requires_replacement? && deferred?
+      @presented = presentation
+      return if presentation.requires_replacement?
+
+      # An explicit full reply can satisfy the resync before the restore timer runs.
+      @resync_at = nil if type == "panel.snapshot" && @resync_at && @resync_at < sequence
+      if session && PanelOutbox.waiting?
+        flush_notices(session)
+        deliver_route(session)
+      end
+    end
+
+    def finish_publication(presentation)
+      return unless presentation && @publishing.equal?(presentation)
+
+      @publishing = nil
+      schedule_detach_check if @pending_detach
+    end
 
     def schedule_detach_check
       @detach.schedule do
@@ -213,7 +330,7 @@ module PhComposer
 
     def usable_for?(session)
       @current_dialog.call && Sessions.current.equal?(session) && @presented&.session == session.id &&
-        !@presented.requires_replacement? && (!@publishing || @publishing.equal?(@presented))
+        !@presented.requires_replacement? && (!in_flight || in_flight.equal?(@presented))
     end
 
     def flush_notices(session)

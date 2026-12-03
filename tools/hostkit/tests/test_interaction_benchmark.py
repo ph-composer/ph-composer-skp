@@ -58,6 +58,16 @@ def test_summary_keeps_timer_overlap_and_missing_frame_distinct_from_zero() -> N
     assert group["per_span"]["panel.script.bytes"]["p50"] == 1_000
 
 
+def test_discarded_build_time_is_counted_without_a_publication() -> None:
+    trial = sample()
+    trial["trace"]["events"].append({"name": "snapshot.discarded", "at_ms": 111, "ms": 8})
+    metrics = trial_metrics(trial)
+
+    assert metrics["snapshots"] == 1
+    assert metrics["snapshot_work_ms"] == 22
+    assert metrics["discarded_snapshot_work_ms"] == 8
+
+
 @pytest.mark.parametrize("marks", [[], [110, 109], [90, 110], [110, 201]])
 def test_invalid_clocks_cannot_produce_a_latency(marks: list[int]) -> None:
     trial = sample()

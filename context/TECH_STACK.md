@@ -604,6 +604,19 @@ A failed or busy catch-up remains pending for a later refresh or focus. Closing 
 its queued presentation callbacks. See [measured panel behavior](SKETCHUP_HOST_BEHAVIOR.md#the-panels-embedded-browser)
 and [the development benchmark](../docs/DEVELOPMENT.md#profile-interaction-latency).
 
+A background replacement for the displayed Model builds across main-thread timer turns.
+It shares one validated query cache and sends the full result after all sections finish.
+Each turn has a soft 40 ms target. Large inventory reads check the elapsed time after
+native calls have returned. A newer refresh, change in Model or view state, hidden dialog
+or explicit request can discard the pending build. The next replacement uses fresh reads.
+Initial publication, replacement on Model activation and explicit request recovery still
+build synchronously.
+
+On the proving host, native Line commits while the tool is drawing keep the current
+coherent panel state through a 300 ms quiet interval. Each new Line commit restarts that
+interval. The scheduled background build uses the revision after the latest commit. Native
+transactions and required request replies keep their existing paths.
+
 ## Display units
 
 - Use SI for stored domain quantities, library data and calculations. Convert for display and input.

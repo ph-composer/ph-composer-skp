@@ -98,7 +98,21 @@ class FaceGeometryTest < PhComposerTestCase
     transform = moved * rotation * Geom::Transformation.scaling(1.5, 2, -3)
     face.define_singleton_method(:area) { |_transform| 1.0 }
 
-    assert_in_delta 64.5, PhComposer::FaceCapture.call(face, transform).area_m2, 1.0e-8
+    snapshot = PhComposer::FaceCapture.call(face, transform)
+    measurement = PhComposer::FaceCapture.measure(face, transform)
+
+    assert_in_delta 64.5, snapshot.area_m2, 1.0e-8
+    assert_equal snapshot.area_m2, measurement.area_m2
+    assert_equal snapshot.normal, measurement.normal
+  end
+
+  def test_a_singular_world_transform_refuses_the_measurement
+    face = Sketchup::Face.new(15, {}, :points => rectangle(0, 2, 0, 3))
+    transform = Geom::Transformation.scaling(0, 1, 1)
+
+    refusal = assert_raises(PhComposer::CodedError) { PhComposer::FaceCapture.measure(face, transform) }
+
+    assert_equal "geometry.invalid", refusal.code
   end
 
   def test_the_rules_run_in_a_bare_process_without_sketchup

@@ -1,7 +1,7 @@
 # Panel interaction latency
 
 DATE: 2026-12-02  
-STATUS: In progress. P0 through P2 merged. See [P3 evidence](#p3-evidence) for the hidden-panel acceptance.\
+STATUS: In progress. P0 through P3 merged. See [P3 evidence](#p3-evidence) for the hidden-panel acceptance.\
 AUTHOR: Codex  
 ISSUE: [#631](https://github.com/ph-composer/ph-composer-skp/issues/631)
 
@@ -143,8 +143,8 @@ correctness checks and applicable native gates pass.
 | P0 | Reproducible acceptance baseline and instrumentation for partial updates | Merged to main |
 | P1 | One shared read per query in a snapshot build | Merged to main |
 | P2 | Bounded selection and edit-path refresh | Merged to main |
-| P3 | No background delivery while the panel is hidden | Implemented on branch. Native gate passed. |
-| P4 | Budgeted native edits and lower cost after a real change | Scoped |
+| P3 | No background delivery while the panel is hidden | Merged to main |
+| P4 | Budgeted native edits and lower cost after a real change | Implemented on branch. Formal native gate pending. |
 | P5 | Final native verification and attribution of remaining stalls | Scoped |
 
 Read the [panel architecture](../../context/TECH_STACK.md#panel), [host behavior](../../context/SKETCHUP_HOST_BEHAVIOR.md),
@@ -612,6 +612,113 @@ Group at 575 ms. Measure before choosing the remedy.
 **Gate.** Cases E1 and C4–C8 pass. The E1 budget and the fresh-open and edit timing
 guardrails pass. The chosen remedy and its measurement are recorded here. The section
 outcomes and retained public results match across geometry, definition, and session cases.
+
+#### P4 baseline and decision
+
+The P4 pilot used the accepted P3 package `da58419ec126` on macOS SketchUp
+26.1.188. Every edit's next click was scheduled 250 ms after the preceding click.
+The open, minimized and closed conditions used the same disposable Model and
+verified geometry or visibility. Each comparable pilot cell has three valid trials.
+The dense open Line cell had six failed attempts and no valid exact geometry.
+
+| Fixture | Valid edit trials | Largest p95 open-minus-closed timer gap | Last Line input p95 open / closed |
+| --- | ---: | ---: | ---: |
+| Residential | 45 | 241.8 ms, Hide Group | 95.2 / 5.6 ms |
+| Synthetic, 42 Zones | 45 | 179.2 ms, Push/Pull | 3.1 / 15.2 ms |
+| Synthetic, 167 Zones | 42 | 622.9 ms, Hide Group | No valid open readback / 6.9 ms |
+
+Move and Push/Pull accepted their final clicks on all lanes. Their latest-input
+callback p95s stayed within 4.1 ms of the comparable closed controls. The native
+Move completion delivered two commit callbacks for one click. Its trace checks
+that the first click enters the active gesture without a commit, then uses the
+first callback after the final click. The longer Line gesture produced five
+separate commits and kept its native tool state active at every segment.
+
+The 167-Zone Model ran the same real edits and readbacks as the 42-Zone Model.
+The dense definition edit, Undo and Redo spent 582, 594 and 573 ms in their
+snapshot builds. Moving the host Zone took 553 ms, assigning the independently
+copied Window Type took 601 ms, copying the Zone took 584 ms, and changing tag
+visibility took 573–615 ms. The held draft survived Undo and Redo. The copied
+Zone's two placements began with one definition and ended with independent
+Faces, Windows, and host paths. The original and copied Window references
+resolved to their own Zones.
+
+| Section | Dense real-edit span |
+| --- | ---: |
+| Faces | 215–241 ms |
+| Window Unit areas | 43–64 ms |
+| Window Units | 12–20 ms |
+| Mechanical Ventilators | 4–5 ms |
+
+The named spans are inclusive, so they should not be added to the spans of
+queries they call. One dense native Hide build spent 217 ms on the Faces section,
+including 159 ms in its handler. The Zone overview section took 96 ms. Another
+pilot build spent up to 257 ms on Faces alone. Its shape explains the shared
+work retained from P1.
+
+```text
+snapshot
+  Zones overview → Zones inventory → occurrence records and Face areas
+  Faces → faces.all → occurrence paths, geometry, classifications and links
+  Window Units → units.all → explicit host contexts and Zone states
+  Window Unit areas → glazed_area_by_face → existing faces.all and units.all reads
+  Mechanical Ventilators → ventilators.all → owned records and served Zones
+```
+
+The dependency paths come from the [Zones and Faces handlers](../../src/ph_composer/features/zones/faces/operations.rb),
+[Window Unit areas](../../src/ph_composer/features/windows/units/areas.rb), and
+[Mechanical Serves reads](../../src/ph_composer/features/mechanical/serves/state.rb).
+
+The 42-Zone fresh-open pilot accepted three trials each before and after a
+Window Type edit. First usable p95 was 777 ms before the edit and 748 ms after
+it, with build p95s of 164 and 160 ms. Native Undo and Redo acknowledged the exact
+name at 471 and 461 ms p95. The measured budgets stay at 150 ms for additional
+main-thread gap, 35 ms for additional per-input delay and dense-lane growth, and
+the larger of 50 ms or 10% for the Undo, Redo and fresh-open guardrails. The pilot
+sets the comparison and the formal samples use the packet's 30-trial counts.
+
+Build changed Model data in groups of sections on the UI timer, with an initial
+soft target of 40 ms per turn. Keep one `SnapshotReads` for the entire build and
+publish one complete snapshot. If the active Model, presentation or relevant
+Model and view state changes between turns, discard the candidate. Fresh open and
+explicit request replies continue to build synchronously. Keep the last coherent
+panel state during the brief native Line sequence, then begin the background
+build after 300 ms without another Line commit. Model events, revision checks and tool behavior keep running during that
+interval.
+The measured Move and Push/Pull callback delays support starting their refreshes
+without that quiet period.
+
+Reduce the largest Faces section's work by sharing a native capture across a
+Face row's area and classification, with a lightweight geometry read where the
+reply only needs measurements. Preserve the world-space loops, gross area of a
+Face with glued Windows, transformed normal and exact ground-depth comparison.
+Keep the established full replacement for uncertain invalidation and use the P2
+bounded context reads on a clean selection or edit-path update.
+
+Quieting every edit would leave the end-of-edit stall and add delay to native
+Undo and Redo. Typical section slicing alone would leave the measured
+215–257 ms Faces section. Restricting data to the active pane would add a new
+interest protocol across views that already share the Face and Zone reads.
+The candidate combines a shorter largest section with grouped background work and
+Line-only quieting. Check the maximum group and final feedback separately on the
+packaged build. Keep raw baselines and reproducible scripts under
+`_private/host/panel-latency-p4/`.
+
+The first packaged development calibration restored the intended five Line
+segments in the dense Model. The dense Faces section still took 173–187 ms.
+The largest through-feedback timer gaps were 186–202 ms dense and 58–71 ms
+on the 42-Zone Model. Add time checks within the measured expensive inventory
+loops, plus a check before validating and copying a completed large result.
+Validation and copying took 59–77 ms after the dense Faces handler returned.
+Window Units and Ventilators stay on their existing read paths.
+
+A native probe on the disposable dense Model yielded and resumed Face reads on
+the same SketchUp main thread, then canceled the suspended read and observed its
+cleanup. Limit suspension to background snapshot builds and yield only after
+native calls return. Inventory iteration must hold a Ruby array before it can
+yield. A canceled build closes its query state and cannot publish partial data.
+The ordinary request path still runs its handler to completion synchronously.
+Ruby 2.7 supports resuming and canceling that cooperative work. [Ruby Fiber API](https://ruby-doc.org/core-2.7.0/Fiber.html)
 
 ### P5. Verify on the native host and account for remaining delay
 

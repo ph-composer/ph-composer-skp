@@ -45,13 +45,15 @@ module PhComposer
 
     # Measured native Group entry can make its definition unique and replace the member ids.
     # Compare active containers with the last authoritative Model build, not only the path ids.
-    def remember_definitions
-      return unless measured_host? && @definition_generation != model_generation
+    def remember_definitions(generation)
+      return unless measured_host? && generation == model_generation && @definition_generation != generation
 
       inventory = yield
+      return unless generation == model_generation
+
       @definitions = inventory.by_instance
       @placements = inventory.placements
-      @definition_generation = model_generation
+      @definition_generation = generation
     end
 
     private

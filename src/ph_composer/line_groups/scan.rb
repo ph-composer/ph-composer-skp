@@ -75,7 +75,7 @@ module PhComposer
 
         edge_ids = Hash.new(0)
         result = walk(spec, request.model, :edge_ids => edge_ids)
-        counts.remember(edge_ids)
+        counts.remember(request.snapshot_reads.model_generation, edge_ids)
         result
       end
 

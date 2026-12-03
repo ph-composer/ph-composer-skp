@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "minitest/mock"
 
 # The Ground suggestion, boundary by boundary. honeybee's own rule
 # (`honeybee.boundarycondition.get_bc_from_position`) is that a Face is Ground only when every
@@ -46,6 +47,53 @@ class FaceSuggestionTest < PhComposerTestCase
     assert_equal "Ground", faces.first.dig("suggested", "boundary_condition")
   end
 
+  def test_panel_face_row_reads_world_geometry_once_at_exact_ground_depth
+    face = slab(0.0)
+    placement = Geom::Transformation.translation([0, 0, 1.3]) * Geom::Transformation.scaling(2, 1.5, -3)
+    zone = zone_with(face, :transformation => placement)
+    # The inch-to-metre conversion followed by scaling to mm rounds higher at this elevation.
+    raise_ground_depth(zone, 1.3 * 25.4)
+    read_loops = face.method(:loops)
+    reads = 0
+    face.define_singleton_method(:loops) do
+      reads += 1
+      read_loops.call
+    end
+    face.define_singleton_method(:get_glued_instances) { raise "The measurements do not depend on glue." }
+
+    result = API.query(:context => @context, :name => "ph_composer.zones.faces.all")
+    row = result.fetch("value").fetch("faces").first
+
+    assert_equal 1, reads
+    assert_in_delta 48.0, row.fetch("area_m2"), 1.0e-10
+    assert_equal({ "face_type" => "RoofCeiling", "boundary_condition" => "Ground" }, row.fetch("suggested"))
+  end
+
+  def test_face_queries_read_classification_settings_once_only_when_suggesting
+    zone_with(*box_faces)
+    settings = PhComposer::Zones::Faces::Settings
+    original = settings.method(:read)
+    reads = 0
+    count_read = lambda do |model|
+      reads += 1
+      original.call(model)
+    end
+
+    settings.stub(:read, count_read) do
+      projected = API.query(:context => @context, :name => "ph_composer.zones.faces.list",
+                            :params => { "fields" => ["face_type"] })
+      assert_equal 6, projected.fetch("value").fetch("faces").length
+      assert_equal 0, reads
+
+      assert_equal 6, faces.length
+      assert_equal 1, reads
+
+      whole = API.query(:context => @context, :name => "ph_composer.zones.faces.all")
+      assert_equal 6, whole.fetch("value").fetch("faces").length
+      assert_equal 2, reads
+    end
+  end
+
   # One box, the shape a user actually draws: only the floor is Ground.
   def test_a_plain_box_on_grade_suggests_ground_for_its_floor_alone
     zone_with(*box_faces)
@@ -74,9 +122,9 @@ class FaceSuggestionTest < PhComposerTestCase
     faces.find { |row| row.dig("reference", "zone_id") == zone.fetch("id") }.fetch("suggested")
   end
 
-  def zone_with(*entities)
+  def zone_with(*entities, transformation: Geom::Transformation.new)
     id = (@next_group += 10)
-    @model.entities << Sketchup::Group.new(id, Sketchup::Entities.new(entities))
+    @model.entities << Sketchup::Group.new(id, Sketchup::Entities.new(entities), {}, :transformation => transformation)
     invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [id] })
     API.query(:context => @context, :name => "ph_composer.zones.list")
        .dig("value", "zones").find { |zone| zone.dig("reference", "zone_path") == [id] }

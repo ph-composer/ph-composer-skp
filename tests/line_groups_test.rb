@@ -54,6 +54,22 @@ class LineGroupsTest < PhComposerTestCase
                  L::EdgeTarget.entries(SPEC, @model).map(&:key)
   end
 
+  def test_an_older_snapshot_cannot_replace_current_edge_counts
+    generations = @session.panel_generations
+    counts = PhComposer::PanelOccurrenceCounts.new(generations)
+    old_generation = generations.model_generation
+    id = "prl_AAAAAAAAAAAA"
+    counts.remember(old_generation, { id => 2 })
+    assert_equal({ id => 2 }, counts.current([id]))
+
+    generations.model_changed
+    assert_nil counts.current([id])
+    counts.remember(generations.model_generation, { id => 1 })
+    counts.remember(old_generation, { id => 2 })
+
+    assert_equal({ id => 1 }, counts.current([id]))
+  end
+
   def test_the_scan_detaches_each_placements_edges_and_reports_an_unreadable_record_as_a_row
     @lines.first.set_attribute(EDGE_STORE.dictionary, EDGE_STORE.key, JSON.generate("size" => "big"))
     edges, unreadable = L::Scan.edges(SPEC, request("test.line_groups.scan"), :zones => false)
