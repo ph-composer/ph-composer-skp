@@ -607,8 +607,10 @@ and [the development benchmark](../docs/DEVELOPMENT.md#profile-interaction-laten
 A background replacement for the displayed Model builds across main-thread timer turns.
 It shares one validated query cache and sends the full result after all sections finish.
 Each turn has a soft 40 ms target. Large inventory reads check the elapsed time after
-native calls have returned. A newer refresh, change in Model or view state, hidden dialog
-or explicit request can discard the pending build. The next replacement uses fresh reads.
+native calls have returned. Nested dependency reads check cancellation and return to the
+caller's stack before the next budget yield. A newer refresh, change in Model or view state,
+hidden dialog or explicit request can discard the pending build. The next replacement uses
+fresh reads. The native navigation queue waits for the current reserved presentation.
 Initial publication, replacement on Model activation and explicit request recovery still
 build synchronously.
 
@@ -616,6 +618,11 @@ On the proving host, native Line commits while the tool is drawing keep the curr
 coherent panel state through a 300 ms quiet interval. Each new Line commit restarts that
 interval. The scheduled background build uses the revision after the latest commit. Native
 transactions and required request replies keep their existing paths.
+
+Native autosave uses the host save callbacks. Post-save advances the panel's Model-data
+generation and queues a background replacement. A pure gesture benchmark records that
+save as a separate workload when the two overlap. See the
+[native acceptance evidence](../planning/archive/panel-interaction-latency.md#p5-final-native-acceptance).
 
 ## Display units
 
