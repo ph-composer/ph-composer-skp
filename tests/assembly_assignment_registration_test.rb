@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require_relative "support/assembly_assignment_fixtures"
+require "minitest/mock"
 
 class AssemblyAssignmentRegistrationTest < PhComposerTestCase
   include AssemblyAssignmentFixtures
@@ -72,6 +73,36 @@ class AssemblyAssignmentRegistrationTest < PhComposerTestCase
     assert_equal "ok", choices.fetch("code")
     assert_equal id, choices.fetch("value").fetch("assemblies").first.fetch("id")
     assert_equal "ok", sections.fetch("#{FACE_PREFIX}.usage").fetch("code")
+  end
+
+  def test_assigned_faces_share_the_panel_inventory_and_keep_the_public_rows
+    assignment_setup
+    assignment_zone(100, 3)
+    id = assignment_assembly("Floor assembly", "type" => "Floor")
+    rows = assignment_faces
+    assignment_classify(rows, "face_type" => { "mode" => "set", "value" => "Wall" })
+    assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params(assignment_faces, id))
+    expected = assignment_query("#{FACE_PREFIX}.all")
+    assert_equal %w[resolved resolved resolved], expected.fetch("faces").map { |row| row.fetch("assembly_state") }
+    assert_equal ["face.assembly_type_mismatch"], expected.fetch("faces").first.fetch("findings").map { |row|
+      row.fetch("code")
+    }
+    assert_equal expected.fetch("faces"), assignment_query("#{FACE_PREFIX}.list").fetch("faces")
+
+    areas = PhComposer::Windows::Units::Areas
+    expected_areas = assignment_query(areas::QUERY)
+    faces = PhComposer::Zones::Faces
+    read = faces.method(:all)
+    runs = 0
+    counted = lambda do |request|
+      runs += 1
+      read.call(request)
+    end
+    sections = faces.stub(:all, counted) { PhComposer::Snapshot.build(@context).fetch("sections") }
+    assert_equal expected, sections.dig("#{FACE_PREFIX}.faces", "value")
+    assert_equal expected, sections.dig("#{FACE_PREFIX}.usage", "value")
+    assert_equal expected_areas, sections.dig(areas::SECTION, "value")
+    assert_equal 1, runs
   end
 
   def test_paint_preset_can_clear_other_palette_fields_without_a_model_write

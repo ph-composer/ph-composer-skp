@@ -140,7 +140,7 @@ correctness checks and applicable native gates pass.
 
 | Stage | Deliverable | Status |
 | --- | --- | --- |
-| P0 | Reproducible acceptance baseline and instrumentation for partial updates | Implemented on branch |
+| P0 | Reproducible acceptance baseline and instrumentation for partial updates | Merged to main |
 | P1 | One shared read per query in a snapshot build | Implemented on branch |
 | P2 | Bounded selection and edit-path refresh | Scoped |
 | P3 | No background delivery while the panel is hidden | Scoped |
@@ -291,6 +291,13 @@ recursive-call and params checks. Projected callbacks, request memos and ancestr
 results stay local to their original call. Focused tests cover both call orders,
 busy and restricted callers, copy isolation and retry in the next build. The
 native R1, C7 and timing comparisons remain open.
+
+The first installed candidate matched all 62 section outcomes on each fixture.
+The synthetic fixtures already ran each distinct handler once. On the residential
+fixture, Assembly assignment made the Face inventory use a request memo, leaving
+three calls to that inventory per build. The Face projection now gives its own
+read a lazy Assembly lookup. A regression with an assigned Assembly asserts one
+inventory call for the Face table, Assembly usage and Window areas.
 
 ### P2. Keep selection and edit-path refresh bounded
 
