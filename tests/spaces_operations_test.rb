@@ -310,6 +310,58 @@ class SpacesOperationsTest < PhComposerTestCase
     assert_equal %w[refused params.invalid], unknown.values_at("status", "code")
   end
 
+  def test_discovered_guarded_space_and_floor_segment_updates_apply_and_refuse_stale_values
+    zone_with_outlines
+    assert_equal "completed", create([@living], "name" => "Living")["status"]
+    operation = "ph_composer.spaces.update"
+    examples = API.describe(:name => operation).fetch("examples")
+    assert_equal %w[space_id floor_segment_id], examples.map { |example| example_reference_key(example) }
+
+    examples.each do |example|
+      reference_key = example_reference_key(example)
+      row = guarded_edit_row(reference_key)
+      expected = example.fetch("expected_values")
+      assert_equal expected, row.fetch("values").slice(*expected.keys)
+      params = example.merge("reference" => row.fetch("reference"))
+      result = invoke(operation, params)
+      assert_equal "completed", result["status"], result.inspect
+      changed = example.fetch("values")
+      assert_equal changed, guarded_edit_row(reference_key).fetch("values").slice(*changed.keys)
+      stale = invoke(operation, params)
+      assert_equal %w[refused target.changed], stale.values_at("status", "code")
+    end
+  end
+
+  def test_discovered_mixed_guarded_batch_applies_in_one_undo_step
+    zone_with_outlines
+    assert_equal "completed", create([@living], "name" => "Living")["status"]
+    operation = "ph_composer.spaces.batch_update"
+    examples = API.describe(:name => operation).fetch("examples")
+    example = examples.find { |candidate| candidate.fetch("edits").length == 2 }
+    edits = example.fetch("edits").map do |edit|
+      edit.merge("reference" => guarded_edit_row(example_reference_key(edit)).fetch("reference"))
+    end
+    before = @model.operations.length
+    result = invoke(operation, "edits" => edits)
+    assert_equal "completed", result["status"], result.inspect
+    assert_equal before + 1, @model.operations.length
+    edits.each do |edit|
+      changed = edit.fetch("values")
+      assert_equal changed, guarded_edit_row(example_reference_key(edit)).fetch("values").slice(*changed.keys)
+    end
+  end
+
+  def example_reference_key(example)
+    example.fetch("reference").keys.find { |key| key.end_with?("_id") }
+  end
+
+  def guarded_edit_row(reference_key)
+    space = query("ph_composer.spaces.list").fetch("spaces").first
+    return space if reference_key == "space_id"
+
+    query("ph_composer.spaces.floor_segments.list", "space" => space.fetch("reference")).fetch("floor_segments").first
+  end
+
   def test_a_batch_with_one_stale_target_writes_none_and_a_height_edit_records_the_last_height
     zone_with_outlines
     create([@living])

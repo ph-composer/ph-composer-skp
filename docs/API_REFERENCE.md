@@ -101071,7 +101071,7 @@ Params:
                 "description": "The root-to-entity persistent-id path."
               }
             },
-            "description": "A Space, Volume or Floor Segment reference, as list returns it."
+            "description": "Copy the target row's reference: entity_path and exactly one of space_id (Space), volume_id (Volume) or floor_segment_id (Floor Segment)."
           },
           "values": {
             "type": "object",
@@ -101235,7 +101235,7 @@ Params:
                 "description": "The share of the area that counts toward net volume. (Floor Segment)"
               }
             },
-            "description": "Each named value as last read; a key absent here, or null, expects the value absent."
+            "description": "Copy last-read values only for editable keys of the referenced kind that you want to guard. A key in values that is omitted here, or any key set to null here, expects the value to be absent."
           }
         }
       },
@@ -101264,6 +101264,47 @@ Result:
       }
     }
   }
+}
+```
+
+Example params:
+
+```json
+{
+  "edits": [
+    {
+      "reference": {
+        "space_id": "spc_Ab12Cd34Ef56",
+        "entity_path": [
+          1201,
+          1300
+        ]
+      },
+      "values": {
+        "name": "Living Room"
+      },
+      "expected_values": {
+        "name": "Living"
+      }
+    },
+    {
+      "reference": {
+        "floor_segment_id": "fsg_Ab12Cd34Ef56",
+        "entity_path": [
+          1201,
+          1300,
+          1310,
+          1311
+        ]
+      },
+      "values": {
+        "weighting_factor": 0.5
+      },
+      "expected_values": {
+        "weighting_factor": 1.0
+      }
+    }
+  ]
 }
 ```
 
@@ -101450,7 +101491,7 @@ Params:
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "The weighting factor to write, 0 to 1; 1 counts the whole area."
+      "description": "The factor for each new Floor Segment, 0 to 1. Defaults to 1, which counts the whole area."
     }
   }
 }
@@ -102310,7 +102351,7 @@ Params:
           "description": "The root-to-entity persistent-id path."
         }
       },
-      "description": "A Space, Volume or Floor Segment reference, as list returns it."
+      "description": "Copy the target row's reference: entity_path and exactly one of space_id (Space), volume_id (Volume) or floor_segment_id (Floor Segment)."
     },
     "values": {
       "type": "object",
@@ -102474,7 +102515,7 @@ Params:
           "description": "The share of the area that counts toward net volume. (Floor Segment)"
         }
       },
-      "description": "Each named value as last read; a key absent here, or null, expects the value absent."
+      "description": "Copy last-read values only for editable keys of the referenced kind that you want to guard. A key in values that is omitted here, or any key set to null here, expects the value to be absent."
     }
   }
 }
@@ -102512,9 +102553,33 @@ Example params:
     ]
   },
   "values": {
-    "v_sup_m3h": 60.0
+    "name": "Living Room"
   },
-  "expected_values": {}
+  "expected_values": {
+    "name": "Living"
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "reference": {
+    "floor_segment_id": "fsg_Ab12Cd34Ef56",
+    "entity_path": [
+      1201,
+      1300,
+      1310,
+      1311
+    ]
+  },
+  "values": {
+    "weighting_factor": 0.5
+  },
+  "expected_values": {
+    "weighting_factor": 1.0
+  }
 }
 ```
 
