@@ -7,5 +7,6 @@ ISSUE: none (local planning draft)
 
 Reproduced defects whose evidence is too long for a status row. One file per bug.
 
-| Bug | State |
-| --- | --- |
+| Bug | State | Issue |
+| --- | --- | --- |
+| [Panel interaction latency](panel-interaction-latency.md) | In progress | [#631](https://github.com/ph-composer/ph-composer-skp/issues/631) |

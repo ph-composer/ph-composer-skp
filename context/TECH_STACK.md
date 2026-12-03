@@ -554,6 +554,32 @@ panel components. The owning screen handles inline drafts.
 
 The panel targets Chromium 88 and ES2020. ESLint checks both syntax and the allowed runtime APIs.
 
+### Panel interaction performance
+
+SketchUp observers, UI timers and synchronous snapshot queries share the host's main
+thread with native input. A zero-delay timer can run between the two clicks of a
+double-click. It combines work already pending. Its callback still needs a small cost
+even when the gesture produces a selection, a commit and an edit-path change. Keep
+observer callbacks bounded, preserve native events and revision bookkeeping, and
+limit the refresh they request to the data the event can affect. Use the existing
+[revision and retry contracts](CONTRACTS.md#revisions-transactions-and-host-execution)
+for mutation admission regardless of panel refresh timing.
+
+A panel refresh has three costs to measure separately: querying and building the
+Ruby snapshot, sending it to Chromium, and reducing state and rendering in the page.
+Native selection and navigation should not need unchanged whole-Model inventories.
+Review [query costs at registration](EXTENSIBILITY.md#snapshot-section-work), including
+nested reads, before adding work to the interaction path. Repainting a pane also has
+state consequences. Preserve correlated results, drafts, inspector choices and focus
+when reducing render work.
+
+An existing dialog may be minimized or occluded. Ruby's dialog visibility and
+Chromium's ability to schedule frames are separate observations. Verify both hide and
+restore on the target host before using a signal to suppress background delivery.
+Make the latest Model state available on restore, and keep replies and Model-side work
+independent of background delivery. See [measured panel behavior](SKETCHUP_HOST_BEHAVIOR.md#the-panels-embedded-browser)
+and [the development benchmark](../docs/DEVELOPMENT.md#profile-interaction-latency).
+
 ## Display units
 
 - Use SI for stored domain quantities, library data and calculations. Convert for display and input.
