@@ -371,6 +371,19 @@ class SpacesContextTest < PhComposerTestCase
     assert_equal ["space.volume_moved"], sibling.fetch("findings").map { |finding| finding.fetch("code") }
   end
 
+  def test_the_direct_context_read_includes_an_unlocked_orphan_volume_open_at_the_root
+    orphan = volume_group(300, volume_record("O"), [floor_face(301, rectangle(0, 0, 2, 2), segment_record("O"))])
+    orphan.locked = false
+    @model.entities << orphan
+    @model.active_path = [orphan]
+
+    outcome = API.query(:context => @context, :name => "ph_composer.spaces.volume_context.get")
+    expected = { "reference" => { "volume_id" => "vol_OOOOOOOOOOOO", "entity_path" => [300] },
+                 "open" => true, "moved" => false, "findings" => [] }
+    assert_equal "completed", outcome.fetch("status")
+    assert_equal({ "edit_path" => [300], "volumes" => [expected] }, outcome.fetch("value"))
+  end
+
   # The host reports the open context's children in world coordinates; the stub does not, so the child's
   # transform is stubbed to what the host would answer.
   def test_a_child_of_the_open_context_reads_and_writes_relative_to_its_parent

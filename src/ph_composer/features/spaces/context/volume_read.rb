@@ -19,20 +19,21 @@ module PhComposer
         paths = if request.snapshot_reads
                   self.for(request.session).paths(request.session.panel_generations.model_generation, ids)
                 else
-                  children_of(active)
+                  active_volumes(active)
                 end
         lookup = OccurrencePath::Lookup.new(request.model)
         { "edit_path" => ids, "volumes" => paths.filter_map { |path| status(request.model, lookup, path, ids) } }
       end
 
-      def self.children_of(active)
+      def self.active_volumes(active)
         parent_path = []
         active.flat_map do |instance|
           parent_path = parent_path + [instance.persistent_id]
-          OccurrencePath.contents(instance).filter_map do |entity|
+          children = OccurrencePath.contents(instance).filter_map do |entity|
             parent_path + [entity.persistent_id] if Protection.volume?(entity)
           end
-        end
+          Protection.volume?(instance) ? [parent_path] + children : children
+        end.uniq
       end
 
       def self.status(model, lookup, path, active)

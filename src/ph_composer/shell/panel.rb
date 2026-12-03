@@ -58,7 +58,7 @@ module PhComposer
         return if @installed
 
         Sessions.on_refresh { |session| refresh(session) }
-        PanelPresence.observe_detach(-> { [@dialog, @presentation&.session] }, method(:publish_snapshot))
+        PanelPresence.observe_detach(-> { [@dialog, @publications&.session] }, method(:publish_snapshot))
         Sessions.on_notice { |session, message, tone| notice(session, message, tone) }
         Sessions.on_panel_open { |session, owner, intent| open_at(session, owner, intent) }
         REFRESH_EVENTS.each do |kind|
@@ -99,7 +99,7 @@ module PhComposer
 
       # Refreshes the current Model, or clears a closed Model if the queued refresh learns it is gone.
       def refresh(session)
-        PanelPresence.refresh(session, @presentation&.session, method(:publish_snapshot)) if @ready
+        PanelPresence.refresh(session, @publications&.session, method(:publish_snapshot)) if @ready
       end
 
       # Whether an open, started panel shows this session's Model.
@@ -124,7 +124,7 @@ module PhComposer
         @dialog&.close
         @dialog = nil
         @ready = false
-        @presentation = nil
+        @publications = nil
         @contexts = {}
         @sequences = {}
         @development_scripts = []
@@ -143,7 +143,7 @@ module PhComposer
         dialog.add_action_callback("ph_composer_message") { |_context, raw| receive(dialog, raw) }
         dialog.set_on_closed { closed(dialog) }
         @ready = false
-        @presentation = nil
+        @publications = PanelPublications.new(-> { @ready && @dialog.equal?(dialog) }, method(:publish))
         dialog
       end
 
@@ -152,7 +152,7 @@ module PhComposer
 
         @dialog = nil
         @ready = false
-        @presentation = nil
+        @publications = nil
         PanelOutbox.forget_route
       end
 
@@ -175,7 +175,7 @@ module PhComposer
       # A request the page is waiting on is always answered in its own shape, so the view that asked can
       # settle; an unexpected error is logged under an incident reference the failed outcome carries.
       def route(type, payload)
-        PanelPresence.catch_up(type, @presentation&.session, method(:publish_snapshot)) if @ready
+        PanelPresence.catch_up(type, @publications&.session, method(:publish_snapshot)) if @ready
         case type
         when "panel.ready" then ready
         when "panel.resync" then publish_snapshot(Sessions.current) if @ready
@@ -389,21 +389,7 @@ module PhComposer
       # A snapshot that cannot be built is logged and skipped; the result that follows still settles the
       # request, and the next refresh tries again.
       def publish_snapshot(session, incremental: false)
-        dialog = @dialog
-        previous = @presentation
-        current = PanelPresentation.new(session, previous&.sequence.to_i + 1)
-        type, payload = current.message(session, :previous => (incremental ? previous : nil)) {
-          context_for(session)
-        }
-        return unless @ready && @dialog.equal?(dialog) && Sessions.current.equal?(session)
-
-        publish(type, payload)
-        @presentation = current
-      rescue StandardError => error
-        Diagnostics.exception("panel_snapshot", error)
-        if @dialog.equal?(dialog) && @presentation.equal?(previous) && Sessions.current.equal?(session)
-          previous&.require_replacement
-        end
+        @publications&.publish(session, :incremental => incremental) { context_for(session) }
       end
 
       def run_development_script(path)

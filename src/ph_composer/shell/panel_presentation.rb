@@ -70,4 +70,37 @@ module PhComposer
       end
     end
   end
+
+  # One dialog's publication order. Reserve before building or sending, since the host can
+  # deliver another callback while Ruby is still sending a message to this page.
+  class PanelPublications
+    def initialize(current_dialog, deliver)
+      @current_dialog = current_dialog
+      @deliver = deliver
+      @sequence = 0
+    end
+
+    def session
+      @presented&.session
+    end
+
+    def publish(session, incremental:)
+      base = @presented if incremental && @presented&.sequence == @sequence
+      sequence = @sequence += 1
+      presentation = PanelPresentation.new(session, sequence)
+      type, payload = presentation.message(session, :previous => base) { yield }
+      return unless owns?(sequence, session)
+
+      @deliver.call(type, payload)
+      @presented = presentation if owns?(sequence, session)
+    rescue StandardError => error
+      Diagnostics.exception("panel_snapshot", error)
+    end
+
+    private
+
+    def owns?(sequence, session)
+      Sessions.current.equal?(session) && @current_dialog.call && @sequence == sequence
+    end
+  end
 end

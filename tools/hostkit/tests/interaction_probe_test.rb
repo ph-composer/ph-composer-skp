@@ -61,7 +61,8 @@ class InteractionProbeTest < PhComposerTestCase
     assert_includes message.fetch(:sections), "ph_composer.zones.faces.selected"
     assert_equal "refused", message.fetch(:sections).fetch("ph_composer.zones.faces.selected")
     handlers = events.select { |row| row.fetch(:name) == "query.handler" }
-    assert handlers.any? { |row| row[:inventory] }
+    assert_includes handlers.select { |row| row.fetch(:inventory) }.map { |row| row.fetch(:query) },
+                    "ph_composer.zones.inventory"
     assert handlers.all? { |row| row[:build] == build && row[:params_id].is_a?(Integer) && !row.key?(:params) }
     sections = events.select { |row| row.fetch(:name) == "snapshot.section" }
     assert sections.any? { |row| row[:section] == "ph_composer.zones.faces.selected" && row[:outcome] == "refused" }
@@ -82,12 +83,9 @@ class InteractionProbeTest < PhComposerTestCase
     assert_equal ["partial", build], message.values_at(:message_type, :build)
     assert_includes message.fetch(:sections), "ph_composer.zones.faces.selected"
     refute_includes message.fetch(:sections), "ph_composer.zones.overview"
-    # The probe's inventory flag measures reply size metadata. These four contextual reads carry
-    # up to a gesture's selection and are not whole-Model inventories.
-    contextual = %w[ph_composer.ducting.ducts.selection_all ph_composer.piping.pipes.selection_all
-                    ph_composer.thermal_bridges.edges.selection_all ph_composer.windows.units.selection]
-    unbounded = events.filter_map { |row| row[:query] if row.fetch(:name) == "query.handler" && row[:inventory] }
-    assert_empty unbounded - contextual
+    handlers = events.select { |row| row.fetch(:name) == "query.handler" }
+    assert_equal 0, handlers.count { |row| row.fetch(:inventory) }
+    assert_empty Probe::CONTEXTUAL_READS - handlers.map { |row| row.fetch(:query) }
   end
 
   def test_page_identity_requires_a_callback_from_the_current_dialog

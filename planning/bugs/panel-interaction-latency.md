@@ -440,6 +440,17 @@ Face and Window rows now read from live occurrences in the active edit context.
 Selected Duct, Pipe and Thermal Bridge rows use contextual reads and the current
 Model's identity data to preserve duplicate and editability checks.
 
+#### P2 review follow-up
+
+The changes after the second posted review keep resync active through an older
+replacement, reserve publication sequences per dialog, include root-level Volumes
+in the standalone context read, and align the probe's inventory count with the
+acceptance gate. The archive review covers these four changes.
+
+The probe now distinguishes the four selected Window and Edge projections from
+full inventory reads. Earlier captures keep their original flags. The timing
+windows, clock and native controller are unchanged.
+
 ### P3. Stop background delivery while the panel is hidden
 
 1. Probe how `visibilitychange` and `focus` reach Ruby on the target SketchUp releases.

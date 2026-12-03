@@ -25,6 +25,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var notice = null;
   var shownNotice = null;
   var snapshotResyncAt = null;
+  var snapshotResyncThrough = 0;
   var api;
 
   var HANDLERS = {
@@ -70,7 +71,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     if (sequence !== undefined && !presentationSequence(sequence)) return previous;
     // The offline preview can still supply an unsequenced initial snapshot.
     if (published && (sequence === undefined || sequence <= previous.presentation_sequence)) return previous;
-    snapshotResyncAt = null;
+    if ((sequence || 0) >= snapshotResyncThrough) {
+      snapshotResyncAt = null;
+      snapshotResyncThrough = 0;
+    }
     var next = copy(payload);
     next.ui = copy(previous.ui);
     if (previous.session !== next.session) {
@@ -104,6 +108,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     // Another Model needs an intervening replacement. Its forward base can show that replacement was lost.
     if (!sameSession && base <= published) return previous;
     if (snapshotResyncAt !== null || !published || base !== published) {
+      snapshotResyncThrough = Math.max(snapshotResyncThrough, sequence);
       markSnapshotResync();
       return previous;
     }

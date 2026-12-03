@@ -181,6 +181,29 @@ test("a lost resync can retry after the recovery interval on a delta or focus", 
   assert.strictEqual(p.panel.state.presentation_sequence, 8);
 });
 
+test("a replacement below a newer observed delta keeps recovery active", function () {
+  var p = page(), now = 5000;
+  p.context.Date = class extends Date { static now() { return now; } };
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 1 }));
+  p.receive("panel.delta", { session: "session-a", revision: 7, base_sequence: 2,
+    presentation_sequence: 3, edit_path: [], sections: {} });
+  p.receive("panel.delta", { session: "session-a", revision: 8, base_sequence: 4,
+    presentation_sequence: 5, edit_path: ["Current Zone"], sections: {} });
+  assert.deepStrictEqual(types(p.sent), ["panel.resync"]);
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 4, edit_path: ["Older Zone"] }));
+  assert.strictEqual(p.panel.state.presentation_sequence, 4);
+  assert.strictEqual(p.panel.state.edit_path[0], "Older Zone");
+
+  now += p.modules.request.RECOVERY_MS;
+  p.context.dispatchEvent({ type: "focus" });
+  assert.deepStrictEqual(p.sent[1], { type: "panel.resync", payload: { session: "session-a", base_sequence: 4 } });
+  p.receive("panel.snapshot", snapshot("session-a", 8, { presentation_sequence: 6, edit_path: ["Current Zone"] }));
+  now += p.modules.request.RECOVERY_MS;
+  p.context.dispatchEvent({ type: "focus" });
+  assert.deepStrictEqual(types(p.sent), ["panel.resync", "panel.resync", "panel.focus"]);
+  assert.strictEqual(p.panel.state.edit_path[0], "Current Zone");
+});
+
 test("query results stay keyed, reject another session and clear on Model switch", function () {
   var p = page(); p.receive("panel.snapshot", snapshot("session-a", 7));
   p.receive("query.result", { request_id: "q1", session: "session-a", outcome: { status: "completed", value: [] } });

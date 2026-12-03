@@ -295,33 +295,31 @@ class PanelTest < PhComposerTestCase
     @model.selection.add(@model.entities.add_group)
     UI.run_timers
 
-    assert_equal [1, 2], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
     assert_empty messages(dialog, "panel.delta")
   end
 
   def test_a_failed_delivery_for_the_former_model_cannot_invalidate_its_replacement
     dialog = open_panel
-    other = Sketchup::Model.new
-    other_session = PhComposer::Sessions.for(other)
-    deliver = dialog.method(:execute_script)
-    switched = false
-    deliver_after_switch = lambda do |script|
-      next deliver.call(script) if switched
-
-      switched = true
-      Sketchup.active_model = other
-      send_message(dialog, "panel.focus", {})
-      raise IOError, "The former Model's delivery failed"
-    end
-    dialog.stub(:execute_script, deliver_after_switch) do
-      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
-    end
-    other.selection.add(other.entities.add_group)
+    other = switch_model_during_delivery(dialog, :failed => true)
+    other.model.selection.add(other.model.entities.add_group)
     UI.run_timers
 
     shown = messages(dialog, "panel.snapshot").last
-    assert_equal [other_session.id, 2], shown.values_at("session", "presentation_sequence")
-    assert_equal [other_session.id, 2, 3],
+    assert_equal [other.id, 3], shown.values_at("session", "presentation_sequence")
+    assert_equal [other.id, 3, 4],
+                 messages(dialog, "panel.delta").last.values_at("session", "base_sequence", "presentation_sequence")
+  end
+
+  def test_a_successful_delivery_for_the_former_model_leaves_the_replacement_as_the_base
+    dialog = open_panel
+    other = switch_model_during_delivery(dialog, :failed => false)
+    other.model.selection.add(other.model.entities.add_group)
+    UI.run_timers
+
+    snapshots = messages(dialog, "panel.snapshot").map { |shown| shown.values_at("session", "presentation_sequence") }
+    assert_equal [[@session.id, 1], [@session.id, 2], [other.id, 3]], snapshots
+    assert_equal [other.id, 3, 4],
                  messages(dialog, "panel.delta").last.values_at("session", "base_sequence", "presentation_sequence")
   end
 
@@ -907,6 +905,26 @@ class PanelTest < PhComposerTestCase
   end
 
   private
+
+  def switch_model_during_delivery(dialog, failed:)
+    other = Sketchup::Model.new
+    other_session = PhComposer::Sessions.for(other)
+    deliver = dialog.method(:execute_script)
+    switched = false
+    deliver_after_switch = lambda do |script|
+      next deliver.call(script) if switched
+
+      switched = true
+      deliver.call(script) unless failed
+      Sketchup.active_model = other
+      send_message(dialog, "panel.focus", {})
+      raise IOError, "The former Model's delivery failed" if failed
+    end
+    dialog.stub(:execute_script, deliver_after_switch) do
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    end
+    other_session
+  end
 
   def navigate_like_measured_host(path)
     @model.instance_variable_set(:@active_path, path)

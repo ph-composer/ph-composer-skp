@@ -17,6 +17,9 @@ module PhComposerInteractionProbe
     File.basename(PANEL_SCRIPT) => Digest::SHA256.hexdigest(PAGE_SOURCE).freeze
   }.freeze
   MESSAGE_TYPES = { "panel.snapshot" => "full", "panel.delta" => "partial" }.freeze
+  # These contextual operations can exceed a bounded API reply without reading a whole Model inventory.
+  CONTEXTUAL_READS = %w[ph_composer.ducting.ducts.selection_all ph_composer.piping.pipes.selection_all
+                        ph_composer.thermal_bridges.edges.selection_all ph_composer.windows.units.selection].freeze
 
   TARGETS = {
     PhComposer::HostObservers::SelectionObserver => { :selection_changed => "host.selection" },
@@ -96,11 +99,12 @@ module PhComposerInteractionProbe
     def measure_query(query, handler)
       return handler unless @build
 
+      inventory = query.response&.fetch("bounded", true) == false && !CONTEXTUAL_READS.include?(query.name)
       lambda do |request|
         key = [query.name, request.params]
         params_id = @param_ids[key] ||= @param_ids.size + 1
         span("query.handler", :build => @build, :query => query.name, :params_id => params_id,
-                              :inventory => query.response&.fetch("bounded", true) == false) do
+                              :inventory => inventory) do
           handler.call(request)
         end
       end
