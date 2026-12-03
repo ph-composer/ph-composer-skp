@@ -18,7 +18,7 @@ module PhComposer
       "panel.redo" => %w[session],
       # The panel's window gained focus, so the host can bring it to the active Model, or to none.
       "panel.focus" => [],
-      "panel.visibility" => %w[state needs_resync],
+      "panel.visibility" => %w[state],
       "panel.resync" => %w[session base_sequence],
       # The Setup view's entries, and running one by name (SetupEntries). Neither is an API operation.
       "panel.setup_entries" => [],
@@ -100,14 +100,9 @@ module PhComposer
     private_class_method :check_resync!
 
     def check_visibility!(payload)
-      state = payload["state"]
-      unless %w[hidden visible].include?(state)
-        raise Malformed, "The panel's visibility message needs a visible or hidden state."
-      end
-      return unless payload.key?("needs_resync")
-      return if state == "visible" && [true, false].include?(payload["needs_resync"])
+      return if %w[hidden visible].include?(payload["state"])
 
-      raise Malformed, "Only visible messages may carry the panel's Boolean resync flag."
+      raise Malformed, "The panel's visibility message needs a visible or hidden state."
     end
     private_class_method :check_visibility!
 

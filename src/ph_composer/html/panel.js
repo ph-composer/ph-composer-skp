@@ -26,6 +26,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var shownNotice = null;
   var snapshotResyncAt = null;
   var snapshotResyncThrough = 0;
+  var lastVisibility;
   var api;
 
   var HANDLERS = {
@@ -442,9 +443,14 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   function reportVisibility() {
     var visibility = document.visibilityState;
     if (visibility !== "hidden" && visibility !== "visible") return;
-    var payload = { state: visibility };
-    if (visibility === "visible" && snapshotResyncAt !== null) payload.needs_resync = true;
-    send("panel.visibility", payload);
+    var restored = visibility === "visible" && lastVisibility === "hidden";
+    lastVisibility = visibility;
+    // Send the resync first so its full snapshot can also cover the refresh queued on restore.
+    if (restored && snapshotResyncAt !== null) {
+      snapshotResyncAt = Date.now();
+      requestSnapshot();
+    }
+    send("panel.visibility", { state: visibility });
   }
   if (document.addEventListener) document.addEventListener("visibilitychange", reportVisibility);
   // Closing the active document tells the host nothing; the panel's window gaining focus lets it catch up.

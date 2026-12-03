@@ -112,16 +112,20 @@ module PhComposer
       # A session's notice reaches the open panel if it shows that session; otherwise it waits, bounded,
       # until the panel next shows it (PanelOutbox). It never opens the panel.
       def notice(session, message, tone)
-        deliver(session, "panel.notice", "session" => session.id, "message" => message.to_s, "tone" => tone.to_s)
+        item = { "session" => session.id, "message" => message.to_s, "tone" => tone.to_s }
+        if showing?(session) && @publications.session == session.id
+          publish("panel.notice", item)
+        else
+          PanelOutbox.hold_notice(item)
+        end
       end
 
       # Shows the panel (a user command asked) and its page for `owner` with `intent`, now or once the page shows
       # this session. The page finds the tab for `owner` itself, so nothing here names a feature or a tab.
       def open_at(session, owner, intent)
-        PanelOutbox.forget_route
+        PanelOutbox.hold_route("session" => session.id, "owner" => owner, "intent" => intent)
         show
-        deliver(session, "panel.navigate", "session" => session.id, "owner" => owner, "intent" => intent)
-        session.request_refresh if showing?(session) && @publications.session != session.id
+        @publications&.open_route(session)
       end
 
       def reset_for_test
@@ -188,11 +192,8 @@ module PhComposer
         case type
         when "panel.ready" then ready(page)
         when "panel.focus" then page.retry_deferred if @ready
-        when "panel.visibility"
-          if @ready
-            page.visibility_changed(payload.fetch("state"), :needs_resync => payload.fetch("needs_resync", false))
-          end
-        when "panel.resync" then page.publish(Sessions.current) if @ready
+        when "panel.visibility" then page.visibility_changed(payload.fetch("state")) if @ready
+        when "panel.resync" then page.resync if @ready
         when "panel.diagnostic" then PanelDiagnostics.record(payload)
         when "panel.support" then SupportDialog.show(:incident => payload["incident"])
         when *SetupEntries::MESSAGES then page.reply("panel.setup", "entries" => SetupEntries.answer(type, payload))
@@ -229,14 +230,6 @@ module PhComposer
         @ready = true
         development_scripts.each { |path| run_development_script(path) if page.equal?(@publications) }
         page.publish(Sessions.current)
-      end
-
-      def deliver(session, type, item)
-        if showing?(session) && @publications.session == session.id
-          publish(type, item)
-        else
-          PanelOutbox.hold(type, item)
-        end
       end
 
       # The active Model's session when the payload names it: the panel acts only on the Model it shows.

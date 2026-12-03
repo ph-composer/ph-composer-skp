@@ -527,6 +527,10 @@ revision are visible after exactly one catch-up when anything changed, and a sec
 event produces no extra refresh. If a target host cannot reliably report both transitions,
 record the observed fallback and leave that host's hidden-delivery claim open.
 
+PR [#636](https://github.com/ph-composer/ph-composer-skp/pull/636) completed two posted
+review cycles. Include the subsequent changes to queued native navigation, resync ordering
+and detach during replacement in the final archive review.
+
 ### P4. Bound native edits and reduce work after a real change
 
 After P1 to P3 a real commit still rebuilds every Model-data section on the main thread,

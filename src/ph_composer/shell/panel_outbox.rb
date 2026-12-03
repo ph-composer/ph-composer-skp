@@ -10,22 +10,30 @@ module PhComposer
 
     module_function
 
-    def hold(type, item)
-      if type == "panel.navigate"
-        @route = item
-      else
-        notices << item
-        notices.shift while notices.length > MAX_NOTICES
-      end
+    def waiting?
+      !@route.nil? || !notices.empty?
     end
 
-    # The messages waiting for `session_id`, in the order to publish them, as `[type, payload]` pairs. A route for
-    # another session is dropped: the user asked for it in a Model the page does not show.
-    def take(session_id)
-      delivered, @notices = notices.partition { |item| item["session"] == session_id }
-      route, @route = @route, nil
-      delivered.map { |item| ["panel.notice", item] } +
-        (route && route["session"] == session_id ? [["panel.navigate", route]] : [])
+    def hold_notice(item)
+      notices << item
+      notices.shift while notices.length > MAX_NOTICES
+    end
+
+    def take_notice(session_id)
+      index = notices.index { |item| item["session"] == session_id }
+      notices.delete_at(index) if index
+    end
+
+    def hold_route(item)
+      @route = item
+    end
+
+    def take_route(session_id)
+      return unless @route && @route["session"] == session_id
+
+      route = @route
+      forget_route
+      route
     end
 
     def forget_route

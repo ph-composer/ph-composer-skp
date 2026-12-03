@@ -806,9 +806,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 43610,
+      "bytes": 43835,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b8e719a184a635e86e0d4e90bbf5b6e17f6811e2535347268723c08923dab8b4"
+      "sha256": "d5ef5f4916efc28fe79c59ce87af25467327a62e5bbdbb0a8aca22c30b2ec676"
     },
     "html/pill_row.js": {
       "bytes": 2839,

@@ -127,14 +127,26 @@ module PhComposer
 
       # An explicit full reply can satisfy the resync before the restore timer runs.
       @resync_at = nil if type == "panel.snapshot" && @resync_at && @resync_at < sequence
-      PanelOutbox.take(session.id).each { |outbound_type, item| reply(outbound_type, item) } if session
+      if session && PanelOutbox.waiting?
+        flush_notices(session)
+        deliver_route(session)
+      end
     rescue StandardError => error
       Diagnostics.exception("panel_snapshot", error)
     ensure
-      @publishing = nil if presentation && @publishing.equal?(presentation)
+      if presentation && @publishing.equal?(presentation)
+        @publishing = nil
+        schedule_detach_check if @pending_detach
+      end
     end
 
-    def visibility_changed(state, needs_resync: false)
+    def resync
+      # A quiet restore still needs to retry if this required reply fails or is busy.
+      @resync_at = @sequence if @hidden || @restore.pending?
+      publish(Sessions.current)
+    end
+
+    def visibility_changed(state)
       # Both visibility transitions have been verified on this host (context/SKETCHUP_HOST_BEHAVIOR.md).
       return unless Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
 
@@ -145,7 +157,6 @@ module PhComposer
       if hidden
         @restore.cancel
       else
-        @resync_at = @sequence if needs_resync
         @restore.schedule { catch_up }
       end
     end
@@ -163,24 +174,63 @@ module PhComposer
       @restore.schedule { catch_up } if @resync_at || deferred?
     end
 
+    def open_route(session)
+      return unless @current_dialog.call && Sessions.current.equal?(session)
+
+      if usable_for?(session)
+        deliver_route(session)
+      elsif @publishing&.session != session.id
+        session.request_refresh
+      end
+    end
+
     # Pruning cancels the closed session's refresh. Defer the presence check until pruning is over.
     def detached(detached_session)
       return unless session == detached_session.id
 
-      @detach.schedule do
-        shown = session
-        next unless @current_dialog.call && shown && Sessions.find(shown).nil?
-
-        publish(Sessions.current, :incremental => false, :background => true)
-      end
+      @pending_detach = detached_session.id
+      schedule_detach_check unless @publishing
     end
 
     def close
       @restore.cancel
       @detach.cancel
+      @pending_detach = nil
     end
 
     private
+
+    def schedule_detach_check
+      @detach.schedule do
+        next if @publishing
+
+        detached, @pending_detach = @pending_detach, nil
+        next unless @current_dialog.call && detached == session
+
+        publish(Sessions.current, :background => true)
+      end
+    end
+
+    def usable_for?(session)
+      @current_dialog.call && Sessions.current.equal?(session) && @presented&.session == session.id &&
+        !@presented.requires_replacement? && (!@publishing || @publishing.equal?(@presented))
+    end
+
+    def flush_notices(session)
+      previous, @delivering_notices = @delivering_notices, session
+      while usable_for?(session) && (item = PanelOutbox.take_notice(session.id))
+        reply("panel.notice", item)
+      end
+    ensure
+      @delivering_notices = previous
+    end
+
+    def deliver_route(session)
+      return if @delivering_notices.equal?(session) || !usable_for?(session)
+
+      item = PanelOutbox.take_route(session.id)
+      reply("panel.navigate", item) if item
+    end
 
     def catch_up
       return unless @current_dialog.call

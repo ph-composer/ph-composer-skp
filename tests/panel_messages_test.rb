@@ -54,13 +54,8 @@ class PanelMessagesTest < PhComposerTestCase
       payload = { "state" => state }
       assert_equal ["panel.visibility", payload], Messages.parse(encode.call(payload))
     end
-    [true, false].each do |flag|
-      payload = { "state" => "visible", "needs_resync" => flag }
-      assert_equal ["panel.visibility", payload], Messages.parse(encode.call(payload))
-    end
     invalid = [{}, { "state" => nil }, { "state" => false }, { "state" => "occluded" },
-               { "state" => "hidden", "session" => "s" }, { "state" => "hidden", "needs_resync" => true },
-               { "state" => "visible", "needs_resync" => "true" }, { "state" => "visible", "needs_resync" => nil }]
+               { "state" => "hidden", "session" => "s" }]
     invalid.each do |payload|
       assert_raises(Messages::Malformed) { Messages.parse(encode.call(payload)) }
     end
