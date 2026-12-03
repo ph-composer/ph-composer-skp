@@ -1,7 +1,7 @@
 # Panel interaction latency
 
 DATE: 2026-12-02  
-STATUS: In progress. P0 through P3 merged. See [P3 evidence](#p3-evidence) for the hidden-panel acceptance.\
+STATUS: In progress. P0 through P3 merged. P4 native acceptance passed on the [verified package](#p4-native-acceptance).\
 AUTHOR: Codex  
 ISSUE: [#631](https://github.com/ph-composer/ph-composer-skp/issues/631)
 
@@ -144,7 +144,7 @@ correctness checks and applicable native gates pass.
 | P1 | One shared read per query in a snapshot build | Merged to main |
 | P2 | Bounded selection and edit-path refresh | Merged to main |
 | P3 | No background delivery while the panel is hidden | Merged to main |
-| P4 | Budgeted native edits and lower cost after a real change | Implemented on branch. Formal native gate pending. |
+| P4 | Budgeted native edits and lower cost after a real change | Native acceptance passed on `cb109bd1118d`. PR #637 pending merge. |
 | P5 | Final native verification and attribution of remaining stalls | Scoped |
 
 Read the [panel architecture](../../context/TECH_STACK.md#panel), [host behavior](../../context/SKETCHUP_HOST_BEHAVIOR.md),
@@ -719,6 +719,49 @@ native calls return. Inventory iteration must hold a Ruby array before it can
 yield. A canceled build closes its query state and cannot publish partial data.
 The ordinary request path still runs its handler to completion synchronously.
 Ruby 2.7 supports resuming and canceling that cooperative work. [Ruby Fiber API](https://ruby-doc.org/core-2.7.0/Fiber.html)
+
+#### P4 native acceptance
+
+[PR #637](https://github.com/ph-composer/ph-composer-skp/pull/637) ran `make ci` at
+`e8831270f345`. SketchUp 26.1.188 with Ruby 3.2.2 loaded verified RBZ build
+`cb109bd1118d`. C1–C3 and the W1, W2 Model-switch and W3 resync cases passed on this
+package. C3 recovered at presentation sequences 1, 4, 5, 6 and 7 through gap
+recovery, activation, return and close. The 42- and 167-Zone edit profiles both
+passed the 13 case readbacks, including a held unrelated Window Type draft through
+native Undo and Redo, moved host geometry, a copied Zone and tag visibility.
+Newly allocated Window Types were paired by their unique scripted names because
+the catalog orders them by identifier. Their references were matched one to one
+through all cases.
+
+| Fixture | Valid | Rejected | Largest open-minus-closed timer p95 | Largest later-input p95 increase | Line timer p95 open / closed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Residential | 450 | 0 | 72.0 ms | 2.8 ms | 107.2 / 74.1 ms |
+| 42 Zones | 450 | 0 | 39.0 ms | 4.5 ms | 74.7 / 53.6 ms |
+| 167 Zones | 450 | 0 | 50.9 ms | 2.7 ms | 67.1 / 56.8 ms |
+
+Each action and condition had 30 valid trials. Every timed dense Line produced the
+five expected segments at 250 ms input spacing. The largest difference between
+the two synthetic lanes was 21.6 ms for the extra timer gap and
+9.9 ms for the extra later-input delay. All minimized edit cells
+recorded zero background snapshot work.
+
+| First usable acknowledgement | P3 p95 | P4 p95 | Allowed P4 p95 |
+| --- | ---: | ---: | ---: |
+| Undo | 455.1 ms | 465.5 ms | 505.1 ms |
+| Redo | 439.6 ms | 450.2 ms | 489.6 ms |
+| Fresh open | 761.3 ms | 795.8 ms | 837.4 ms |
+| Fresh open after edit | 758.9 ms | 770.6 ms | 834.8 ms |
+
+All 30 trials in each guardrail cell acknowledged the expected state. Source
+Models, complete traces and installed-byte receipts remain in the gitignored
+native evidence folder.
+
+The archive review also covers the post-cap P4 changes in `e8831270`: pending
+native routes wait for the latest reserved sequence, nested contributor queries
+check cancellation without yielding across the caller's native iterator, and the
+probe excludes reentrant synchronous replacements from discarded work. The
+existing location-store refresh covers a native approval during a grouped build,
+with a regression that drives the menu handler after the locations section read.
 
 ### P5. Verify on the native host and account for remaining delay
 
