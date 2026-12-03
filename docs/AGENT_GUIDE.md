@@ -972,6 +972,9 @@ Read `ph_composer.mechanical.serves.list`, a bounded page of Zone occurrences, o
 `pump_ids` and `fan_ids`, lists, empty for none), the `items` the slots name with their names, and `findings`.
 A Zone served by nothing reads the same whether it stores no payload or an emptied one.
 
+For Ventilator assignments alone, `ph_composer.mechanical.serves.ventilator_ids` lists the distinct Ventilator
+ids named by all Zone occurrences, including Zones in no Building Segment and ids missing from the inventory.
+
 Assign with `ph_composer.mechanical.serves.assign`: `zones` is a list of
 `{reference, expected_values}`, where `reference` is the row's reference and `expected_values` its
 `slots` as you read them, then `slot` (`ventilator_id`) and `item_id`. A Zone has one Ventilator: if it

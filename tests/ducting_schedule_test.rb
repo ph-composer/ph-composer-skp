@@ -2,13 +2,15 @@
 
 require_relative "test_helper"
 require_relative "support/space_fixtures"
+require_relative "support/zone_options"
 
 # The live ducting schedule over a stub Model: the shared walk for Ducting groups and their ducts, Zones' containment
-# for the group paths, Mechanical's Ventilators read for which Ventilators serve a Zone, the Ventilators' lengths, the
+# for the group paths, Mechanical's Serves read for which Ventilators serve a Zone, the Ventilators' lengths, the
 # used length on Duct Types, and runs.locate. The arithmetic is the pure runs suite's; this proves what the scan hands
 # it.
 class DuctingScheduleTest < PhComposerTestCase
   include SpaceFixtures
+  include ZoneOptionsSupport
 
   API = PhComposer::API
   D = PhComposer::Ducting
@@ -146,6 +148,92 @@ class DuctingScheduleTest < PhComposerTestCase
     assert_equal [2.5, 0.0], lengths([erv1]).fetch("ERV-1")
   end
 
+  def test_shared_zone_occurrences_in_no_building_segment_still_make_a_ventilator_served
+    zone = zone_group(100, "A", [])
+    @model.entities << zone
+    adopt_zone_options
+    serve(@erv1)
+    zones = API.query(:context => @context, :name => "ph_composer.zones.all")
+    assert_equal "completed", zones.fetch("status"), zones.inspect
+    row = zones.fetch("value").fetch("zones").first
+    target = { "reference" => row.fetch("reference"), "expected_values" => row.fetch("values") }
+    moved = invoke("ph_composer.zones.update_field",
+                   "field" => "building_segment", "value" => nil, "targets" => [target])
+    assert_equal "committed", moved.fetch("effect"), moved.inspect
+
+    copy = Sketchup::Group.new(101, zone.entities)
+    ZONES::ZONE_STORE.write(copy, ZONES::ZONE_STORE.read(zone))
+    @model.entities << copy
+    treat_duplicates_as_existing(@model)
+
+    result = API.query(:context => @context, :name => "ph_composer.mechanical.ventilators.all")
+    assert_equal "completed", result.fetch("status"), result.inspect
+    served = result.fetch("value").fetch("records").find { |row| row.fetch("id") == @erv1 }
+    assert_equal [[100], [101]], served.fetch("zones").map { |row| row.fetch("reference").fetch("zone_path") }
+    assert_match(/serves no Zone/, served.fetch("balance").fetch("missing"))
+    ids = API.query(:context => @context, :name => "ph_composer.mechanical.serves.ventilator_ids")
+    assert_equal [@erv1], ids.fetch("value").fetch("ventilator_ids")
+
+    rows = query("schedule.all").fetch("ventilators")
+    codes = rows.to_h do |row|
+      [row.fetch("ventilator_id"), row.fetch("findings").map { |finding| finding.fetch("code") }]
+    end
+    assert_equal({ @erv1 => ["ducting.run_missing"], @erv2 => [] }, codes)
+  end
+
+  def test_only_the_full_ventilator_read_queries_spaces_and_programs_for_balance
+    dependencies = []
+    reads = PhComposer::SnapshotReads.new(@session.panel_generations.model_generation)
+    reads.define_singleton_method(:dependency) do |name, recursive|
+      dependencies << name
+      super(name, recursive)
+    end
+    dispatcher = PhComposer::Dispatch.new
+    balance_reads = %w[ph_composer.spaces.all ph_composer.programs.zones]
+
+    schedule = dispatcher.query(@context, "#{PREFIX}.schedule.all", {}, :snapshot_reads => reads)
+    assert_equal "completed", schedule.fetch("status"), schedule.inspect
+    assert_empty dependencies & balance_reads
+
+    dependencies.clear
+    ventilators = dispatcher.query(@context, "ph_composer.mechanical.ventilators.all", {}, :snapshot_reads => reads)
+    assert_equal "completed", ventilators.fetch("status"), ventilators.inspect
+    assert_equal balance_reads, dependencies & balance_reads
+  end
+
+  def test_an_unreadable_duct_type_or_ventilator_refuses_the_schedule
+    engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
+    { D::DUCT_TYPE_KIND => @dt1, PhComposer::Mechanical::VENTILATOR_KIND => @erv1 }.each do |kind, id|
+      descriptor = engine.kind(kind)
+      record = engine.find(kind, id)
+      descriptor.store.write(@model, record.merge("schema_version" => 99))
+      result = API.query(:context => @context, :name => "#{PREFIX}.schedule.all")
+      assert_equal %w[refused record.unreadable], result.values_at("status", "code"), result.inspect
+      assert_includes result.fetch("message"), id
+      descriptor.store.write(@model, record)
+    end
+  end
+
+  def test_an_unreadable_hot_water_system_does_not_refuse_the_ducting_schedule
+    kind = PhComposer::Registry.current.catalog.kind(PhComposer::Mechanical::HOT_WATER_SYSTEM_KIND)
+    @model.set_attribute(kind.store.dictionary, "hws_AAAAAAAAAAAA", "null")
+
+    rows = query("schedule.all").fetch("ventilators")
+    assert_equal [@erv1, @erv2].sort, rows.map { |row| row.fetch("ventilator_id") }
+  end
+
+  def test_a_zone_naming_only_a_ventilator_dictionary_key_does_not_make_that_ventilator_served
+    @model.entities << zone_group(100, "A", [])
+    serve(@erv1)
+    kind = PhComposer::Registry.current.catalog.kind(PhComposer::Mechanical::VENTILATOR_KIND)
+    record = kind.store.read(@model, @erv1).merge("id" => "vnt_AAAAAAAAAAAA")
+    @model.set_attribute(kind.store.dictionary, @erv1, JSON.generate(record))
+
+    rows = query("schedule.all").fetch("ventilators")
+    assert_equal [@erv1, @erv2].sort, rows.map { |row| row.fetch("ventilator_id") }
+    assert_empty rows.flat_map { |row| row.fetch("findings") }
+  end
+
   def test_the_scan_writes_nothing_opens_no_operation_and_reports_unreadable_records_as_rows
     edges = the_case
     edges[0].set_attribute(STORE.dictionary, STORE.key, "{not json")
@@ -261,7 +349,9 @@ class DuctingScheduleTest < PhComposerTestCase
   private
 
   def serve(ventilator_id)
-    row = API.query(:context => @context, :name => "ph_composer.mechanical.serves.all").dig("value", "zones").first
+    read = API.query(:context => @context, :name => "ph_composer.mechanical.serves.all")
+    assert_equal "completed", read.fetch("status"), read.inspect
+    row = read.fetch("value").fetch("zones").first
     result = invoke("ph_composer.mechanical.serves.assign",
                     "zones" => [{ "reference" => row.fetch("reference"), "expected_values" => row.fetch("slots") }],
                     "slot" => "ventilator_id", "item_id" => ventilator_id)

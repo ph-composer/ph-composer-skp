@@ -6,7 +6,7 @@ module PhComposer
     # opens no operation and writes nothing; a record that cannot be read is a row, never a raise. Which Ventilators
     # serve a Zone is Mechanical's published read, so nothing here names Mechanical's internals.
     module Scan
-      SERVED_READ = "ph_composer.mechanical.ventilators.all"
+      SERVED_READ = "ph_composer.mechanical.serves.ventilator_ids"
 
       module_function
 
@@ -15,10 +15,13 @@ module PhComposer
       def schedule(request)
         facts, unreadable = call(request)
         engine = request.engine
-        served = request.query(SERVED_READ).fetch("records").reject { |row| row.fetch("zones").empty? }
-        Schedule.call(facts, :types => records(engine, DUCT_TYPE_KIND),
-                             :ventilators => records(engine, Mechanical::VENTILATOR_KIND),
-                             :served => served.map { |row| row.fetch("id") })
+        served_ids = request.query(SERVED_READ).fetch("ventilator_ids")
+        types = records(engine, DUCT_TYPE_KIND)
+        ventilators = records(engine, Mechanical::VENTILATOR_KIND)
+        # Serves matches each Ventilator by its record id, even when an older Model stores it under a different key.
+        ventilator_record_ids = ventilators.values.map { |record| record.fetch("id") }
+        Schedule.call(facts, :types => types, :ventilators => ventilators,
+                             :served => ventilator_record_ids & served_ids)
                 .merge("unreadable" => unreadable, "unreadable_total" => unreadable.length)
       end
 

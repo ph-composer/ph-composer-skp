@@ -15,7 +15,7 @@ module PhComposer
       Shapes = Mechanical::Shapes
       PATH = LineGroups::PATH
       # An unreadable Duct Type or Ventilator refuses the read, as it refuses its own; the schedule also reads which
-      # Ventilators serve a Zone through Mechanical's Ventilators read.
+      # Ventilators serve a Zone through Mechanical's Serves read.
       READ = %w[record.unreadable validation.failed].freeze
       SCHEDULE = (READ + Mechanical::Serves::State::REFUSES).uniq.sort.freeze
       PAGE = (SCHEDULE + %w[query.cursor_expired query.limit_invalid]).freeze

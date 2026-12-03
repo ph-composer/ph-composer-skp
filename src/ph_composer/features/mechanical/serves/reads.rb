@@ -21,6 +21,11 @@ module PhComposer
           { "zones" => rows(request) }
         end
 
+        def ventilator_ids(request)
+          ids = State.zones(request).filter_map { |zone| zone.values.fetch("ventilator_id") }
+          { "ventilator_ids" => ids.uniq.sort }
+        end
+
         def list(request)
           rows = rows(request)
           page, next_cursor = Pages.bounded(request, LIST, rows, :key => ->(row) { key(row) })

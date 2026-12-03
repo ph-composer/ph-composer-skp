@@ -31341,6 +31341,53 @@ Example params:
 }
 ```
 
+### `ph_composer.mechanical.serves.ventilator_ids`
+
+Distinct Ventilator ids in the Serves slots of every Zone occurrence, in id order. Includes Zones in no Building Segment and ids missing from the Ventilator inventory. Owner: `ph_composer.mechanical`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.mechanical.serves.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ventilator_ids"
+  ],
+  "properties": {
+    "ventilator_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^vnt_[A-Za-z0-9]{12}$",
+        "description": "A Ventilator id named by a Zone."
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.mechanical.ventilators.all`
 
 Every Ventilator with its values, export readiness, the Zones it serves and its airflow balance, for the panel snapshot. Owner: `ph_composer.mechanical`.
@@ -132103,3 +132150,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.112 | 2026-11-27 | ph_composer.mechanical.preflight and the export note mechanical.zone_without_spaces for an Electric Heater serving an exported Zone with no Spaces, once per heater and never blocking, as for Pumps and Fans. The export section ph_composer.mechanical.export.electric_heaters requires the Spaces export. |
 | 1.113 | 2026-12-03 | ph_composer.zones.inventory reads the whole Zone overview without the Make Zone target. The panel's ph_composer.zones.overview snapshot section uses it. |
 | 1.114 | 2026-12-03 | ph_composer.spaces.volume_context.get reads the active edit path and the Volume status affected by it. The Spaces pane uses it alongside the whole inventory. |
+| 1.115 | 2026-12-03 | ph_composer.mechanical.serves.ventilator_ids reads the distinct Ventilator ids named by Zone occurrences. Ducting Schedule uses it to find which Ventilators serve Zones. |

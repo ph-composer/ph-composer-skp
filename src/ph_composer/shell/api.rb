@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 114
+    MINOR = 115
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -709,7 +709,10 @@ module PhComposer
                     "The panel's ph_composer.zones.overview snapshot section uses it." },
       { "minor" => 114, "date" => "2026-12-03",
         "change" => "ph_composer.spaces.volume_context.get reads the active edit path and the Volume status " \
-                    "affected by it. The Spaces pane uses it alongside the whole inventory." }
+                    "affected by it. The Spaces pane uses it alongside the whole inventory." },
+      { "minor" => 115, "date" => "2026-12-03",
+        "change" => "ph_composer.mechanical.serves.ventilator_ids reads the distinct Ventilator ids named by " \
+                    "Zone occurrences. Ducting Schedule uses it to find which Ventilators serve Zones." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
