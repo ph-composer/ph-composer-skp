@@ -216,7 +216,11 @@ module PhComposer
       zones = Occurrences.zones(request.model)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
-      rows = zones.map { |zone| zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts) }
+      rows = zones.map do |zone|
+        request.snapshot_reads&.checkpoint
+        zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
+      end
+      request.snapshot_reads&.checkpoint
       overview(request.model, rows).merge("building_segments" => segment_sums(rows))
     end
 

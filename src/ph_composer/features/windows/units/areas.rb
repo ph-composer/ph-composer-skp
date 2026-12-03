@@ -32,7 +32,8 @@ module PhComposer
                         :params => Shapes::NONE, :result => result, :examples => [{}]) do |request|
             types = request.engine.ids(TYPE_KIND).to_h { |id| [id, request.engine.find(TYPE_KIND, id)] }
             measure(request.query("ph_composer.zones.faces.all").fetch("faces"),
-                    request.query("#{FEATURE_ID}.units.all").fetch("units"), types)
+                    request.query("#{FEATURE_ID}.units.all").fetch("units"), types,
+                    &request.snapshot_reads&.method(:checkpoint))
           end
           feature.snapshot_section(SECTION, :query => QUERY, :dependencies => [:model])
           install_pages(feature, row, result)
@@ -102,6 +103,8 @@ module PhComposer
           grouped = units.select { |unit| unit["host"] }.group_by { |unit| unit.fetch("host") }
           opening_areas = {}
           rows = faces.map do |face|
+            yield if block_given?
+
             items = grouped.fetch(face.fetch("reference"), [])
             findings = items.flat_map { |unit| unit.fetch("findings").map { |row| row.fetch("code") } }
             values = items.map do |unit|

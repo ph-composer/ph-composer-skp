@@ -1198,6 +1198,310 @@ class PanelTest < PhComposerTestCase
     assert_equal @session.revision, snapshots.last.fetch("revision")
   end
 
+  def test_background_groups_restart_on_an_unversioned_refresh_and_publish_together
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+      assert_equal 1, messages(dialog, "panel.snapshot").length
+      generation = @session.panel_generations.model_generation
+
+      @session.request_refresh
+      UI.run_timers
+
+      assert_equal generation, @session.panel_generations.model_generation
+      assert_equal 2, sections.count(sections.first)
+      assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+      assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+      assert_empty messages(dialog, "panel.delta")
+    end
+  end
+
+  def test_hiding_during_grouped_reads_stops_background_work_until_restore
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+      visibility(dialog, "hidden")
+      commit_native_edit
+      UI.run_timers
+
+      assert_equal 1, sections.length
+      assert_equal 1, messages(dialog, "panel.snapshot").length
+
+      visibility(dialog, "visible")
+      UI.run_timers
+
+      assert_equal 2, messages(dialog, "panel.snapshot").length
+      assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+      assert_equal 2, sections.count(sections.first)
+    end
+  end
+
+  def test_a_native_route_waits_for_the_grouped_snapshot_canceled_by_hiding
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+      visibility(dialog, "hidden")
+      Panel.open_at(@session, "test.fixture", { "record" => "new" })
+      UI.run_timers
+      assert_empty messages(dialog, "panel.navigate")
+
+      visibility(dialog, "visible")
+      UI.run_timers
+
+      replies = dialog.scripts.drop(1).map { |script| decode(script) }
+      assert_equal %w[panel.snapshot panel.navigate], replies.map { |reply| reply.fetch("type") }
+      assert_equal @session.revision, replies.first.dig("payload", "revision")
+      assert_equal "new", replies.last.dig("payload", "intent", "record")
+    end
+  end
+
+  def test_a_native_route_waits_when_a_stale_grouped_turn_runs_before_the_pending_refresh
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+      stale_turn = UI.timer_intervals.keys.last
+      commit_native_edit
+      assert UI.run_timer(stale_turn)
+      assert @session.refresh.pending?
+      Panel.open_at(@session, "test.fixture", { "record" => "latest" })
+      assert_empty messages(dialog, "panel.navigate")
+
+      UI.run_timers
+
+      replies = dialog.scripts.drop(1).map { |script| decode(script) }
+      assert_equal %w[panel.snapshot panel.navigate], replies.map { |reply| reply.fetch("type") }
+      assert_equal @session.revision, replies.first.dig("payload", "revision")
+      assert_equal "latest", replies.last.dig("payload", "intent", "record")
+    end
+  end
+
+  def test_a_native_colour_by_menu_change_restarts_a_build_that_has_read_the_legend
+    PhComposer::Commands.install
+    menu = UI.menu("Extensions").entries.last.entries.grep(UI::Menu).find { |item| item.name == "Colour by" }
+    readout = menu.entries.grep(Array).assoc("Show Spaces").last
+    dialog = open_panel
+    legend = "ph_composer.colour_by.legend"
+    with_grouped_sections do |sections|
+      commit_native_edit
+      UI.run_next_timer while !sections.include?(legend) && UI.timer_count.positive?
+      assert_includes sections, legend
+      assert_equal 1, messages(dialog, "panel.snapshot").length
+      readout.call
+      UI.run_timers
+
+      snapshots = messages(dialog, "panel.snapshot")
+      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      assert_equal 2, sections.count(legend)
+      readouts = snapshots.last.dig("sections", legend, "value", "readouts")
+      refute readouts.find { |row| row.fetch("name") == "ph_composer.spaces.show" }.fetch("on")
+    end
+  end
+
+  def test_a_native_library_approval_restarts_a_build_that_has_read_approved_locations
+    menu = PhComposer::Registry.current.menu_items.fetch("ph_composer.locations.approve_destination_menu")
+    dialog = open_panel
+    section = "ph_composer.locations.approved"
+    with_grouped_sections do |sections|
+      commit_native_edit
+      UI.run_next_timer while !sections.include?(section) && UI.timer_count.positive?
+      assert_includes sections, section
+      assert_equal 1, messages(dialog, "panel.snapshot").length
+
+      destination = File.join(Dir.tmpdir, "snapshot-benchmark.hbjson")
+      UI.stub(:savepanel, destination) { menu.handler.call(@session) }
+      UI.run_timers
+
+      snapshots = messages(dialog, "panel.snapshot")
+      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      assert_equal 2, sections.count(section)
+      approvals = snapshots.last.dig("sections", section, "value", "locations")
+      assert_equal ["Export destination 1"], approvals.map { |row| row.fetch("label") }
+    end
+  end
+
+  def test_hiding_while_context_lookup_prunes_another_model_runs_no_background_queries
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    closed = PhComposer::Sessions.for(Sketchup::Model.new)
+    detach = PhComposer::Sessions.on_host_event(:session_detached) do |session|
+      visibility(dialog, "hidden") if session.equal?(closed)
+    end
+
+    commit_native_edit
+    @session.refresh.cancel
+    Panel.refresh(@session)
+    queued = UI.timer_intervals.keys.last
+    closed.model.close
+
+    count_snapshot_builds do |builds|
+      assert UI.run_timer(queued)
+      assert_empty builds
+      assert_equal 1, messages(dialog, "panel.snapshot").length
+
+      visibility(dialog, "visible")
+      UI.run_timers
+      assert_equal 1, builds.length
+    end
+    assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+  ensure
+    detach&.call
+  end
+
+  def test_hiding_during_admission_of_a_later_slice_never_starts_its_handler
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    closed = PhComposer::Sessions.for(Sketchup::Model.new)
+    detach = PhComposer::Sessions.on_host_event(:session_detached) do |session|
+      visibility(dialog, "hidden") if session.equal?(closed)
+    end
+    registry = PhComposer::Registry.current
+    name = registry.snapshot_sections.values.fetch(1).query
+    original = registry.queries.fetch(name)
+    calls = 0
+    query = original.dup
+    query.handler = lambda do |request|
+      calls += 1
+      original.handler.call(request)
+    end
+
+    registry.stub(:queries, registry.queries.merge(name => query)) do
+      with_grouped_sections do |sections|
+        commit_native_edit
+        run_first_section(sections)
+        calls = 0
+        closed.model.close
+        UI.run_timers
+
+        assert_equal 2, sections.length
+        assert_equal 0, calls
+        assert_equal 1, messages(dialog, "panel.snapshot").length
+      end
+    end
+  ensure
+    detach&.call
+  end
+
+  def test_closing_the_model_during_grouped_reads_cannot_repaint_its_replacement
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+      @model.close
+      Sketchup.active_model = Sketchup::Model.new
+      latest = PhComposer::Sessions.current
+      send_message(dialog, "panel.focus", {})
+      UI.run_timers
+
+      snapshots = messages(dialog, "panel.snapshot")
+      assert_equal [@session.id, latest.id], snapshots.map { |shown| shown.fetch("session") }
+      assert_equal latest.revision, snapshots.last.fetch("revision")
+    end
+  end
+
+  def test_stale_action_and_status_publish_synchronously_during_background_groups
+    dialog = open_panel
+    revision = @session.revision
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_first_section(sections)
+
+      send_message(dialog, "action.invoke", "request_id" => "action:1", "session" => @session.id,
+                                            "name" => "test.fixture.create", "params" => parts(1),
+                                            "expected_revision" => revision)
+      send_message(dialog, "action.status", "request_id" => "action:1", "session" => @session.id)
+      replies = dialog.scripts.map { |script| decode(script) }.drop(1)
+
+      assert_equal %w[panel.snapshot action.result panel.snapshot action.result],
+                   replies.map { |message| message.fetch("type") }
+      assert_equal [@session.revision] * 2, messages(dialog, "panel.snapshot").drop(1).map { |shown|
+        shown.fetch("revision")
+      }
+      outcomes = messages(dialog, "action.result").map { |reply| reply.fetch("outcome") }
+      assert_equal ["revision.stale"] * 2, outcomes.map { |outcome| outcome.fetch("code") }
+      assert_equal outcomes.first, outcomes.last
+      assert_empty PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART)
+      UI.run_timers
+      assert_equal 3, messages(dialog, "panel.snapshot").length
+    end
+  end
+
+  def test_resync_inside_a_background_query_discards_the_build_without_a_query_failure
+    dialog = open_panel
+    registry = PhComposer::Registry.current
+    name = registry.snapshot_sections.fetch("test.fixture.parts").query
+    original = registry.queries.fetch(name)
+    interrupted = false
+    query = original.dup
+    query.handler = lambda do |request|
+      if !interrupted && request.params["kind"] == PART
+        interrupted = true
+        send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+      end
+      original.handler.call(request)
+    end
+
+    errors = []
+    registry.stub(:queries, registry.queries.merge(name => query)) do
+      PhComposer::Diagnostics.stub(:exception, ->(event, *) { errors << event }) do
+        commit_native_edit
+        UI.run_timers
+      end
+    end
+
+    assert interrupted
+    assert_empty errors
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    assert_equal "completed", messages(dialog, "panel.snapshot").last.dig("sections", "test.fixture.parts", "status")
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_a_line_commit_resets_the_quiet_period_without_reading_sections
+    Sketchup.version_value = "26.1.188"
+    dialog = open_panel
+    now = 0.0
+    Process.stub(:clock_gettime, ->(*) { now }) do
+      count_snapshot_builds do |builds|
+        @model.tools.use_native_tool("SketchTool", 1)
+        commit_native_edit
+        @session.refresh.cancel
+        Panel.refresh(@session)
+        first = UI.timer_intervals.keys.last
+        assert_in_delta 0.300, UI.timer_intervals.fetch(first), 0.001
+
+        now += 0.200
+        @model.tools.use_native_tool("MoveTool", 0)
+        @session.operating { commit_native_edit }
+        @session.refresh.cancel
+        Panel.refresh(@session)
+        follow_up = UI.timer_intervals.keys.last
+        assert_in_delta 0.100, UI.timer_intervals.fetch(follow_up), 0.001
+
+        now += 0.050
+        @model.tools.use_native_tool("SketchTool", 1)
+        commit_native_edit
+        @session.refresh.cancel
+        Panel.refresh(@session)
+        last = UI.timer_intervals.keys.last
+        assert_in_delta 0.300, UI.timer_intervals.fetch(last), 0.001
+        refute UI.run_timer(first)
+        refute UI.run_timer(follow_up)
+        assert_empty builds
+
+        now += 0.301
+        UI.run_timers
+        assert_equal 1, builds.length
+      end
+    end
+    assert_equal 2, messages(dialog, "panel.snapshot").length
+    assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
+  end
+
   def test_a_notice_never_opens_the_panel_and_waits_for_it_to_show_that_model
     @session.notice("Checked 4 parts.", :tone => :info)
     refute Panel.open?
@@ -1445,13 +1749,39 @@ class PanelTest < PhComposerTestCase
   end
 
   def count_snapshot_builds
-    build = PhComposer::Snapshot.method(:build)
+    build = PhComposer::Snapshot::Build.method(:new)
     builds = []
-    recorder = ->(context, **options) do
-      builds << options.fetch(:sections).map(&:name)
-      build.call(context, **options)
+    recorder = ->(context, sections, session) do
+      builds << sections.map(&:name)
+      build.call(context, sections, session)
     end
-    PhComposer::Snapshot.stub(:build, recorder) { yield builds }
+    PhComposer::Snapshot::Build.stub(:new, recorder) { yield builds }
+  end
+
+  def with_grouped_sections
+    read = PhComposer::Snapshot.method(:section_outcome)
+    sections = []
+    now = 0.0
+    recorder = ->(query, section) do
+      sections << section.name
+      outcome = read.call(query, section)
+      now += 0.050
+      outcome
+    end
+    Process.stub(:clock_gettime, ->(*) { now }) do
+      PhComposer::Snapshot.stub(:section_outcome, recorder) { yield sections }
+    end
+  end
+
+  def run_first_section(sections)
+    UI.run_next_timer while sections.empty? && UI.timer_count.positive?
+    assert_equal 1, sections.length
+  end
+
+  def commit_native_edit
+    @model.start_operation("Native edit")
+    @model.set_attribute("test", "revision", @session.revision)
+    @model.commit_operation
   end
 
   def detach_during_restore(fail_delivery:)

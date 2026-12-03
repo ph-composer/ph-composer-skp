@@ -101,6 +101,30 @@ class SessionsTest < PhComposerTestCase
     assert_equal 5, session.revision
   end
 
+  def test_only_a_native_line_commit_on_the_measured_host_delays_background_panel_work
+    model = Sketchup.active_model
+    session = Sessions.for(model)
+    model.tools.use_native_tool("SketchTool", 1)
+    assert_equal 0.0, session.panel_line_quiet_remaining
+    session.host_event(:transaction_committed)
+    assert_equal 0.0, session.panel_line_quiet_remaining
+
+    Sketchup.version_value = "26.1.188"
+    session.host_event(:transaction_committed)
+    assert_operator session.panel_line_quiet_remaining, :>, 0.0
+    session.host_event(:transaction_undone)
+    assert_equal 0.0, session.panel_line_quiet_remaining
+    session.host_event(:transaction_committed)
+    session.host_event(:transaction_redone)
+    assert_equal 0.0, session.panel_line_quiet_remaining
+
+    session.operating { session.host_event(:transaction_committed) }
+    assert_equal 0.0, session.panel_line_quiet_remaining
+    model.tools.use_native_tool("MoveTool", 1)
+    session.host_event(:transaction_committed)
+    assert_equal 0.0, session.panel_line_quiet_remaining
+  end
+
   def test_selection_and_save_do_not_advance_the_revision
     model = Sketchup.active_model
     session = Sessions.for(model)

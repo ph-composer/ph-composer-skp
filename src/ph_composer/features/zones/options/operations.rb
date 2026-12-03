@@ -11,7 +11,7 @@ module PhComposer
       end
 
       def all(request)
-        inventory = Inventory.rows(request.model)
+        inventory = Inventory.rows(request.model, &request.snapshot_reads&.method(:checkpoint))
         lists = KINDS.to_h do |collection, kind|
           rows = records(request.engine, kind.id).map do |record|
             request.engine.view(kind.id, record).slice("id", "schema_version", "values", "user_data", "extension_data")

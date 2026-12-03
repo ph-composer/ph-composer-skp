@@ -14,7 +14,8 @@ module PhComposer
   # what the host shows changes without the Model changing, such as the selection, so a read of the
   # selection can tell a page of an older selection from the current one.
   class ModelSession
-    attr_reader :model, :id, :revision, :view_generation, :export_generation, :refresh, :observers, :callers,
+    attr_reader :model, :id, :revision, :view_generation, :export_generation, :refresh, :refresh_generation,
+                :observers, :callers,
                 :outcomes, :panel_generations
 
     # Host events that change what the host shows and not the Model.
@@ -31,6 +32,8 @@ module PhComposer
     # that names the tool in use: the guarded tools above and the Line tool, SketchTool
     # (context/SKETCHUP_HOST_BEHAVIOR.md). A tool not listed is named as "a SketchUp tool".
     TOOL_MENU_NAMES = GESTURE_TOOLS.merge(SELECTED_TOOLS).merge("SketchTool" => "Line").freeze
+    LINE_TOOL_DRAWING = ["SketchTool", 1].freeze
+    LINE_QUIET_SECONDS = 0.300
 
     def initialize(model)
       @model = model
@@ -44,6 +47,7 @@ module PhComposer
       @exclusive = false
       @committing = false
       @refresh = CoalescedTimer.new
+      @refresh_generation = 0
       @observers = Observers.new
       @feature_state = {}
       @callers = CallerRegistry.new
@@ -80,6 +84,12 @@ module PhComposer
     # The active tool and its state, as the host reports them (HostObservers::ToolsObserver).
     def tool_state_changed(name, state)
       @tool_state = [name.to_s, state.to_i]
+    end
+
+    def panel_line_quiet_remaining
+      return 0.0 unless @line_quiet_until
+
+      [@line_quiet_until - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.0].max
     end
 
     # Why a change request cannot start now although a read can, or nil: the user is partway through a
@@ -191,6 +201,7 @@ module PhComposer
                         end
       advance_revision_for(kind)
       @panel_generations.host_event(kind, :owned_operation => owned_operation)
+      record_line_commit(kind, :native_content => !owned_operation && !navigation_commit)
       @view_generation += 1 if VIEW_EVENTS.include?(kind)
       if %i[transaction_committed transaction_undone transaction_redone].include?(kind) &&
          @revision != previous && !navigation_commit
@@ -232,6 +243,9 @@ module PhComposer
     def request_refresh
       return if @detached
 
+      # A section can read tool or setup state that moves no Model generation. Record each request
+      # even when the timer coalesces it with another one.
+      @refresh_generation += 1
       @refresh.schedule { Sessions.notify_refresh(self) }
     end
 
@@ -242,6 +256,21 @@ module PhComposer
     end
 
     private
+
+    # On the measured host Line remains in state 1 between segment commits, even after the last
+    # point. Only those commits delay a background publication. Undo and Redo clear that delay.
+    def record_line_commit(kind, native_content:)
+      return unless %i[transaction_committed transaction_undone transaction_redone].include?(kind)
+      return if kind == :transaction_committed && !native_content
+
+      if kind == :transaction_committed && @tool_state == LINE_TOOL_DRAWING &&
+         active_tool_name == LINE_TOOL_DRAWING.first &&
+         Sketchup.platform == :platform_osx && Sketchup.version == "26.1.188"
+        @line_quiet_until = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LINE_QUIET_SECONDS
+      else
+        @line_quiet_until = nil
+      end
+    end
 
     def active_tool_name
       tools = model.respond_to?(:tools) ? model.tools : nil

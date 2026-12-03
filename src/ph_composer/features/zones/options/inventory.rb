@@ -7,13 +7,16 @@ module PhComposer
       module Inventory
         module_function
 
-        def rows(model)
-          walk(model.entities, [], [], :shared => false, :locked => false)
+        def rows(model, &checkpoint)
+          walk(model.entities, [], [], :shared => false, :locked => false, :checkpoint => checkpoint)
         end
 
         # `shared` and `locked` are what the containers above `entities` pass down.
-        def walk(entities, path, found, shared:, locked:)
-          entities.each do |entity|
+        def walk(entities, path, found, shared:, locked:, checkpoint:)
+          # Finish each native enumeration before a background read can yield to the host.
+          children_to_read = checkpoint ? entities.to_a : entities
+          children_to_read.each do |entity|
+            checkpoint&.call
             current = path + [entity.persistent_id]
             container = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
             zone = container && ZONE_STORE.read(entity)
@@ -30,7 +33,8 @@ module PhComposer
 
             child_shared = shared || Occurrences.shared_storage?(entity)
             children = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
-            walk(children, current, found, :shared => child_shared, :locked => locked || entity.locked?)
+            walk(children, current, found, :shared => child_shared, :locked => locked || entity.locked?,
+                                           :checkpoint => checkpoint)
           end
           found
         end

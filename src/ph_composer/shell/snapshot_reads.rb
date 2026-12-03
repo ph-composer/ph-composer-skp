@@ -3,16 +3,25 @@
 require "set"
 
 module PhComposer
-  # Validated results shared by the plain queries of one synchronous snapshot build. Dispatch and
+  # Validated results shared by the plain queries of one snapshot build. Dispatch and
   # HandlerRequest still admit each caller and detach the answer at their respective boundaries.
   class SnapshotReads
     Read = Struct.new(:dependencies, :reusable, :value)
     private_constant :Read
 
-    def initialize
+    attr_reader :model_generation
+
+    def initialize(model_generation, &checkpoint)
+      @model_generation = model_generation
+      @checkpoint = checkpoint
       @values = {}
       @section_failures = {}
       @pending = []
+    end
+
+    # Call between units of read work, after any native collection iteration has returned.
+    def checkpoint
+      @checkpoint&.call(@pending.length <= 1)
     end
 
     def key(name, params)
@@ -27,7 +36,7 @@ module PhComposer
     end
 
     def remember_section_failure(key, outcome)
-      @section_failures[key] = DeepCopy.call(outcome)
+      @section_failures[key] = DeepCopy.call(outcome) if @values
     end
 
     # Record attempts before the cycle and params checks. Even an attempted read whose error was
@@ -48,6 +57,9 @@ module PhComposer
     end
 
     def read(stack, key)
+      # A dependency can be called from a native iterator higher in the stack. Only the
+      # top-level admission can yield here, although any admission checks for cancellation.
+      @checkpoint&.call(@pending.empty?)
       return yield unless @values
 
       saved = @values[key]
@@ -63,6 +75,7 @@ module PhComposer
     def close
       @values = nil
       @section_failures.clear
+      @checkpoint = nil
     end
 
     private
@@ -72,7 +85,8 @@ module PhComposer
       @pending << current
       complete = false
       value = yield
-      if current.reusable
+      if current.reusable && @values
+        checkpoint
         current.value = DeepCopy.call(value)
         @values[key] = current
       end

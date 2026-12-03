@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module PhComposer
-  # What every dispatch path checks before a handler runs, and how it builds the handler's request.
+  # Dispatch input and result checks, and construction of the handler's request.
   # Shared by Dispatch and HostFollowUp; the includer provides `@registry`.
   module RequestChecks
     REQUEST_KEYS = %w[sequence expected_revision proposal_digest].freeze
@@ -20,6 +20,15 @@ module PhComposer
       return if params.is_a?(Hash) && JsonValue.problems(params).empty?
 
       raise CodedError.new("request.malformed", "Params must be a plain JSON object.", "revision" => session.revision)
+    end
+
+    # `value`, once it is within the declared result schema.
+    def check_result!(declaration, value, snapshot_reads: nil)
+      findings = JsonSchema.validate(value, declaration.result)
+      snapshot_reads&.checkpoint
+      return value if findings.empty? && JsonValue.problems(value).empty?
+
+      raise InternalError, "#{declaration.name} returned a result outside its schema: #{findings.first}"
     end
 
     # The mutation `request` envelope (context/CONTRACTS.md, "Public interface"): its sequence, expected

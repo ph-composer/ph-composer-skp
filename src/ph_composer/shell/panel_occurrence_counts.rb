@@ -14,8 +14,10 @@ module PhComposer
       @generations = generations
     end
 
-    def remember(counts)
-      @generation = @generations.model_generation
+    def remember(generation, counts)
+      return unless generation == @generations.model_generation
+
+      @generation = generation
       @counts = counts.freeze
     end
 

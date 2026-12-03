@@ -222,7 +222,22 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
         if event["at_ms"] <= stop
         and (event["at_ms"] >= first or (event["name"] == "host.timer_gap" and event["at_ms"] + event["ms"] >= first))
     ]
-    snapshots = [event for event in trace if event["name"] == "panel.snapshot"]
+    snapshots = [event for event in trace if event["name"] == "panel.snapshot" and "script_at_ms" not in event]
+    grouped_snapshots = sum(
+        row["name"] == "panel.snapshot" and first <= row.get("script_at_ms", -1) <= stop for row in events
+    )
+    incomplete = {"snapshot.discarded", "snapshot.incomplete"}
+    turns = [event for event in events if event["name"] == "panel.snapshot.turn"]
+    timed_builds = {event["build"] for event in turns}
+    discarded_builds = {event.get("build") for event in events if event["name"] in incomplete}
+    turn_work = [
+        (event["build"], max(0, min(stop, event["at_ms"] + event["ms"]) - max(first, event["at_ms"])))
+        for event in turns
+    ]
+    discarded_turn_work = sum(ms for build, ms in turn_work if build in discarded_builds)
+    discarded_work = sum(
+        event["ms"] for event in trace if event["name"] in incomplete and event.get("build") not in timed_builds
+    )
     gaps = (
         measured_gaps(trial["trace"], first, stop)
         if "feedback_cutoff_ms" in trial
@@ -230,9 +245,10 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
     )
     observers = [event for event in trace if event["name"] in HOST_CALLBACKS]
     metrics = {
-        "snapshots": len(snapshots),
+        "snapshots": len(snapshots) + grouped_snapshots,
         "largest_timer_gap_ms": max(gaps, default=0),
-        "snapshot_work_ms": sum(event["ms"] for event in snapshots),
+        "snapshot_work_ms": sum(event["ms"] for event in snapshots) + discarded_work + sum(ms for _, ms in turn_work),
+        "discarded_snapshot_work_ms": discarded_work + discarded_turn_work,
     }
     if observers:
         end = max(event["at_ms"] + event["ms"] for event in observers)
@@ -353,7 +369,10 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
                 if event["name"] == "panel.script":
                     per_span["panel.script.bytes"].append(event["bytes"])
                 elif event["name"] != "host.timer_gap":
-                    per_span[event["name"]].append(event["ms"])
+                    name = event["name"]
+                    if event.get("timing") == "elapsed":
+                        name += ".elapsed"
+                    per_span[name].append(event["ms"])
                 if event["name"] == "query.handler":
                     handler_runs[event["query"], event["build"], event["params_id"]] += 1
             for (query, _, _), count in handler_runs.items():

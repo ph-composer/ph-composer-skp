@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "fiber"
 require_relative "snapshot_reads"
 
 module PhComposer
@@ -7,21 +8,90 @@ module PhComposer
   # query, run through the same public interface every client uses. A section that fails reports its
   # own outcome; the others are unaffected.
   module Snapshot
+    # The read cache and detached section outcomes belong to one build, even when the panel
+    # advances it across several UI turns. The caller can discard the build between turns.
+    class Build
+      # Cancellation unwinds suspended reads without turning them into failed query outcomes.
+      class Canceled < Exception; end
+      private_constant :Canceled
+
+      def initialize(context, sections, session)
+        @session_id = context.session_id
+        @revision = session&.revision
+        @sections = sections
+        @outcomes = {}
+        @reads = SnapshotReads.new(session&.panel_generations&.model_generation) { |can_yield| checkpoint(can_yield) }
+        dispatch = Dispatch.new(Registry.current)
+        @query = ->(name, params) { dispatch.query(context, name, params, :snapshot_reads => @reads) }
+      end
+
+      def advance(budget: nil)
+        return true if @complete
+        return false if @closed
+        return read_sections unless budget
+
+        @fiber ||= Fiber.new { read_sections }
+        @deadline = monotonic_time + budget
+        @advancing = true
+        @fiber.resume
+      ensure
+        @advancing = false
+      end
+
+      def result
+        { "session" => @session_id, "revision" => @revision, "sections" => @outcomes }
+      end
+
+      def close
+        return if @closed
+
+        @closed = true
+        if @fiber&.alive?
+          # A host callback can reenter during a read. Let that callback finish its work, then
+          # unwind the old read at its next checkpoint.
+          @fiber.raise(Canceled) unless @advancing
+        else
+          @reads.close
+        end
+      end
+
+      private
+
+      def read_sections
+        @sections.each do |section|
+          checkpoint
+          outcome = Snapshot.section_outcome(@query, section)
+          checkpoint
+          @outcomes[section.name] = DeepCopy.call(outcome)
+        end
+        @complete = true
+      rescue Canceled
+        false
+      ensure
+        @reads.close
+      end
+
+      def checkpoint(can_yield = true)
+        return unless @fiber && Fiber.current.equal?(@fiber)
+
+        raise Canceled if @closed
+
+        Fiber.yield(false) if can_yield && monotonic_time >= @deadline
+      end
+
+      def monotonic_time
+        Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      end
+    end
+
     module_function
 
     def build(context, sections: Registry.current.snapshot_sections.values)
-      registry = Registry.current
-      reads = SnapshotReads.new
-      dispatch = Dispatch.new(registry)
-      query = ->(name, params) { dispatch.query(context, name, params, :snapshot_reads => reads) }
-      outcomes = sections.to_h do |section|
-        outcome = section_outcome(query, section)
-        [section.name, DeepCopy.call(outcome)]
-      end
-      session = Sessions.find(context.session_id)
-      { "session" => context.session_id, "revision" => session&.revision, "sections" => outcomes }
+      work = Build.new(context, sections, Sessions.find(context.session_id))
+      work.advance
+      work.result
     ensure
-      reads&.close
+      work&.close
     end
 
     # A section whose query fails (a handler bug, a value that misses its declared result schema) reports

@@ -54,7 +54,8 @@ module PhComposer
                                        :result => DefinitionLists.result(ROW, :paged => false),
                                        :examples => [{}]) do |request|
           counts = PanelOccurrenceCounts.for(request, EDGE_KIND)
-          counts&.remember(Assignment::Target.readable_ids(request.model).tally)
+          counts&.remember(request.snapshot_reads.model_generation,
+                           Assignment::Target.readable_ids(request.model).tally)
           Type::Reads.all(request)
         end
         feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])

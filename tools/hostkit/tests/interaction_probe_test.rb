@@ -108,6 +108,95 @@ class InteractionProbeTest < PhComposerTestCase
     end
   end
 
+  def test_a_grouped_publication_uses_one_build_id_across_turns
+    work = Struct.new(:build).new(Object.new)
+    section = Struct.new(:name, :query).new("test.section", "test.query")
+    Probe.start
+    2.times do |index|
+      Probe.capture.grouped_publication(work) do
+        assert Probe.capture.grouped_builder?(work.build)
+        Probe.capture.slice { Probe.capture.section(section) { { "status" => "completed" } } }
+        Probe.capture.wire("snapshot()", "panel.snapshot", {}) if index == 1
+      end
+    end
+
+    events = Probe.stop.fetch(:events)
+    assert_equal %w[snapshot.section snapshot.slice panel.snapshot.turn snapshot.section snapshot.slice panel.script
+                    panel.snapshot.turn snapshot.build panel.snapshot], events.map { |event| event.fetch(:name) }
+    assert_equal [1], events.filter_map { |event| event[:build] }.uniq
+    total = events.find { |event| event.fetch(:name) == "snapshot.build" }
+    assert_operator total.fetch(:wall_ms), :>=, total.fetch(:ms)
+  end
+
+  def test_canceling_a_suspended_read_keeps_its_timing_and_build_id
+    work = Struct.new(:build).new(Object.new)
+    section = Struct.new(:name, :query).new("test.section", "test.query")
+    Probe.start
+    capture = Probe.capture
+    reader = Fiber.new { capture.section(section) { Fiber.yield } }
+    capture.grouped_publication(work) { capture.slice { reader.resume } }
+    assert_raises(Interrupt) { reader.raise(Interrupt) }
+    capture.end_grouped(work)
+
+    events = Probe.stop.fetch(:events)
+    assert_equal %w[snapshot.slice panel.snapshot.turn snapshot.section snapshot.discarded],
+                 events.map { |event| event.fetch(:name) }
+    assert_equal [1, 1, 1, 1], events.map { |event| event.fetch(:build) }
+    assert_equal "elapsed", events[2].fetch(:timing)
+    assert_equal "failed", events[2].fetch(:outcome)
+  end
+
+  def test_discarded_turn_does_not_charge_the_synchronous_replacement
+    work = Struct.new(:build).new(Object.new)
+    capture = Probe::Capture.new(1, 25, nil)
+    now = 0
+    capture.stub(:now, -> { now }) do
+      capture.grouped_publication(work) { capture.slice { now += 10 } }
+      now = 20
+      capture.grouped_publication(work) do
+        now += 2
+        capture.end_grouped(work)
+        capture.publication do
+          capture.build { now += 100 }
+          capture.wire("snapshot()", "panel.snapshot", {})
+        end
+      end
+    end
+
+    events = capture.result.fetch(:events)
+    discarded = events.find { |event| event.fetch(:name) == "snapshot.discarded" }
+    replacement = events.find { |event| event.fetch(:name) == "panel.snapshot" }
+    assert_equal 12, discarded.fetch(:ms)
+    assert_equal 22, discarded.fetch(:wall_ms)
+    assert_equal 100, replacement.fetch(:ms)
+  end
+
+  def test_canceled_slice_counts_active_work_on_both_sides_of_a_synchronous_replacement
+    work = Struct.new(:build).new(Object.new)
+    capture = Probe::Capture.new(1, 25, nil)
+    now = 0
+    capture.stub(:now, -> { now }) do
+      capture.grouped_publication(work) do
+        capture.slice do
+          now += 10
+          capture.end_grouped(work)
+          capture.publication do
+            capture.build { now += 100 }
+            capture.wire("snapshot()", "panel.snapshot", {})
+          end
+          now += 25
+        end
+      end
+    end
+
+    events = capture.result.fetch(:events)
+    turns = events.select { |event| event.fetch(:name) == "panel.snapshot.turn" }
+    assert_equal [[0, 10], [110, 25]], turns.map { |event| event.values_at(:at_ms, :ms) }
+    assert_equal 35, events.find { |event| event.fetch(:name) == "snapshot.slice" }.fetch(:ms)
+    assert_equal 35, events.find { |event| event.fetch(:name) == "snapshot.discarded" }.fetch(:ms)
+    assert_equal 100, events.find { |event| event.fetch(:name) == "panel.snapshot" }.fetch(:ms)
+  end
+
   def test_page_identity_requires_a_callback_from_the_current_dialog
     Probe.install
     dialog = PhComposer::Panel.show

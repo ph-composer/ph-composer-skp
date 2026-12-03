@@ -39,7 +39,7 @@ module PhComposer
     # world unit normal. Pure: the SketchUp read is FaceCapture's.
     def build(loops_m:, normal:, has_glued_instances: false)
       plane = Vector3.dot(normal, loops_m.fetch(0).fetch(0))
-      area = loop_area_m2(loops_m.fetch(0)) - loops_m.drop(1).sum { |loop| loop_area_m2(loop) }
+      area = area_m2(loops_m)
       canonical = {
         "plane" => quantize(plane), "normal" => normal.map { |value| quantize(value) },
         "outer" => canonical_loop(loops_m.fetch(0)),
@@ -52,6 +52,10 @@ module PhComposer
 
     # SDK Face.area includes visual openings cut by glued components, even when those openings
     # create no Face inner loop. Gross geometry follows the actual world-space boundary loops.
+    def area_m2(loops_m)
+      loop_area_m2(loops_m.fetch(0)) - loops_m.drop(1).sum { |loop| loop_area_m2(loop) }
+    end
+
     # Shift to the first vertex before summing cross products to avoid large-coordinate cancellation.
     def loop_area_m2(loop)
       origin = loop.fetch(0)
