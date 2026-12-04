@@ -126,11 +126,14 @@ class PanelTest < PhComposerTestCase
     @model.set_attribute("test", "value", 1)
     @model.commit_operation
     navigate_like_measured_host([group])
-    UI.run_timers
+    count_snapshot_builds do |builds|
+      UI.run_timers
+      assert_includes builds.last, "ph_composer.zones.overview"
+    end
 
-    combined = messages(dialog, "panel.snapshot").last
+    combined = messages(dialog, "panel.delta").last
     assert_equal [before + 3, ["Level 1"], 2], combined.values_at("revision", "edit_path", "presentation_sequence")
-    assert_equal "completed", combined.dig("sections", "ph_composer.zones.overview", "status")
+    assert combined.fetch("authoritative")
     navigate_like_measured_host(nil)
     UI.run_timers
     clean = messages(dialog, "panel.delta").last
@@ -140,7 +143,8 @@ class PanelTest < PhComposerTestCase
 
     @session.changed(:spaces, :copy_watch)
     UI.run_timers
-    assert_equal 4, messages(dialog, "panel.snapshot").last.fetch("presentation_sequence")
+    refreshed = messages(dialog, "panel.delta").last
+    assert_equal [3, 4, true], refreshed.values_at("base_sequence", "presentation_sequence", "authoritative")
   end
 
   def test_opening_a_shared_group_refreshes_sibling_face_paths_even_if_the_opened_definition_did_not_change
@@ -166,13 +170,26 @@ class PanelTest < PhComposerTestCase
     UI.run_timers
 
     assert_equal original_definition, opened.definition.persistent_id
-    snapshot = messages(dialog, "panel.snapshot").last
-    assert_equal [before + 2, ["Zone 1", "Opened"], 2],
-                 snapshot.values_at("revision", "edit_path", "presentation_sequence")
-    rows = snapshot.dig("sections", "ph_composer.zones.faces.faces", "value", "faces")
+    patch = messages(dialog, "panel.delta").last
+    assert_equal [before + 2, ["Zone 1", "Opened"], 1, 2, true],
+                 patch.values_at("revision", "edit_path", "base_sequence", "presentation_sequence", "authoritative")
+    faces = "ph_composer.zones.faces.faces"
+    splice = patch.fetch("row_splices").fetch(faces)
+    assert_equal ["faces", 1, 1], splice.values_at("field", "start", "remove")
+    rows = projected_sections(dialog).dig(faces, "value", "faces")
     assert_equal [[110, 111], [120, sibling.entities.to_a.first.persistent_id]],
                  rows.map { |row| row.dig("reference", "entity_path") }
-    assert_empty messages(dialog, "panel.delta")
+
+    @model.selection.add(opened.entities.to_a.first)
+    UI.run_timers
+    refute messages(dialog, "panel.delta").last["authoritative"]
+    @model.save_copy(File.join(Dir.tmpdir, "shared-group-recovery.skp"))
+    UI.run_timers
+    saved = messages(dialog, "panel.delta").last
+    assert_equal [3, 4, true], saved.values_at("base_sequence", "presentation_sequence", "authoritative")
+    refute saved.fetch("sections").key?(faces)
+    refute saved.fetch("row_splices", {}).key?(faces)
+    assert_matches_resync(dialog)
   end
 
   def test_opening_a_zone_shared_with_an_unplaced_definition_refreshes_its_shared_storage_state
@@ -196,8 +213,9 @@ class PanelTest < PhComposerTestCase
     UI.run_timers
 
     assert_equal original_definition, opened.definition.persistent_id
-    assert_equal "found", messages(dialog, "panel.snapshot").last.dig(*path)
-    assert_empty messages(dialog, "panel.delta")
+    delta = messages(dialog, "panel.delta").last
+    assert delta.fetch("authoritative")
+    assert_equal "found", delta.dig(*path)
   end
 
   def test_the_refresh_after_busy_retries_unchanged_model_inventory
@@ -229,15 +247,21 @@ class PanelTest < PhComposerTestCase
     dialog = open_panel
     group = @model.entities.add_group
     @model.active_path = [group]
-    UI.run_timers
-    assert_equal 2, messages(dialog, "panel.snapshot").length
+    count_snapshot_builds do |builds|
+      UI.run_timers
+      assert_includes builds.last, "ph_composer.zones.overview"
+    end
 
     # The commit was heard, but the callback that confirms the destination has not arrived.
     @model.instance_variable_set(:@active_path, nil)
     PhComposer::Sessions.transaction_committed(@model)
-    UI.run_timers
-    assert_equal 3, messages(dialog, "panel.snapshot").length
-    assert_empty messages(dialog, "panel.delta")
+    count_snapshot_builds do |builds|
+      UI.run_timers
+      assert_includes builds.last, "ph_composer.zones.overview"
+    end
+    deltas = messages(dialog, "panel.delta")
+    assert_equal [2, 3], deltas.map { |delta| delta.fetch("presentation_sequence") }
+    assert deltas.all? { |delta| delta.fetch("authoritative") }
   end
 
   def test_a_stale_action_publishes_queued_path_and_selection_before_its_result
@@ -385,10 +409,9 @@ class PanelTest < PhComposerTestCase
 
       assert_equal 1, builds.length
       assert_includes builds.first, "ph_composer.zones.overview"
-      shown = messages(dialog, "panel.snapshot").last
-      assert_equal [@session.revision, ["Level 1"], 2],
-                   shown.values_at("revision", "edit_path", "presentation_sequence")
-      assert_empty messages(dialog, "panel.delta")
+      shown = messages(dialog, "panel.delta").last
+      assert_equal [@session.revision, ["Level 1"], 1, 2, true],
+                   shown.values_at("revision", "edit_path", "base_sequence", "presentation_sequence", "authoritative")
     end
   end
 
@@ -1233,14 +1256,86 @@ class PanelTest < PhComposerTestCase
 
   def test_a_host_change_refreshes_the_open_panel_once_the_coalesced_timer_runs
     dialog = open_panel
-    before = messages(dialog, "panel.snapshot").length
     @model.start_operation("External", true)
     @model.commit_operation
 
     UI.run_timers
-    snapshots = messages(dialog, "panel.snapshot")
-    assert_equal before + 1, snapshots.length
-    assert_equal @session.revision, snapshots.last.fetch("revision")
+    assert_equal 1, messages(dialog, "panel.snapshot").length
+    deltas = messages(dialog, "panel.delta")
+    assert_equal 1, deltas.length
+    assert_equal [1, 2, @session.revision, true],
+                 deltas.first.values_at("base_sequence", "presentation_sequence", "revision", "authoritative")
+    assert_matches_resync(dialog)
+  end
+
+  def test_a_same_model_save_reads_all_sections_and_transfers_only_changed_outcomes_at_the_same_revision
+    @model.path = File.join(Dir.tmpdir, "panel-save", "house.skp")
+    dialog = open_panel
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+    revision = @session.revision
+    generation = @session.panel_generations.model_generation
+
+    count_snapshot_builds do |builds|
+      @model.save_copy(File.join(Dir.tmpdir, "panel-recovery.skp"))
+      UI.run_timers
+      assert_equal [PhComposer::Registry.current.snapshot_sections.keys], builds
+    end
+
+    assert_equal generation + 1, @session.panel_generations.model_generation
+    shown = messages(dialog, "panel.delta").last
+    assert_equal [2, 3, revision, true],
+                 shown.values_at("base_sequence", "presentation_sequence", "revision", "authoritative")
+    refute shown.fetch("sections").key?("ph_composer.zones.faces.faces")
+    assert_matches_resync(dialog)
+  end
+
+  def test_save_as_with_the_same_file_name_starts_a_new_full_presentation
+    @model.path = File.join(Dir.tmpdir, "original", "house.skp")
+    dialog = open_panel
+    @model.save(File.join(Dir.tmpdir, "copy", "house.skp"))
+    UI.run_timers
+
+    shown = messages(dialog, "panel.snapshot").last
+    assert_equal ["house.skp", 2], shown.values_at("file_name", "presentation_sequence")
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_authoritative_refresh_preserves_whole_failed_sections_without_a_revision_stamp
+    name = "test.fixture.parts"
+    original = PhComposer::Snapshot.method(:section_outcome)
+    refusal = PhComposer::Outcome.refused("fixture.denied", "Refused", :revision => nil)
+    read = ->(query, section) { section.name == name ? refusal : original.call(query, section) }
+    PhComposer::Snapshot.stub(:section_outcome, read) do
+      dialog = open_panel
+      commit_native_edit
+      UI.run_timers
+
+      shown = messages(dialog, "panel.delta").last
+      assert shown.fetch("authoritative")
+      assert_equal refusal, shown.dig("sections", name)
+      assert_matches_resync(dialog)
+    end
+  end
+
+  def test_a_resync_delivered_during_a_compact_refresh_remains_the_current_base
+    dialog = open_panel
+    deliver = dialog.method(:execute_script)
+    reenter = lambda do |script|
+      deliver.call(script)
+      next unless decode(script).dig("payload", "authoritative")
+
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
+    end
+    dialog.stub(:execute_script, reenter) do
+      commit_native_edit
+      UI.run_timers
+    end
+
+    assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+    @model.selection.add(@model.entities.add_group)
+    UI.run_timers
+    assert_equal [3, 4], messages(dialog, "panel.delta").last.values_at("base_sequence", "presentation_sequence")
   end
 
   def test_background_groups_restart_on_an_unversioned_refresh_and_publish_together
@@ -1866,5 +1961,38 @@ class PanelTest < PhComposerTestCase
 
   def decode(script)
     JSON.parse(script[/receive\((.*)\)\z/m, 1])
+  end
+
+  def projected_sections(dialog)
+    sections = {}
+    dialog.scripts.each do |script|
+      message = decode(script)
+      payload = message.fetch("payload")
+      case message.fetch("type")
+      when "panel.snapshot" then sections = payload.fetch("sections")
+      when "panel.delta" then sections = apply_delta_to_sections(sections, payload)
+      end
+    end
+    sections
+  end
+
+  def apply_delta_to_sections(sections, payload)
+    if payload["authoritative"]
+      sections.each_value { |outcome| outcome["revision"] = payload.fetch("revision") }
+    end
+    payload.fetch("row_splices", {}).each do |name, splice|
+      rows = sections.fetch(name).fetch("value").fetch(splice.fetch("field"))
+      rows[splice.fetch("start"), splice.fetch("remove")] = splice.fetch("rows")
+    end
+    sections.merge(payload.fetch("sections"))
+  end
+
+  def assert_matches_resync(dialog)
+    expected = projected_sections(dialog)
+    base = decode(dialog.scripts.last).fetch("payload").fetch("presentation_sequence")
+    send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => base)
+    replacement = messages(dialog, "panel.snapshot").last
+    assert_equal base + 1, replacement.fetch("presentation_sequence")
+    assert_equal expected, replacement.fetch("sections")
   end
 end

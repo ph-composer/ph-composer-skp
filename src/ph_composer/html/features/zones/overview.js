@@ -692,8 +692,8 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     var from = previous.snapshot;
     return from.ui === state.ui && Number.isSafeInteger(from.presentation_sequence) &&
       from.presentation_sequence + 1 === state.presentation_sequence &&
-      snapshot.section(from, "ph_composer.zones.overview") === snapshot.section(state, "ph_composer.zones.overview") &&
-      snapshot.section(from, "ph_composer.zones.options") === snapshot.section(state, "ph_composer.zones.options") &&
+      snapshot.keepsValue(from, state, "ph_composer.zones.overview") &&
+      snapshot.keepsValue(from, state, "ph_composer.zones.options") &&
       call(own, "retainRows", [from, state], false);
   }
 

@@ -82,6 +82,52 @@ test("a same-revision delta preserves omitted sections, preferences and results"
   assert.deepStrictEqual(p.sent, []);
 });
 
+test("authoritative row splices and whole outcomes reconstruct the complete current snapshot", function () {
+  var p = page();
+  var kept = { status: "completed", revision: 6, value: { rows: ["steady"] } };
+  var original = { status: "completed", revision: 7, value: { rows: ["first", "old", "last"], count: 4 } };
+  var refused = { status: "refused", revision: null, code: "section.refused", value: null };
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 2,
+    sections: { inventory: original, other: kept, unavailable: original } }));
+  p.receive("panel.delta", { session: "session-a", revision: 7, presentation_sequence: 3, base_sequence: 2,
+    edit_path: [], sections: { selection: { status: "completed", revision: 7, value: ["face"] } } });
+
+  var before = p.panel.state;
+  p.receive("panel.delta", { session: "session-a", revision: 8, presentation_sequence: 4, base_sequence: 3,
+    edit_path: [], authoritative: true, sections: { unavailable: refused },
+    row_splices: { inventory: { field: "rows", start: 1, remove: 1, rows: ["new", "extra"] } } });
+  var after = p.panel.state;
+  var expected = { inventory: { status: "completed", revision: 8,
+    value: { rows: ["first", "new", "extra", "last"], count: 4 } },
+    other: { status: "completed", revision: 8, value: kept.value }, unavailable: refused,
+    selection: { status: "completed", revision: 8, value: ["face"] } };
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(after.sections)), expected);
+  assert.strictEqual(after.sections.other.value, kept.value);
+  assert.strictEqual(after.ui, before.ui);
+  assert.deepStrictEqual(before.sections.inventory.value.rows, ["first", "old", "last"]);
+  assert.strictEqual(before.sections.other.revision, 6);
+  assert.deepStrictEqual(p.sent, []);
+});
+
+test("an invalid splice rejects the whole delta and waits for a complete replacement", function () {
+  var p = page();
+  var initial = { inventory: { status: "completed", revision: 7, value: { rows: ["kept"] } } };
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 1, sections: initial }));
+  var before = p.panel.state;
+  var patch = { session: "session-a", revision: 8, presentation_sequence: 2, base_sequence: 1,
+    edit_path: [], authoritative: true, sections: { other: { status: "failed", revision: 8 } },
+    row_splices: { inventory: { field: "rows", start: 0, remove: 2, rows: [] } } };
+  p.receive("panel.delta", patch);
+  assert.strictEqual(p.panel.state, before);
+  patch.row_splices.inventory.remove = 1;
+  p.receive("panel.delta", patch);
+  assert.strictEqual(p.panel.state, before);
+  assert.deepStrictEqual(p.sent, [{ type: "panel.resync", payload: { session: "session-a", base_sequence: 1 } }]);
+
+  p.receive("panel.snapshot", snapshot("session-a", 8, { presentation_sequence: 3, sections: {} }));
+  assert.strictEqual(p.panel.state.presentation_sequence, 3);
+});
+
 test("stale deltas and snapshots stay out, and a forward gap resyncs once", function () {
   var p = page();
   p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 2 }));

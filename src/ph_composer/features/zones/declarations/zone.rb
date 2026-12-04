@@ -337,7 +337,8 @@ module PhComposer
                      :entity_ids => request.params.fetch("entity_ids"), :name => request.params["name"])
         end
         declare_edits(feature)
-        feature.snapshot_section("#{FEATURE_ID}.overview", :query => Zones::INVENTORY_READ, :dependencies => [:model])
+        feature.snapshot_section("#{FEATURE_ID}.overview", :query => Zones::INVENTORY_READ, :dependencies => [:model],
+                                                           :row_field => "zones")
       end
     end
   end

@@ -1308,6 +1308,38 @@ test("viewport deltas update Geometry checks and edit revision without repaintin
   assert.strictEqual(p.sent[0].payload.params.intent.face_type.value, "Floor");
 });
 
+test("an authoritative delta keeps steady Face cells and repaints changed inventory or choices", function () {
+  var p = checkPage([0], true), chip = byLabel(p.section, "Wall 1 type"), writes = 0;
+  var faces = "ph_composer.zones.faces.faces", palette = "ph_composer.zones.faces.palette";
+  var write = chip.setAttribute;
+  chip.setAttribute = function (name, value) { writes += 1; write.call(this, name, value); };
+  chip.focus();
+  function refresh(sequence, changes) {
+    var payload = Object.assign({ session: "session-a", revision: sequence + 3, edit_path: [],
+      base_sequence: sequence - 1, presentation_sequence: sequence, authoritative: true, sections: {} }, changes);
+    p.panel.receive({ type: "panel.delta", payload: payload });
+  }
+  var before = p.panel.state.sections[faces];
+  refresh(2);
+  assert.strictEqual(p.panel.state.sections[faces].value, before.value);
+  assert.strictEqual(p.panel.state.sections[faces].revision, 5);
+  assert.strictEqual(p.state("Wall 1"), "true");
+  assert.strictEqual(p.context.document.activeElement, chip);
+  assert.strictEqual(writes, 0);
+
+  var face = Object.assign({}, before.value.faces[0], { area_m2: 19 });
+  refresh(3, { row_splices: { [faces]: { field: "faces", start: 0, remove: 1, rows: [face] } } });
+  assert.ok(p.section.querySelectorAll(".col-area_m2").some(function (cell) { return cell.textContent === "19"; }));
+  assert.ok(writes > 0);
+
+  var tool = Object.assign({}, p.panel.state.sections[palette].value, { face_types: ["Wall", "Floor"] });
+  refresh(4, { sections: { [palette]: { status: "completed", revision: 7, value: tool } } });
+  var revisedChip = byLabel(p.section, "Wall 1 type");
+  assert.notStrictEqual(revisedChip, chip);
+  var choices = Array.from(revisedChip.children, function (option) { return option.value; });
+  assert.deepStrictEqual(choices, ["Wall", "Floor"]);
+});
+
 test("a new viewport selection generation clears manual checks even with the same empty target list", function () {
   var p = checkPage([], true);
   function selection(generation) {

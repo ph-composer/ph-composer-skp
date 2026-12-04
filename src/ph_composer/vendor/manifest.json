@@ -601,9 +601,9 @@
       "sha256": "5cdfedd2c1f977aae1a40d6c6e7979cfb9e866b5c13550954b29d520fa981900"
     },
     "html/features/zones/faces_view.js": {
-      "bytes": 43565,
+      "bytes": 43396,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b40d0cc122e4cf6444ed8544177c9bbdca768f0cc4e29a6532e5aa045cbe0f89"
+      "sha256": "879ab433cfebd0165c204763bff13d6c09d01fc5c106798b6bcd078081924285"
     },
     "html/features/zones/option_dialog.js": {
       "bytes": 16451,
@@ -611,9 +611,9 @@
       "sha256": "918fe136617fd341fd5bd51d85125284fe06b0f99c978070010234b46a1576fa"
     },
     "html/features/zones/overview.js": {
-      "bytes": 61781,
+      "bytes": 61686,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b99f1ba255c526a3862b0581ad4508c631400c95a7c138fe17ee442ba5df7825"
+      "sha256": "25d551dd1c2eac50a5b3c009871030e9f57fe8c9cac49319543354a98599a420"
     },
     "html/features/zones/segment_rows.js": {
       "bytes": 31812,
@@ -811,9 +811,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 43835,
+      "bytes": 44011,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d5ef5f4916efc28fe79c59ce87af25467327a62e5bbdbb0a8aca22c30b2ec676"
+      "sha256": "a3fc216ef838467ae2aaed41b1c311431c0e38a93eb30e3e2ce03077912bc2ab"
     },
     "html/pill_row.js": {
       "bytes": 2839,
@@ -876,9 +876,9 @@
       "sha256": "91c251d19e6cd7cf8862f37412dbd351fcf0867539c040a50f1bbdb4f2748a9a"
     },
     "html/snapshot.js": {
-      "bytes": 1488,
+      "bytes": 4288,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2b94185f2e31ea8e04ae2ed3665e8aa2e66545c50584fd9624484f576d42275e"
+      "sha256": "ad20e00d437f2075da57ba911ffcd469efae73018635c8d8b4de28511ed00e22"
     },
     "html/source_cards.css": {
       "bytes": 2428,

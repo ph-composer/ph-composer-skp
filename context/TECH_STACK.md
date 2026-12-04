@@ -468,11 +468,20 @@ Each dialog orders its snapshots and deltas with a presentation sequence. Model 
 admits actions, and can stay the same across several selection updates. A delta names the Model
 session, current revision, edit path, base sequence and replacement section outcomes. The page
 merges it only into the matching publication, preserving omitted outcomes and current pane state.
+A sliced background refresh after an edit or save still reads every section at one verified Model
+state. With a contiguous delivered base for the same Model, path, header and registrations, it can
+send an authoritative delta. That delta carries new or changed section outcomes and one splice per
+opted-in row list with equal surrounding rows and unchanged companion fields. The page restores
+complete outcomes, using the current revision for the omitted and spliced outcomes. Outcomes with
+a different revision stamp travel in full. The base is the last delivered set of detached outcomes
+for this dialog, including ordinary context deltas.
 A forward gap requests one replacement snapshot while the page keeps displaying its last complete
-state. Recovery stays active until a replacement reaches the latest sequence observed during the
+state. A row splice that cannot be applied requests the same recovery and leaves the displayed state
+intact. Recovery stays active until a replacement reaches the latest sequence observed during the
 gap. After the request recovery interval, a later update or window focus can ask again.
 Replacements serve startup, Model switches, resync and the authoritative update before an
-action result. A Model switch clears the previous Model's page state.
+action result. An interrupted base, Save As or changed registrations also require a complete replacement.
+A Model switch clears the previous Model's page state.
 
 A `run` request unanswered after 20 seconds (`html/request.js`) stays pending
 and raises a warning. For an action the warning offers Check status, which sends `action.status`

@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative "panel_section_changes"
+
 module PhComposer
-  # The generation of every section sent to one panel page. A delta rebuilds every dirty section,
-  # so the unchanged sections were already represented at their current generations.
+  # The current sections sent to one panel page. A context delta rebuilds the dirty sections.
+  # An authoritative background refresh rereads the complete set and can shorten its delivery.
   class PanelPresentation
-    attr_reader :session, :sequence, :header, :generations, :sections
+    attr_reader :session, :sequence, :header, :generations, :sections, :model_path, :outcomes
 
     def initialize(session, sequence)
       @session = session&.id
@@ -14,20 +16,22 @@ module PhComposer
       @revision = session&.revision
       @refresh_generation = session&.refresh_generation
       @busy_reason = session&.busy_reason
-      @header = snapshot_header(session) if session
+      if session
+        @model_path = session.model.path.to_s.dup.freeze
+        @header = snapshot_header(session)
+      end
     end
 
     def current?(session)
       session.revision == @revision && session.refresh_generation == @refresh_generation &&
         session.panel_generations.for_publication == generations &&
-        session.busy_reason == @busy_reason && snapshot_header(session) == header &&
+        session.busy_reason == @busy_reason && session.model.path.to_s == model_path &&
+        snapshot_header(session) == header &&
         Registry.current.snapshot_sections.values == sections
     end
 
     def delta_base?(previous)
-      previous && !previous.requires_replacement? && previous.session == session && previous.header == header &&
-        previous.sections == sections &&
-        previous.generations.fetch(:model) == generations.fetch(:model)
+      compatible_base?(previous) && previous.generations.fetch(:model) == generations.fetch(:model)
     end
 
     def message(session, previous: nil)
@@ -36,18 +40,26 @@ module PhComposer
       delta = delta_base?(previous)
       changed = delta ? sections.select { |section| dirty?(section, previous) } : sections
       snapshot = Snapshot.build(yield, :sections => changed)
-      return full_message(session, snapshot) unless delta
+      return rebuilt_message(session, snapshot) unless delta
 
       payload = publication_payload(session, snapshot)
+      @outcomes = previous.outcomes.merge(payload.fetch("sections"))
       ["panel.delta", payload.merge("base_sequence" => previous.sequence)]
     end
 
-    def full_message(session, snapshot)
+    def rebuilt_message(session, snapshot, previous: nil)
       payload = publication_payload(session, snapshot)
+      @outcomes = payload.fetch("sections")
       session.panel_generations.remember_definitions(generations.fetch(:model)) do
         ContainerWatch.for(session).definitions_by_instance
       end
-      ["panel.snapshot", payload.merge(header)]
+      return ["panel.snapshot", payload.merge(header)] unless compatible_base?(previous) && !requires_replacement?
+
+      changed, splices = PanelSectionChanges.between(sections, previous.outcomes, outcomes, payload.fetch("revision"))
+      payload["sections"] = changed
+      payload["authoritative"] = true
+      payload["row_splices"] = splices unless splices.empty?
+      ["panel.delta", payload.merge("base_sequence" => previous.sequence)]
     end
 
     def require_replacement
@@ -59,6 +71,11 @@ module PhComposer
     end
 
     private
+
+    def compatible_base?(previous)
+      previous && !previous.requires_replacement? && previous.session == session && previous.header == header &&
+        previous.model_path == model_path && previous.sections == sections
+    end
 
     def order
       { "presentation_sequence" => sequence }
@@ -96,7 +113,7 @@ module PhComposer
   # One dialog's publication order and background delivery. Reserve before building or sending,
   # since the host can deliver another callback while Ruby is still sending a message to this page.
   class PanelPublications
-    Background = Struct.new(:presentation, :session, :build)
+    Background = Struct.new(:presentation, :session, :build, :base)
     private_constant :Background
     SECTION_BUDGET = 0.040
 
@@ -144,7 +161,7 @@ module PhComposer
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
       if background && session && @presented&.session == session.id && !presentation.delta_base?(base)
-        @background = Background.new(presentation, session)
+        @background = Background.new(presentation, session, nil, base)
         schedule_background(@background, :delay => session.panel_line_quiet_remaining)
         return
       end
@@ -254,7 +271,7 @@ module PhComposer
       return schedule_background(work) unless complete
       return restart_background(work) unless current_background?(work)
 
-      type, payload = presentation.full_message(session, work.build.result)
+      type, payload = presentation.rebuilt_message(session, work.build.result, :previous => work.base)
       return restart_background(work) unless current_background?(work)
 
       cancel_background
