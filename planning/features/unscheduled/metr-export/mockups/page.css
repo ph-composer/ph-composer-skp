@@ -16,3 +16,5 @@
 .mk-report h3 { margin: 12px 0 6px; font-size: var(--text-md); }
 .mk-report h4 { margin: 10px 0 4px; font-size: var(--text-sm); }
 .mk-trace { overflow-x: auto; padding: 10px; background: #fff; border-radius: var(--radius-md); font-size: 12px; line-height: 1.45; }
+/* DM-08: the two export actions, centred under the readiness line. */
+.mk-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 4px 0 20px; }

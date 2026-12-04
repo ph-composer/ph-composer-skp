@@ -5,7 +5,7 @@ STATUS: Draft for Ed's review. Implementation not authorized.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
-Built from [DECISIONS.md](DECISIONS.md) (DM-01 to DM-07) and the [mockup](mockups/README.md). Each
+Built from [DECISIONS.md](DECISIONS.md) (DM-01 to DM-08) and the [mockup](mockups/README.md). Each
 stage is one PR through the repository's stage brief, except S1, which lands in PH-Tools/PHX.
 
 ## What the code has today
@@ -79,7 +79,9 @@ stage is one PR through the repository's stage brief, except S1, which lands in 
 
 ### S6: the Export tab
 
-The [mockup](mockups/README.md) is the specification. Browser checks at `PANEL_SIZES` cover: Export
+The [mockup](mockups/README.md) is the specification. The page header keeps only its title; the
+export actions move to a centred row under the readiness line (DM-08). If that departs from a shared
+kit pattern, record the new pattern in the UI polish skill's `references/patterns.md`. Browser checks at `PANEL_SIZES` cover: Export
 METr disabled with its reason while METr findings block, HBJSON still enabled; the running stage
 text; the failure sentence and Copy details; findings grouped under their own headings.
 
@@ -92,9 +94,6 @@ text; the failure sentence and Copy details; findings grouped under their own he
 
 ## For Ed
 
-- **Two labeled actions in the header.** The UI rules allow one labeled primary action per page
-  header. DM-01 puts two side by side. The mockup shows both as labeled buttons, HBJSON as the
-  primary; say if you want it drawn another way.
 - **Agents.** S5 gives agents the same METr export. Say if METr should be panel-only.
 - **Issue intake.** No GitHub issue exists for this packet yet; one is filed when implementation is
   authorized.

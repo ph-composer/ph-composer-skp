@@ -72,13 +72,18 @@ function findingList(title, rows, collapsible) {
 }
 
 function header() {
-  var busy = Boolean(S.running || S.dialog), blocked = S.metrBlocking.length > 0;
-  var actions = S.running ? button("Cancel export", "cancel") :
+  return '<div class="phc-heading"><h1>Export</h1></div>';
+}
+
+/* DM-08: the export actions sit under the readiness line, centred; while a run is going, Cancel takes their place. */
+function actions() {
+  if (S.running) return '<div class="mk-actions">' + button("Cancel export", "cancel") + '</div>';
+  var busy = Boolean(S.dialog), blocked = S.metrBlocking.length > 0;
+  return '<div class="mk-actions">' +
+    button("Export HBJSON…", "hbjson", { cls: "primary", disabled: busy }) +
+    button("Export METr…", "metr", { disabled: busy || blocked, cls: "mk-metr" }) +
     (blocked ? reason("Finish the " + S.metrBlocking.length + " things under Before exporting METr. " +
-      "Export HBJSON is not affected.") : "") +
-    button("Export METr…", "metr", { disabled: busy || blocked, cls: "mk-metr" });
-  return '<div class="phc-heading"><h1>Export</h1><div class="phc-heading-actions">' + actions +
-    (S.running ? "" : button("Export HBJSON…", "hbjson", { cls: "primary", disabled: busy })) + '</div></div>';
+      "Export HBJSON is not affected.") : "") + '</div>';
 }
 
 function readiness() {
@@ -168,7 +173,7 @@ function render() {
     '<p>Export creates an HBJSON model and an HTML Export report. Export METr also converts that HBJSON ' +
     'to a METr JSON file.</p>' +
     (S.running ? '<p class="phc-export-status is-running" role="status">' + stage + '</p>' : "") +
-    readiness() +
+    readiness() + actions() +
     (S.running ? "" : findingList("Worth checking for METr", S.warnings, true)) +
     lastExport() + dialog();
 }
