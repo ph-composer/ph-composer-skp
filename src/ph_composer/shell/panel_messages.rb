@@ -51,9 +51,9 @@ module PhComposer
                              presentation_sequence],
       "panel.delta" => %w[session revision edit_path sections authoritative row_splices base_sequence
                           presentation_sequence],
-      "action.result" => %w[request_id session outcome],
-      "view.result" => %w[request_id session outcome],
-      "setup.result" => %w[request_id session outcome],
+      "action.result" => %w[request_id session outcome presentation_sequence],
+      "view.result" => %w[request_id session outcome presentation_sequence],
+      "setup.result" => %w[request_id session outcome presentation_sequence],
       "query.result" => %w[request_id session outcome],
       "file_export.result" => %w[request_id session outcome],
       "preferences.result" => %w[request_id status message preferences],

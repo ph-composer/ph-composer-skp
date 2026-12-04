@@ -26,6 +26,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var shownNotice = null;
   var snapshotResyncAt = null;
   var snapshotResyncThrough = 0;
+  var heldResults = new Map();
   var lastVisibility;
   var api;
 
@@ -72,6 +73,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     if (sequence !== undefined && !presentationSequence(sequence)) return previous;
     // The offline preview can still supply an unsequenced initial snapshot.
     if (published && (sequence === undefined || sequence <= previous.presentation_sequence)) return previous;
+    if (!completesRecovery(previous, payload)) return previous;
     if ((sequence || 0) >= snapshotResyncThrough) {
       snapshotResyncAt = null;
       snapshotResyncThrough = 0;
@@ -134,6 +136,39 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   function requestSnapshot() {
     send("panel.resync", { session: state.session, base_sequence: state.presentation_sequence || 0 });
+  }
+
+  function completesRecovery(previous, payload) {
+    if (!heldResults.size || payload.session !== previous.session) return true;
+    return !Object.values(payload.sections || {}).some(function (outcome) {
+      return outcome && outcome.code === "session.busy";
+    });
+  }
+
+  // The result names the publication it follows. A same-revision delta can be lost too.
+  var COMMAND_RESULTS = ["action.result", "view.result", "setup.result"], MAX_HELD_RESULTS = 64;
+  function holdResult(envelope, payload) {
+    var sequence = payload.presentation_sequence;
+    if (COMMAND_RESULTS.indexOf(envelope.type) < 0 || !presentationSequence(sequence) ||
+        payload.session !== state.session) return false;
+    if (snapshotResyncAt === null && sequence <= (state.presentation_sequence || 0)) return false;
+
+    heldResults.set(envelope.type + ":" + payload.request_id, envelope);
+    if (heldResults.size > MAX_HELD_RESULTS) heldResults.delete(heldResults.keys().next().value);
+    snapshotResyncThrough = Math.max(snapshotResyncThrough, sequence);
+    markSnapshotResync();
+    return true;
+  }
+
+  function releaseResults() {
+    heldResults.forEach(function (envelope, key) {
+      if (envelope.payload.session !== state.session) {
+        heldResults.delete(key);
+      } else if (snapshotResyncAt === null && envelope.payload.presentation_sequence <= state.presentation_sequence) {
+        heldResults.delete(key);
+        receive(envelope);
+      }
+    });
   }
 
   /* The owning view reads the outcome; a refusal or failure also stays on screen as a warning until the
@@ -250,9 +285,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     var handler = envelope && HANDLERS[envelope.type], payload = (envelope && envelope.payload) || {};
     var before = state, lastResync = snapshotResyncAt, moved;
     if (!handler) return;
-    moved = holdingProfileRepaint(function () { state = handler(state, payload); });
-    offerHelp(before, payload);
-    if (state !== before || moved) render();
+    if (!holdResult(envelope, payload)) {
+      moved = holdingProfileRepaint(function () { state = handler(state, payload); });
+      offerHelp(before, payload);
+      if (state !== before || moved) render();
+      if (state !== before && envelope.type === "panel.snapshot") releaseResults();
+    }
     if (snapshotResyncAt !== null && snapshotResyncAt !== lastResync) requestSnapshot();
   }
 

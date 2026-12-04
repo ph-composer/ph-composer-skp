@@ -277,9 +277,11 @@ class PanelTest < PhComposerTestCase
                                           "name" => "test.fixture.create", "params" => parts(1),
                                           "expected_revision" => stale)
     refute_predicate @session.refresh, :pending?
-    assert_equal %w[panel.snapshot action.result], dialog.scripts.last(2).map { |script| decode(script).fetch("type") }
+    assert_empty messages(dialog, "action.result")
+    UI.run_timers
+    assert_equal %w[panel.delta action.result], dialog.scripts.last(2).map { |script| decode(script).fetch("type") }
     assert_equal [@session.revision, ["Level 1"]],
-                 messages(dialog, "panel.snapshot").last.values_at("revision", "edit_path")
+                 messages(dialog, "panel.delta").last.values_at("revision", "edit_path")
     assert_equal "revision.stale", messages(dialog, "action.result").last.dig("outcome", "code")
     assert_empty PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART)
 
@@ -798,7 +800,7 @@ class PanelTest < PhComposerTestCase
                  messages(replacement, "panel.snapshot").last.values_at("session", "presentation_sequence")
   end
 
-  def test_hidden_status_stale_action_and_resync_publish_required_replies_and_cover_deferred_work
+  def test_hidden_action_and_status_wait_for_resync_and_cover_deferred_work
     Sketchup.version_value = "26.1.188"
     dialog = open_panel
     create(dialog, "first")
@@ -811,18 +813,21 @@ class PanelTest < PhComposerTestCase
     send_message(dialog, "action.invoke", "request_id" => "stale", "session" => @session.id,
                                           "name" => "test.fixture.create", "params" => parts(1),
                                           "expected_revision" => revision)
-    assert_equal %w[panel.snapshot action.result], dialog.scripts.last(2).map { |script| decode(script).fetch("type") }
-    assert_equal "revision.stale", messages(dialog, "action.result").last.dig("outcome", "code")
-    assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
-
     @model.selection.add(@model.entities.add_group)
     send_message(dialog, "action.status", "request_id" => "first", "session" => @session.id)
-    assert_equal "completed", messages(dialog, "action.result").last.dig("outcome", "status")
-    assert_equal %w[panel.snapshot action.result], dialog.scripts.last(2).map { |script| decode(script).fetch("type") }
-    assert_equal 1, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
+    UI.run_timers
+    assert_equal ["first"], messages(dialog, "action.result").map { |result| result.fetch("request_id") }
 
     send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
-    assert_equal 5, messages(dialog, "panel.snapshot").last.fetch("presentation_sequence")
+    replies = dialog.scripts.last(3).map { |script| decode(script) }
+    assert_equal %w[panel.snapshot action.result action.result], replies.map { |reply| reply.fetch("type") }
+    assert_equal [3, 3, 3], replies.map { |reply| reply.dig("payload", "presentation_sequence") }
+    assert_equal @session.revision, replies.first.dig("payload", "revision")
+    assert_equal ["stale", "revision.stale"], [replies[1].dig("payload", "request_id"),
+                                               replies[1].dig("payload", "outcome", "code")]
+    assert_equal ["first", revision], [replies.last.dig("payload", "request_id"),
+                                       replies.last.dig("payload", "outcome", "revision")]
+    assert_equal 1, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
     count_snapshot_builds do |builds|
       visibility(dialog, "visible")
       UI.run_timers
@@ -843,7 +848,7 @@ class PanelTest < PhComposerTestCase
       UI.run_timers
     end
     dialog.stub(:execute_script, deliver) do
-      send_message(dialog, "action.status", "request_id" => "unknown", "session" => @session.id)
+      send_message(dialog, "panel.resync", "session" => @session.id, "base_sequence" => 1)
     end
     assert_empty messages(dialog, "panel.delta")
 
@@ -863,12 +868,18 @@ class PanelTest < PhComposerTestCase
                                           "name" => "test.fixture.create", "params" => parts(1),
                                           "expected_revision" => @session.revision)
 
+    assert_equal before, dialog.scripts.length
+    assert_equal 1, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
+    UI.run_timers
+
     published = dialog.scripts.drop(before).map { |script| decode(script).fetch("type") }
     result = messages(dialog, "action.result").last
-    assert_equal %w[panel.snapshot action.result], published
+    assert_equal %w[panel.delta action.result], published
     assert_equal ["a:create:1", @session.id], result.values_at("request_id", "session")
     assert_equal %w[completed committed], result.fetch("outcome").values_at("status", "effect")
-    assert_equal result.dig("outcome", "revision"), messages(dialog, "panel.snapshot").last.fetch("revision")
+    delta = messages(dialog, "panel.delta").last
+    assert_equal [true, result.dig("outcome", "revision"), result.fetch("presentation_sequence")],
+                 delta.values_at("authoritative", "revision", "presentation_sequence")
     assert_equal 1, @session.callers.count, "one panel caller for the session"
   end
 
@@ -882,6 +893,18 @@ class PanelTest < PhComposerTestCase
     assert_equal 2, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
   end
 
+  def test_a_waiting_result_keeps_the_outcome_the_action_returned
+    dialog = open_panel
+    outcome = PhComposer::Outcome.completed(:revision => @session.revision, :value => { "label" => +"Original" })
+    PhComposer::API.stub(:invoke, outcome) { create(dialog, "r1", :wait => false) }
+    outcome.dig("value", "label").replace("Changed before publication")
+    assert_empty messages(dialog, "action.result")
+
+    UI.run_timers
+
+    assert_equal "Original", messages(dialog, "action.result").last.dig("outcome", "value", "label")
+  end
+
   # REVIEW F04: a reply lost after the commit. Check status answers the retained outcome under the original
   # request id and runs nothing again.
   def test_check_status_answers_a_committed_change_without_running_it_again
@@ -891,9 +914,10 @@ class PanelTest < PhComposerTestCase
     before = dialog.scripts.length
 
     send_message(dialog, "action.status", "request_id" => "r1", "session" => @session.id)
+    UI.run_timers
 
     published = dialog.scripts.drop(before).map { |script| decode(script).fetch("type") }
-    assert_equal %w[panel.snapshot action.result], published
+    assert_equal %w[panel.delta action.result], published
     result = messages(dialog, "action.result").last
     assert_equal "r1", result.fetch("request_id")
     assert_equal %w[completed committed], result.fetch("outcome").values_at("status", "effect")
@@ -906,10 +930,37 @@ class PanelTest < PhComposerTestCase
     dialog = open_panel
 
     send_message(dialog, "action.status", "request_id" => "lost", "session" => @session.id)
+    UI.run_timers
 
     outcome = messages(dialog, "action.result").last.fetch("outcome")
     assert_equal %w[refused request.not_received none], outcome.values_at("status", "code", "effect")
     assert_equal 0, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
+  end
+
+  def test_check_status_keeps_a_waiting_admission_refusal_before_the_outcome_is_unavailable
+    dialog = open_panel
+    revision = @session.revision
+    @session.stub(:gesture_reason, "Move is in progress.") { create(dialog, "busy", :wait => false) }
+    assert_empty messages(dialog, "action.result")
+
+    send_message(dialog, "action.status", "request_id" => "busy", "session" => @session.id)
+    UI.run_timers
+
+    results = messages(dialog, "action.result")
+    assert_equal 1, results.length
+    first = results.first
+    assert_equal ["busy", 2], first.values_at("request_id", "presentation_sequence")
+    assert_equal %w[busy session.busy none], first.fetch("outcome").values_at("status", "code", "effect")
+    assert_equal revision, @session.revision
+    assert_empty PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART)
+
+    send_message(dialog, "action.status", "request_id" => "busy", "session" => @session.id)
+    UI.run_timers
+
+    last = messages(dialog, "action.result").last
+    assert_equal ["busy", 3], last.values_at("request_id", "presentation_sequence")
+    assert_equal %w[refused request.outcome_unavailable unknown],
+                 last.fetch("outcome").values_at("status", "code", "effect")
   end
 
   def test_a_status_reply_in_progress_cannot_settle_a_reopened_pages_request_with_the_same_id
@@ -919,7 +970,7 @@ class PanelTest < PhComposerTestCase
     write = dialog.method(:execute_script)
     deliver = ->(script) do
       write.call(script)
-      next unless decode(script).fetch("type") == "panel.snapshot"
+      next unless decode(script).fetch("type") == "panel.delta"
 
       Panel.reopen
       replacement = open_panel
@@ -928,6 +979,7 @@ class PanelTest < PhComposerTestCase
     end
     dialog.stub(:execute_script, deliver) do
       send_message(dialog, "action.status", "request_id" => "same-id", "session" => @session.id)
+      UI.run_timers
     end
 
     assert_equal 1, messages(dialog, "action.result").length
@@ -944,6 +996,7 @@ class PanelTest < PhComposerTestCase
     (PhComposer::PanelRequests::MAX_TRACKED + 1).times { |index| create(dialog, "r#{index}") }
 
     send_message(dialog, "action.status", "request_id" => "r0", "session" => @session.id)
+    UI.run_timers
 
     outcome = messages(dialog, "action.result").last.fetch("outcome")
     assert_equal %w[refused request.outcome_unavailable unknown], outcome.values_at("status", "code", "effect")
@@ -957,6 +1010,7 @@ class PanelTest < PhComposerTestCase
 
     send_message(dialog, "action.status", "request_id" => "r1", "session" => @session.id,
                                           "expected_revision" => @session.revision)
+    UI.run_timers
 
     outcome = messages(dialog, "action.result").last.fetch("outcome")
     assert_equal %w[refused request.not_received], outcome.values_at("status", "code")
@@ -970,6 +1024,7 @@ class PanelTest < PhComposerTestCase
     now += PhComposer::OutcomeStore::LIFETIME_SECONDS + 1
 
     send_message(dialog, "action.status", "request_id" => "r1", "session" => @session.id)
+    UI.run_timers
 
     outcome = messages(dialog, "action.result").last.fetch("outcome")
     assert_equal %w[refused request.outcome_unavailable unknown], outcome.values_at("status", "code", "effect")
@@ -1066,9 +1121,13 @@ class PanelTest < PhComposerTestCase
 
     published = dialog.scripts.drop(before).map { |script| decode(script).fetch("type") }
     result = messages(dialog, "view.result").last
-    assert_equal %w[panel.snapshot view.result], published
+    assert_equal %w[panel.delta view.result], published
     assert_equal ["a:look:1", @session.id], result.values_at("request_id", "session")
     assert_equal "completed", result.dig("outcome", "status")
+    delta = messages(dialog, "panel.delta").last
+    assert_equal delta.fetch("presentation_sequence"), result.fetch("presentation_sequence")
+    refute delta.key?("authoritative")
+    refute delta.fetch("sections").key?("ph_composer.zones.overview")
     assert_equal revision, @session.revision
   end
 
@@ -1083,7 +1142,76 @@ class PanelTest < PhComposerTestCase
 
     refute_predicate @session.refresh, :pending?
     assert_equal 1, dialog.scripts.drop(before).map { |script| decode(script).fetch("type") }
-                          .count("panel.snapshot")
+                          .count("panel.delta")
+  end
+
+  def test_a_view_command_received_during_result_delivery_does_not_deliver_the_first_result_again
+    dialog = open_panel
+    write = dialog.method(:execute_script)
+    delivered_first = false
+    deliver = lambda do |script|
+      write.call(script)
+      next if delivered_first || decode(script).fetch("type") != "view.result"
+
+      delivered_first = true
+      look(dialog, "second")
+    end
+    dialog.stub(:execute_script, deliver) { look(dialog, "first") }
+    UI.run_timers
+
+    assert_equal [["first", 2], ["second", 3]], messages(dialog, "view.result").map { |result|
+      result.values_at("request_id", "presentation_sequence")
+    }
+    assert_equal [2, 3], messages(dialog, "panel.delta").map { |delta| delta.fetch("presentation_sequence") }
+  end
+
+  def test_a_result_delivery_that_raises_after_nested_publication_can_retry_after_focus
+    dialog = open_panel
+    write = dialog.method(:execute_script)
+    failed_first = false
+    deliver = lambda do |script|
+      reply = decode(script)
+      if !failed_first && reply.fetch("type") == "view.result"
+        failed_first = true
+        look(dialog, "second")
+        raise IOError, "Panel delivery failed"
+      end
+      write.call(script)
+    end
+    dialog.stub(:execute_script, deliver) { look(dialog, "first") }
+    UI.run_timers
+    assert_equal ["second"], messages(dialog, "view.result").map { |result| result.fetch("request_id") }
+
+    send_message(dialog, "panel.focus", {})
+    UI.run_timers
+
+    assert_equal [["second", 3], ["first", 4]], messages(dialog, "view.result").map { |result|
+      result.values_at("request_id", "presentation_sequence")
+    }
+  end
+
+  def test_approving_a_library_from_the_panel_answers_after_the_setup_delta
+    dialog = open_panel
+    params = { "label" => "Test library" }
+    Dir.mktmpdir do |directory|
+      UI.stub(:select_directory, directory) do
+        send_message(dialog, "setup.invoke", "request_id" => "a:setup:1", "session" => @session.id,
+                                             "name" => "ph_composer.locations.approve_folder", "params" => params)
+      end
+    end
+
+    assert_equal %w[panel.delta setup.result], dialog.scripts.drop(1).map { |script| decode(script).fetch("type") }
+    result = messages(dialog, "setup.result").last
+    delta = messages(dialog, "panel.delta").last
+    assert_equal ["a:setup:1", @session.id, 2], result.values_at("request_id", "session", "presentation_sequence")
+    assert_equal "completed", result.dig("outcome", "status")
+    assert_equal @session.revision, delta.fetch("revision")
+    assert_equal [result.dig("outcome", "value", "id")],
+                 delta.dig("sections", "ph_composer.locations.approved", "value", "locations").map { |row|
+                   row.fetch("id")
+                 }
+    refute delta.key?("authoritative")
+    refute delta.fetch("sections").key?("ph_composer.zones.overview")
   end
 
   # A section reading through a busy session refuses with the same reason, so republishing would
@@ -1121,6 +1249,7 @@ class PanelTest < PhComposerTestCase
     send_message(dialog, "action.invoke", "request_id" => "r2", "session" => @session.id,
                                           "name" => "test.fixture.create", "params" => parts(1),
                                           "expected_revision" => stale)
+    UI.run_timers
 
     outcome = messages(dialog, "action.result").last.fetch("outcome")
     assert_equal %w[refused revision.stale none], outcome.values_at("status", "code", "effect")
@@ -1208,7 +1337,7 @@ class PanelTest < PhComposerTestCase
     dialog = open_panel
     create(dialog, "r1")
 
-    snapshot = messages(dialog, "panel.snapshot").last
+    snapshot = messages(dialog, "panel.delta").last
     assert_equal "failed", snapshot.dig("sections", "test.broken.section", "status")
     assert_equal "completed", snapshot.dig("sections", "test.fixture.parts", "status"), "other sections unaffected"
     assert_equal %w[r1 completed], messages(dialog, "action.result").last.then { |result|
@@ -1544,7 +1673,7 @@ class PanelTest < PhComposerTestCase
     end
   end
 
-  def test_stale_action_and_status_publish_synchronously_during_background_groups
+  def test_stale_action_and_status_share_the_current_background_build_without_writing
     dialog = open_panel
     revision = @session.revision
     with_grouped_sections do |sections|
@@ -1555,20 +1684,112 @@ class PanelTest < PhComposerTestCase
                                             "name" => "test.fixture.create", "params" => parts(1),
                                             "expected_revision" => revision)
       send_message(dialog, "action.status", "request_id" => "action:1", "session" => @session.id)
+      assert_equal 1, sections.length
+      assert_empty messages(dialog, "action.result")
+      UI.run_timers
       replies = dialog.scripts.map { |script| decode(script) }.drop(1)
 
-      assert_equal %w[panel.snapshot action.result panel.snapshot action.result],
-                   replies.map { |message| message.fetch("type") }
-      assert_equal [@session.revision] * 2, messages(dialog, "panel.snapshot").drop(1).map { |shown|
-        shown.fetch("revision")
-      }
-      outcomes = messages(dialog, "action.result").map { |reply| reply.fetch("outcome") }
-      assert_equal ["revision.stale"] * 2, outcomes.map { |outcome| outcome.fetch("code") }
-      assert_equal outcomes.first, outcomes.last
+      assert_equal %w[panel.delta action.result], replies.map { |message| message.fetch("type") }
+      assert_equal [true, @session.revision], replies.first.fetch("payload").values_at("authoritative", "revision")
+      assert_equal "revision.stale", replies.last.dig("payload", "outcome", "code")
       assert_empty PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART)
-      UI.run_timers
-      assert_equal 3, messages(dialog, "panel.snapshot").length
     end
+  end
+
+  def test_a_view_command_replaces_partial_action_reads_before_either_result_arrives
+    dialog = open_panel
+    with_grouped_sections do |sections|
+      create(dialog, "edit", :wait => false)
+      run_first_section(sections)
+      send_message(dialog, "view.invoke", "request_id" => "locate", "session" => @session.id,
+                                          "name" => "test.fixture.look", "params" => { "count" => 1 })
+      assert_equal 1, sections.length
+      assert_empty messages(dialog, "action.result")
+      assert_empty messages(dialog, "view.result")
+      UI.run_timers
+    end
+
+    replies = dialog.scripts.drop(1).map { |script| decode(script) }
+    assert_equal %w[panel.snapshot action.result view.result], replies.map { |reply| reply.fetch("type") }
+    assert_equal [3, 3, 3], replies.map { |reply| reply.dig("payload", "presentation_sequence") }
+    assert_equal @session.revision, replies.first.dig("payload", "revision")
+    assert_equal ["edit", "locate"], replies.drop(1).map { |reply| reply.dig("payload", "request_id") }
+  end
+
+  def test_a_failed_action_delta_leaves_its_correlated_reply_waiting_until_focus_recovers
+    dialog = open_panel
+    create(dialog, "edit", :wait => false)
+    dialog.stub(:execute_script, ->(_script) { raise IOError, "Panel delivery failed" }) { UI.run_timers }
+    assert_empty messages(dialog, "action.result")
+
+    send_message(dialog, "panel.focus", {})
+    UI.run_timers
+
+    replies = dialog.scripts.drop(1).map { |script| decode(script) }
+    assert_equal %w[panel.snapshot action.result], replies.map { |reply| reply.fetch("type") }
+    assert_equal [3, 3], replies.map { |reply| reply.dig("payload", "presentation_sequence") }
+    result = replies.last.fetch("payload")
+    assert_equal ["edit", "committed"], [result.fetch("request_id"), result.dig("outcome", "effect")]
+    assert_equal 1, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
+  end
+
+  def test_a_preference_changed_during_action_delivery_queues_a_replacement_before_the_result
+    dialog = open_panel
+    write = dialog.method(:execute_script)
+    preference_sent = false
+    deliver = lambda do |script|
+      write.call(script)
+      next if preference_sent || decode(script).dig("payload", "authoritative") != true
+
+      preference_sent = true
+      send_message(dialog, "preferences.set", "request_id" => "units", "key" => "unit_system", "value" => "IP")
+    end
+    dialog.stub(:execute_script, deliver) { create(dialog, "edit") }
+
+    replies = dialog.scripts.drop(1).map { |script| decode(script) }
+    assert_equal %w[panel.delta preferences.result panel.snapshot action.result],
+                 replies.map { |reply| reply.fetch("type") }
+    assert_equal "IP", replies[2].dig("payload", "preferences", "unit_system")
+    assert_equal [3, 3], replies.last(2).map { |reply| reply.dig("payload", "presentation_sequence") }
+    assert_equal "edit", replies.last.dig("payload", "request_id")
+  end
+
+  def test_switching_models_discards_the_reply_for_an_action_already_applied_to_the_former_model
+    dialog = open_panel
+    create(dialog, "edit", :wait => false)
+    other = Sketchup::Model.new
+    Sketchup.active_model = other
+    send_message(dialog, "panel.focus", {})
+    UI.run_timers
+
+    assert_equal PhComposer::Sessions.current.id, messages(dialog, "panel.snapshot").last.fetch("session")
+    assert_empty messages(dialog, "action.result")
+    assert_empty messages(dialog, "panel.notice")
+    assert_equal 1, PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog).ids(PART).length
+    assert_empty PhComposer::Records::Engine.new(other, PhComposer::Registry.current.catalog).ids(PART)
+  end
+
+  def test_an_action_during_first_open_waits_for_a_snapshot_of_its_commit
+    dialog = Panel.show
+    write = dialog.method(:execute_script)
+    invoked = false
+    deliver = ->(script) do
+      write.call(script)
+      unless invoked
+        invoked = true
+        create(dialog, "first", :wait => false)
+      end
+    end
+    dialog.stub(:execute_script, deliver) { send_message(dialog, "panel.ready", {}) }
+    assert_empty messages(dialog, "action.result")
+
+    UI.run_timers
+
+    snapshots = messages(dialog, "panel.snapshot")
+    result = messages(dialog, "action.result").last
+    assert_equal [1, 2], snapshots.map { |snapshot| snapshot.fetch("presentation_sequence") }
+    assert_equal ["first", 2], result.values_at("request_id", "presentation_sequence")
+    assert_equal @session.revision, snapshots.last.fetch("revision")
   end
 
   def test_resync_inside_a_background_query_discards_the_build_without_a_query_failure
@@ -1870,10 +2091,16 @@ class PanelTest < PhComposerTestCase
     dialog
   end
 
-  def create(dialog, request_id)
+  def create(dialog, request_id, wait: true)
     send_message(dialog, "action.invoke", "request_id" => request_id, "session" => @session.id,
                                           "name" => "test.fixture.create", "params" => parts(1),
                                           "expected_revision" => @session.revision)
+    UI.run_timers if wait
+  end
+
+  def look(dialog, request_id)
+    send_message(dialog, "view.invoke", "request_id" => request_id, "session" => @session.id,
+                                        "name" => "test.fixture.look", "params" => { "count" => 1 })
   end
 
   def parts(count)
