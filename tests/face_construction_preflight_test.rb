@@ -123,6 +123,58 @@ class FaceConstructionPreflightTest < PhComposerTestCase
     assert mismatch.all? { |row| row.fetch("blocks_export") }
   end
 
+  def test_ground_film_on_a_stack_that_continues_outdoors_explains_grade_reuse
+    outdoors = assignment_faces.first
+    assignment_zone(2400)
+    ground = assignment_faces.find { |face| face.dig("reference", "zone_path") == [2400] }
+    assignment_classify([ground], "face_type" => { "mode" => "set", "value" => "Wall" },
+                                  "boundary_condition" => { "mode" => "set", "value" => "Ground" })
+    assembly = assembly_with_film("Ground")
+    assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params(assignment_faces, assembly))
+
+    rows = findings
+    assert_equal [["face.assembly_exterior_condition_mismatch", outdoors.dig("reference", "entity_id"), false]],
+                 rows.map { |row| row.values_at("code", "object_id", "blocks_export") }
+    row = rows.first
+    assert_includes row.fetch("message"), "This Face's Boundary condition is Outdoors."
+    assert_includes row.fetch("message"), "Exterior condition is Ground"
+    assert_includes row.fetch("message"), "exterior film resistance for its effective U-value"
+    assert_includes row.fetch("message"), "continues across grade"
+    assert_includes row.fetch("message"), "correct the Face boundary or assign an Assembly"
+    assert_equal [outdoors.fetch("reference")], row.dig("locate", "params", "faces")
+  end
+
+  def test_attached_zone_film_guidance_names_only_the_authored_surface_side
+    pair = assignment_pair(2500).select { |face| face.dig("values", "boundary_condition") == "Surface" }
+    assembly = assembly_with_film("AttachedZone")
+    assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params([pair.first], assembly))
+
+    paired_faces = assignment_faces.select { |face| face.dig("values", "boundary_condition") == "Surface" }
+    assert_equal [[assembly, nil], [assembly, true]],
+                 paired_faces.map { |face| face.fetch("values").values_at("assembly_id", "assembly_reversed") }
+    pair_findings = findings.select { |row| surface_ids(pair).include?(row.fetch("object_id")) }
+    assert_equal [["face.assembly_exterior_condition_mismatch", pair.first.dig("reference", "entity_id"), false]],
+                 pair_findings.map { |row| row.values_at("code", "object_id", "blocks_export") }
+    message = pair_findings.first.fetch("message")
+    assert_includes message, "This Face's Boundary condition is Surface."
+    assert_includes message, "Exterior condition is Attached zone"
+    assert_includes message, "both sides use one Assembly with one side reversed"
+  end
+
+  def test_a_ventilated_cladding_film_mismatch_still_warns
+    id = seed_export_construction
+    assignment_classify(assignment_faces, "boundary_condition" => { "mode" => "set", "value" => "Adiabatic" })
+    assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params(assignment_faces, id))
+
+    rows = findings
+    assert_equal [["face.assembly_exterior_condition_mismatch", false]],
+                 rows.map { |row| row.values_at("code", "blocks_export") }
+    message = rows.first.fetch("message")
+    assert_includes message, "This Face's Boundary condition is To neighbour."
+    assert_includes message, "Exterior condition is Ventilated cladding"
+    assert_includes message, "correct the Face boundary or assign an Assembly"
+  end
+
   def move_to_new_segment(zone_path)
     all = assignment_query("ph_composer.zones.options.all")
     before = all.fetch("building_segments").map do |row|
@@ -157,5 +209,15 @@ class FaceConstructionPreflightTest < PhComposerTestCase
     assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params(assignment_faces, row.fetch("id")))
     assert_equal ["face.assembly_type_mismatch"], findings.map { |finding| finding.fetch("code") }
     refute findings.first.fetch("blocks_export")
+    assert_equal "This Face's type is Wall; its Assembly's type is Floor.", findings.first.fetch("message")
+  end
+
+  def assembly_with_film(exterior)
+    id = seed_export_construction
+    before = { "exterior_condition" => "Outdoors", "ventilated_cladding" => true }
+    values = { "exterior_condition" => exterior, "ventilated_cladding" => false }
+    result = assignment_invoke("#{ASSEMBLY_PREFIX}.update", "id" => id, "values" => values, "expected_values" => before)
+    assert_equal "completed", result.fetch("status"), result.inspect
+    id
   end
 end
