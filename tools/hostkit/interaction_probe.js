@@ -3,7 +3,14 @@
 (function () {
   "use strict";
   if (window.PhComposerInteractionProbe) return;
+  const timingLimit = 128;
+  let capture = null;
+  let delivery = null;
+  let localRender = null;
+  let receiving = false;
   let latestUpdate = null;
+  let latestRender = null;
+  let nextRepaint = 0;
   function same(actual, expected) {
     if (actual === expected) return true;
     if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" ||
@@ -30,7 +37,8 @@
     const original = logger.error;
     function error(...args) {
       // The shipped renderSection reports every caught renderer error here. The host diagnostic has a rate limit.
-      if (typeof args[0] === "string" && /^panel section ".+" failed to render$/.test(args[0])) {
+      const active = delivery || localRender;
+      if (active === mark && typeof args[0] === "string" && /^panel section ".+" failed to render$/.test(args[0])) {
         mark.renderFailed = true;
       }
       return original.apply(this, args);
@@ -43,41 +51,132 @@
     }
   }
 
-  function report(capture, message, stage, time, elapsed, disposition, matched) {
+  function report(mark, stage, elapsed, disposition, matched, includeTimings) {
+    const receipt = [mark.capture, mark.sample, stage, mark.time, elapsed, document.visibilityState,
+      disposition, matched];
+    if (includeTimings) receipt.push([mark.timings, mark.dropped]);
     try {
-      window.sketchup.ph_composer_perf(JSON.stringify([
-        capture, message, stage, time, elapsed, document.visibilityState, disposition, matched
-      ]));
+      window.sketchup.ph_composer_perf(JSON.stringify(receipt));
     } catch (error) {
       // Closing the page can disconnect the development callback while a frame is queued.
     }
   }
 
+  function begin(run, sample) {
+    const mark = { capture: run, sample, renderFailed: false, timings: [], dropped: 0 };
+    mark.restore = observeRenderErrors(mark);
+    mark.time = performance.now();
+    return mark;
+  }
+
+  function measure(mark, phase, label, work) {
+    if (!mark) return work();
+    const started = performance.now();
+    try {
+      return work();
+    } finally {
+      const elapsed = performance.now() - started;
+      if (mark.timings.length < timingLimit) mark.timings.push([phase, label, started, elapsed]);
+      else mark.dropped += 1;
+    }
+  }
+
+  function afterRendering(work) {
+    // The second rAF crosses a rendering opportunity when Chromium schedules frames.
+    requestAnimationFrame(() => requestAnimationFrame(work));
+  }
+
+  function renderOn(mark, work) {
+    latestRender = mark;
+    mark.rendered = true;
+    mark.renderReturned = false;
+    const result = work();
+    mark.renderReturned = true;
+    return result;
+  }
+
+  function render(work) {
+    if (delivery) {
+      const mark = delivery;
+      return measure(mark, "render", null, () => renderOn(mark, work));
+    }
+    if (receiving) latestRender = null;
+    if (!capture || localRender || receiving) return work();
+    const active = capture;
+    const mark = localRender = begin(active.id, ++nextRepaint);
+    try {
+      return renderOn(mark, work);
+    } finally {
+      const elapsed = performance.now() - mark.time;
+      localRender = null;
+      if (mark.restore) mark.restore();
+      const disposition = mark.renderFailed ? "render_failed" :
+        !mark.renderReturned || !mark.restore ? "failed" : latestRender === mark ? "applied" : "superseded";
+      const matched = disposition === "applied" && matches(currentState(), active.criteria);
+      report(mark, "repaint", elapsed, disposition, matched, true);
+      if (disposition === "applied") afterRendering(() => {
+        if (capture !== active) return;
+        const frame = latestRender === mark ? "applied" : "superseded";
+        report(mark, "repaint_frame", performance.now() - mark.time,
+          frame, matched && frame === "applied" && matches(currentState(), active.criteria));
+      });
+    }
+  }
+
   window.PhComposerInteractionProbe = {
-    before() {
-      const mark = { state: currentState(), renderFailed: false };
-      mark.restore = observeRenderErrors(mark);
-      mark.time = performance.now();
+    activate(id, criteria, lastRepaint = 0) {
+      if (capture && capture.id === id) return;
+      capture = { id, criteria };
+      nextRepaint = lastRepaint;
+    },
+    deactivate(id) { if (capture && capture.id === id) capture = null; },
+    receive(work, envelope) {
+      const previous = receiving;
+      const mark = delivery;
+      if (mark && mark.receiving) delivery = null;
+      else if (mark) mark.receiving = true;
+      receiving = true;
+      try {
+        return work(envelope);
+      } finally {
+        receiving = previous;
+        delivery = mark;
+      }
+    },
+    reducer(work) { return measure(delivery, "reducer", null, work); },
+    render,
+    section(name, work) { return measure(delivery || localRender, "section", name, work); },
+    before(run, sample) {
+      const state = currentState();
+      const mark = begin(run, sample);
+      mark.state = state;
+      mark.previous = delivery;
+      delivery = mark;
       return mark;
     },
-    after(capture, message, mark, delivered, criteria) {
+    after(mark, delivered, criteria, commandResult) {
       const elapsed = performance.now() - mark.time;
+      delivery = mark.previous;
       if (mark.restore) mark.restore();
       const state = currentState();
-      if (state !== mark.state) latestUpdate = mark;
+      const changed = mark.rendered && state !== mark.state;
+      const ownsRender = latestRender === mark;
+      if (!commandResult && changed && ownsRender) latestUpdate = mark;
       const disposition = mark.renderFailed ? "render_failed" :
-        !delivered || !mark.restore ? "failed" : state === mark.state ? "obsolete" : "applied";
+        !delivered || !mark.restore ? "failed" : !changed ? "obsolete" : ownsRender ? "applied" : "superseded";
+      if (commandResult) {
+        report(mark, "command_result", elapsed, disposition, null, true);
+        return;
+      }
       const matched = disposition === "applied" && matches(state, criteria);
-      report(capture, message, "receive", mark.time, elapsed, disposition, matched);
+      report(mark, "receive", elapsed, disposition, matched, true);
       if (disposition !== "applied") return;
-      // The second rAF crosses a rendering opportunity when Chromium schedules frames.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          const current = currentState();
-          const frame = latestUpdate === mark ? "applied" : "superseded";
-          report(capture, message, "frame", mark.time, performance.now() - mark.time,
-            frame, matched && frame === "applied" && matches(current, criteria));
-        });
+      afterRendering(() => {
+        const current = currentState();
+        const renderFailed = latestRender && (latestRender.renderFailed || !latestRender.renderReturned);
+        const frame = latestUpdate !== mark ? "superseded" : renderFailed ? "render_failed" : "applied";
+        report(mark, "frame", performance.now() - mark.time,
+          frame, matched && frame === "applied" && matches(current, criteria));
       });
     }
   };
