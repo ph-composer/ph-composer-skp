@@ -4,6 +4,9 @@ Use a UTF-8 JSON file or a folder of immediate JSON files to publish a library. 
 copies definitions into the SKP as editable records. The built-in wire kinds are `materials`,
 `frames`, `glazings`, `psi_install_types`, `programs`, `schedules` and `equipment_sets`.
 
+For complete Assembly and Window Type definitions from a saved PH-Navigator project, use the
+[PH-Navigator catalog handoff](PH_NAVIGATOR_CATALOG_HANDOFF.md).
+
 ## Envelope
 
 ```json
