@@ -1,7 +1,7 @@
 # Full panel refresh cost on larger Models
 
 DATE: 2026-12-03
-STATUS: Scoped. Shared baseline captured for the remaining full-replacement cost.
+STATUS: Implemented and verified on SketchUp 26.1.188.
 AUTHOR: Ed May, BLDGTYP, with Codex
 ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/638
 
@@ -29,23 +29,26 @@ Push/Pull trials on both synthetic lanes. Each had 30 valid trials per condition
 The first acknowledgement includes the host, transfer and Chromium work. The timer
 statistic measures the largest single interruption while the host is taking input.
 
-## Root cause and proposed correction
+## Root cause and correction
 
-A real edit advances the Model-data generations. The background build still reads
-the complete registered Model inventories and sends a full replacement. Both the
-work size and the script payload rise with the inventory. Measure active Ruby work,
-serialization, transfer, Chromium receive/render and acknowledgement separately
-before choosing the first cut.
+A real edit advances the Model-data generation. The background build reads
+and validates the registered inventories. A complete replacement used to send
+those reads even when the Model's changes left most outcomes identical.
 
-A later native autosave also advanced the panel's Model-data generation without
-moving the Model revision and scheduled a full replacement. Include saves on
-the same path in this profiling. Keep Save As and pre-save Volume repairs in the
-correctness checks.
+Same-Model background refreshes now compare their authoritative outcomes with
+the contiguous publication for the same file path. Equal results keep their
+values, changed outcomes transfer in full, and the registered Zone and Face
+lists can transfer one changed row span. Panel renderers still receive complete
+current outcomes. First open, Save As, Model switches and recovery use complete
+replacements. The existing host reads preserve pre-save repairs and any change
+that invalidates geometry references.
 
-Profile which sections actually use the changed Model data. Where section semantics
-permit, send just the changed section or visible page. Keep the first-open
-snapshot complete and preserve the current coherency rules for real edits,
-Undo/Redo, Model switches and recovery.
+The two [matched native runs](../native-acceptance/evidence/full-panel-refresh-cost-2026-12-03.md)
+show where the remaining cost sits. The outgoing script and browser work fell.
+Whole-Model reads remain necessary because the general native transaction and
+save notifications do not identify the inventory records affected. Further
+paging would change which data the view has at first paint and needs its own
+acceptance cases.
 
 ## Ruled-out hypotheses
 
@@ -57,8 +60,10 @@ Undo/Redo, Model switches and recovery.
 
 ## Verification
 
-Repeat the exact 42- and 167-Zone native gestures. Compare per-section work, bytes
-and first usable acknowledgement with the current passing package. Preserve direct
-references and the held-draft behavior. Check the accepted budgets for selection,
-subsequent native inputs, Undo/Redo and fresh open. Use the original synthetic
-geometry, camera and conditions for comparison.
+The [native verification](../native-acceptance/evidence/full-panel-refresh-cost-2026-12-03.md)
+records matched 42- and 167-Zone Push/Pull, an actual automatic recovery save,
+marked Zone edits with a held draft, exact Face references through native Undo
+and Redo, first open, minimized-panel recovery, Save As, and queued pre-save
+Volume protection. The formal open and closed timing matrix accepted 30 trials
+per lane and condition. The smaller and dense selection screens detected zero
+whole-inventory reads.
