@@ -3,6 +3,8 @@
 Use the development host bridge to capture timings from the installed extension. The
 probe lives in the host kit, outside the RBZ. It works on the SketchUp UI thread and in
 the panel's Chromium page. It does not install a persistent preference or send telemetry.
+The [shared synthetic baseline](../../planning/native-acceptance/evidence/interaction-baseline-2026-12-03.md)
+records the matched measurements for the panel follow-up issues.
 
 ## Prepare a run
 
@@ -32,12 +34,15 @@ uv run tools/hostkit/host_bridge.py eval \
 uv run tools/hostkit/host_bridge.py eval 'PhComposerInteractionFixture.readback'
 ```
 
-Repeat with 167 boxes in a second empty document. The generator reuses the
+Repeat with 167 boxes in a second empty document. Use 250 boxes for the larger lane.
+It adds 32 hosted Window Units, 32 Spaces with real Floor Segments and 32 Ventilators
+assigned through Serves. The generator reuses the
 [gesture-cost geometry and authoring](../examples/authoring/gesture_cost_walkthrough.rb)
 and [Window Type authoring](../examples/authoring/windows_walkthrough.rb). Its readback
 includes actual Zone, Face and current reciprocal-pair counts, the first Zone's roof
 and west wall references, the roof's bounding Edge paths, a hosted Window Unit and its
-Type ID, and a separate edit Group. That Group is 3 m square and stands at
+Type ID, the counts of Windows, Spaces and Ventilators, and a separate edit Group.
+That Group is 3 m square and stands at
 (-6 m, -6 m), clear of the Zone rows. Save each model under `_private/host/`, set the
 same camera and view size for both by explicit position and target, and reopen each
 saved file on the proving build before its run. Record the readback and calibrate each
@@ -68,6 +73,8 @@ dropped. `stop` cancels the timer and detaches the active capture. An already qu
 Chromium report belongs to its original capture and is ignored after stop. Restart
 SketchUp to remove the development wrappers from the process. If `start` reports
 `web_needs_reopen`, reopen the dialog before the next trial to enable page reports.
+When moving to another fixture, close the profiled panel and wait for
+`PhComposer::Panel.open?` to read false before restarting SketchUp.
 
 ## Run a repeatable matrix on macOS
 
@@ -128,6 +135,11 @@ version. A run without an RBZ is exploratory.
   with `--rbz` needs assertions for each scenario. Use `"panel_feedback": "skip"`
   only for an exploratory scenario that deliberately omits browser feedback.
   Set `panel_initially_closed` to true for a scenario that opens a new visible dialog.
+- For a local render, use `"panel_feedback": "repaint"` with an assertion for the
+  requested tab or local state. A scroll that does not render a section may have
+  native readback, with no repaint timing. For a panel command, set
+  `panel_command_outcome` to the expected outcome, such as `"completed"`, to record
+  the browser's result receipt separately from the frame that shows the current state.
 - For multi-input host timing, use `input_callbacks` with one entry per click.
   Each entry is a list of alternatives that match trace fields such as
   `[{"name":"host.commit"},{"name":"host.tool_state","state":2}]`. Use `null` if
@@ -179,8 +191,10 @@ fixtures and any project identifiers private.
 | `session.refresh`, `panel.snapshot`, `snapshot.build`, `snapshot.section`, `query.handler` | Nested Ruby spans. Section events carry outcome status. Handler runs share a capture-local parameter ID per query and equal params. A section's span includes the handlers it calls |
 | `snapshot.slice`, `panel.snapshot.turn` | Active time spent reading during a grouped turn and the total active time of that turn, including publication work. Per-trial work includes only the part of a turn inside the observation window |
 | `snapshot.discarded`, `snapshot.incomplete` | Work from a group canceled before delivery or still pending when capture stopped. A grouped snapshot counts as a publication when its script is sent within the observation window |
-| `panel.encode`, `panel.script` | Ruby script serialization time and original bytes. The script event links the build and message IDs and records the dispatched type and section outcomes |
-| `web.receive` | Synchronous execution of the receive expression after script parsing. Reports whether the page applied the message and whether the applied state matched the assertion. A caught section-render error disqualifies the delivery |
+| `panel.encode`, `panel.script` | Ruby serialization and time inside `HtmlDialog#execute_script`. The latter records original bytes and links the build, message and request IDs where present |
+| `web.receive`, `web.phase`, `web.section` | Synchronous receive, reducer, render and section time. Message IDs distinguish full replacements from deltas. The receive clock starts after script parsing, and the render span includes the section calls it contains |
+| `web.repaint`, `web.repaint_frame` | Synchronous local render and its second animation frame, linked by repaint ID |
+| `panel.command`, `web.command_result` | Time inside the Ruby command handler and the page's result receipt. Result receipts and frames that show current state are reported separately |
 | `web.frame` | Second animation frame callback for that message. A newer authoritative update supersedes it. Minimized or occluded pages may never report it |
 | Native action timestamps | OS input posting times in the same clock domain as Ruby. For AppleScript the mark is before the AppleScript process starts, so menu latency includes automation overhead |
 
@@ -195,6 +209,19 @@ replies and are classified as contextual reads. Their query names remain in the 
 baseline receipts retain their original flags. For a historical inventory-count comparison,
 classify these handlers from their recorded names. This change only affects the flag. The
 timing windows, capture schema and collection of timing events stay the same.
+
+The summary unions observed active Ruby spans, so a nested section read or
+`execute_script` call contributes once. The canceled-build count uses the discard
+time. Timer time lost uses the portion of each gap after the requested interval
+plus 2 ms, clipped to the window from first input through the first acknowledged
+frame or the observation cutoff. The percentage uses that same window as its
+denominator. The last-input metric uses the decisive input mark. The existing
+largest-gap and timeout samples remain available.
+
+The development probe prepares an instrumented copy of the installed panel in a
+temporary directory. The installed files stay eligible for the package comparison.
+Page timings cover synchronous work in the copied panel. The second animation frame
+crosses a rendering opportunity and combines scheduling with rendering and layout.
 
 The feedback measurement uses the host receipt of the first visible frame for an applied
 message that still shows the expected state. It measures from the single or final

@@ -35,6 +35,19 @@ HOST_CALLBACKS = {
     "host.tool_state",
 }
 CLICK_CALLBACKS = {"host.commit", "host.undo", "host.redo"}
+RUBY_WORK_SPANS = HOST_CALLBACKS | {
+    "colour_by.draw",
+    "colour_by.readouts",
+    "colour_by.rebuild",
+    "panel.command",
+    "panel.encode",
+    "panel.script",
+    "panel.snapshot",
+    "panel.snapshot.turn",
+    "session.refresh",
+    "snapshot.build",
+    "snapshot.section",
+}
 
 
 class BenchmarkRefused(ValueError):
@@ -102,13 +115,25 @@ def action_window(trial: dict[str, Any]) -> tuple[float, float, float]:
 def message_feedback(trial: dict[str, Any], decisive_start: float, decisive: float) -> dict[str, Any]:
     events = trial["trace"]["events"]
     cutoff = trial["feedback_cutoff_ms"]
-    scripts = {row["message"]: row for row in events if row["name"] == "panel.script"}
+    scripts = {row["message"]: row for row in events if row["name"] == "panel.script" and not row.get("failed")}
     builds = {row["build"]: row for row in events if row["name"] == "snapshot.build"}
     receives = {row["message"]: row for row in events if row["name"] == "web.receive"}
     expected = trial["visibility"] == "visible" and trial["panel_asserted"]
     result = {"status": "not_expected", "cutoff_ms": cutoff}
     if not expected:
         return result
+    if trial.get("panel_feedback") == "repaint":
+        repaints = {row["repaint"]: row for row in events if row["name"] == "web.repaint"}
+        matched = [
+            frame
+            for frame in events
+            if frame["name"] == "web.repaint_frame"
+            and (repaint := repaints.get(frame["repaint"]))
+            and decisive_start <= repaint["at_ms"] <= frame["at_ms"]
+            and visible_match(repaint)
+            and visible_match(frame)
+        ]
+        return frame_feedback(matched, cutoff, decisive, "repaint")
     matched = []
     for frame in events:
         if frame["name"] != "web.frame":
@@ -123,19 +148,64 @@ def message_feedback(trial: dict[str, Any], decisive_start: float, decisive: flo
             continue
         if not decisive_start <= build["at_ms"] <= script["at_ms"] <= receive["at_ms"] <= frame["at_ms"]:
             continue
-        if all(
-            row["disposition"] == "applied" and row["visibility"] == "visible" and row["matched"]
-            for row in (receive, frame)
-        ):
+        if visible_match(receive) and visible_match(frame):
             matched.append(frame)
 
+    return frame_feedback(matched, cutoff, decisive, "message")
+
+
+def visible_match(event: dict[str, Any]) -> bool:
+    return event["disposition"] == "applied" and event["visibility"] == "visible" and event["matched"]
+
+
+def frame_feedback(matched: list[dict[str, Any]], cutoff: float, decisive: float, correlation: str) -> dict[str, Any]:
+    result: dict[str, Any] = {"cutoff_ms": cutoff}
     if matched:
         first = min(matched, key=lambda row: row["at_ms"])
-        result.update(message=first["message"], acknowledged_ms=first["at_ms"], actual_ms=first["at_ms"] - decisive)
+        result.update(
+            {correlation: first[correlation], "acknowledged_ms": first["at_ms"], "actual_ms": first["at_ms"] - decisive}
+        )
         if first["at_ms"] <= cutoff:
             return {**result, "status": "acknowledged", "sample_ms": result["actual_ms"]}
     # Use a visible timeout penalty in the same denominator. A late acknowledgement keeps its actual time separately.
     return {**result, "status": "late" if matched else "missing", "sample_ms": max(151.0, cutoff - decisive)}
+
+
+def command_feedback(trial: dict[str, Any], decisive_start: float, decisive: float) -> dict[str, Any]:
+    outcome = trial.get("panel_command_outcome")
+    if outcome is None:
+        return {"status": "not_expected"}
+    events = trial["trace"]["events"]
+    commands = {row["request"]: row for row in events if row["name"] == "panel.command"}
+    scripts = {
+        row["message"]: row
+        for row in events
+        if row["name"] == "panel.script"
+        and row["message_type"] == "result"
+        and row.get("outcome") == outcome
+        and not row.get("failed")
+    }
+    results = []
+    for event in events:
+        if (
+            event["name"] != "web.command_result"
+            or event["visibility"] != "visible"
+            or event["disposition"] != "applied"
+        ):
+            continue
+        script = scripts.get(event["message"])
+        command = commands.get(script.get("request")) if script else None
+        if command and script and decisive_start <= command["at_ms"] <= script["at_ms"] <= event["at_ms"]:
+            results.append(event)
+    if not results:
+        return {"status": "missing", "outcome": outcome}
+    first = min(results, key=lambda row: row["at_ms"])
+    return {
+        "status": "received" if first["at_ms"] <= trial["feedback_cutoff_ms"] else "late",
+        "outcome": outcome,
+        "message": first["message"],
+        "actual_ms": first["at_ms"] - decisive,
+    }
 
 
 def matches_callback(event: dict[str, Any], choices: list[dict[str, Any]]) -> bool:
@@ -199,7 +269,7 @@ def callback_delays(trial: dict[str, Any], observers: list[dict[str, Any]]) -> l
     return records
 
 
-def measured_gaps(capture: dict[str, Any], first: float, stop: float) -> list[float]:
+def timer_intervals(capture: dict[str, Any], first: float, stop: float) -> list[tuple[float, float, float]]:
     gaps = [
         (row["at_ms"], row["at_ms"] + row["ms"], row["ms"])
         for row in capture["events"]
@@ -212,7 +282,34 @@ def measured_gaps(capture: dict[str, Any], first: float, stop: float) -> list[fl
         and all(abs(before[1] - after[0]) <= 0.000001 for before, after in pairwise(gaps))
     ):
         raise ValueError("The capture lacks continuous host timer coverage for the observation window.")
-    return [duration for _, _, duration in gaps]
+    return gaps
+
+
+def measured_gaps(capture: dict[str, Any], first: float, stop: float) -> list[float]:
+    return [duration for _, _, duration in timer_intervals(capture, first, stop)]
+
+
+def timer_time_lost(intervals: list[tuple[float, float, float]], first: float, stop: float, tick_ms: float) -> float:
+    """Count only the delayed portion of each timer interval inside the observation window."""
+    return sum(max(0, min(end, stop) - max(first, start + tick_ms + 2)) for start, end, _ in intervals)
+
+
+def observed_ruby_work(events: list[dict[str, Any]], first: float, stop: float) -> float:
+    """Union timed Ruby intervals so nested callbacks and publication work count once."""
+    intervals = sorted(
+        (max(first, event["at_ms"]), min(stop, event["at_ms"] + event["ms"]))
+        for event in events
+        if event["name"] in RUBY_WORK_SPANS
+        and event.get("timing") != "elapsed"
+        and not (event["name"] == "panel.snapshot" and "script_at_ms" in event)
+        and not (event["name"] == "snapshot.build" and "wall_ms" in event)
+    )
+    total = 0.0
+    covered_until = first
+    for start, finish in intervals:
+        total += max(0.0, finish - max(start, covered_until))
+        covered_until = max(covered_until, finish)
+    return total
 
 
 def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
@@ -255,6 +352,11 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
         "largest_timer_gap_ms": max(gaps, default=0),
         "snapshot_work_ms": sum(event["ms"] for event in snapshots) + discarded_work + sum(ms for _, ms in turn_work),
         "discarded_snapshot_work_ms": discarded_work + discarded_turn_work,
+        "observed_ruby_work_ms": observed_ruby_work(events, first, stop),
+        "discarded_builds": sum(
+            event["name"] == "snapshot.discarded" and first <= event["at_ms"] + event.get("wall_ms", 0) <= stop
+            for event in events
+        ),
     }
     if observers:
         end = max(event["at_ms"] + event["ms"] for event in observers)
@@ -265,7 +367,11 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
         if samples:
             metrics[stage + "_last_report_after_final_input_ms"] = max(event["at_ms"] for event in samples) - last
     if "feedback_cutoff_ms" in trial:
-        scripts = {row["message"]: row for row in trace if row["name"] == "panel.script"}
+        scripts = {
+            row["message"]: row
+            for row in trace
+            if row["name"] == "panel.script" and row["message_type"] in ("full", "partial")
+        }
         receives = {row["message"]: row for row in trace if row["name"] == "web.receive"}
         frames = {row["message"]: row for row in trace if row["name"] == "web.frame"}
         metrics.update(
@@ -288,6 +394,21 @@ def trial_metrics(trial: dict[str, Any]) -> dict[str, float]:
         )
         if "sample_ms" in trial["feedback"]:
             metrics["final_state_feedback_ms"] = trial["feedback"]["sample_ms"]
+        if trial["feedback"]["status"] == "acknowledged":
+            metrics["last_input_to_current_frame_ms"] = trial["feedback"]["actual_ms"]
+        if trial.get("command_result", {}).get("status") == "received":
+            metrics["last_input_to_command_result_ms"] = trial["command_result"]["actual_ms"]
+        tick_ms = trial["trace"].get("tick_ms")
+        if tick_ms and stop > first:
+            end = stop
+            acknowledged = trial["feedback"]["status"] == "acknowledged"
+            if acknowledged:
+                end = max(last, trial["feedback"]["acknowledged_ms"])
+            if end > first:
+                intervals = timer_intervals(trial["trace"], first, end)
+                lost = timer_time_lost(intervals, first, end, tick_ms)
+                metrics["timer_time_lost_ms"] = lost
+                metrics["timer_time_lost_percent"] = 100 * lost / (end - first)
         if trial.get("window_until_feedback") and trial["feedback"]["status"] == "acknowledged":
             metrics["largest_timer_gap_through_feedback_ms"] = max(
                 measured_gaps(trial["trace"], first, observation_end(trial, last))
@@ -357,16 +478,20 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
         accepted = [trial for trial in trials if trial["accepted"]]
         per_trial: dict[str, list[float]] = defaultdict(list)
         per_span: dict[str, list[float]] = defaultdict(list)
+        page_spans: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
         per_callback: dict[int, list[float]] = defaultdict(list)
         callback_missing: Counter[int] = Counter()
         callback_coverage: Counter[str] = Counter()
         feedback: Counter[str] = Counter()
+        command_results: Counter[str] = Counter()
         per_query: dict[str, list[float]] = defaultdict(list)
         for trial in accepted:
             for name, value in trial_metrics(trial).items():
                 per_trial[name].append(value)
             if "feedback" in trial:
                 feedback[trial["feedback"]["status"]] += 1
+            if trial.get("command_result", {}).get("status") not in (None, "not_expected"):
+                command_results[trial["command_result"]["status"]] += 1
             if "input_delay_coverage" in trial:
                 callback_coverage[trial["input_delay_coverage"]] += 1
             for callback in trial.get("callbacks", []):
@@ -375,9 +500,19 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
                 else:
                     per_callback[callback["input"]].append(callback["delay_ms"])
             handler_runs: Counter[tuple[str, int, int]] = Counter()
-            for event in trial["trace"]["events"]:
+            events = trial["trace"]["events"]
+            message_types = {
+                event["message"]: event.get("message_type")
+                for event in events
+                if event["name"] == "panel.script" and "message" in event
+            }
+            for event in events:
                 if event["name"] == "panel.script":
                     per_span["panel.script.bytes"].append(event["bytes"])
+                    if event.get("ms"):
+                        per_span["panel.script"].append(event["ms"])
+                        if kind := event.get("message_type"):
+                            per_span[f"panel.script.{kind}.ms"].append(event["ms"])
                 elif event["name"] != "host.timer_gap":
                     name = event["name"]
                     if event.get("timing") == "elapsed":
@@ -385,6 +520,10 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
                     per_span[name].append(event["ms"])
                 if event["name"] == "query.handler":
                     handler_runs[event["query"], event["build"], event["params_id"]] += 1
+                attribution = page_attribution(event, message_types)
+                if attribution:
+                    kind, name = attribution
+                    page_spans[kind][name].append(event["ms"])
             for (query, _, _), count in handler_runs.items():
                 per_query[query].append(count)
         summary[group] = {
@@ -392,6 +531,7 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
             "attempted": len(trials),
             "rejected": len(trials) - len(accepted),
             "feedback": dict(feedback),
+            "command_results": dict(command_results),
             "input_delay_coverage": dict(callback_coverage),
             "input_delay_gate_available": bool(callback_coverage) and set(callback_coverage) == {"complete"},
             "callbacks": {
@@ -403,6 +543,10 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
             },
             "per_trial": {name: distribution(values) for name, values in sorted(per_trial.items())},
             "per_span": {name: distribution(values) for name, values in sorted(per_span.items())},
+            "page_spans_ms": {
+                kind: {name: distribution(values) for name, values in sorted(spans.items())}
+                for kind, spans in sorted(page_spans.items())
+            },
         }
         if trials[0].get("window_until_feedback") and trials[0].get("visibility") == "visible":
             controls = closed_edits[trials[0]["scenario"]]
@@ -413,6 +557,19 @@ def summarize(result: dict[str, Any], *, exploratory: bool = False) -> dict[str,
                 comparison["reason"] = "multiple_closed_blocks"
             summary[group]["native_edit_comparison"] = comparison
     return {"status": "exploratory", "groups": summary} if exploratory else summary
+
+
+def page_attribution(event: dict[str, Any], message_types: dict[int, str | None]) -> tuple[str, str] | None:
+    kind = "local" if "repaint" in event else message_types.get(event.get("message"))
+    if kind not in ("full", "partial", "local"):
+        return None
+    if event["name"] == "web.phase":
+        return kind, event["phase"]
+    if event["name"] == "web.section":
+        return kind, "section." + event["section"]
+    if event["name"] in ("web.receive", "web.repaint"):
+        return kind, event["name"].removeprefix("web.")
+    return None
 
 
 def write_result(path: Path, result: dict[str, Any]) -> None:
@@ -476,9 +633,11 @@ def require_panel_assertions(
     scenario: dict[str, Any], visibility: str | None, checks: list[list[Any]], *, package_verified: bool
 ) -> None:
     mode = scenario.get("panel_feedback", "check")
-    if mode not in ("check", "skip") or (mode == "skip" and checks):
-        raise BenchmarkRefused('Set panel_feedback to "check" or omit expectations when choosing "skip".')
-    if package_verified and visibility == "visible" and mode == "check" and not checks:
+    if mode not in ("check", "repaint", "skip") or (mode == "skip" and checks):
+        raise BenchmarkRefused('Use "check" or "repaint" with expectations, or "skip" without them.')
+    if scenario.get("panel_command_outcome") not in (None, "completed", "refused", "failed"):
+        raise BenchmarkRefused("Use a supported panel command outcome.")
+    if package_verified and visibility == "visible" and mode != "skip" and not checks:
         raise BenchmarkRefused(
             "A package-verified visible trial needs explicit panel expectations or an exploratory opt-out."
         )
@@ -504,7 +663,11 @@ def check_dialog_condition(
 def chromium_matches_condition(events: list[dict[str, Any]], visibility: str | None) -> bool:
     if visibility not in ("visible", "hidden"):
         return True
-    return all(event["visibility"] == visibility for event in events if event["name"] in ("web.receive", "web.frame"))
+    return all(
+        event["visibility"] == visibility
+        for event in events
+        if event["name"] in ("web.receive", "web.frame", "web.repaint", "web.repaint_frame", "web.command_result")
+    )
 
 
 def wait_for_timer_coverage(version: str, cutoff_ms: float) -> None:
@@ -602,6 +765,8 @@ def run_trial(
         "condition_observed": condition_observed,
         "panel_expected": expected_panel,
         "panel_asserted": bool(expected_panel),
+        "panel_feedback": scenario.get("panel_feedback", "check"),
+        "panel_command_outcome": scenario.get("panel_command_outcome"),
         "input_callbacks": scenario.get("input_callbacks", []),
         "window_until_feedback": scenario.get("window_until_feedback", False),
         "accepted": error is None,
@@ -613,6 +778,7 @@ def run_trial(
             first, decisive_start, decisive = action_window(trial)
             trial["feedback_cutoff_ms"] = decisive + observe_s * 1_000
             trial["feedback"] = message_feedback(trial, decisive_start, decisive)
+            trial["command_result"] = command_feedback(trial, decisive_start, decisive)
             observers = sorted(
                 (row for row in trace["events"] if row["at_ms"] >= first and row["name"] in HOST_CALLBACKS),
                 key=lambda row: row["at_ms"],

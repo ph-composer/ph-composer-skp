@@ -13,7 +13,7 @@ class InteractionProbeTest < PhComposerTestCase
   def test_stop_removes_timer_and_next_capture_rejects_an_old_frame
     timers = UI.timer_count
     old = Probe.start.fetch(:capture)
-    Probe.capture.wire("original()", "panel.snapshot", {})
+    execute("panel.snapshot")
     assert_equal timers + 1, UI.timer_count
     assert_raises(ArgumentError) { Probe.start }
     assert_equal ["panel.script"], Probe.stop.fetch(:events).map { |row| row.fetch(:name) }
@@ -21,7 +21,7 @@ class InteractionProbeTest < PhComposerTestCase
     assert_nil Probe.capture
 
     current = Probe.start.fetch(:capture)
-    Probe.capture.wire("nextMessage()", "panel.delta", {})
+    execute("panel.delta")
     Probe.capture.panel(JSON.generate([old, 1, "frame", 5, 25, "visible", "applied", true]))
     Probe.capture.panel(JSON.generate([current, 1, "receive", 5, 20, "visible", "applied", true]))
     Probe.capture.panel(JSON.generate([current, 2, "frame", 5, 25, "visible", "applied", true]))
@@ -34,16 +34,27 @@ class InteractionProbeTest < PhComposerTestCase
   end
 
   def test_wiring_preserves_snapshot_expression_and_leaves_other_messages_alone
+    Probe.install
     type = "panel.snapshot"
     payload = { "revision" => 1 }
     original = PhComposer::PanelMessages.script(type, payload)
     notice = PhComposer::PanelMessages.script("panel.notice", {})
     timers = UI.timer_count
+    dialog = PhComposer::Panel.show
     Probe.start
-    assert_includes PhComposer::PanelMessages.script(type, payload), original
+    wrapped = PhComposer::PanelMessages.script(type, payload)
+    assert_includes wrapped, original
     assert_equal notice, PhComposer::PanelMessages.script("panel.notice", {})
+    dialog.execute_script(wrapped.dup) # Only the script object built for this delivery belongs to its sample.
+    capture = Probe.capture
+    now = 100
+    dialog.define_singleton_method(:execute_script) { |_script| now += 17 }
+    capture.stub(:now, -> { now }) do
+      dialog.execute_script(wrapped)
+    end
     events = Probe.stop.fetch(:events)
     assert_equal %w[panel.encode panel.script], events.map { |row| row.fetch(:name) }
+    assert_equal [100, 17, false], events.last.values_at(:at_ms, :ms, :failed)
     assert_equal original.bytesize, events.last.fetch(:bytes)
     assert_equal original, PhComposer::PanelMessages.script(type, payload)
     assert_equal timers, UI.timer_count
@@ -69,6 +80,7 @@ class InteractionProbeTest < PhComposerTestCase
   end
 
   def test_a_selection_delta_shares_a_new_build_id_and_runs_no_inventory_handlers
+    Probe.install
     panel = PhComposer::Panel
     dialog = panel.show
     dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
@@ -116,7 +128,7 @@ class InteractionProbeTest < PhComposerTestCase
       Probe.capture.grouped_publication(work) do
         assert Probe.capture.grouped_builder?(work.build)
         Probe.capture.slice { Probe.capture.section(section) { { "status" => "completed" } } }
-        Probe.capture.wire("snapshot()", "panel.snapshot", {}) if index == 1
+        execute("panel.snapshot") if index == 1
       end
     end
 
@@ -158,7 +170,7 @@ class InteractionProbeTest < PhComposerTestCase
         capture.end_grouped(work)
         capture.publication do
           capture.build { now += 100 }
-          capture.wire("snapshot()", "panel.snapshot", {})
+          execute("panel.snapshot", capture)
         end
       end
     end
@@ -182,7 +194,7 @@ class InteractionProbeTest < PhComposerTestCase
           capture.end_grouped(work)
           capture.publication do
             capture.build { now += 100 }
-            capture.wire("snapshot()", "panel.snapshot", {})
+            execute("panel.snapshot", capture)
           end
           now += 25
         end
@@ -204,6 +216,9 @@ class InteractionProbeTest < PhComposerTestCase
     identity = Probe.source_identity
     sha = identity.fetch(:sources).fetch("interaction_probe.js")
     assert_equal Digest::SHA256.hexdigest(File.binread(Probe::PANEL_SCRIPT)), sha
+    refute_equal PhComposer::Panel::PAGE, dialog.file
+    assert_equal File.binread(PhComposer::Panel::PAGE), File.binread(dialog.file)
+    assert_includes File.binread(File.join(File.dirname(dialog.file), "panel.js")), "perf.reducer("
     assert_includes dialog.scripts.last, sha
     assert_nil identity.fetch(:page_sha256)
     dialog.fire(Probe::PANEL_READY_CALLBACK, "bad hash")
@@ -216,12 +231,68 @@ class InteractionProbeTest < PhComposerTestCase
 
   def test_renderer_failure_receipt_survives_the_bridge
     run = Probe.start.fetch(:capture)
-    Probe.capture.wire("snapshot()", "panel.snapshot", {})
+    execute("panel.snapshot")
     Probe.capture.panel(JSON.generate([run, 1, "receive", 5, 20, "visible", "render_failed", false]))
     receipt = Probe.stop.fetch(:events).last
     assert_equal "web.receive", receipt.fetch(:name)
     assert_equal "render_failed", receipt.fetch(:disposition)
     assert_equal false, receipt.fetch(:matched)
+  end
+
+  def test_repaint_and_message_timings_keep_their_sample_and_do_not_include_unaccepted_labels
+    run = Probe.start.fetch(:capture)
+    execute("panel.delta")
+    section = ["section", "zones.overview", 6, 2]
+    timings = [[section, ["section", "disallowed label", 6, 2], ["reducer", nil, 5, 1]], 1]
+    Probe.capture.panel(JSON.generate([run, 1, "receive", 5, 4, "visible", "applied", true, timings]))
+    Probe.capture.panel(JSON.generate([run, 1, "repaint", 10, 4, "visible", "applied", true, [[section], 0]]))
+    Probe.capture.panel(JSON.generate([run, 1, "repaint_frame", 10, 20, "hidden", "superseded", false]))
+    result = Probe.stop
+    assert_equal 1, result.fetch(:dropped)
+    events = result.fetch(:events)
+    assert_equal %w[panel.script web.receive web.section web.phase web.repaint web.section web.repaint_frame],
+                 events.map { |event| event.fetch(:name) }
+    assert_equal [1, nil], events[2].values_at(:message, :repaint)
+    assert_equal [nil, 1], events[5].values_at(:message, :repaint)
+    assert_equal ["hidden", "superseded", false], events.last.values_at(:visibility, :disposition, :matched)
+  end
+
+  def test_command_result_is_distinct_from_its_script_and_the_current_snapshot
+    Probe.install
+    panel = PhComposer::Panel
+    dialog = panel.show
+    dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
+    run = Probe.start.fetch(:capture)
+    dialog.fire("ph_composer_message", JSON.generate("type" => "action.invoke", "payload" => {
+      "request_id" => "private request", "name" => "unknown", "session" => PhComposer::Sessions.current.id,
+      "expected_revision" => PhComposer::Sessions.current.revision
+    }))
+    Probe.capture.panel(JSON.generate([run, 2, "command_result", 50, 3, "visible", "applied", nil]))
+    events = Probe.stop.fetch(:events)
+    command = events.find { |event| event.fetch(:name) == "panel.command" }
+    scripts = events.select { |event| event.fetch(:name) == "panel.script" }
+    assert_equal %w[panel.snapshot action.result], scripts.map { |event| event.fetch(:type) }
+    assert_equal [1, 1], scripts.map { |event| event.fetch(:request) }
+    assert_equal 1, command.fetch(:request)
+    assert_equal "refused", scripts.last.fetch(:outcome)
+    assert_equal scripts.last.fetch(:message), events.last.fetch(:message)
+    refute_includes JSON.generate(events), "private request"
+  end
+
+  def test_command_result_uses_its_paired_request_type_and_id_after_the_handler_returns
+    Probe.start
+    capture = Probe.capture
+    capture.command("action.invoke", "private shared ID") { true }
+    capture.command("view.invoke", "private shared ID") do
+      execute_result("action.result", "private shared ID")
+      execute_result("action.result", "private unrelated ID")
+    end
+    execute_result("view.result", "private shared ID")
+
+    events = Probe.stop.fetch(:events)
+    scripts = events.select { |event| event.fetch(:name) == "panel.script" }
+    assert_equal [1, nil, 2], scripts.map { |event| event[:request] }
+    refute_includes JSON.generate(events), "private"
   end
 
   def test_failed_span_does_not_swallow_the_original_exception
@@ -236,5 +307,85 @@ class InteractionProbeTest < PhComposerTestCase
     result = Probe.stop
     assert_equal Probe::LIMIT, result.fetch(:events).size
     assert_equal 2, result.fetch(:dropped)
+  end
+
+  private
+
+  def execute(type, capture = Probe.capture)
+    script = capture.wire("example()", type, {})
+    capture.execute(script) { true }
+  end
+
+  def execute_result(type, request_id)
+    capture = Probe.capture
+    script = capture.wire("example()", type, { "request_id" => request_id })
+    capture.execute(script) { true }
+  end
+end
+
+class InteractionProbeLifecycleTest < PhComposerTestCase
+  Probe = PhComposerInteractionProbe
+
+  def teardown
+    Probe.stop
+    super
+  end
+
+  def test_activation_error_rolls_back_capture_and_timer
+    Probe.install
+    dialog = PhComposer::Panel.show
+    timers = UI.timer_count
+    fail_next = true
+    dialog.define_singleton_method(:execute_script) do |script|
+      if fail_next && script.include?(".activate(")
+        fail_next = false
+        raise IOError, "activation fault"
+      end
+    end
+
+    assert_raises(IOError) { Probe.start }
+    assert_nil Probe.capture
+    assert_equal timers, UI.timer_count
+    assert_equal Probe.start.fetch(:capture), Probe.stop.fetch(:capture)
+  end
+
+  def test_deactivation_error_preserves_the_finalized_trace
+    Probe.install
+    dialog = PhComposer::Panel.show
+    timers = UI.timer_count
+    run = Probe.start.fetch(:capture)
+    Probe.capture.tick
+    dialog.define_singleton_method(:execute_script) { |script| raise IOError if script.include?(".deactivate(") }
+
+    result = Probe.stop
+    assert_equal run, result.fetch(:capture)
+    assert_equal ["host.timer_gap"], result.fetch(:events).map { |event| event.fetch(:name) }
+    assert_equal true, result.fetch(:page_deactivation_failed)
+    assert_nil Probe.capture
+    assert_equal timers, UI.timer_count
+  end
+
+  def test_failed_script_dispatch_leaves_the_grouped_build_discarded
+    work = Struct.new(:build).new(Object.new)
+    capture = Probe::Capture.new(1, 25, nil)
+    now = 0
+    capture.stub(:now, -> { now }) do
+      capture.grouped_publication(work) do
+        capture.slice { now += 1 }
+        capture.end_grouped(work)
+        script = capture.wire("example()", "panel.snapshot", {})
+        assert_raises(IOError) do
+          capture.execute(script) do
+            now += 5
+            raise IOError, "send fault"
+          end
+        end
+      end
+    end
+
+    events = capture.result.fetch(:events)
+    assert_equal %w[snapshot.slice panel.script panel.snapshot.turn snapshot.discarded],
+                 events.map { |event| event.fetch(:name) }
+    assert_equal [1, 5, true], events[1].values_at(:at_ms, :ms, :failed)
   end
 end

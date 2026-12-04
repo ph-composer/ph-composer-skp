@@ -14,6 +14,7 @@ from interaction_benchmark import (
     check_dialog_condition,
     check_probe_sources,
     chromium_matches_condition,
+    command_feedback,
     match_edit_windows,
     message_feedback,
     require_panel_assertions,
@@ -215,6 +216,101 @@ def test_named_marks_and_exact_panel_acknowledgement_ignore_obsolete_or_unmatche
     assert metrics["failed_sections"] == 2
     assert metrics["superseded_frames"] == 1
     assert metrics["unmatched_frames"] == 1
+
+
+def test_observed_work_unions_nested_spans_and_timer_loss_ends_at_the_current_frame() -> None:
+    trial = modern_sample()
+    trial["trace"]["tick_ms"] = 25
+    trial["trace"]["events"] += [
+        {"name": "panel.snapshot", "at_ms": 119, "ms": 17},
+        {"name": "panel.snapshot.turn", "at_ms": 102, "ms": 6, "build": 5},
+        {"name": "snapshot.discarded", "at_ms": 102, "ms": 6, "wall_ms": 58, "build": 5},
+    ]
+    trial["feedback"] = message_feedback(trial, 120, 124)
+    metrics = trial_metrics(trial)
+    assert metrics["observed_ruby_work_ms"] == 24
+    assert metrics["discarded_builds"] == 1
+    assert metrics["timer_time_lost_ms"] == 13
+    assert metrics["timer_time_lost_percent"] == pytest.approx(100 * 13 / 66)
+    assert metrics["last_input_to_current_frame_ms"] == 46
+
+
+def test_failed_snapshot_script_cannot_supply_a_frame_acknowledgement() -> None:
+    trial = modern_sample()
+    script = next(
+        event for event in trial["trace"]["events"] if event["name"] == "panel.script" and event["message"] == 3
+    )
+    script["failed"] = True
+    assert message_feedback(trial, 120, 124)["status"] == "missing"
+
+
+def test_local_render_join_and_command_result_do_not_count_as_state_messages() -> None:
+    trial = modern_sample()
+    trial.update(panel_feedback="repaint", panel_command_outcome="completed")
+    visible = {"disposition": "applied", "visibility": "visible", "matched": True}
+    trial["trace"]["events"] += [
+        {"name": "web.repaint_frame", "at_ms": 125, "ms": 1, "repaint": 4, **visible},
+        {"name": "web.repaint", "at_ms": 128, "ms": 3, "repaint": 7, **visible},
+        {"name": "web.repaint_frame", "at_ms": 168, "ms": 1, "repaint": 7, **visible},
+        {"name": "web.phase", "at_ms": 128, "ms": 2, "phase": "render", "repaint": 7},
+        {"name": "web.section", "at_ms": 150, "ms": 1, "section": "faces", "message": 1},
+        {"name": "web.section", "at_ms": 160, "ms": 4, "section": "faces", "message": 3},
+        {"name": "panel.command", "at_ms": 124, "ms": 16, "request": 8},
+        {
+            "name": "panel.script",
+            "at_ms": 139,
+            "ms": 1,
+            "message": 9,
+            "message_type": "result",
+            "bytes": 80,
+            "outcome": "completed",
+            "request": 8,
+        },
+        {"name": "web.command_result", "at_ms": 144, "ms": 0, "message": 9, **visible},
+    ]
+    trial["feedback"] = message_feedback(trial, 120, 124)
+    trial["command_result"] = command_feedback(trial, 120, 124)
+    metrics = trial_metrics(trial)
+    assert trial["feedback"]["repaint"] == 7
+    assert metrics["last_input_to_current_frame_ms"] == 44
+    assert metrics["last_input_to_command_result_ms"] == 20
+    assert metrics["messages_without_receive"] == 1
+    summary = summarize({"trials": [trial]})["open/enter"]
+    assert summary["page_spans_ms"]["local"]["render"]["p50"] == 2
+    assert summary["page_spans_ms"]["full"]["section.faces"]["p50"] == 1
+    assert summary["page_spans_ms"]["partial"]["section.faces"]["p50"] == 4
+    assert summary["command_results"] == {"received": 1}
+
+
+@pytest.mark.parametrize(
+    ("disposition", "execution_failed"),
+    [("failed", False), ("obsolete", False), ("render_failed", False), ("applied", True)],
+)
+def test_report_requires_a_successful_and_applied_command_result(disposition: str, execution_failed: bool) -> None:
+    trial = modern_sample()
+    trial["panel_command_outcome"] = "completed"
+    trial["trace"]["events"] += [
+        {"name": "panel.command", "at_ms": 124, "ms": 16, "request": 8},
+        {
+            "name": "panel.script",
+            "at_ms": 139,
+            "ms": 1,
+            "message": 9,
+            "message_type": "result",
+            "outcome": "completed",
+            "request": 8,
+            "failed": execution_failed,
+        },
+        {
+            "name": "web.command_result",
+            "at_ms": 144,
+            "ms": 0,
+            "message": 9,
+            "visibility": "visible",
+            "disposition": disposition,
+        },
+    ]
+    assert command_feedback(trial, 120, 124) == {"status": "missing", "outcome": "completed"}
 
 
 @pytest.mark.parametrize(("frame_ms", "status"), [(None, "missing"), (190, "late")])

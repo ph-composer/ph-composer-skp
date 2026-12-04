@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "digest"
+require "fileutils"
 require "json"
+require "tmpdir"
 
 # Opt-in development instrumentation of the installed extension. Load through the local host bridge.
 # Only timings, code labels and byte counts reach the capture. Stop before reading or writing it.
@@ -16,7 +18,44 @@ module PhComposerInteractionProbe
     File.basename(__FILE__) => Digest::SHA256.file(__FILE__).hexdigest.freeze,
     File.basename(PANEL_SCRIPT) => Digest::SHA256.hexdigest(PAGE_SOURCE).freeze
   }.freeze
-  MESSAGE_TYPES = { "panel.snapshot" => "full", "panel.delta" => "partial" }.freeze
+  MESSAGE_TYPES = { "panel.snapshot" => "full", "panel.delta" => "partial",
+                    "action.result" => "result", "view.result" => "result" }.freeze
+  COMMAND_RESULTS = { "action.invoke" => "action.result", "view.invoke" => "view.result" }.freeze
+  PAGE_STAGES = %w[receive frame command_result repaint repaint_frame].freeze
+  PAGE_TIMINGS_LIMIT = 128
+  PANEL_HOOKS = {
+    "function receive(envelope) {" => <<~JS.chomp,
+      function receive(envelope) {
+        var perf = window.PhComposerInteractionProbe;
+        return perf ? perf.receive(receivePanel, envelope) : receivePanel(envelope);
+      }
+
+      function receivePanel(envelope) {
+    JS
+    "moved = holdingProfileRepaint(function () { state = handler(state, payload); });" => <<~JS.chomp,
+      var perf = window.PhComposerInteractionProbe;
+          moved = holdingProfileRepaint(function () {
+            state = perf ? perf.reducer(function () { return handler(state, payload); }) : handler(state, payload);
+          });
+    JS
+    "function renderSection(entry) {" => <<~JS.chomp,
+      function renderSection(entry) {
+        var perf = window.PhComposerInteractionProbe;
+        if (perf) return perf.section(entry.name, function () { renderPanelSection(entry); });
+        renderPanelSection(entry);
+      }
+
+      function renderPanelSection(entry) {
+    JS
+    "function render() {" => <<~JS.chomp
+      function render() {
+        var perf = window.PhComposerInteractionProbe;
+        return perf ? perf.render(renderPanel) : renderPanel();
+      }
+
+      function renderPanel() {
+    JS
+  }.freeze
   # These contextual operations can exceed a bounded API reply without reading a whole Model inventory.
   CONTEXTUAL_READS = %w[ph_composer.ducting.ducts.selection_all ph_composer.piping.pipes.selection_all
                         ph_composer.thermal_bridges.edges.selection_all ph_composer.windows.units.selection].freeze
@@ -38,17 +77,22 @@ module PhComposerInteractionProbe
   class Capture
     GroupedBuild = Struct.new(:id, :started, :read_ms, :publication_ms, :canceled, keyword_init: true)
 
-    attr_reader :id, :last_tick_ms
+    attr_reader :id, :last_tick_ms, :criteria_json, :last_repaint
 
     def initialize(id, tick_ms, expected)
       @id = id
       @tick_ms = tick_ms
-      @expected = JSON.generate(expected).gsub("\u2028", "\\u2028").gsub("\u2029", "\\u2029")
+      @criteria_json = JSON.generate(expected).gsub("\u2028", "\\u2028").gsub("\u2029", "\\u2029")
       @started_ms = now
       @last_tick_ms = @started_ms
       @events = []
       @dropped = 0
       @messages = 0
+      @scripts = {}.compare_by_identity
+      @dispatched = {}
+      @last_repaint = 0
+      @commands = 0
+      @command_requests = {}
       @builds = 0
       @grouped_builds = {}.compare_by_identity
       @param_ids = {}
@@ -190,34 +234,72 @@ module PhComposerInteractionProbe
 
     def wire(script, type, payload)
       @messages += 1
-      posted = now
-      @publication[:script] = posted if @publication
       message = @messages
-      sections = payload.fetch("sections", {}).transform_values { |outcome| section_status(outcome) }
-      record("panel.script", posted, 0, :message => message, :bytes => script.bytesize,
-                                        :type => type, :message_type => MESSAGE_TYPES.fetch(type),
-                                        :build => @publication&.fetch(:build, nil), :sections => sections)
+      result = MESSAGE_TYPES.fetch(type) == "result"
+      details = { :message => message, :bytes => script.bytesize, :type => type,
+                  :message_type => MESSAGE_TYPES.fetch(type) }
+      if result
+        request = @command_requests[[type, payload["request_id"]]]
+        details.merge!(:request => request, :outcome => section_status(payload["outcome"]))
+      else
+        sections = payload.fetch("sections", {}).transform_values { |outcome| section_status(outcome) }
+        details.merge!(:build => @publication&.fetch(:build, nil), :request => @command, :sections => sections)
+      end
       # Keep the original expression so the page's clock starts after Chromium parses it.
-      "{ const perf = window.PhComposerInteractionProbe; const mark = perf && perf.before();\n" \
-        "let delivered = false; try { #{script}; delivered = true; } finally {\n" \
-        "if (perf) perf.after(#{id}, #{message}, mark, delivered, #{@expected});\n} }"
+      wrapped = <<~JS
+        { const perf = window.PhComposerInteractionProbe; const mark = perf && perf.before(#{id}, #{message});
+        let delivered = false; try { #{script}; delivered = true; } finally {
+        if (perf) perf.after(mark, delivered, #{@criteria_json}, #{result});
+        } }
+      JS
+      @scripts[wrapped] = details
+      wrapped
+    end
+
+    def execute(script)
+      details = @scripts.delete(script)
+      return yield unless details
+
+      result = details.fetch(:message_type) == "result"
+      @dispatched[details.fetch(:message)] = result
+      publication = @publication unless result
+      submitted = now if publication
+      response = span("panel.script", **details) { yield }
+      publication[:script] = submitted if publication
+      response
+    end
+
+    def command(type, request_id)
+      previous = @command
+      @command = (@commands += 1)
+      @command_requests[[COMMAND_RESULTS.fetch(type), request_id]] = @command if request_id.is_a?(String)
+      span("panel.command", :request => @command, :type => type) { yield }
+    ensure
+      @command = previous
     end
 
     def panel(raw)
-      return unless raw.is_a?(String) && raw.bytesize <= 512
+      return unless raw.is_a?(String) && raw.bytesize <= 32_768
 
       values = JSON.parse(raw)
-      return unless values.is_a?(Array) && values.length == 8
+      return unless values.is_a?(Array) && (8..9).cover?(values.length)
 
-      run, message, stage, started, elapsed, visibility, disposition, matched = values
-      return unless run == id && message.is_a?(Integer) && message.between?(1, @messages)
-      return unless [started, elapsed].all? { |value| value.is_a?(Numeric) && value.finite? && value >= 0 }
-      return unless %w[receive frame].include?(stage) && %w[visible hidden].include?(visibility)
+      run, sample, stage, started, elapsed, visibility, disposition, matched, timings = values
+      return unless run == id && sample.is_a?(Integer) && sample.positive?
+      return unless PAGE_STAGES.include?(stage) && %w[visible hidden].include?(visibility)
+      return unless valid_page_time?(started) && valid_page_time?(elapsed)
       return unless %w[applied obsolete failed render_failed superseded].include?(disposition)
       return unless [true, false, nil].include?(matched)
 
-      record("web.#{stage}", now, elapsed, :message => message, :page_start_ms => started, :visibility => visibility,
-                                           :disposition => disposition, :matched => matched)
+      local = stage == "repaint" || stage == "repaint_frame"
+      return unless local || @dispatched[sample] == (stage == "command_result")
+
+      @last_repaint = [@last_repaint, sample].max if local
+      tags = { (local ? :repaint : :message) => sample, :visibility => visibility }
+      received = now
+      record("web.#{stage}", received, elapsed, :page_start_ms => started,
+                                                :disposition => disposition, :matched => matched, **tags)
+      record_page_timings(received, tags, timings) if timings
     rescue JSON::ParserError
       nil
     end
@@ -230,6 +312,31 @@ module PhComposerInteractionProbe
     end
 
     private
+
+    def valid_page_time?(value)
+      value.is_a?(Numeric) && value.finite? && value >= 0
+    end
+
+    def record_page_timings(received, tags, timings)
+      return unless timings.is_a?(Array) && timings.size == 2
+
+      rows, dropped = timings
+      return unless rows.is_a?(Array) && rows.size <= PAGE_TIMINGS_LIMIT && dropped.is_a?(Integer) && dropped >= 0
+
+      @dropped += dropped
+      rows.each do |row|
+        next unless row.is_a?(Array) && row.size == 4
+
+        phase, label, started, elapsed = row
+        next unless valid_page_time?(started) && valid_page_time?(elapsed)
+
+        if phase == "section" && label.is_a?(String) && /\A[a-zA-Z0-9_.-]{1,100}\z/.match?(label)
+          record("web.section", received, elapsed, :page_start_ms => started, :section => label, **tags)
+        elsif %w[reducer render].include?(phase) && label.nil?
+          record("web.phase", received, elapsed, :page_start_ms => started, :phase => phase, **tags)
+        end
+      end
+    end
 
     def read_timing(build)
       build && @grouped_builds[@grouped_work]&.id == build ? "elapsed" : "active"
@@ -275,13 +382,31 @@ module PhComposerInteractionProbe
     private
 
     def build_dialog
-      super.tap { |dialog| PhComposerInteractionProbe.attach_page(dialog) }
+      super.tap do |dialog|
+        dialog.set_file(PhComposerInteractionProbe.profiled_page)
+        dialog.singleton_class.prepend(DialogScript)
+        PhComposerInteractionProbe.attach_page(dialog)
+      end
     end
 
     def ready(...)
       dialog = @dialog
       PhComposerInteractionProbe.load_page(dialog)
       super
+    end
+
+    def handle(page, type, payload)
+      capture = PhComposerInteractionProbe.capture
+      return super unless capture && COMMAND_RESULTS.key?(type)
+
+      capture.command(type, payload["request_id"]) { super }
+    end
+  end
+
+  module DialogScript
+    def execute_script(script)
+      capture = PhComposerInteractionProbe.capture
+      capture ? capture.execute(script) { super } : super
     end
   end
 
@@ -360,6 +485,7 @@ module PhComposerInteractionProbe
     def install
       return if @installed
 
+      profiled_page
       TARGETS.each do |target, methods|
         methods.each_key { |method| target.instance_method(method) }
       end
@@ -395,8 +521,10 @@ module PhComposerInteractionProbe
       capture = Capture.new(@next_id, tick_ms, expected)
       @timer = UI.start_timer(tick_ms / 1000.0, true) { capture.tick if @capture.equal?(capture) }
       @capture = capture
+      attached = dialog&.instance_variable_get(:@ph_composer_perf_attached)
+      activate_page(dialog, capture) if attached
       { :capture => capture.id, :now_ms => capture.now,
-        :web_needs_reopen => dialog && !dialog.instance_variable_get(:@ph_composer_perf_attached) }
+        :web_needs_reopen => dialog && !attached }
     end
 
     def source_identity
@@ -408,16 +536,21 @@ module PhComposerInteractionProbe
     def stop
       return unless @capture
 
-      capture, @capture = @capture, nil
-      UI.stop_timer(@timer)
-      @timer = nil
-      capture.result
+      capture = release_capture
+      result = capture.result
+      dialog = PhComposer::Panel.instance_variable_get(:@dialog)
+      if dialog&.instance_variable_get(:@ph_composer_perf_attached)
+        result[:page_deactivation_failed] = true unless deactivate_page(dialog, capture.id)
+      end
+      result
     end
 
     def attach_page(dialog)
       return unless dialog && !dialog.instance_variable_get(:@ph_composer_perf_attached)
 
-      dialog.add_action_callback(PANEL_CALLBACK) { |_context, raw| @capture&.panel(raw) }
+      dialog.add_action_callback(PANEL_CALLBACK) do |_context, raw|
+        @capture&.panel(raw) if PhComposer::Panel.instance_variable_get(:@dialog).equal?(dialog)
+      end
       dialog.add_action_callback(PANEL_READY_CALLBACK) do |_context, sha256|
         next unless sha256.is_a?(String) && /\A[0-9a-f]{64}\z/.match?(sha256)
 
@@ -427,14 +560,67 @@ module PhComposerInteractionProbe
     end
 
     def load_page(dialog)
-      return unless dialog
+      return unless dialog&.instance_variable_get(:@ph_composer_perf_attached)
 
       sha256 = SOURCE_SHA256.fetch(File.basename(PANEL_SCRIPT))
       @page_script ||= "((phcProbeHash) => {\n#{PAGE_SOURCE}\n})(#{JSON.generate(sha256)});"
-      dialog.execute_script(@page_script)
+      activation = @capture && page_capture_script(@capture)
+      dialog.execute_script([@page_script, activation].compact.join("\n"))
+    end
+
+    # Copy the installed page so its temporary timing hooks leave the installation and RBZ untouched.
+    def profiled_page
+      @profiled_page ||= build_profiled_page
     end
 
     private
+
+    def release_capture
+      capture, @capture = @capture, nil
+      timer, @timer = @timer, nil
+      UI.stop_timer(timer)
+      capture
+    end
+
+    def activate_page(dialog, capture)
+      dialog.execute_script(page_capture_script(capture))
+    rescue StandardError
+      release_capture
+      raise
+    end
+
+    def deactivate_page(dialog, capture_id)
+      dialog.execute_script("window.PhComposerInteractionProbe?.deactivate(#{capture_id});")
+      true
+    rescue StandardError
+      false
+    end
+
+    def page_capture_script(capture)
+      "window.PhComposerInteractionProbe?.activate(#{capture.id}, #{capture.criteria_json}, #{capture.last_repaint});"
+    end
+
+    def build_profiled_page
+      page = PhComposer::Panel::PAGE
+      assets = File.dirname(page)
+      source = File.binread(File.join(assets, "panel.js"))
+      PANEL_HOOKS.each do |anchor, replacement|
+        unless source.scan(anchor).length == 1
+          raise ArgumentError, "The installed panel does not have one #{anchor.inspect} timing anchor."
+        end
+
+        source.sub!(anchor, replacement)
+      end
+
+      directory = Dir.mktmpdir("ph-composer-interaction-")
+      FileUtils.cp_r(File.join(assets, "."), directory)
+      File.binwrite(File.join(directory, "panel.js"), source)
+      at_exit { FileUtils.remove_entry(directory) if File.directory?(directory) }
+      File.join(directory, File.basename(page))
+    rescue StandardError
+      FileUtils.remove_entry(directory) if directory && File.directory?(directory)
+      raise
+    end
 
     def wrap(wrappers, target, method, label)
       wrappers.define_method(method) do |*args, **keywords, &block|

@@ -1,7 +1,7 @@
 # Full panel refresh cost on larger Models
 
 DATE: 2026-12-03
-STATUS: Scoped. Profile the remaining cost before choosing a change.
+STATUS: Scoped. Shared baseline captured for the remaining full-replacement cost.
 AUTHOR: Ed May, BLDGTYP, with Codex
 ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/638
 
@@ -13,6 +13,10 @@ accepted for [panel interaction latency](../archive/panel-interaction-latency.md
 while the user waits longer for the updated panel.
 
 ## Evidence
+
+The [shared interaction baseline](../native-acceptance/evidence/interaction-baseline-2026-12-03.md)
+records active Ruby work, dispatch, browser render and acknowledgement on both lanes,
+plus the same-Model automatic recovery save.
 
 On SketchUp 26.1.188 for macOS, verified build `cb109bd1118d` completed matched
 Push/Pull trials on both synthetic lanes. Each had 30 valid trials per condition.
