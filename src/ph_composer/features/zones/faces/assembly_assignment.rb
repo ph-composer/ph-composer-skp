@@ -59,15 +59,34 @@ module PhComposer
         end
 
         # The glossary's words for both sides, never honeybee's stored strings.
-        def mismatch(field, face, assembly)
-          if field == "face_type"
-            labels = ColourModes::FACE_TYPE_LABELS
-            "This Face's type is #{labels.fetch(face, face)}; its Assembly's type is " \
-              "#{labels.fetch(assembly, assembly)}."
+        def mismatch(field, face, assembly_values)
+          return exposure_mismatch(face, assembly_values) if field == "boundary_condition"
+
+          labels = ColourModes::FACE_TYPE_LABELS
+          assembly_type = assembly_values.fetch("type")
+          "This Face's type is #{labels.fetch(face, face)}; its Assembly's type is " \
+            "#{labels.fetch(assembly_type, assembly_type)}."
+        end
+
+        def exposure_mismatch(boundary, assembly_values)
+          labels = ColourModes::BOUNDARY_LABELS
+          exterior = assembly_values.fetch("exterior_condition")
+          film = labels.fetch(exterior, exterior)
+          film = "Ventilated cladding" if exterior == "Outdoors" && assembly_values["ventilated_cladding"]
+          "This Face's Boundary condition is #{labels.fetch(boundary, boundary)}. " \
+            "The Assembly Builder's Exterior condition is #{film}, which sets the exterior film resistance " \
+            "for its effective U-value. #{reuse_guidance(boundary, exterior)} If the difference is unintended, " \
+            "correct the Face boundary or assign an Assembly with the intended Exterior condition."
+        end
+
+        def reuse_guidance(boundary, exterior)
+          case [boundary, exterior]
+          when ["Ground", "Outdoors"], ["Outdoors", "Ground"]
+            "Keep the Face boundary if the Assembly intentionally continues across grade."
+          when ["Surface", "AttachedZone"]
+            "For an intentional Surface pair, verify both sides use one Assembly with one side reversed."
           else
-            labels = ColourModes::BOUNDARY_LABELS
-            "This Face's Boundary condition is #{labels.fetch(face, face)}; its Assembly's is " \
-              "#{labels.fetch(assembly, assembly)}."
+            "Keep both settings if this Assembly is intentionally reused."
           end
         end
 
@@ -90,11 +109,12 @@ module PhComposer
           # The reversed side of a pair holds its Assembly from the other Zone: a Floor Assembly's
           # counterpart is a ceiling, so its hints describe the authored side, not this one.
           if assembly && !record["assembly_reversed"]
+            assembly_values = assembly.fetch("values")
             HINTS.each do |field, hint|
-              value = assembly.fetch("values")[hint]
+              value = assembly_values[hint]
               next if value.nil? || record[field].nil? || record[field] == value
 
-              found << finding(MISMATCH_CODES.fetch(field), record, mismatch(field, record[field], value))
+              found << finding(MISMATCH_CODES.fetch(field), record, mismatch(field, record[field], assembly_values))
             end
           end
           if record["boundary_condition"] == "Surface" && record["adjacency"]

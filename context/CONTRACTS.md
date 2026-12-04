@@ -1620,6 +1620,12 @@ all writes if any target is stale or unreachable. Assembly delete may omit repla
 in-use refusal), name a replacement, or explicitly pass null to clear all references through the
 registered referrer handlers. Definitions never name Zones or Faces.
 
+The Face Boundary condition controls its exposure at export. Assembly Builder uses the Assembly's
+Exterior condition to choose the outer film resistance for its effective U-value. Classify can
+also use it to fill a missing Face boundary when assigning an Assembly. The exterior-condition
+warning names both values for review when an Assembly is reused. On a Surface pair, the hint
+check applies to the authored side.
+
 **Interior pair Assembly.** A Surface pair is one interior element. Its two sides name no Assembly,
 or both name one Assembly and exactly one side stores `assembly_reversed: true`; that side exports
 the construction with its layers reversed (`ph_composer_<assembly id>_reversed`), so honeybee's
