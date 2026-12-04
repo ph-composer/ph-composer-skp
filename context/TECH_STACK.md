@@ -633,14 +633,18 @@ its queued presentation callbacks. See [measured panel behavior](SKETCHUP_HOST_B
 and [the development benchmark](../docs/DEVELOPMENT.md#profile-interaction-latency).
 
 A background replacement for the displayed Model builds across main-thread timer turns.
-It shares one validated query cache and sends the full result after all sections finish.
-Each turn has a soft 40 ms target. Large inventory reads check the elapsed time after
-native calls have returned. Nested dependency reads check cancellation and return to the
-caller's stack before the next budget yield. A newer refresh, change in Model or view state,
-hidden dialog or explicit request can discard the pending build. The next replacement uses
-fresh reads. The native navigation queue and waiting command results follow the current reserved
-presentation. Initial publication, replacement on Model activation and a requested resync still
-build synchronously.
+Each pass shares a validated query cache. Each turn has a soft 40 ms target. Large inventory
+reads check the elapsed time after native calls have returned. Nested dependency reads check
+cancellation and return to the caller's stack before the next budget yield.
+
+Ordinary selection and session refreshes can join the reserved publication while the Model
+state is current. The build keeps the completed Model-only sections and rereads sections
+whose declared inputs changed. Always-read and undeclared sections also run again during
+this pass. The panel sends one coherent result after those reads pass the current-state check.
+A changed Model generation or revision, a hidden dialog or an explicit resync can discard
+the build and its cached reads. The native navigation queue and waiting command results follow
+the current reserved presentation. Initial publication, replacement on Model activation and
+a requested resync still build synchronously.
 
 On the proving host, native Line commits while the tool is drawing keep the current
 coherent panel state through a 300 ms quiet interval. Each new Line commit restarts that

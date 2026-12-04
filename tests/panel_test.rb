@@ -1467,11 +1467,14 @@ class PanelTest < PhComposerTestCase
     assert_equal [3, 4], messages(dialog, "panel.delta").last.values_at("base_sequence", "presentation_sequence")
   end
 
-  def test_background_groups_restart_on_an_unversioned_refresh_and_publish_together
+  def test_an_unversioned_refresh_rereads_context_and_undeclared_sections_in_the_same_snapshot
     dialog = open_panel
+    inventory = "ph_composer.zones.overview"
+    legacy = "test.fixture.parts"
     with_grouped_sections do |sections|
       commit_native_edit
-      run_first_section(sections)
+      run_until_section(sections, legacy)
+      assert_includes sections, inventory
       assert_equal 1, messages(dialog, "panel.snapshot").length
       generation = @session.panel_generations.model_generation
 
@@ -1479,10 +1482,82 @@ class PanelTest < PhComposerTestCase
       UI.run_timers
 
       assert_equal generation, @session.panel_generations.model_generation
-      assert_equal 2, sections.count(sections.first)
-      assert_equal @session.revision, messages(dialog, "panel.snapshot").last.fetch("revision")
-      assert_equal [1, 3], messages(dialog, "panel.snapshot").map { |shown| shown.fetch("presentation_sequence") }
+      assert_equal 1, sections.count(inventory)
+      assert_equal 2, sections.count(legacy)
+      assert_equal [@session.revision, 1, 2, true],
+                   messages(dialog, "panel.delta").last.values_at("revision", "base_sequence",
+                                                                  "presentation_sequence", "authoritative")
+      assert_matches_resync(dialog)
+    end
+  end
+
+  def test_repeated_native_selection_changes_preserve_model_reads_and_publish_latest_context
+    face = Sketchup::Face.new(111)
+    @model.entities << face
+    dialog = open_panel
+    inventory = "ph_composer.zones.overview"
+    selection = "ph_composer.zones.faces.selection_change"
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_until_section(sections, selection)
+      assert_includes sections, inventory
+      edit_revision = @session.revision
+
+      5.times do |index|
+        index.even? ? @model.selection.add(face) : @model.selection.clear
+        2.times { UI.run_next_timer }
+        assert_equal 1, dialog.scripts.length
+      end
+      run_until_section(sections, selection, :count => 2)
+      @model.selection.clear
+      @model.selection.add(face)
+      UI.run_timers
+
+      assert_equal [1, 3], [sections.count(inventory), sections.count(selection)]
+      shown = messages(dialog, "panel.delta").last
+      assert_equal [edit_revision, 1, 2, true],
+                   shown.values_at("revision", "base_sequence", "presentation_sequence", "authoritative")
+      assert_equal PhComposer::Zones::Faces::Selection.generation(@session).value,
+                   shown.dig("sections", selection, "value", "generation")
+      assert_equal "target.wrong_zone", shown.dig("sections", "ph_composer.zones.faces.selected", "code")
+      assert_matches_resync(dialog)
+    end
+  end
+
+  def test_a_second_native_edit_discards_model_reads_and_only_publishes_the_new_revision
+    dialog = open_panel
+    inventory = "ph_composer.zones.overview"
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_until_section(sections, inventory)
+      commit_native_edit
+      UI.run_timers
+
+      assert_equal 2, sections.count(inventory)
       assert_empty messages(dialog, "panel.delta")
+      snapshots = messages(dialog, "panel.snapshot")
+      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      assert_equal @session.revision, snapshots.last.fetch("revision")
+      assert_matches_resync(dialog)
+    end
+  end
+
+  def test_a_save_discards_in_progress_model_reads_at_the_same_revision
+    @model.path = File.join(Dir.tmpdir, "panel-save", "house.skp")
+    dialog = open_panel
+    inventory = "ph_composer.zones.overview"
+    with_grouped_sections do |sections|
+      commit_native_edit
+      run_until_section(sections, inventory)
+      revision = @session.revision
+      @model.save_copy(File.join(Dir.tmpdir, "panel-recovery.skp"))
+      UI.run_timers
+
+      assert_equal revision, @session.revision
+      assert_equal 2, sections.count(inventory)
+      snapshots = messages(dialog, "panel.snapshot")
+      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      assert_equal revision, snapshots.last.fetch("revision")
     end
   end
 
@@ -1550,7 +1625,7 @@ class PanelTest < PhComposerTestCase
     end
   end
 
-  def test_a_native_colour_by_menu_change_restarts_a_build_that_has_read_the_legend
+  def test_a_native_colour_by_menu_change_rereads_the_legend_without_restarting_model_reads
     PhComposer::Commands.install
     menu = UI.menu("Extensions").entries.last.entries.grep(UI::Menu).find { |item| item.name == "Colour by" }
     readout = menu.entries.grep(Array).assoc("Show Spaces").last
@@ -1564,15 +1639,16 @@ class PanelTest < PhComposerTestCase
       readout.call
       UI.run_timers
 
-      snapshots = messages(dialog, "panel.snapshot")
-      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      shown = messages(dialog, "panel.delta").last
+      assert_equal [1, 2, true], shown.values_at("base_sequence", "presentation_sequence", "authoritative")
+      assert_equal 1, sections.count("ph_composer.zones.overview")
       assert_equal 2, sections.count(legend)
-      readouts = snapshots.last.dig("sections", legend, "value", "readouts")
+      readouts = shown.dig("sections", legend, "value", "readouts")
       refute readouts.find { |row| row.fetch("name") == "ph_composer.spaces.show" }.fetch("on")
     end
   end
 
-  def test_a_native_library_approval_restarts_a_build_that_has_read_approved_locations
+  def test_a_native_library_approval_rereads_approved_locations_without_restarting_model_reads
     menu = PhComposer::Registry.current.menu_items.fetch("ph_composer.locations.approve_destination_menu")
     dialog = open_panel
     section = "ph_composer.locations.approved"
@@ -1586,10 +1662,11 @@ class PanelTest < PhComposerTestCase
       UI.stub(:savepanel, destination) { menu.handler.call(@session) }
       UI.run_timers
 
-      snapshots = messages(dialog, "panel.snapshot")
-      assert_equal [1, 3], snapshots.map { |shown| shown.fetch("presentation_sequence") }
+      shown = messages(dialog, "panel.delta").last
+      assert_equal [1, 2, true], shown.values_at("base_sequence", "presentation_sequence", "authoritative")
+      assert_equal 1, sections.count("ph_composer.zones.overview")
       assert_equal 2, sections.count(section)
-      approvals = snapshots.last.dig("sections", section, "value", "locations")
+      approvals = shown.dig("sections", section, "value", "locations")
       assert_equal ["Export destination 1"], approvals.map { |row| row.fetch("label") }
     end
   end
@@ -1696,7 +1773,7 @@ class PanelTest < PhComposerTestCase
     end
   end
 
-  def test_a_view_command_replaces_partial_action_reads_before_either_result_arrives
+  def test_a_view_command_updates_context_before_a_shared_action_publication_and_both_results
     dialog = open_panel
     with_grouped_sections do |sections|
       create(dialog, "edit", :wait => false)
@@ -1707,11 +1784,13 @@ class PanelTest < PhComposerTestCase
       assert_empty messages(dialog, "action.result")
       assert_empty messages(dialog, "view.result")
       UI.run_timers
+      assert_equal 1, sections.count("ph_composer.zones.overview")
     end
 
     replies = dialog.scripts.drop(1).map { |script| decode(script) }
-    assert_equal %w[panel.snapshot action.result view.result], replies.map { |reply| reply.fetch("type") }
-    assert_equal [3, 3, 3], replies.map { |reply| reply.dig("payload", "presentation_sequence") }
+    assert_equal %w[panel.delta action.result view.result], replies.map { |reply| reply.fetch("type") }
+    assert_equal [2, 2, 2], replies.map { |reply| reply.dig("payload", "presentation_sequence") }
+    assert replies.first.dig("payload", "authoritative")
     assert_equal @session.revision, replies.first.dig("payload", "revision")
     assert_equal ["edit", "locate"], replies.drop(1).map { |reply| reply.dig("payload", "request_id") }
   end
@@ -2143,6 +2222,11 @@ class PanelTest < PhComposerTestCase
   def run_first_section(sections)
     UI.run_next_timer while sections.empty? && UI.timer_count.positive?
     assert_equal 1, sections.length
+  end
+
+  def run_until_section(sections, name, count: 1)
+    UI.run_next_timer while sections.count(name) < count && UI.timer_count.positive?
+    assert_equal count, sections.count(name), name
   end
 
   def commit_native_edit
