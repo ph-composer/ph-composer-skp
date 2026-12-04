@@ -113,6 +113,34 @@ class MechanicalHeatPumpExportTest < PhComposerTestCase
     assert_equal({ "name" => M::Locate::NAME, "params" => { "hp_indoor_unit_ids" => [spare] } }, locate)
   end
 
+  def test_assignment_findings_keep_their_order_ids_and_messages
+    outdoor = { "out-lone" => { "name" => "Spare outdoor" }, "out-cross" => { "name" => "Shared outdoor" } }
+    indoor = {
+      "in-spare" => { "name" => "Spare indoor", "outdoor_unit_id" => "out-lone" },
+      "in-shared" => { "name" => "Shared indoor", "outdoor_unit_id" => "out-cross" },
+      "in-excluded" => { "name" => "Excluded indoor", "outdoor_unit_id" => "out-lone" },
+      "in-companion" => { "name" => "Companion indoor", "outdoor_unit_id" => "out-cross" }
+    }
+    exported = [finding_zone("Main Zone", "Main", %w[in-companion in-shared in-unknown]),
+                finding_zone("Annex Zone", "Annex", %w[in-shared])]
+    excluded = [finding_zone("B", nil, %w[in-excluded in-shared in-excluded]),
+                finding_zone("A", nil, %w[in-excluded])]
+
+    findings = M::HeatPumpPlan.unit_findings(exported, excluded, outdoor, indoor)
+    omitted = "which is in no Building Segment, so the export leaves that Room out."
+    assert_equal [
+      ["mechanical.zone_left_out", "in-excluded", false, "Excluded indoor serves Zone “B”, #{omitted}"],
+      ["mechanical.zone_left_out", "in-excluded", false, "Excluded indoor serves Zone “A”, #{omitted}"],
+      ["mechanical.zone_left_out", "in-shared", false, "Shared indoor serves Zone “B”, #{omitted}"],
+      ["mechanical.hp_unit_unpaired", "in-spare", false, "Spare indoor serves no Zone, so the blend leaves it out."],
+      ["mechanical.item_across_segments", "out-cross", false,
+       "Shared outdoor serves Zones in 2 Building Segments (Annex, Main); each Segment's model carries the whole " \
+       "outdoor unit."],
+      ["mechanical.hp_unit_unpaired", "out-lone", false,
+       "Spare outdoor has no indoor unit serving a Zone, so the blend leaves it out."]
+    ], findings.map { |row| [row.code, row.record_id, row.blocks, row.message] }
+  end
+
   def test_user_data_on_a_heat_pump_record_is_left_out_with_a_finding
     reference
     completed(metadata(OUTDOOR, @ids.fetch("ODU-A"), "maker_ref" => "A"))
@@ -133,6 +161,11 @@ class MechanicalHeatPumpExportTest < PhComposerTestCase
   end
 
   private
+
+  def finding_zone(name, segment, indoor_ids)
+    M::ExportZones::Zone.new(:id => name, :name => name, :segment => segment, :exported => !segment.nil?,
+                             :values => { M::HeatPumpPlan::SLOT => indoor_ids })
+  end
 
   def reference(segment_b: "Main", climate: true)
     @model.entities << box(1000, "A", "Zone A", "Main", [0, 5, 0, 4]) <<

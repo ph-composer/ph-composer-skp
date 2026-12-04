@@ -173,25 +173,37 @@ module PhComposer
       # An indoor unit serving no Zone, or Zones the export leaves out; an outdoor unit whose indoor units serve no
       # exported Zone, or Zones in more than one Building Segment.
       def unit_findings(exported, left_out, outdoor_units, indoor_units)
-        serving = ->(zones, id) { zones.select { |zone| zone.slot(SLOT).include?(id) } }
+        exported_by_indoor = zones_by_unit(exported) { |zone| zone.slot(SLOT) }
+        left_out_by_indoor = zones_by_unit(left_out) { |zone| zone.slot(SLOT) }
+        exported_by_outdoor = zones_by_unit(exported) do |zone|
+          zone.slot(SLOT).filter_map { |id| indoor_units[id]&.fetch("outdoor_unit_id") }
+        end
         indoor = indoor_units.keys.sort.flat_map do |id|
           name = indoor_units.fetch(id).fetch("name")
-          served = serving.call(exported, id)
-          gone = serving.call(left_out, id)
-          next [unpaired(id, "#{name} serves no Zone, so the blend leaves it out.")] if served.empty? && gone.empty?
+          gone = left_out_by_indoor.fetch(id, [])
+          if gone.empty? && !exported_by_indoor.key?(id)
+            next [unpaired(id, "#{name} serves no Zone, so the blend leaves it out.")]
+          end
 
           gone.map { |zone| ExportZones.left_out(id, name, zone) }
         end
         outdoor = outdoor_units.keys.sort.flat_map do |id|
           name = outdoor_units.fetch(id).fetch("name")
-          mine = indoor_units.select { |_indoor, unit| unit.fetch("outdoor_unit_id") == id }.keys
-          served = exported.select { |zone| (zone.slot(SLOT) & mine).any? }
+          served = exported_by_outdoor.fetch(id, [])
           next [unpaired(id, "#{name} has no indoor unit serving a Zone, so the blend leaves it out.")] if
             served.empty?
 
           ExportZones.across_segments(id, name, served, "outdoor unit")
         end
         indoor + outdoor
+      end
+
+      # Index the units each Zone names in input order. Two indoor units sharing an outdoor parent still give that
+      # outdoor unit one entry for the Zone.
+      def zones_by_unit(zones)
+        zones.each_with_object({}) do |zone, by_unit|
+          yield(zone).uniq.each { |id| (by_unit[id] ||= []) << zone }
+        end
       end
 
       # A served indoor unit naming an outdoor unit that is not stored, or a served outdoor unit naming an outdoor
