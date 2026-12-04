@@ -416,7 +416,7 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
     });
   }
   /* Paints one row's state, actions, marker and cells; returns the number of row actions. */
-  function paintRow(cache, entry, row, isOpen, rowHidden, group) {
+  function paintRow(cache, entry, row, isOpen, rowHidden, group, retainCells) {
     var options = cache.options;
     entry.node.hidden = Boolean(rowHidden || (group && group.collapsed));
     entry.row = row; entry.open = isOpen;
@@ -459,7 +459,7 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
         entry.marker.setAttribute("aria-label", marker.tooltip);
       } else if (entry.marker) entry.marker.hidden = true;
     }
-    paintCells(cache, entry, row, options);
+    if (!retainCells) paintCells(cache, entry, row, options);
     return actions.length;
   }
   /* A re-render keeps focus on the control that had it, unless that control is now hidden. */
@@ -516,7 +516,9 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
       });
     });
   }
-  function table(root, records, options) {
+  /* retainCells applies to this paint only. A caller with unchanged rows and cell inputs may keep
+     ordinary cells while row actions, selection, headings and newly shown rows paint normally. */
+  function table(root, records, options, retainCells) {
     var focused = document.activeElement, hadFocus = focused && root.contains(focused);
     var rows = options.rows, expanded = options.expanded || Object.create(null);
     var visible = Object.create(null), retained = Object.create(null), retainedGroups = Object.create(null);
@@ -549,7 +551,8 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
       if (row.parent && !visible[row.parent]) return;
       visible[row.key] = !rowHidden && isOpen;
       var entry = cache.rows[row.key] || buildRow(root, cache, expanded, row);
-      actionCount = Math.max(actionCount, paintRow(cache, entry, row, isOpen, rowHidden, group));
+      var retain = retainCells && !row.heading && entry.row === row;
+      actionCount = Math.max(actionCount, paintRow(cache, entry, row, isOpen, rowHidden, group, retain));
       if (cache.body.children[position] !== entry.node) {
         cache.body.insertBefore(entry.node, cache.body.children[position] || null);
       }

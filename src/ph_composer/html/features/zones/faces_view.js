@@ -108,6 +108,18 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     });
   }
 
+  /* Viewport selection changes the checked set and selection bar. The ordinary rows keep their
+     Face and Assembly reads, and the palette still offers the same classification choices. */
+  function retainRows(vs, previous, state) {
+    var tool = snapshot.value(previous, "ph_composer.zones.faces.palette") || {};
+    return snapshot.section(previous, "ph_composer.zones.faces.selected") !==
+      snapshot.section(state, "ph_composer.zones.faces.selected") &&
+      VIEW.sections.concat(["ph_composer.zones.faces.assemblies"]).every(function (name) {
+        return snapshot.section(previous, name) === snapshot.section(state, name);
+      }) && JSON.stringify(tool.face_types || []) === JSON.stringify(vs.faceTypes) &&
+      JSON.stringify(tool.boundary_conditions || []) === JSON.stringify(vs.boundaries);
+  }
+
   /* What a Zone row carries for this view: its Faces, recorded and every one, the unclassified count and its
      gross area. Matched by the path that names one Zone occurrence, not by the Zone's record id: a copied Zone
      Group shares its original's dictionary until the copy is repaired, so two occurrences can carry one id. */
@@ -778,7 +790,8 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     hiddenColumns: { ground_depth_mm: true },
     // Sized so the whole table shows at the panel's usual width with the Zone columns beside them.
     widths: { face_type: 126, boundary_condition: 110, area_m2: 104, assembly_id: 156 },
-    create: create, dispose: dispose, draftReason: draftReason, consume: consume, zoneRecord: zoneRecord,
+    create: create, dispose: dispose, draftReason: draftReason, consume: consume, retainRows: retainRows,
+    zoneRecord: zoneRecord,
     children: children, initiallyOpen: initiallyOpen, columns: columns, zoneMarker: zoneMarker, value: value,
     segmentSums: segmentSums,
     cell: cell, decorate: decorate, filterLabel: filterLabel, filterValues: filterValues,

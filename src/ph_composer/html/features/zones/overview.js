@@ -685,10 +685,27 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     return state.header;
   }
 
+  /* The reducer preserves UI and unchanged section identities on a delta. A replacement, local
+     repaint or request result needs the full paint, as does a view opening or settling a draft. */
+  function retainRows(previous, state, own) {
+    if (!previous || previous.own !== own || !previous.idle) return false;
+    var from = previous.snapshot;
+    return from.ui === state.ui && Number.isSafeInteger(from.presentation_sequence) &&
+      from.presentation_sequence + 1 === state.presentation_sequence &&
+      snapshot.section(from, "ph_composer.zones.overview") === snapshot.section(state, "ph_composer.zones.overview") &&
+      snapshot.section(from, "ph_composer.zones.options") === snapshot.section(state, "ph_composer.zones.options") &&
+      call(own, "retainRows", [from, state], false);
+  }
+
+  function cellsIdle(screen) {
+    return !screen.edits.busy() && !draftReason(screen);
+  }
+
   function render(root, state, send) {
     var zones = snapshot.value(state, "ph_composer.zones.overview") || { zones: [] };
     var screenState = forSession(state.session, send), profile = units.profile(AREA, preferences.current());
-    var host = screenState.host;
+    var host = screenState.host, previous = screenState.painted;
+    screenState.painted = null;
     screenState.send = host.send = send;
     screenState.snapshot = host.snapshot = state;
     screenState.zoneRecords = zones.zones;
@@ -713,7 +730,8 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     screenState.handover = null;
     if (handover && handover.slot === active(screenState)) call(handover.slot, "checkZones", [handover.zones]);
     var own = active(screenState);
-    var rows = project(zones.zones, own);
+    var retain = !screenState.painted && !handover && cellsIdle(screenState) && retainRows(previous, state, own);
+    var rows = retain ? screenState.rows : project(zones.zones, own);
     // A row the view adds may open by default. That is decided once, when the row first appears, so it does
     // not snap shut or open under the user as what it holds changes.
     rows.forEach(function (row) {
@@ -764,8 +782,9 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     screenState.zoneCells.refresh(rows.filter(zoneRow), state);
     call(own, "prepare", [rows, state]);
     screenState.controls.filter.placeholder = own.view.placeholder || "Zone";
-    paintTable(own, rows, screenState, profile);
+    paintTable(own, rows, screenState, profile, retain);
     paintFindings(root, zones.findings || []);
+    screenState.painted = { snapshot: state, own: own, idle: cellsIdle(screenState) };
   }
 
   /* What belongs to no Zone row, such as a Zone made into a component, collects below the table with its way
@@ -853,7 +872,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
      follow it, ordered among themselves by the same field. They project the Zone records, and `rows` tells
      them how a view's row traces back to the Zone that decides whether it shows. Filtering reads the view's
      rows too, so a search for "Ground" keeps the Zone that has a Ground Face. */
-  function paintTable(own, rows, state, profile) {
+  function paintTable(own, rows, state, profile, retain) {
     var zoneRows = rows.filter(zoneRow), viewFields = own.view.filteredFields || {};
     // A view's group rows (records outside every Zone) are not Zones: the controls neither count nor order them,
     // and they follow the Zones in any sort.
@@ -968,7 +987,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
         else call(own, "action", [row, item, control]);
       },
       selected: function (row) { return !row.heading && call(own, "selected", [row], false); }
-    });
+    }, retain);
   }
 
   /* Which rows the filters hide: the controls' answer for a Zone and its rows, and the same rules (the text
