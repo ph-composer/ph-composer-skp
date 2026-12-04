@@ -799,6 +799,12 @@ and longitude only when SketchUp reports the Model geolocated, otherwise nulls. 
 elevation, and `hours_from_utc` is always null. It writes nothing; pass what you keep to
 `site.update` with the elevation.
 
+`site.get` also returns `true_north_deg`, which defaults to 0°. To set it independently of location,
+call `ph_composer.climate.site.true_north.update` with `true_north_deg` and the angle you read in
+`expected_true_north_deg`. Enter −180° to 180°, positive counterclockwise from the SketchUp world
+green axis (+Y) as seen from above. A north arrow 25° west of the green axis takes `25`. The change
+is one Undo step and leaves the SketchUp geometry, axes and geolocation in place.
+
 Read the design temperatures with `ph_composer.climate.design_temperatures.get`. Set any of
 `heating_99_c`, `cooling_1_c` and `design_temperature_source` with
 `ph_composer.climate.design_temperatures.update`: `values` holds the fields to set and
@@ -927,11 +933,14 @@ every Building Segment. The site's `Location` is written whenever the site is se
 when it is complete and the site is set, with its provenance as the Model stores it and a second
 cooling case that repeats the file's one. Whatever is not written keeps honeybee-ph's default, as a
 Grasshopper model with nothing connected does. The design temperatures stay in the Model.
-`ph_composer.climate.export_preflight` lists the climate's findings before you export, and none
-blocks it: `climate.site_not_set` and `climate.incomplete` for a climate left out,
+Export rotates the building geometry, Spaces, and detached shading by the inverse of `true_north_deg`
+around the world origin, so the exported +Y axis points to geographic north. Climate radiation retains
+its geographic directions. Piping and ducting use drawing coordinates to preserve exact lengths and schedules.
+`ph_composer.climate.export_preflight` blocks export when settings are unreadable. Its climate notices include
+`climate.site_not_set` and `climate.incomplete` for a climate left out,
 `climate.zone_not_set` (written as Not defined) and `climate.utc_offset_not_set` (written empty)
 for a site written with those unset, `climate.outside_phius_limits` and `climate.not_checked`. A
-Model with no climate gives none, with or without a site. The report's Climate section names the dataset
+Model with no climate gives no climate notices, with or without a site. The report's Climate section names the dataset
 and station, never a folder.
 
 ### Mechanical: Ventilators

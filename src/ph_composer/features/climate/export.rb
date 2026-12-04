@@ -4,9 +4,8 @@ module PhComposer
   module Climate
     # The Site export section (context/CONTRACTS.md, "Translation sections and artifacts"): one record, always,
     # read from the export snapshot and never the live Model, for the Python section that sets one honeybee-ph
-    # Site on every Building Segment (python/ph_composer_translation/site_sections.py). SiteRecord decides what
-    # the record carries and which findings go with it; the preflight reads the same findings live. Every
-    # finding is non-blocking: a Model exports without a climate, as it always has.
+    # Site on every Building Segment and applies true north to the assembled Honeybee Model. Climate findings
+    # remain non-blocking. Unreadable settings block the export.
     module SiteExport
       SECTION = "#{FEATURE_ID}.export.site"
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
@@ -39,8 +38,8 @@ module PhComposer
                                             :projection => method(:readings)) do |reader|
           records(reader)
         end
-        feature.query(PREFLIGHT, :description => "Climate export checks: what the Site section writes as unset, " \
-                                                 "and a climate it leaves out and why. None blocks the export.",
+        feature.query(PREFLIGHT, :description => "Climate export checks: unreadable settings, what the Site " \
+                                                 "section writes as unset, and a climate it leaves out and why.",
                                  :refuses => %w[record.unreadable], :params => SchemaShapes.object({}),
                                  :result => PhComposer::Export::PREFLIGHT_RESULT, :examples => [{}]) do |request|
           preflight(request)
@@ -53,10 +52,13 @@ module PhComposer
         snapshot = reader.snapshot
         site = snapshot_settings(snapshot, Settings::SITE)
         design = snapshot_settings(snapshot, Settings::DESIGN_TEMPERATURES)
+        angle = snapshot_settings(snapshot, Settings::TRUE_NORTH).fetch("true_north_deg")
         stored = reader.records(Schema::KIND_ID).first
         climate = stored && Schema::KIND.values(stored)
         SiteRecord.findings(site, climate).each { |code, message| reader.note(code, SiteRecord::ID, message) }
-        [SiteRecord.call(site, design, climate)]
+        record = SiteRecord.call(site, design, climate)
+        record["true_north_deg"] = angle unless angle.zero?
+        [record]
       end
 
       # What another feature's export section reads of the climate, through `reader.section` (CONTRACTS section 9,
@@ -84,6 +86,7 @@ module PhComposer
       def preflight(request)
         site = Settings::SITE.read(request.model)
         Settings::DESIGN_TEMPERATURES.read(request.model) # the export reads it too, and refuses it unreadable
+        Settings::TRUE_NORTH.read(request.model)
         stored = Operations.stored(request.engine)
         climate = stored && Schema::KIND.values(stored)
         findings = SiteRecord.findings(site, climate).map do |code, message|

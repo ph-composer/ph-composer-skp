@@ -42,7 +42,7 @@ reached the expected panel state.
 Locate, Face selection and Colour by each went from 32 whole-inventory
 handlers to zero. Both write cases still built the 32 handlers in background
 turns on the candidate. The authoritative state script preceded its command
-result in each of the 50 accepted control and candidate trials.
+result in all 50 trials on each build.
 
 The revision-neutral setup check sent `ph_composer.library.cancel_load`
 for an unused synthetic provider. It completed with `cancelled: false` and

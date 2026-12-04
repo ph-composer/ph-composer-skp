@@ -18,7 +18,7 @@ module ClimateSiteWalkthrough
   DESIGN = { "heating_99_c" => -12.2, "cooling_1_c" => 31.5,
              "design_temperature_source" => "Walkthrough values, not from a station" }.freeze
   EXPECTED = {
-    "site" => SITE.merge("climate_zone_label" => "4", "state" => "set"),
+    "site" => SITE.merge("climate_zone_label" => "4", "state" => "set", "true_north_deg" => 0),
     "design_temperatures" => DESIGN.merge("state" => "set", "warning" => nil),
     "summary" => { "site" => "set", "design_temperatures" => { "state" => "set", "warning" => nil },
                    "climate" => { "state" => "none", "origin" => nil, "verdict" => nil, "edited" => false } }

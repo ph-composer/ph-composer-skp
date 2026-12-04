@@ -58,7 +58,9 @@ MODEL = "model"
 SEGMENT = "segment"
 ROOM = "room"
 FACE = "face"
-HOSTS = (MODEL, SEGMENT, ROOM, FACE)
+#: Room payloads that retain their authored coordinates attach after model finalization.
+FINALIZED_ROOM = "finalized_room"
+HOSTS = (MODEL, SEGMENT, ROOM, FACE, FINALIZED_ROOM)
 
 
 def _no_key(_: object) -> str:
@@ -149,6 +151,11 @@ class Section(ABC, Generic[RecordT, ObjectT]):
         it was, or `AttachmentRefused` to refuse only some. Check what one object's own record can show in
         `translate`, so a defect costs that object only."""
         raise NotImplementedError(f"{self.id} declares an attachment but does not attach")
+
+    def finalize_model(self, model: Any, records: Sequence[Mapping[str, object]]) -> None:
+        """Apply model-wide changes after geometry attachments and before `FINALIZED_ROOM` attachments.
+        Reads this section's own extraction records independently of its translated objects. Raise
+        `RecordError` to withhold the model, even in a section whose per-object translation is optional."""
 
     def result_fields(self, objects: Mapping[str, ObjectT]) -> Mapping[str, JSONValue]:
         """The fields this section adds to the result document, under its own id. They are read after the

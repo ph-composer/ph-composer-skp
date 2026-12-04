@@ -27,6 +27,7 @@ from ph_composer_translation.piping_sections import (
     add_pipes,
     pipes,
 )
+from ph_composer_translation.site_sections import SITE_SECTION_ID
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "piping"
 GOLDEN = FIXTURES / "extraction.json"
@@ -116,6 +117,28 @@ def test_the_case_reloads_on_both_rooms_with_equal_digests_and_ruby_recirculatio
     rows = result[HOT_WATER_SECTION_ID]["hot_water"]
     assert rows[0]["digest"] == rows[1]["digest"]
     assert [row["room_count"] for row in result[PIPING_SECTION_ID]["systems"]] == [2]
+
+
+@pytest.mark.parametrize("angle", [-25, 25])
+def test_true_north_preserves_piping_coordinates_and_exact_recirculation_hours(angle: float) -> None:
+    value = document()
+    vector = next(raw for raw in json.loads(VECTORS.read_text())["cases"] if raw["id"] == "hws_VECTOR000002")
+    (pipe_record,) = records(value)
+    for key in ("recirculation", "recirculation_temperature_c", "recirculation_hours"):
+        pipe_record[key] = vector[key]
+    original = run(value)
+    value["sections"][SITE_SECTION_ID]["records"][0]["true_north_deg"] = angle
+    rotated = run(value)
+
+    assert rotated["summary"]["publishable"] is True
+    check(rotated["canonical_model"], rotated, SECTIONS)
+    original_systems = systems(original)
+    for room, system in systems(rotated).items():
+        # Rotating the pinned HVAC object itself drops this vector from 18 to 17 hours at -25°.
+        assert system.recirc_hours == 18
+        assert system.to_dict() == original_systems[room].to_dict()
+    assert rotated[HOT_WATER_SECTION_ID] == original[HOT_WATER_SECTION_ID]
+    assert rotated[PIPING_SECTION_ID] == original[PIPING_SECTION_ID]
 
 
 def test_blank_tap_points_reload_as_the_twig_count() -> None:

@@ -6,7 +6,8 @@ Three kinds of failure, kept apart:
 
 - Structural: a missing or mistyped requirement, a cycle, a duplicate section, a section version no
   translator reads. Found before any record is read; nothing translates.
-- Contract (`payload.contract`): the document or a whole section is unreadable. Nothing translates.
+- Contract (`payload.contract`): the document or a whole section is unreadable, or a model-wide
+  finalizer refuses its input. No canonical model is written.
 - Object: one record cannot be read or translated, or needs an object that did not translate. That
   record emits a finding and produces no object; independent records continue.
 
@@ -87,7 +88,7 @@ def translate(document: object, sections: Sequence[Section[Any, Any]]) -> Transl
         translation.results[section.id] = result
         objects[section.id] = result.objects
         translation.findings.extend(section.findings(result.objects))
-    assemble(translation, ordered)
+    assemble(translation, ordered, inputs)
     for section in ordered:
         add_fields(translation, section, translation.results[section.id])
     return translation

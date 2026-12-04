@@ -7,7 +7,7 @@
 # on; no Zones file names it. Climate is not a Library kind and registers no library provider.
 #
 #   site/           the climate-zone codes and their labels, and what SketchUp reports for the geolocation
-#   settings.rb     the site and the design temperatures: two settings dictionaries and their derived states
+#   settings.rb     location, true north and design-temperature settings and their derived states
 #   climate/        the climate record: its schema, the pure rules (completeness, edits, the limit check), the
 #                   builder that rewrites its provenance, and its operations
 #   folders/        the climate data folders: Climate's section of this computer's settings file and its changes

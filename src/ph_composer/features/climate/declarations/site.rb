@@ -2,10 +2,8 @@
 
 module PhComposer
   module Climate
-    # The site's read, also the snapshot section the Climate tab paints from; Set Location, which writes its five
-    # fields together as one native Undo step and answers the limit check the Model's climate gets after the
-    # change; what SketchUp reports for the Model's geolocation, which Set Location can fill its fields from;
-    # and the preview of the limit check at a proposed site, which Set Location shows before it is set.
+    # The Climate tab's Site read, the guarded location and true north edits, and the geolocation and
+    # station limit check queries used in Set Location.
     module SiteRegistration
       PREFIX = "#{FEATURE_ID}.site".freeze
       EXAMPLE = { "latitude_deg" => 40.6782, "longitude_deg" => -73.9442, "elevation_m" => 10.0,
@@ -14,12 +12,20 @@ module PhComposer
       module_function
 
       def install(feature)
+        install_location(feature)
+        install_true_north(feature)
+        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get", :dependencies => [:model])
+      end
+
+      def install_location(feature)
         feature.query("#{PREFIX}.get",
-                      :description => "The Model's site: latitude, longitude, elevation, climate zone and hours " \
-                                      "from UTC, with the site state. A new Model reads not_set and nothing is " \
-                                      "written.",
+                      :description => "The Model's latitude, longitude, elevation, climate zone, hours from UTC " \
+                                      "and true north, with the location state. A new Model reads not_set with " \
+                                      "true north at 0 degrees.",
                       :refuses => %w[record.unreadable], :params => Shapes::NONE, :result => Shapes::SITE,
-                      :examples => [{}]) { |request| Settings.site(request.model) }
+                      :examples => [{}]) do |request|
+          Settings.site(request.model).merge(Settings::TRUE_NORTH.read(request.model))
+        end
         feature.action("#{PREFIX}.update",
                        :description => "Set the five site fields together, guarded by the five last read. " \
                                        "Latitude, longitude and elevation are all given or all null; climate zone " \
@@ -38,7 +44,6 @@ module PhComposer
                                                           :expected_values => request.params.fetch("expected_values"))
           site.merge("limit_check" => Operations.limit_check(request.engine, site))
         end
-        feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get", :dependencies => [:model])
         feature.query("#{PREFIX}.geolocation",
                       :description => "What SketchUp reports for the Model's geolocation: latitude and longitude " \
                                       "when SketchUp reports the Model geolocated, else nulls. Never an elevation. " \
@@ -52,6 +57,23 @@ module PhComposer
                       :result => Shapes.object({ "limit_check" => Shapes::LIMIT_CHECK_OR_NULL }),
                       :examples => [EXAMPLE.slice(*Settings::LOCATION_FIELDS)]) do |request|
           { "limit_check" => Operations.limit_check(request.engine, request.params) }
+        end
+      end
+
+      def install_true_north(feature)
+        feature.action("#{PREFIX}.true_north.update",
+                       :description => "Set the Model's true north angle independently of its site location, " \
+                                       "guarded by the angle last read.",
+                       :refuses => %w[record.unreadable target.changed],
+                       :params => Shapes.with(Settings::TRUE_NORTH_VALUES,
+                                              "expected_true_north_deg" => Shapes.described(Settings::TRUE_NORTH_ANGLE,
+                                                                                            "The angle last read.")),
+                       :result => Settings::TRUE_NORTH_VALUES, :undo_name => "Set True North",
+                       :side_effects => "Stores the angle in this SKP. HBJSON exports use it to orient the building " \
+                                        "geometry to true north.",
+                       :examples => [{ "true_north_deg" => 25, "expected_true_north_deg" => 0 }]) do |request, proposal|
+          angle, expected = request.params.values_at("true_north_deg", "expected_true_north_deg")
+          Settings.propose_true_north(request, proposal, :true_north_deg => angle, :expected_true_north_deg => expected)
         end
       end
     end

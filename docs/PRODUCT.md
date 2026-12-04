@@ -19,7 +19,14 @@ the left show each part's state; at a narrow panel width they become one list ab
    With a station attached, the map shows it and its 50 mile ring, and Set Location warns before
    a site that would put the station outside the Phius limits; the site can still be set. Set
    Location is one Undo step.
-2. Choose **Design temperatures** and type the ASHRAE 99% heating and 1% cooling dry bulbs, with
+2. In **Site location**, choose **Edit True North** to set the angle before or after entering a location.
+   Use degrees from −180° to 180°, measured counterclockwise from the SketchUp world green axis (+Y)
+   as seen from above. Enter 25° when the north arrow points 25° west of the green axis. At 0°, the green
+   axis points to true north. **Save** creates one Undo step. Export aligns the envelope, windows, Spaces
+   and detached shading with geographic north in HBJSON. Piping and ducting keep their drawing coordinates
+   to preserve their lengths and calculated schedules. Your SketchUp geometry, drawing axes and geolocation
+   stay in place.
+3. Choose **Design temperatures** and type the ASHRAE 99% heating and 1% cooling dry bulbs, with
    an optional source note. Each field saves when you press Enter or leave it, as its own Undo
    step. Clear a field to unset it. A heating value at or above the cooling value is saved with a
    warning. The design temperatures stay in the Model; export does not wait on them.

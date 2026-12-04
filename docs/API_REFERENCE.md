@@ -15247,7 +15247,7 @@ Example params:
 
 ### `ph_composer.climate.export_preflight`
 
-Climate export checks: what the Site section writes as unset, and a climate it leaves out and why. None blocks the export. Owner: `ph_composer.climate`.
+Climate export checks: unreadable settings, what the Site section writes as unset, and a climate it leaves out and why. Owner: `ph_composer.climate`.
 
 Refuses: `record.unreadable`, and the `query` common set.
 
@@ -15589,7 +15589,7 @@ Example params:
 
 ### `ph_composer.climate.site.get`
 
-The Model's site: latitude, longitude, elevation, climate zone and hours from UTC, with the site state. A new Model reads not_set and nothing is written. Owner: `ph_composer.climate`.
+The Model's latitude, longitude, elevation, climate zone, hours from UTC and true north, with the location state. A new Model reads not_set with true north at 0 degrees. Owner: `ph_composer.climate`.
 
 Refuses: `record.unreadable`, and the `query` common set.
 
@@ -15617,7 +15617,8 @@ Result:
     "climate_zone",
     "hours_from_utc",
     "climate_zone_label",
-    "state"
+    "state",
+    "true_north_deg"
   ],
   "properties": {
     "latitude_deg": {
@@ -15696,7 +15697,7 @@ Result:
         "8",
         null
       ],
-      "description": "The zone as the panel and the Export report show it; null when unset."
+      "description": "The zone as the panel and Export report show it; null when unset."
     },
     "state": {
       "type": "string",
@@ -15705,6 +15706,13 @@ Result:
         "set"
       ],
       "description": "set when latitude, longitude and elevation are all present."
+    },
+    "true_north_deg": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "x-unit": "deg",
+      "description": "True north from the SketchUp world green axis (+Y), positive counterclockwise as seen from above. Zero aligns north with +Y."
     }
   }
 }
@@ -77644,6 +77652,73 @@ Example params:
 }
 ```
 
+### `ph_composer.climate.site.true_north.update`
+
+Set the Model's true north angle independently of its site location, guarded by the angle last read. Owner: `ph_composer.climate`.
+
+Undo step: Set True North. Stores the angle in this SKP. HBJSON exports use it to orient the building geometry to true north.
+
+Refuses: `record.unreadable`, `target.changed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "true_north_deg",
+    "expected_true_north_deg"
+  ],
+  "properties": {
+    "true_north_deg": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "x-unit": "deg",
+      "description": "True north from the SketchUp world green axis (+Y), positive counterclockwise as seen from above. Zero aligns north with +Y."
+    },
+    "expected_true_north_deg": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "x-unit": "deg",
+      "description": "The angle last read."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "true_north_deg"
+  ],
+  "properties": {
+    "true_north_deg": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "x-unit": "deg",
+      "description": "True north from the SketchUp world green axis (+Y), positive counterclockwise as seen from above. Zero aligns north with +Y."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "true_north_deg": 25,
+  "expected_true_north_deg": 0
+}
+```
+
 ### `ph_composer.climate.site.update`
 
 Set the five site fields together, guarded by the five last read. Latitude, longitude and elevation are all given or all null; climate zone and hours from UTC may be null with the site set. Owner: `ph_composer.climate`.
@@ -77904,7 +77979,7 @@ Result:
         "8",
         null
       ],
-      "description": "The zone as the panel and the Export report show it; null when unset."
+      "description": "The zone as the panel and Export report show it; null when unset."
     },
     "state": {
       "type": "string",
@@ -132151,3 +132226,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.113 | 2026-12-03 | ph_composer.zones.inventory reads the whole Zone overview without the Make Zone target. The panel's ph_composer.zones.overview snapshot section uses it. |
 | 1.114 | 2026-12-03 | ph_composer.spaces.volume_context.get reads the active edit path and the Volume status affected by it. The Spaces pane uses it alongside the whole inventory. |
 | 1.115 | 2026-12-03 | ph_composer.mechanical.serves.ventilator_ids reads the distinct Ventilator ids named by Zone occurrences. Ducting Schedule uses it to find which Ventilators serve Zones. |
+| 1.116 | 2026-12-03 | ph_composer.climate.site.get adds true_north_deg. site.true_north.update sets the guarded angle separately from site.update. HBJSON building geometry is oriented to true north. |

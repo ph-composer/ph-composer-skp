@@ -313,12 +313,12 @@ Apertures declare an attachment to their gross parent Faces, and the model assem
 Zone translation names nothing attached to its Faces. Neither joins raw extraction dictionaries or
 changes the coordinator for a specific feature.
 
-The translation package reads the extraction into typed records in `contract/` and never reads a
-section by key after that. Every section follows one failure policy. A defect that leaves the
-document or a section unreadable fails the export as `payload.contract`. A defect in one field of
-one record costs only that record: translation reports it as a finding on that object and the rest
-of the Model translates. honeybee and ladybug are imported only through one module, on first use
-through `stack.load`, so every module of the package imports without the stack.
+The translation package reads the extraction into typed records in `contract/`. Each section
+receives only its own extraction records and its declared typed dependencies. An unreadable document
+or section fails the export as `payload.contract`. Individual translation errors produce object
+findings while independent records continue. A model-wide finalizer can refuse its section's input
+as `payload.contract` during assembly and withhold the canonical model. honeybee and ladybug are
+imported on first use through `stack.load`, so every module of the package imports without the stack.
 
 After changing the shipped Python package or panel assets, refresh the manifest before CI:
 
