@@ -11,6 +11,7 @@ default `Site`. Ground temperatures are not touched.
 The section requires the Zones section only for its order: it attaches at `MODEL` once the Rooms and the
 Building Segments they share exist. It is optional (`required_for_export = False`): a `Site` that cannot be
 built is left out with a non-blocking finding, and the model is written with honeybee-ph's defaults.
+After geometry attachments, the section applies true north independently of the optional Site.
 """
 
 from __future__ import annotations
@@ -130,6 +131,20 @@ class SiteSection(Section[SiteRecord, TranslatedSite]):
             for segment in segments.values():
                 segment.site = item.site
         item.segments = len(segments)
+
+    def finalize_model(self, model: Any, records: Sequence[Mapping[str, object]]) -> None:
+        with_north = [record for record in records if "true_north_deg" in record]
+        if not with_north:
+            return
+        if len(records) != 1:
+            raise RecordError("true north requires exactly one Site record")
+        angle = with_north[0]["true_north_deg"]
+        if isinstance(angle, bool) or not isinstance(angle, (int, float)) or not -180 <= angle <= 180:
+            raise RecordError("true_north_deg must be a finite number from -180 to 180")
+        if angle != 0:
+            origin = stack.load("ladybug_geometry.geometry3d.pointvector").Point3D(0, 0, 0)
+            # Undo the rotation from world +Y to true north so the building geometry uses geographic +Y.
+            model.rotate_xy(-angle, origin)
 
     def result_fields(self, objects: Mapping[str, TranslatedSite]) -> Mapping[str, JSONValue]:
         if len(objects) != 1:

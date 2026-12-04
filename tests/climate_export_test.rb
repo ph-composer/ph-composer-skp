@@ -189,6 +189,19 @@ class ClimateExportTest < PhComposerTestCase
     assert_equal [["record.unreadable", true]], preflight.map { |row| row.values_at("code", "blocks_export") }
   end
 
+  def test_true_north_exports_from_the_snapshot_even_without_a_location_and_guards_invalid_data
+    settings = PhComposer::Climate::Settings::TRUE_NORTH
+    update = invoke("site.true_north.update", "true_north_deg" => 25, "expected_true_north_deg" => 0)
+    assert_equal "committed", update.fetch("effect")
+    record = site_records(extract).first
+    assert_equal 25, record.fetch("true_north_deg")
+    assert_nil record.fetch("location")
+
+    @model.set_attribute(settings.store.dictionary, settings.store.key, '{"true_north_deg":900}')
+    assert_equal "record.unreadable", assert_raises(PhComposer::Export::Blocked) { extract }.code
+    assert_equal [["record.unreadable", true]], preflight.map { |row| row.values_at("code", "blocks_export") }
+  end
+
   # The extraction carries the record and its notes; an incomplete climate and one with no site still export.
   def test_the_extraction_writes_one_record_and_its_notes_and_still_exports_a_left_out_climate
     assert_equal [RECORD.call(NO_SITE, NO_DESIGN, nil)], site_records(extract)

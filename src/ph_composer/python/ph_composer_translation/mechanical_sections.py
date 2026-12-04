@@ -16,6 +16,9 @@ reloads two hot water systems sharing an identifier by keeping the last, so a di
 before `conformance`: each row records the digest of its system as translated, and `conformance` compares every
 reloaded Room's system with its own row's digest.
 
+Ventilation and hot water systems attach after geometry finalization. Honeybee's Room transform would copy and
+recompute their piping and ducting geometry; roundoff in pipe lengths can change the truncated recirculation hours.
+
 Heat pumps: one record per (Building Segment's blended heat pump, served Zone) pair. Each becomes its own
 `PhHeatPumpRatedMonthly` under the Segment's identifier, with recirculation cooling when the blend cools, so every
 Room of one Segment carries an equal object and PHX keys one device. Its four cooling parameter sets take
@@ -66,7 +69,7 @@ from .contract.mechanical_records import (
 )
 from .model_sections import ZONE_SECTION_ID, TranslatedZone
 from .result import Finding
-from .sections import ROOM, Attachment, Inputs, Requirement, Section
+from .sections import FINALIZED_ROOM, ROOM, Attachment, Inputs, Requirement, Section
 
 VENTILATION_SECTION_ID = "ph_composer.mechanical.export.ventilation"
 HOT_WATER_SECTION_ID = "ph_composer.mechanical.export.hot_water"
@@ -139,7 +142,7 @@ class VentilationSection(Section[VentilationRecord, TranslatedVentilation]):
     versions = frozenset({1})
     object_type = TranslatedVentilation
     requires = (ZONES,)
-    attaches = Attachment(ROOM, lambda item: item.zone_id)
+    attaches = Attachment(FINALIZED_ROOM, lambda item: item.zone_id)
 
     def read(self, raw: Mapping[str, object]) -> VentilationRecord:
         return VentilationRecord.read(raw)
@@ -327,7 +330,7 @@ class HotWaterSection(Section[HotWaterRecord, TranslatedHotWater]):
     versions = frozenset({1})
     object_type = TranslatedHotWater
     requires = (ZONES,)
-    attaches = Attachment(ROOM, lambda item: item.zone_id)
+    attaches = Attachment(FINALIZED_ROOM, lambda item: item.zone_id)
 
     def read(self, raw: Mapping[str, object]) -> HotWaterRecord:
         return HotWaterRecord.read(raw)

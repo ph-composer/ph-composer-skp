@@ -1078,9 +1078,10 @@ The following public operations have panel-closed walkthroughs.
   [Program walkthrough](../tools/examples/library/programs_walkthrough.rb),
   [approved locations](../tools/examples/library/approved_location_walkthrough.rb).
 - **Climate** (`ph_composer.climate.*`). Reads: `site.get`, `design_temperatures.get` and
-  `summary.get`, which backs the `summary` snapshot section. Writes: `site.update`, the five site
-  fields together, and `design_temperatures.update`, any of its three fields; each guards only the
-  fields it names, so a design-temperature change does not stale a site read. The climate record:
+  `summary.get`, which backs the `summary` snapshot section. `site.get` includes `true_north_deg`
+  (API 1.116). Writes include `site.update` for the five location fields together,
+  `site.true_north.update` for the independent setting guarded by `expected_true_north_deg`, and
+  `design_temperatures.update` for any of its three fields. Each guards only the fields it names. The climate record:
   `climate.get` gives the record with its state (`none`, `incomplete`, `complete`), what is missing
   by row, the edited cells and the Phius limit check against the site; `climate.enter_values`
   enters one by hand, `climate.save_values` edits it, `climate.restore_original` copies the station
@@ -1101,8 +1102,8 @@ The following public operations have panel-closed walkthroughs.
   folder-relative key, never a monthly value or an absolute path, and a folder can only be listed
   after a `setup` grant or the user added it (architecture review, P4c-04). No call takes a
   station's values, so they go from the file to the Model without crossing the connection. The Site
-  export (API 1.66): `climate.export_preflight` answers the climate's export findings, none
-  blocking, through the export workflow's common preflight shape; the export itself has no climate
+  export (API 1.66): `ph_composer.climate.export_preflight` answers the climate's non-blocking notices and
+  blocks export for unreadable settings through the common preflight shape. The export itself has no climate
   operation of its own. The Climate tab (API 1.67): `site.geolocation` reads what SketchUp reports for
   the Model's geolocation, latitude and longitude only when `Model#georeferenced?` is true, never an
   elevation, and `hours_from_utc` always null until a host check proves SketchUp's offset

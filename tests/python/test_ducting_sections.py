@@ -21,6 +21,7 @@ from ph_composer_translation.conformance import check
 from ph_composer_translation.coordinator import translate
 from ph_composer_translation.ducting_sections import DUCTING_SECTION_ID, DuctingSection, TranslatedDucting
 from ph_composer_translation.mechanical_sections import VENTILATION_SECTION_ID, TranslatedVentilation
+from ph_composer_translation.site_sections import SITE_SECTION_ID
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "ducting"
 BASE = FIXTURES / "extraction.json"
@@ -131,6 +132,21 @@ def test_the_shared_case_reloads_both_rooms_with_equal_identifiers() -> None:
     names = [element.identifier for element in a.supply_ducting + a.exhaust_ducting]
     assert names == [element["identifier"] for element in record["supply"] + record["exhaust"]]
     assert [row["room_count"] for row in result[DUCTING_SECTION_ID]["ventilators"]] == [2]
+
+
+@pytest.mark.parametrize("angle", [-25, 25])
+def test_true_north_preserves_duct_coordinates_and_lengths(angle: float) -> None:
+    value = document(SHARED)
+    before = run(value)
+    value["sections"][SITE_SECTION_ID]["records"][0]["true_north_deg"] = angle
+    after = run(value)
+
+    assert after["summary"]["publishable"] is True
+    check(after["canonical_model"], after, SECTIONS)
+    assert after[DUCTING_SECTION_ID] == before[DUCTING_SECTION_ID]
+    assert {room: system.to_dict() for room, system in systems(after).items()} == {
+        room: system.to_dict() for room, system in systems(before).items()
+    }
 
 
 def test_conformance_refuses_a_differing_missing_unreported_or_misdirected_element() -> None:

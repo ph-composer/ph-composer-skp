@@ -15,6 +15,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
   "use strict";
   var TAB = "climate";
   var pages = Object.create(null);
+  var current;
   var WARNING = "warning", OK = "ok";
   // Export findings opened from the Export tab land on the card that fixes them.
   var CARD_FOR_CODE = { "climate.site_not_set": "site", "climate.zone_not_set": "site",
@@ -43,8 +44,15 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
       { caption: "Climate sources", cards: [{ id: "phius", title: "Phius climate data" },
         { id: "design", title: "Design temperatures" },
         { id: "hourly", title: "Hourly weather file", planned: true }] }],
-    changed: function () { panel.repaint(); } });
-    this.site = new SitePane(function () { self.openSetLocation(); });
+    changed: function () {
+      var reason = self.site.editReason();
+      if (reason) {
+        self.cards.select("site");
+        panel.notify(reason, WARNING);
+      }
+      panel.repaint();
+    } });
+    this.site = new SitePane(state.session, send, function () { self.openSetLocation(); });
     this.design = new DesignPane(state.session, send);
     this.panes = { site: this.site.root, phius: this.phius.root, design: this.design.root };
     var content = ui.element("div", "climate-content");
@@ -108,7 +116,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
       this.header.setActions(attached ? [this.dataButton, this.phius.attached.edit] : [this.dataButton]);
     }
     this.header.setPrimary(selected === "site" ? this.setButton : attached ? this.phius.attached.replace : null);
-    this.site.render(site);
+    this.site.render(state, site);
     this.design.render(state, design);
     this.phius.render(state, summary, site, state.ui.activeTab === TAB && selected === "phius");
     if (this.dialog) this.dialog.consume(state);
@@ -138,6 +146,8 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
      Climate Data on This Computer. */
   View.prototype.navigate = function (intent) {
     var card = intent.card || CARD_FOR_CODE[intent.code];
+    var reason = card && card !== "site" && this.site.editReason();
+    if (reason) { panel.notify(reason, WARNING); return; }
     if (card) { this.cards.select(card); panel.repaint(); }
     if (intent.open === "climate_data") this.openData(false);
   };
@@ -147,6 +157,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
     if (this.picker) { this.picker.dispose(); this.picker = null; }
     if (this.data) { this.data.dispose(); this.data = null; }
     if (this.editor) { this.editor.dispose(); this.editor = null; }
+    this.site.dispose();
     this.design.dispose();
     this.phius.dispose();
   };
@@ -156,8 +167,10 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
       if (root._view) root._view.dispose();
       root._view = new View(root, state, send);
     }
-    root._view.render(state);
+    current = root._view;
+    current.render(state);
   }
+  panel.navigationGuard(TAB, function (next) { return next !== TAB && current ? current.site.editReason() : null; });
   panel.workedOn("ph_composer.climate", TAB);
   panel.section(TAB, render, { pane: TAB, onNavigate: function (root, intent) {
     if (root._view) root._view.navigate(intent);

@@ -546,11 +546,11 @@ reference to `ph_composer.windows.psi_install_type`, or null), `default_psi_inst
 otherwise `default_psi_install_w_mk`; a default Type no longer in the Model resolves to nothing, never
 to that value. A field the stored dictionary does not hold reads its default, without a write.
 
-Climate keeps two dictionaries because a proposal guards its whole dictionary and its two updates
-each guard only their own fields. `ph_composer.climate_site` holds `latitude_deg`, `longitude_deg`,
+Climate keeps three dictionaries so each update guards its own fields. `ph_composer.climate_site` holds `latitude_deg`, `longitude_deg`,
 `elevation_m`, `climate_zone` (the WUFI-Passive code) and `hours_from_utc`; latitude, longitude and
-elevation are present together or all null. `ph_composer.climate_design_temperatures` holds
-`heating_99_c`, `cooling_1_c` and `design_temperature_source`. Every field defaults to null.
+elevation are present together or all null. `ph_composer.climate_true_north` holds `true_north_deg` from
+−180 to 180, positive counterclockwise from world +Y seen from above, default 0. `ph_composer.climate_design_temperatures`
+holds `heating_99_c`, `cooling_1_c` and `design_temperature_source`. The location and design temperatures default to null.
 
 The Model's climate is a record, not a setting: kind `ph_composer.climate.climate`, prefix `clm`,
 held under the one fixed id `clm_AAAAAAAAAAAA`, so no record means no climate and Clear is a delete
@@ -2411,8 +2411,8 @@ publishing an invalid canonical artifact.
 
 The Honeybee Model is built by the foundation's model assembly (`assembly.py`), which also names
 no feature. A section whose objects belong inside another declares `attaches = Attachment(host,
-key)`, with `host` one of `MODEL`, `SEGMENT`, `ROOM` or `FACE`, and implements `attach(host, objects)`.
-After every section has run, the assembly attaches the host levels in that order and calls `attach` once
+key)`, with `host` one of `MODEL`, `SEGMENT`, `ROOM`, `FACE` or `FINALIZED_ROOM`, and implements
+`attach(host, objects)`. After every section has run, the assembly attaches in that order and calls `attach` once
 per host with that host's objects, in id order. A `SEGMENT` host is the one honeybee-ph `BldgSegment` the
 Rooms of an exported Building Segment share, keyed by its identifier, the Segment's `bseg_` export
 identifier; it is attached after every `MODEL` section, so it already carries what those set (the `Site`),
@@ -2421,11 +2421,14 @@ shows in `translate`, so `attach` judges only what needs the host. A missing hos
 `RecordError` from `attach`, is an `object.unavailable` finding on each of those objects;
 `AttachmentRefused` names only the objects it refused. The canonical model, `{hbjson, rooms, faces,
 surface_pairs}` counted from the assembled Model, is a shell field of the result document; it is
-written when the Model holds a Room and no attachment of a section required for export was refused. A
+written when the Model holds a Room, all required attachments succeeded, and finalization succeeds. A
 section that sets `required_for_export = False` is optional: an object of it that fails to translate or
 attach is left out of the Model with a non-blocking `object.unavailable` finding, and the Model holds the
 rest. An optional section's `attach` checks every object before it adds any, so a refused one is never
-left half-added. Each section's
+left half-added. After the geometry attachments, each section can implement `finalize_model(model, records)`
+for a Model-wide change before the `FINALIZED_ROOM` attachments and serialization. This receives the section's own extraction records,
+independently of its translated objects. A `RecordError` here fails assembly as `payload.contract` and
+withholds the canonical model, even when the section's per-object translation is optional. Each section's
 `result_fields` are collected after assembly and sit under its id, `result[section_id][field]`; a
 section with none has no key. After the export reloads the canonical HBJSON, each section's
 `conformance(model, fields)` checks it against that section's own fields.
@@ -2486,8 +2489,14 @@ honeybee-ph's fields, with a line saying Cooling 2 repeats Cooling 1) and `repor
 which Python passes to the result unchanged. Ruby decides every value, an unset climate zone written as 1
 (Not defined) and an unset UTC offset as null among them; Python builds `Location`, `Climate` with its
 `ClimateProvenance`, and `Site(location, climate)`, a null part becoming honeybee-ph's default, and sets
-that one `Site` on every distinct Building Segment. With both parts null it sets nothing. It is optional,
-and all its findings are notes: a Model exports without a climate. The climate record's `user_data`
+that one `Site` on every distinct Building Segment. With both parts null it sets nothing. The Site
+attachment is optional. The same extraction record carries `true_north_deg` when nonzero, outside of
+`location` and `climate`, with 0 as the default for older records. The section's finalizer rotates the
+Honeybee Model by the negative of this angle about the world origin, after envelope, opening, Shade and
+Space geometry has been attached. These azimuths then reference +Y as geographic north. Location and
+directional climate data retain their geographic values. This runs even if the optional Site could not be built.
+An unreadable stored angle blocks preflight and extraction, and a malformed angle in an extraction
+blocks canonical serialization. The climate record's `user_data`
 stays in the Model with an `export.metadata_omitted` finding. Its result fields carry the location, the
 climate's identity, the four peak-load temperatures, the limit check, the edited values with what the
 file read, the design temperatures, the count of Building Segments and a digest of the built `Site`;
@@ -2561,10 +2570,10 @@ with `InnerAttachment` and `idIC` -1 (`tests/python/test_shade_phx_round_trip.py
 
 Hot water piping is the first section that adds to another section's required objects:
 `ph_composer.piping.export.piping` (Ruby `features/piping/export.rb` and the pure `runs/extraction.rb`, Python
-`piping_sections.py`, record `contract/piping_records.py`). None of the four hosts is a hot water system, so it
+`piping_sections.py`, record `contract/piping_records.py`). None of the attachment hosts is a hot water system, so it
 attaches nowhere (`attaches = None`): it `requires` the hot water section and, in `translate`, adds the System's
 trunks and recirculation elements to every `PhHotWaterSystem` that section built for the System, which the
-assembly then attaches to their Rooms. The coordinator runs every `translate` before it assembles and collects
+assembly then attaches at `FINALIZED_ROOM`. The coordinator runs every `translate` before it assembles and collects
 `result_fields` after, so the hot water rows' digests are taken with the pipes in place. Its Ruby contributor
 `requires` the Zones section (which Piping groups a Zone holds), the Ventilator section (which Systems an exported
 Zone names) and the hot water section (so that section reads the Systems first). It writes one record per Hot Water
@@ -2586,6 +2595,9 @@ was, and the section is required for export. The canonical HBJSON sorts its keys
 branches, fixtures, recirculation elements and segments by identifier, so a reloaded system holds them in
 identifier order and sums `recirc_temp` and `recirc_hours` in that order; Python adds them in identifier order and
 the Ruby recirculation read sums in it too, so the translated system, the reloaded one and Ruby agree to the bit.
+Piping and ducting retain their drawing coordinates. The pinned HVAC transforms can change pipe lengths at
+floating-point precision, enough to change truncated recirculation hours by one. Attaching both systems after
+finalization preserves their geometry, lengths and schedules through the HBJSON round trip.
 Its result fields are `trunks` (identifier, multiplier, demand recirculation, drawn length, branch count and each
 branch's twig count), `recirculation` (identifier and length) and `systems` (the Rooms reached and Ruby's
 recirculation temperature and hours); conformance reads each back from every reloaded Room's system of that
@@ -2596,7 +2608,8 @@ branch, twig and recirculation element once (`tests/python/test_piping_phx_round
 ERV ducting is the second: `ph_composer.ducting.export.ducting` (Ruby `features/ducting/export.rb` and the pure
 `extraction.rb`, Python `ducting_sections.py`, record `contract/ducting_records.py`) `requires` the ventilation
 section and, in `translate`, appends each Ventilator's duct elements to every `PhVentilationSystem` that section
-built for it, through honeybee-ph's `add_supply_duct_element` and `add_exhaust_duct_element`, attaching nowhere. Its
+built for it, through honeybee-ph's `add_supply_duct_element` and `add_exhaust_duct_element`, attaching nowhere.
+The ventilation section attaches the finished systems at `FINALIZED_ROOM`. Its
 Ruby contributor `requires` the Zones section and the Ventilator section, whose projection says which Ventilators an
 exported Zone names. Both line-group features read their Edges from the snapshot through the layer's
 `LineGroups::ExportScan` (`context/EXTENSIBILITY.md`, "Line groups"), which also gives their preflights' unreadable,

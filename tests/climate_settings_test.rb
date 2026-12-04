@@ -24,7 +24,7 @@ class ClimateSettingsTest < PhComposerTestCase
     %w[site.get design_temperatures.get summary.get].each do |name|
       assert registry.queries.key?("ph_composer.climate.#{name}"), name
     end
-    %w[site.update design_temperatures.update].each do |name|
+    %w[site.update site.true_north.update design_temperatures.update].each do |name|
       assert registry.actions.key?("ph_composer.climate.#{name}"), name
     end
     assert_equal "ph_composer.climate", registry.codes.fetch("climate.heating_not_below_cooling").owner
@@ -36,15 +36,48 @@ class ClimateSettingsTest < PhComposerTestCase
     site = query("site.get").fetch("value")
     design = query("design_temperatures.get").fetch("value")
 
-    assert_equal SETTINGS::SITE_DEFAULTS.merge("climate_zone_label" => nil, "state" => "not_set"), site
+    expected = SETTINGS::SITE_DEFAULTS.merge("climate_zone_label" => nil, "state" => "not_set", "true_north_deg" => 0)
+    assert_equal expected, site
     assert_equal SETTINGS::DESIGN_DEFAULTS.merge("state" => "not_set", "warning" => nil), design
     assert_equal({ "site" => "not_set", "design_temperatures" => { "state" => "not_set", "warning" => nil },
                    "climate" => { "state" => "none", "origin" => nil, "verdict" => nil, "edited" => false } },
                  query("summary.get").fetch("value"))
     assert_nil SETTINGS::SITE.store.read(@model)
+    assert_nil SETTINGS::TRUE_NORTH.store.read(@model)
     assert_nil SETTINGS::DESIGN_TEMPERATURES.store.read(@model)
     refute @model.modified?
     assert_equal revision, @session.revision
+  end
+
+  def test_true_north_saves_without_a_location_and_has_its_own_undo_step
+    operations = @model.operations.length
+
+    result = update_true_north(25.5, 0)
+
+    assert_equal "committed", result.fetch("effect")
+    assert_equal({ "true_north_deg" => 25.5 }, result.fetch("value"))
+    assert_equal [["Set True North", :committed]], @model.operations.drop(operations).map { |row| row.values_at(0, 2) }
+    assert_equal ["not_set", 25.5], query("site.get").fetch("value").values_at("state", "true_north_deg")
+    assert_nil SETTINGS::SITE.store.read(@model)
+    @model.undo
+    assert_equal 0, query("site.get").dig("value", "true_north_deg")
+    assert_nil SETTINGS::TRUE_NORTH.store.read(@model)
+    @model.redo
+    assert_equal 25.5, query("site.get").dig("value", "true_north_deg")
+
+    assert_equal "committed", update_site(SITE).fetch("effect")
+    assert_equal ["set", 25.5], query("site.get").fetch("value").values_at("state", "true_north_deg")
+  end
+
+  def test_true_north_guards_the_value_and_refuses_an_invalid_angle
+    update_true_north(-180, 0)
+
+    assert_equal "target.changed", update_true_north(25, 0).fetch("code")
+    [-180.1, 180.1, nil, "25", true].each do |invalid|
+      assert_equal "params.invalid", update_true_north(invalid, -180).fetch("code")
+    end
+    assert_equal(-180, query("site.get").dig("value", "true_north_deg"))
+    assert_equal "committed", update_true_north(180, -180).fetch("effect")
   end
 
   def test_set_location_writes_all_five_fields_in_one_undo_step
@@ -182,12 +215,14 @@ class ClimateSettingsTest < PhComposerTestCase
 
   def test_settings_survive_save_and_reopen
     update_site(SITE)
+    update_true_north(-25, 0)
     update_design({ "heating_99_c" => -12.2, "cooling_1_c" => 31.5, "design_temperature_source" => "Note" })
     @model.save("/tmp/ph-composer-climate-settings.skp")
     Sketchup.open_file("/tmp/ph-composer-climate-settings.skp")
     model = Sketchup.active_model
 
     assert_equal SITE, SETTINGS.site(model).slice(*SITE.keys)
+    assert_equal(-25, SETTINGS::TRUE_NORTH.read(model).fetch("true_north_deg"))
     assert_equal "set", SETTINGS.design_temperatures(model).fetch("state")
   end
 
@@ -199,6 +234,10 @@ class ClimateSettingsTest < PhComposerTestCase
 
   def update_site(values, expected = SETTINGS.site(@model).slice(*SITE.keys))
     invoke("site.update", "values" => values, "expected_values" => expected)
+  end
+
+  def update_true_north(angle, expected)
+    invoke("site.true_north.update", "true_north_deg" => angle, "expected_true_north_deg" => expected)
   end
 
   def update_design(values, expected = SETTINGS.design_temperatures(@model).slice(*values.keys))

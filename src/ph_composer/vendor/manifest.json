@@ -146,9 +146,9 @@
       "sha256": "740bcd0f690c938006bcd4228ab54b1b99bdd2bd5c80c8b1db9e4e09539458e4"
     },
     "html/features/climate/climate.css": {
-      "bytes": 14572,
+      "bytes": 14682,
       "mime": "text/css; charset=utf-8",
-      "sha256": "db6138b6ab2f7b0094a8f4cbc4b66fcc78d5dc6310b16ec32d22916951f71621"
+      "sha256": "36db5b404da70b0d4552e90de992c144c966001a39039fcf1059f41df29b8c24"
     },
     "html/features/climate/data_setup.js": {
       "bytes": 19419,
@@ -171,9 +171,9 @@
       "sha256": "6cc4de1234d5f1f9be7dbda39648738ab8dcb8b6980bcb8ecbe6f42600b9f433"
     },
     "html/features/climate/section.js": {
-      "bytes": 9524,
+      "bytes": 10015,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c5b35f08c6cd7ac85b4a892b531d92d195a98c04cf183f877fdda3e2489362dc"
+      "sha256": "906338c97de340b9eb6c6df9bbd19a908cab401b3fa741465cf9092636172146"
     },
     "html/features/climate/set_location.js": {
       "bytes": 20312,
@@ -186,9 +186,9 @@
       "sha256": "b802e2fbf68df1b8d0beac03df815bf0d828dfd61a6dcb7809030fee4b3dca04"
     },
     "html/features/climate/site.js": {
-      "bytes": 2552,
+      "bytes": 6751,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "40135eed367181148ba5362ea4d60d377f2f8d5e031c752f08c6930221dbfd49"
+      "sha256": "af335eaa5140f1b3312f760f5ceadcaa13cf740d3c19d129b55f9e36f5bd82d6"
     },
     "html/features/climate/values_editor.js": {
       "bytes": 17117,
@@ -976,9 +976,9 @@
       "sha256": "78ee9c20deafedadc9475e221e6a8e149bfe82e76c4c39bc00d02f6996fac193"
     },
     "python/ph_composer_translation/assembly.py": {
-      "bytes": 4949,
+      "bytes": 5755,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "8c3547f4e757d1aa96b17c9a565f6ea2b8a0d54434fd5f0fe12eed118456459e"
+      "sha256": "3bf9fa3e3a9cc364e7e32e8b64833a70b3013a6dd8a2c12b17460cf6f0758259"
     },
     "python/ph_composer_translation/certification_sections.py": {
       "bytes": 5652,
@@ -1046,9 +1046,9 @@
       "sha256": "0532dd352caae028398c792eb51fab88e67cd5c4cf55870fcf19bae1233f68fa"
     },
     "python/ph_composer_translation/coordinator.py": {
-      "bytes": 8937,
+      "bytes": 9003,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "bdaaa2fa178b5a81ee8e17a51b3f1547917b045da94b977a152062fdad2f66e3"
+      "sha256": "9f4ac4344a39f234b751a3aef933670e47cb6c27d5f06c7157b30909af200cd3"
     },
     "python/ph_composer_translation/ducting_sections.py": {
       "bytes": 12118,
@@ -1071,9 +1071,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 43426,
+      "bytes": 43690,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "a41ea8b7c4cfd95229dc10f97872475e105975da74e93c22ba03446323a37227"
+      "sha256": "f407a7a7ea7bdd9bdc26abb530f66745964369afdc87fcea047c80797b1e44a4"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,
@@ -1101,14 +1101,14 @@
       "sha256": "48589fd4e86921feea5510e1970c8947c9ac8c033140da25b5fbef43810ca2f4"
     },
     "python/ph_composer_translation/result.py": {
-      "bytes": 3570,
+      "bytes": 3572,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "c5ce3e684288159b36def0d454e0ebc6cff3839382f63f42ea58ee6be7afd1f7"
+      "sha256": "c5edc76bfa4e5667fd436eecfef4edaaa3655baaf248e17d72c1516a782a1476"
     },
     "python/ph_composer_translation/sections.py": {
-      "bytes": 7462,
+      "bytes": 8004,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "15a94935ac310f3ce38b2c11fe34b76f27339367475efcea8263e089f3e27159"
+      "sha256": "25739824fa9a18e30b2e66825938ad94b8cbf03de9853a91d9be0fa554992b97"
     },
     "python/ph_composer_translation/shade_sections.py": {
       "bytes": 6403,
@@ -1116,9 +1116,9 @@
       "sha256": "afda321b2868db06eb5269dec9fddd7000f1894b70a6b056d6cb9e7a363f2a75"
     },
     "python/ph_composer_translation/site_sections.py": {
-      "bytes": 14155,
+      "bytes": 15081,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "95c2a2e2aaf46020cf891697d22aa8a1515560790adc806020d96b07220a4187"
+      "sha256": "7a2e7e7a68b0273939c16a5278b227bed4cc4a761b0a899d5d6f0db562fb6236"
     },
     "python/ph_composer_translation/space_sections.py": {
       "bytes": 10311,

@@ -1,21 +1,111 @@
-/* The Site location pane: with no site, what the site is and the way to set it; with one, its five fields, each
-   unset one said so. Set Location itself opens from the page header, or from the empty state's own button. */
-PhComposerUI.define("features/climate/site", ["workspace", "unit_preferences", "features/climate/shared"],
-function (ui, preferences, shared) {
+/* Site location and true north can be set independently. Only the location opens a dialog. */
+PhComposerUI.define("features/climate/site", ["workspace", "record_form", "unit_numbers", "unit_preferences",
+  "features/climate/shared"], function (ui, RecordForm, numbers, preferences, shared) {
   "use strict";
   var NOT_SET = "Not set";
 
-  function Pane(openSetLocation) {
+  function numberFormat() { return numbers.normalizeNumberFormat(preferences.current().numberFormat); }
+  function angleText(angle) { return String(angle).replace(".", numberFormat().decimal); }
+
+  function TrueNorthForm(session, send, changed) {
+    var self = this;
+    RecordForm.call(this, session, send, { dialog: false, title: "True north", label: "climate_true_north",
+      action: shared.PREFIX + "site.true_north.update", submitLabel: "Save", pendingText: "Saving true north…",
+      failureText: "The true north angle was not saved.", changed: changed });
+    this.root.classList.add("climate-north-form");
+    this.angle = ui.element("input");
+    this.angle.type = "text";
+    this.angle.setAttribute("inputmode", "decimal");
+    this.angle.setAttribute("autocomplete", "off");
+    this.angle.setAttribute("aria-label", "Angle from world green axis (°)");
+    this.angle.addEventListener("input", function () {
+      self.error.textContent = "";
+      self.paint();
+    });
+    var label = ui.element("label", "climate-field");
+    label.appendChild(ui.element("span", "climate-field-label", "Angle from world green axis (°)"));
+    label.appendChild(this.angle);
+    this.form.appendChild(ui.element("p", "climate-dialog-note", "Viewed from above, enter a positive angle " +
+      "counterclockwise from world +Y. Enter −180° to 180°. For a north arrow 25° west of green, enter 25."));
+    this.form.appendChild(label);
+    this.finish();
+  }
+  RecordForm.extend(TrueNorthForm);
+
+  TrueNorthForm.prototype.open = function (angle) {
+    this.expected = angle;
+    this.angle.value = angleText(angle);
+    this.paint();
+    this.show();
+    this.angle.focus();
+  };
+
+  TrueNorthForm.prototype.read = function () {
+    var value = this.angle.value.trim().replace(/−/g, "-");
+    var parsed = numbers.parseRegionalNumber(value, numberFormat());
+    return parsed.ok && parsed.value >= -180 && parsed.value <= 180 ? parsed.value : null;
+  };
+
+  TrueNorthForm.prototype.paint = function () {
+    var angle = this.read();
+    this.angle.readOnly = this.busy();
+    this.submitButton.disabled = this.busy() || angle === null || angle === this.expected;
+  };
+
+  TrueNorthForm.prototype.submit = function () {
+    var angle = this.read();
+    if (angle === null || angle === this.expected) return;
+    this.run({ true_north_deg: angle, expected_true_north_deg: this.expected });
+    this.paint();
+  };
+
+  TrueNorthForm.prototype.consume = function (state, current) {
+    var outcome = this.settle(state);
+    if (!outcome) return;
+    if (outcome.status === "completed") this.hide();
+    if (outcome.code === "target.changed" && current !== null) {
+      this.expected = current;
+      this.angle.value = angleText(current);
+    }
+    this.paint();
+  };
+
+  function Pane(session, send, openSetLocation) {
+    var self = this;
     this.root = ui.element("section", "climate-pane climate-site");
     this.open = openSetLocation;
+    this.location = ui.element("div");
+    this.north = ui.element("div", "climate-north-summary");
+    this.north.hidden = true;
+    this.north.appendChild(ui.element("h2", "", "True north"));
+    this.angle = ui.element("p", "climate-dialog-note");
+    this.north.appendChild(this.angle);
+    this.edit = ui.button("Edit True North", function () {
+      self.north.hidden = true;
+      self.northForm.open(self.currentAngle);
+    });
+    this.north.appendChild(this.edit);
+    this.northForm = new TrueNorthForm(session, send, function () {
+      self.north.hidden = self.currentAngle === null;
+      if (!self.north.hidden) self.edit.focus();
+    });
+    this.root.appendChild(this.location);
+    this.root.appendChild(this.north);
+    this.root.appendChild(this.northForm.root);
   }
 
-  Pane.prototype.render = function (site) {
-    // Painted again only when the site or the unit system moves, so the empty state's button keeps its focus.
-    var key = site ? JSON.stringify(site) + preferences.current().unitSystem : "";
+  Pane.prototype.render = function (state, site) {
+    this.currentAngle = site ? site.true_north_deg || 0 : null;
+    this.northForm.consume(state, this.currentAngle);
+    this.north.hidden = this.currentAngle === null || !this.northForm.root.hidden;
+    this.angle.textContent = this.currentAngle === null ? "" :
+      angleText(this.currentAngle) + "° from world green axis (+Y)";
+    // A true north write does not replace the location pane or move its focus.
+    var key = site ? JSON.stringify([site.state, shared.SITE_FIELDS.map(function (field) { return site[field]; })]) +
+      preferences.current().unitSystem : "";
     if (key === this.painted) return;
     this.painted = key;
-    if (!site) { this.root.replaceChildren(); return; }
+    if (!site) { this.location.replaceChildren(); return; }
     if (site.state !== "set") this.empty(); else this.facts(site);
   };
 
@@ -33,7 +123,7 @@ function (ui, preferences, shared) {
     var set = ui.button("Set Location…", this.open);
     set.className = "primary";
     box.appendChild(set);
-    this.root.replaceChildren(box);
+    this.location.replaceChildren(box);
   };
 
   Pane.prototype.facts = function (site) {
@@ -47,7 +137,13 @@ function (ui, preferences, shared) {
     row("Elevation", shared.formatted(site.elevation_m, shared.ELEVATION));
     row("Climate zone", site.climate_zone_label);
     row("Hours from UTC", shared.hours(site.hours_from_utc));
-    this.root.replaceChildren(ui.element("h2", "", "Site location"), list);
+    this.location.replaceChildren(ui.element("h2", "", "Site location"), list);
+  };
+
+  Pane.prototype.dispose = function () { this.northForm.withdraw(); };
+  Pane.prototype.editReason = function () {
+    if (this.northForm.root.hidden) return null;
+    return this.northForm.busy() ? "Wait for true north to save." : "Save or cancel the true north edit first.";
   };
 
   return Pane;

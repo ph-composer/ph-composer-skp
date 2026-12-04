@@ -35,7 +35,7 @@ class Finding:
 
 @dataclass(frozen=True)
 class Failure:
-    """The run stopped before or while reading: nothing translated."""
+    """The run could not assemble a usable Model from the extraction."""
 
     stage: str
     code: str

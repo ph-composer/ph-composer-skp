@@ -162,6 +162,57 @@ test("Site location reads Not set on a new Model and offers Set Location in the 
   assert.deepStrictEqual(facts.slice(3), ["Not set", "Not set"], "each unset one is shown as such");
 });
 
+test("true north can be edited with no site location and guards the angle shown when editing began", function () {
+  var p = page(SITE_UNSET, null, { decimal: "," });
+  open(p);
+  var action = P + "site.true_north.update";
+  var edit = byText(pane(p), "button", "Edit True North");
+  assert.ok(edit);
+  assert.strictEqual(pane(p).querySelector(".climate-north-summary").hidden, false);
+  click(edit);
+  var form = pane(p).querySelector(".climate-north-form");
+  var angle = field(form, "Angle from world green axis (°)");
+  var save = byText(form, "button", "Save");
+  assert.strictEqual(angle.value, "0");
+  type(angle, "180,1");
+  assert.strictEqual(save.disabled, true);
+  type(angle, "−25,5");
+  click(card(p, "design"));
+  assert.strictEqual(card(p, "site").getAttribute("aria-current"), "true");
+  p.panel.showTab("overview");
+  assert.strictEqual(p.panel.state.ui.activeTab, "climate");
+  p.site = Object.assign({}, SITE_UNSET, { true_north_deg: 15 });
+  p.revision += 1;
+  p.publish();
+  assert.strictEqual(angle.value, "−25,5");
+  form.querySelector("form").listeners.submit({ preventDefault: function () {} });
+  var message = named(p, action)[0];
+  assert.deepStrictEqual(message.payload.params, { true_north_deg: -25.5, expected_true_north_deg: 0 });
+  answer(p, message, { status: "refused", code: "target.changed", message: "True north changed since it was read." });
+  assert.strictEqual(angle.value, "15");
+  assert.strictEqual(save.disabled, true);
+
+  type(angle, "25,5");
+  form.querySelector("form").listeners.submit({ preventDefault: function () {} });
+  message = named(p, action)[1];
+  assert.deepStrictEqual(message.payload.params, { true_north_deg: 25.5, expected_true_north_deg: 15 });
+  p.site = Object.assign({}, SITE_UNSET, { true_north_deg: 25.5 });
+  p.revision += 1;
+  p.publish();
+  answer(p, message, completed({ true_north_deg: 25.5 }));
+  assert.strictEqual(form.hidden, true);
+  assert.strictEqual(pane(p).querySelector(".climate-north-summary").querySelector("p").textContent,
+    "25,5° from world green axis (+Y)");
+
+  click(edit);
+  type(angle, "50");
+  click(byText(form, "button", "Cancel"));
+  assert.strictEqual(form.hidden, true);
+  assert.strictEqual(named(p, action).length, 2);
+  click(card(p, "design"));
+  assert.strictEqual(card(p, "design").getAttribute("aria-current"), "true");
+});
+
 test("Set Location waits for latitude, longitude and elevation and sends one site.update", function () {
   var p = page();
   open(p);

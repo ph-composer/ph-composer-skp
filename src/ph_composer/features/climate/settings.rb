@@ -4,9 +4,7 @@ require_relative "../../core/model_settings"
 
 module PhComposer
   module Climate
-    # The site and the design temperatures: two Model settings dictionaries, one per public update, because a
-    # settings proposal guards its whole dictionary and each update guards only its own fields. Every field is
-    # nullable and starts null; reads never write.
+    # Site location, true north and design temperatures each have their own guarded Model settings dictionary.
     module Settings
       LOCATION_FIELDS = %w[latitude_deg longitude_deg elevation_m].freeze
 
@@ -29,6 +27,12 @@ module PhComposer
                                                "when unset." }
       }).freeze
 
+      TRUE_NORTH_DEFAULTS = { "true_north_deg" => 0 }.freeze
+      TRUE_NORTH_ANGLE = { "type" => "number", "minimum" => -180, "maximum" => 180, "x-unit" => "deg",
+                           "description" => "True north from the SketchUp world green axis (+Y), positive " \
+                                            "counterclockwise as seen from above. Zero aligns north with +Y." }.freeze
+      TRUE_NORTH_VALUES = SchemaShapes.object({ "true_north_deg" => TRUE_NORTH_ANGLE }).freeze
+
       DESIGN_DEFAULTS = { "heating_99_c" => nil, "cooling_1_c" => nil, "design_temperature_source" => nil }.freeze
       DESIGN_VALUES = SchemaShapes.object({
         "heating_99_c" => { "type" => %w[number null], "x-unit" => "degC",
@@ -50,6 +54,11 @@ module PhComposer
           "latitude, longitude and elevation are set together; only #{given.join(', ')} given"
         end
       end
+      TRUE_NORTH = ModelSettings.new(:dictionary => "ph_composer.climate_true_north", :defaults => TRUE_NORTH_DEFAULTS,
+                                     :schema => TRUE_NORTH_VALUES, :label => "True north",
+                                     :step_name => "update_climate_true_north",
+                                     :affected => [{ "kind" => "climate_site", "id" => FEATURE_ID,
+                                                     "change" => "updated" }])
       DESIGN_TEMPERATURES = ModelSettings.new(:dictionary => "ph_composer.climate_design_temperatures",
                                               :defaults => DESIGN_DEFAULTS, :schema => DESIGN_VALUES,
                                               :label => "Design temperatures",
@@ -86,6 +95,12 @@ module PhComposer
       # Set Location: all five site fields together, guarded by the five last read.
       def propose_site(request, proposal, values:, expected_values:)
         describe_site(SITE.propose(request.model, proposal, :values => values, :expected_values => expected_values))
+      end
+
+      def propose_true_north(request, proposal, true_north_deg:, expected_true_north_deg:)
+        expected = { "true_north_deg" => expected_true_north_deg }
+        TRUE_NORTH.propose(request.model, proposal,
+                           :values => { "true_north_deg" => true_north_deg }, :expected_values => expected)
       end
 
       # Any of the three design-temperature fields; each field given is guarded by its expected value, and

@@ -57,6 +57,24 @@ check({ name: "climate", output }, async ({ newPage, step }) => {
   assert.equal(await pane.locator("[data-card='site']").getAttribute("aria-current"), "true",
     "the Planned card does nothing");
 
+  step("the true north edit fits and cancels without a site location");
+  const editNorth = pane.getByRole("button", { name: "Edit True North" });
+  const north = pane.locator(".climate-north-form");
+  const bearing = north.getByLabel("Angle from world green axis (°)");
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    await editNorth.click();
+    assert.equal(await bearing.inputValue(), "0");
+    await bearing.fill("25");
+    const facts = await paneFacts(page, { floating: [], header: null });
+    assert.equal(facts.sideways, false, `the true north editor scrolls sideways at ${width}`);
+    assert.equal(await north.getByRole("button", { name: "Save", exact: true }).isEnabled(), true);
+    await north.getByRole("button", { name: "Cancel", exact: true }).click();
+    assert.equal(await north.isHidden(), true);
+  }
+  assert.equal((await sent(CLIMATE + "site.true_north.update")).length, 0);
+  await setPanelSize(page, 1280, 800);
+
   step("Set Location: Read from SketchUp Geolocation fills latitude and longitude, then Set");
   await pane.locator(".phc-heading").getByRole("button", { name: "Set Location…" }).click();
   const dialog = page.locator("dialog.climate-set-location");

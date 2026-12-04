@@ -16,11 +16,13 @@ module PhComposer
       WARNING = { "type" => %w[string null], "enum" => [Settings::CROSSED, nil],
                   "description" => "#{Settings::CROSSED} when heating is at or above cooling; the values still " \
                                    "save." }.freeze
-      SITE = with(Settings::SITE_VALUES,
-                  "climate_zone_label" => { "type" => %w[string null], "enum" => ClimateZones::LABELS.values + [nil],
-                                            "description" => "The zone as the panel and the Export report show " \
-                                                             "it; null when unset." },
-                  "state" => SITE_STATE).freeze
+      SITE_LOCATION = with(Settings::SITE_VALUES,
+                           "climate_zone_label" => { "type" => %w[string null],
+                                                     "enum" => ClimateZones::LABELS.values + [nil],
+                                                     "description" => "The zone as the panel and Export report " \
+                                                                      "show it; null when unset." },
+                           "state" => SITE_STATE).freeze
+      SITE = with(SITE_LOCATION, "true_north_deg" => Settings::TRUE_NORTH_ANGLE).freeze
       DESIGN_TEMPERATURES = with(Settings::DESIGN_VALUES,
                                  "state" => DESIGN_STATE,
                                  "warning" => WARNING).freeze
@@ -41,7 +43,7 @@ module PhComposer
       LIMIT_CHECK_OR_NULL = LIMIT_CHECK.merge("type" => %w[object null],
                                               "description" => "The Phius limit check; null with no climate.")
                                        .freeze
-      SITE_UPDATE = with(SITE, "limit_check" => LIMIT_CHECK_OR_NULL).freeze
+      SITE_UPDATE = with(SITE_LOCATION, "limit_check" => LIMIT_CHECK_OR_NULL).freeze
       GEOLOCATION = object({
         "geolocated" => { "type" => "boolean",
                           "description" => "true when SketchUp reports the Model as geolocated " \

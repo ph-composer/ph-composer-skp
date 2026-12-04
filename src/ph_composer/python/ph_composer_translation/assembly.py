@@ -6,9 +6,10 @@ Segment share one honeybee-ph `BldgSegment`. A section whose objects belong insi
 `attaches = Attachment(host, key)`; the assembly attaches each host level in turn, outermost first, so a Face
 exists before anything is attached to it, and a Building Segment once the Rooms that share it are in the Model.
 Each host's objects are attached in one call, in id order, so the attaching section can check them together.
-The assembly names no section and knows no feature: it only follows the declarations.
+Model-wide transforms run before the final Room attachments, which retain their authored coordinates. The
+assembly names no section and knows no feature: it only follows the declarations.
 
-The canonical model is serialized when it holds a Room and no required section's attachment was refused, even
+The canonical model is serialized when it holds a Room and its required attachments and finalizers succeed, even
 when other findings keep it from being published, so a run that fails still shows what did translate. A
 required section's refusal withholds it, because the Model would then not hold what the sections said. A
 section with `required_for_export = False` may be refused: its refused objects are left out of the Model with
@@ -19,20 +20,23 @@ any section reports.
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from . import stack
 from .contract import JSONObject, RecordError
-from .result import OBJECT_UNAVAILABLE, Finding, Translation
-from .sections import FACE, HOSTS, MODEL, ROOM, SEGMENT, AttachmentRefused, Section
+from .result import OBJECT_UNAVAILABLE, Failure, Finding, Translation
+from .sections import FACE, FINALIZED_ROOM, HOSTS, MODEL, ROOM, SEGMENT, AttachmentRefused, Section
 
 MODEL_ID = "ph_composer_model"
 
 
-def assemble(translation: Translation, sections: Sequence[Section[Any, Any]]) -> None:
-    """Attaches every declared object, records a finding for each one that cannot be attached, and sets
-    `translation.canonical` when nothing a required section declared failed to attach."""
+def assemble(
+    translation: Translation,
+    sections: Sequence[Section[Any, Any]],
+    records: Mapping[str, Sequence[tuple[str, Mapping[str, object]]]],
+) -> None:
+    """Attach declared objects and finalize geometry before setting `translation.canonical`."""
     attaching = [section for section in sections if section.attaches is not None]
     if not any(section.attaches.host == MODEL for section in attaching if section.attaches):
         return
@@ -42,13 +46,30 @@ def assemble(translation: Translation, sections: Sequence[Section[Any, Any]]) ->
     model = hb_model.Model(MODEL_ID, units="Meters")
     complete = True
     for level in HOSTS:
+        if level == FINALIZED_ROOM and complete and model.rooms:
+            complete = _finalize(translation, model, sections, records)
         hosts = _hosts(model, level)
         for section in attaching:
             if section.attaches and section.attaches.host == level:
-                attached = _attach(translation, section, hosts, level)
+                attached = _attach(translation, section, hosts, ROOM if level == FINALIZED_ROOM else level)
                 complete = complete and (attached or not section.required_for_export)
     if complete and model.rooms:
         translation.canonical = _canonical(model)
+
+
+def _finalize(
+    translation: Translation,
+    model: Any,
+    sections: Sequence[Section[Any, Any]],
+    records: Mapping[str, Sequence[tuple[str, Mapping[str, object]]]],
+) -> bool:
+    for section in sections:
+        try:
+            section.finalize_model(model, [raw for _, raw in records[section.id]])
+        except RecordError as error:
+            translation.failure = Failure("assembly", "payload.contract", f"{section.id}: {error}")
+            return False
+    return True
 
 
 def _hosts(model: Any, level: str) -> dict[str, Any]:
@@ -58,7 +79,7 @@ def _hosts(model: Any, level: str) -> dict[str, Any]:
         # The Rooms of one Segment share one object (ZoneSection.attach), keyed by its identifier.
         segments = (room.properties.ph.ph_bldg_segment for room in model.rooms)
         return {segment.identifier: segment for segment in segments}
-    if level == ROOM:
+    if level in (ROOM, FINALIZED_ROOM):
         return {room.identifier: room for room in model.rooms}
     assert level == FACE
     return {face.identifier: face for room in model.rooms for face in room.faces}
