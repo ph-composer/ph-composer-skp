@@ -1,7 +1,7 @@
 # METr export: status
 
-DATE: 2026-09-30
-STATUS: Deferred
+DATE: 2026-12-04
+STATUS: Scoped
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -12,7 +12,13 @@ A15 row has an owner after the Phase 1 packet is archived.
 
 ## Next step
 
-None until Ed schedules it. Then re-scope against available features and interview Q1 to Q4.
+Ed scheduled the packet on 2026-12-04 and the scoping interview is under way. Re-scoped against
+the features now on main: Spaces (Phase 3a) supply floor area and iCFA, so Q2 is answered by the
+existing No Spaces finding; Phase 4's Site section writes a Climate only when it is complete with
+peak loads, which satisfies D9, so Q4 reduces to how METr export treats a Model with no complete
+Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md). Next: a
+stage plan (first stage PH-Tools/PHX#157, DM-06), then a clickable mockup of the Export METr button,
+preflight findings and failure message. Implementation needs separate authorization.
 
 ## Owed checks from other packets
 
@@ -45,7 +51,7 @@ upstream library also needs that library's maintainer. Sources are under
 
 ## Blockers
 
-Ed's scheduling decision. Useful output likely needs Phase 2 Assemblies and a floor-area source.
+PH-Tools/PHX#157 (DM-06) gates shipping the wheel.
 
 ## Verification
 
@@ -59,3 +65,4 @@ None. Nothing is implemented. B1 conversion evidence is prior art, not acceptanc
 | 2026-09-30 | Packet created from Phase 1 acceptance row A15. |
 | 2026-10-26 | Thermal bridges P3b-08: the PHX quantity observation (F18) recorded here as unreproduced. |
 | 2026-11-25 | Phase 7 P4-15: the mechanical METr rows handed over ("From Phase 7, mechanical"), ten rows, owner this packet. |
+| 2026-12-04 | Ed scheduled the packet; scoping interview held, DM-01 to DM-07 recorded. |

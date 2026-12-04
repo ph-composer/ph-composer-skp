@@ -1,7 +1,7 @@
 # METr export
 
-DATE: 2026-09-30
-STATUS: Deferred. Carried from Phase 1 acceptance row A15; return milestone unscheduled.
+DATE: 2026-12-04
+STATUS: Scoped 2026-12-04; decisions DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md) answer Q1 to Q4. Implementation not authorized.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
