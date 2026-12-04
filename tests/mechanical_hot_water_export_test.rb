@@ -80,6 +80,56 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
     write_or_compare(METHOD, { "method_exported" => M::HotWater::Systems::METHOD_EXPORTED })
   end
 
+  def test_a_served_annual_heater_draft_blocks_preflight_and_extraction_until_its_ratio_is_set
+    reference
+    system = @ids.fetch("HWS-1")
+    heater = create(HEATERS, "name" => "Draft heater", "hot_water_system_id" => system, "variant" => "heat_pump_annual")
+    code = M::Codes::HOT_WATER_HEATER_INCOMPLETE
+    record = query("#{HEATERS}.list", "ids" => [heater]).fetch("records").fetch(0)
+    assert_equal ["heat_pump_annual", system], record.fetch("values").values_at("variant", "hot_water_system_id")
+    refute record.fetch("values").key?("total_system_perf_ratio")
+    assert_equal [false, [code]], record.values_at("export_ready", "export_blockers")
+    assert_equal [[code, "warning"]], record.fetch("findings").map { |row| row.values_at("code", "severity") }
+
+    rows = preflight_rows.select { |row| row.fetch("code") == code }
+    assert_equal [[heater, true]], rows.map { |row| row.values_at("object_id", "blocks_export") }
+    assert_equal({ "name" => M::Locate::NAME, "params" => { "hot_water_heater_ids" => [heater] } },
+                 rows.fetch(0).fetch("locate"))
+    error = assert_raises(PhComposer::Export::Blocked) { extract }
+    assert_equal code, error.code
+    assert_match(/performance ratio.*Draft heater/, error.message)
+
+    completed(invoke("#{HEATERS}.update", "id" => heater, "values" => { "total_system_perf_ratio" => 3.2 },
+                                          "expected_values" => { "total_system_perf_ratio" => nil }))
+    refute preflight_rows.any? { |row| row.fetch("code") == code }
+    assert_equal [["heat_pump_annual", 3.2]] * 2, hot_water(extract).map { |pair|
+      pair.fetch("heaters").find { |row| row.fetch("identifier") == heater }
+          .values_at("variant", "total_system_perf_ratio")
+    }
+    completed(invoke("#{HEATERS}.update", "id" => heater, "values" => { "total_system_perf_ratio" => nil },
+                                          "expected_values" => { "total_system_perf_ratio" => 3.2 }))
+    assert_includes preflight_rows.map { |row| row.values_at("code", "object_id", "blocks_export") },
+                    [code, heater, true]
+  end
+
+  def test_a_draft_on_an_unserved_or_excluded_system_is_reported_without_blocking_other_systems
+    reference
+    system = create(SYSTEMS, "name" => "Draft System")
+    heater = create(HEATERS, "name" => "Draft heater", "hot_water_system_id" => system, "variant" => "heat_pump_annual",
+                             "total_system_perf_ratio" => nil)
+    finding = [M::Codes::HOT_WATER_HEATER_INCOMPLETE, heater]
+    assert_includes preflight_rows.map { |row| row.values_at("code", "object_id", "blocks_export") }, finding + [false]
+    assert_includes notes(extract), finding
+
+    completed(invoke("ph_composer.zones.update_field", "field" => "building_segment", "value" => nil,
+                                                       "targets" => [zone_target("Zone B")]))
+    completed(assign(%w[B], system, :replace => true))
+    assert_includes preflight_rows.map { |row| row.values_at("code", "object_id", "blocks_export") }, finding + [false]
+    extraction = extract
+    assert_includes notes(extraction), finding
+    assert_equal [@ids.fetch("HWS-1")], hot_water(extraction).map { |pair| pair.fetch("item_id") }
+  end
+
   # The Ventilator export claims the Serves payload for the feature; with no Ventilator at all, it still hands the
   # hot water section every Zone's slots.
   def test_a_model_with_no_ventilators_still_exports_its_hot_water

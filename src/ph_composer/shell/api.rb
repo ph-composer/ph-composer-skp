@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 116
+    MINOR = 117
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -715,7 +715,11 @@ module PhComposer
                     "Zone occurrences. Ducting Schedule uses it to find which Ventilators serve Zones." },
       { "minor" => 116, "date" => "2026-12-03",
         "change" => "ph_composer.climate.site.get adds true_north_deg. site.true_north.update sets the guarded " \
-                    "angle separately from site.update. HBJSON building geometry is oriented to true north." }
+                    "angle separately from site.update. HBJSON building geometry is oriented to true north." },
+      { "minor" => 117, "date" => "2026-12-04",
+        "change" => "An annual Hot Water Heater can be saved without total_system_perf_ratio. Hot Water Heater " \
+                    "rows add findings. mechanical.hot_water_heater_incomplete identifies the missing ratio and " \
+                    "blocks export when the heater's System serves an exported Zone." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

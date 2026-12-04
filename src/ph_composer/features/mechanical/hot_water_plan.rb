@@ -35,7 +35,8 @@ module PhComposer
         Plan.new(:pairs => pairs(exported, systems, by_system),
                  :findings => zone_findings(exported, systems, unreadable) +
                               ExportZones.item_findings(exported, left_out, systems, SLOT, "Hot Water System") +
-                              unslotted(served.sort, by_system) + pooled(exported, systems))
+                              incomplete_heaters(by_system, served) + unslotted(served.sort, by_system) +
+                              pooled(exported, systems))
       end
 
       # Each System's Heaters in name order and its Tanks' slots, by System id.
@@ -83,6 +84,21 @@ module PhComposer
           elsif !systems.key?(id) && !unreadable.include?(id)
             Finding.new(:code => Codes::ITEM_MISSING, :record_id => zone.id, :blocks => true,
                         :message => "#{SLOT} on #{zone.titled} names #{id}, which is not in the Model.")
+          end
+        end
+      end
+
+      # A draft remains visible in preflight even when its System is left out. A served System needs all its
+      # Heaters, so the export blocks before translation if any is incomplete.
+      def incomplete_heaters(members, served)
+        exported_systems = served.to_h { |id| [id, true] }
+        members.keys.sort.flat_map do |id|
+          members.fetch(id).fetch(:heaters).filter_map do |heater|
+            message = HotWater::Heaters.performance_problem(heater)
+            next unless message
+
+            Finding.new(:code => Codes::HOT_WATER_HEATER_INCOMPLETE, :record_id => heater.fetch("id"),
+                        :blocks => exported_systems.key?(id), :message => message)
           end
         end
       end

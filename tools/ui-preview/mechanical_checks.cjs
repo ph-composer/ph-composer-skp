@@ -249,6 +249,33 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.equal(changed.annual_energy_factor, undefined, "the old Type's value went with it");
   assert.match(await heaterRow(HPWH1).locator(".col-annual_energy_factor").getAttribute("class"), /mech-inactive/);
 
+  step("Hot Water › Heaters: create a linked annual draft and complete its performance ratio");
+  await pane.getByRole("button", { name: "+ New Hot Water Heater", exact: true }).click();
+  const newAnnualHeater = page.getByRole("dialog", { name: "New Hot Water Heater" });
+  await newAnnualHeater.getByRole("textbox", { name: "Tag" }).fill("Annual draft");
+  await newAnnualHeater.getByRole("combobox", { name: "Hot Water System" }).selectOption("hws_Aa11Bb22Cc33");
+  const newType = newAnnualHeater.getByRole("combobox", { name: "Type" });
+  assert.equal(await newType.inputValue(), "electric");
+  await newType.selectOption("heat_pump_annual");
+  await newAnnualHeater.getByRole("button", { name: "Create Hot Water Heater", exact: true }).click();
+  await newAnnualHeater.waitFor({ state: "hidden" });
+  const draft = (await hotWater("heaters")).find(row => row.values.name === "Annual draft");
+  assert.deepEqual(await sent(PREFIX + "hot_water_heaters.create").then(messages => messages.at(-1).payload.params),
+    { values: { name: "Annual draft", hot_water_system_id: "hws_Aa11Bb22Cc33", variant: "heat_pump_annual" } });
+  const ratioCell = heaterRow(draft.id).locator("td.col-total_system_perf_ratio");
+  const ratio = ratioCell.locator("[data-record-field='total_system_perf_ratio']");
+  assert.match(await ratioCell.getAttribute("class"), /mech-missing/);
+  assert.match(await ratioCell.getAttribute("data-tooltip"), /Enter the performance ratio/);
+  assert.equal(await ratio.inputValue(), "");
+  await page.screenshot({ path: path.join(output, "hot-water-annual-draft.png") });
+  await ratio.dblclick();
+  assert.equal(await ratio.evaluate(node => node.readOnly), false);
+  await ratio.fill("2.5");
+  await ratio.press("Enter");
+  await page.waitForFunction(id => window.previewHost.mechanical.hotWater.heaters
+    .find(row => row.id === id).values.total_system_perf_ratio === 2.5, draft.id);
+  await heaterRow(draft.id).locator("td.col-total_system_perf_ratio:not(.mech-missing)").waitFor();
+
   step("Hot Water › Tanks: litres in US gallons under IP, the export slot from Role, New Tank with its System");
   await pills.getByRole("button", { name: "Tanks" }).click();
   const tanks = pane.locator(".mech-hot-water-tanks");

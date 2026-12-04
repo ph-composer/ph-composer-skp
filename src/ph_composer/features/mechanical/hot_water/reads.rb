@@ -6,7 +6,7 @@ module PhComposer
       # Detached rows for the reads and the panel snapshot: each record as stored, with its metadata, its extension
       # payloads' status and whether it can export. `extra` adds what a caller composes beside a row, built from the
       # record. What a kind adds of its own comes from the hot water records alone: a System its Heater and Tank
-      # counts, a Tank the slot it fills.
+      # counts, a Heater its missing performance finding, a Tank the slot it fills.
       module Reads
         LISTS = { Systems::KIND_ID => "#{FEATURE_ID}.hot_water_systems.list",
                   Heaters::KIND_ID => "#{FEATURE_ID}.hot_water_heaters.list",
@@ -22,11 +22,16 @@ module PhComposer
           DefinitionLists.list(request, LISTS.fetch(kind), kind) { |record| row(request.engine, kind, record, extra) }
         end
 
-        # Every stored hot water record is complete, so none is kept out of an export by its own values; the row
-        # carries the list so every equipment family reads alike.
         def row(engine, kind, record, extra = nil)
-          engine.view(kind, record).merge("export_ready" => true, "export_blockers" => [])
-                .merge(extra ? extra.call(record) : {})
+          view = engine.view(kind, record)
+          code = Codes::HOT_WATER_HEATER_INCOMPLETE
+          if kind == Heaters::KIND_ID
+            problem = Heaters.performance_problem(record)
+            view["findings"] = problem ? [Codes.finding(code, "warning", problem)] : []
+          end
+
+          view.merge("export_ready" => problem.nil?, "export_blockers" => problem ? [code] : [])
+              .merge(extra ? extra.call(record) : {})
         end
 
         # What a System row adds of the hot water records: how many readable Heaters and Tanks name it.

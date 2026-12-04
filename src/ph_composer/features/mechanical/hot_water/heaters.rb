@@ -8,8 +8,8 @@ module PhComposer
       # A Hot Water Heater: one of honeybee-ph's heater classes, chosen by `variant`, on the System it names. Its
       # variant picks which efficiency values it stores: an annual heat pump its total system performance ratio, a
       # monthly one its two COPs at two ambient temperatures, one inside the envelope its annual energy factor, and
-      # an electric heater none. A variant's values are required and every other variant's are absent, so changing
-      # the variant gives the new values and nulls the old in the same edit.
+      # an electric heater none. An annual heater can hold a draft with its ratio absent; the export checks this
+      # separately. Other variants require their own values, and a change of variant nulls the previous values.
       module Heaters
         KIND_ID = HOT_WATER_HEATER_KIND
         POSITIVE = { "type" => %w[number null], "exclusiveMinimum" => 0 }.freeze
@@ -23,8 +23,7 @@ module PhComposer
         }.freeze
         VARIANTS = VARIANT_FIELDS.keys.freeze
         EFFICIENCY_FIELDS = VARIANT_FIELDS.values.flatten.freeze
-        # honeybee-ph's own defaults for a monthly heat pump: COP 2.5 at 17 F and at 47 F. The annual and inside
-        # kinds have none, so a new one gives its value.
+        # honeybee-ph's own defaults for a monthly heat pump: COP 2.5 at 17 F and at 47 F.
         MONTHLY_DEFAULTS = { "cop_1" => 2.5, "ambient_temp_1_c" => -8.333, "cop_2" => 2.5,
                              "ambient_temp_2_c" => 8.333 }.freeze
         SYSTEM_REFERENCE = Records::Reference.new(:key => "hot_water_system_id", :target_kind => HOT_WATER_SYSTEM_KIND,
@@ -46,7 +45,8 @@ module PhComposer
                                                                                        "envelope." },
                        :required => true),
           Fields.field("total_system_perf_ratio", POSITIVE.merge("description" => "An annual heat pump's total " \
-                                                                                  "system performance ratio.")),
+                                                                                  "system performance ratio, " \
+                                                                                  "absent while unknown.")),
           Fields.field("cop_1", POSITIVE.merge("description" => "A monthly heat pump's COP at ambient_temp_1_c.")),
           Fields.field("ambient_temp_1_c", TEMPERATURE.merge("description" => "A monthly heat pump's first rating " \
                                                                               "temperature.")),
@@ -75,17 +75,23 @@ module PhComposer
           merged["variant"] == "heat_pump_monthly" ? MONTHLY_DEFAULTS.merge(merged) : merged
         end
 
-        # Each of the variant's values that is missing, and each other variant's value that is present.
+        # The required values the heater lacks and the other variants' values it holds.
         def variant_problems(values)
           variant = values["variant"]
           return [] unless VARIANT_FIELDS.key?(variant)
 
           own = VARIANT_FIELDS.fetch(variant)
-          missing = own.reject { |key| values[key].is_a?(Numeric) }
+          missing = variant == "heat_pump_annual" ? [] : own.reject { |key| values[key].is_a?(Numeric) }
           foreign = (EFFICIENCY_FIELDS - own).select { |key| values.key?(key) }
           found = missing.empty? ? [] : ["A #{variant} heater needs #{missing.join(', ')}."]
           found << "A #{variant} heater takes no #{foreign.join(', ')}." unless foreign.empty?
           found
+        end
+
+        def performance_problem(record)
+          return unless record.fetch("variant") == "heat_pump_annual" && record["total_system_perf_ratio"].nil?
+
+          "Enter the performance ratio for annual Hot Water Heater #{Records::Names.quoted(record.fetch('name'))}."
         end
       end
     end

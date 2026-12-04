@@ -30,7 +30,7 @@ module PhComposer
           "heater_count" => Shapes.described(COUNT, "How many readable Heaters name it."),
           "tank_count" => Shapes.described(COUNT, "How many readable Tanks name it.")
         )),
-        HEATERS.id => Shapes.row(HEATERS),
+        HEATERS.id => Shapes.with(Shapes.row(HEATERS), "findings" => FINDINGS),
         TANKS.id => Shapes.with(Shapes.row(TANKS), {
           "slot" => Shapes.described({ "type" => %w[string null],
                                        "enum" => HotWater::Slotting::SLOTS + [nil] },
@@ -43,7 +43,8 @@ module PhComposer
         SYSTEMS.id => "Unless values give them, its tap points and piping calculation method are absent.",
         HEATERS.id => "Unless values give them, it is an electric heater covering all the System's hot water, in " \
                       "conditioned space. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at " \
-                      "8.333 C; an annual or inside heat pump needs its value.",
+                      "8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat " \
+                      "pump needs its energy factor.",
         TANKS.id => "Unless values give them, it is one 300 L storage tank for hot water only in conditioned space, " \
                     "with honeybee-ph's default losses (standby 4.0 W/K, fraction 0.3) at 20 C room and 60 C water."
       }.freeze
@@ -108,7 +109,7 @@ module PhComposer
                           "among them the Building Segment pooling note and a piping calculation method the export " \
                           "leaves out"
         when TANKS then ", with export readiness and the System tank slot each fills"
-        else ", with export readiness"
+        else ", with export readiness and any missing annual performance finding"
         end
       end
 
@@ -180,7 +181,8 @@ module PhComposer
       def update_detail(kind)
         return "" unless kind == HEATERS
 
-        " A new variant takes its own efficiency values and nulls the old variant's in the same edit."
+        " A new variant takes its own efficiency values and nulls the old variant's in the same edit. " \
+          "An annual heat pump's performance ratio can be left absent or cleared."
       end
 
       def install_duplicate(feature, kind)

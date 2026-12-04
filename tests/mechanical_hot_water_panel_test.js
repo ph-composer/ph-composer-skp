@@ -391,7 +391,7 @@ test("New Heater asks for its Hot Water System, and a System's delete offers cle
     form.parent.value = fixtures.HWS2.id; form.parent.listeners.change({});
     form.submit();
     assert.deepStrictEqual(clone(named(o, HEATERS + ".create")[0].payload.params), { values: { name: "H-2",
-      hot_water_system_id: fixtures.HWS2.id } });
+      hot_water_system_id: fixtures.HWS2.id, variant: "electric" } });
 
     var p = setup(), replacement = p.view(SYSTEMS).table.replacement;
     function options() {
@@ -410,6 +410,60 @@ test("New Heater asks for its Hot Water System, and a System's delete offers cle
     replacement.open(served, records(p, SYSTEMS));
     assert.deepStrictEqual(options(), ["", "__clear__", fixtures.HWS1.id], "a System only Zones name may clear them");
   });
+
+test("New Heater saves an annual draft and the marked ratio cell can be completed and cleared", function () {
+  var o = setup(HEATERS), heaters = o.view(HEATERS), form = heaters.table.newRecord;
+  press(heaters.create);
+  type(form.name, "H-Draft");
+  form.parent.value = fixtures.HWS1.id; form.parent.listeners.change({});
+  form.choice.value = "heat_pump_annual"; form.choice.listeners.change({});
+  form.submit();
+  var create = named(o, HEATERS + ".create")[0];
+  assert.deepStrictEqual(clone(create.payload.params), { values: { name: "H-Draft",
+    hot_water_system_id: fixtures.HWS1.id, variant: "heat_pump_annual" } });
+
+  var draft = clone(records(o, HEATERS)[1]), label = "Enter the performance ratio for annual Hot Water Heater H-Draft.";
+  var code = "mechanical.hot_water_heater_incomplete";
+  draft.id = "hwh_DDDDDDDDDDDD"; draft.values.name = "H-Draft";
+  delete draft.values.total_system_perf_ratio;
+  draft.export_ready = false; draft.export_blockers = [code];
+  draft.findings = [{ code: code, severity: "warning", message: label, blocks_export: false }];
+  records(o, HEATERS).push(draft);
+  answer(o, create, { status: "completed", value: { id: draft.id } });
+
+  var ratio = cell(o, HEATERS, draft.id + ":total_system_perf_ratio");
+  var marked = row(o, draft.id).querySelector(".col-total_system_perf_ratio");
+  assert.strictEqual(marked.classList.contains("mech-missing"), true);
+  assert.strictEqual(marked.getAttribute("data-tooltip"), label);
+  assert.strictEqual(ratio.owner.isReadOnly(ratio), false);
+  type(ratio.input, "0"); key(ratio.input, "Enter");
+  assert.strictEqual(named(o, HEATERS + ".update").length, 0);
+  assert.match(ratio.message, /above 0/);
+  type(ratio.input, "3.2"); key(ratio.input, "Enter");
+  var update = named(o, HEATERS + ".update")[0];
+  assert.deepStrictEqual(clone(update.payload.params), { id: draft.id,
+    values: { total_system_perf_ratio: 3.2 }, expected_values: { total_system_perf_ratio: null } });
+
+  draft.values.total_system_perf_ratio = 3.2;
+  draft.export_ready = true; draft.export_blockers = []; draft.findings = [];
+  answer(o, update, { status: "completed", value: { id: draft.id } });
+  marked = row(o, draft.id).querySelector(".col-total_system_perf_ratio");
+  assert.strictEqual(marked.classList.contains("mech-missing"), false);
+  assert.strictEqual(marked.getAttribute("data-tooltip"), null);
+  type(ratio.input, ""); key(ratio.input, "Enter");
+  assert.deepStrictEqual(clone(named(o, HEATERS + ".update")[1].payload.params), { id: draft.id,
+    values: { total_system_perf_ratio: null }, expected_values: { total_system_perf_ratio: 3.2 } });
+});
+
+test("changing to the annual Heater Type allows an empty performance ratio", function () {
+  var o = setup(HEATERS), form = o.view(HEATERS).typeForm;
+  var select = row(o, fixtures.HE.id).querySelector(".col-variant").querySelector("select");
+  select.value = "heat_pump_annual"; select.listeners.change({});
+  assert.match(form.fieldsRoot.querySelector("span").textContent, /Performance ratio \(optional\)/);
+  form.submit();
+  assert.deepStrictEqual(clone(named(o, HEATERS + ".update")[0].payload.params), { id: fixtures.HE.id,
+    values: { variant: "heat_pump_annual", total_system_perf_ratio: null }, expected_values: { variant: "electric" } });
+});
 
 test("Serves on a System opens the Zone picker on the hot water slot, and a Locate narrows the Tanks", function () {
   var o = setup();

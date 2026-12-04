@@ -266,8 +266,8 @@
         [MECHANICAL + "serves"]: { status: "completed", value: { zones: this.servesRows() } },
         [MECHANICAL + "hot_water_systems"]: { status: "completed", value: { records: this.hotWaterSystemRows(),
           unreadable: [] } },
-        [MECHANICAL + "hot_water_heaters"]: { status: "completed", value: { records: JSON.parse(JSON.stringify(
-          this.mechanical.hotWater.heaters)), unreadable: [] } },
+        [MECHANICAL + "hot_water_heaters"]: { status: "completed", value: { records: this.hotWaterHeaterRows(),
+          unreadable: [] } },
         [MECHANICAL + "hot_water_tanks"]: { status: "completed", value: { records: this.hotWaterTankRows(),
           unreadable: [] } },
         [MECHANICAL + "heat_pumps.outdoor_equipment"]: { status: "completed", value: {
@@ -884,6 +884,19 @@
         items: items, findings: [] };
     });
   };
+  Host.prototype.hotWaterHeaterRows = function () {
+    var code = "mechanical.hot_water_heater_incomplete";
+    return this.mechanical.hotWater.heaters.map(function (record) {
+      var row = JSON.parse(JSON.stringify(record));
+      if (row.values.variant === "heat_pump_annual" && row.values.total_system_perf_ratio === undefined) {
+        row.export_ready = false;
+        row.export_blockers = [code];
+        row.findings = [{ code: code, severity: "warning", blocks_export: false,
+          message: "Enter the performance ratio for annual Hot Water Heater “" + row.values.name + "”." }];
+      }
+      return row;
+    });
+  };
   /* Each Hot Water System with the Zones it serves, its Heater and Tank counts, honeybee-ph's recirculation
      defaults and the host's findings: serving nothing, a calculation method the pinned honeybee-ph cannot carry,
      and two Systems serving one Building Segment. */
@@ -1091,14 +1104,16 @@
   var HEATER_FIELDS = { electric: [], heat_pump_annual: ["total_system_perf_ratio"],
     heat_pump_monthly: ["cop_1", "ambient_temp_1_c", "cop_2", "ambient_temp_2_c"],
     heat_pump_inside: ["annual_energy_factor"] };
-  /* A Heater's Type rule, as the kind validates it: its own values numbers, every other Type's absent. */
+  /* The annual performance ratio can be omitted while drafting. Every efficiency value belongs to one Type. */
   function heaterProblem(values) {
     var own = HEATER_FIELDS[values.variant] || [], problem = "";
     Object.keys(HEATER_FIELDS).forEach(function (variant) {
       HEATER_FIELDS[variant].forEach(function (field) {
         var mine = own.indexOf(field) >= 0;
-        if (mine && typeof values[field] !== "number") problem = problem || "A " + values.variant + " heater needs " +
-          field + ".";
+        var draftRatio = field === "total_system_perf_ratio" && values[field] === undefined;
+        if (mine && !draftRatio && typeof values[field] !== "number") {
+          problem = problem || "A " + values.variant + " heater needs " + field + ".";
+        }
         if (!mine && values[field] !== undefined) problem = problem || "A " + values.variant + " heater takes no " +
           field + ".";
       });
