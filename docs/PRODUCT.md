@@ -158,6 +158,9 @@ first.
 
 ## Make Zones and classify the envelope
 
+When your thermal Zone shells are in Rhino, use the [Rhino geometry handoff](RHINO_HANDOFF.md)
+to create the Groups and preserve the original Face identities.
+
 1. Select a Group or loose geometry. Right-click and choose **PH-Composer > Make Zone**. Each
    Zone becomes one Honeybee Room.
 2. Place each Zone in a Building Segment. Every Zone view groups the Zones under a heading row for
