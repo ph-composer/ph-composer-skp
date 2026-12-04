@@ -1220,7 +1220,7 @@ test("Ground depth waits in the Columns menu, and its heading says what it does"
 });
 
 /* Three Faces in one Zone, two of them recorded, so a Zone's box can read mixed. */
-function checkPage(selected) {
+function checkPage(selected, sequenced) {
   var p = page(), payload = snapshot();
   var faces = payload.sections["ph_composer.zones.faces.faces"].value.faces;
   var third = JSON.parse(JSON.stringify(faces[0]));
@@ -1230,6 +1230,7 @@ function checkPage(selected) {
     value: { faces: [], targets: (selected || []).map(function (index) {
       return { reference: faces[index].reference, expected_values: faces[index].values };
     }) } };
+  if (sequenced) payload.presentation_sequence = 1;
   p.payload = payload;
   p.panel.receive({ type: "panel.snapshot", payload: payload });
   p.section = p.query("[data-section='ph_composer.overview']");
@@ -1274,6 +1275,80 @@ test("a new SketchUp selection replaces the checked set; the same one leaves the
   p.payload.sections["ph_composer.zones.faces.selected"].value.targets = [];
   p.panel.receive({ type: "panel.snapshot", payload: p.payload });
   assert.deepStrictEqual([p.state("Wall 1"), p.state("Wall 2")], ["false", "false"], "an empty selection clears");
+});
+
+function viewportDelta(p, sequence, indices, fields) {
+  var state = p.panel.state, faces = state.sections["ph_composer.zones.faces.faces"].value.faces;
+  var selected = { status: "completed", value: { targets: indices.map(function (index) {
+    return { reference: faces[index].reference, expected_values: faces[index].values };
+  }) } };
+  var delta = Object.assign({ session: state.session, revision: state.revision, edit_path: state.edit_path,
+    base_sequence: sequence - 1, presentation_sequence: sequence }, fields);
+  delta.sections = Object.assign({ "ph_composer.zones.faces.selected": selected }, delta.sections);
+  p.panel.receive({ type: "panel.delta", payload: delta });
+}
+
+test("viewport deltas update Geometry checks and edit revision without repainting Face cells", function () {
+  var p = checkPage([], true), chip = byLabel(p.section, "Wall 1 type"), writes = 0;
+  var write = chip.setAttribute;
+  chip.setAttribute = function (name, value) { writes += 1; write.call(this, name, value); };
+  chip.focus();
+  viewportDelta(p, 2, [0]);
+  assert.deepStrictEqual([p.state("Wall 1"), p.state("Wall 2"), p.state("Zone 1"),
+    p.header().getAttribute("aria-checked"), bar(p).hidden], ["true", "false", "mixed", "mixed", false]);
+  viewportDelta(p, 3, [0], { revision: 5, edit_path: ["Zone 1"] });
+  assert.strictEqual(p.panel.state.edit_path[0], "Zone 1");
+  assert.strictEqual(byLabel(p.section, "Wall 1 type"), chip);
+  assert.strictEqual(p.context.document.activeElement, chip);
+  assert.strictEqual(writes, 0);
+
+  chip.value = "Floor";
+  chip.listeners.change({});
+  assert.strictEqual(p.sent[0].payload.expected_revision, 5);
+  assert.strictEqual(p.sent[0].payload.params.intent.face_type.value, "Floor");
+});
+
+test("a new viewport selection generation clears manual checks even with the same empty target list", function () {
+  var p = checkPage([], true);
+  function selection(generation) {
+    return { sections: { "ph_composer.zones.faces.selection_change": { status: "completed",
+      value: { generation: generation } } } };
+  }
+  viewportDelta(p, 2, [], selection(8));
+  click(p.box("Wall 2"));
+  viewportDelta(p, 3, [], { revision: 5, edit_path: ["Zone 1"] });
+  assert.strictEqual(p.state("Wall 2"), "true", "edit-path changes keep checks if selection did not change");
+  viewportDelta(p, 4, [], selection(9));
+  assert.strictEqual(p.state("Wall 2"), "false");
+  assert.strictEqual(bar(p).hidden, true);
+});
+
+test("a delta gap keeps the current Geometry table usable until its authoritative replacement", function () {
+  var p = checkPage([0], true);
+  var name = byLabel(p.section, "Zone 1 name");
+  name.focus();
+  name.value = "My draft";
+  dom.dispatch(name, { type: "input" });
+  viewportDelta(p, 3, [1]);
+  assert.strictEqual(p.sent[0].type, "panel.resync");
+  assert.strictEqual(p.panel.state.presentation_sequence, 1);
+  assert.deepStrictEqual([p.state("Wall 1"), p.state("Wall 2")], ["true", "false"]);
+  viewportDelta(p, 2, [1]);
+  assert.strictEqual(p.panel.state.presentation_sequence, 1, "no delta paints while recovery is pending");
+  assert.strictEqual(p.context.document.activeElement, name);
+  assert.strictEqual(name.value, "My draft");
+
+  var replacement = checkPage([1], true).payload;
+  replacement.presentation_sequence = 3;
+  replacement.sections["ph_composer.zones.faces.faces"].value.faces[1].area_m2 = 16;
+  p.panel.receive({ type: "panel.snapshot", payload: replacement });
+  assert.deepStrictEqual([p.state("Wall 1"), p.state("Wall 2")], ["false", "true"]);
+  assert.ok(p.section.querySelectorAll(".col-area_m2").some(function (cell) { return cell.textContent === "16"; }));
+  assert.strictEqual(name.value, "My draft");
+  assert.strictEqual(p.context.document.activeElement, name);
+  viewportDelta(p, 4, []);
+  assert.strictEqual(p.panel.state.presentation_sequence, 4);
+  assert.strictEqual(p.state("Wall 2"), "false");
 });
 
 test("Locate frames without touching the checked set; a press elsewhere and Escape clear in layers", function () {
