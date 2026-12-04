@@ -128,6 +128,71 @@ test("an invalid splice rejects the whole delta and waits for a complete replace
   assert.strictEqual(p.panel.state.presentation_sequence, 3);
 });
 
+["view", "setup"].forEach(function (kind) {
+  test("a " + kind + " result waits for its missing same-revision delta", function () {
+    var p = timedPage(), channel = p.modules.request.channel("session-a", p.panel.send, kind, kind + ".invoke");
+    var settled = [];
+    p.receive("panel.snapshot", snapshot("session-a", 4, { presentation_sequence: 1,
+      sections: { item: { status: "completed", value: "before" } } }));
+    p.panel.section("test.command", function (_root, state) { channel.consume(state); });
+    var id = channel.run("example.command", {}, { onDone: function () {
+      settled.push(p.panel.state.sections.item.value);
+    } });
+
+    p.receive(kind + ".result", { request_id: id, session: "session-a", presentation_sequence: 2,
+      outcome: { status: "completed", revision: 4 } });
+    assert.strictEqual(channel.busy(), true);
+    assert.deepStrictEqual(settled, []);
+    assert.deepStrictEqual(p.sent[1], { type: "panel.resync", payload: { session: "session-a", base_sequence: 1 } });
+    p.receive("panel.snapshot", snapshot("session-a", 4, { presentation_sequence: 3,
+      sections: { item: { status: "completed", value: "after" } } }));
+
+    assert.strictEqual(channel.busy(), false);
+    assert.deepStrictEqual(settled, ["after"]);
+    assert.deepStrictEqual(types(p.sent), [kind + ".invoke", "panel.resync"]);
+  });
+});
+
+test("Check status settles against usable current data even when its retained outcome is older", function () {
+  var p = timedPage(), channel = p.modules.request.channel("session-a", p.panel.send, "form");
+  var settled = [];
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 1,
+    sections: { item: { status: "completed", value: "before" } } }));
+  p.panel.section("test.command", function (_root, state) { channel.consume(state); });
+  var id = channel.run("example.command", {}, { onDone: function (outcome) {
+    settled.push([outcome.revision, p.panel.state.revision, p.panel.state.sections.item.value]);
+  } });
+  p.timers[0]();
+  recoveryButton(p).listeners.click({});
+  p.receive("panel.delta", { session: "session-a", revision: 8, base_sequence: 2, presentation_sequence: 3,
+    edit_path: [], authoritative: true, sections: {} });
+  p.receive("action.result", { request_id: id, session: "session-a", presentation_sequence: 3,
+    outcome: { status: "completed", effect: "committed", revision: 7 } });
+  p.receive("panel.snapshot", snapshot("session-a", 8, { presentation_sequence: 4,
+    sections: { item: { status: "busy", code: "session.busy" } } }));
+
+  assert.strictEqual(channel.busy(), true);
+  assert.strictEqual(p.panel.state.sections.item.value, "before");
+  assert.deepStrictEqual(settled, []);
+  assert.deepStrictEqual(types(p.sent), ["action.invoke", "action.status", "panel.resync"]);
+
+  p.receive("panel.snapshot", snapshot("session-a", 9, { presentation_sequence: 5,
+    sections: { item: { status: "completed", value: "current" } } }));
+  assert.deepStrictEqual(settled, [[7, 9, "current"]]);
+  assert.strictEqual(p.recovery().hidden, true);
+});
+
+test("a Model switch discards a result waiting for recovery of the old Model", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 1 }));
+  p.receive("action.result", { request_id: "old", session: "session-a", presentation_sequence: 2,
+    outcome: { status: "refused", message: "Old warning." } });
+  p.receive("panel.snapshot", snapshot("session-b", 1, { presentation_sequence: 3 }));
+  p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 4 }));
+  assert.strictEqual(p.panel.state.ui.actionResult, null);
+  assert.strictEqual(p.panel.state.ui.notice, null);
+});
+
 test("stale deltas and snapshots stay out, and a forward gap resyncs once", function () {
   var p = page();
   p.receive("panel.snapshot", snapshot("session-a", 7, { presentation_sequence: 2 }));

@@ -1,7 +1,7 @@
 # Full panel refresh cost on larger Models
 
 DATE: 2026-12-03
-STATUS: Implemented and verified on SketchUp 26.1.188.
+STATUS: Merged in PR #654 and verified on SketchUp 26.1.188.
 AUTHOR: Ed May, BLDGTYP, with Codex
 ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/638
 
@@ -9,7 +9,7 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/638
 
 After a real Model edit, the panel's full replacement takes longer as the Model
 inventory grows. The viewport can keep taking native input within the budgets
-accepted for [panel interaction latency](../archive/panel-interaction-latency.md)
+accepted for [panel interaction latency](panel-interaction-latency.md)
 while the user waits longer for the updated panel.
 
 ## Evidence

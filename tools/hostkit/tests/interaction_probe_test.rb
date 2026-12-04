@@ -263,16 +263,21 @@ class InteractionProbeTest < PhComposerTestCase
     dialog = panel.show
     dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready"))
     run = Probe.start.fetch(:capture)
+    scripted = dialog.scripts.length
     dialog.fire("ph_composer_message", JSON.generate("type" => "action.invoke", "payload" => {
       "request_id" => "private request", "name" => "unknown", "session" => PhComposer::Sessions.current.id,
       "expected_revision" => PhComposer::Sessions.current.revision
     }))
+    assert_equal scripted, dialog.scripts.length
+    20.times do
+      break if dialog.scripts.length >= scripted + 2 || !UI.run_next_timer
+    end
     Probe.capture.panel(JSON.generate([run, 2, "command_result", 50, 3, "visible", "applied", nil]))
     events = Probe.stop.fetch(:events)
     command = events.find { |event| event.fetch(:name) == "panel.command" }
     scripts = events.select { |event| event.fetch(:name) == "panel.script" }
-    assert_equal %w[panel.snapshot action.result], scripts.map { |event| event.fetch(:type) }
-    assert_equal [1, 1], scripts.map { |event| event.fetch(:request) }
+    assert_equal %w[panel.delta action.result], scripts.map { |event| event.fetch(:type) }
+    assert_equal [nil, 1], scripts.map { |event| event.fetch(:request) }
     assert_equal 1, command.fetch(:request)
     assert_equal "refused", scripts.last.fetch(:outcome)
     assert_equal scripts.last.fetch(:message), events.last.fetch(:message)

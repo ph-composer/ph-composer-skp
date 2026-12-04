@@ -297,6 +297,7 @@ class FaultControlsTest < PhComposerTestCase
     dialog.fire("ph_composer_message", JSON.generate("type" => "action.status",
                                                      "payload" => { "session" => @session.id,
                                                                     "request_id" => request }))
+    UI.run_timers
   end
 
   def page_says(type)

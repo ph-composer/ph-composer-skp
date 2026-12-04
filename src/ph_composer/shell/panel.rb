@@ -246,26 +246,26 @@ module PhComposer
       # the page confirms an edit against values the Model already holds.
       def invoke(page, payload)
         session = Sessions.current
-        unless session && payload["session"] == session.id
-          outcome = inactive_outcome(:mutation => true)
-          reply_result(page, "action.result", payload, outcome)
-          # The page was showing another Model than the active one: bring it up to date and say why the
-          # change it sent was not applied.
-          return unless session
+        return refuse_inactive_action(page, session, payload) unless session && payload["session"] == session.id
 
-          page.publish(session)
-          return page.reply("panel.notice", "session" => session.id, "message" => outcome.fetch("message"),
-                                            "tone" => "warning")
+        command(page, session, "action.result", payload, :mutation => true) do |context|
+          sequence = next_sequence(session)
+          PanelRequests.track(session, payload["request_id"], sequence)
+          API.invoke(:context => context, :name => payload["name"].to_s, :params => payload.fetch("params", {}),
+                     :request => { "sequence" => sequence, "expected_revision" => payload["expected_revision"] })
         end
+      end
 
-        sequence = next_sequence(session)
-        PanelRequests.track(session, payload["request_id"], sequence)
-        outcome = API.invoke(
-          :context => context_for(session), :name => payload["name"].to_s, :params => payload.fetch("params", {}),
-          :request => { "sequence" => sequence, "expected_revision" => payload["expected_revision"] }
-        )
-        page.publish(session, :consume_refresh => true)
+      def refuse_inactive_action(page, session, payload)
+        load = page.load
+        outcome = inactive_outcome(:mutation => true)
         reply_result(page, "action.result", payload, outcome)
+        return unless session && page.current?(session, load)
+
+        page.publish(session)
+        return unless page.current?(session, load) && page.session == session.id
+
+        page.reply("panel.notice", "session" => session.id, "message" => outcome.fetch("message"), "tone" => "warning")
       end
 
       # The retained outcome of an action whose result the page lost, under its original sequence; it never
@@ -274,16 +274,20 @@ module PhComposer
         session = shown_session(payload)
         return reply_result(page, "action.result", payload, inactive_outcome) unless session
 
-        sequence = PanelRequests.sequence(session, payload["request_id"])
-        unknown = PanelRequests.forgotten?(session) ? FORGOTTEN : NOT_RECEIVED
-        outcome = sequence ? retained_outcome(session, sequence) : unknown.merge("revision" => session.revision)
-        page.publish(session)
-        reply_result(page, "action.result", payload, outcome)
+        command(page, session, "action.result", payload) do |context|
+          request_id = payload["request_id"]
+          queued = page.queued_action_outcome(session, request_id)
+          next queued if queued
+
+          sequence = PanelRequests.sequence(session, request_id)
+          unknown = PanelRequests.forgotten?(session) ? FORGOTTEN : NOT_RECEIVED
+          sequence ? retained_outcome(context, sequence) : unknown.merge("revision" => session.revision)
+        end
       end
 
       # An expired outcome cannot say whether the change was kept, so it never reads as nothing written.
-      def retained_outcome(session, sequence)
-        outcome = API.outcome(:context => context_for(session), :request => { "sequence" => sequence })
+      def retained_outcome(context, sequence)
+        outcome = API.outcome(:context => context, :request => { "sequence" => sequence })
         outcome["code"] == "request.outcome_unavailable" ? outcome.merge("effect" => "unknown") : outcome
       end
 
@@ -297,10 +301,9 @@ module PhComposer
         session = shown_session(payload)
         return reply_result(page, "view.result", payload, inactive_outcome) unless session
 
-        outcome = API.view(:context => context_for(session), :name => payload["name"].to_s,
-                           :params => payload.fetch("params", {}))
-        page.publish(session, :consume_refresh => true) if outcome.fetch("status") == "completed"
-        reply_result(page, "view.result", payload, outcome)
+        command(page, session, "view.result", payload) do |context|
+          API.view(:context => context, :name => payload["name"].to_s, :params => payload.fetch("params", {}))
+        end
       end
 
       # Session and machine state for the Model the panel shows. A completed command is followed by a
@@ -309,9 +312,31 @@ module PhComposer
         session = shown_session(payload)
         return reply_result(page, "setup.result", payload, inactive_outcome) unless session
 
-        outcome = NativeApproval.setup(context_for(session), payload["name"].to_s, payload.fetch("params", {}))
-        page.publish(session, :consume_refresh => true) if outcome.fetch("status") == "completed"
-        reply_result(page, "setup.result", payload, outcome)
+        command(page, session, "setup.result", payload) do |context|
+          NativeApproval.setup(context, payload["name"].to_s, payload.fetch("params", {}))
+        end
+      end
+
+      def command(page, session, type, payload, mutation: false)
+        load = page.load
+        context = context_for(session)
+        return unless page.current_load?(load)
+        unless page.current?(session, load)
+          return reply_result(page, type, payload, inactive_outcome(:mutation => mutation))
+        end
+
+        outcome = yield(context)
+        return unless page.current?(session, load)
+
+        if type == "action.result" || outcome.fetch("status") == "completed"
+          page.publish_after_command(session, type, result_payload(payload, outcome))
+        else
+          reply_result(page, type, payload, outcome)
+        end
+      rescue StandardError => error
+        raise if page.current?(session, load)
+
+        Diagnostics.exception("panel_message", error)
       end
 
       # Read-only queries answer directly; they neither refresh the page nor consume a mutation sequence.
@@ -370,7 +395,11 @@ module PhComposer
       end
 
       def reply_result(page, type, payload, outcome)
-        page.reply(type, "request_id" => payload["request_id"], "session" => payload["session"], "outcome" => outcome)
+        page.reply(type, result_payload(payload, outcome))
+      end
+
+      def result_payload(payload, outcome)
+        { "request_id" => payload["request_id"], "session" => payload["session"], "outcome" => outcome }
       end
 
       def set_preference(page, payload)

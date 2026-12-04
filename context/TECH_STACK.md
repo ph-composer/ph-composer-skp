@@ -479,17 +479,28 @@ A forward gap requests one replacement snapshot while the page keeps displaying 
 state. A row splice that cannot be applied requests the same recovery and leaves the displayed state
 intact. Recovery stays active until a replacement reaches the latest sequence observed during the
 gap. After the request recovery interval, a later update or window focus can ask again.
-Replacements serve startup, Model switches, resync and the authoritative update before an
-action result. An interrupted base, Save As or changed registrations also require a complete replacement.
-A Model switch clears the previous Model's page state.
+Replacements serve startup, Model switches and resync. An interrupted base, Save As or changed
+registrations also require a complete replacement. A Model switch clears the previous Model's page
+state and its waiting command results.
+
+A completed view or setup command publishes the sections its generations invalidated, including
+sections marked to read on every publication. An action or status request waits for an authoritative
+publication. Its section reads run in background turns and use the same compact delivery as a native
+edit when a compatible base exists. The result carries the sequence of the publication it follows.
+That sequence also covers commands that leave the Model revision unchanged and a retained outcome
+whose revision predates the current Model. If the page missed the publication, it holds the result
+and requests a replacement through `panel.resync`. It applies the result after a usable publication
+with that sequence or a later one for the same Model. The host and page each bound their waiting
+results to 64. A new page or Model replacement clears obsolete replies.
 
 A `run` request unanswered after 20 seconds (`html/request.js`) stays pending
 and raises a warning. For an action the warning offers Check status, which sends `action.status`
 with the original request id (a transport may add `expected_revision`; status ignores it).
 `shell/panel_requests.rb` keeps the shown page's last 64 action request ids per session with their
 sequence and forgets them all when a page reports ready, since a new page numbers its ids from the
-start. Ruby publishes a snapshot, then answers that request's own `action.result`: the retained
-outcome (CONTRACTS, "Retries"); `request.outcome_unavailable` with effect `unknown` once it has
+start. After the current publication, Ruby answers that request's own `action.result`: its waiting
+outcome if already known, or the retained outcome (CONTRACTS, "Retries");
+`request.outcome_unavailable` with effect `unknown` once it has
 expired, or for a missing id after any id was dropped to keep the map bounded; or
 `request.not_received` with effect `none` for an id this page never sent while every id is held.
 Page messages arrive in order, so such an id was never received. Nothing is sent again. Any other
@@ -607,8 +618,8 @@ On macOS SketchUp 26.1.188, `visibilitychange` reports native minimization and r
 The page also reports its initial state after `panel.ready` and repeats a `visible` signal
 on focus while visible. Ordinary delivery applies until a dialog reports hidden and on
 unverified builds. A confirmed hidden dialog defers background publication before the
-snapshot build. Model events, revision checks, explicit snapshots and request recovery keep
-running.
+snapshot build. Model events, revision checks and explicit snapshots keep running. Results waiting
+on a hidden panel's data can follow an explicit usable snapshot or its refresh on restore.
 
 On restore, the page retries an unanswered resync before reporting it is visible, even if the
 usual retry interval is still running. Focus and visibility share that transition, so either can
@@ -627,8 +638,8 @@ Each turn has a soft 40 ms target. Large inventory reads check the elapsed time 
 native calls have returned. Nested dependency reads check cancellation and return to the
 caller's stack before the next budget yield. A newer refresh, change in Model or view state,
 hidden dialog or explicit request can discard the pending build. The next replacement uses
-fresh reads. The native navigation queue waits for the current reserved presentation.
-Initial publication, replacement on Model activation and explicit request recovery still
+fresh reads. The native navigation queue and waiting command results follow the current reserved
+presentation. Initial publication, replacement on Model activation and a requested resync still
 build synchronously.
 
 On the proving host, native Line commits while the tool is drawing keep the current

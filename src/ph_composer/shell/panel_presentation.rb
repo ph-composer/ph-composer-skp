@@ -48,6 +48,7 @@ module PhComposer
     end
 
     def rebuilt_message(session, snapshot, previous: nil)
+      @authoritative = true
       payload = publication_payload(session, snapshot)
       @outcomes = payload.fetch("sections")
       session.panel_generations.remember_definitions(generations.fetch(:model)) do
@@ -60,6 +61,10 @@ module PhComposer
       payload["authoritative"] = true
       payload["row_splices"] = splices unless splices.empty?
       ["panel.delta", payload.merge("base_sequence" => previous.sequence)]
+    end
+
+    def authoritative?
+      @authoritative
     end
 
     def require_replacement
@@ -116,6 +121,9 @@ module PhComposer
     Background = Struct.new(:presentation, :session, :build, :base)
     private_constant :Background
     SECTION_BUDGET = 0.040
+    MAX_COMMAND_RESULTS = 64
+
+    attr_reader :load
 
     def initialize(current_dialog, deliver, context_for)
       @current_dialog = current_dialog
@@ -125,6 +133,7 @@ module PhComposer
       @restore = CoalescedTimer.new
       @detach = CoalescedTimer.new
       @background_timer = CoalescedTimer.new
+      @delivering_results = {}.compare_by_identity
       reset_visibility
     end
 
@@ -140,6 +149,30 @@ module PhComposer
 
     def reply(type, payload)
       @deliver.call(type, payload)
+    end
+
+    def current_load?(load)
+      @load.equal?(load) && @current_dialog.call
+    end
+
+    def current?(session, load)
+      session.model.equal?(Sketchup.active_model) && current_load?(load) && session.valid?
+    end
+
+    # An admission refusal can still be waiting here even when the API took no mutation sequence.
+    def queued_action_outcome(session, request_id)
+      outcome = @command_results[["action.result", session.id, request_id]]&.fetch("outcome")
+      outcome unless outcome&.fetch("status") == "pending"
+    end
+
+    # Results outlive a canceled build. A status check for the same request can replace its waiting reply.
+    def publish_after_command(session, type, payload)
+      @command_results[[type, session.id, payload.fetch("request_id")]] = DeepCopy.call(payload)
+      @command_results.shift if @command_results.size > MAX_COMMAND_RESULTS
+      work = @background
+      return if type == "action.result" && work&.session.equal?(session) && current_background?(work)
+
+      publish(session, :incremental => true, :background => true, :consume_refresh => true)
     end
 
     def publish(session, incremental: false, background: false, consume_refresh: false)
@@ -160,7 +193,7 @@ module PhComposer
       base = @presented if incremental && @presented&.sequence == @sequence
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
-      if background && session && @presented&.session == session.id && !presentation.delta_base?(base)
+      if background && session && background_build?(session, presentation, base)
         @background = Background.new(presentation, session, nil, base)
         schedule_background(@background, :delay => session.panel_line_quiet_remaining)
         return
@@ -171,6 +204,7 @@ module PhComposer
       deliver_presentation(presentation, session, type, payload)
     rescue StandardError => error
       cancel_background if presentation && @background&.presentation.equal?(presentation)
+      defer_command_results(presentation, session)
       Diagnostics.exception("panel_snapshot", error)
     ensure
       finish_publication(presentation)
@@ -200,6 +234,8 @@ module PhComposer
 
     def reset_visibility
       cancel_background
+      @load = Object.new
+      @command_results = {}
       @hidden = false
       @deferred_at = nil
       @resync_at = nil
@@ -225,6 +261,7 @@ module PhComposer
 
     # Pruning cancels the closed session's refresh. Defer the presence check until pruning is over.
     def detached(detached_session)
+      @command_results.delete_if { |(_, id), _payload| id == detached_session.id }
       return unless session == detached_session.id
 
       cancel_background if @background&.session.equal?(detached_session)
@@ -234,6 +271,7 @@ module PhComposer
 
     def close
       cancel_background
+      @command_results.clear
       @restore.cancel
       @detach.cancel
       @pending_detach = nil
@@ -243,6 +281,11 @@ module PhComposer
 
     def in_flight
       @publishing || @background&.presentation
+    end
+
+    def background_build?(session, presentation, base)
+      @command_results.any? { |(type, id), _payload| type == "action.result" && id == session.id } ||
+        (@presented&.session == session.id && !presentation.delta_base?(base))
     end
 
     def schedule_background(work, delay: 0.0)
@@ -279,6 +322,7 @@ module PhComposer
       deliver_presentation(presentation, session, type, payload)
     rescue StandardError => error
       cancel_background if @background.equal?(work)
+      defer_command_results(work.presentation, work.session)
       Diagnostics.exception("panel_snapshot", error)
     ensure
       finish_publication(presentation)
@@ -317,15 +361,56 @@ module PhComposer
 
       @deferred_at = sequence if presentation.requires_replacement? && deferred?
       @presented = presentation
-      return if presentation.requires_replacement?
+      @command_results.delete_if { |(_, id), _payload| id != session&.id }
+      if presentation.requires_replacement?
+        defer_command_results(presentation, session)
+        return
+      end
 
       PanelOutbox.forget_other_route(session&.id)
       # An explicit full reply can satisfy the resync before the restore timer runs.
       @resync_at = nil if type == "panel.snapshot" && @resync_at && @resync_at < sequence
+      flush_command_results(presentation, session) if session
       if session && PanelOutbox.waiting?
         flush_notices(session)
         deliver_route(session)
       end
+    end
+
+    def flush_command_results(presentation, session)
+      return if @command_results.empty?
+
+      @command_results.to_a.each do |key, payload|
+        break unless presentation.current?(session) && @presented.equal?(presentation) && usable_for?(session)
+        next unless @command_results[key].equal?(payload)
+        next if key.first == "action.result" && !presentation.authoritative?
+        next if @delivering_results.key?(payload)
+
+        deliver_command_result(key, payload, presentation.sequence)
+      end
+      if defer_command_results(presentation, session) && !@hidden && !session.refresh.pending?
+        @restore.schedule { catch_up }
+      end
+    rescue StandardError => error
+      defer_command_results(@presented, session)
+      Diagnostics.exception("panel_result", error)
+    end
+
+    # A nested publication can deliver the other waiting results while this script is in flight.
+    def deliver_command_result(key, payload, sequence)
+      @delivering_results[payload] = true
+      reply(key.first, payload.merge("presentation_sequence" => sequence))
+      @command_results.delete(key) if @command_results[key].equal?(payload)
+    ensure
+      @delivering_results.delete(payload)
+    end
+
+    # Keep a failed reply or an update displaced during script delivery eligible for focus/restore recovery.
+    def defer_command_results(presentation, session)
+      return unless presentation && owns?(presentation.sequence, session)
+      return unless @command_results.any? { |(_, id), payload| id == session&.id && !@delivering_results.key?(payload) }
+
+      @deferred_at = presentation.sequence
     end
 
     def finish_publication(presentation)

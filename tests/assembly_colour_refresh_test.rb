@@ -38,8 +38,9 @@ class AssemblyColourRefreshTest < PhComposerTestCase
       "request_id" => "colour:1", "session" => @session.id, "name" => "#{ASSEMBLY_PREFIX}.update",
       "params" => colour_edit, "expected_revision" => @session.revision
     }))
+    UI.run_timers
     messages = dialog.scripts.map { |script| JSON.parse(script[/receive\((.*)\)\z/m, 1]) }
-    snapshot = messages.find { |message| message["type"] == "panel.snapshot" }.fetch("payload")
+    snapshot = messages.find { |message| message["type"] == "panel.delta" }.fetch("payload")
     legend = snapshot.dig("sections", "#{PhComposer::ColourBy::FEATURE_ID}.legend", "value")
 
     assert_equal "#{FACE_PREFIX}.by_assembly", legend.fetch("mode")
