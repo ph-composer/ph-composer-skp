@@ -67,3 +67,4 @@ None. Nothing is implemented. B1 conversion evidence is prior art, not acceptanc
 | 2026-11-25 | Phase 7 P4-15: the mechanical METr rows handed over ("From Phase 7, mechanical"), ten rows, owner this packet. |
 | 2026-12-04 | Ed scheduled the packet; scoping interview held, DM-01 to DM-07 recorded. |
 | 2026-12-04 | Stage plan and mockup drafted for review. |
+| 2026-12-04 | Ed confirmed the mockup after DM-08. Implementation not yet authorized. |
