@@ -1053,10 +1053,16 @@ fraction of 0.3, 20 °C room and 60 °C water.
 A Heater's `variant` is `electric`, `heat_pump_annual`, `heat_pump_monthly` or `heat_pump_inside`,
 and picks its efficiency values: `total_system_perf_ratio` for an annual heat pump, `cop_1`,
 `ambient_temp_1_c`, `cop_2` and `ambient_temp_2_c` for a monthly one, `annual_energy_factor` for one
-inside the envelope, none for electric. Each is required for its variant and refused on any other,
-so to change the variant give the new values and null the old in the same update. A new Heater is
-electric, covering all the hot water (`percent_coverage` 1.0), in conditioned space; a monthly heat
-pump takes COP 2.5 at -8.333 °C and at 8.333 °C unless you give them.
+inside the envelope, none for electric. Each efficiency value belongs to one variant. To change the
+variant, null the old efficiency values in the same update. A new Heater defaults to electric,
+covers all the hot water (`percent_coverage` 1.0), and is in conditioned space. A monthly heat pump
+takes COP 2.5 at -8.333 °C and at 8.333 °C unless you give them.
+
+Choose **Heat pump · annual** in New Heater, or create with `variant: "heat_pump_annual"`, to save a
+linked Heater before its performance ratio is known. The Heater's row shows
+`mechanical.hot_water_heater_incomplete` until you enter a positive Performance ratio. Use the
+same record and update `total_system_perf_ratio` when you have it. Set
+`expected_values.total_system_perf_ratio` to null when filling a blank ratio.
 
 Edit any of them with its `update`, copying `expected_values` from what you read; duplicate and
 delete work as for Ventilators. Assign a System to Zones with `ph_composer.mechanical.serves.assign`,
@@ -1090,8 +1096,9 @@ once.
    System, `mechanical.item_unserved` a System that serves no Zone, `mechanical.zone_left_out` a
    served Zone in no Building Segment, `mechanical.item_across_segments` a System on Zones in two
    Building Segments, `mechanical.tank_unslotted` a Tank left out and
-   `mechanical.hot_water_pooled` two Systems in one Building Segment. None of these blocks. A row
-   about a Zone carries `locate` to the Zones tab; a row about a System, Heater or Tank carries
+   `mechanical.hot_water_pooled` two Systems in one Building Segment. An annual draft adds
+   `mechanical.hot_water_heater_incomplete` on its Heater. It blocks when the System serves an
+   exported Zone. A row about a Zone carries `locate` to the Zones tab; a row about a System, Heater or Tank carries
    `locate` with `hot_water_system_ids`, `hot_water_heater_ids` or `hot_water_tank_ids`, which opens
    that table on the Mechanical tab narrowed to it. Name one item kind per Locate; two are refused as
    `params.invalid`.

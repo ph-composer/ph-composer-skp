@@ -72,14 +72,14 @@ class MechanicalHotWaterTest < PhComposerTestCase
     [SYSTEMS, HEATERS, TANKS].each { |prefix| assert_equal query("#{prefix}.all"), sections.dig(prefix, "value") }
   end
 
-  # A heater's variant picks its efficiency values: each is required for its variant and absent for
-  # the others, so a change of variant gives the new and nulls the old in one edit.
+  # A heater's variant picks its efficiency values. A change of variant gives the new values and nulls the old
+  # in one edit. An annual heater can leave its ratio absent until known.
   def test_a_heater_carrying_another_variants_value_or_missing_its_own_refuses
     hws = create(SYSTEMS, "name" => "HWS-1")
     revision = @session.revision
     # The variant rule is the kind's; a value out of its schema refuses at the params.
     [[{ "variant" => "electric", "cop_1" => 3.0 }, "validation.failed"],
-     [{ "variant" => "heat_pump_annual" }, "validation.failed"],
+     [{ "variant" => "heat_pump_annual", "total_system_perf_ratio" => 0 }, "params.invalid"],
      [{ "variant" => "heat_pump_annual", "total_system_perf_ratio" => 2.5, "annual_energy_factor" => 3.0 },
       "validation.failed"],
      [{ "variant" => "heat_pump_inside" }, "validation.failed"],
@@ -90,8 +90,7 @@ class MechanicalHotWaterTest < PhComposerTestCase
       assert_equal ["refused", code], outcome.values_at("status", "code"), extra.inspect
     end
     assert_equal revision, @session.revision
-    assert_equal ["A heat_pump_annual heater needs total_system_perf_ratio.",
-                  "A heat_pump_annual heater takes no cop_1."],
+    assert_equal ["A heat_pump_annual heater takes no cop_1."],
                  HW::Heaters.variant_problems("variant" => "heat_pump_annual", "cop_1" => 2.0)
 
     id = create(HEATERS, "name" => "H", "hot_water_system_id" => hws, "variant" => "heat_pump_annual",

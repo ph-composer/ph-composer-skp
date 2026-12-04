@@ -6,13 +6,14 @@
    paste across them is refused whole. Coverage is stored as a fraction and shown and entered as a percentage (the
    `percent` quantity), so its drafts, guards and readback stay in the stored fraction.
 
-   A Type is changed in the shared form dialog (equipment_table.js, VariantForm), since the new Type needs its own
-   values and the old Type's values go. */
+   A Type is changed in the shared form dialog (equipment_table.js, VariantForm). An annual heat pump can keep its
+   performance ratio blank while the value is unknown. */
 PhComposerUI.define("features/mechanical/hot_water_heaters", ["panel", "workspace", "fields",
   "features/mechanical/systems", "features/mechanical/equipment_table", "features/mechanical/hot_water"],
 function (panel, ui, fields, systems, equipment, hotWater) {
   "use strict";
   var SECTION = hotWater.SECTIONS.heaters, LABEL = "Hot Water Heater";
+  var RATIO = "total_system_perf_ratio", INCOMPLETE = "mechanical.hot_water_heater_incomplete";
   var FRACTION = fields.FRACTION, TEMPERATURE = fields.TEMPERATURE_C;
   var TYPES = [{ value: "electric", label: "Electric" }, { value: "heat_pump_annual", label: "Heat pump · annual" },
     { value: "heat_pump_monthly", label: "Heat pump · monthly" },
@@ -21,7 +22,7 @@ function (panel, ui, fields, systems, equipment, hotWater) {
      (the user's number format, no suffix); a temperature in °C or °F. */
   var EFFICIENCY = {
     total_system_perf_ratio: { label: "Performance ratio",
-      field: fields.with(FRACTION, { label: "Performance ratio" }) },
+      field: fields.with(FRACTION, { label: "Performance ratio", allowBlank: true }) },
     cop_1: { label: "COP 1", field: fields.with(FRACTION, { label: "COP 1" }) },
     ambient_temp_1_c: { label: "Rating temperature 1",
       field: fields.with(TEMPERATURE, { label: "Rating temperature 1" }) },
@@ -62,6 +63,9 @@ function (panel, ui, fields, systems, equipment, hotWater) {
     var table = this.table = new equipment.EquipmentTable(root, context, {
       section: SECTION, label: LABEL, className: "mech-hot-water-heaters", locate: "hot_water_heater_ids",
       parent: { key: "hot_water_system_id", label: "Hot Water System", section: hotWater.SECTIONS.systems },
+      createChoice: { key: "variant", label: "Type", options: TYPES.filter(function (option) {
+        return option.value === "electric" || option.value === "heat_pump_annual";
+      }) },
       columns: columns, editable: ["percent_coverage", "in_conditioned_space"].concat(EFFICIENCY_FIELDS),
       forms: [this.typeForm],
       inventory: {
@@ -76,6 +80,7 @@ function (panel, ui, fields, systems, equipment, hotWater) {
           if (field === "percent_coverage" && (entered < 0 || entered > 1)) {
             return "Enter a percentage from 0 to 100.";
           }
+          if (field === RATIO && entered === null) return "";
           if (POSITIVE.indexOf(field) >= 0 && !(entered > 0)) return "Enter a number above 0.";
           return "";
         },
@@ -84,7 +89,7 @@ function (panel, ui, fields, systems, equipment, hotWater) {
           return equipment.stored(row.record, field);
         },
         readOnly: function (cell) { return inactive(cell.row.record, cell.field); },
-        afterCell: function (td, row, field) { self.inactiveCell(td, row.record, field); },
+        afterCell: function (td, row, field) { self.markCell(td, row.record, field); },
         defaultWidths: { hot_water_system_id: 150, variant: 170, percent_coverage: 104, in_conditioned_space: 160,
           total_system_perf_ratio: 140, cop_1: 84, ambient_temp_1_c: 168, cop_2: 84, ambient_temp_2_c: 168,
           annual_energy_factor: 120 },
@@ -116,13 +121,16 @@ function (panel, ui, fields, systems, equipment, hotWater) {
     }
     return false;
   };
-  /* An efficiency value the Type does not take: the cell stays drawn, read only and empty (its dash), muted, with
-     the reason as its tooltip; a draft it held when the Type changed elsewhere can still be cancelled. */
-  Heaters.prototype.inactiveCell = function (td, record, field) {
+  /* An efficiency value the Type does not take is muted and read only. A missing annual ratio is amber and
+     stays editable, with the host's finding on the cell. */
+  Heaters.prototype.markCell = function (td, record, field) {
     if (!EFFICIENCY[field]) return;
-    var off = inactive(record, field);
+    var off = inactive(record, field), missing = field === RATIO && !off && (record.findings || [])
+      .find(function (finding) { return finding.code === INCOMPLETE; });
     td.classList.toggle("mech-inactive", off);
-    ui.tooltip(td, off ? typeLabel(record.values.variant) + " takes no " + EFFICIENCY[field].label + "." : "");
+    td.classList.toggle("mech-missing", Boolean(missing));
+    ui.tooltip(td, off ? typeLabel(record.values.variant) + " takes no " + EFFICIENCY[field].label + "." :
+      missing ? missing.message : "");
   };
   Heaters.prototype.render = function (state, shown) { this.state = state; this.table.render(state, shown); };
   Heaters.prototype.guard = function () { return this.table.guard(); };

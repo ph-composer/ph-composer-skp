@@ -864,9 +864,11 @@ the source `derived` and a copy of the `user_data`; `delete` is the engine's gua
   (`hot_water_tank`, `hwt_`) each name their System in `hot_water_system_id`, a required declared `one` reference.
   A Heater adds `variant` (`electric` by default, `heat_pump_annual`, `heat_pump_monthly`, `heat_pump_inside`),
   `percent_coverage` (0 to 1, default 1.0), `in_conditioned_space` (default true) and its variant's efficiency
-  values, each required for its variant and absent for every other: `total_system_perf_ratio`; `cop_1`,
-  `ambient_temp_1_c`, `cop_2`, `ambient_temp_2_c` (a new monthly heat pump takes honeybee-ph's 2.5 at -8.333 °C and
-  8.333 °C); `annual_energy_factor`. A Tank adds `role` (`storage` by default, `buffer`, `solar`) and honeybee-ph's
+  values. The annual variant can store a draft with `total_system_perf_ratio` absent and requires a
+  positive ratio for export. The monthly variant requires `cop_1`, `ambient_temp_1_c`, `cop_2`, and
+  `ambient_temp_2_c` (a new monthly heat pump takes honeybee-ph's 2.5 at -8.333 °C and 8.333 °C).
+  The inside variant requires `annual_energy_factor`. Variant-specific fields belong to their owning
+  variant. A Tank adds `role` (`storage` by default, `buffer`, `solar`) and honeybee-ph's
   tank values under their units and defaults: `tank_type` (`2-DHW ONLY`), `quantity` 1, `in_conditioned_space`
   true, `solar_connection` false, `solar_losses_w` 0, `storage_loss_rate_w_k` 0, `storage_capacity_l` 300,
   `standby_losses_w_k` 4.0, `standby_fraction` 0.3, `room_temp_c` 20 and `water_temp_c` 60.
@@ -1157,10 +1159,12 @@ this version does not understand, then each family's rows from its own plan, und
 water, a blocking row per unreadable System, Heater or Tank and per metadata problem extraction refuses (Heaters' and
 Tanks' `user_data` passed through), then `mechanical.item_missing` (blocks), `mechanical.zone_no_hot_water`
 (preflight only), `mechanical.item_unserved`, `mechanical.zone_left_out`, `mechanical.item_across_segments`,
-`mechanical.tank_unslotted` and `mechanical.hot_water_pooled`, each once per System and Segment, its message naming
-at most five Systems. A family's own read that refuses gives one blocking row under its section and leaves the
-other family's rows. A Zone's row carries the Zones tab's `locate`; hot water items have none until their tables
-ship.
+`mechanical.tank_unslotted` and `mechanical.hot_water_pooled`. The pooling message names at most five Systems.
+An annual Heater with no performance ratio adds one `mechanical.hot_water_heater_incomplete` finding with a
+Heater Locate target. The finding blocks preflight and extraction when its System serves an exported Zone.
+The Heaters table reports the same incomplete equipment even while the System is unserved. The Python section
+requires a positive ratio for every annual Heater it receives. A family's own read refusal gives one blocking
+row under its section and leaves the other family's rows available.
 
 **Heat pump export.** `ph_composer.mechanical.export.heat_pumps` (section version 1,
 `features/mechanical/heat_pump_export.rb`) requires the Zones section, the Ventilator export (for the Zones) and

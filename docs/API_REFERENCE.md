@@ -2495,7 +2495,7 @@ Values:
                 "null"
               ],
               "exclusiveMinimum": 0,
-              "description": "An annual heat pump's total system performance ratio."
+              "description": "An annual heat pump's total system performance ratio, absent while unknown."
             },
             "cop_1": {
               "type": [
@@ -2596,7 +2596,7 @@ Values:
         "null"
       ],
       "exclusiveMinimum": 0,
-      "description": "An annual heat pump's total system performance ratio."
+      "description": "An annual heat pump's total system performance ratio, absent while unknown."
     },
     "cop_1": {
       "type": [
@@ -27091,7 +27091,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.all`
 
-Every Hot Water Heater, with export readiness, for the panel snapshot. Owner: `ph_composer.mechanical`.
+Every Hot Water Heater, with export readiness and any missing annual performance finding, for the panel snapshot. Owner: `ph_composer.mechanical`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.mechanical.hot_water_heaters.list` instead.
 
@@ -27133,7 +27133,8 @@ Result:
           "kind",
           "extension_status",
           "export_ready",
-          "export_blockers"
+          "export_blockers",
+          "findings"
         ],
         "properties": {
           "id": {
@@ -27274,7 +27275,7 @@ Result:
                           "null"
                         ],
                         "exclusiveMinimum": 0,
-                        "description": "An annual heat pump's total system performance ratio."
+                        "description": "An annual heat pump's total system performance ratio, absent while unknown."
                       },
                       "cop_1": {
                         "type": [
@@ -27375,7 +27376,7 @@ Result:
                   "null"
                 ],
                 "exclusiveMinimum": 0,
-                "description": "An annual heat pump's total system performance ratio."
+                "description": "An annual heat pump's total system performance ratio, absent while unknown."
               },
               "cop_1": {
                 "type": [
@@ -27443,6 +27444,38 @@ Result:
               "type": "string"
             },
             "description": "The codes keeping it out of an export; empty when export_ready."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "severity",
+                "message",
+                "blocks_export"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "warning",
+                    "info"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "blocks_export": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }
@@ -27482,7 +27515,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.list`
 
-One bounded page of Hot Water Heaters in id order, with export readiness. Owner: `ph_composer.mechanical`.
+One bounded page of Hot Water Heaters in id order, with export readiness and any missing annual performance finding. Owner: `ph_composer.mechanical`.
 
 Refuses: `query.cursor_expired`, `query.limit_invalid`, and the `query` common set.
 
@@ -27514,7 +27547,8 @@ Params:
           "extension_data",
           "extension_status",
           "export_ready",
-          "export_blockers"
+          "export_blockers",
+          "findings"
         ]
       },
       "description": "What each row carries beside kind, id and schema_version; the whole row when absent. Ask for fewer when a row is larger than your reply."
@@ -27693,7 +27727,7 @@ Result:
                           "null"
                         ],
                         "exclusiveMinimum": 0,
-                        "description": "An annual heat pump's total system performance ratio."
+                        "description": "An annual heat pump's total system performance ratio, absent while unknown."
                       },
                       "cop_1": {
                         "type": [
@@ -27794,7 +27828,7 @@ Result:
                   "null"
                 ],
                 "exclusiveMinimum": 0,
-                "description": "An annual heat pump's total system performance ratio."
+                "description": "An annual heat pump's total system performance ratio, absent while unknown."
               },
               "cop_1": {
                 "type": [
@@ -27862,6 +27896,38 @@ Result:
               "type": "string"
             },
             "description": "The codes keeping it out of an export; empty when export_ready."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "severity",
+                "message",
+                "blocks_export"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "warning",
+                    "info"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "blocks_export": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }
@@ -29686,7 +29752,7 @@ Example params:
 
 ### `ph_composer.mechanical.preflight`
 
-Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; a Pump, a Fan or an Electric Heater serving a Zone with no Spaces; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump. Owner: `ph_composer.mechanical`.
+Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; a Pump, a Fan or an Electric Heater serving a Zone with no Spaces; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump. Owner: `ph_composer.mechanical`.
 
 Refuses: only the `query` common set.
 
@@ -86103,7 +86169,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.create`
 
-Create one Hot Water Heater. Unless values give them, it is an electric heater covering all the System's hot water, in conditioned space. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at 8.333 C; an annual or inside heat pump needs its value. Owner: `ph_composer.mechanical`.
+Create one Hot Water Heater. Unless values give them, it is an electric heater covering all the System's hot water, in conditioned space. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at 8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat pump needs its energy factor. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Hot Water Heater. Creates one Model-owned definition.
 
@@ -86250,7 +86316,7 @@ Params:
                     "null"
                   ],
                   "exclusiveMinimum": 0,
-                  "description": "An annual heat pump's total system performance ratio."
+                  "description": "An annual heat pump's total system performance ratio, absent while unknown."
                 },
                 "cop_1": {
                   "type": [
@@ -86351,7 +86417,7 @@ Params:
             "null"
           ],
           "exclusiveMinimum": 0,
-          "description": "An annual heat pump's total system performance ratio."
+          "description": "An annual heat pump's total system performance ratio, absent while unknown."
         },
         "cop_1": {
           "type": [
@@ -86597,7 +86663,7 @@ Params:
                     "null"
                   ],
                   "exclusiveMinimum": 0,
-                  "description": "An annual heat pump's total system performance ratio."
+                  "description": "An annual heat pump's total system performance ratio, absent while unknown."
                 },
                 "cop_1": {
                   "type": [
@@ -86711,7 +86777,7 @@ Params:
             "null"
           ],
           "exclusiveMinimum": 0,
-          "description": "An annual heat pump's total system performance ratio."
+          "description": "An annual heat pump's total system performance ratio, absent while unknown."
         },
         "cop_1": {
           "type": [
@@ -86894,7 +86960,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.update`
 
-Edit guarded values of one Hot Water Heater; a changed expected value refuses and writes nothing. A new variant takes its own efficiency values and nulls the old variant's in the same edit. Owner: `ph_composer.mechanical`.
+Edit guarded values of one Hot Water Heater; a changed expected value refuses and writes nothing. A new variant takes its own efficiency values and nulls the old variant's in the same edit. An annual heat pump's performance ratio can be left absent or cleared. Owner: `ph_composer.mechanical`.
 
 Undo step: Edit Hot Water Heater. Updates one definition and preserves its metadata.
 
@@ -87003,7 +87069,7 @@ Params:
             "null"
           ],
           "exclusiveMinimum": 0,
-          "description": "An annual heat pump's total system performance ratio."
+          "description": "An annual heat pump's total system performance ratio, absent while unknown."
         },
         "cop_1": {
           "type": [
@@ -87185,7 +87251,7 @@ Params:
                     "null"
                   ],
                   "exclusiveMinimum": 0,
-                  "description": "An annual heat pump's total system performance ratio."
+                  "description": "An annual heat pump's total system performance ratio, absent while unknown."
                 },
                 "cop_1": {
                   "type": [
@@ -87299,7 +87365,7 @@ Params:
             "null"
           ],
           "exclusiveMinimum": 0,
-          "description": "An annual heat pump's total system performance ratio."
+          "description": "An annual heat pump's total system performance ratio, absent while unknown."
         },
         "cop_1": {
           "type": [
@@ -131866,6 +131932,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
+| `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
 | `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters and keep one tap point count. |
 | `mechanical.hp_climate_missing` | Heat pumps serve Zones, and the Model's climate lacks its monthly mean air temperatures or its two design temperatures, so the blended heat pump is left out. |
 | `mechanical.hp_cooling_over_200kw` | A Building Segment's blended cooling is over 200 kW (682 kBtu/h); PH-Composer exports it as one system and PHX splits it for WUFI-Passive. |
@@ -132227,3 +132294,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.114 | 2026-12-03 | ph_composer.spaces.volume_context.get reads the active edit path and the Volume status affected by it. The Spaces pane uses it alongside the whole inventory. |
 | 1.115 | 2026-12-03 | ph_composer.mechanical.serves.ventilator_ids reads the distinct Ventilator ids named by Zone occurrences. Ducting Schedule uses it to find which Ventilators serve Zones. |
 | 1.116 | 2026-12-03 | ph_composer.climate.site.get adds true_north_deg. site.true_north.update sets the guarded angle separately from site.update. HBJSON building geometry is oriented to true north. |
+| 1.117 | 2026-12-04 | An annual Hot Water Heater can be saved without total_system_perf_ratio. Hot Water Heater rows add findings. mechanical.hot_water_heater_incomplete identifies the missing ratio and blocks export when the heater's System serves an exported Zone. |

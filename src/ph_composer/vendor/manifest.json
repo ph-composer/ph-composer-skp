@@ -236,9 +236,9 @@
       "sha256": "7885385716765f777d803d7acab239feb3ce8887e2bf9429b0525377c8a85a0a"
     },
     "html/features/mechanical/equipment_table.js": {
-      "bytes": 24212,
+      "bytes": 25024,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "8354923cea664c17e3146fa7d1581016da9578964b8040be1210f4e0f91d3b0e"
+      "sha256": "6bdfc81400c50791ada34a6b151e94c1afca317437c4f3e3b247b0f8e477ed66"
     },
     "html/features/mechanical/fans.js": {
       "bytes": 8575,
@@ -266,9 +266,9 @@
       "sha256": "5d25552db922144617092db46bbcd12b217119f597114e2e58dfb52ef2ddb0b9"
     },
     "html/features/mechanical/hot_water_heaters.js": {
-      "bytes": 8648,
+      "bytes": 9195,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "205e72fc91f5cf894177b09d76640ec65f47b7af1a06e374ce80301678f37a60"
+      "sha256": "19ed09b388319def6b958ea4d4db242109a45703d7b28a1c9d4692e18f8bbe89"
     },
     "html/features/mechanical/hot_water_tanks.js": {
       "bytes": 7005,

@@ -908,8 +908,10 @@ for the Zones, Heaters and Tanks naming it. The export writes each served Zone's
 `ph_composer.mechanical.preflight` lists both exports' findings. Since API 1.92 `ph_composer.mechanical.locate` also
 takes `hot_water_system_ids`, `hot_water_heater_ids` and `hot_water_tank_ids`, one kind per request (two refuse
 `params.invalid`), which a preflight row about a hot water item carries; a System row notes `mechanical.method_not_exported` while it sets a piping calculation method the pinned
-honeybee-ph cannot carry; and `ph_composer.mechanical.by_hot_water_system` colours each Zone by its System. Since API
-1.93 heat pumps are four catalogs under `ph_composer.mechanical.heat_pumps.`: `outdoor_equipment`, `indoor_equipment`,
+honeybee-ph cannot carry; and `ph_composer.mechanical.by_hot_water_system` colours each Zone by its System.
+Since API 1.117, `hot_water_heaters.create` and `update` accept an annual heat pump with its performance
+ratio absent. Its Heaters row reports `mechanical.hot_water_heater_incomplete`. The preflight finding
+locates the Heater and blocks when its System serves an exported Zone. Since API 1.93 heat pumps are four catalogs under `ph_composer.mechanical.heat_pumps.`: `outdoor_equipment`, `indoor_equipment`,
 `outdoor_units` and `indoor_units`, each with `list`, `all`, a snapshot section, `create`, `update`, `duplicate` and
 `delete` (with `replacement_id` for every record and Zone naming it). Indoor units serve Zones through the list slot
 `hp_indoor_unit_ids`, and `serves.clear` takes `item_id` to take one off. `ph_composer.mechanical.heat_pumps.blended`

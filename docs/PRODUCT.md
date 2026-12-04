@@ -388,8 +388,10 @@ Hot water flow stays in L/h per m².
    the info mark beside it says when the export cannot carry it yet.
 4. When two Systems serve one Building Segment, a note under the table says that WUFI-Passive and METr add
    their tanks and heaters together and keep one tap point count.
-5. **+ New Hot Water Heater** and **+ New Hot Water Tank** ask for a Tag and the System. Choose another
-   System in a row's **System** cell.
+5. **+ New Hot Water Heater** and **+ New Hot Water Tank** ask for a Tag and the System. In New Heater,
+   choose **Heat pump · annual** to save the Heater before you know its COP. Fill in its
+   **Performance ratio** once selected. Export requires the ratio when the System serves a Zone
+   included in the export. Choose another System in a row's **System** cell.
 6. A Heater's **Type** decides which efficiency values it takes: a performance ratio for an annual heat
    pump, two COPs at two rating temperatures for a monthly one, an energy factor for one inside the
    envelope, and none for an electric heater. The others read as a dash and cannot be typed or pasted

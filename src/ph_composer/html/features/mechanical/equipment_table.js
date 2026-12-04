@@ -16,6 +16,7 @@
      actions(row), act(row, command, control)   row actions before Duplicate and Delete, and their handler
      parent, parents               { key, label, section } for a kind that names its parent record, or a list of them
                                    for one that names several: New asks for each
+     createChoice                 { key, label, options: [{ value, label }] }; New defaults to the first choice
      forms                         a family's own record forms in the shared dialog, each with refresh(state),
                                    busy() and dispose(); an open one holds the tab as New's does
      replacement                   inventory_forms ReplacementForm options for Delete beyond section and label
@@ -63,7 +64,7 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
   }
 
   /* New <label>: its Tag and, for a kind that names its parent records, each of them (a heat pump indoor unit names
-     its indoor model and its outdoor unit). Every other value starts at its default and is edited on the row. */
+     its indoor model and its outdoor unit), and a type choice when supplied. Other values are edited on the row. */
   function TagForm(session, send, changed, options) {
     RecordForm.call(this, session, send, { title: "New " + options.label, action: options.section + ".create",
       label: options.section + "-create", submitLabel: "Create " + options.label, pendingText: "Creating...",
@@ -86,6 +87,12 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     });
     // The first parent's select, for a kind that names one.
     this.parent = this.parents.length ? this.parents[0].select : null;
+    var choice = options.createChoice;
+    if (choice) {
+      this.choice = forms.labelled(this.form, choice.label, ui.element("select"));
+      choice.options.forEach(function (entry) { self.choice.appendChild(ui.option(entry.value, entry.label)); });
+      this.choice.addEventListener("change", edited);
+    }
     this.finish();
   }
   RecordForm.extend(TagForm);
@@ -123,6 +130,7 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     if (!this.enabled) return;
     this.name.value = ""; this.error.textContent = "";
     this.parents.forEach(function (parent) { parent.select.value = ""; });
+    if (this.choice) this.choice.value = this.options.createChoice.options[0].value;
     this.paintParents(true);
     this.updateButton();
     this.show(); this.name.focus();
@@ -132,6 +140,7 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     if (this.submitButton.disabled) return;
     var values = { name: this.name.value.trim() };
     this.parents.forEach(function (parent) { values[parent.spec.key] = parent.select.value; });
+    if (this.choice) values[this.options.createChoice.key] = this.choice.value;
     this.run({ values: values });
   };
   TagForm.prototype.refresh = function (state) {
@@ -149,7 +158,7 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
   function present(value) { return value !== null && value !== undefined; }
 
   /* Change Type, for a kind whose variant takes its own values (a Hot Water Heater's Type, say): the
-     new variant's values, each required, and what the old variant's values were, sent as one guarded update with a
+     new variant's values and what the old variant's values were, sent as one guarded update with a
      null for each old value, one Undo step. options: { section, label (request label), key (the variant field), word
      ("Type"), choices ([{ value, label }]), values ({ field: { label, field } }), fields ({ variant: [field] }),
      positive ([field] that must be above 0), none (said when the new variant takes no value), changed } */
@@ -206,9 +215,9 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
       unit.input.addEventListener("input", function () { if (!self.stale) self.error.textContent = ""; });
       // Enter in any field submits, after the field has read what was typed.
       unit.input.addEventListener("keydown", function (event) { if (event.key === "Enter") self.submit(); });
-      label.appendChild(ui.element("span", "", entry.label));
+      label.appendChild(ui.element("span", "", entry.label + (entry.field.allowBlank ? " (optional)" : "")));
       label.appendChild(unit.root);
-      RecordForm.required(label, unit.input);
+      if (!entry.field.allowBlank) RecordForm.required(label, unit.input);
       self.fieldsRoot.appendChild(label);
       return { key: field, unit: unit };
     });
@@ -225,9 +234,11 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     var entered = {}, failed = false, options = this.options;
     this.units.forEach(function (held) {
       var outcome = held.unit.commit(), value = outcome.ok ? held.unit.baseline : null;
-      var reason = !outcome.ok ? outcome.message : value === null ? "Enter the " +
-        options.values[held.key].label + "." : options.positive.indexOf(held.key) >= 0 && value <= 0 ?
-        "Enter a number above 0." : "";
+      var entry = options.values[held.key], reason = !outcome.ok ? outcome.message : "";
+      if (outcome.ok && value === null && !entry.field.allowBlank) reason = "Enter the " + entry.label + ".";
+      if (outcome.ok && value !== null && options.positive.indexOf(held.key) >= 0 && value <= 0) {
+        reason = "Enter a number above 0.";
+      }
       if (reason) {
         held.unit.error.textContent = reason; held.unit.error.hidden = false;
         held.unit.input.setAttribute("aria-invalid", "true");
@@ -277,7 +288,7 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     this.changed = changed;
     this.cells = request.channel(session, send, spec.section + "-cells");
     this.newRecord = new TagForm(session, send, changed, { section: spec.section, label: label,
-      parent: spec.parent, parents: spec.parents });
+      parent: spec.parent, parents: spec.parents, createChoice: spec.createChoice });
     this.duplicate = new forms.DuplicateForm(session, send, changed, { section: spec.section, label: label,
       datasheets: false });
     this.replacement = new forms.ReplacementForm(session, send, changed, Object.assign({ section: spec.section,
