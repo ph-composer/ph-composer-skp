@@ -23,8 +23,12 @@ module PhComposer
     end
 
     def current?(session)
-      session.revision == @revision && session.refresh_generation == @refresh_generation &&
-        session.panel_generations.for_publication == generations &&
+      current_model?(session) && session.refresh_generation == @refresh_generation &&
+        session.panel_generations.for_publication == generations
+    end
+
+    def current_model?(session)
+      session.revision == @revision && session.panel_generations.model_generation == generations.fetch(:model) &&
         session.busy_reason == @busy_reason && session.model.path.to_s == model_path &&
         snapshot_header(session) == header &&
         Registry.current.snapshot_sections.values == sections
@@ -34,11 +38,15 @@ module PhComposer
       compatible_base?(previous) && previous.generations.fetch(:model) == generations.fetch(:model)
     end
 
+    def changed_sections(previous)
+      sections.select { |section| dirty?(section, previous) }
+    end
+
     def message(session, previous: nil)
       return ["panel.snapshot", PanelPresence.empty_snapshot.merge(order)] unless session
 
       delta = delta_base?(previous)
-      changed = delta ? sections.select { |section| dirty?(section, previous) } : sections
+      changed = delta ? changed_sections(previous) : sections
       snapshot = Snapshot.build(yield, :sections => changed)
       return rebuilt_message(session, snapshot) unless delta
 
@@ -118,7 +126,35 @@ module PhComposer
   # One dialog's publication order and background delivery. Reserve before building or sending,
   # since the host can deliver another callback while Ruby is still sending a message to this page.
   class PanelPublications
-    Background = Struct.new(:presentation, :session, :build, :base)
+    # Hold the completed Model outcomes separately from any context reads that must be refreshed.
+    class Background
+      attr_reader :presentation, :session, :base, :build, :reading
+
+      def initialize(presentation, session, base)
+        @presentation = presentation
+        @session = session
+        @base = base
+      end
+
+      def start_read(context)
+        @reading = @snapshot ? PanelPresentation.new(session, presentation.sequence) : presentation
+        sections = @snapshot ? reading.changed_sections(presentation) : reading.sections
+        @build = Snapshot::Build.new(context, sections, session)
+      end
+
+      def result
+        latest = build.result
+        return latest unless @snapshot
+
+        latest.merge("sections" => @snapshot.fetch("sections").merge(latest.fetch("sections")))
+      end
+
+      def reread_context
+        @snapshot ||= build.result
+        build.close
+        @build = nil
+      end
+    end
     private_constant :Background
     SECTION_BUDGET = 0.040
     MAX_COMMAND_RESULTS = 64
@@ -170,7 +206,10 @@ module PhComposer
       @command_results[[type, session.id, payload.fetch("request_id")]] = DeepCopy.call(payload)
       @command_results.shift if @command_results.size > MAX_COMMAND_RESULTS
       work = @background
-      return if type == "action.result" && work&.session.equal?(session) && current_background?(work)
+      if work&.session.equal?(session) && current_background?(work)
+        session.request_refresh unless type == "action.result"
+        return
+      end
 
       publish(session, :incremental => true, :background => true, :consume_refresh => true)
     end
@@ -183,6 +222,9 @@ module PhComposer
         @deferred_at = @sequence
         return
       end
+      work = @background
+      return if background && incremental && !consume_refresh && work && work.session.equal?(session) &&
+                current_background?(work)
 
       # An explicit snapshot can cover a paused refresh. Keep that work pending until a usable snapshot is sent.
       if paused || consume_refresh
@@ -194,7 +236,7 @@ module PhComposer
       sequence = @sequence += 1
       presentation = PanelPresentation.new(session, sequence)
       if background && session && background_build?(session, presentation, base)
-        @background = Background.new(presentation, session, nil, base)
+        @background = Background.new(presentation, session, base)
         schedule_background(@background, :delay => session.panel_line_quiet_remaining)
         return
       end
@@ -298,39 +340,56 @@ module PhComposer
       return unless @background.equal?(work)
       return restart_background(work) unless current_background?(work)
 
-      session = work.session
-      quiet = session.panel_line_quiet_remaining
+      quiet = work.session.panel_line_quiet_remaining
       return schedule_background(work, :delay => quiet) if quiet.positive?
+      return restart_background(work) unless work.build || start_background_read(work)
 
-      presentation = work.presentation
-      unless work.build
-        context = @context_for.call(session)
-        return restart_background(work) unless current_background?(work)
-
-        work.build = Snapshot::Build.new(context, presentation.sections, session)
-      end
       complete = work.build.advance(:budget => SECTION_BUDGET)
       return unless @background.equal?(work)
       return schedule_background(work) unless complete
       return restart_background(work) unless current_background?(work)
 
-      type, payload = presentation.rebuilt_message(session, work.build.result, :previous => work.base)
-      return restart_background(work) unless current_background?(work)
-
-      cancel_background
-      @publishing = presentation
-      deliver_presentation(presentation, session, type, payload)
+      finish_background_read(work)
     rescue StandardError => error
       cancel_background if @background.equal?(work)
       defer_command_results(work.presentation, work.session)
       Diagnostics.exception("panel_snapshot", error)
+    end
+
+    def start_background_read(work)
+      context = @context_for.call(work.session)
+      return unless current_background?(work)
+
+      work.start_read(context)
+    end
+
+    # Preserve the Model reads across context changes. Any section with a dirty dependency,
+    # or without a complete dependency declaration, must still describe the final presentation.
+    def finish_background_read(work)
+      session = work.session
+      presentation = work.reading
+      return reread_background_context(work) unless presentation.current?(session)
+
+      type, payload = presentation.rebuilt_message(session, work.result, :previous => work.base)
+      return restart_background(work) unless current_background?(work)
+      return reread_background_context(work) unless presentation.current?(session)
+
+      session.refresh.cancel
+      cancel_background
+      @publishing = presentation
+      deliver_presentation(presentation, session, type, payload)
     ensure
       finish_publication(presentation)
     end
 
+    def reread_background_context(work)
+      work.reread_context
+      schedule_background(work)
+    end
+
     def current_background?(work)
       @background.equal?(work) && !@hidden && work.session.valid? &&
-        owns?(work.presentation.sequence, work.session) && work.presentation.current?(work.session)
+        owns?(work.presentation.sequence, work.session) && work.presentation.current_model?(work.session)
     end
 
     def restart_background(work)
