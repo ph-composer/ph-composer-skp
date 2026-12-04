@@ -14,6 +14,13 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
     var outcome = section(state, name);
     return outcome && outcome.status === "completed" ? outcome.value : null;
   }
+
+  /* An authoritative refresh can advance the read stamp while keeping the same completed value. */
+  function keepsValue(previous, current, name) {
+    var before = section(previous, name), after = section(current, name);
+    return before === after || (before && after && before.status === "completed" && after.status === "completed" &&
+      before.value === after.value);
+  }
   /* The one correlated action result panel.js keeps for the shown Model session. */
   function actionResult(state) { return ((state || {}).ui || {}).actionResult; }
 
@@ -21,5 +28,48 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
      formats in the display units. The parts win; the prose is the fallback. */
   function message(item, fallback) { return units.formatParts(item.message_parts, item.message || fallback); }
 
-  return { section: section, value: value, actionResult: actionResult, message: message };
+  /* Apply only to the exact base chosen by the reducer. Leave that base untouched if any splice
+     cannot be applied. Renderers still see complete section outcomes. */
+  function applySectionChanges(previous, changed, splices, revision) {
+    var sections = Object.assign(Object.create(null), previous, changed);
+    if (revision === undefined) return splices === undefined ? sections : null;
+    if (splices !== undefined && (!splices || typeof splices !== "object" || Array.isArray(splices))) return null;
+    var names = Object.keys(splices || {});
+    for (var index = 0; index < names.length; index += 1) {
+      var name = names[index];
+      if (!Object.prototype.hasOwnProperty.call(previous, name) ||
+          Object.prototype.hasOwnProperty.call(changed, name)) return null;
+      var outcome = spliceRows(previous[name], splices[name]);
+      if (!outcome) return null;
+      sections[name] = outcome;
+    }
+    // Every omitted or spliced outcome was read again at the publication's revision. The host sends
+    // the whole outcome when its stamp differs, and ordinary context deltas leave omitted stamps alone.
+    var kept = Object.keys(previous);
+    for (var slot = 0; slot < kept.length; slot += 1) {
+      var key = kept[slot];
+      if (Object.prototype.hasOwnProperty.call(changed, key)) continue;
+      var current = sections[key];
+      if (!current || typeof current !== "object" || Array.isArray(current)) return null;
+      if (current.revision !== revision) sections[key] = { ...current, revision: revision };
+    }
+    return sections;
+  }
+
+  function spliceRows(outcome, splice) {
+    if (!outcome || outcome.status !== "completed" || !outcome.value || !splice ||
+        typeof splice.field !== "string" || !Object.prototype.hasOwnProperty.call(outcome.value, splice.field)) {
+      return null;
+    }
+    var before = outcome.value[splice.field], start = splice.start, remove = splice.remove;
+    if (!Array.isArray(before) || !Array.isArray(splice.rows) || !Number.isSafeInteger(start) || start < 0 ||
+        start > before.length || !Number.isSafeInteger(remove) || remove < 0 || remove > before.length - start) {
+      return null;
+    }
+    var rows = before.slice(0, start).concat(splice.rows, before.slice(start + remove));
+    return { ...outcome, value: { ...outcome.value, [splice.field]: rows } };
+  }
+
+  return { section: section, value: value, actionResult: actionResult, message: message,
+    applySectionChanges: applySectionChanges, keepsValue: keepsValue };
 });

@@ -150,6 +150,22 @@ class RegistryTest < PhComposerTestCase
     assert_equal Digest::SHA256.hexdigest(name)[0, 16], operation.split(".").last
   end
 
+  def test_snapshot_row_splices_require_a_declared_top_level_result_array
+    declare = lambda do |field|
+      feature do |registry|
+        scope = registry.feature("probe.rows", :contract_version => 1)
+        shape = PhComposer::SchemaShapes.object({ "rows" => PhComposer::SchemaShapes.list({ "type" => "integer" }) })
+        scope.query("probe.rows.read", :description => "Read.", :params => OBJECT, :result => shape,
+                                       :refuses => []) { { "rows" => [1] } }
+        scope.snapshot_section("probe.rows.section", :query => "probe.rows.read", :dependencies => [:model],
+                                                     :row_field => field)
+      end
+    end
+    assert_equal "registration.schema_invalid", refused(declare.call("missing")).first.code
+    Registry.install([declare.call("rows")])
+    assert_equal "rows", Registry.current.snapshot_sections.fetch("probe.rows.section").row_field
+  end
+
   def test_dynamic_context_menu_entries_are_rebuilt_for_current_session
     labels = ["First"]
     called = []

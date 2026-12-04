@@ -10,8 +10,8 @@
  * The panel acts only on the Model it shows: `action.invoke` carries the shown session and the revision the
  * panel last rendered. View updates have their own sequence, so selection can change at the same revision.
  */
-PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request"], function (preferences, ui,
-  tableViews, request) {
+PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request", "snapshot"],
+  function (preferences, ui, tableViews, request, snapshot) {
   "use strict";
 
   var sections = [];
@@ -108,7 +108,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
         typeof payload.sections !== "object" || Array.isArray(payload.sections)) return previous;
     // Another Model needs an intervening replacement. Its forward base can show that replacement was lost.
     if (!sameSession && base <= published) return previous;
-    if (snapshotResyncAt !== null || !published || base !== published) {
+    var revision = payload.authoritative === true ? payload.revision : undefined;
+    var sections = snapshotResyncAt === null && published && base === published &&
+      snapshot.applySectionChanges(previous.sections, payload.sections, payload.row_splices, revision);
+    if (!sections) {
       snapshotResyncThrough = Math.max(snapshotResyncThrough, sequence);
       markSnapshotResync();
       return previous;
@@ -118,7 +121,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     next.presentation_sequence = sequence;
     next.revision = payload.revision;
     next.edit_path = payload.edit_path;
-    next.sections = Object.assign(Object.create(null), previous.sections, payload.sections);
+    next.sections = sections;
     return next;
   }
 

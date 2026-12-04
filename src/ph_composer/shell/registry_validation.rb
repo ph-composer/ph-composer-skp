@@ -362,16 +362,31 @@ module PhComposer
       def diagnostics
         @staging.declared_snapshot_sections.each do |section|
           check_dependencies(section)
-          staged = @staging.declared_queries.any? { |query| query.name == section.query }
-          next if staged || @live.queries.key?(section.query)
-
-          add("registration.missing_dependency", section.owner, section.name,
-              "#{section.name} projects query #{section.query}, which is not registered.", section.query)
+          query = @staging.declared_queries.find { |candidate| candidate.name == section.query } ||
+                  @live.queries[section.query]
+          if query
+            check_row_field(section, query)
+          else
+            add("registration.missing_dependency", section.owner, section.name,
+                "#{section.name} projects query #{section.query}, which is not registered.", section.query)
+          end
         end
         @diagnostics
       end
 
       private
+
+      def check_row_field(section, query)
+        field = section.row_field
+        return if field.nil?
+
+        properties = query.result["properties"] if query.result.is_a?(Hash)
+        list = properties[field] if field.is_a?(String) && properties.is_a?(Hash)
+        return if list.is_a?(Hash) && list["type"] == "array"
+
+        add("registration.schema_invalid", section.owner, section.name,
+            "#{section.name} must name a top-level query result array as its row_field.")
+      end
 
       def check_dependencies(section)
         declared = section.dependencies

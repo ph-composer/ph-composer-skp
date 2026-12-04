@@ -286,6 +286,12 @@ schedule and a selection affordance, keep the focused contextual read distinct f
 schedule. Keep those reads and their invalidation facts with their feature. The panel
 shell coordinates refresh and rendering without knowing feature identities.
 
+For a measured large, stably ordered inventory, `row_field` can name one top-level array property
+of that section's query result. The panel can send a contiguous changed range from that array
+on a full background refresh when its other fields match the previous delivery. The page still
+receives the same complete query result. This option reduces serialized data and leaves the query,
+its complete read and the public API intact. Zones and Faces use it for their Geometry inventories.
+
 Declare `snapshot_section` dependencies as an array of `:model`, `:selection` and `:edit_path`
 symbols. Include each source the query reads directly or through a dependency. For example,
 `dependencies: %i[model selection edit_path]` describes a selection projection whose references

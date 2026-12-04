@@ -108,15 +108,13 @@ function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignm
     });
   }
 
-  /* Viewport selection changes the checked set and selection bar. The ordinary rows keep their
-     Face and Assembly reads, and the palette still offers the same classification choices. */
+  /* The ordinary cells can stay when the Face and Assembly reads keep their data and the palette
+     offers the same classification choices. Selection and row controls update separately. */
   function retainRows(vs, previous, state) {
     var tool = snapshot.value(previous, "ph_composer.zones.faces.palette") || {};
-    return snapshot.section(previous, "ph_composer.zones.faces.selected") !==
-      snapshot.section(state, "ph_composer.zones.faces.selected") &&
-      VIEW.sections.concat(["ph_composer.zones.faces.assemblies"]).every(function (name) {
-        return snapshot.section(previous, name) === snapshot.section(state, name);
-      }) && JSON.stringify(tool.face_types || []) === JSON.stringify(vs.faceTypes) &&
+    return VIEW.sections.concat(["ph_composer.zones.faces.assemblies"]).every(function (name) {
+      return snapshot.keepsValue(previous, state, name);
+    }) && JSON.stringify(tool.face_types || []) === JSON.stringify(vs.faceTypes) &&
       JSON.stringify(tool.boundary_conditions || []) === JSON.stringify(vs.boundaries);
   }
 

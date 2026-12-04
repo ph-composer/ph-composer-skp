@@ -162,7 +162,7 @@ module PhComposer
     end
 
     # A panel snapshot section: the result of one registered query, under the section's name.
-    SnapshotSection = Struct.new(:name, :owner, :query, :params, :dependencies, keyword_init: true)
+    SnapshotSection = Struct.new(:name, :owner, :query, :params, :dependencies, :row_field, keyword_init: true)
 
     HostEventSubscription = Struct.new(:owner, :kind, :handler, keyword_init: true)
 

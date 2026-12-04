@@ -218,7 +218,7 @@ module PhComposer
                                       preconditions],
       Declarations::SetupCommand => %i[name owner description params result examples refuses preconditions],
       Declarations::FileExport => %i[name owner description params result examples refuses preconditions],
-      Declarations::SnapshotSection => %i[name owner query params dependencies],
+      Declarations::SnapshotSection => %i[name owner query params dependencies row_field],
       Declarations::ExportContributor => %i[name owner section_version result preflight user_data_keys requires
                                             entity_projections],
       Declarations::ColourMode => %i[name owner label entity_kind group stroke],
@@ -445,9 +445,9 @@ module PhComposer
         @staging.add(:declared_setup_commands, id, name, declaration)
       end
 
-      def snapshot_section(name, query:, params: {}, dependencies: nil)
+      def snapshot_section(name, query:, params: {}, dependencies: nil, row_field: nil)
         declaration = Declarations::SnapshotSection.new(:name => name, :owner => id, :query => query, :params => params,
-                                                        :dependencies => dependencies)
+                                                        :dependencies => dependencies, :row_field => row_field)
         @staging.add(:declared_snapshot_sections, id, name, declaration)
       end
 

@@ -256,7 +256,8 @@ module PhComposer
           declare_locate(feature)
           declare_attached_zones(feature)
           declare_attached_zone_offer(feature)
-          feature.snapshot_section("#{PREFIX}.faces", :query => "#{PREFIX}.all", :dependencies => [:model])
+          feature.snapshot_section("#{PREFIX}.faces", :query => "#{PREFIX}.all", :dependencies => [:model],
+                                                      :row_field => "faces")
           ExportProjection.install(feature)
         end
 
