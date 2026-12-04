@@ -4,7 +4,7 @@ Deferred. The optional METr exporter that turns the canonical HBJSON into a METr
 consumer acceptance that proves METr actually opens it. This is acceptance row A15 carried out of
 Phase 1 so it is not lost.
 
-Read [PRD.md](PRD.md), then [STATUS.md](STATUS.md).
+Read [PRD.md](PRD.md), [DECISIONS.md](DECISIONS.md), [PLAN.md](PLAN.md) and the [mockup](mockups/README.md), then [STATUS.md](STATUS.md).
 
 In: the exporter contribution, PHX in the pinned runtime, the METr file name and overwrite
 behavior, floor-area and climate requirements, actual import into METr.

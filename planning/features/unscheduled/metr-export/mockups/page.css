@@ -1,0 +1,18 @@
+/* METr export mockup: stand-ins for native dialogs, the failure block and the report excerpt. */
+.mk-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(42, 33, 27, .18); }
+.mk-native { width: 460px; }
+.mk-native-tag { margin: 0 0 8px; color: var(--muted); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: .04em; }
+.mk-field { display: flex; flex-direction: column; gap: 5px; margin: 0 0 12px; }
+.mk-muted { color: var(--muted); }
+.mk-files { margin: 0 0 8px; padding-left: 20px; }
+/* Failure: a borderless red-tinted surface with rounded corners, no border (house rule: never both). */
+.mk-failure { display: flex; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--radius-md);
+  background: #fdecea; color: #7a1d14; }
+.mk-failure > svg { flex: none; margin-top: 2px; }
+.mk-failure p { margin: 0 0 6px; line-height: 1.45; }
+.mk-failure-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mk-failure-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.mk-report { margin-top: 8px; padding: 12px 16px; background: #faf8f5; border-radius: var(--radius-md); }
+.mk-report h3 { margin: 12px 0 6px; font-size: var(--text-md); }
+.mk-report h4 { margin: 10px 0 4px; font-size: var(--text-sm); }
+.mk-trace { overflow-x: auto; padding: 10px; background: #fff; border-radius: var(--radius-md); font-size: 12px; line-height: 1.45; }

@@ -16,9 +16,9 @@ Ed scheduled the packet on 2026-12-04 and the scoping interview is under way. Re
 the features now on main: Spaces (Phase 3a) supply floor area and iCFA, so Q2 is answered by the
 existing No Spaces finding; Phase 4's Site section writes a Climate only when it is complete with
 peak loads, which satisfies D9, so Q4 reduces to how METr export treats a Model with no complete
-Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md). Next: a
-stage plan (first stage PH-Tools/PHX#157, DM-06), then a clickable mockup of the Export METr button,
-preflight findings and failure message. Implementation needs separate authorization.
+Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md). The
+[stage plan](PLAN.md) (S1 to S7, first stage PH-Tools/PHX#157) and the clickable [mockup](mockups/README.md)
+are drafted for Ed's review. Implementation needs separate authorization.
 
 ## Owed checks from other packets
 
@@ -66,3 +66,4 @@ None. Nothing is implemented. B1 conversion evidence is prior art, not acceptanc
 | 2026-10-26 | Thermal bridges P3b-08: the PHX quantity observation (F18) recorded here as unreproduced. |
 | 2026-11-25 | Phase 7 P4-15: the mechanical METr rows handed over ("From Phase 7, mechanical"), ten rows, owner this packet. |
 | 2026-12-04 | Ed scheduled the packet; scoping interview held, DM-01 to DM-07 recorded. |
+| 2026-12-04 | Stage plan and mockup drafted for review. |
