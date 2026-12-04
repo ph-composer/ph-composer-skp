@@ -112,6 +112,24 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
                     [code, heater, true]
   end
 
+  def test_preliminary_fixture_route_lengths_are_reported_in_preflight_without_blocking
+    reference
+    system = @ids.fetch("HWS-1")
+    field = "fixture_route_allowances_m"
+    completed(invoke("#{SYSTEMS}.update", "id" => system, "values" => { field => [3.25, 6] },
+                                          "expected_values" => { field => nil }))
+    code = M::Codes::FIXTURE_ROUTE_ALLOWANCES
+    rows = preflight_rows.select { |row| row.fetch("code") == code }
+    assert_equal [[system, false]], rows.map { |row| row.values_at("object_id", "blocks_export") }
+    assert_match(/2 preliminary fixture route lengths \(9.25 m total\)/, rows.first.fetch("message"))
+    assert_equal({ "name" => M::Locate::NAME, "params" => { "hot_water_system_ids" => [system] } },
+                 rows.first.fetch("locate"))
+    completed(invoke("#{SYSTEMS}.update", "id" => system, "values" => { field => [1e308, 1e308] },
+                                          "expected_values" => { field => [3.25, 6] }))
+    message = preflight_rows.find { |row| row.fetch("code") == code }.fetch("message")
+    assert_match(/total exceeds the numeric range/, message)
+  end
+
   def test_a_draft_on_an_unserved_or_excluded_system_is_reported_without_blocking_other_systems
     reference
     system = create(SYSTEMS, "name" => "Draft System")

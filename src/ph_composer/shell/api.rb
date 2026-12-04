@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 117
+    MINOR = 118
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -719,7 +719,10 @@ module PhComposer
       { "minor" => 117, "date" => "2026-12-04",
         "change" => "An annual Hot Water Heater can be saved without total_system_perf_ratio. Hot Water Heater " \
                     "rows add findings. mechanical.hot_water_heater_incomplete identifies the missing ratio and " \
-                    "blocks export when the heater's System serves an exported Zone." }
+                    "blocks export when the heater's System serves an exported Zone." },
+      { "minor" => 118, "date" => "2026-12-04",
+        "change" => "Hot Water System records add optional fixture_route_allowances_m. Preflight and the export " \
+                    "report summarize them under mechanical.fixture_route_allowances." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

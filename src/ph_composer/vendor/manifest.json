@@ -261,9 +261,9 @@
       "sha256": "f7e22dec4511d3c2806dd8912de1b511434b80c5750fce518763c1d3b3a8f9a6"
     },
     "html/features/mechanical/hot_water.js": {
-      "bytes": 11313,
+      "bytes": 15696,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "5d25552db922144617092db46bbcd12b217119f597114e2e58dfb52ef2ddb0b9"
+      "sha256": "58f4a5acf72fc01cd68ca4087d7ecd07685c0b14953ad1b30dad7775d60f78cc"
     },
     "html/features/mechanical/hot_water_heaters.js": {
       "bytes": 9195,
@@ -276,9 +276,9 @@
       "sha256": "24318afc58eb927c63add9a3c1dc82d7df8fc63ca58cd571c740583d9b1c20e9"
     },
     "html/features/mechanical/mechanical.css": {
-      "bytes": 7555,
+      "bytes": 7674,
       "mime": "text/css; charset=utf-8",
-      "sha256": "19c1ad8ce7b514f3dbe32026f1b7e757e2b097c55d96dd3e5213baa80dfb789f"
+      "sha256": "e07cc1309e59cd76d4f5fadd4a1fcfffe6e0027db4caa30dc5f24fe88eb2d5bf"
     },
     "html/features/mechanical/optional_values.js": {
       "bytes": 14523,

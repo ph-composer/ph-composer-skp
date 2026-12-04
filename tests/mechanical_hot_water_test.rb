@@ -35,6 +35,27 @@ class MechanicalHotWaterTest < PhComposerTestCase
 
   # ---------------------------------------------------------------- the kinds
 
+  def test_fixture_route_allowances_are_independent_guarded_lengths
+    id = create(SYSTEMS, "name" => "Early DHW", "number_tap_points" => 3)
+    field = "fixture_route_allowances_m"
+    refute values(SYSTEMS, id).key?(field)
+    set = ->(value, expected) do
+      invoke("#{SYSTEMS}.update", "id" => id, "values" => { field => value },
+                                  "expected_values" => { field => expected })
+    end
+    [[], [0], [-2], ["3"], [nil], Array.new(HW::Systems::ROUTE_ALLOWANCE_LIMIT + 1, 1)].each do |invalid|
+      assert_equal %w[refused params.invalid], set.call(invalid, nil).values_at("status", "code")
+    end
+
+    routes = [3.5, 3.5]
+    completed(set.call(routes, nil))
+    assert_equal [3, routes], values(SYSTEMS, id).values_at("number_tap_points", field)
+    assert_equal %w[refused target.changed], set.call([5], [3.5]).values_at("status", "code")
+    assert_equal routes, values(SYSTEMS, id).fetch(field)
+    completed(set.call(nil, routes))
+    refute values(SYSTEMS, id).key?(field)
+  end
+
   def test_a_system_three_tanks_and_two_heaters_round_trip_with_their_defaults
     assert_equal %w[refused params.invalid],
                  invoke("#{SYSTEMS}.create", "values" => { "name" => "X", "number_tap_points" => 0 })

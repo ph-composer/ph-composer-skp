@@ -67,8 +67,8 @@ test("the Hot Water subtab holds Systems, Heaters and Tanks, each Tag first, exp
       return [node.textContent, node.getAttribute("aria-pressed")];
     }), [["Systems", "true"], ["Heaters", "false"], ["Tanks", "false"]]);
     assert.strictEqual(o.root._view.header.root.querySelector(".primary").textContent, "+ New Hot Water System");
-    assert.deepStrictEqual(headers(o, SYSTEMS), ["actions", "name", "serves", "number_tap_points", "heaters", "tanks",
-      "piping_calc_method", "manufacturer", "model", "notes"]);
+    assert.deepStrictEqual(headers(o, SYSTEMS), ["actions", "name", "serves", "number_tap_points",
+      "fixture_route_allowances_m", "heaters", "tanks", "piping_calc_method", "manufacturer", "model", "notes"]);
     o.pills.select(HEATERS);
     assert.deepStrictEqual(headers(o, HEATERS).slice(0, 6), ["actions", "name", "hot_water_system_id", "variant",
       "percent_coverage", "in_conditioned_space"]);

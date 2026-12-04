@@ -121,6 +121,36 @@ class PipingExportTest < PhComposerTestCase
                  record.values_at("recirculation_temperature_c", "recirculation_hours"), "the schedule's own values"
   end
 
+  def test_fixture_route_allowances_report_once_and_never_enter_the_connected_pipe_tree
+    reference(:with_pipes => false)
+    baseline = extract
+    field = "fixture_route_allowances_m"
+    completed(invoke("#{SYSTEMS}.update", "id" => hws, "values" => { field => [3, 4.5] },
+                                          "expected_values" => { field => nil }))
+    preliminary = extract
+    assert_empty piping(preliminary)
+    assert_equal hot_water(baseline), hot_water(preliminary)
+    assert_equal [8, 8], hot_water(preliminary).map { |pair| pair.fetch("number_tap_points") }
+    code = PhComposer::Mechanical::Codes::FIXTURE_ROUTE_ALLOWANCES
+    reported = preliminary.findings.select { |row| row.fetch("code") == code }
+    assert_equal [hws], reported.map { |row| row.fetch("object_id") }
+    assert_match(/2 preliminary fixture route lengths \(7.5 m total\)/, reported.first.fetch("message"))
+
+    @model.entities << @group
+    laid_out = extract
+    assert_equal reported, laid_out.findings.select { |row| row.fetch("code") == code }
+    completed(invoke("#{SYSTEMS}.update", "id" => hws, "values" => { field => nil },
+                                          "expected_values" => { field => [3, 4.5] }))
+    assert_equal piping(extract), piping(laid_out)
+
+    completed(invoke("#{SYSTEMS}.update", "id" => hws, "values" => { field => [3, 4.5] },
+                                          "expected_values" => { field => nil }))
+
+    BLOCKING.fetch("piping.branch_unconnected").call(self)
+    error = assert_raises(PhComposer::Export::Blocked) { extract }
+    assert_equal "piping.branch_unconnected", error.code
+  end
+
   # Each blocking finding refuses the section, so no canonical pair is written, and the preflight lists it under the
   # same code and section, blocking, with the pipes it locates.
   BLOCKING = {
@@ -352,7 +382,7 @@ class PipingExportTest < PhComposerTestCase
 
   private
 
-  def reference
+  def reference(with_pipes: true)
     @model.entities << box(1000, "A", "Zone A", "Main", [0, 5, 0, 4]) << box(2000, "B", "Zone B", "Main", [6, 10, 0, 4])
     adopt_zone_options
     @hws = completed(invoke("#{SYSTEMS}.create", "values" => { "name" => "HWS-1", "number_tap_points" => 8 }))
@@ -373,7 +403,7 @@ class PipingExportTest < PhComposerTestCase
     end
     @group = Sketchup::Group.new(500, Sketchup::Entities.new(edges), :name => "PG-1")
     P::Group::STORE.write(@group, P::Group.new_record(PG1, @hws))
-    @model.entities << @group
+    @model.entities << @group if with_pipes
   end
 
   def hws

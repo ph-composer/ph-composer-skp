@@ -14,6 +14,7 @@ module PhComposer
       ITEM_ACROSS_SEGMENTS = "mechanical.item_across_segments"
       ZONE_NO_HOT_WATER = "mechanical.zone_no_hot_water"
       HOT_WATER_HEATER_INCOMPLETE = "mechanical.hot_water_heater_incomplete"
+      FIXTURE_ROUTE_ALLOWANCES = "mechanical.fixture_route_allowances"
       TANK_UNSLOTTED = "mechanical.tank_unslotted"
       HOT_WATER_POOLED = "mechanical.hot_water_pooled"
       METHOD_NOT_EXPORTED = "mechanical.method_not_exported"
@@ -36,6 +37,8 @@ module PhComposer
         ZONE_NO_HOT_WATER => "A Zone in a Building Segment has no Hot Water System.",
         HOT_WATER_HEATER_INCOMPLETE => "An annual Hot Water Heater needs its performance ratio; export blocks " \
                                        "when its System serves an exported Zone.",
+        FIXTURE_ROUTE_ALLOWANCES => "A Hot Water System has preliminary fixture route lengths. The export report " \
+                                    "gives their count and total, and only connected distribution routes enter HBJSON.",
         TANK_UNSLOTTED => "A Hot Water Tank has no free slot of its role on its System, so the export leaves it out.",
         HOT_WATER_POOLED => "More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool " \
                             "their tanks and heaters and keep one tap point count.",

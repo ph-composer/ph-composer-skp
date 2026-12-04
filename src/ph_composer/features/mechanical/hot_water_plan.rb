@@ -36,7 +36,7 @@ module PhComposer
                  :findings => zone_findings(exported, systems, unreadable) +
                               ExportZones.item_findings(exported, left_out, systems, SLOT, "Hot Water System") +
                               incomplete_heaters(by_system, served) + unslotted(served.sort, by_system) +
-                              pooled(exported, systems))
+                              pooled(exported, systems) + route_allowances(systems))
       end
 
       # Each System's Heaters in name order and its Tanks' slots, by System id.
@@ -110,6 +110,21 @@ module PhComposer
             Finding.new(:code => Codes::TANK_UNSLOTTED, :record_id => tank.fetch("id"), :blocks => false,
                         :message => HotWater::Reads.unslotted_message(tank))
           end
+        end
+      end
+
+      # Report each System's allowances once, even when several Rooms share it or none are exported.
+      def route_allowances(systems)
+        systems.sort.filter_map do |id, system|
+          lengths = system["fixture_route_allowances_m"]
+          next unless lengths
+
+          total_m = lengths.sum(0.0)
+          total = total_m.finite? ? format("%.6g m total", total_m) : "total exceeds the numeric range"
+          route_word = lengths.one? ? "length" : "lengths"
+          Finding.new(:code => Codes::FIXTURE_ROUTE_ALLOWANCES, :record_id => id, :blocks => false,
+                      :message => "#{system.fetch('name')} has #{lengths.length} preliminary fixture route " \
+                                  "#{route_word} (#{total}). Only connected distribution routes enter HBJSON.")
         end
       end
 

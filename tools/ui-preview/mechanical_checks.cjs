@@ -196,6 +196,43 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.deepEqual((await sent(PREFIX + "hot_water_systems.update")).pop().payload.params.expected_values,
     { number_tap_points: 24 });
 
+  step("Fixture route allowances accept independent lengths, show validation, and reopen for editing");
+  const routeCell = systemRow(DHW1).locator(".col-fixture_route_allowances_m");
+  const routes = page.getByRole("dialog", { name: "Fixture route allowances" });
+  await routeCell.getByRole("button", { name: /Add lengths/ }).click();
+  const routeLengths = routes.getByRole("textbox", { name: "Lengths (m)" });
+  const saveRoutes = routes.getByRole("button", { name: "Save allowances" });
+  await routeLengths.fill("3.5\n0");
+  await saveRoutes.click();
+  await routes.getByRole("status").getByText("Enter a positive length for route 2.").waitFor();
+  await routeLengths.fill("3.5\n10 ft");
+  await saveRoutes.click();
+  await routes.waitFor({ state: "hidden" });
+  const editRoutes = routeCell.getByRole("button", { name: /2 routes/ });
+  const hasFocus = button => button.evaluate(node => node === node.ownerDocument.activeElement);
+  assert.equal(await hasFocus(editRoutes), true, "Save returns focus to the allowance cell");
+  assert.deepEqual((await sent(PREFIX + "hot_water_systems.update")).pop().payload.params, {
+    id: DHW1, values: { fixture_route_allowances_m: [3.5, 3.048] },
+    expected_values: { fixture_route_allowances_m: null }
+  });
+  for (const [width, height] of PANEL_SIZES.slice(1)) {
+    await setPanelSize(page, width, height);
+    await editRoutes.click();
+    assert.equal(await routeLengths.inputValue(), "3.5\n3.048");
+    await page.screenshot({ path: path.join(output, `fixture-route-allowances-${width}x${height}.png`) });
+    if (width === 360) await page.keyboard.press("Escape");
+    else await routes.getByRole("button", { name: "Cancel", exact: true }).click();
+    await routes.waitFor({ state: "hidden" });
+    assert.equal(await hasFocus(editRoutes), true, "Closing the dialog returns focus to the allowance cell");
+  }
+  await setPanelSize(page, 1280, 800);
+  await routeCell.getByRole("button", { name: /2 routes/ }).click();
+  await routeLengths.fill("");
+  await saveRoutes.click();
+  await routes.waitFor({ state: "hidden" });
+  assert.deepEqual((await sent(PREFIX + "hot_water_systems.update")).pop().payload.params.values,
+    { fixture_route_allowances_m: null });
+
   step("Serves on a System assigns on the hot water slot, and By hot water system colours from its header");
   await clickSettled(page, systemRow(DHW3).locator(".mech-serves-cell"));
   const hwPicker = page.getByRole("dialog", { name: "Zones served by DHW-3 Spare" });

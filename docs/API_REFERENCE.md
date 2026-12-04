@@ -2754,6 +2754,20 @@ Values:
               "minimum": 1,
               "description": "How many hot water tap points the System feeds; absent to let the piping count them."
             },
+            "fixture_route_allowances_m": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "minItems": 1,
+              "maxItems": 250,
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "x-unit": "m"
+              },
+              "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
+            },
             "piping_calc_method": {
               "type": [
                 "integer",
@@ -2798,6 +2812,20 @@ Values:
       ],
       "minimum": 1,
       "description": "How many hot water tap points the System feeds; absent to let the piping count them."
+    },
+    "fixture_route_allowances_m": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 1,
+      "maxItems": 250,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "x-unit": "m"
+      },
+      "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
     },
     "piping_calc_method": {
       "type": [
@@ -28158,6 +28186,20 @@ Result:
                         "minimum": 1,
                         "description": "How many hot water tap points the System feeds; absent to let the piping count them."
                       },
+                      "fixture_route_allowances_m": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "minItems": 1,
+                        "maxItems": 250,
+                        "items": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "x-unit": "m"
+                        },
+                        "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
+                      },
                       "piping_calc_method": {
                         "type": [
                           "integer",
@@ -28202,6 +28244,20 @@ Result:
                 ],
                 "minimum": 1,
                 "description": "How many hot water tap points the System feeds; absent to let the piping count them."
+              },
+              "fixture_route_allowances_m": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "minItems": 1,
+                "maxItems": 250,
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "x-unit": "m"
+                },
+                "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
               },
               "piping_calc_method": {
                 "type": [
@@ -28550,6 +28606,20 @@ Result:
                         "minimum": 1,
                         "description": "How many hot water tap points the System feeds; absent to let the piping count them."
                       },
+                      "fixture_route_allowances_m": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "minItems": 1,
+                        "maxItems": 250,
+                        "items": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "x-unit": "m"
+                        },
+                        "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
+                      },
                       "piping_calc_method": {
                         "type": [
                           "integer",
@@ -28594,6 +28664,20 @@ Result:
                 ],
                 "minimum": 1,
                 "description": "How many hot water tap points the System feeds; absent to let the piping count them."
+              },
+              "fixture_route_allowances_m": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "minItems": 1,
+                "maxItems": 250,
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "x-unit": "m"
+                },
+                "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
               },
               "piping_calc_method": {
                 "type": [
@@ -87571,6 +87655,20 @@ Params:
                   "minimum": 1,
                   "description": "How many hot water tap points the System feeds; absent to let the piping count them."
                 },
+                "fixture_route_allowances_m": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "minItems": 1,
+                  "maxItems": 250,
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "x-unit": "m"
+                  },
+                  "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
+                },
                 "piping_calc_method": {
                   "type": [
                     "integer",
@@ -87615,6 +87713,20 @@ Params:
           ],
           "minimum": 1,
           "description": "How many hot water tap points the System feeds; absent to let the piping count them."
+        },
+        "fixture_route_allowances_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "maxItems": 250,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "x-unit": "m"
+          },
+          "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
         },
         "piping_calc_method": {
           "type": [
@@ -87805,6 +87917,20 @@ Params:
                   "minimum": 1,
                   "description": "How many hot water tap points the System feeds; absent to let the piping count them."
                 },
+                "fixture_route_allowances_m": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "minItems": 1,
+                  "maxItems": 250,
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "x-unit": "m"
+                  },
+                  "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
+                },
                 "piping_calc_method": {
                   "type": [
                     "integer",
@@ -87849,6 +87975,20 @@ Params:
           ],
           "minimum": 1,
           "description": "How many hot water tap points the System feeds; absent to let the piping count them."
+        },
+        "fixture_route_allowances_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "maxItems": 250,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "x-unit": "m"
+          },
+          "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
         },
         "piping_calc_method": {
           "type": [
@@ -88090,6 +88230,20 @@ Params:
           "minimum": 1,
           "description": "How many hot water tap points the System feeds; absent to let the piping count them."
         },
+        "fixture_route_allowances_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "maxItems": 250,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "x-unit": "m"
+          },
+          "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
+        },
         "piping_calc_method": {
           "type": [
             "integer",
@@ -88216,6 +88370,20 @@ Params:
                   "minimum": 1,
                   "description": "How many hot water tap points the System feeds; absent to let the piping count them."
                 },
+                "fixture_route_allowances_m": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "minItems": 1,
+                  "maxItems": 250,
+                  "items": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "x-unit": "m"
+                  },
+                  "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
+                },
                 "piping_calc_method": {
                   "type": [
                     "integer",
@@ -88260,6 +88428,20 @@ Params:
           ],
           "minimum": 1,
           "description": "How many hot water tap points the System feeds; absent to let the piping count them."
+        },
+        "fixture_route_allowances_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "maxItems": 250,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "x-unit": "m"
+          },
+          "description": "One preliminary length per fixture route, in metres. The export report lists the count and total without creating pipes. Null clears the allowances."
         },
         "piping_calc_method": {
           "type": [
@@ -131932,6 +132114,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
+| `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
 | `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters and keep one tap point count. |
 | `mechanical.hp_climate_missing` | Heat pumps serve Zones, and the Model's climate lacks its monthly mean air temperatures or its two design temperatures, so the blended heat pump is left out. |
@@ -132295,3 +132478,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.115 | 2026-12-03 | ph_composer.mechanical.serves.ventilator_ids reads the distinct Ventilator ids named by Zone occurrences. Ducting Schedule uses it to find which Ventilators serve Zones. |
 | 1.116 | 2026-12-03 | ph_composer.climate.site.get adds true_north_deg. site.true_north.update sets the guarded angle separately from site.update. HBJSON building geometry is oriented to true north. |
 | 1.117 | 2026-12-04 | An annual Hot Water Heater can be saved without total_system_perf_ratio. Hot Water Heater rows add findings. mechanical.hot_water_heater_incomplete identifies the missing ratio and blocks export when the heater's System serves an exported Zone. |
+| 1.118 | 2026-12-04 | Hot Water System records add optional fixture_route_allowances_m. Preflight and the export report summarize them under mechanical.fixture_route_allowances. |
