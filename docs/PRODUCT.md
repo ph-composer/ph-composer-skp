@@ -385,6 +385,10 @@ Hot water flow stays in L/h per m².
 2. **+ New Hot Water System** asks for a Tag. Enter its **Tap points**, or leave them blank for the piping
    to count them. Click its **Serves** cell to choose its Zones, as for a Ventilator; each Zone has one
    System. The palette in the **Serves** header colours each Zone by its System.
+   Before laying out the trunk, use **Fixture route allowances** to enter one preliminary length per line.
+   Keep each fixture route's full length, including any portion it shares with another route. The export
+   report gives the count and total for the System. Model the connected routes in **Piping** when the layout
+   is known. HBJSON uses the authored pipes for distribution and the allowances stay available for reference.
 3. **Recirc.** temperature and hours, at the right of the table, are read only. They come from the
    recirculation pipes, and read 60 °C and 24 h, muted, until one is drawn. A **Calculation method** is stored
    with the System;

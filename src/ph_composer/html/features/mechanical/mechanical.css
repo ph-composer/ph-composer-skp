@@ -73,6 +73,8 @@
 .mech-table-note { margin: 10px 0 0; color: var(--muted); font-size: var(--text-sm); }
 .mech-table-note[hidden] { display: none; }
 
+.mech-fixture-routes textarea { width: 100%; padding: 6px 10px; font: inherit; color: var(--ink); resize: vertical; }
+
 /* Change Type: label over field, one per value the new Type takes. */
 .phc-workspace .mech-type-field { display: grid; gap: 4px; margin: 0 0 10px; }
 

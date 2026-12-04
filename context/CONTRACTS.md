@@ -858,9 +858,12 @@ the source `derived` and a copy of the `user_data`; `delete` is the engine's gua
 
 - **Hot water** is three flat kinds (`features/mechanical/hot_water/`), each with the shared name, notes, datasheet
   links and source, `manufacturer` and `model`, `schema_version` 1. A **Hot Water System**
-  (`ph_composer.mechanical.hot_water_system`, `hws_`) adds `number_tap_points` (integer, at least 1, or absent: honeybee-ph reads 0 as unset and counts the piping instead) and
-  `piping_calc_method` (1 to 4, or absent); it stores no recirculation temperature or hours, which honeybee-ph works
-  out from recirculation piping. A **Hot Water Heater** (`hot_water_heater`, `hwh_`) and a **Hot Water Tank**
+  (`ph_composer.mechanical.hot_water_system`, `hws_`) adds `number_tap_points` (integer, at least 1, or absent:
+  honeybee-ph reads 0 as unset and counts the piping instead), `piping_calc_method` (1 to 4, or absent) and
+  `fixture_route_allowances_m` (optional array of 1 to 250 positive lengths in metres, one per preliminary route).
+  The array preserves order and repeats. A null update clears it. Tap points remain independent.
+  honeybee-ph derives recirculation temperature and hours from recirculation piping.
+  A **Hot Water Heater** (`hot_water_heater`, `hwh_`) and a **Hot Water Tank**
   (`hot_water_tank`, `hwt_`) each name their System in `hot_water_system_id`, a required declared `one` reference.
   A Heater adds `variant` (`electric` by default, `heat_pump_annual`, `heat_pump_monthly`, `heat_pump_inside`),
   `percent_coverage` (0 to 1, default 1.0), `in_conditioned_space` (default true) and its variant's efficiency
@@ -1165,6 +1168,11 @@ Heater Locate target. The finding blocks preflight and extraction when its Syste
 The Heaters table reports the same incomplete equipment even while the System is unserved. The Python section
 requires a positive ratio for every annual Heater it receives. A family's own read refusal gives one blocking
 row under its section and leaves the other family's rows available.
+
+The preflight and export report include one nonblocking `mechanical.fixture_route_allowances` finding per
+System with recorded allowances. It gives the count and total length regardless of whether that System serves
+exported Zones or has connected pipes. The Hot Water System pairs and Piping translation records exclude the
+allowances. This keeps the authored pipe lengths as the sole contribution to HBJSON distribution piping.
 
 **Heat pump export.** `ph_composer.mechanical.export.heat_pumps` (section version 1,
 `features/mechanical/heat_pump_export.rb`) requires the Zones section, the Ventilator export (for the Zones) and

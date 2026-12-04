@@ -1,6 +1,6 @@
 /* Hot Water › Systems: the Model's Hot Water Systems as an equipment table (equipment_table.js). Tag, the Zones each
-   serves, its tap points, the Heaters and Tanks that name it, its piping calculation method, then Manufacturer, Model
-   and Notes; another feature may contribute columns through the table's section (html/table_contributions.js). A
+   serves, its tap points and fixture route allowances, the Heaters and Tanks that name it, its piping calculation
+   method, then Manufacturer, Model and Notes. Another feature may contribute columns (html/table_contributions.js). A
    System serving Zones that another System also serves in one Building Segment is pooled downstream; that note, from
    the rows' findings, sits beneath the table. Delete offers a replacement for the Zones, Heaters and Tanks that name
    it, and clearing only while no Heater or Tank does.
@@ -8,19 +8,23 @@
    The Hot Water subtab's Heaters and Tanks pills (hot_water_heaters.js, hot_water_tanks.js) share `systemCell`, the
    System a Heater or Tank names, chosen in place. */
 PhComposerUI.define("features/mechanical/hot_water", ["panel", "snapshot", "workspace", "sections/colour_by",
-  "features/mechanical/systems", "features/mechanical/serves", "features/mechanical/equipment_table"],
-function (panel, snapshot, ui, colourBy, systems, serves, equipment) {
+  "features/mechanical/systems", "features/mechanical/serves", "features/mechanical/equipment_table",
+  "fields", "units", "record_form", "inventory_forms"],
+function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, units, RecordForm, forms) {
   "use strict";
   var FEATURE = "ph_composer.mechanical", SYSTEM = FEATURE + ".hot_water";
   var SECTION = FEATURE + ".hot_water_systems", LABEL = "Hot Water System";
   var SECTIONS = { systems: SECTION, heaters: FEATURE + ".hot_water_heaters", tanks: FEATURE + ".hot_water_tanks" };
   var BY_HOT_WATER_SYSTEM = FEATURE + ".by_hot_water_system";
   var POOLED = "mechanical.hot_water_pooled", METHOD_NOT_EXPORTED = "mechanical.method_not_exported";
+  var ALLOWANCES = "fixture_route_allowances_m";
+  var ROUTE_LENGTH = fields.with(fields.LENGTH_M, { allowZero: false });
   // PHX's four piping calculation methods (PhxHotWaterPipingCalcMethod), stored as their numbers.
   var METHODS = [{ value: "", label: "None" }, { value: "1", label: "Individual pipes (simplified)" },
     { value: "2", label: "Hot water calculator (simplified)" }, { value: "3", label: "Piping per unit" },
     { value: "4", label: "Piping per floor" }];
-  var columns = [["serves", "Serves"], ["number_tap_points", "Tap points"], ["heaters", "Heaters"],
+  var columns = [["serves", "Serves"], ["number_tap_points", "Tap points"], [ALLOWANCES, "Fixture route allowances"],
+    ["heaters", "Heaters"],
     ["tanks", "Tanks"], ["piping_calc_method", "Calculation method"]];
 
   function names(records) {
@@ -53,12 +57,77 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment) {
     return system ? system.values.name : "";
   }
 
+  function RouteAllowancesForm(session, send) {
+    RecordForm.call(this, session, send, { title: "Fixture route allowances", className: "mech-fixture-routes",
+      action: SECTION + ".update",
+      label: SECTION + "-fixture-routes", submitLabel: "Save allowances", pendingText: "Saving...",
+      failureText: "The allowances were not saved.", changed: function () { panel.repaint(); } });
+    var self = this;
+    this.form.appendChild(ui.element("p", "", "Enter one length per line. Clear the field to remove the allowances."));
+    var label = ui.element("label");
+    this.lengthLabel = ui.element("span", "", "Lengths");
+    this.lengths = ui.element("textarea");
+    this.lengths.rows = 5;
+    label.appendChild(this.lengthLabel);
+    label.appendChild(this.lengths);
+    this.form.appendChild(label);
+    this.lengths.addEventListener("input", function () { self.error.textContent = ""; });
+    this.finish();
+  }
+  RecordForm.extend(RouteAllowancesForm);
+  RouteAllowancesForm.prototype.open = function (record) {
+    this.record = record;
+    this.profile = units.profile(ROUTE_LENGTH);
+    this.original = (record.values[ALLOWANCES] || []).map(function (value) {
+      return units.formatExact(value, ROUTE_LENGTH, this.profile);
+    }, this);
+    var unit = units.displayUnit(ROUTE_LENGTH, this.profile);
+    this.lengthLabel.textContent = "Lengths (" + unit + ")";
+    this.lengths.value = this.original.join("\n");
+    this.error.textContent = "";
+    this.submitButton.disabled = false;
+    this.cancel.disabled = false;
+    this.lengths.disabled = false;
+    this.show();
+    this.lengths.focus();
+  };
+  RouteAllowancesForm.prototype.submit = function () {
+    if (!this.enabled || this.busy()) return;
+    var lines = this.lengths.value.split("\n").map(function (text) { return text.trim(); }).filter(Boolean);
+    var previous = equipment.stored(this.record, ALLOWANCES), values = [];
+    var context = units.parseContext(ROUTE_LENGTH, this.profile);
+    for (var index = 0; index < lines.length; index += 1) {
+      if (lines[index] === this.original[index]) {
+        values.push(previous[index]);
+        continue;
+      }
+      var parsed = units.parse(lines[index], ROUTE_LENGTH, context);
+      if (!parsed.ok || !(parsed.value > 0)) {
+        this.error.textContent = "Enter a positive length for route " + (index + 1) + ".";
+        return;
+      }
+      values.push(parsed.value);
+    }
+    this.run({ id: this.record.id, values: { [ALLOWANCES]: values.length ? values : null },
+      expected_values: { [ALLOWANCES]: previous } });
+    this.lengths.disabled = this.busy();
+  };
+  RouteAllowancesForm.prototype.refresh = function (state) {
+    var outcome = forms.refreshForm(this, state, SECTION);
+    if (!outcome) return;
+    this.lengths.disabled = false;
+    this.submitButton.disabled = false;
+    if (outcome.status === "completed") this.hide();
+  };
+  RouteAllowancesForm.prototype.dispose = function () { this.enabled = false; this.withdraw(); };
+
   function Systems(root, context) {
     var self = this, session = context.session, send = context.send;
     this.members = { heaters: [], tanks: [] };
     this.picker = new serves.Picker(session, send, { slot: "hot_water_system_id", family: LABEL,
       notify: panel.notify, changed: function () { panel.repaint(); } });
     this.triggers = Object.create(null);
+    this.allowances = new RouteAllowancesForm(session, send);
     var toggles = new colourBy.HeaderToggles({ serves: { mode: BY_HOT_WATER_SYSTEM } });
     var table = this.table = new equipment.EquipmentTable(root, context, {
       section: SECTION, label: LABEL, className: "mech-hot-water-systems", locate: "hot_water_system_ids",
@@ -67,7 +136,7 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment) {
         // Heaters and Tanks need a System, so clearing is offered only while none names this one.
         allowClear: function (record) { return !record.heater_count && !record.tank_count; },
         usage: function (state, id) { return self.usage(id); } },
-      parts: [this.picker], repainted: function () { self.repainted(); },
+      parts: [this.picker], forms: [this.allowances], repainted: function () { self.repainted(); },
       inventory: {
         selectFields: { piping_calc_method: METHODS },
         normalize: function (field, text) {
@@ -83,7 +152,8 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment) {
           return [values.name, values.manufacturer, values.model, values.notes].concat((record.zones || []).map(
             function (zone) { return zone.name; })).filter(Boolean).join(" ");
         },
-        defaultWidths: { serves: 220, number_tap_points: 100, heaters: 150, tanks: 150, piping_calc_method: 250 },
+        defaultWidths: { serves: 220, number_tap_points: 100, [ALLOWANCES]: 180, heaters: 150, tanks: 150,
+          piping_calc_method: 250 },
         columnMenus: { sort: ["name", "serves", "number_tap_points", "heaters", "tanks", "manufacturer", "model",
           "notes"], filter: ["name", "piping_calc_method", "manufacturer", "model"] },
         headerActions: function (field, state) { return toggles.actions(state, field); },
@@ -92,6 +162,7 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment) {
       },
       cell: function (td, row, field) {
         if (field === "serves") { self.servesCell(td, row.record); return true; }
+        if (field === ALLOWANCES) { self.allowancesCell(td, row.record); return true; }
         if (field === "heaters" || field === "tanks") { self.membersCell(td, row.record, field); return true; }
         return false;
       } });
@@ -135,6 +206,23 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment) {
     td.replaceChildren(button);
     td.classList.add("mech-serves");
     this.triggers[record.id] = button;
+  };
+  Systems.prototype.allowancesCell = function (td, record) {
+    var self = this, count = (record.values[ALLOWANCES] || []).length;
+    var label = count ? count + (count === 1 ? " route" : " routes") : "Add lengths";
+    if (!td._routeButton) {
+      td._routeButton = ui.button("", function () {
+        if (self.table.allowed()) self.allowances.open(td._routeRecord);
+      });
+      ui.tooltip(td._routeButton, "The export report summarizes these lengths. HBJSON uses the connected routes.");
+      td.replaceChildren(td._routeButton);
+    }
+    td._routeRecord = record;
+    var button = td._routeButton;
+    button.textContent = label;
+    button.setAttribute("aria-label", "Fixture route allowances for " + record.values.name + ", " + label);
+    // The modal blocks interaction itself and needs an enabled opener when it returns focus after Save.
+    button.disabled = this.inventory.busy() && !this.allowances.busy();
   };
   /* The Tags of the Heaters or Tanks that name it, or a muted "None". */
   Systems.prototype.membersCell = function (td, record, kind) {

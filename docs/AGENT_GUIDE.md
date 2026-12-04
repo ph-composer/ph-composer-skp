@@ -1043,6 +1043,14 @@ if you know it, `number_tap_points` (1 or more; leave it out to let the piping c
 each giving `name` and `hot_water_system_id`; a System that does not exist is refused as
 `reference.invalid`.
 
+Before the trunk is laid out, set the System's optional `fixture_route_allowances_m` to a list such
+as `[3.5, 5.2]`, one positive length in metres per fixture route. Allowances are independent of
+`number_tap_points` and may repeat or include shared portions. Use the last-read array as the
+`expected_values` guard on `ph_composer.mechanical.hot_water_systems.update`, or null if absent.
+Send null as the new value to clear the allowances. Preflight and the export report show their count
+and total under `mechanical.fixture_route_allowances`. They stay on the System when connected
+routes are drawn. HBJSON distribution piping comes from the authored network.
+
 A Tank's `role` is `storage`, `buffer` or `solar`, and decides the slot it fills at export: storage
 Tanks fill `tank_1` then `tank_2`, in name order ignoring case; a buffer Tank `tank_buffer`; a solar Tank
 `tank_solar`. A Tank with no free slot of its role reads `slot` null and
