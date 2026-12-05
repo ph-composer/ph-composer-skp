@@ -1,7 +1,7 @@
 """The sections and exporters this build carries, listed by hand like the Ruby composition root.
 
 A feature that translates adds its section here; a new exporter adds its registration. Nothing else in
-the package changes. The foundation carries one section, the Model's own metadata, and no exporter.
+the package changes. Core orchestration names no exporter: each is reached by its registered name.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from .mechanical_sections import (
     VentilationSection,
 )
 from .mechanical_segment_sections import MechanicalSegmentSection
+from .metr_exporter import METR
 from .model_metadata import ModelMetadataSection
 from .model_sections import FaceSection, ZoneSection
 from .piping_sections import PipingSection
@@ -62,4 +63,4 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     PumpSection(),
     FanSection(),
 )
-EXPORTERS: tuple[Exporter, ...] = ()
+EXPORTERS: tuple[Exporter, ...] = (METR,)

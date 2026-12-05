@@ -20,7 +20,7 @@ Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md]
 [stage plan](PLAN.md) (S1 to S7; the first stage, Part A of PH-Tools/PHX#157, shipped in PHX 1.60.0) and the clickable [mockup](mockups/README.md)
 are drafted for Ed's review. Ed authorized implementation on 2026-12-04: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."
 PLAN's "For Ed" agents question was not answered, so its default (agents share the METr export) stands as
-DM-09 until Ed vetoes it. Next: S3, the METr exporter, and S4, which can run beside it.
+DM-09 until Ed vetoes it. Next: S4, then S5, which wires the exporter into the export task.
 
 ## Stages
 
@@ -28,7 +28,8 @@ DM-09 until Ed vetoes it. Next: S3, the METr exporter, and S4, which can run bes
 | --- | --- | --- |
 | S1 | Released upstream | PHX 1.60.0, PH-Tools/PHX#180 |
 | S2 | Implemented on branch `feature/metr-export-s2` | Below, "S2 evidence" |
-| S3 to S7 | Not started | |
+| S3 | Implemented on branch `feature/metr-export-s3` | Below, "S3 evidence" |
+| S4 to S7 | Not started | |
 
 ## S2 evidence
 
@@ -62,6 +63,30 @@ DM-09 until Ed vetoes it. Next: S3, the METr exporter, and S4, which can run bes
   drop-down labels its PHPP writer matches. The folder is identical in 1.60.0 and 1.61.1, so it is part of the
   unmodified public wheel DM-06 chose, not of the 1.61.1 departure. For Ed: whether that wheel ships as is, or
   PHX publishes a METr build without the PHPP tables (an upstream change).
+
+## S3 evidence
+
+- **PHX names.** The three functions PLAN names exist unchanged in the 1.61.1 wheel:
+  `read_HBJSON_file.convert_hbjson_dict_to_hb_model`, `create_project.convert_hb_model_to_PhxProject`,
+  `metr_builder.generate_metr_json_text`.
+- **Tests.** `uv run --group phx pytest tests/python/test_metr_exporter.py`: 11 passed. Without the group, 7
+  passed and the 4 PHX conversions skip. The stage failures are real PHX failures found by running them: a
+  `{"type": "Model"}` HBJSON fails at `read_hbjson` (`KeyError`); the Windows section fixture with one
+  Aperture cut to three vertices fails at `build_project` (`InvalidRectangularFaceError`), subject
+  `{"kind": "Window", "name": "Synthetic opening 0"}`; deleting `metr_schemas._PhxProject` fails at
+  `write_metr` (`NoMETrSchemaFoundError`); the Site fixture converts and parses as JSON. Whole Python suite with
+  the group: 554 passed, 1 skipped.
+- **Shipped runtime page.** `uv run tools/runtime/browser_check.py --translation`: PASS in Chromium 88, cold
+  boot 2,320 ms, new check `metr_export` true. The page translated the synthetic export with `exporter: "metr"`
+  and returned a 48,540-byte METr file beside the result; in the page, `versions()` read
+  `PHX 1.61.1, honeybee-ph 1.33.68`; `stack_not_loaded` stayed true, so registering the exporter loads no PHX at
+  package import. `make runtime-manifest`: 243 assets, 9 wheels, 23,777,258 bytes.
+- **Departures.** The failure subject comes from traceback frames only, not the exception's arguments: PHX's
+  `KeyError('identifier')` from a missing field read as an item named "identifier". The exporter's file crosses
+  to the host as `content_base64`, since `ExporterOutput.content` is bytes. A runtime without PHX fails at
+  `read_hbjson` with its own sentence. No public operation changed: `export.start` and the Ruby task are S5's,
+  so no API bump.
+- **Not run.** Host and METr consumer acceptance (S7).
 
 ## Owed checks from other packets
 
@@ -114,3 +139,4 @@ consumer acceptance. B1 conversion evidence is prior art.
 | 2026-12-04 | Ed confirmed the mockup after DM-08. Implementation not yet authorized. |
 | 2026-12-04 | Ed authorized implementation through the pr-loop, merging on green CI with every review comment addressed. Issue #666 filed. The agents question stays at the plan default (DM-09). |
 | 2026-12-04 | S2 implemented on branch: PHX 1.61.1 in the runtime manifest, `pins_check` reads the `phx` group. |
+| 2026-12-04 | S3 implemented on branch: the METr exporter registered, `ExporterFailure`, and the runtime entry runs a requested exporter beside the result. |

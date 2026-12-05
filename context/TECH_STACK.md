@@ -342,7 +342,35 @@ available while translating.
 The exporter contract consumes canonical HBJSON and the user's export options inside the same
 Pyodide runtime. Register the name, format, suffix, accepted options and `run(hbjson, options)`
 in `python/ph_composer_translation/composition.py`. The callback returns output and findings
-and receives a copy of its options.
+and receives a copy of its options. Import any wheel the exporter needs through `stack`, inside
+`run`, so the package still imports without the stack.
+
+An exporter that cannot write its file raises `ExporterFailure(stage, message, subject, detail)`:
+the stage id it stopped in, one plain sentence, the Zone, Assembly or item it stopped at when known
+(`{"kind", "name"}`, else null), and the full detail for the report. `run_exporter` returns that as a
+failed `ExporterOutput`; any other exception, or a return that is not an `ExporterOutput`, becomes the
+same with stage `unknown`, with the formatted traceback when there is one. An option the exporter does not accept, or
+input that is not JSON, is the caller's defect and still raises before the exporter runs.
+
+A `runtime.translate` payload may name a registered `exporter`. The runtime entry
+(`entry.export_report_json`) translates first; when the result is publishable it runs that exporter
+on the canonical HBJSON in the same session and returns `exporter` beside `result`, never inside it:
+`{name, format, suffix, state: "complete", content_base64, findings}` or
+`{name, format, suffix, state: "failed", failure: {stage, message, subject, detail}}`. A name nothing
+registers is a failure at stage `unknown`, and so is an answer that does not serialize. Nothing the
+exporter does changes or fails the result, so the canonical HBJSON/report pair stands. Unlike the
+translation's own failure report, which carries class and frames only, `message` and `subject` can
+name Model content and `detail` carries the exception text and traceback: they are meant for the
+user's panel and export report, so the host must not log them.
+
+The registered METr exporter (`metr_exporter.py`, name `metr`, suffix `.metr.json`) runs PHX in
+three stages: `read_hbjson` (`read_HBJSON_file.convert_hbjson_dict_to_hb_model`), `build_project`
+(`create_project.convert_hb_model_to_PhxProject`) and `write_metr`
+(`metr_builder.generate_metr_json_text`). Its failure subject is the innermost traceback frame's
+honeybee or PHX Room, Zone, construction, Face or Aperture, by display name; it does not read the
+exception's arguments, since PHX's `KeyError` names a missing field as often as an item. Its detail
+opens with the PHX and honeybee-ph versions read from the unpacked wheels' metadata and is cut at
+50,000 characters. A runtime without PHX fails at `read_hbjson` and says so.
 
 The [METr plan](../planning/features/unscheduled/metr-export/README.md) owns PHX integration
 and consumer verification. Use the [PHX runtime proof](../planning/archive/phase-00-foundation/evidence/spike-phx.md)

@@ -8,7 +8,7 @@ from collections.abc import Mapping
 import pytest
 
 from ph_composer_translation.contract import JSONValue
-from ph_composer_translation.exporters import Exporter, ExporterOutput, by_name, run_exporter
+from ph_composer_translation.exporters import Exporter, ExporterFailure, ExporterOutput, by_name, run_exporter
 
 HBJSON = json.dumps({"type": "Model", "identifier": "synthetic", "units": "Meters", "rooms": []})
 
@@ -53,10 +53,41 @@ def test_the_input_must_be_json() -> None:
         run_exporter(exporter(Recorder()), "not json", {})
 
 
-def test_an_exporter_must_return_its_output_type() -> None:
+def test_a_wrong_return_is_the_exporters_failure() -> None:
     wrong = Exporter("wrong", "Wrong", ".txt", lambda hbjson, options: b"bytes")  # ty: ignore[invalid-argument-type]
-    with pytest.raises(TypeError, match="not ExporterOutput"):
-        run_exporter(wrong, HBJSON, {})
+    output = run_exporter(wrong, HBJSON, {})
+    assert output.failure is not None and output.content == b""
+    assert (output.failure.stage, output.failure.message) == ("unknown", "wrong returned bytes, not ExporterOutput.")
+
+
+def test_an_exporter_failure_is_returned_as_it_was_raised() -> None:
+    raised = ExporterFailure("write", "Could not write.", {"kind": "Zone", "name": "North"}, "detail")
+
+    def fail(_hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        raise raised
+
+    output = run_exporter(Exporter("failing", "Failing", ".txt", fail), HBJSON, {})
+    assert output.failure is raised
+    assert output.failure.to_document() == {
+        "stage": "write",
+        "message": "Could not write.",
+        "subject": {"kind": "Zone", "name": "North"},
+        "detail": "detail",
+    }
+
+
+def test_an_unexpected_exception_is_a_failure_at_stage_unknown_with_its_traceback() -> None:
+    def crash(_hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        raise KeyError("missing")
+
+    output = run_exporter(Exporter("crashing", "Crashing text", ".txt", crash), HBJSON, {})
+    assert output.failure is not None
+    assert (output.failure.stage, output.failure.message) == (
+        "unknown",
+        "The Crashing text export failed unexpectedly.",
+    )
+    assert output.failure.subject is None
+    assert "in crash" in output.failure.detail and "KeyError: 'missing'" in output.failure.detail
 
 
 def test_exporter_names_are_unique() -> None:

@@ -24,8 +24,10 @@ function fakePyodide(log) {
     runPythonAsync: function (code) {
       log.push(["async", code]);
       if (code.indexOf("export_report_json") >= 0) {
-        return Promise.resolve(JSON.stringify(log.exportFails ? { failure: log.exportFails } :
-          { result: { state: "complete" } }));
+        var exporter = log.filter(function (row) { return row[1] === "_phc_exporter"; }).pop()[2];
+        var reply = { result: { state: "complete" } };
+        if (exporter) reply.exporter = { name: exporter, state: "complete", content_base64: "e30=" };
+        return Promise.resolve(JSON.stringify(log.exportFails ? { failure: log.exportFails } : reply));
       }
       return Promise.resolve(null);
     },
@@ -237,4 +239,24 @@ test("a failed conformance check is reported by its stage, class and package fra
   var error = p.sent.filter(function (message) { return message.type === "runtime.translation"; })[0].payload.error;
   assert.deepStrictEqual(JSON.parse(JSON.stringify(error)), { code: "runtime.conformance_failed",
     stage: "conformance", error_class: "ConformanceError", frames: frames, message: "The export runtime failed." });
+});
+
+test("a requested exporter reaches the package and its output returns beside the result", async function () {
+  var p = page();
+  p.context.PhComposerRuntime.receive({ type: "runtime.translate", payload: {
+    request_id: "metr", deadline_ms: 15000, document: {}, exporter: "metr"
+  } });
+  await settle();
+  p.context.PhComposerRuntime.receive({ type: "runtime.translate", payload: {
+    request_id: "pair", deadline_ms: 15000, document: {}, exporter: 7
+  } });
+  await settle();
+  var replies = p.sent.filter(function (message) { return message.type === "runtime.translation"; });
+  var exporters = p.log.filter(function (row) { return row[1] === "_phc_exporter"; })
+    .map(function (row) { return row[2]; });
+  assert.deepStrictEqual(exporters, ["metr", null]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(replies[0].payload.exporter)),
+    { name: "metr", state: "complete", content_base64: "e30=" });
+  assert.strictEqual(replies[0].payload.result.state, "complete");
+  assert.ok(!("exporter" in replies[1].payload));
 });

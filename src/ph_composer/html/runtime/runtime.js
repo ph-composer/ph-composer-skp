@@ -6,6 +6,8 @@
      page -> host  sketchup.ph_composer_runtime(JSON.stringify({ type, payload }))
    The page sends `runtime.ready` once loaded and `runtime.result` for each probe: timings, the Python
    version, the stack modules loaded (none, in this build) and the translation's answer, or an `error`.
+   A `runtime.translate` payload may name a registered `exporter`; its output or failure comes back beside
+   the result as `exporter` (entry.export_report_json).
 
    Boot is single flight: probes that arrive while booting share one boot. Every asset comes from the same
    origin as this page, so the server's manifest, token and hashes govern all of it. */
@@ -165,15 +167,18 @@
       if (state === "stopped") return;
       stage = "translation";
       pyodide.globals.set("_phc_document", JSON.stringify(payload.document));
+      pyodide.globals.set("_phc_exporter", typeof payload.exporter === "string" ? payload.exporter : null);
       return pyodide.runPythonAsync(
-        "from ph_composer_translation.entry import export_report_json\nexport_report_json(_phc_document)"
+        "from ph_composer_translation.entry import export_report_json\nexport_report_json(_phc_document, _phc_exporter)"
       ).then(function (text) {
         var reply = JSON.parse(text);
         if (reply.failure) {
           send("runtime.translation", { request_id: payload.request_id, session: session,
             error: pythonFailure(reply.failure) });
         } else {
-          send("runtime.translation", { request_id: payload.request_id, session: session, result: reply.result });
+          var answer = { request_id: payload.request_id, session: session, result: reply.result };
+          if (reply.exporter) answer.exporter = reply.exporter;
+          send("runtime.translation", answer);
         }
       });
     }).catch(function (error) {

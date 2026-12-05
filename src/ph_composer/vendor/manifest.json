@@ -841,9 +841,9 @@
       "sha256": "0291c598ffa8ad489fa9c6d66e1c37a0e2593a905bd606b4eeb00c24fa11ffb7"
     },
     "html/runtime/runtime.js": {
-      "bytes": 10205,
+      "bytes": 10586,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bef8b9354bd1daf4b522e432597e1576ac0ea6bff880a7239083b05b3c6438a0"
+      "sha256": "206f4b32781c02f3942bf3010dd53fa711b84aa6854b742653697cb83337d1c4"
     },
     "html/sections/colour_by.js": {
       "bytes": 8481,
@@ -966,9 +966,9 @@
       "sha256": "894fd21b96ee09ef984cf72e2b27a6cc3c5a223ec656c9460ea5d4aa107f2804"
     },
     "python/ph_composer_translation/__init__.py": {
-      "bytes": 1234,
+      "bytes": 1314,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "884e2725e72e1d8e08c345067699790718ca70c6a0a3c83ae241abb9dce64dbd"
+      "sha256": "91fe30d2cc8fa6cdebef75ebbbdeeac63e1b41ba10822717279b51a7d3812878"
     },
     "python/ph_composer_translation/airtightness_sections.py": {
       "bytes": 6519,
@@ -986,9 +986,9 @@
       "sha256": "061d45d1ee4319e1f269474e985c5da61c7617dbee49283d86d61ed6380b24ac"
     },
     "python/ph_composer_translation/composition.py": {
-      "bytes": 2129,
+      "bytes": 2165,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "d4d531bdd34a0bc7fbef3d9b3a6b1f2c8f46393cb17ec37df2d08cd94ff9654f"
+      "sha256": "7ea79757e6b15e214826054f2c40ad72e750245e5a401269c838fb446ff9153f"
     },
     "python/ph_composer_translation/conformance.py": {
       "bytes": 3346,
@@ -1056,14 +1056,14 @@
       "sha256": "a0defe356e62b09ba2707c69308d3892057638f287879c27ac8afbc6056bfdba"
     },
     "python/ph_composer_translation/entry.py": {
-      "bytes": 3074,
+      "bytes": 4988,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "f2cc1fafadad2d03f26c750bf5c5a6f1d87f78da71a500b3f9c42be65ed3d92a"
+      "sha256": "2097503fe661f0850f0f1a1226ec6fda8599ca81aad8a557a0776889b8c7fdb7"
     },
     "python/ph_composer_translation/exporters.py": {
-      "bytes": 1952,
+      "bytes": 4486,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "deaae8b808bf827dfc8911cbcea2d41458efa573b3d541d35cd076fbb6c0f00a"
+      "sha256": "cddd723443625ee1546407e7973ece8d69cb195644c7e2b18cb26c056d72e894"
     },
     "python/ph_composer_translation/material_sources.py": {
       "bytes": 1356,
@@ -1079,6 +1079,11 @@
       "bytes": 6882,
       "mime": "text/plain; charset=utf-8",
       "sha256": "8f1abfca256210c1a647a0e9511cb54d3e164584442cc7eeaaf230352a83e416"
+    },
+    "python/ph_composer_translation/metr_exporter.py": {
+      "bytes": 5022,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "ccbcc9aafbe5788b2d21ef972ced7f8d846c0cd5f4e168092e5a84612164c799"
     },
     "python/ph_composer_translation/model_metadata.py": {
       "bytes": 1484,
@@ -1375,6 +1380,7 @@
     "python/ph_composer_translation/material_sources.py",
     "python/ph_composer_translation/mechanical_sections.py",
     "python/ph_composer_translation/mechanical_segment_sections.py",
+    "python/ph_composer_translation/metr_exporter.py",
     "python/ph_composer_translation/model_metadata.py",
     "python/ph_composer_translation/model_sections.py",
     "python/ph_composer_translation/piping_sections.py",
