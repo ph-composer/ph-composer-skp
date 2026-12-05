@@ -15,6 +15,8 @@ module PhComposer
     module ExportProjection
       SECTION = "#{FEATURE_ID}.export.thermal_bridges"
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
+      # The exporter whose file the quantity warning is about, by its registered name.
+      METR_EXPORTER = "metr"
       ZONES = "ph_composer.zones.export.zones"
       FACES = "ph_composer.zones.faces.export.faces"
       APERTURES = "ph_composer.windows.export.apertures"
@@ -54,6 +56,7 @@ module PhComposer
             preflight_row(finding, run.fetch("identifier"), "#{run.fetch('display_name')}: ")
           end
         end
+        findings += schedule.fetch("runs").filter_map { |run| metr_quantity_row(run) }
         ids = facts.to_h { |fact| [fact.path, fact.record_id] }
         findings += schedule.fetch("edge_findings").map do |finding|
           preflight_row(finding, ids[finding.fetch("path")])
@@ -88,6 +91,21 @@ module PhComposer
       # The Zone Groups in no Building Segment, live: nothing inside them is read.
       def left_out_entities(request)
         Zones::ExportProjection.left_out_zones(request.model).map(&:entity)
+      end
+
+      # A METr warning for a run whose quantity is not 1: the pinned PHX writes METr each run's length once, with
+      # no quantity. PHX merges only bridges of one name, and run names differ, so no merge carries it. A run
+      # that blocks the export reaches no file and has its own finding.
+      def metr_quantity_row(run)
+        quantity = run.fetch("quantity")
+        return nil if quantity == 1 || run.fetch("findings").any? { |finding| finding["blocks_export"] }
+
+        shown = quantity == quantity.to_i ? quantity.to_i : quantity
+        message = "#{Records::Names.titled('Thermal Bridge', run.fetch('display_name'))} has quantity #{shown}. " \
+                  "METr receives its length once, with no quantity."
+        preflight_row({ "code" => "thermal_bridge.quantity_not_in_metr", "message" => message,
+                        "blocks_export" => false, "locate" => { "edge_paths" => run.fetch("edge_paths") } },
+                      run.fetch("identifier")).merge("exporters" => [METR_EXPORTER])
       end
 
       def preflight_row(finding, object_id, prefix = "")

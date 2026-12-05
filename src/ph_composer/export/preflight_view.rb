@@ -20,8 +20,10 @@ module PhComposer
       end
 
       # `lists` holds the keyed `findings` and `repairs`; `location`, an approved destination's id, adds what
-      # that destination holds (Export.destination_report).
+      # that destination holds (Export.destination_report). Every form refuses a finding Export.check_finding!
+      # refuses.
       def answer(session, lists, location, options)
+        lists.fetch("findings").each { |_key, row| Export.check_finding!(row) }
         destination = location && Export.destination_report(location)
         return part(session, lists, options) if options["part"]
         return compact(lists.fetch("findings"), lists.fetch("repairs"), destination) if options["compact"]

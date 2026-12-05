@@ -74,6 +74,37 @@ class MechanicalFanExportTest < PhComposerTestCase
     write_or_compare(RESULT_FIELDS, X::RESULT_FIELDS)
   end
 
+  # PHX writes METr one exhaust device per Fan with one Fan's flow and no quantity, so an exported Fan of quantity
+  # above 1 is a METr warning; Power keeps the quantity on the supportive device. A Fan serving nothing is not.
+  def test_an_exported_fan_of_quantity_above_one_is_a_metr_warning_only
+    reference
+    hoods = create("name" => "F-4", "exhaust_type" => "kitchen_hood", "quantity" => 3, "exhaust_flow_rate_m3h" => 90.0)
+    completed(assign(%w[B], hoods))
+    create("name" => "F-5", "quantity" => 4)
+    rows = preflight_rows(:metr => true)
+    assert_equal [[@ids.fetch("F-1"), false, ["metr"]], [hoods, false, ["metr"]]].sort_by(&:first),
+                 rows.map { |row| row.values_at("object_id", "blocks_export", "exporters") }.sort_by(&:first)
+    by_id = rows.to_h { |row| [row.fetch("object_id"), row] }
+    assert_equal "Fan “F-1” has quantity 2. METr receives one exhaust device per Building Segment, each with one " \
+                 "Fan's flow. Its Power keeps " \
+                 "quantity 2.", by_id.fetch(@ids.fetch("F-1")).fetch("message")
+    assert_equal "Fan “F-4” has quantity 3. METr receives one exhaust device per Building Segment, each with one " \
+                 "Fan's flow.",
+                 by_id.fetch(hoods).fetch("message")
+    assert_equal({ "name" => M::Locate::NAME, "params" => { "fan_ids" => [hoods] } },
+                 by_id.fetch(hoods).fetch("locate"))
+    refute(rows.any? { |row| row.key?("blocks") })
+    assert_empty notes(extract).select { |code, _id| code == M::Codes::FAN_QUANTITY_NOT_IN_METR }
+  end
+
+  # PHX reads a Fan through a Room's Spaces, so one serving only a Zone with none reaches no METr file.
+  def test_a_fan_serving_only_a_zone_with_no_spaces_has_no_metr_quantity_warning
+    reference(:zone_c => true)
+    hoods = create("name" => "F-4", "quantity" => 3)
+    completed(assign(%w[C], hoods))
+    refute_includes preflight_rows(:metr => true).map { |row| row.fetch("object_id") }, hoods
+  end
+
   def test_a_fan_on_a_zone_with_no_spaces_is_noted_and_still_written
     reference(:zone_c => true)
     completed(assign(%w[C], @ids.fetch("F-2")))
@@ -239,9 +270,11 @@ class MechanicalFanExportTest < PhComposerTestCase
   end
 
   # The Fan export's rows of the mechanical preflight.
-  def preflight_rows
+  # The Fan section's preflight rows about the HBJSON, which the export notes match; `metr` gives instead those
+  # about the METr file alone, which the export never notes.
+  def preflight_rows(metr: false)
     rows = completed(API.query(:context => @context, :name => M::Preflight::NAME, :params => {})).fetch("findings")
-    rows.select { |row| row.fetch("section") == X::SECTION }
+    rows.select { |row| row.fetch("section") == X::SECTION && row.key?("exporters") == metr }
   end
 
   # The document with the ids each run mints renumbered by name: Building Segments and every fan, so the golden

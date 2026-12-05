@@ -2,9 +2,14 @@
 
 module PhComposer
   module Export
+    # An exporter's registered name, such as `metr` (context/TECH_STACK.md, "The exporter seam").
+    EXPORTER_NAME = { "type" => "string", "pattern" => "^[a-z][a-z0-9_]*$" }.freeze
+
     # What every contributor's preflight query answers (Dispatch#export_preflight): findings that
     # describe what blocks or weakens export, and repairs the user may choose to run first. A
-    # contributor publishes this as its preflight result schema so a client reads one shape.
+    # contributor publishes this as its preflight result schema so a client reads one shape. A finding
+    # about an exporter's file names that exporter in `blocks` or `exporters`, so the HBJSON export and
+    # its readiness follow `blocks_export` alone.
     PREFLIGHT_RESULT = {
       "type" => "object", "additionalProperties" => false, "required" => %w[findings repairs],
       "properties" => {
@@ -16,7 +21,18 @@ module PhComposer
             "properties" => {
               "code" => { "type" => "string" }, "section" => { "type" => "string" },
               "object_id" => { "type" => %w[string null], "description" => "The record the finding is about." },
-              "message" => { "type" => "string" }, "blocks_export" => { "type" => "boolean" },
+              "message" => { "type" => "string" },
+              "blocks_export" => { "type" => "boolean", "description" => "Whether it blocks Export HBJSON." },
+              "blocks" => {
+                "type" => "array", "minItems" => 1, "items" => EXPORTER_NAME,
+                "description" => "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks " \
+                                 "none."
+              },
+              "exporters" => {
+                "type" => "array", "minItems" => 1, "items" => EXPORTER_NAME,
+                "description" => "The only exporters it is about, by name. Absent, it is about the HBJSON as well; " \
+                                 "present, an HBJSON export leaves it out of its report."
+              },
               "locate" => {
                 "type" => "object", "additionalProperties" => false, "required" => %w[name params],
                 "description" => "A view command that shows what the finding is about.",
@@ -40,8 +56,18 @@ module PhComposer
       }
     }.freeze
 
+    # Refuses, as an internal error, a finding about an exporter's file alone that would block the HBJSON
+    # export: `blocks_export` is the HBJSON's, so such a row names its exporters in `blocks` instead.
+    def self.check_finding!(finding)
+      return finding unless finding.key?("exporters") && finding["blocks_export"]
+
+      raise InternalError, "A finding about an exporter's file alone blocks that exporter through blocks, " \
+                           "never the HBJSON through blocks_export."
+    end
+
     # The warnings, the non-blocking findings, every export contributor's preflight gives for `session` as
-    # it is now. A started export (Task) reads them so its report carries what the preflight showed.
+    # it is now, less those only about an exporter's file (`exporters`). A started export (Task) reads them
+    # so its report carries what the preflight showed.
     # Starting it was granted, so the read asks for no grant of its own, as a menu item's availability
     # read does (Commands); a result outside PREFLIGHT_RESULT is an internal error.
     def self.preflight_warnings(session, registry = Registry.current)
@@ -53,7 +79,8 @@ module PhComposer
           raise InternalError, "#{name} returned a preflight outside its schema."
         end
 
-        value.fetch("findings").reject { |finding| finding.fetch("blocks_export") }
+        findings = value.fetch("findings").each { |finding| check_finding!(finding) }
+        findings.reject { |finding| finding.fetch("blocks_export") || finding.key?("exporters") }
       end
     end
 

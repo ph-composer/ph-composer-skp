@@ -64,6 +64,8 @@ stage is one PR through the repository's stage brief, except S1, which lands in 
   bridge with quantity above 1. Each names the item and says METr will receive quantity 1.
 - Each finding comes from the feature that owns the record, through its existing preflight
   contribution, not from a METr-specific scan of the Model.
+- As implemented: DM-10 records the departures (an `exporters` list beside `blocks`, no duct warning, the
+  thermal-bridge and Fan wording).
 
 ### S5: the export task
 
@@ -79,7 +81,8 @@ stage is one PR through the repository's stage brief, except S1, which lands in 
 
 ### S6: the Export tab
 
-The [mockup](mockups/README.md) is the specification. The page header keeps only its title; the
+The [mockup](mockups/README.md) is the specification, except for the METr findings themselves: which exist and
+their wording come from S4 (DM-10; the mockup's duct warning has no finding). The page header keeps only its title; the
 export actions move to a centred row under the readiness line (DM-08). If that departs from a shared
 kit pattern, record the new pattern in the UI polish skill's `references/patterns.md`. Browser checks at `PANEL_SIZES` cover: Export
 METr disabled with its reason while METr findings block, HBJSON still enabled; the running stage

@@ -1,7 +1,7 @@
 # METr export: decisions
 
 DATE: 2026-12-04
-STATUS: Interview closed 2026-12-04 (DM-01 to DM-08); DM-09 is a plan default awaiting Ed's veto
+STATUS: Interview closed 2026-12-04 (DM-01 to DM-08); DM-09 is a plan default awaiting Ed's veto; DM-10 records S4's departures
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
@@ -19,6 +19,7 @@ UI or a code-structure decision.
 | DM-07 | Process | Consumer acceptance runs in the app's built-in browser: Ed signs in to METr once; Claude imports the synthetic fixture and one real project export (kept in `_private/`), reads back the values and records them against STATUS's owed-checks table. Ed's only step is the sign-in | Ed, 2026-12-04, over Ed importing in Vivaldi or synthetic-only acceptance |
 | DM-08 | UI | The Export page header holds the title only. Export HBJSON… (primary) and Export METr… sit side by side, centred, directly under the readiness line; when METr findings block, under the attached Before exporting METr list, with the amber reason mark beside Export METr. While a run is going, Cancel export takes their place | Ed, 2026-12-04, from the mockup. Resolves the one-labeled-primary-per-header conflict DM-01 raised |
 | DM-09 | Code | Agents get the same METr export as the panel: the agent `export.start` takes the same `exporter` option (PLAN S5). Provisional: this is the plan's default for its "For Ed" agents question, which Ed did not answer before authorizing implementation. It stands unless Ed vetoes it; a veto makes METr panel-only before S5 merges | Left at the plan default 2026-12-04 when Ed authorized the packet without answering the question |
+| DM-10 | Code | S4's departures from PLAN, from reproducing the losses on PHX 1.61.1 (STATUS, "S4 evidence"). (a) A finding gains `exporters`, the only exporters it is about, beside `blocks`: a METr-only row (the quantity warnings, `climate.missing`) is otherwise an ordinary HBJSON warning in the HBJSON report and panel. (b) No duct warning: a run of quantity N reaches METr as N rows of quantity 1 at full length, which loses nothing. (c) The thermal-bridge warning covers every run whose quantity is not 1, fractions too, since run names differ and PHX merges none; the Fan warning says one exhaust device per Building Segment with one Fan's flow, since Power keeps the quantity (Codex review: two Segments give two devices). (d) The climate row is the left-out reason the Site section gives, or `climate.missing` when the Model has none. (e) The no-Spaces row carries no Locate yet: no view command frames a Zone by id, so S6 picks the target with the panel | Brief for S4: write a warning only for a loss that reproduces, worded to what happens. Reversible by Ed |
 
 ## Answered open questions
 

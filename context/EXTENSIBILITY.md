@@ -352,7 +352,11 @@ A feature names each condition it reports by one code under its own noun, built 
 is detected and never derived from message text, and declares it once with `feature.code`
 (`features/windows/codes.rb` is the example). The same code reaches every read, refusal and export
 preflight row; a finding that a single action repairs names that action and its params rather than
-leaving the panel to derive it (`ph_composer.windows.units.list`). A feature that depends on another's
+leaving the panel to derive it (`ph_composer.windows.units.list`). A condition that matters only to an exporter's
+file is still reported by the feature that owns the record, through its own preflight query, never by a scan the
+exporter runs: the row names the exporter in `blocks` (it blocks that exporter) or `exporters` (it is about that
+exporter's file alone), and `blocks_export` stays about the HBJSON (CONTRACTS.md, "Translation sections and
+artifacts"; `features/climate/export.rb` is the example). A feature that depends on another's
 readiness reads a published field, such as `export_ready` and `export_blockers` on
 `ph_composer.assemblies.assemblies.all` rows, rather than matching that feature's codes.
 

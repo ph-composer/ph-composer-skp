@@ -14,6 +14,8 @@ module PhComposer
       SECTION = "#{FEATURE_ID}.export.fans"
       ZONES = Zones::ExportProjection::SECTION
       SPACES = Spaces::ExportProjection::SECTION
+      # The exporter whose file the quantity warning is about, by its registered name.
+      METR_EXPORTER = "metr"
       # One result row per pair: what conformance reads back. `digest` is the SHA-256 of the exhaust ventilator's
       # honeybee-ph dictionary as translated and `supportive_device_digest` the supportive device's (null without
       # Power), which conformance compares with each reloaded Room's own. The flow is the exhaust ventilator's, in
@@ -57,9 +59,27 @@ module PhComposer
         spaced = ExportZones.live_spaced(request, zones, references, FanPlan::SLOT)
         plan = FanPlan.call(:zones => zones, :fans => fans, :spaced => spaced,
                             :unreadable => unreadable.map { |row| row.fetch("id") })
-        rows + plan.findings.map do |found|
+        rows += plan.findings.map do |found|
           Preflight.row(found.code, SECTION, found.record_id, found.message, found.blocks,
                         Locate.row_locate(found.record_id, references))
+        end
+        rows + metr_quantity_rows(plan.pairs, references, spaced)
+      end
+
+      # One METr warning per exported Fan of quantity above 1: the pinned PHX writes METr's exhaust device with
+      # one Fan's flow and no quantity, and only the supportive device its Power makes keeps the quantity. PHX
+      # reads a Fan through a Room's Spaces, so a Fan whose served Zones have none (`spaced`) reaches no file.
+      def metr_quantity_rows(pairs, references, spaced)
+        reaching = pairs.select { |pair| spaced.nil? || spaced.include?(pair.fetch("zone_id")) }
+        reaching.uniq { |pair| pair.fetch("item_id") }.select { |pair| pair.fetch("quantity") > 1 }.map do |pair|
+          quantity = pair.fetch("quantity")
+          power = pair.fetch("norm_energy_demand_w") ? " Its Power keeps quantity #{quantity}." : ""
+          message = "#{Records::Names.titled('Fan', pair.fetch('display_name'), pair.fetch('item_id'))} has " \
+                    "quantity #{quantity}. METr receives one exhaust device per Building Segment, each with one " \
+                    "Fan's flow.#{power}"
+          Preflight.row(Codes::FAN_QUANTITY_NOT_IN_METR, SECTION, pair.fetch("item_id"), message, false,
+                        Locate.row_locate(pair.fetch("item_id"), references))
+                   .merge("exporters" => [METR_EXPORTER])
         end
       end
     end

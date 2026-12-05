@@ -252,8 +252,29 @@ class ThermalBridgeExportTest < PhComposerTestCase
     assert_equal 7, runs(extraction).length
     assert(extraction.findings.all? { |row| row.fetch("object_id").start_with?("tb_") })
     preflight = query(X::PREFLIGHT).fetch("findings")
-    assert_equal codes, preflight.map { |row| row.fetch("code") }.sort
+    hbjson, metr = preflight.partition { |row| !row.key?("exporters") }
+    assert_equal codes, hbjson.map { |row| row.fetch("code") }.sort
     assert(preflight.none? { |row| row.fetch("blocks_export") })
+    assert_equal %w[thermal_bridge.quantity_not_in_metr], metr.map { |row| row.fetch("code") },
+                 "the balcony run of quantity 2, a METr warning the export never notes"
+  end
+
+  # PHX writes METr each run's length once with no quantity, so a run whose quantity is not 1, a fraction too, is a
+  # METr warning that locates its Edges and blocks nothing.
+  def test_a_run_whose_quantity_is_not_one_is_a_metr_warning_only
+    reference
+    assign("A", SLAB_EDGE, [[5, 0, 0], [0, 0, 0], [0, 4, 0], [5, 4, 0]], :quantity => 0.5)
+    rows = query(X::PREFLIGHT).fetch("findings").select { |row| row["code"] == "thermal_bridge.quantity_not_in_metr" }
+    assert_equal [["Thermal Bridge “Balcony 1” has quantity 2. METr receives its length once, with no quantity.",
+                   false, ["metr"], 1],
+                  ["Thermal Bridge “Slab edge 1” has quantity 0.5. METr receives its length once, with no quantity.",
+                   false, ["metr"], 3]],
+                 rows.map { |row|
+                   row.values_at("message", "blocks_export", "exporters") +
+                     [row.dig("locate", "params", "edge_paths").length]
+                 }.sort_by(&:first)
+    assert(rows.all? { |row| row.fetch("object_id").start_with?("tb_") && !row.key?("blocks") })
+    refute_includes extract.findings.map { |row| row.fetch("code") }, "thermal_bridge.quantity_not_in_metr"
   end
 
   # Through the real extraction: each Zone holds its own Edge at the shared junction.

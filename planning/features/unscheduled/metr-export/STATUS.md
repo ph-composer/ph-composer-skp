@@ -20,7 +20,7 @@ Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md]
 [stage plan](PLAN.md) (S1 to S7; the first stage, Part A of PH-Tools/PHX#157, shipped in PHX 1.60.0) and the clickable [mockup](mockups/README.md)
 are drafted for Ed's review. Ed authorized implementation on 2026-12-04: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."
 PLAN's "For Ed" agents question was not answered, so its default (agents share the METr export) stands as
-DM-09 until Ed vetoes it. Next: S4, then S5, which wires the exporter into the export task.
+DM-09 until Ed vetoes it. Next: S5, which wires the exporter into the export task and its report.
 
 ## Stages
 
@@ -29,7 +29,8 @@ DM-09 until Ed vetoes it. Next: S4, then S5, which wires the exporter into the e
 | S1 | Released upstream | PHX 1.60.0, PH-Tools/PHX#180 |
 | S2 | Implemented on branch `feature/metr-export-s2` | Below, "S2 evidence" |
 | S3 | Implemented on branch `feature/metr-export-s3` | Below, "S3 evidence" |
-| S4 to S7 | Not started | |
+| S4 | Implemented on branch `feature/metr-export-s4` | Below, "S4 evidence" |
+| S5 to S7 | Not started | |
 
 ## S2 evidence
 
@@ -88,14 +89,51 @@ DM-09 until Ed vetoes it. Next: S4, then S5, which wires the exporter into the e
   so no API bump.
 - **Not run.** Host and METr consumer acceptance (S7).
 
+## S4 evidence
+
+- **The three quantity losses, run on PHX 1.61.1 and honeybee-ph 1.33.68.** Each reference extraction went
+  through the translation, the canonical HBJSON and S3's `metr_exporter.convert`, and the METr JSON was read
+  back (`s4_repro.py`, output `repro_raw.txt`, in the stage's scratch evidence). Pinned by
+  `tests/python/test_metr_quantity_phx_round_trip.py` (`uv run --group phx`: 3 passed).
+  - Ducts, **no loss**: the ducting fixture's ERV-2 exhaust run of quantity 2 is two HBJSON elements and two METr
+    `lVentDuct` rows, `Exhaust air 1` and `Exhaust air 1 (2 of 2)`, each `lDuct` 1.5, `quantity` 1. The 3.0 m run
+    reaches METr whole. A departure: no duct warning (DM-10).
+  - Fans, **reproduced**: F-1, a kitchen hood of quantity 2 at 250 m3/h, is one `lExhVent` row, `ExhVfR` 250.0,
+    with no quantity key; its Power's `lSuppDev` row keeps `quantity` 2. Warning
+    `mechanical.fan_quantity_not_in_metr`: one exhaust device per Building Segment, each with one Fan's flow (Codex reproduced two devices for two Segments).
+  - Thermal bridges, **reproduced**: Balcony 1, 4.0 m at quantity 2, is one `lTbZ` row, `lengthTbZ` 4.0, with no
+    quantity key. PHX's merge key includes the bridge's name and run names differ, so no run is merged: the warning
+    `thermal_bridge.quantity_not_in_metr` covers every run whose quantity is not 1, fractions included (the
+    quantity is any number above 0), without PLAN's "no other bridge to merge with" clause.
+- **Findings.** `space.zone_without_spaces` carries `blocks: ["metr"]` (no duplicate finding). The climate
+  preflight gives one METr-blocking row whenever the Site section writes no climate: the left-out reason's
+  `climate.site_not_set` or `climate.incomplete`, or the new METr-only `climate.missing`. Shape and departures
+  in DM-10; API 1.119.
+- **Tests.** Ruby: `climate_export_test` (14 runs), `thermal_bridge_export_test` (12), `mechanical_fan_export_test`
+  (9), `spaces_zone_airflows_test` (6), `export_preflight_test` (6), `export_tasks_test` focused run, 0 failures.
+  JS: `panel_app_test.js` 75 pass.
+- **Gate.** `make ci` on the first commit (70790c58): Ruby 3795 runs, 0 failures, 1 skip; JS 1293 pass, 0 fail;
+  Python 558 passed, 1 skipped; RBZ verified, 892 files, 28,654,201 bytes installed.
+- **Review.** Sonnet read-through before the gate: a missed `panel_test.rb` assertion (fixed), compact counts
+  include METr-only rows (documented), a blocked run's METr warning (skipped). Codex gpt-6.2-sol on #670, three
+  findings, all fixed: a METr-only row setting `blocks_export` is now an internal error at the preflight
+  boundary; the panel's request and last-export lists leave METr-only rows out; the Fan wording says one
+  exhaust device per Building Segment. Second Codex cycle, six findings: fixed, a Space that leaves export
+  inside a left-out Zone no longer counts for the Zone it names; a Fan whose served Zones have no Spaces gets no
+  quantity warning; a hidden METr-only row no longer hides an HBJSON finding of the same cause; PLAN's S6 line says
+  the findings and wording come from S4. Owed, not fixed: a Space with no Volume (zero area) beside a valid one
+  makes PHX 1.61.1 raise `ZeroDivisionError` while the HBJSON publishes (Codex reproduction); S5's failure
+  report covers it, and whether it should block METr is for S5. The Ruby schema's exporter-name pattern is
+  narrower than the Python registry's; S5, which gives Ruby the exporter names, aligns them. The cycle-2 fix
+  commit is not Codex-reviewed (two-cycle cap).
+- **Not run.** No host case; the panel's METr findings are S6's.
+
 ## Owed checks from other packets
 
-- **Thermal-bridge quantity (thermal bridges F18, D3b-08), unreproduced.** HBJSON carries each thermal
-  bridge's `quantity` as authored (Phase 3b P3b-08). Read from PHX source, not run: PHX writes one METr row
-  per thermal bridge with no quantity, and folds quantity into length only when `merge_thermal_bridges`
-  reduces two or more bridges sharing group, psi-value and name; a lone bridge with quantity 2 would reach
-  METr at quantity 1. Check it here against a real conversion before relying on METr's thermal-bridge rows.
-  Run names are distinct per type (D3b-07), so PHX does not merge runs into one row.
+- **Thermal-bridge quantity (thermal bridges F18, D3b-08), reproduced in the METr JSON on PHX 1.61.1 (S4).**
+  HBJSON carries each thermal bridge's `quantity` as authored (Phase 3b P3b-08). A lone bridge of 4.0 m at
+  quantity 2 is one METr row of `lengthTbZ` 4.0 with no quantity ("S4 evidence"); the preflight warns. What
+  METr itself shows on import stays owed to S7.
 
 ### From Phase 7, mechanical (handed over 2026-11-25)
 
@@ -111,8 +149,8 @@ upstream library also needs that library's maintainer. Sources are under
 | Recirculation heat loss coefficient | Recirculation elements with diameter and insulation; PH-Composer shows no coefficient | The length-weighted coefficient PHX computes, the temperature and hours, and the "all pipes insulated" flag METr reads | hot-water-piping PRD; phases/p4-13-hot-water-piping.md, "Inferred in planning" |
 | Distribution pipe temperature and hours | Trunk, branch and twig segments at honeybee-ph's 60 °C and 24 h | Whether METr reads these or only the recirculation values | phases/p4-13-hot-water-piping.md, "Inferred in planning" |
 | Shared item | One object per (item, served Zone) pair under the item's identifier (D4-01); PHX makes one device per Building Segment's Variant, and the heat pump blend is per Segment | What METr shows for one Ventilator, Hot Water System, heater, pump or fan serving several Zones of one Segment: one row, and which Zones it names; and for one serving Zones in two Segments (`mechanical.item_across_segments`): one device in each Variant, under the same identifier | DECISIONS D4-01, F13; the round trips listed in the P4-15 evidence |
-| Duct quantity has no carrier | A duct run of quantity N exports as N identical duct elements, copies 2 to N suffixed `-k`; neither honeybee-ph 1.33.68 nor PHX 1.59.4 carries a duct quantity | METr lists N rows of quantity 1, not one row of quantity N. Ed's decision on the export shape is owed (P4-15 evidence, "For Ed") | P4-14e evidence, "Recorded at implementation" |
-| Fans and pumps, through Spaces | A Fan's exhaust ventilator carries its quantity and a linked supportive device takes it too; Pumps are supportive devices; both are written on every served Room | PHX reads both through a Room's Spaces, so `lExhVent` and `lSuppDev` hold nothing from a Room with no Spaces; and PHX 1.59.4 drops the exhaust ventilator's quantity (a kitchen hood of 3 gave a device of 1), so METr sees one exhaust device per Fan record. Upstream: PH-Tools/PHX | P4-11 evidence, "Departures and choices" |
+| Duct quantity has no carrier | A duct run of quantity N exports as N identical duct elements, copies 2 to N suffixed `-k`; neither honeybee-ph 1.33.68 nor PHX 1.59.4 carries a duct quantity | METr lists N rows of quantity 1, not one row of quantity N. Reproduced in the METr JSON on PHX 1.61.1 (S4): two `lVentDuct` rows of quantity 1 at full length, nothing lost, so no preflight warning (DM-10). What METr shows on import, and Ed's decision on the export shape, stay owed (P4-15 evidence, "For Ed") | P4-14e evidence, "Recorded at implementation" |
+| Fans and pumps, through Spaces | A Fan's exhaust ventilator carries its quantity and a linked supportive device takes it too; Pumps are supportive devices; both are written on every served Room | PHX reads both through a Room's Spaces, so `lExhVent` and `lSuppDev` hold nothing from a Room with no Spaces; and PHX 1.59.4 drops the exhaust ventilator's quantity (a kitchen hood of 3 gave a device of 1), so METr sees one exhaust device per Fan record. Reproduced on PHX 1.61.1 (S4): one `lExhVent` row at one Fan's flow with no quantity, `lSuppDev` keeping the quantity; the preflight warns. Upstream: PH-Tools/PHX | P4-11 evidence, "Departures and choices" |
 | Re-export not byte-identical | Noted in P4-13d's review, not reproduced: two Python processes give canonical HBJSON differing in `team` identifiers, `bldg_segments` and list order | Compare a METr file from a re-export by content, not bytes; the hot water systems and piping were identical in P4-13d's comparison | P4-13d evidence, "Review" |
 | Cooling over 200 kW | One blended heat pump per Building Segment, unsplit (D4-29); PHX splits it only for WUFI-Passive | That METr takes one system over 200 kW with no cap, as D4-29 assumed | DECISIONS F40, D4-29 |
 | Piping calculation method | No field: honeybee-ph's `PhHotWaterSystem` has none until [honeybee_ph#135](https://github.com/PH-Tools/honeybee_ph/issues/135) (open on 2026-11-25); PHX writes `calc_method` to METr at its default | Which method METr receives and which methods read the drawn tree | DECISIONS F14, D4-12; P4-06 evidence |
@@ -140,3 +178,4 @@ consumer acceptance. B1 conversion evidence is prior art.
 | 2026-12-04 | Ed authorized implementation through the pr-loop, merging on green CI with every review comment addressed. Issue #666 filed. The agents question stays at the plan default (DM-09). |
 | 2026-12-04 | S2 implemented on branch: PHX 1.61.1 in the runtime manifest, `pins_check` reads the `phx` group. |
 | 2026-12-04 | S3 implemented on branch: the METr exporter registered, `ExporterFailure`, and the runtime entry runs a requested exporter beside the result. |
+| 2026-12-04 | S4 implemented on branch: preflight findings name the exporters they block or are about; the METr blockers and the two reproduced quantity warnings. |

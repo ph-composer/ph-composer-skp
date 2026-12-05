@@ -5,6 +5,9 @@ module PhComposer
     # The codes thermal bridges report under their own noun, published in docs/API_REFERENCE.md.
     module Codes
       ALL = {
+        "thermal_bridge.quantity_not_in_metr" => "A Thermal Bridge run's quantity is not 1. The pinned PHX writes " \
+                                                 "METr its length once, with no quantity. A METr export warning " \
+                                                 "only.",
         "thermal_bridge.psi_missing" => "A Thermal Bridge Type has no psi-value, so an Edge using it cannot export.",
         "thermal_bridge.type_missing" => "Assigned Edges name a Thermal Bridge Type that no longer exists, so they " \
                                          "cannot export.",

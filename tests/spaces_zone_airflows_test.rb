@@ -98,10 +98,12 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     assert_equal "detailed", zone("Zone A")["airflow_mode"]
   end
 
-  def test_a_zone_with_no_spaces_is_an_export_warning_that_does_not_block
+  # It blocks the METr exporter, whose file would give the Zone no floor area, and leaves Export HBJSON enabled.
+  def test_a_zone_with_no_spaces_is_an_export_warning_that_blocks_only_metr
     @model.entities << zone_group(3000, "C", [])
     findings = query(X::PREFLIGHT).fetch("findings").select { |row| row["code"] == "space.zone_without_spaces" }
-    assert_equal [["zon_CCCCCCCCCCCC", false]], findings.map { |row| row.values_at("object_id", "blocks_export") }
+    assert_equal [["zon_CCCCCCCCCCCC", false, ["metr"], nil]],
+                 findings.map { |row| row.values_at("object_id", "blocks_export", "blocks", "exporters") }
     assert_match(/Zone “Zone C” has no Spaces/, findings.first["message"])
   end
 
@@ -114,5 +116,14 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
              { "zone_id" => "zon_E", "name" => "Empty", "space_count" => 0 }]
     found = X.without_spaces_findings(zones, "zon_O" => "Out")
     assert_equal ["zon_E"], found.map { |row| row.fetch("object_id") }
+  end
+
+  # A Space named to one Zone but drawn inside a left-out Zone leaves export with it, so the Zone it names is
+  # counted without it.
+  def test_the_no_spaces_warning_leaves_out_spaces_that_leave_with_a_left_out_zone
+    zones = [{ "zone_id" => "zon_C", "name" => "C", "space_count" => 1 }]
+    assert_empty X.without_spaces_findings(zones, {})
+    found = X.without_spaces_findings(zones, { "zon_O" => "Out" }, { "zon_C" => 1 })
+    assert_equal [["zon_C", ["metr"]]], found.map { |row| row.values_at("object_id", "blocks") }
   end
 end

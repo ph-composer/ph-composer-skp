@@ -15,6 +15,10 @@ module PhComposer
       CASE_FIELDS = %w[heat_1 heat_2 cool_1 cool_2].freeze
       LIMIT_FIELDS = %w[verdict reason distance_km elevation_difference_m distance_ok elevation_ok].freeze
       CELL_FIELDS = %w[row column value as_read].freeze
+      # The exporter a Model with no complete climate blocks, by its registered name.
+      METR_EXPORTER = "metr"
+      MISSING_MESSAGE = "The Model has no climate. METr needs the monthly data and peak loads; add a climate in " \
+                        "Climate."
       Optional = PhComposer::Export::Privacy::Optional
       # What the Python section adds to the result for the report: the record's report block as Ruby wrote it,
       # what was written, and how many Building Segments carry it. `site_digest` lets conformance compare every
@@ -82,21 +86,38 @@ module PhComposer
       end
 
       # The same findings, read live, each about the Site record and none blocking; a settings dictionary the
-      # export could not read is the one blocking row, as it blocks the export.
+      # export could not read is the one blocking row, as it blocks the export. One row blocks the METr exporter
+      # whenever the Site section would write no climate (`metr_blocker`).
       def preflight(request)
         site = Settings::SITE.read(request.model)
         Settings::DESIGN_TEMPERATURES.read(request.model) # the export reads it too, and refuses it unreadable
         Settings::TRUE_NORTH.read(request.model)
         stored = Operations.stored(request.engine)
         climate = stored && Schema::KIND.values(stored)
+        blocker = metr_blocker(site, climate)
         findings = SiteRecord.findings(site, climate).map do |code, message|
-          { "code" => code, "section" => SECTION, "object_id" => SiteRecord::ID, "message" => message,
-            "blocks_export" => false }
+          row = { "code" => code, "section" => SECTION, "object_id" => SiteRecord::ID, "message" => message,
+                  "blocks_export" => false }
+          code == blocker ? row.merge("blocks" => [METR_EXPORTER]) : row
+        end
+        if blocker == SiteRecord::MISSING
+          findings << { "code" => blocker, "section" => SECTION, "object_id" => SiteRecord::ID,
+                        "message" => MISSING_MESSAGE, "blocks_export" => false, "blocks" => [METR_EXPORTER],
+                        "exporters" => [METR_EXPORTER] }
         end
         { "findings" => findings, "repairs" => [] }
       rescue CodedError => error
         { "findings" => [{ "code" => error.code, "section" => SECTION, "object_id" => SiteRecord::ID,
                            "message" => error.message, "blocks_export" => true }], "repairs" => [] }
+      end
+
+      # The code of the one finding that blocks the METr exporter, which needs the monthly data and peak loads,
+      # or nil: the reason SiteRecord.call leaves a climate out, or MISSING when the Model has none.
+      def metr_blocker(site, climate)
+        return SiteRecord::MISSING unless climate
+
+        reason = SiteRecord.left_out_reason(!site.fetch("latitude_deg").nil?, climate)
+        { "site_not_set" => SiteRecord::SITE_NOT_SET, "incomplete" => SiteRecord::INCOMPLETE }[reason]
       end
     end
   end
