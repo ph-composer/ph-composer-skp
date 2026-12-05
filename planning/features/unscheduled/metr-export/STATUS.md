@@ -45,17 +45,23 @@ DM-09 until Ed vetoes it. Next: S3, the METr exporter, and S4, which can run bes
   natively (CPython 3.11.13, the nine shipped wheels with `--no-deps`) and in the shipped Pyodide 0.24.1 core in
   Chromium 88 (Python 3.11.3, cross-origin isolated, no console output), with the B1 runner's wheel list moved to
   honeybee-ph 1.33.68 and PHX 1.61.1. Run back to back, the two METr files were byte-identical, SHA-256
-  `6f2942e3…20df86d2`, 55,915 bytes. A first pair run a minute apart differed only in `projD.date` minute, the
-  `datetime.now()` stamp B1 also recorded. Pyodide: boot 2,017 ms, wheels 263 ms, first import and conversion
-  1,613 ms, warm conversion 30.9 ms with output identical to the first.
+  `6f2942e3…20df86d2`, 55,916 bytes. A first pair run a minute apart differed only in `projD.date` minute, the
+  `datetime.now()` stamp B1 also recorded. In that run, Pyodide: boot 1,829 ms, wheels 245 ms, first import and
+  conversion 1,541 ms, warm conversion 31 ms with output identical to the first.
 - **Payload.** `make runtime-check`: 242 assets, 9 wheels, 23,767,025 bytes, under the 24,000,000-byte target
   and the 30,000,000-byte `installed_ceiling_bytes` (23,283,319 bytes before). `make runtime-pin-check`: 9 wheels
   agree, PHX through the `phx` dependency group, which `pins_check` now reads.
-- **Gate.** `make ci` passed; its RBZ check: 891 files, 9,612,311 bytes, 28,636,203 bytes installed.
+- **Gate.** `make ci` passed. Its RBZ check, the one that reads `installed_ceiling_bytes`: 891 files, 28,636,203
+  bytes installed, under the 30,000,000-byte ceiling and within 2,500,000 bytes of the 27,987,931-byte baseline.
 - **PHX round trips on 1.61.1.** `uv run --group phx pytest tests/python -k phx_round_trip`: 30 passed. The
   whole Python suite with the group: 531 passed, 1 skipped.
-- **Shipped runtime page.** `make runtime-browser-check`: PASS, cold boot 2,164 ms. Its probe does not import
-  the translation stack, so it does not exercise PHX; S3 wires the import and S7 runs it on the host.
+- **Shipped runtime page.** `uv run tools/runtime/browser_check.py --translation`: PASS in Chromium 88, cold boot
+  2,193 ms. Its export translation goes through the page's manifest-driven installer, which now fetches and
+  extracts all nine wheels, and matched the native translation. Nothing imports PHX there yet; S3 wires that.
+- **PHPP option labels in the wheel (review).** PHX ships `PHX/PHPP/phpp_localization/*.json`, which carry PHPP
+  drop-down labels its PHPP writer matches. The folder is identical in 1.60.0 and 1.61.1, so it is part of the
+  unmodified public wheel DM-06 chose, not of the 1.61.1 departure. For Ed: whether that wheel ships as is, or
+  PHX publishes a METr build without the PHPP tables (an upstream change).
 
 ## Owed checks from other packets
 
