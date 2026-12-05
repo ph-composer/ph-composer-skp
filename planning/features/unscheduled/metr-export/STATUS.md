@@ -165,6 +165,9 @@ Export tab.
   every completed export, stale staged files are matched by name and cleared only when a run writes, failure
   text is capped at 500 characters, a second answer or a late translation message is ignored, the page's
   conversion failures stay its own message. Left: an HBJSON-only export beside a METr file leaves it (DM-11 g).
+  Codex gpt-6-astra on #671, two findings, both fixed in 2a79b34d: a complete answer without string
+  `content_base64` is a failed conversion; the METr section renders after staging, so a file that could not be
+  written is reported as not written. Second cycle on 2a79b34d: no findings, approve.
 - **Owed to S7** (the [host recipe](host-recipe-s5.md), cases M1 to M6): both buttons' files (Export METr writes
   the trio, Export HBJSON beside it leaves the METr file), the replace question on macOS, a forced METr failure
   leaving the new pair and the earlier METr file, and Cancel during `converting`. Not run in S5.
