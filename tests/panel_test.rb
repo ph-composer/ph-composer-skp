@@ -2152,7 +2152,7 @@ class PanelTest < PhComposerTestCase
     assert_equal [{ "name" => "metr", "label" => "METr", "format" => "METr JSON" }], value.fetch("exporters")
     read = nil
     answer = lambda do |**args|
-      read = args.except(:context)
+      read = args.reject { |key, _value| key == :context }
       PhComposer::Outcome.completed(:revision => @session.revision, :value => {})
     end
     PhComposer::API.stub(:export_status, answer) do
