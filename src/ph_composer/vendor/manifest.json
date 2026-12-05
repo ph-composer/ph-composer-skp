@@ -851,9 +851,9 @@
       "sha256": "53c825755869f1a5f4f5bf3fbe49fca66094778fcd81ba509ea4c374df105c48"
     },
     "html/sections/export.js": {
-      "bytes": 16596,
+      "bytes": 28523,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "0db3052c6fc824457614ca3733d42a3814dd4a58234d5d4e6d966407a143c1e4"
+      "sha256": "2470d1a065040b505ec7a5538dd95a4d79b316728c0859ef25e01fa7c5128961"
     },
     "html/sections/setup.js": {
       "bytes": 2677,
@@ -871,9 +871,9 @@
       "sha256": "97b8a246cc4d191842bbdf7efcb2301d596831a9059517a667c3011300b0f605"
     },
     "html/shell.css": {
-      "bytes": 7724,
+      "bytes": 9557,
       "mime": "text/css; charset=utf-8",
-      "sha256": "91c251d19e6cd7cf8862f37412dbd351fcf0867539c040a50f1bbdb4f2748a9a"
+      "sha256": "731d78788027489c063ec0919e8b78a7399a49c98fc2635a385452fabc8d0507"
     },
     "html/snapshot.js": {
       "bytes": 4288,

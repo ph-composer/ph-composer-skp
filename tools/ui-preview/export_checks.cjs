@@ -1,0 +1,152 @@
+/* The Export tab with a declared exporter, METr, on the shipped panel page in Chromium at each panel size: a
+   METr blocker disables Export METr with its reason mark and leaves Export HBJSON enabled, the findings under
+   their own headings; a METr run shows its converting stage with only Cancel; a failed conversion shows the
+   host's sentence, reads the run's report in fragments, and Copy details copies the report's METr section. A
+   stand-in `sketchup` bridge records what the page sends; host answers are delivered as the host's
+   execute_script delivers them. Screenshots go to the evidence directory for a design review. */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { check } = require("./support/browser_evidence.cjs");
+const { PANEL_SIZES, paneFacts, setPanelSize } = require("./support/pane_fit.cjs");
+
+const BASE = `http://127.0.0.1:${process.env.UI_PREVIEW_PORT || "8765"}/src/ph_composer/html/`;
+const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE || fs.mkdtempSync(path.join(os.tmpdir(), "phc-export-"));
+fs.mkdirSync(output, { recursive: true });
+
+const SNAPSHOT = { product: "PH-Composer", version: "0.1.0-dev", session: "session-a", revision: 1,
+  build: { build: "0123456789ab", commit: null }, file_name: "townhouse.skp", edit_path: [], sections: {},
+  preferences: { unit_system: "SI", dimension_formats: {}, number_format: { decimal: ".", locale: "en-US" } } };
+const METR = { name: "metr", label: "METr", format: "METr JSON" };
+const zone = name => ({ code: "space.zone_without_spaces", section: "ph_composer.spaces.export.spaces",
+  object_id: `zon_${name}`, blocks_export: false, blocks: ["metr"],
+  message: `Zone “${name}” has no Spaces. It exports its geometry, but WUFI-Passive and METr give it no iCFA, ` +
+    "net volume or ventilation. Add Spaces before calculating.",
+  locate: { name: "ph_composer.zones.faces.locate", params: { zones: [{ zone_id: `zon_${name}`, zone_path: [1] }] } } });
+const BLOCKERS = [zone("Level 2 East"), zone("Stair"), { code: "climate.missing", section: "ph_composer.climate.export.site",
+  object_id: null, blocks_export: false, blocks: ["metr"], exporters: ["metr"],
+  message: "The Model has no climate. Choose a station in the Site section before exporting METr." }];
+const WARNINGS = [{ code: "mechanical.fan_quantity_not_in_metr", section: "ph_composer.mechanical.export.fans",
+  object_id: "fan_Aa11Bb22Cc33", blocks_export: false, exporters: ["metr"],
+  message: "Fan “Kitchen hood” has quantity 2. METr receives one exhaust device per Building Segment, with one Fan's flow." }];
+const FAILURE = "METr conversion failed: PHX could not build the PHX project at Zone Level 2 East (KeyError). The " +
+  "HBJSON and Export report were written; any previous METr file is unchanged.";
+const TRACE = "PHX 1.61.1, honeybee-ph 1.33.68\nTraceback (most recent call last):\n" +
+  "  File \"PHX/from_HBJSON/create_variant.py\", line 412, in from_hb_rooms\nKeyError: 'seg_level2_east'";
+// The shape Export::Report renders: sections under h2 headings, the METr section's facts table and detail.
+const REPORT = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Export report</title></head><body>" +
+  "<main><h1>Export report</h1><section><h2>Model</h2><p>2 Zones.</p></section><section><h2>METr</h2>" +
+  "<p>Not converted. No townhouse.metr.json was written; any previous one is unchanged.</p><table><thead><tr>" +
+  "<th>Item</th><th>Value</th></tr></thead><tbody><tr><td>Stage</td><td>build_project</td></tr><tr><td>Subject</td>" +
+  `<td>Zone Level 2 East</td></tr></tbody></table><pre>${TRACE.replace(/</g, "&lt;")}</pre></section></main></body></html>`;
+
+check({ name: "export_metr", output }, async ({ newPage, step }) => {
+  const page = await newPage({ viewport: { width: 1280, height: 800 } });
+  await page.route("**/favicon.ico", route => route.fulfill({ status: 204 }));
+  await page.addInitScript(() => {
+    window.sent = [];
+    window.sketchup = { ph_composer_message: message => window.sent.push(JSON.parse(message)) };
+  });
+  const deliver = (type, payload) => page.evaluate(([kind, body]) => {
+    PhComposerUI.get("panel").receive({ type: kind, payload: body });
+  }, [type, payload]);
+  const sent = type => page.evaluate(kind => window.sent.filter(message => message.type === kind), type);
+  const pane = page.locator("[data-section='export']");
+  const shoot = async (name) => {
+    for (const [width, height] of PANEL_SIZES) {
+      await setPanelSize(page, width, height);
+      const facts = await paneFacts(page, { floating: [], header: null });
+      assert.equal(facts.sideways, false, `${name} ${width} x ${height}: the pane does not scroll sideways`);
+      const row = await pane.locator(".phc-export-actions").boundingBox();
+      assert.ok(row.x >= 0 && row.x + row.width <= width, `${name} ${width} x ${height}: the actions row fits`);
+      await page.screenshot({ path: path.join(output, `${name}-${width}x${height}.png`), fullPage: true });
+    }
+    await setPanelSize(page, 1280, 800);
+  };
+  const open = async (findings) => {
+    await page.goto(`${BASE}index.html`);
+    await deliver("panel.snapshot", SNAPSHOT);
+    await page.evaluate(() => PhComposerUI.get("panel").showTab("export"));
+    const [preflight] = await sent("export.preflight");
+    const [latest] = await sent("export.latest");
+    await deliver("export.result", { request_id: preflight.payload.request_id, session: "session-a",
+      outcome: { status: "completed", value: { findings, repairs: [], exporters: [METR] } } });
+    await deliver("export.result", { request_id: latest.payload.request_id, session: "session-a",
+      outcome: { status: "completed", value: null } });
+  };
+
+  step("METr blockers disable Export METr with its reason, Export HBJSON stays enabled");
+  await open(BLOCKERS.concat(WARNINGS));
+  const hbjson = pane.getByRole("button", { name: "Export HBJSON…" });
+  const metr = pane.getByRole("button", { name: "Export METr…" });
+  assert.equal(await hbjson.isEnabled(), true);
+  assert.equal(await metr.isDisabled(), true);
+  assert.equal(await pane.locator(".phc-heading button").count(), 0, "the header holds the title only");
+  assert.equal(await pane.locator(".phc-export-readiness").innerText(),
+    "Ready to export HBJSON. Finish 3 things before exporting METr.");
+  assert.deepEqual(await pane.locator(".phc-export-group > h2, .phc-export-group > summary").allInnerTexts(),
+    ["Before exporting METr", "Worth checking for METr · 1 finding"]);
+  const hb = await hbjson.boundingBox(), mt = await metr.boundingBox(), list = await pane.locator(".phc-export-group").first().boundingBox();
+  assert.ok(hb.y > list.y + list.height - 1, "the buttons sit under the attached list");
+  assert.ok(Math.abs(hb.y - mt.y) < 1 && hb.x < mt.x, "Export HBJSON and Export METr side by side");
+  const reason = pane.getByRole("button", { name: "Why Export METr is unavailable" });
+  await reason.click();
+  assert.match(await page.locator(".phc-blocked-reason-text", { hasText: "METr" }).innerText(),
+    /^Finish the 3 things under Before exporting METr\. Export HBJSON is not affected\.$/);
+  await page.screenshot({ path: path.join(output, "blocked-reason.png") });
+  await page.keyboard.press("Escape");
+  await shoot("blocked");
+
+  step("a METr run says Converting to METr and offers only Cancel export");
+  await open(WARNINGS);
+  await pane.getByRole("button", { name: "Export METr…" }).click();
+  const [start] = await sent("export.start");
+  assert.equal(start.payload.exporter, "metr");
+  await deliver("export.result", { request_id: start.payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, outcome: null } } });
+  assert.equal(await pane.locator(".phc-export-status.is-running").innerText(), "Converting to METr…");
+  assert.deepEqual(await pane.locator(".phc-export-actions button").allInnerTexts(), ["Cancel export"]);
+  await shoot("converting");
+
+  step("a failed conversion shows the sentence, reads the report and copies its METr section");
+  await page.waitForFunction(() => window.sent.some(message => message.type === "export.status"));
+  const poll = (await sent("export.status")).pop();
+  await deliver("export.result", { request_id: poll.payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { task_id: "task-1", stage: "finished", cancellable: false,
+      diagnostics: { report: { bytes: REPORT.length } },
+      outcome: { status: "completed", code: "export.exporter_failed", message: FAILURE,
+        value: { exporter: { name: "metr", state: "failed", stage: "build_project" },
+          location: { label: "~/Projects/Townhouse/townhouse.hbjson" },
+          result: { canonical_model: { rooms: 14, faces: 212, surface_pairs: 31 } } } } } } });
+  const failure = pane.getByRole("alert");
+  assert.equal(await failure.locator("p").first().innerText(), FAILURE);
+  assert.equal(await pane.getByRole("button", { name: "Reading details…" }).isDisabled(), true,
+    "nothing to copy before the report is read");
+  const text = JSON.stringify(REPORT), cut = Math.floor(text.length / 2);
+  for (const [index, piece] of [text.slice(0, cut), text.slice(cut)].entries()) {
+    const reads = (await sent("export.status")).filter(message => message.payload.part === "report");
+    const read = reads[reads.length - 1];
+    assert.equal(read.payload.cursor || null, index === 0 ? null : "c2");
+    await deliver("export.result", { request_id: read.payload.request_id, session: "session-a", outcome: {
+      status: "completed", value: { fragment: { text: piece, total_bytes: Buffer.byteLength(text) },
+        next_cursor: index === 0 ? "c2" : null } } });
+  }
+  const copy = pane.getByRole("button", { name: "Copy details" });
+  assert.equal(await copy.isEnabled(), true);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await copy.click();
+  assert.match(await page.locator(".phc-floating-notice[data-tone=success]").innerText(), /Copied the METr failure details\./);
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(copied.startsWith(FAILURE), "the copy leads with the sentence");
+  assert.ok(copied.includes("Stage: build_project") && copied.includes("KeyError: 'seg_level2_east'"), copied);
+  await failure.getByText("Details", { exact: true }).click();
+  assert.match(await failure.locator("pre").innerText(), /Subject: Zone Level 2 East/);
+  await shoot("failed");
+  await pane.getByText("Last export report").click();
+  await page.frameLocator("iframe[title='Last export report']").getByRole("heading", { name: "METr" }).waitFor();
+  await page.screenshot({ path: path.join(output, "failed-report.png"), fullPage: true });
+  return `PASS: Export METr at ${PANEL_SIZES.length} panel sizes: blocked with its reason and Export HBJSON enabled, ` +
+    `findings under their own headings, Converting to METr with only Cancel, the failure sentence, the report read ` +
+    `in fragments and Copy details; evidence in ${output}`;
+});

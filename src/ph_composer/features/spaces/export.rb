@@ -180,16 +180,25 @@ module PhComposer
       # read together by id, as its Spaces' membership is. It does not block the HBJSON, which WUFI-Passive opens
       # with no iCFA, net volume or ventilation for the Zone; it blocks the METr exporter, whose file would carry
       # no floor area for it. `gone` counts, by the Zone each names, the Spaces that leave export inside a
-      # left-out Zone, which the read's Zone rows still count.
+      # left-out Zone, which the read's Zone rows still count. The row's Locate frames every occurrence of the
+      # Zone by its Faces (zone_locate).
       def without_spaces_findings(zone_rows, left_out, gone = {})
         zone_rows.group_by { |zone| zone.fetch("zone_id") }.filter_map do |zone_id, rows|
           kept = rows.sum { |zone| zone.fetch("space_count") } - gone.fetch(zone_id, 0)
           next if left_out.key?(zone_id) || kept.positive?
 
-          { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
-            "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,
-            "blocks" => [METR_EXPORTER] }
+          row = { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
+                  "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,
+                  "blocks" => [METR_EXPORTER] }
+          zones = rows.filter_map { |zone| zone["zone_path"] && zone.slice("zone_id", "zone_path") }
+          zones.empty? ? row : row.merge("locate" => zone_locate(zones))
         end
+      end
+
+      # The Zones feature's Faces Locate over every Face of the Zone occurrences `zones` names, every
+      # occurrence of a copied Zone included; the Faces are read when the user asks, not by the preflight.
+      def zone_locate(zones)
+        { "name" => "#{Zones::Faces::PREFIX}.locate", "params" => { "zones" => zones } }
       end
 
       def without_spaces_message(zone_name)

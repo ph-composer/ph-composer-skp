@@ -107,6 +107,24 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     assert_match(/Zone “Zone C” has no Spaces/, findings.first["message"])
   end
 
+  # Its Locate names the Zone to the Zones Faces Locate, which frames its Faces when the user asks.
+  def test_the_no_spaces_warning_locates_the_zone_by_its_faces
+    @model.entities << zone_group(3000, "C", [floor_face(3001, rectangle(20, 0, 3, 4))])
+    findings = query(X::PREFLIGHT).fetch("findings").select { |row| row["code"] == "space.zone_without_spaces" }
+    assert_equal [{ "name" => "ph_composer.zones.faces.locate",
+                    "params" => { "zones" => [{ "zone_id" => "zon_CCCCCCCCCCCC", "zone_path" => [3000] }] } }],
+                 findings.map { |row| row["locate"] }
+  end
+
+  # A copied Zone is one finding whose Locate names every occurrence.
+  def test_the_no_spaces_locate_names_every_occurrence_of_a_copied_zone
+    zones = [{ "zone_id" => "zon_E", "zone_path" => [1], "name" => "E", "space_count" => 0 },
+             { "zone_id" => "zon_E", "zone_path" => [2], "name" => "E", "space_count" => 0 }]
+    found = X.without_spaces_findings(zones, {})
+    assert_equal [[{ "zone_id" => "zon_E", "zone_path" => [1] }, { "zone_id" => "zon_E", "zone_path" => [2] }]],
+                 found.map { |row| row.dig("locate", "params", "zones") }
+  end
+
   # A Zone in no Building Segment leaves export with everything in it, so its emptiness is not reported; a copied
   # Zone's occurrences are read together by id, as its Spaces' membership is.
   def test_the_no_spaces_warning_skips_a_left_out_zone_and_reads_a_copy_by_id
@@ -114,7 +132,7 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
              { "zone_id" => "zon_A", "name" => "A", "space_count" => 0 },
              { "zone_id" => "zon_O", "name" => "Out", "space_count" => 0 },
              { "zone_id" => "zon_E", "name" => "Empty", "space_count" => 0 }]
-    found = X.without_spaces_findings(zones, "zon_O" => "Out")
+    found = X.without_spaces_findings(zones, { "zon_O" => "Out" })
     assert_equal ["zon_E"], found.map { |row| row.fetch("object_id") }
   end
 

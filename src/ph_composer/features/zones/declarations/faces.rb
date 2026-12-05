@@ -146,8 +146,11 @@ module PhComposer
                                                                        "assignment may change.")
         }).freeze
         LOCATE_PARAMS = Shapes.object({
-          "faces" => FACES.merge("description" => "The Face occurrences to bring into view and outline.")
-        }).freeze
+          "faces" => FACES.merge("description" => "The Face occurrences to bring into view and outline."),
+          "zones" => { "type" => "array", "items" => ZONE_REFERENCE, "minItems" => 1, "maxItems" => 500,
+                       "description" => "In place of faces: Zone occurrences, every Face of each brought into " \
+                                        "view and outlined." }
+        }, :optional => %w[faces zones]).freeze
         SELECT_PARAMS = Shapes.object({
           "faces" => FACES.merge("description" => "The Face occurrences to select and bring into view.")
         }).freeze
@@ -373,15 +376,16 @@ module PhComposer
         def declare_locate(feature)
           feature.on_host_event(:selection_changed) { |session| Faces.locate_highlight(session).clear }
           feature.view_command("#{PREFIX}.locate",
-                               :description => "Bring an explicit set of Faces into view and outline them, " \
-                                               "leaving the selection alone.",
+                               :description => "Bring an explicit set of Faces, or every Face of the named " \
+                                               "Zones, into view and outline them, leaving the selection alone.",
                                :refuses => [],
                                :side_effects => "Moves the camera to frame the Faces and outlines them until " \
                                                 "the selection changes. The edit path, the selection and the " \
                                                 "revision are unchanged.",
                                :params => LOCATE_PARAMS, :result => LOCATE_RESULT,
-                               :examples => [{ "faces" => [EXAMPLE_FACE] }]) do |request|
-            Faces.locate(request, :faces => request.params.fetch("faces"))
+                               :examples => [{ "faces" => [EXAMPLE_FACE] },
+                                             { "zones" => [EXAMPLE_FACE.slice("zone_id", "zone_path")] }]) do |request|
+            Faces.locate(request, :faces => request.params["faces"], :zones => request.params["zones"])
           end
           feature.view_command("#{PREFIX}.clear_locate",
                                :description => "Remove the outline the last Locate left in the viewport.",

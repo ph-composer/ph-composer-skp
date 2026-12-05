@@ -656,6 +656,25 @@ class ClassifyToolTest < PhComposerTestCase
     assert_equal 1, @model.overlays.count { |overlay| overlay.is_a?(outline) }
   end
 
+  # Locate takes Zone occurrences in place of Faces and outlines every Face of each, counting a Zone it cannot
+  # find as missing; it takes one of the two, never both or neither.
+  def test_locate_takes_zones_and_outlines_every_face_of_each
+    zone(1_302, 2)
+    reference = list_faces.first.fetch("reference").slice("zone_id", "zone_path")
+    gone = reference.merge("zone_path" => [9_999])
+    context = PhComposer::API.connect(:session_id => @session.id)
+    locate = ->(params) { API.view(:context => context, :name => "ph_composer.zones.faces.locate", :params => params) }
+
+    outcome = locate.call({ "zones" => [reference, gone] })
+
+    assert_equal({ "found" => 2, "missing" => 1 }, outcome.fetch("value"))
+    assert PhComposer::Zones::Faces.locate_highlight(@session).active?
+    assert_empty @model.selection.to_a, "Locate never changes the selection"
+    both = locate.call({ "zones" => [reference], "faces" => [list_faces.first.fetch("reference")] })
+    assert_equal %w[refused params.invalid], both.values_at("status", "code")
+    assert_equal "refused", locate.call({}).fetch("status")
+  end
+
   # The outline lasts until the next selection change or an explicit clear, and a clear removes the
   # overlay with it.
   def test_the_locate_outline_clears_on_a_selection_change_and_on_clear_locate

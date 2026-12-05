@@ -536,7 +536,9 @@ row's owner and key, filtered by owner, codes, severity or record id without cha
 exporter's file (API 1.119) adds `blocks`, the exporters it blocks, or `exporters`, the only exporters it is about,
 each a list of registered exporter names such as `metr`; `blocks_export` and `ready` stay about the HBJSON, and
 an HBJSON run's report leaves out a row with `exporters` (CONTRACTS.md, "Translation sections and artifacts").
-`compact`'s counts cover every row, those with `exporters` among the warnings. Each preflight
+`compact`'s counts cover every row, those with `exporters` among the warnings. Since API 1.121
+`ph_composer.zones.faces.locate` takes `zones` in place of `faces`, and `space.zone_without_spaces` carries that
+`locate` over every occurrence of its Zone. Each preflight
 also runs extraction's metadata rules (`Export::MetadataCheck`, the same rules `Export::RecordReader`
 raises on) over the records its section reads, so a reserved `user_data` key or extension data nothing
 exports is reported before a run; HBJSON conformance and the passed `user_data` guard stay translation

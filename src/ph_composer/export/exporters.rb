@@ -30,6 +30,11 @@ module PhComposer
         end
       end
 
+      # Each declared exporter as the panel's Export tab offers it: its name, label and format.
+      def offered
+        ALL.values.map { |exporter| exporter.to_h.slice(:name, :label, :format).transform_keys(&:to_s) }
+      end
+
       # The exporter's file beside the HBJSON at `hbjson_path`: the same stem with its suffix.
       def path(hbjson_path, exporter)
         hbjson_path.to_s.sub(/\.hbjson\z/i, "") + exporter.suffix

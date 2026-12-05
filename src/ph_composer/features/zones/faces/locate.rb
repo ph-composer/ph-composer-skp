@@ -23,7 +23,24 @@ module PhComposer
         # rather than refusing the rest: Locate is a way of finding things, and the caller's list may
         # be as old as the last read it came from.
         def call(session, references)
-          found = resolve(session.model, references)
+          show(session, resolve(session.model, references))
+        end
+
+        # Locate over every Face of the Zone occurrences `zones` names ({ zone_id, zone_path }), read when the
+        # caller asks, so a caller naming a whole Zone carries two ids, not its Faces. Answers
+        # [Faces found, Zone references that matched no occurrence].
+        def zones(session, zones)
+          index = Zones::Index.new(session.model)
+          wanted = Array(zones).map { |zone| [zone["zone_id"], zone["zone_path"]] }
+          matched = Zones::Occurrences.zones(session.model, :index => index).select do |zone|
+            wanted.include?([zone.record.fetch("id"), zone.path])
+          end
+          found = matched.flat_map { |zone| Zones::Occurrences.faces(zone, :index => index) }
+          located = matched.map { |zone| [zone.record.fetch("id"), zone.path] }.uniq
+          [show(session, found), wanted.uniq.length - located.length]
+        end
+
+        def show(session, found)
           zoom(session.model, found)
           Faces.locate_highlight(session).show(found)
           found
@@ -63,7 +80,7 @@ module PhComposer
           ViewFraming.call(view, points, found.map(&:entity))
         end
 
-        private_class_method :resolve, :zoom
+        private_class_method :resolve, :zoom, :show
       end
     end
   end

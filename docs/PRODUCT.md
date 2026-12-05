@@ -559,8 +559,16 @@ adjacencies need updating. Review warnings about omitted or uncertain geometry. 
 **Zones > Programs** at its Zones. A Zone in no Building Segment is left out of the export with its
 Faces, Spaces, Edges and windows, and the report names it. A Surface Face paired with a Face of a
 left-out Zone blocks the export. When you move a Zone out of every Segment, PH-Composer offers to
-make such Faces an Attached zone boundary, in one Undo step. Choose a
+make such Faces an Attached zone boundary, in one Undo step. Click **Export HBJSON…**, choose a
 destination and write the HBJSON and its companion report. Use the findings in the Export tab to diagnose a stopped run. Save changes to the SKP through SketchUp.
+
+**Export METr…**, beside it, also converts that HBJSON to a METr file, `name.metr.json`, written beside the
+HBJSON and its report with the same name. Its own findings are listed under **Before exporting METr**: a Zone
+with no Spaces (its **Locate** frames the Zone's Faces) and a Site with no complete climate. While any remains,
+Export METr is unavailable and the mark beside it says why; Export HBJSON is not affected. Warnings about what
+METr receives are under **Worth checking for METr**. If the conversion fails, the HBJSON and report are still
+written and any earlier METr file is kept. The Export tab names the step that failed; **Copy details** copies it
+with the full detail from the report, for a support request.
 
 The HBJSON carries each served Zone's equipment on its Room: its Ventilator, Hot Water System with its
 tanks, heaters and piping, the blended heat pump of its Building Segment, and its electric heaters,

@@ -83,6 +83,27 @@
 .live-panel [data-section="export"] .phc-heading + p { margin-top: -6px; color: var(--muted); }
 .live-panel .phc-export-readiness.is-blocked + .phc-export-group li:last-child { border-bottom: 0; }
 .live-panel .phc-export-readiness.is-blocked:not(:last-child) { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+/* The export buttons sit centred under the readiness line, or under the list attached to it, rather than in the
+   page header: two peer exports would otherwise contest its one primary slot. */
+.live-panel .phc-export-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 8px 10px; margin: 16px 0 20px; }
+.live-panel .phc-export-readiness + .phc-export-actions { margin-top: 0; }
+.live-panel .phc-export-actions button { width: auto; }
+/* A run whose exporter's file was not written: a borderless red surface with rounded corners. */
+.live-panel .phc-export-failure { display: flex; gap: 10px; margin: 0 0 12px; padding: 12px 14px;
+  border-radius: var(--radius-md); background: var(--error-surface); color: var(--red); }
+.live-panel .phc-export-failure > .phc-glyph { flex: none; margin-top: 1px; }
+.live-panel .phc-export-failure-body { flex: 1; min-width: 0; }
+.live-panel .phc-export-failure p { margin: 0; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.live-panel .phc-export-failure-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.live-panel .phc-export-failure-actions button { display: inline-flex; align-items: center; gap: 6px; width: auto; }
+.live-panel .phc-export-failure-detail { margin-top: 10px; color: var(--ink); }
+.live-panel .phc-export-failure-detail summary { cursor: pointer; }
+.live-panel .phc-export-failure-detail pre { max-height: 240px; margin: 8px 0 0; padding: 10px; overflow: auto;
+  border-radius: var(--radius-md); background: var(--surface); font-size: var(--text-sm); line-height: 1.45;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The text a Copy button selects to copy within the click, off screen. */
+.phc-copy-buffer { position: fixed; top: 0; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .phc-export-last { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 /* Exports by agents close the tab, set apart as the last export is. */
 .phc-export-agents { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
