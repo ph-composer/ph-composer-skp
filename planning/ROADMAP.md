@@ -89,7 +89,7 @@ The early proof does not mark the full feature packets complete.
 | --- | --- | --- | --- |
 | 1.1 | [Zones and adjacency](archive/phase-01-zones-and-adjacency/README.md) | Phase 1 scope merged to main; later-phase scope remains | First, because a boundary condition names what is on the other side |
 | 1.2 | [Face assignment](archive/face-assignment/README.md) | Phase 1 scope merged to main and host-verified; assembly assignment implemented; affected integration accepted | Face type and boundary condition first. The Assembly column is delivered on the Phase 2 branch. Brings the Classify tools and the Colour-by component |
-| 1.3 | [Validation and export](features/cross-phase/validation-and-export/README.md) | Phase 1 HBJSON/report scope merged to main; METr exporter deferred | Owns the export run, findings, Export tab, canonical HBJSON/report pair; METr exporter deferred |
+| 1.3 | [Validation and export](features/cross-phase/validation-and-export/README.md) | Phase 1 HBJSON/report scope merged to main; METr exporter delivered 2026-12-05 by [METr export](archive/metr-export/README.md) | Owns the export run, findings, Export tab, canonical HBJSON/report pair; the METr exporter is a registered exporter on that pair |
 
 Exit: draw two boxes, make them Zones, classify the faces, export and reload the exact HBJSON. Constructions
 use one deterministic development-only placeholder. That placeholder is a vertical-slice fixture,
@@ -116,7 +116,7 @@ Phase 1 changed in these packets and the ten choices Ed answered on 2026-09-30.
 
 Exit: the two-Zone model with authored Assemblies and placed window units exports a canonical
 HBJSON/report pair from the normal packaged build, and the four definition kinds copy in from a
-library file. METr conversion stays deferred.
+library file. METr conversion stayed deferred at Phase 1 and shipped on 2026-12-05 ([METr export](archive/metr-export/README.md)).
 
 ## Phase 3: rooms and junctions
 
@@ -231,12 +231,9 @@ packet is archived. The
 record authoring, export tasks, the pinned wheel payload and fresh integrated acceptance.
 The normal build safely refuses without authored Assemblies; successful Phase 1 translation uses
 an explicit tools-only provider. Phase 2 supplies real Assembly/material authoring and its gates.
-SketchUp 2023/Windows host proof and public distribution remain separate. METr decisions
-wait until that work is separately scheduled.
-
-B1 proved PHX conversion, not import into METr. Keep its evidence for the deferred exporter.
-Phase 1 needs no METr floor-area workaround. Revisit consumer requirements against the authoring
-features available when METr development resumes.
+SketchUp 2023/Windows host proof and public distribution remain separate. The METr decisions were
+made by the [METr export](archive/metr-export/README.md) packet (DM-01 to DM-12), and METr import was
+accepted on 2026-12-05.
 
 ## Ledger
 
@@ -291,4 +288,4 @@ prerequisites and carried B1/B2 conditions into the next phase.
 | 2026-11-25 | Phase 7 Mechanical: P4-01 to P4-14f merged (#564 to #588); P4-15's offline part (acceptance and handoff) in review. Every host case is owed to the MS1, MS2 and MS3 sittings, so the phase and the MVP boundary are not closed. |
 | 2026-11-28 | Phase 7 Mechanical: P4-15 (#591) and the closeout (#607) merged; the final host sitting, 2026-11-27 to 2026-11-28, passed every M case, `M15` included, with `S10` blocked on its fixture ([phase-07-final](native-acceptance/evidence/phase-07-final.md)). The archive PR is owed, so the phase and the MVP boundary are not yet closed. |
 | 2026-11-28 | Phase 7 Mechanical complete and archived at `archive/phase-07-mechanical/` after #608 merged (`0707beca`). Ed's decisions of 2026-11-28: `T04` and `T08` count once, `M08`'s copy checked in Excel, `M13e`'s pick reach a note (follow-up 57), the `ZO-O7` crash non-blocking as #609, `S10` blocked on its fixture (follow-up 56), and follow-up 71 not blocking. The MVP boundary D1 set is reached within the packet's completion boundary; open follow-ups stay in the P4-15 evidence. Not released. |
-| 2026-12-05 | METr export complete and archived as `metr-export`: S2 to S6 merged (#668 to #673), S7 host cases and METr consumer import pass on `851e875b`. Phase 1 row A15 closed; DM-11 (g) open for Ed. |
+| 2026-12-05 | METr export complete and archived as `metr-export`: S2 to S6 merged (#668 to #673), S7 host cases and METr consumer import pass on `851e875b`. Phase 1 row A15 closed; DM-11 (g) decided by Ed (an HBJSON-only export leaves the METr file as is). |

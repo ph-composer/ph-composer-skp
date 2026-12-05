@@ -2,7 +2,7 @@
 
 PH-Composer is a free, open-source SketchUp extension for authoring Phius passive building models.
 The SKP file holds the geometry, definitions and assignments. You can enter everything by hand or
-copy definitions from a library into the model. Export writes HBJSON and a companion report.
+copy definitions from a library into the model. Export writes HBJSON and a companion report, and Export METr also converts that HBJSON to a METr file.
 
 ## Build a model
 
@@ -10,7 +10,7 @@ copy definitions from a library into the model. Export writes HBJSON and a compa
 - Build opaque Assemblies from Materials. Define Window Types and place them on envelope Faces.
 - Assign psi-values to edges and review thermal bridge runs in the Schedule.
 - Add Spaces, mark iCFA and enter ventilation rates.
-- Run Export preflight, resolve blocking findings and write the HBJSON and report.
+- Run Export preflight, resolve blocking findings and write the HBJSON and report, or a METr file beside them.
 
 [Modeling guide](docs/PRODUCT.md) · [Installation and troubleshooting](docs/HELP.md) ·
 [Documentation](docs/.index.md)

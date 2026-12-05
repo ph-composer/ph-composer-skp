@@ -1,7 +1,7 @@
 # Model a building in PH-Composer
 
 Open a SketchUp model of the building. Work through the envelope and Spaces, then save the
-SKP and write HBJSON from the Export tab.
+SKP and write HBJSON, or HBJSON and a METr file, from the Export tab.
 
 ## Set the site and the design temperatures
 
