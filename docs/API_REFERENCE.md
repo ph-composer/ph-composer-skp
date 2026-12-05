@@ -132381,7 +132381,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
-| `mechanical.fan_quantity_not_in_metr` | A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device with one Fan's flow and no quantity; its Power keeps the quantity. A METr export warning only. |
+| `mechanical.fan_quantity_not_in_metr` | A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
 | `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters and keep one tap point count. |

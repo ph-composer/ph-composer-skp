@@ -100,7 +100,7 @@ DM-09 until Ed vetoes it. Next: S5, which wires the exporter into the export tas
     reaches METr whole. A departure: no duct warning (DM-10).
   - Fans, **reproduced**: F-1, a kitchen hood of quantity 2 at 250 m3/h, is one `lExhVent` row, `ExhVfR` 250.0,
     with no quantity key; its Power's `lSuppDev` row keeps `quantity` 2. Warning
-    `mechanical.fan_quantity_not_in_metr`: one exhaust device with one Fan's flow.
+    `mechanical.fan_quantity_not_in_metr`: one exhaust device per Building Segment, each with one Fan's flow (Codex reproduced two devices for two Segments).
   - Thermal bridges, **reproduced**: Balcony 1, 4.0 m at quantity 2, is one `lTbZ` row, `lengthTbZ` 4.0, with no
     quantity key. PHX's merge key includes the bridge's name and run names differ, so no run is merged: the warning
     `thermal_bridge.quantity_not_in_metr` covers every run whose quantity is not 1, fractions included (the
@@ -112,6 +112,13 @@ DM-09 until Ed vetoes it. Next: S5, which wires the exporter into the export tas
 - **Tests.** Ruby: `climate_export_test` (14 runs), `thermal_bridge_export_test` (12), `mechanical_fan_export_test`
   (9), `spaces_zone_airflows_test` (6), `export_preflight_test` (6), `export_tasks_test` focused run, 0 failures.
   JS: `panel_app_test.js` 75 pass.
+- **Gate.** `make ci` on the first commit (70790c58): Ruby 3795 runs, 0 failures, 1 skip; JS 1293 pass, 0 fail;
+  Python 558 passed, 1 skipped; RBZ verified, 892 files, 28,654,201 bytes installed.
+- **Review.** Sonnet read-through before the gate: a missed `panel_test.rb` assertion (fixed), compact counts
+  include METr-only rows (documented), a blocked run's METr warning (skipped). Codex gpt-6.2-sol on #670, three
+  findings, all fixed: a METr-only row setting `blocks_export` is now an internal error at the preflight
+  boundary; the panel's request and last-export lists leave METr-only rows out; the Fan wording says one
+  exhaust device per Building Segment.
 - **Not run.** No host case; the panel's METr findings are S6's.
 
 ## Owed checks from other packets

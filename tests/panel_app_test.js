@@ -1187,6 +1187,23 @@ test("Export leaves out a finding about an exporter's file alone, which is not a
   assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent, "Ready to export.");
 });
 
+test("a refused request lists its HBJSON findings and leaves out those about an exporter's file alone", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 1));
+  enterExport(p);
+  var pane = function () { return p.query("[data-section='export']"); };
+  pane().querySelector("button").listeners.click({});
+  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
+    status: "refused", code: "export.blocked", message: "Resolve the blocking findings before exporting.",
+    findings: [{ code: "zone.none", blocks_export: true, message: "The Model has no Zones." },
+      { code: "climate.missing", blocks_export: false, blocks: ["metr"], exporters: ["metr"],
+        message: "The Model has no climate." }] } });
+  function text(node) { return node.textContent + node.children.map(text).join(""); }
+  assert.ok(text(pane()).includes("From this request"));
+  assert.ok(text(pane()).includes("The Model has no Zones."));
+  assert.ok(!text(pane()).includes("The Model has no climate."));
+});
+
 test("Export keeps one cause from two export sections apart, so each group's Locate names one kind", function () {
   var p = page();
   function unserved(section, id, param) {

@@ -22,6 +22,20 @@ class ExportPreflightTest < PhComposerTestCase
     others
   end
 
+  # blocks_export is the HBJSON's, so a row about an exporter's file alone that sets it is a contributor's
+  # defect: the aggregate preflight fails rather than report the HBJSON blocked.
+  def test_a_finding_about_an_exporters_file_alone_cannot_block_the_hbjson
+    scoped = { "code" => "climate.missing", "section" => PhComposer::Climate::SiteExport::SECTION,
+               "object_id" => "Site", "message" => "No climate.", "blocks_export" => true, "exporters" => ["metr"] }
+    assert_raises(PhComposer::InternalError) { PhComposer::Export.check_finding!(scoped) }
+    allowed = scoped.merge("blocks_export" => false, "blocks" => ["metr"])
+    assert_same allowed, PhComposer::Export.check_finding!(allowed)
+    outcome = PhComposer::Climate::SiteExport.stub(:preflight, { "findings" => [scoped], "repairs" => [] }) do
+      API.export_preflight(:context => @context)
+    end
+    refute_equal "completed", outcome.fetch("status")
+  end
+
   def test_read_only_preflight_reports_empty_model_without_a_task_or_destination
     outcome = API.export_preflight(:context => @context)
     assert_equal "completed", outcome.fetch("status")

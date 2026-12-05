@@ -56,6 +56,15 @@ module PhComposer
       }
     }.freeze
 
+    # Refuses, as an internal error, a finding about an exporter's file alone that would block the HBJSON
+    # export: `blocks_export` is the HBJSON's, so such a row names its exporters in `blocks` instead.
+    def self.check_finding!(finding)
+      return finding unless finding.key?("exporters") && finding["blocks_export"]
+
+      raise InternalError, "A finding about an exporter's file alone blocks that exporter through blocks, " \
+                           "never the HBJSON through blocks_export."
+    end
+
     # The warnings, the non-blocking findings, every export contributor's preflight gives for `session` as
     # it is now, less those only about an exporter's file (`exporters`). A started export (Task) reads them
     # so its report carries what the preflight showed.
@@ -70,7 +79,8 @@ module PhComposer
           raise InternalError, "#{name} returned a preflight outside its schema."
         end
 
-        value.fetch("findings").reject { |finding| finding.fetch("blocks_export") || finding.key?("exporters") }
+        findings = value.fetch("findings").each { |finding| check_finding!(finding) }
+        findings.reject { |finding| finding.fetch("blocks_export") || finding.key?("exporters") }
       end
     end
 

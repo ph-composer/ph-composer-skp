@@ -85,9 +85,11 @@ class MechanicalFanExportTest < PhComposerTestCase
     assert_equal [[@ids.fetch("F-1"), false, ["metr"]], [hoods, false, ["metr"]]].sort_by(&:first),
                  rows.map { |row| row.values_at("object_id", "blocks_export", "exporters") }.sort_by(&:first)
     by_id = rows.to_h { |row| [row.fetch("object_id"), row] }
-    assert_equal "Fan “F-1” has quantity 2. METr receives one exhaust device with one Fan's flow. Its Power keeps " \
+    assert_equal "Fan “F-1” has quantity 2. METr receives one exhaust device per Building Segment, each with one " \
+                 "Fan's flow. Its Power keeps " \
                  "quantity 2.", by_id.fetch(@ids.fetch("F-1")).fetch("message")
-    assert_equal "Fan “F-4” has quantity 3. METr receives one exhaust device with one Fan's flow.",
+    assert_equal "Fan “F-4” has quantity 3. METr receives one exhaust device per Building Segment, each with one " \
+                 "Fan's flow.",
                  by_id.fetch(hoods).fetch("message")
     assert_equal({ "name" => M::Locate::NAME, "params" => { "fan_ids" => [hoods] } },
                  by_id.fetch(hoods).fetch("locate"))

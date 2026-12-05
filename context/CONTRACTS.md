@@ -2686,7 +2686,7 @@ a row with `exporters`. Each finding comes from the feature that owns the record
 file needs each Zone's floor area and the monthly data and peak loads. The climate row is the one whose reason
 the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
 `climate.missing`, a METr-only row, when the Model has none. The METr-only warnings `mechanical.fan_quantity_not_in_metr`
-(an exported Fan of quantity above 1: the pinned PHX writes METr one exhaust device with one Fan's flow and no
+(an exported Fan of quantity above 1: the pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no
 quantity, its Power keeping the quantity) and `thermal_bridge.quantity_not_in_metr` (a run whose quantity is not 1:
 PHX writes its length once with no quantity) say what a conversion of the pinned PHX shows
 (`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of quantity 1 at

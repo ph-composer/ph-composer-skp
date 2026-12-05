@@ -60,8 +60,8 @@ module PhComposer
                                "WUFI-Passive and METr get it only through another Room it serves in the same " \
                                "Building Segment.",
         FAN_QUANTITY_NOT_IN_METR => "A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr " \
-                                    "one exhaust device with one Fan's flow and no quantity; its Power keeps the " \
-                                    "quantity. A METr export warning only."
+                                    "one exhaust device per Building Segment with one Fan's flow and no quantity; " \
+                                    "its Power keeps the quantity. A METr export warning only."
       }.freeze
 
       module_function

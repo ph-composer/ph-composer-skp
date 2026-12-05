@@ -166,11 +166,12 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     block.appendChild(list);
     return block;
   }
+  // A finding about an exporter's file alone (`exporters`) is not about the HBJSON export.
+  function aboutHbjson(finding) { return !finding.exporters; }
   function paint(root) {
     var blocking = checks ? checks.findings.filter(function (finding) { return finding.blocks_export; }) : [];
-    // A finding about an exporter's file alone (`exporters`) is not an HBJSON warning.
     var advisory = checks ? checks.findings.filter(function (finding) {
-      return !finding.blocks_export && !finding.exporters;
+      return !finding.blocks_export && aboutHbjson(finding);
     }) : [];
     var blocked = !checks || blocking.length > 0;
     var choosing = ui.button(waiting("start") ? "Choosing destination…" : "Choose destination…", choose,
@@ -241,9 +242,11 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     if (checks && !active()) checks.findings.forEach(function (finding) { listed[cause(finding)] = true; });
     var previous = terminal ? terminal.value && terminal.value.result ?
       terminal.value.result.findings || [] : terminal.findings || [] : [];
-    var reported = previous.filter(function (finding) { return !listed[cause(finding)]; });
+    var reported = previous.filter(function (finding) { return !listed[cause(finding)] && aboutHbjson(finding); });
     if (reported.length) history.appendChild(findingList("From the last export", reported));
-    var requestFindings = findings.filter(function (finding) { return !listed[cause(finding)]; });
+    var requestFindings = findings.filter(function (finding) {
+      return !listed[cause(finding)] && aboutHbjson(finding);
+    });
     if (requestFindings.length) root.appendChild(findingList("From this request", requestFindings));
     if (!active()) root.appendChild(agentsBlock());
   }

@@ -1308,8 +1308,8 @@ ventilator's quantity; it copies the supportive device's.
    Model. `mechanical.item_unserved`, `mechanical.zone_left_out`, `mechanical.item_across_segments` and
    `mechanical.zone_without_spaces` are as for Pumps; none of these blocks. A row about a fan carries
    `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
-   (`exporters: ["metr"]`), names an exported fan of quantity above 1: METr receives one exhaust device with
-   one fan's flow, and its Power keeps the quantity.
+   (`exporters: ["metr"]`), names an exported fan of quantity above 1: METr receives one exhaust device per Building
+   Segment, each with one fan's flow, and its Power keeps the quantity.
 2. Export, then read back. The result gives `fans`, one row per (fan, Zone) pair: `identifier`,
    `display_name`, `exhaust_type`, `quantity`, `exhaust_flow_rate_m3s`, `annual_runtime_minutes`,
    `digest`, and the supportive device's `norm_energy_demand_w`, `in_conditioned_space`,

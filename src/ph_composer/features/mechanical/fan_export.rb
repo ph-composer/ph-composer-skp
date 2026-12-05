@@ -73,7 +73,8 @@ module PhComposer
           quantity = pair.fetch("quantity")
           power = pair.fetch("norm_energy_demand_w") ? " Its Power keeps quantity #{quantity}." : ""
           message = "#{Records::Names.titled('Fan', pair.fetch('display_name'), pair.fetch('item_id'))} has " \
-                    "quantity #{quantity}. METr receives one exhaust device with one Fan's flow.#{power}"
+                    "quantity #{quantity}. METr receives one exhaust device per Building Segment, each with one " \
+                    "Fan's flow.#{power}"
           Preflight.row(Codes::FAN_QUANTITY_NOT_IN_METR, SECTION, pair.fetch("item_id"), message, false,
                         Locate.row_locate(pair.fetch("item_id"), references))
                    .merge("exporters" => [METR_EXPORTER])
