@@ -236,13 +236,13 @@ tab its Export METr button, findings, stage text and failure block (DM-12). S7 r
   four Assemblies and climate as exported, and one real project export (private, `_private/`) with its Zone,
   iCFA, volume, Assemblies named as authored, ducts and recirculation as exported. The owed rows' results are
   in the table below.
-- **Follow-ups**, none blocking:
-  - The climate arrives in METr as "User defined": PHX does not carry the station name.
-  - METr's assembly Assignment reads "Outer wall" for every Assembly.
-  - Copy details prints "Subject: Zone Zone A" when a Zone's name starts with "Zone".
-  - METr's "Calculation method individual pipes" is blank (see the Piping calculation method row).
+- **Follow-ups**, none blocking, each filed as an issue on 2026-12-05:
+  - The climate arrives in METr as "User defined": PHX does not carry the station name. [#674](https://github.com/ph-composer/ph-composer-skp/issues/674)
+  - METr's assembly Assignment reads "Outer wall" for every Assembly. [#675](https://github.com/ph-composer/ph-composer-skp/issues/675)
+  - Copy details prints "Subject: Zone Zone A" when a Zone's name starts with "Zone". [#676](https://github.com/ph-composer/ph-composer-skp/issues/676)
+  - METr's "Calculation method individual pipes" is blank (see the Piping calculation method row). [#677](https://github.com/ph-composer/ph-composer-skp/issues/677)
   - Rows neither model exercised: thermal-bridge quantity, pipe tree and diameter enum, shared items, fans
-    and pumps, cooling over 200 kW.
+    and pumps, cooling over 200 kW. [#678](https://github.com/ph-composer/ph-composer-skp/issues/678)
 
 ## Owed checks from other packets
 
