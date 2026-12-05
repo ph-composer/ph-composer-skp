@@ -71,7 +71,9 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
         const button = actions.getByRole("button", { name: control, exact: true });
         assert.equal(await button.count(), 1, `${name} ${width} x ${height}: ${control} is in the actions row`);
         const box = await button.boundingBox();
-        assert.ok(box && box.width > 0 && box.height > 0 && box.x >= row.x && box.x + box.width <= row.x + row.width,
+        assert.ok(box && box.width > 0 && box.height > 0 && box.x >= row.x - 0.5 &&
+          box.x + box.width <= row.x + row.width + 0.5 && box.y >= row.y - 0.5 &&
+          box.y + box.height <= row.y + row.height + 0.5,
           `${name} ${width} x ${height}: ${control} is visible within the actions row`);
         boxes.push(Object.assign({ text: control }, box));
       }
