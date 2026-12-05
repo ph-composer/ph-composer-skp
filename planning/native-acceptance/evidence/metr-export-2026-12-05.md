@@ -47,8 +47,8 @@ Observations, not failures:
 
 ## METr consumer acceptance
 
-METr v1.98/2.75 at metr.c3rro.com in the app's built-in browser, units IP (SI values below are METr's own
-conversions). Ed signed in. Files were loaded through Project > Locally > Load; the built-in browser
+METr v1.98/2.75 at metr.c3rro.com in the app's built-in browser, units IP; SI equivalents as recorded at the
+sitting. Ed signed in. Files were loaded through Project > Locally > Load; the built-in browser
 auto-cancels the page's replace-project confirmation, which was overridden in the page to return OK.
 
 ### Synthetic fixture
@@ -57,7 +57,7 @@ auto-cancels the page's replace-project confirmation, which was overridden in th
 
 | Check | In METr |
 | --- | --- |
-| Zone | One case "Building", Zone 1 "Building": the two Rooms merged |
+| Zone | One case "Building", Zone 1 "Building" |
 | iCFA | 285.459 ft² = 26.52 m², Space A plus Space B |
 | Volume | Net 2,341.362 ft³ = 66.30 m³; gross 3,813.984 ft³ = 108.0 m³ |
 | Assemblies | 4: Synthetic wall, slab, roof and wall (reversed); 11 materials |
@@ -78,9 +78,9 @@ shading factors METr reports after importing a model with shading.
 | Zone | Pass: one Zone, named as authored |
 | iCFA | Pass: equal to the exported file |
 | Volume | Pass: net volume equal to the exported file |
-| Assemblies named as authored | Pass: the first six rows read in METr's virtualised list, of 18 in the file |
-| Ducts | Pass: the supply and exhaust runs, each one row of quantity 1 with its shape, length, size, insulation and reflective flag, both assigned to the project's ventilator |
-| Recirculation | Pass: length, heat loss coefficient, temperature and hours equal to the exported file |
+| Assemblies named as authored | Pass for the rows read; METr's list is virtualised, so not every row was read |
+| Ducts | Pass: each run's row with its shape, length, size, insulation, reflective flag, quantity and ventilator as exported |
+| Recirculation | Pass: length, heat loss coefficient, temperature and hours as exported |
 
 METr's "Calculation method individual pipes" was blank.
 
