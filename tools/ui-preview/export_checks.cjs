@@ -30,7 +30,7 @@ const BLOCKERS = [zone("Level 2 East"), zone("Stair"), { code: "climate.missing"
 const WARNINGS = [{ code: "mechanical.fan_quantity_not_in_metr", section: "ph_composer.mechanical.export.fans",
   object_id: "fan_Aa11Bb22Cc33", blocks_export: false, exporters: ["metr"],
   message: "Fan “Kitchen hood” has quantity 2. METr receives one exhaust device per Building Segment, with one Fan's flow." }];
-const FAILURE = "METr conversion failed: PHX could not build the PHX project at Zone Level 2 East (KeyError). The " +
+const FAILURE = "METr conversion failed: PHX could not build the PHX project at Zone \"Level 2 East\" (KeyError). The " +
   "HBJSON and Export report were written; any previous METr file is unchanged.";
 const TRACE = "PHX 1.61.1, honeybee-ph 1.33.68\nTraceback (most recent call last):\n" +
   "  File \"PHX/from_HBJSON/create_variant.py\", line 412, in from_hb_rooms\nKeyError: 'seg_level2_east'";
@@ -39,7 +39,7 @@ const REPORT = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><
   "<main><h1>Export report</h1><section><h2>Model</h2><p>2 Zones.</p></section><section><h2>METr</h2>" +
   "<p>Not converted. No townhouse.metr.json was written; any previous one is unchanged.</p><table><thead><tr>" +
   "<th>Item</th><th>Value</th></tr></thead><tbody><tr><td>Stage</td><td>build_project</td></tr><tr><td>Subject</td>" +
-  `<td>Zone Level 2 East</td></tr></tbody></table><pre>${TRACE.replace(/</g, "&lt;")}</pre></section></main></body></html>`;
+  `<td>Zone &quot;Level 2 East&quot;</td></tr></tbody></table><pre>${TRACE.replace(/</g, "&lt;")}</pre></section></main></body></html>`;
 
 check({ name: "export_metr", output }, async ({ newPage, step }) => {
   const page = await newPage({ viewport: { width: 1280, height: 800 } });
@@ -178,7 +178,7 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   assert.ok(copied.startsWith(FAILURE), "the copy leads with the sentence");
   assert.ok(copied.includes("Stage: build_project") && copied.includes("KeyError: 'seg_level2_east'"), copied);
   await failure.getByText("Details", { exact: true }).click();
-  assert.match(await failure.locator("pre").innerText(), /Subject: Zone Level 2 East/);
+  assert.match(await failure.locator("pre").innerText(), /Subject: Zone "Level 2 East"/);
   await shoot("failed", ["Export HBJSON…", "Export METr…"]);
   await pane.getByText("Last export report").click();
   await deliverParts("report", REPORT);

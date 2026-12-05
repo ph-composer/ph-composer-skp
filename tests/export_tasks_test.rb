@@ -701,7 +701,7 @@ class ExportTasksTest < PhComposerTestCase
   # ------------------------------------------------------------------ a run with an exporter
 
   METR_TEXT = '{"METr": true}'
-  METR_FAILURE = { "stage" => "build_project", "message" => "PHX could not build the PHX project at Zone North " \
+  METR_FAILURE = { "stage" => "build_project", "message" => "PHX could not build the PHX project at Zone \"North\" " \
                                                             "(ZeroDivisionError).",
                    "subject" => { "kind" => "Zone", "name" => "North" },
                    "detail" => "PHX 1.61.1, honeybee-ph 1.33.68\nTraceback: ZeroDivisionError" }.freeze
@@ -745,7 +745,7 @@ class ExportTasksTest < PhComposerTestCase
 
     outcome = status(task).fetch("outcome")
     assert_equal %w[completed export.exporter_failed], outcome.values_at("status", "code")
-    assert_equal "METr conversion failed: PHX could not build the PHX project at Zone North (ZeroDivisionError). " \
+    assert_equal "METr conversion failed: PHX could not build the PHX project at Zone \"North\" (ZeroDivisionError). " \
                  "The HBJSON and Export report were written; any previous METr file is unchanged.",
                  outcome.fetch("message")
     assert_equal METR_FAILURE.reject { |key, _value| key == "detail" },
@@ -754,11 +754,11 @@ class ExportTasksTest < PhComposerTestCase
     assert_equal "earlier METr", File.read(metr_path)
     assert File.exist?(@destination)
     report = File.read(PhComposer::Export::ArtifactPair.report_path(@destination))
-    ["Not converted. No test.metr.json was written", "build_project", "Zone North",
+    ["Not converted. No test.metr.json was written", "build_project", "<td>Zone &quot;North&quot;</td>",
      "Traceback: ZeroDivisionError"].each { |text| assert_includes report, text }
     refute_includes JSON.generate(status(task)), "Traceback"
     log = PhComposer::Diagnostics.path.to_s
-    refute_includes File.read(log), "Zone North" if File.exist?(log)
+    refute_includes File.read(log), "North" if File.exist?(log)
   end
 
   # The owner reads the failure whole, its detail included, as the exporter part; the task names its exporter, and a

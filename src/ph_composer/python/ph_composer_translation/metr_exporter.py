@@ -87,7 +87,7 @@ def failure(stage: Stage, error: BaseException) -> ExporterFailure:
     if isinstance(error, stack.StackUnavailable):
         return ExporterFailure(stage.id, "This runtime does not carry PHX, so no METr file was written.", None, detail)
     found = subject(error)
-    at = f" at {found['kind']} {found['name']}" if found else ""
+    at = f' at {found["kind"]} "{found["name"]}"' if found else ""
     message = f"PHX could not {stage.action}{at} ({type(error).__name__})."
     return ExporterFailure(stage.id, message, found, detail)
 
