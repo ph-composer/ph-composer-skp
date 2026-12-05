@@ -26,7 +26,7 @@ stage is one PR through the repository's stage brief, except S1, which lands in 
 
 | Stage | Repo | Delivers | Depends on |
 | --- | --- | --- | --- |
-| S1 | PH-Tools/PHX | PHX#157: `xlwings`, `openpyxl`, `rich`, `lxml`, `pydantic` move to extras; a test imports `PHX.from_HBJSON` and `PHX.to_METr_JSON` and asserts none of them loaded; release | none |
+| S1 | PH-Tools/PHX | PHX#157 Part A, **done**: `xlwings`, `openpyxl` and `lxml` move to extras, `rich` is removed and `pydantic` stays in the base list; a test runs the HBJSON-to-METr conversion in a child process and asserts none of the five loaded; released as PHX 1.60.0 on 2026-12-04 (PH-Tools/PHX#180). The issue stays open for its Part B, which this packet does not need | none |
 | S2 | ph-composer-skp | The released PHX wheel in `vendor/wheels/` and the runtime manifest; license row in `THIRD_PARTY_NOTICES.md`; payload re-measured against `installed_ceiling_bytes`; the `phx` dependency group pinned to the same version; native and Pyodide conversion of a synthetic fixture compared, as B1 did | S1 |
 | S3 | ph-composer-skp | The METr exporter and the wired seam (below) | S2 |
 | S4 | ph-composer-skp | METr preflight findings (DM-05) | none; can run beside S2 and S3 |
