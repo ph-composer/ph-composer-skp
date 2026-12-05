@@ -70,7 +70,10 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
       for (const control of controls) {
         const button = actions.getByRole("button", { name: control, exact: true });
         assert.equal(await button.count(), 1, `${name} ${width} x ${height}: ${control} is in the actions row`);
-        boxes.push(Object.assign({ text: control }, await button.boundingBox()));
+        const box = await button.boundingBox();
+        assert.ok(box && box.width > 0 && box.height > 0 && box.x >= row.x && box.x + box.width <= row.x + row.width,
+          `${name} ${width} x ${height}: ${control} is visible within the actions row`);
+        boxes.push(Object.assign({ text: control }, box));
       }
       boxes.slice(1).forEach((box, index) => {
         const before = boxes[index];
