@@ -89,7 +89,7 @@ def exported(name: str, hbjson: str, exporters: Sequence[Exporter]) -> dict[str,
             failure = ExporterFailure(UNKNOWN_STAGE, f"No exporter is named {name}.")
             return {"name": name, "state": "failed", "failure": failure.to_document()}
         document = output_document(registered, run_exporter(registered, hbjson, {}))
-        json.dumps(document)
+        json.dumps(document, allow_nan=False)  # the page parses strict JSON: no NaN or Infinity
         return document
     except Exception as error:  # noqa: BLE001 - the canonical pair stands whatever the exporter step does
         if registered is None:

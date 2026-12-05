@@ -5,13 +5,14 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Callable, Mapping
+from typing import NoReturn
 
 import pytest
 
 from ph_composer_translation.composition import EXPORTERS, SECTIONS
 from ph_composer_translation.contract import JSONValue
 from ph_composer_translation.entry import translate_json
-from ph_composer_translation.exporters import Exporter, ExporterOutput
+from ph_composer_translation.exporters import Exporter, ExporterFailure, ExporterOutput
 from synthetic_sections import SectionA, SectionB, SectionC, document
 
 
@@ -175,3 +176,21 @@ def test_an_exporter_answer_that_cannot_serialize_or_a_broken_registry_leaves_th
     reply = json.loads(entry.export_report_json("{}", "synthetic", exporters=twice))
     assert reply["result"] == PUBLISHABLE
     assert reply["exporter"]["failure"]["message"] == "The exporter registry could not be read."
+
+
+def test_a_non_finite_number_in_an_exporter_answer_is_its_failure_and_the_reply_stays_strict_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ph_composer_translation import entry
+
+    monkeypatch.setattr(entry, "export_json", lambda text, sections: json.dumps(PUBLISHABLE))
+
+    def nan(_hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        raise ExporterFailure("write", "Could not write.", {"kind": "Zone", "name": float("nan")})
+
+    def strict(token: str) -> NoReturn:
+        raise ValueError(token)
+
+    text = entry.export_report_json("{}", "synthetic", exporters=(synthetic(nan),))
+    reply = json.loads(text, parse_constant=strict)
+    assert reply["result"] == PUBLISHABLE and reply["exporter"]["failure"]["stage"] == "unknown"
