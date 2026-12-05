@@ -851,9 +851,9 @@
       "sha256": "53c825755869f1a5f4f5bf3fbe49fca66094778fcd81ba509ea4c374df105c48"
     },
     "html/sections/export.js": {
-      "bytes": 28418,
+      "bytes": 28427,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ccccf7086b0eb18871f337b305f1f57f6d00b59badd684ebedc355ddd2cb6c82"
+      "sha256": "274561b4e71610ba6887e40428226fad0007cbea1ea6b0e1d108cd4b39046631"
     },
     "html/sections/setup.js": {
       "bytes": 2677,
@@ -1081,9 +1081,9 @@
       "sha256": "8f1abfca256210c1a647a0e9511cb54d3e164584442cc7eeaaf230352a83e416"
     },
     "python/ph_composer_translation/metr_exporter.py": {
-      "bytes": 5043,
+      "bytes": 5045,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "4c64705fd91d50b2d18148608d95cb6782511e6f5ba50b21fd56622f4ee39263"
+      "sha256": "378f454b1ba05881852d378d1bcebdc47a4484f55c5b4009fbfbf18a097809b0"
     },
     "python/ph_composer_translation/model_metadata.py": {
       "bytes": 1484,

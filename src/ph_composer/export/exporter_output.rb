@@ -174,7 +174,7 @@ module PhComposer
       def not_converted(file_name)
         subject = @failure["subject"]
         facts = [["Stage", @failure.fetch("stage")], ["Message", @failure.fetch("message")]]
-        facts << ["Subject", "#{subject.fetch('kind')} #{subject.fetch('name')}"] if subject
+        facts << ["Subject", "#{subject.fetch('kind')} \"#{subject.fetch('name')}\""] if subject
         ReportHtml.paragraph("Not converted. No #{file_name} was written; any previous one is unchanged.") +
           ReportHtml.table(%w[Item Value], facts) +
           (@failure.fetch("detail").empty? ? "" : ReportHtml.preformatted(@failure.fetch("detail")))

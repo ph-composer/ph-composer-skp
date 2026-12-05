@@ -44,7 +44,7 @@ def test_a_failing_stage_names_itself_and_the_object_it_stopped_at() -> None:
 
     failure = raised.value
     assert failure.stage == "two"
-    assert failure.message == "PHX could not build it at Zone North (ValueError)."
+    assert failure.message == 'PHX could not build it at Zone "North" (ValueError).'
     assert failure.subject == {"kind": "Zone", "name": "North"}
     assert failure.detail.startswith("PHX ") and "honeybee-ph " in failure.detail.splitlines()[0]
     assert "in failing_at" in failure.detail and "ValueError: no floor area" in failure.detail

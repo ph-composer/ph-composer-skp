@@ -310,7 +310,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   function failureText(failure) {
     var lines = [];
     if (failure.stage) lines.push("Stage: " + failure.stage);
-    if (failure.subject) lines.push("Subject: " + failure.subject.kind + " " + failure.subject.name);
+    if (failure.subject) lines.push("Subject: " + failure.subject.kind + " \"" + failure.subject.name + "\"");
     if (failure.detail) lines.push("", String(failure.detail).replace(/\s+$/, ""));
     return lines.join("\n") || null;
   }

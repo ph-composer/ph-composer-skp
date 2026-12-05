@@ -1646,7 +1646,7 @@ test("a failed conversion reads its failure whole for Copy details and reads the
   });
   assert.deepStrictEqual(reads, [["export.status", "exporter", null], ["export.status", "exporter", "c2"]]);
   exportButton(p, "Copy details").listeners.click({});
-  var expected = "Stage: build_project\nSubject: Zone Stair\n\nPHX 1.61.1\nKeyError: 'seg'";
+  var expected = "Stage: build_project\nSubject: Zone \"Stair\"\n\nPHX 1.61.1\nKeyError: 'seg'";
   assert.deepStrictEqual(commands, [["copy", "METr conversion failed.\n\n" + expected]]);
   assert.strictEqual(p.query(".phc-export-failure-detail").querySelector("pre").textContent, expected);
   assert.strictEqual(p.notice().message.textContent, "Copied the METr failure details.");
@@ -1668,13 +1668,14 @@ test("a failure the tab cannot read still lets Copy details copy the outcome's s
   p.receive("panel.snapshot", snapshot("session-a", 1));
   enterMetr(p, []);
   var commands = captureCopies(p);
-  failedRun(p, { stage: "write_metr", subject: { kind: "Zone", name: "Stair" } });
+  failedRun(p, { stage: "write_metr", subject: { kind: "Zone", name: "Zone A" } });
   var read = p.sent[p.sent.length - 1];
   assert.strictEqual(read.payload.part, "exporter");
   p.receive("export.result", { request_id: read.payload.request_id, session: "session-a",
     outcome: { status: "refused", code: "target.not_found", message: "This run had no exporter failure." } });
   exportButton(p, "Copy details").listeners.click({});
-  assert.deepStrictEqual(commands, [["copy", "METr conversion failed.\n\nStage: write_metr\nSubject: Zone Stair"]]);
+  assert.deepStrictEqual(commands,
+    [["copy", "METr conversion failed.\n\nStage: write_metr\nSubject: Zone \"Zone A\""]]);
   assert.strictEqual(p.sent.filter(function (m) { return m.payload.part === "exporter"; }).length, 1,
     "a refused read is not retried");
 });
