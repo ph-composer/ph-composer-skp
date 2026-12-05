@@ -15,8 +15,8 @@ The [agent interface](AGENT_INTERFACE.md) defines the external adapter and acces
   Chromium 88 panel baseline. Run the offline gate on Ruby 2.7.2 and 3.2.2.
 - The host evidence names the SketchUp version tested. The
   [native case ledger](../planning/native-acceptance/README.md) records host and build identity.
-- The runtime manifest under `src/ph_composer/vendor/` pins Pyodide 0.24.1 and the eight
-  Python wheels used for HBJSON translation.
+- The runtime manifest under `src/ph_composer/vendor/` pins Pyodide 0.24.1 and nine
+  Python wheels: eight for HBJSON translation and PHX for METr conversion.
 
 ## Namespace
 

@@ -1,9 +1,9 @@
 # METr export: status
 
 DATE: 2026-12-04
-STATUS: Scoped
+STATUS: In progress
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
 ## State
 
@@ -18,7 +18,50 @@ existing No Spaces finding; Phase 4's Site section writes a Climate only when it
 peak loads, which satisfies D9, so Q4 reduces to how METr export treats a Model with no complete
 Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md). The
 [stage plan](PLAN.md) (S1 to S7; the first stage, Part A of PH-Tools/PHX#157, shipped in PHX 1.60.0) and the clickable [mockup](mockups/README.md)
-are drafted for Ed's review. Implementation needs separate authorization.
+are drafted for Ed's review. Ed authorized implementation on 2026-12-04: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."
+PLAN's "For Ed" agents question was not answered, so its default (agents share the METr export) stands as
+DM-09 until Ed vetoes it. Next: S3, the METr exporter, and S4, which can run beside it.
+
+## Stages
+
+| Stage | State | Evidence |
+| --- | --- | --- |
+| S1 | Released upstream | PHX 1.60.0, PH-Tools/PHX#180 |
+| S2 | Implemented on branch `feature/metr-export-s2` | Below, "S2 evidence" |
+| S3 to S7 | Not started | |
+
+## S2 evidence
+
+- **PHX 1.61.1, not PLAN's 1.60.0.** A departure. PyPI released 1.61.1 after 1.60.0 (PH-Tools/PHX#182, a
+  bare model when honeybee-ph is not importable; #185, a live model converted to metres). Its declared
+  dependencies equal 1.60.0's: honeybee-core, honeybee-energy, honeybee-ph 1.33.68 or later, pydantic 2 and
+  PH-units; `xlwings`, `openpyxl` and `lxml` are extras. Wheel `phx-1.61.1-py3-none-any.whl`, 483,043 bytes,
+  SHA-256 `ac72c628…df8cf141`, GPL-3.0-or-later, matching PyPI's published digest.
+- **No new transitive wheel.** Every PHX requirement but pydantic already ships. pydantic is imported only by
+  PHX's PHPP localization and WUFI-XML import modules, in 1.60.0 and 1.61.1 alike. With pydantic installed
+  (`uv run --group phx`), importing `PHX.from_HBJSON` and `PHX.to_METr_JSON` in a fresh process loaded none of
+  `xlwings`, `openpyxl`, `lxml`, `rich`, `pydantic` or `numpy`.
+- **Parity.** The B1 synthetic two-Room HBJSON (SHA-256 `9acfba4b…fec206ab`, unchanged from B1) converted
+  natively (CPython 3.11.13, the nine shipped wheels with `--no-deps`) and in the shipped Pyodide 0.24.1 core in
+  Chromium 88 (Python 3.11.3, cross-origin isolated, no console output), with the B1 runner's wheel list moved to
+  honeybee-ph 1.33.68 and PHX 1.61.1. Run back to back, the two METr files were byte-identical, SHA-256
+  `6f2942e3…20df86d2`, 55,916 bytes. A first pair run a minute apart differed only in `projD.date` minute, the
+  `datetime.now()` stamp B1 also recorded. In that run, Pyodide: boot 1,829 ms, wheels 245 ms, first import and
+  conversion 1,541 ms, warm conversion 31 ms with output identical to the first.
+- **Payload.** `make runtime-check`: 242 assets, 9 wheels, 23,767,025 bytes, under the 24,000,000-byte target
+  and the 30,000,000-byte `installed_ceiling_bytes` (23,283,319 bytes before). `make runtime-pin-check`: 9 wheels
+  agree, PHX through the `phx` dependency group, which `pins_check` now reads.
+- **Gate.** `make ci` passed. Its RBZ check, the one that reads `installed_ceiling_bytes`: 891 files, 28,636,203
+  bytes installed, under the 30,000,000-byte ceiling and within 2,500,000 bytes of the 27,987,931-byte baseline.
+- **PHX round trips on 1.61.1.** `uv run --group phx pytest tests/python -k phx_round_trip`: 30 passed. The
+  whole Python suite with the group: 531 passed, 1 skipped.
+- **Shipped runtime page.** `uv run tools/runtime/browser_check.py --translation`: PASS in Chromium 88, cold boot
+  2,193 ms. Its export translation goes through the page's manifest-driven installer, which now fetches and
+  extracts all nine wheels, and matched the native translation. Nothing imports PHX there yet; S3 wires that.
+- **PHPP option labels in the wheel (review).** PHX ships `PHX/PHPP/phpp_localization/*.json`, which carry PHPP
+  drop-down labels its PHPP writer matches. The folder is identical in 1.60.0 and 1.61.1, so it is part of the
+  unmodified public wheel DM-06 chose, not of the 1.61.1 departure. For Ed: whether that wheel ships as is, or
+  PHX publishes a METr build without the PHPP tables (an upstream change).
 
 ## Owed checks from other packets
 
@@ -51,12 +94,12 @@ upstream library also needs that library's maintainer. Sources are under
 
 ## Blockers
 
-None from PHX: Part A of PH-Tools/PHX#157 (DM-06) shipped in PHX 1.60.0 on 2026-12-04, so S2 can pin that
-wheel. S2 onward still needs Ed's authorization.
+None. Part A of PH-Tools/PHX#157 (DM-06) shipped in PHX 1.60.0; S2 pins 1.61.1, its successor.
 
 ## Verification
 
-None. Nothing is implemented. B1 conversion evidence is prior art, not acceptance.
+S2's offline and browser checks are under "S2 evidence". No exporter exists yet, and nothing here is host or
+consumer acceptance. B1 conversion evidence is prior art.
 
 ## Ledger
 
@@ -69,3 +112,5 @@ None. Nothing is implemented. B1 conversion evidence is prior art, not acceptanc
 | 2026-12-04 | Ed scheduled the packet; scoping interview held, DM-01 to DM-07 recorded. |
 | 2026-12-04 | Stage plan and mockup drafted for review. |
 | 2026-12-04 | Ed confirmed the mockup after DM-08. Implementation not yet authorized. |
+| 2026-12-04 | Ed authorized implementation through the pr-loop, merging on green CI with every review comment addressed. Issue #666 filed. The agents question stays at the plan default (DM-09). |
+| 2026-12-04 | S2 implemented on branch: PHX 1.61.1 in the runtime manifest, `pins_check` reads the `phx` group. |

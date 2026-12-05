@@ -10,7 +10,7 @@ performance gates. This tool writes it and checks the tree against it.
     uv run tools/runtime/vendor.py                    # download Pyodide, verify it, write the manifest
     uv run tools/runtime/vendor.py --refresh-manifest # after editing shipped html/ or python/ files
     uv run tools/runtime/vendor.py --check            # offline: tree, pins, gates and size budget agree
-    uv run tools/runtime/vendor.py --pins-check       # shipped wheels agree with pyproject.toml
+    uv run tools/runtime/vendor.py --pins-check       # shipped wheels agree with pyproject.toml and its phx group
 """
 
 from __future__ import annotations
@@ -130,7 +130,22 @@ PACKAGE_PINS: tuple[PackagePin, ...] = (
         license="GPL-3.0-or-later",
         holder="Package contributors (see bundled wheel license)",
     ),
+    # The METr conversion. Its declared pydantic requirement is never resolved: the runtime unzips these
+    # wheels onto sys.path, and the HBJSON-to-METr path does not import pydantic.
+    PackagePin(
+        name="phx",
+        version="1.61.1",
+        filename="phx-1.61.1-py3-none-any.whl",
+        url_path="63/4b/b78500feb2099abb0f3039a663018a38098bfd66ab3bad4d23c01e426930",
+        sha256="ac72c6287775bcdf0e2bcae72bcb5b11c0ed9c54d2c79b2618dd31a1df8cf141",
+        license="GPL-3.0-or-later",
+        holder="PH-Tools",
+    ),
 )
+
+# The pyproject.toml dependency groups that pin shipped wheels, beside `[project].dependencies`. PHX is
+# a group, not a project dependency, so the offline suite runs without it and its round trips skip.
+PINNING_GROUPS = ("phx",)
 
 MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -337,26 +352,43 @@ def check() -> None:
     print(f"Runtime verified: {len(manifest['assets'])} assets, {len(PACKAGE_PINS)} wheels, {total} bytes{over}")
 
 
-def pins_check() -> None:
-    """The wheels that ship against the wheels the offline Python tests install. Nothing else compares
-    them, so a version bump in one could pass every other check."""
-    with (ROOT / "pyproject.toml").open("rb") as handle:
-        dependencies = tomllib.load(handle)["project"]["dependencies"]
-    declared = dict(requirement.split("==", 1) for requirement in dependencies if "==" in requirement)
-    shipped = {pin.name: pin.version for pin in PACKAGE_PINS}
-    found = [
+def declared_pins(pyproject: dict[str, Any]) -> list[tuple[str, str]]:
+    """Exact `name==version` pins from `[project].dependencies` and the pinning groups, by lowercase name."""
+    groups = pyproject.get("dependency-groups", {})
+    requirements = [*pyproject["project"]["dependencies"], *(r for g in PINNING_GROUPS for r in groups.get(g, []))]
+    pairs = (requirement.split("==", 1) for requirement in requirements if "==" in requirement)
+    return [(name.strip().lower().replace("_", "-"), version.strip()) for name, version in pairs]
+
+
+def pin_problems(pyproject: dict[str, Any], pins: tuple[PackagePin, ...] = PACKAGE_PINS) -> list[str]:
+    versions: dict[str, set[str]] = {}
+    for name, version in declared_pins(pyproject):
+        versions.setdefault(name, set()).add(version)
+    conflicting = {name for name, pinned in versions.items() if len(pinned) > 1}
+    declared = {name: min(pinned) for name, pinned in versions.items() if name not in conflicting}
+    shipped = {pin.name: pin.version for pin in pins}
+    found = [f"{name} is pinned at {', '.join(sorted(versions[name]))}" for name in sorted(conflicting)]
+    found.extend(
         f"{name}: ships {version}, pyproject.toml pins {declared.get(name, 'nothing')}"
         for name, version in sorted(shipped.items())
-        if declared.get(name) != version
-    ]
+        if name not in conflicting and declared.get(name) != version
+    )
     found.extend(
         f"{name} {version} is pinned for tests but does not ship"
         for name, version in sorted(declared.items())
         if name not in shipped
     )
+    return found
+
+
+def pins_check() -> None:
+    """The wheels that ship against the wheels the offline Python tests install. Nothing else compares
+    them, so a version bump in one could pass every other check."""
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        found = pin_problems(tomllib.load(handle))
     if found:
         raise SystemExit("Wheel pins disagree:\n  " + "\n  ".join(found))
-    print(f"Wheel pins agree: {len(shipped)} wheels")
+    print(f"Wheel pins agree: {len(PACKAGE_PINS)} wheels")
 
 
 def main() -> None:

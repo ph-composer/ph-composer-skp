@@ -63,3 +63,28 @@ def test_installed_bytes_counts_every_asset_and_the_manifest(extension: Path) ->
     manifest = vendor.build_manifest(extension)
     expected = sum(entry["bytes"] for entry in manifest["assets"].values()) + 100
     assert vendor.installed_bytes(manifest, 100) == expected
+
+
+PINS = (
+    vendor.PackagePin("honeybee-ph", "1.0", "hb.whl", "", "", "", ""),
+    vendor.PackagePin("phx", "2.0", "phx.whl", "", "", "", ""),
+)
+
+
+def pyproject(phx_group: list[str], dependencies: tuple[str, ...] = ("honeybee-ph==1.0",)) -> dict:
+    return {"project": {"dependencies": list(dependencies)}, "dependency-groups": {"phx": phx_group, "dev": ["ty==9"]}}
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        (pyproject(["PHX==2.0"]), []),
+        (pyproject(["PHX==1.9"]), ["phx: ships 2.0, pyproject.toml pins 1.9"]),
+        (pyproject([]), ["phx: ships 2.0, pyproject.toml pins nothing"]),
+        (pyproject(["PHX==2.0", "rich==1"]), ["rich 1 is pinned for tests but does not ship"]),
+        (pyproject(["PHX==2.0"], ("honeybee-ph==1.0", "phx==1.9")), ["phx is pinned at 1.9, 2.0"]),
+    ],
+    ids=["group pin agrees", "group pin drifts", "no pin", "group pin does not ship", "two pins disagree"],
+)
+def test_shipped_wheels_are_compared_with_the_project_and_phx_group_pins(data: dict, expected: list[str]) -> None:
+    assert vendor.pin_problems(data, PINS) == expected

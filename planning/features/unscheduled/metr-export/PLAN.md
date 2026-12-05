@@ -1,9 +1,9 @@
 # METr export: stage plan
 
 DATE: 2026-12-04
-STATUS: Draft for Ed's review. Implementation not authorized.
+STATUS: Implementation authorized 2026-12-04 (Ed: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."). Stage state is in [STATUS.md](STATUS.md).
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
 Built from [DECISIONS.md](DECISIONS.md) (DM-01 to DM-08) and the [mockup](mockups/README.md). Each
 stage is one PR through the repository's stage brief, except S1, which lands in PH-Tools/PHX.
@@ -27,7 +27,7 @@ stage is one PR through the repository's stage brief, except S1, which lands in 
 | Stage | Repo | Delivers | Depends on |
 | --- | --- | --- | --- |
 | S1 | PH-Tools/PHX | PHX#157 Part A, **done**: `xlwings`, `openpyxl` and `lxml` move to extras, `rich` is removed and `pydantic` stays in the base list; a test runs the HBJSON-to-METr conversion in a child process and asserts none of the five loaded; released as PHX 1.60.0 on 2026-12-04 (PH-Tools/PHX#180). The issue stays open for its Part B, which this packet does not need | none |
-| S2 | ph-composer-skp | The released PHX wheel in `vendor/wheels/` and the runtime manifest; license row in `THIRD_PARTY_NOTICES.md`; payload re-measured against `installed_ceiling_bytes`; the `phx` dependency group pinned to the same version, and `pins_check` in `tools/runtime/vendor.py` taught to read that group (it compares shipped wheels with `[project].dependencies` only, so a shipped PHX would fail `make ci` as pinned by nothing); native and Pyodide conversion of a synthetic fixture compared, as B1 did | S1 |
+| S2 | ph-composer-skp | The released PHX wheel (1.61.1 at implementation, see STATUS) in `vendor/wheels/` and the runtime manifest; license row in `THIRD_PARTY_NOTICES.md`; payload re-measured against `installed_ceiling_bytes`; the `phx` dependency group pinned to the same version, and `pins_check` in `tools/runtime/vendor.py` taught to read that group (it compares shipped wheels with `[project].dependencies` only, so a shipped PHX would fail `make ci` as pinned by nothing); native and Pyodide conversion of a synthetic fixture compared, as B1 did | S1 |
 | S3 | ph-composer-skp | The METr exporter and the wired seam (below) | S2 |
 | S4 | ph-composer-skp | METr preflight findings (DM-05) | none; can run beside S2 and S3 |
 | S5 | ph-composer-skp | The export task: exporter option, file naming, replace and failure policy, report section | S3, S4 |
@@ -94,6 +94,6 @@ text; the failure sentence and Copy details; findings grouped under their own he
 
 ## For Ed
 
-- **Agents.** S5 gives agents the same METr export. Say if METr should be panel-only.
-- **Issue intake.** No GitHub issue exists for this packet yet; one is filed when implementation is
-  authorized.
+- **Agents.** S5 gives agents the same METr export. Say if METr should be panel-only. Unanswered at
+  authorization, so the default stands as DM-09 until Ed vetoes it.
+- **Issue intake.** Filed as [#666](https://github.com/ph-composer/ph-composer-skp/issues/666) on authorization.

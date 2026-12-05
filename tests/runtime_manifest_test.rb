@@ -26,7 +26,7 @@ class RuntimeManifestTest < PhComposerTestCase
     assert_equal "0.24.1", manifest.dig("pyodide", "version")
     roots = %w[html/ python/ vendor/pyodide/ vendor/wheels/]
     assert manifest.fetch("assets").keys.all? { |name| roots.any? { |root| name.start_with?(root) } }
-    assert_equal 8, manifest.fetch("wheel_order").length
+    assert_equal 9, manifest.fetch("wheel_order").length
   end
 
   def test_a_malformed_manifest_is_a_packaging_fault
