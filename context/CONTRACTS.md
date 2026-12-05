@@ -2679,7 +2679,7 @@ preflight showed. A preflight that cannot answer fails the run before translatio
 without its warnings is the defect this rule prevents.
 Export contributors extend a composed privacy allowlist, one
 optional entry per section; the report embeds their results unchanged. Exporters consume only the HBJSON artifact plus explicit
-options. The HBJSON and report pair is replaced together: an injected failure leaves the previous
+options, and an exporter's failure never fails the pair ([the exporter seam](TECH_STACK.md#the-exporter-seam)). The HBJSON and report pair is replaced together: an injected failure leaves the previous
 pair intact. A run that cannot publish writes neither file, but its figures are the ones a user needs
 to clear the block, so `Export::Report.render` renders the same sections for it, titled as not created
 and opening with one line saying the run wrote no model; the rule keys on `summary.publishable` and names

@@ -8,8 +8,8 @@ Serves the manifest's assets with the isolation headers the extension's asset se
 html/runtime/index.html headless, and sends two probes at once. It checks cross-origin isolation,
 single-flight boot, that importing the translation package loads none of the stack, and the cold-boot
 and warm round-trip ceilings in the manifest. With `--translation` it also translates a synthetic export
-against the pinned native wheels and loads `honeybee_phhvac` through the stack seam. Not part of `make ci`:
-it launches a browser, and a browser pass is not host evidence.
+against the pinned native wheels, runs the METr exporter on it and loads `honeybee_phhvac` through the
+stack seam. Not part of `make ci`: it launches a browser, and a browser pass is not host evidence.
 
     uv run tools/runtime/browser_check.py [--download-chromium] [--translation] [--out result.json]
 """
@@ -17,6 +17,7 @@ it launches a browser, and a browser pass is not host evidence.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import shutil
@@ -260,7 +261,7 @@ def check_translation(client: CDP) -> dict[str, Any]:
             }
         ],
     }
-    request = {"request_id": "browser-export", "deadline_ms": 15000, "document": document}
+    request = {"request_id": "browser-export", "deadline_ms": 15000, "document": document, "exporter": "metr"}
     response = client.evaluate(
         """
 new Promise(function (resolve, reject) {
@@ -324,8 +325,28 @@ new Promise(function (resolve, reject) {
     return {
         "shipped_authored_construction_translation": True,
         "native_pyodide_model_parity": True,
+        "metr": check_metr(client, response.get("exporter")),
         "comparison": "Normalize upstream PH default UUIDs, hash-ordered definition lists and int/float only.",
         "synthetic_result": result,
+    }
+
+
+def check_metr(client: CDP, exporter: dict[str, Any] | None) -> dict[str, Any]:
+    """The METr exporter ran on the same canonical HBJSON in the page, and PHX's wheel metadata reads back."""
+    versions = client.evaluate(
+        "window.__phc.runtime.runPythonAsync("
+        + json.dumps("from ph_composer_translation.metr_exporter import versions\nversions()")
+        + ")"
+    )
+    if not exporter or exporter.get("state") != "complete":
+        return {"converts": False, "versions": versions, "exporter": exporter}
+    content = base64.b64decode(exporter["content_base64"])
+    metr = json.loads(content)
+    return {
+        "converts": isinstance(metr, dict) and bool(metr) and "unknown" not in versions,
+        "versions": versions,
+        "bytes": len(content),
+        "top_level_keys": sorted(metr)[:10],
     }
 
 
@@ -452,6 +473,7 @@ def verdict(major: int, observed: dict[str, Any], console: list[str]) -> dict[st
     }
     if "export_translation" in observed:
         checks["export_translation"] = observed["export_translation"]["shipped_authored_construction_translation"]
+        checks["metr_export"] = observed["export_translation"]["metr"]["converts"]
     if "hvac_seam" in observed:
         checks["hvac_seam"] = observed["hvac_seam"]["loads"]
     return {

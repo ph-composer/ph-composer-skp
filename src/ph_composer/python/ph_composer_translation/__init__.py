@@ -10,7 +10,8 @@ Modules:
     sections.py     what a translation section declares: id, versions, typed requirements, read, translate
     coordinator.py  orders sections by their requirements and runs them, one record at a time
     result.py       findings, per-section results and the result document
-    exporters.py    exporters: HBJSON and explicit options in, one output file out
+    exporters.py    exporters: HBJSON and explicit options in, one output file or a failure out
+    metr_exporter.py  the METr exporter: PHX in three named stages
     stack.py        the one place honeybee and ladybug are imported
     composition.py  the sections and exporters this build carries
     entry.py        `translate_json(str) -> str`, the call the runtime page makes

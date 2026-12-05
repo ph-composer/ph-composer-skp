@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import base64
 import json
+from collections.abc import Callable, Mapping
+from typing import NoReturn
 
 import pytest
 
 from ph_composer_translation.composition import EXPORTERS, SECTIONS
+from ph_composer_translation.contract import JSONValue
 from ph_composer_translation.entry import translate_json
+from ph_composer_translation.exporters import Exporter, ExporterFailure, ExporterOutput
 from synthetic_sections import SectionA, SectionB, SectionC, document
 
 
@@ -22,7 +27,7 @@ def test_a_document_translates_with_the_given_sections() -> None:
     assert result["state"] == "complete" and result["summary"]["objects"] == 5
 
 
-def test_the_product_build_lists_every_feature_section_and_the_model_section_and_no_exporter() -> None:
+def test_the_product_build_lists_every_feature_section_and_the_model_section_and_the_metr_exporter() -> None:
     assert [section.id for section in SECTIONS] == [
         "ph_composer.assemblies.export.constructions",
         "ph_composer.assemblies.export.material_sources",
@@ -51,7 +56,7 @@ def test_the_product_build_lists_every_feature_section_and_the_model_section_and
         "ph_composer.mechanical.export.pumps",
         "ph_composer.mechanical.export.fans",
     ]
-    assert EXPORTERS == ()
+    assert [exporter.name for exporter in EXPORTERS] == ["metr"]
     empty = {"schema_version": 1, "run_id": "run-0", "sections": {}}
     result = json.loads(translate_json(json.dumps(empty)))
     assert result["state"] == "failed" and result["failure"]["code"] == "payload.contract"
@@ -91,3 +96,101 @@ def test_a_failure_is_reported_by_stage_class_and_package_frames_never_its_messa
     assert failure["frames"][0]["file"] == "ph_composer_translation/entry.py"
     assert all(frame["file"].startswith("ph_composer_translation/") for frame in failure["frames"])
     assert "Zone North" not in json.dumps(report) and "client_secret" not in json.dumps(report)
+
+
+PUBLISHABLE = {"summary": {"publishable": True}, "canonical_model": {"hbjson": '{"type": "Model"}'}}
+
+
+def synthetic(run: Callable[[str, Mapping[str, JSONValue]], ExporterOutput]) -> Exporter:
+    return Exporter("synthetic", "Synthetic text", ".syn.txt", run)
+
+
+def test_a_requested_exporter_runs_on_the_canonical_hbjson_beside_the_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ph_composer_translation import entry
+
+    monkeypatch.setattr(entry, "export_json", lambda text, sections: json.dumps(PUBLISHABLE))
+    seen: list[str] = []
+
+    def run(hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        seen.append(hbjson)
+        return ExporterOutput("ü".encode(), ("one finding",))
+
+    reply = json.loads(entry.export_report_json("{}", "synthetic", exporters=(synthetic(run),)))
+
+    assert reply["result"] == PUBLISHABLE and seen == ['{"type": "Model"}']
+    assert reply["exporter"] == {
+        "name": "synthetic",
+        "format": "Synthetic text",
+        "suffix": ".syn.txt",
+        "state": "complete",
+        "content_base64": base64.b64encode("ü".encode()).decode(),
+        "findings": ["one finding"],
+    }
+    assert "exporter" not in json.loads(entry.export_report_json("{}", exporters=(synthetic(run),)))
+
+
+def test_a_failing_or_unknown_exporter_leaves_the_result_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ph_composer_translation import entry
+
+    monkeypatch.setattr(entry, "export_json", lambda text, sections: json.dumps(PUBLISHABLE))
+
+    def crash(_hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        raise RuntimeError("not ready")
+
+    reply = json.loads(entry.export_report_json("{}", "synthetic", exporters=(synthetic(crash),)))
+    assert reply["result"] == PUBLISHABLE
+    assert reply["exporter"]["state"] == "failed" and reply["exporter"]["failure"]["stage"] == "unknown"
+    assert "RuntimeError: not ready" in reply["exporter"]["failure"]["detail"]
+
+    missing = json.loads(entry.export_report_json("{}", "nothing", exporters=(synthetic(crash),)))
+    assert missing["result"] == PUBLISHABLE
+    assert missing["exporter"]["failure"]["message"] == "No exporter is named nothing."
+
+
+def test_an_exporter_never_runs_on_a_result_that_cannot_publish(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ph_composer_translation import entry
+
+    refused = {"summary": {"publishable": False}, "canonical_model": None}
+    monkeypatch.setattr(entry, "export_json", lambda text, sections: json.dumps(refused))
+
+    def never(_hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        raise AssertionError("ran")
+
+    assert json.loads(entry.export_report_json("{}", "synthetic", exporters=(synthetic(never),))) == {"result": refused}
+
+
+def test_an_exporter_answer_that_cannot_serialize_or_a_broken_registry_leaves_the_result_whole(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ph_composer_translation import entry
+
+    monkeypatch.setattr(entry, "export_json", lambda text, sections: json.dumps(PUBLISHABLE))
+
+    def odd(_hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        return ExporterOutput(b"{}", (object(),))  # ty: ignore[invalid-argument-type]
+
+    reply = json.loads(entry.export_report_json("{}", "synthetic", exporters=(synthetic(odd),)))
+    assert reply["result"] == PUBLISHABLE and reply["exporter"]["failure"]["stage"] == "unknown"
+
+    twice = (synthetic(odd), synthetic(odd))
+    reply = json.loads(entry.export_report_json("{}", "synthetic", exporters=twice))
+    assert reply["result"] == PUBLISHABLE
+    assert reply["exporter"]["failure"]["message"] == "The exporter registry could not be read."
+
+
+def test_a_non_finite_number_in_an_exporter_answer_is_its_failure_and_the_reply_stays_strict_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ph_composer_translation import entry
+
+    monkeypatch.setattr(entry, "export_json", lambda text, sections: json.dumps(PUBLISHABLE))
+
+    def nan(_hbjson: str, _options: Mapping[str, JSONValue]) -> ExporterOutput:
+        raise ExporterFailure("write", "Could not write.", {"kind": "Zone", "name": float("nan")})
+
+    def strict(token: str) -> NoReturn:
+        raise ValueError(token)
+
+    text = entry.export_report_json("{}", "synthetic", exporters=(synthetic(nan),))
+    reply = json.loads(text, parse_constant=strict)
+    assert reply["result"] == PUBLISHABLE and reply["exporter"]["failure"]["stage"] == "unknown"

@@ -7,8 +7,18 @@ import traceback
 from collections.abc import Sequence
 from typing import Any
 
-from .composition import SECTIONS
+from .composition import EXPORTERS, SECTIONS
 from .coordinator import translate
+from .exporters import (
+    UNKNOWN_STAGE,
+    Exporter,
+    ExporterFailure,
+    ExporterOutput,
+    by_name,
+    output_document,
+    run_exporter,
+    unexpected,
+)
 from .result import Failure, Translation
 from .sections import Section
 
@@ -47,13 +57,46 @@ PACKAGE = "/ph_composer_translation/"
 MAX_FRAMES = 20
 
 
-def export_report_json(text: str, sections: Sequence[Section[Any, Any]] = SECTIONS) -> str:
+def export_report_json(
+    text: str,
+    exporter: str | None = None,
+    sections: Sequence[Section[Any, Any]] = SECTIONS,
+    exporters: Sequence[Exporter] = EXPORTERS,
+) -> str:
     """What the runtime page sends on: `{"result": ...}`, or `{"failure": ...}` built from the exception's
-    class and traceback, never its message, which can carry Model content."""
+    class and traceback, never its message, which can carry Model content.
+
+    With `exporter`, a publishable result also carries `"exporter"`: that registered exporter's output on
+    the canonical HBJSON, or its failure. Nothing the exporter does changes or fails the result."""
     try:
-        return json.dumps({"result": json.loads(export_json(text, sections))})
+        result = json.loads(export_json(text, sections))
     except Exception as error:  # noqa: BLE001 - every failure is reported, by class and frames only
         return json.dumps({"failure": failure_report(error)})
+    reply: dict[str, Any] = {"result": result}
+    hbjson = (result.get("canonical_model") or {}).get("hbjson")
+    if exporter is not None and result["summary"]["publishable"] and hbjson is not None:
+        reply["exporter"] = exported(exporter, hbjson, exporters)
+    return json.dumps(reply)
+
+
+def exported(name: str, hbjson: str, exporters: Sequence[Exporter]) -> dict[str, Any]:
+    """One exporter's output document, proven to serialize; a name nothing registers, or a defect anywhere
+    around the run, is its failure."""
+    registered: Exporter | None = None
+    try:
+        registered = by_name(exporters).get(name)
+        if registered is None:
+            failure = ExporterFailure(UNKNOWN_STAGE, f"No exporter is named {name}.")
+            return {"name": name, "state": "failed", "failure": failure.to_document()}
+        document = output_document(registered, run_exporter(registered, hbjson, {}))
+        json.dumps(document, allow_nan=False)  # the page parses strict JSON: no NaN or Infinity
+        return document
+    except Exception as error:  # noqa: BLE001 - the canonical pair stands whatever the exporter step does
+        if registered is None:
+            detail = f"{type(error).__name__}: {error}"
+            failure = ExporterFailure(UNKNOWN_STAGE, "The exporter registry could not be read.", None, detail)
+            return {"name": name, "state": "failed", "failure": failure.to_document()}
+        return output_document(registered, ExporterOutput(failure=unexpected(registered, error)))
 
 
 def failure_report(error: BaseException) -> dict[str, Any]:
