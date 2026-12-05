@@ -17,7 +17,7 @@ the features now on main: Spaces (Phase 3a) supply floor area and iCFA, so Q2 is
 existing No Spaces finding; Phase 4's Site section writes a Climate only when it is complete with
 peak loads, which satisfies D9, so Q4 reduces to how METr export treats a Model with no complete
 Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md). The
-[stage plan](PLAN.md) (S1 to S7, first stage PH-Tools/PHX#157) and the clickable [mockup](mockups/README.md)
+[stage plan](PLAN.md) (S1 to S7; the first stage, Part A of PH-Tools/PHX#157, shipped in PHX 1.60.0) and the clickable [mockup](mockups/README.md)
 are drafted for Ed's review. Implementation needs separate authorization.
 
 ## Owed checks from other packets
@@ -51,7 +51,8 @@ upstream library also needs that library's maintainer. Sources are under
 
 ## Blockers
 
-PH-Tools/PHX#157 (DM-06) gates shipping the wheel.
+None from PHX: Part A of PH-Tools/PHX#157 (DM-06) shipped in PHX 1.60.0 on 2026-12-04, so S2 can pin that
+wheel. S2 onward still needs Ed's authorization.
 
 ## Verification
 
