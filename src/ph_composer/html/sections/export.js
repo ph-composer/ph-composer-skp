@@ -58,10 +58,11 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       return !finding.blocks_export && (finding.blocks || []).indexOf(name) >= 0;
     }) : [];
   }
-  // The warnings about one exporter's file alone, which block nothing.
+  // The warnings about one exporter's file alone that do not block it; blocking another exporter does not matter.
   function warningsFor(name) {
     return checks ? checks.findings.filter(function (finding) {
-      return !finding.blocks_export && !blocksExporter(finding) && (finding.exporters || []).indexOf(name) >= 0;
+      return !finding.blocks_export && (finding.blocks || []).indexOf(name) < 0 &&
+        (finding.exporters || []).indexOf(name) >= 0;
     }) : [];
   }
   function hbjsonBlocked() {
@@ -425,7 +426,8 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
      as the user left it. */
   function reportNode(terminal) {
     var inline = terminal.value && terminal.value.report_html;
-    if (!inline && !(task.diagnostics && task.diagnostics.report)) return null;
+    // A retained report is offered once the pair is written: a run whose write failed kept a report it never wrote.
+    if (!inline && !(terminal.status === "completed" && task.diagnostics && task.diagnostics.report)) return null;
     var key = task.task_id + "|" + (inline ? "inline" : "read");
     if (!blockedReport || blockedReport.key !== key) {
       var details = element("details", "phc-export-blocked-report");

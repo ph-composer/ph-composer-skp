@@ -210,6 +210,15 @@ tab its Export METr button, findings, stage text and failure block (DM-12). Next
   written files and warning count in the success line (the host's sentence and the report already give them; a
   follow-up if Ed wants the mockup's line). Gate after the fixes: `make ci`, Ruby suites 3886 runs, 0 failures, 1
   skip; JS 1301 pass; Python 560 passed, 1 skipped; RBZ verified, 28,704,206 bytes installed.
+- **Second Codex cycle** on fc901152, six findings. Fixed after the two-cycle cap, so the fix commit is not
+  Codex-reviewed: a run whose pair write failed no longer offers its retained report (it said Export complete); a
+  finding that blocks one exporter still warns about another; the browser check asserts each control of the actions
+  row beside the last at every panel size. Declined: Copy details copying the report's whole section (the outcome's
+  sentence already holds the message and file; DM-12 c), the success line (as above), and a "Locate first 500" hint
+  for a Zone copied more than 500 times.
+- **Design System.** Re-synced the private PH-Composer Design System from this branch before merge (version
+  1796450155-9bd5): bundle.css takes the current shell.css; the ExportReadiness guideline and preview show the
+  title-only header, exporter blockers and the actions row. Tokens unchanged.
 - **Owed to S7.** Cases T1 to T5 in the [host recipe](host-recipe.md), which also moves M1 to M4 to the button.
 
 ## Owed checks from other packets

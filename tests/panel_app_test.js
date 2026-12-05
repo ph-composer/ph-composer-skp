@@ -1678,3 +1678,20 @@ test("a failure the tab cannot read still lets Copy details copy the outcome's s
   assert.strictEqual(p.sent.filter(function (m) { return m.payload.part === "exporter"; }).length, 1,
     "a refused read is not retried");
 });
+
+test("a failed write offers no report; a finding blocking one exporter still warns about another", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 1));
+  var review = { name: "review", label: "Review", format: "Review JSON" };
+  p.panel.showTab("export");
+  var sent = p.sent.slice(-2);
+  p.receive("export.result", { request_id: sent[0].payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { repairs: [], exporters: [METR, review], findings: [{ code: "x.both",
+      message: "Blocks METr, warns Review.", blocks_export: false, blocks: ["metr"],
+      exporters: ["metr", "review"] }] } } });
+  p.receive("export.result", { request_id: sent[1].payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { task_id: "task-9", stage: "finished", diagnostics: { report: { bytes: 9 } },
+      outcome: { status: "failed", code: "export.write_failed", message: "The export could not be written." } } } });
+  assert.deepStrictEqual(groupTitles(p), ["Before exporting METr", "Worth checking for Review · 1 finding"]);
+  assert.strictEqual(p.query(".phc-export-blocked-report"), null, "no report for a pair never written");
+});

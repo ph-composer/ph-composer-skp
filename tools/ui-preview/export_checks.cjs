@@ -60,6 +60,16 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
       assert.equal(facts.sideways, false, `${name} ${width} x ${height}: the pane does not scroll sideways`);
       const row = await pane.locator(".phc-export-actions").boundingBox();
       assert.ok(row.x >= 0 && row.x + row.width <= width, `${name} ${width} x ${height}: the actions row fits`);
+      // Every control in the row on one line, in order, the reason mark beside Export METr.
+      const boxes = await pane.locator(".phc-export-actions > *").evaluateAll(nodes => nodes.map(node => {
+        const box = node.getBoundingClientRect();
+        return { x: box.x, top: box.top, bottom: box.bottom, text: node.textContent.trim() };
+      }));
+      boxes.slice(1).forEach((box, index) => {
+        const before = boxes[index];
+        assert.ok(box.top < before.bottom && before.top < box.bottom && box.x > before.x,
+          `${name} ${width} x ${height}: ${box.text || "the reason mark"} sits beside ${before.text}`);
+      });
       await page.screenshot({ path: path.join(output, `${name}-${width}x${height}.png`), fullPage: true });
     }
     await setPanelSize(page, 1280, 800);
