@@ -150,7 +150,8 @@ module PhComposer
         findings.concat(offset_findings(request.model, left_out))
         findings.concat(metadata_findings(request))
         findings.concat(left_out_findings(gone.map { |space| owners.fetch(space) }, left_out))
-        findings.concat(without_spaces_findings(read.fetch("zones"), left_out))
+        findings.concat(without_spaces_findings(read.fetch("zones"), left_out,
+                                                gone.map { |space| space.dig("zone", "zone_id") }.compact.tally))
         { "findings" => findings, "repairs" => repairs.uniq { |row| row.fetch("id") } }
       rescue CodedError => error
         { "findings" => [{ "code" => error.code, "section" => SECTION, "object_id" => nil,
@@ -160,10 +161,12 @@ module PhComposer
       # One warning per exported Zone no Space names, from the Spaces read's Zone rows: a copied Zone's rows are
       # read together by id, as its Spaces' membership is. It does not block the HBJSON, which WUFI-Passive opens
       # with no iCFA, net volume or ventilation for the Zone; it blocks the METr exporter, whose file would carry
-      # no floor area for it.
-      def without_spaces_findings(zone_rows, left_out)
+      # no floor area for it. `gone` counts, by the Zone each names, the Spaces that leave export inside a
+      # left-out Zone, which the read's Zone rows still count.
+      def without_spaces_findings(zone_rows, left_out, gone = {})
         zone_rows.group_by { |zone| zone.fetch("zone_id") }.filter_map do |zone_id, rows|
-          next if left_out.key?(zone_id) || rows.sum { |zone| zone.fetch("space_count") }.positive?
+          kept = rows.sum { |zone| zone.fetch("space_count") } - gone.fetch(zone_id, 0)
+          next if left_out.key?(zone_id) || kept.positive?
 
           { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
             "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,

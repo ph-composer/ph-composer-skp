@@ -97,6 +97,14 @@ class MechanicalFanExportTest < PhComposerTestCase
     assert_empty notes(extract).select { |code, _id| code == M::Codes::FAN_QUANTITY_NOT_IN_METR }
   end
 
+  # PHX reads a Fan through a Room's Spaces, so one serving only a Zone with none reaches no METr file.
+  def test_a_fan_serving_only_a_zone_with_no_spaces_has_no_metr_quantity_warning
+    reference(:zone_c => true)
+    hoods = create("name" => "F-4", "quantity" => 3)
+    completed(assign(%w[C], hoods))
+    refute_includes preflight_rows(:metr => true).map { |row| row.fetch("object_id") }, hoods
+  end
+
   def test_a_fan_on_a_zone_with_no_spaces_is_noted_and_still_written
     reference(:zone_c => true)
     completed(assign(%w[C], @ids.fetch("F-2")))

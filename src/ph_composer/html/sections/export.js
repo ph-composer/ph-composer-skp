@@ -239,7 +239,9 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     }
     // What the last export reported and the checks above do not already say.
     var listed = Object.create(null);
-    if (checks && !active()) checks.findings.forEach(function (finding) { listed[cause(finding)] = true; });
+    if (checks && !active()) {
+      checks.findings.filter(aboutHbjson).forEach(function (finding) { listed[cause(finding)] = true; });
+    }
     var previous = terminal ? terminal.value && terminal.value.result ?
       terminal.value.result.findings || [] : terminal.findings || [] : [];
     var reported = previous.filter(function (finding) { return !listed[cause(finding)] && aboutHbjson(finding); });

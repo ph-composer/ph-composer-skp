@@ -117,4 +117,13 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     found = X.without_spaces_findings(zones, "zon_O" => "Out")
     assert_equal ["zon_E"], found.map { |row| row.fetch("object_id") }
   end
+
+  # A Space named to one Zone but drawn inside a left-out Zone leaves export with it, so the Zone it names is
+  # counted without it.
+  def test_the_no_spaces_warning_leaves_out_spaces_that_leave_with_a_left_out_zone
+    zones = [{ "zone_id" => "zon_C", "name" => "C", "space_count" => 1 }]
+    assert_empty X.without_spaces_findings(zones, {})
+    found = X.without_spaces_findings(zones, { "zon_O" => "Out" }, { "zon_C" => 1 })
+    assert_equal [["zon_C", ["metr"]]], found.map { |row| row.values_at("object_id", "blocks") }
+  end
 end

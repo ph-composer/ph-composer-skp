@@ -1204,6 +1204,19 @@ test("a refused request lists its HBJSON findings and leaves out those about an 
   assert.ok(!text(pane()).includes("The Model has no climate."));
 });
 
+test("a hidden row about an exporter's file does not hide an HBJSON finding with the same cause", function () {
+  var p = page(), row = { code: "climate.missing", section: "ph_composer.climate.export.site", object_id: "Site",
+    blocks_export: false, message: "The Model has no climate." };
+  p.receive("panel.snapshot", snapshot("session-a", 1));
+  enterExport(p, [Object.assign({ exporters: ["metr"], blocks: ["metr"] }, row)]);
+  var pane = function () { return p.query("[data-section='export']"); };
+  pane().querySelector("button").listeners.click({});
+  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
+    status: "refused", code: "export.blocked", message: "Export blocked.", findings: [row] } });
+  function text(node) { return node.textContent + node.children.map(text).join(""); }
+  assert.ok(text(pane()).includes("The Model has no climate."));
+});
+
 test("Export keeps one cause from two export sections apart, so each group's Locate names one kind", function () {
   var p = page();
   function unserved(section, id, param) {

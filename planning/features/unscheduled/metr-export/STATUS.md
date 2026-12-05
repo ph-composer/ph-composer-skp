@@ -118,7 +118,14 @@ DM-09 until Ed vetoes it. Next: S5, which wires the exporter into the export tas
   include METr-only rows (documented), a blocked run's METr warning (skipped). Codex gpt-6.2-sol on #670, three
   findings, all fixed: a METr-only row setting `blocks_export` is now an internal error at the preflight
   boundary; the panel's request and last-export lists leave METr-only rows out; the Fan wording says one
-  exhaust device per Building Segment.
+  exhaust device per Building Segment. Second Codex cycle, six findings: fixed, a Space that leaves export
+  inside a left-out Zone no longer counts for the Zone it names; a Fan whose served Zones have no Spaces gets no
+  quantity warning; a hidden METr-only row no longer hides an HBJSON finding of the same cause; PLAN's S6 line says
+  the findings and wording come from S4. Owed, not fixed: a Space with no Volume (zero area) beside a valid one
+  makes PHX 1.61.1 raise `ZeroDivisionError` while the HBJSON publishes (Codex reproduction); S5's failure
+  report covers it, and whether it should block METr is for S5. The Ruby schema's exporter-name pattern is
+  narrower than the Python registry's; S5, which gives Ruby the exporter names, aligns them. The cycle-2 fix
+  commit is not Codex-reviewed (two-cycle cap).
 - **Not run.** No host case; the panel's METr findings are S6's.
 
 ## Owed checks from other packets
