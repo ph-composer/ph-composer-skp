@@ -69,7 +69,7 @@ States: `Requested` · `Scoped` · `In progress` · `Blocked` · `In review` ·
 
 | Version | Date | Commit | Platform acceptance |
 | --- | --- | --- | --- |
-| [0.1.0](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.1.0) (pre-release) | 2026-12-05 | the merge commit of the release PR | SketchUp 2026 (26.1.188) on macOS. SketchUp 2023 floor and Windows not verified ([2023 floor](features/unscheduled/sketchup-2023-floor/README.md), [Windows](features/unscheduled/windows-support/README.md)). Climate host rows CM06 to CM12 still wait on Ed's verification pass |
+| [0.1.0](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.1.0) (pre-release) | 2026-12-05 | `f77b2f81` ([#679](https://github.com/ph-composer/ph-composer-skp/pull/679)), build `8aa88091fa3b`; RBZ SHA-256 `d5da7e78...`; bridge-free host check passed | SketchUp 2026 (26.1.188) on macOS. SketchUp 2023 floor and Windows not verified ([2023 floor](features/unscheduled/sketchup-2023-floor/README.md), [Windows](features/unscheduled/windows-support/README.md)). Climate host rows CM06 to CM12 still wait on Ed's verification pass |
 
 ## Recently merged
 
