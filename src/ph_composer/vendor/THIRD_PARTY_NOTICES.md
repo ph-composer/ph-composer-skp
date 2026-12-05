@@ -12,8 +12,10 @@ that discrepancy without declaring a new dual license. Source:
 CPython's complete license history is preserved from
 <https://github.com/python/cpython/blob/v3.11.3/LICENSE>.
 
-The exact pure-Python HBJSON translation path ships these unmodified wheels. Optional
-CLI, schema-validation and simulation tooling is not part of this runtime.
+The exact pure-Python HBJSON translation path and its METr conversion ship these
+unmodified wheels. Optional CLI, schema-validation and simulation tooling is not part
+of this runtime. PHX's declared pydantic requirement is not installed: the runtime
+does not resolve wheel dependencies, and the METr conversion does not import it.
 
 | Component | Version | Upstream declaration | Source |
 | --- | --- | --- | --- |
@@ -25,6 +27,7 @@ CLI, schema-validation and simulation tooling is not part of this runtime.
 | honeybee-energy | 1.123.23 | AGPL-3.0 | [Pinned wheel](https://files.pythonhosted.org/packages/fe/6c/0f829cd768acf43c53253d8fbd1c3f7b4498d7f7c1f009080af6d20c2907/honeybee_energy-1.123.23-py3-none-any.whl) |
 | ph-units | 1.5.38 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/1e/19/ae8ecfb3de7d612f77b6c64dd80ee8f345f318fd826d831ead14c23308c8/ph_units-1.5.38-py3-none-any.whl) |
 | honeybee-ph | 1.33.68 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/a1/da/1086862b01e19d0e11dfe2e4968e034b5f29b0b97d3b321448f01c60e52e/honeybee_ph-1.33.68-py3-none-any.whl) |
+| PHX | 1.61.1 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/63/4b/b78500feb2099abb0f3039a663018a38098bfd66ab3bad4d23c01e426930/phx-1.61.1-py3-none-any.whl) |
 
 The honeybee-standards 2.0.7 metadata classifier says GPL-3.0, while its bundled
 LICENSE contains the MIT license. The unmodified wheel and its full license text

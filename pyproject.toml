@@ -19,9 +19,10 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "ty==0.0.87"]
 # The PHX round trips of the export (tests/python/test_*_phx_round_trip.py), which skip without it:
-# `uv run --group phx pytest tests/python`. PHX is not shipped and not a dependency. 1.59.4 is the latest
-# PHX; it needs honeybee-ph 1.33.68 or later, the version pinned above.
-phx = ["PHX==1.59.4"]
+# `uv run --group phx pytest tests/python`. PHX ships as a runtime wheel for the METr exporter, pinned here at
+# the shipped version (`make runtime-pin-check` compares them), but stays out of the dependencies above so the
+# offline suite runs without it. 1.61.1 needs honeybee-ph 1.33.68 or later, the version pinned above.
+phx = ["PHX==1.61.1"]
 
 [tool.uv]
 package = false

@@ -1,9 +1,9 @@
 # METr export
 
 DATE: 2026-12-04
-STATUS: Scoped 2026-12-04; decisions DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md) answer Q1 to Q4. Implementation not authorized.
+STATUS: Scoped 2026-12-04; decisions DM-01 to DM-07 in [DECISIONS.md](DECISIONS.md) answer Q1 to Q4. Implementation authorized 2026-12-04 (Ed: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed.").
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
 ## Problem
 

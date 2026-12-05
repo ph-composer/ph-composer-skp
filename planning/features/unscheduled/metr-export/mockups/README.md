@@ -3,7 +3,7 @@
 DATE: 2026-12-04
 STATUS: Draft. Clickable mockup, not a screen; no panel code.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
 Built on the mockup kit (`tools/ui-preview/.index.md`, "Mockup kit"). Open it through the UI preview
 server; the strip at the top picks a journey, `?journey=N&do=a,b` replays a state.
