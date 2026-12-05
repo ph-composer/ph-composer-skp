@@ -137,7 +137,9 @@ module PhComposer
         # A Space in a Zone export leaves out goes with it, and nothing about it is checked.
         zones = Zones::ExportProjection.left_out_zones(request.model)
         left_out = zones.to_h { |zone| [zone.record.fetch("id"), zone.record.fetch("name")] }
-        owners = read.fetch("spaces").to_h { |space| [space, left_out_owner(space, zones)] }
+        owners = read.fetch("spaces").to_h do |space|
+          [space, left_out_owner(space.dig("zone", "zone_id"), Array(space.dig("reference", "entity_path")), zones)]
+        end
         spaces, gone = read.fetch("spaces").partition { |space| owners.fetch(space).nil? }
         rows = spaces.flat_map do |space|
           [space] + space.fetch("volumes").flat_map { |volume| [volume] + volume.fetch("floor_segments") }
@@ -160,7 +162,7 @@ module PhComposer
           repair = repair_row(finding, reference)
           repairs << repair if repair
         end
-        findings.concat(offset_findings(request.model, left_out))
+        findings.concat(offset_findings(request.model, zones))
         findings.concat(metadata_findings(request))
         findings.concat(left_out_findings(gone.map { |space| owners.fetch(space) }, left_out))
         findings.concat(without_spaces_findings(read.fetch("zones"), left_out,
@@ -222,11 +224,11 @@ module PhComposer
           end + check.findings(request, floors, :section => SECTION, :user_data => true)
       end
 
-      # The id of the Zone in no Building Segment that a Spaces row names or sits inside, or nil.
-      def left_out_owner(space, zones)
-        path = Array(space.dig("reference", "entity_path"))
+      # The id of the Zone in no Building Segment, of the occurrences `zones`, that a Space naming Zone `zone_id`
+      # at entity path `path` names or sits inside, or nil.
+      def left_out_owner(zone_id, path, zones)
         zones.find do |zone|
-          zone.record.fetch("id") == space.dig("zone", "zone_id") ||
+          zone.record.fetch("id") == zone_id ||
             (path.length > zone.path.length && path[0, zone.path.length] == zone.path)
         end&.record&.fetch("id")
       end
@@ -252,12 +254,15 @@ module PhComposer
       end
 
       # A Space drawn off to the side of its Zone exports as drawn; the preflight says so, without blocking. A
-      # Space in a Zone `left_out` names does not export at all.
-      def offset_findings(model, left_out = {})
-        zones = Zones::Occurrences.zones(model).reject { |zone| left_out.key?(zone.record.fetch("id")) }
+      # Space that names or sits inside one of the left-out Zone occurrences `left_out_zones` does not export.
+      def offset_findings(model, left_out_zones = [])
+        left_out_ids = left_out_zones.map { |zone| zone.record.fetch("id") }
+        zones = Zones::Occurrences.zones(model).reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
         spaces = Occurrences.scan(model, :strict => false).spaces
         space_paths = spaces.map(&:path)
         spaces.filter_map do |space|
+          next if left_out_owner(space.record["zone_id"], space.path, left_out_zones)
+
           zone = zones.select { |candidate| candidate.record.fetch("id") == space.record["zone_id"] }.min_by(&:path)
           next unless zone
 
