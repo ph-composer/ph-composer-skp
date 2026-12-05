@@ -51,7 +51,7 @@ class PanelTest < PhComposerTestCase
 
     snapshot = messages(dialog, "panel.snapshot").last
     assert_equal [@session.id, @session.revision], snapshot.values_at("session", "revision")
-    assert_equal %w[PH-Composer 0.1.0-dev], snapshot.values_at("product", "version")
+    assert_equal ["PH-Composer", PhComposer::VERSION], snapshot.values_at("product", "version")
     assert_equal "completed", snapshot.dig("sections", "test.fixture.parts", "status")
     assert_equal({ "unit_system" => "SI", "dimension_formats" => {} },
                  snapshot.fetch("preferences").slice("unit_system", "dimension_formats"))

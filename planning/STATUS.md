@@ -65,6 +65,12 @@ States: `Requested` · `Scoped` · `In progress` · `Blocked` · `In review` ·
 `Superseded`
 
 
+## Releases
+
+| Version | Date | Commit | Platform acceptance |
+| --- | --- | --- | --- |
+| [0.1.0](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.1.0) (pre-release) | 2026-12-05 | the merge commit of the release PR | SketchUp 2026 (26.1.188) on macOS. SketchUp 2023 floor and Windows not verified ([2023 floor](features/unscheduled/sketchup-2023-floor/README.md), [Windows](features/unscheduled/windows-support/README.md)). Climate host rows CM06 to CM12 still wait on Ed's verification pass |
+
 ## Recently merged
 
 One shared deep-freeze helper [merged through PR #83](https://github.com/ph-composer/ph-composer-skp/pull/83)

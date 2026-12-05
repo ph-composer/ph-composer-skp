@@ -12,8 +12,8 @@ on macOS. Use Help & Diagnostics to check the version and platform of the runnin
 In SketchUp, open Extensions > Extension Manager, choose Install Extension and select the
 `.rbz` file. Use the same steps to replace an installed build. Restart SketchUp after installing.
 
-Current release: none. Check https://github.com/ph-composer/ph-composer-skp/releases for published
-builds. Help & Diagnostics shows your installed version and build.
+Current release: 0.1.0 (pre-release), tested on SketchUp 2026 for macOS. Check
+https://github.com/ph-composer/ph-composer-skp/releases for published builds. Help & Diagnostics shows your installed version and build.
 
 ## Checking the result of an edit
 
