@@ -20,7 +20,8 @@ Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md]
 [stage plan](PLAN.md) (S1 to S7; the first stage, Part A of PH-Tools/PHX#157, shipped in PHX 1.60.0) and the clickable [mockup](mockups/README.md)
 are drafted for Ed's review. Ed authorized implementation on 2026-12-04: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."
 PLAN's "For Ed" agents question was not answered, so its default (agents share the METr export) stands as
-DM-09 until Ed vetoes it. Next: S5, which wires the exporter into the export task and its report.
+DM-09 until Ed vetoes it. S5 wired the exporter into the export task and its report (DM-11). Next: S6, the
+Export tab.
 
 ## Stages
 
@@ -30,7 +31,8 @@ DM-09 until Ed vetoes it. Next: S5, which wires the exporter into the export tas
 | S2 | Implemented on branch `feature/metr-export-s2` | Below, "S2 evidence" |
 | S3 | Implemented on branch `feature/metr-export-s3` | Below, "S3 evidence" |
 | S4 | Implemented on branch `feature/metr-export-s4` | Below, "S4 evidence" |
-| S5 to S7 | Not started | |
+| S5 | Implemented on branch `feature/metr-export-s5` | Below, "S5 evidence"; native rows owed to S7 ([host recipe](host-recipe-s5.md)) |
+| S6 and S7 | Not started | |
 
 ## S2 evidence
 
@@ -128,6 +130,37 @@ DM-09 until Ed vetoes it. Next: S5, which wires the exporter into the export tas
   commit is not Codex-reviewed (two-cycle cap).
 - **Not run.** No host case; the panel's METr findings are S6's.
 
+## S5 evidence
+
+- **The export task.** `start_export` and the panel's `export.start` take `exporter: "metr"` (API 1.120). The Save
+  dialog asks for `name.metr.json`; the HBJSON and report take its stem. After `checking` the task enters
+  `converting` while the runtime page runs PHX and answers `runtime.exported`; the METr file is staged, the pair
+  committed, then the staged file renamed into place. A failed conversion writes the pair and ends
+  `export.exporter_failed`; Cancel while converting writes nothing. The report gains a METr section. Choices in
+  DM-11.
+- **S4 carry-overs.** Zero floor area: reproduced on PHX 1.61.1 through the Space section and `metr_exporter.convert`
+  (`zero_area_repro.txt` in the stage's scratch evidence): a Space with no Volume, and one whose only Volume has no
+  Floor Segment, each beside a valid Space, publish the HBJSON and fail `build_project` with `ZeroDivisionError`; a
+  Space with one empty Volume beside a floored one converts (49,693 bytes). The Spaces preflight now gives those rows
+  `blocks: ["metr"]` (DM-11 c). Exporter names: one rule in Python (`Exporter` refuses another name at
+  registration), the host and the preflight schema; `tests/python/test_exporter_declarations.py` keeps the host's
+  declarations equal to `composition.EXPORTERS`.
+- **Agent grant.** The approved destination is an HBJSON path; the METr file is derived from it as the report is, so
+  no other name is reachable. `export_preflight(location:, exporter: "metr")` reports one state over the three files,
+  and `start_export` compares the same state, so an earlier METr file alone still needs `replace` and that state.
+- **Tests.** Ruby: `export_tasks_test` 51 runs (11 new: three files with one stem, failed conversion, cancel while
+  converting, staged-before-pair and rename failure, METr file in the destination state, a METr blocker, unreadable
+  answers, unknown exporter, stale staged file, METr-only warning placement, an agent's trio review), 0 failures;
+  `panel_test` 3 new (Save name and the one question, suffix added and non-macOS question, METr blocker and unknown
+  exporter before any dialog); `spaces_export_test` 1 new (floorless Spaces). JS: `runtime_page_test.js` 13 pass
+  (two new). Python with `--group phx`: 560 passed, 1 skipped (`python_phx.txt`).
+- **Shipped runtime page.** `uv run tools/runtime/browser_check.py --translation`: PASS in Chromium 88,
+  `metr_export` true, the METr answer arriving as its own `runtime.exported` message, `PHX 1.61.1, honeybee-ph
+  1.33.68`, 48,540 bytes (`browser_check.txt`). `make runtime-manifest`: 243 assets, 9 wheels, 23,779,375 bytes.
+- **Owed to S7** (the [host recipe](host-recipe-s5.md), cases M1 to M6): both buttons' files (Export METr writes
+  the trio, Export HBJSON beside it leaves the METr file), the replace question on macOS, a forced METr failure
+  leaving the new pair and the earlier METr file, and Cancel during `converting`. Not run in S5.
+
 ## Owed checks from other packets
 
 - **Thermal-bridge quantity (thermal bridges F18, D3b-08), reproduced in the METr JSON on PHX 1.61.1 (S4).**
@@ -179,3 +212,4 @@ consumer acceptance. B1 conversion evidence is prior art.
 | 2026-12-04 | S2 implemented on branch: PHX 1.61.1 in the runtime manifest, `pins_check` reads the `phx` group. |
 | 2026-12-04 | S3 implemented on branch: the METr exporter registered, `ExporterFailure`, and the runtime entry runs a requested exporter beside the result. |
 | 2026-12-04 | S4 implemented on branch: preflight findings name the exporters they block or are about; the METr blockers and the two reproduced quantity warnings. |
+| 2026-12-04 | S5 implemented on branch: `exporter` on the export task, the `converting` stage, the METr file staged and placed beside the pair, the report's METr section; a floorless Space blocks METr; one exporter name rule. |

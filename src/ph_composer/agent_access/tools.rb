@@ -268,8 +268,8 @@ module PhComposer
         tool("export_file", "Runs a file export to a location the user approved, named by its id.",
              object({ "session" => SESSION, "name" => NAME, "params" => PARAMS }, %w[session name]),
              :session => true, :capability => "export", &operation { |**call| API.export_file(**call) }),
-        tool("start_export", "Starts the HBJSON export of one Model to a destination the user approved; poll it " \
-                             "with export_status.",
+        tool("start_export", "Starts the HBJSON export of one Model to a destination the user approved, with " \
+                             "exporter metr also its METr file beside it; poll it with export_status.",
              task_schema("start_export"), :session => true, :capability => "export") do |context, arguments|
           API.start_export(:context => context, :location => arguments.fetch("location"),
                            **task_options("start_export", arguments))

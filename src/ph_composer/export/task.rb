@@ -24,24 +24,25 @@ module PhComposer
       }.freeze
       TRANSLATION_FAILED = "The export runtime could not translate this Model."
       UNRESPONSIVE = "The export runtime stopped responding, so the export was stopped. No files were written."
-      FINDING_FIELDS = Privacy::SHELL.fetch("findings").first.keys.freeze
 
       attr_reader :id, :finished_at, :owner
 
       # `approval` is the NativeApproval::Granted for the destination: from the native Save sheet, or
       # resolved from an approved location, whose id and label the completed outcome names instead of
       # a path. `expected_revision`, when the caller gave one, is the revision the run must read
-      # (Tasks#start has checked it against the session's).
-      def initialize(session, approval:, owner:, expected_revision: nil, runtime_factory: nil)
+      # (Tasks#start has checked it against the session's). `exporter`, an Exporters::Declared, adds its file
+      # beside the pair, converted after the check (ExporterRun).
+      def initialize(session, approval:, owner:, expected_revision: nil, exporter: nil, runtime_factory: nil)
         @session = session
         @owner = owner
         @expected_revision = expected_revision
         @id = "export_#{SecureRandom.hex(12)}"
         @destination = File.expand_path(approval.path)
+        @exporter = exporter && ExporterRun.new(exporter, @destination, @id)
         @location = approval.location_id && { "id" => approval.location_id, "label" => approval.label }
         @pair = ArtifactPair::Transaction.new(@destination, :run_id => id)
         pair_step { @pair.recover }
-        @prior = ArtifactPair.state(@destination)
+        @prior = destination_state
         consent!(approval) if @prior
         @runtime_factory = runtime_factory || ->(&callback) {
           RuntimeHost.new(:session_id => session.id, :on_message => callback)
@@ -81,7 +82,7 @@ module PhComposer
         if @artifacts && asker && asker.handle == @owner.handle
           outcome = outcome.merge("value" => outcome.fetch("value").merge("artifacts" => @artifacts))
         end
-        outcome = compact_outcome(outcome) if compact && outcome
+        outcome = DiagnosticPages.compact_outcome(outcome) if compact && outcome
         DeepCopy.call("task_id" => id, "stage" => @stage, "count" => @count,
                       "cancellable" => !terminal? && @stage != "writing",
                       "source" => source, "diagnostics" => @diagnostics, "outcome" => outcome)
@@ -118,6 +119,11 @@ module PhComposer
 
       private
 
+      # What the destination holds now: the pair and, with an exporter, its file (ArtifactPair.state).
+      def destination_state
+        ArtifactPair.state(@destination, :beside => Array(@exporter&.path))
+      end
+
       def schedule
         @timer.schedule { traced { tick } }
       end
@@ -127,8 +133,14 @@ module PhComposer
 
         coherent!
         @stage = "reading"
-        # Read at the revision the run exports, so the report carries the warnings the preflight showed.
-        @warnings ||= Export.preflight_warnings(@session)
+        # Read once, at the revision the run exports, so the report carries the warnings the preflight showed and
+        # a run with an exporter stops on what blocks it.
+        if @warnings.nil?
+          findings = Export.preflight_findings(@session)
+          @warnings = Export.preflight_warnings(@session, findings)
+          return finish(@exporter.blocked(@session.revision)) if @exporter&.preflight(findings, RunFindings::FIELDS)
+        end
+
         if @builder.advance
           @extraction = @builder.extraction
           @builder = nil
@@ -136,7 +148,7 @@ module PhComposer
           @waiting_since = now
           @runtime = @runtime_factory.call { |type, payload| traced { received(type, payload) } }
           @runtime.start
-          @runtime.translate(id, @extraction.document)
+          @runtime.translate(id, @extraction.document, :exporter => @exporter&.name)
         else
           @count = @builder.count
           schedule
@@ -151,7 +163,8 @@ module PhComposer
           return failed(Blocked.new("runtime.closed", "The export runtime closed before the run finished."))
         end
         return ready if type == "runtime.ready"
-        return unless type == "runtime.translation" && payload["request_id"] == id
+        return converted(payload) if type == "runtime.exported" && payload["request_id"] == id
+        return unless type == "runtime.translation" && payload["request_id"] == id && @stage == "translating"
 
         coherent!
         runtime_failed!(payload["error"]) if payload["error"]
@@ -160,12 +173,7 @@ module PhComposer
         result = payload.fetch("result")
         raise InternalError, "The runtime returned another run." unless result["run_id"] == id
 
-        result.fetch("findings").concat(@extraction.findings.map { |note| note.merge("blocks_export" => false) })
-        passed = passed_user_data(result.dig("canonical_model", "hbjson"))
-        result.fetch("findings") << passed if passed
-        result.fetch("findings").concat(unreported(@warnings, result.fetch("findings")))
-        result.fetch("summary")["findings"] = result.fetch("findings").length
-        result["state"] = "complete_with_findings" if result["state"] == "complete" && !result["findings"].empty?
+        RunFindings.complete!(result, @extraction.findings, @warnings)
         Privacy.validate!(result)
         @retained.translated(result.fetch("findings"), compact_result(result))
         unless result.dig("summary", "publishable") && result.dig("canonical_model", "hbjson")
@@ -176,35 +184,58 @@ module PhComposer
                                                                  :value => value))
         end
         @result = result
+        return converting if @exporter
+
         # Writing is a separate tick, so cancellation and queued host mutations are admitted after Python.
         @timer.schedule { traced { commit } }
       rescue StandardError => error
         failed(error)
       end
 
+      def converted(payload)
+        return unless @stage == "converting"
+
+        coherent!
+        @exporter.received(payload["exporter"])
+        @timer.schedule { traced { commit } }
+      rescue StandardError => error
+        failed(error)
+      end
+
+      # The runtime runs the exporter once it has sent the translation; its silence deadline starts again.
+      def converting
+        @stage = "converting"
+        @waiting_since = now
+      end
+
       def commit
         return if terminal?
 
         coherent!
-        if ArtifactPair.state(@destination) != @prior
+        if destination_state != @prior
           raise Blocked.new("export.destination_changed",
                             "The destination pair changed during export. Choose it again.")
         end
-        html = Report.render(@result, :display_units => @units)
+        html = Report.render(@result, :display_units => @units, :exporter_section => @exporter&.report_section)
         @retained.report = html
         coherent!
         return revoked unless still_permitted?
 
         @stage = "writing"
+        staged = @exporter&.stage
         written = pair_step { @pair.commit(@result.fetch("canonical_model").fetch("hbjson"), html) }
         @artifacts = artifacts(written)
+        placed = @exporter&.place(staged, @artifacts)
         ApprovedLocations.mark_used(@location.fetch("id")) if @location
         value = { "result" => compact_result(@result) }
         value["location"] = @location if @location
-        finish(Outcome.build("completed", "export.complete", "HBJSON and Export report created.", "none",
-                             @session.revision, :value => value))
+        value["exporter"] = @exporter.summary if @exporter
+        code, message = @exporter&.completed(placed) || ["export.complete", "HBJSON and Export report created."]
+        finish(Outcome.build("completed", code, message, "none", @session.revision, :value => value))
       rescue StandardError => error
         failed(error)
+      ensure
+        ExporterOutput.discard(staged)
       end
 
       # Status carries counts and diagnostics. Canonical bytes are retrieved explicitly from files,
@@ -245,7 +276,7 @@ module PhComposer
         return if terminal?
 
         coherent!
-        responsive! if @stage == "translating"
+        responsive! if %w[translating converting].include?(@stage)
       rescue StandardError => error
         failed(error) unless terminal?
       end
@@ -368,42 +399,9 @@ module PhComposer
         CoalescedTimer.stop(@watchdog)
         @watchdog = nil
         @runtime&.stop
+        @exporter&.release
         @runtime = @builder = @extraction = @result = @warnings = nil
         @session.request_refresh if @session.valid?
-      end
-
-      # The outcome without what `diagnostic` reads a part at a time, its message cut as a page row's is; the
-      # `outcome` part reads it whole.
-      def compact_outcome(outcome)
-        value = outcome["value"]
-        value = value.reject { |key, _value| %w[result report_html].include?(key) } if value.is_a?(Hash)
-        compact = outcome.reject { |key, _value| key == "findings" }.merge("value" => value)
-        message = outcome["message"].to_s
-        return compact if message.length <= DiagnosticPages::MAX_MESSAGE
-
-        compact.merge("message" => message[0, DiagnosticPages::MAX_MESSAGE], "truncated" => ["message"])
-      end
-
-      # The preflight warnings no finding in `findings` already reports by code and object, once each, in
-      # the result's finding fields. A contributor's note and its preflight row for one condition share
-      # both, as do a preflight's repeated rows for one object, so each condition is listed once.
-      def unreported(warnings, findings)
-        key = ->(finding) { finding.values_at("code", "object_id") }
-        reported = findings.map(&key)
-        warnings.reject { |warning| reported.include?(key.call(warning)) }.uniq(&key)
-                .map { |warning| warning.slice(*FINDING_FIELDS) }
-      end
-
-      # One finding counting the HBJSON objects that carry a user's passed-through user_data, or nil.
-      def passed_user_data(hbjson)
-        return nil unless hbjson.is_a?(String)
-
-        counts = HbjsonMetadata.passed(hbjson, Privacy.user_data_keys)
-        return nil if counts.empty?
-
-        listed = counts.sort.map { |type, count| "#{count} #{type}#{count == 1 ? '' : 's'}" }.join(", ")
-        { "code" => "export.user_data_passed", "section" => "canonical_model", "object_id" => nil,
-          "message" => "User data passed through to the HBJSON on #{listed}.", "blocks_export" => false }
       end
     end
   end

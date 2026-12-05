@@ -112,6 +112,18 @@ module PhComposer
 
         raise CodedError.new("params.invalid", "A row read takes the row and a cursor only.")
       end
+
+      # A task's outcome (Task#snapshot) without what a part read reads a part at a time, its message cut as a
+      # page row's is; the `outcome` part reads it whole.
+      def compact_outcome(outcome)
+        value = outcome["value"]
+        value = value.reject { |key, _value| %w[result report_html].include?(key) } if value.is_a?(Hash)
+        compact = outcome.reject { |key, _value| key == "findings" }.merge("value" => value)
+        message = outcome["message"].to_s
+        return compact if message.length <= MAX_MESSAGE
+
+        compact.merge("message" => message[0, MAX_MESSAGE], "truncated" => ["message"])
+      end
     end
   end
 end

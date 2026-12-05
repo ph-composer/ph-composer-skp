@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 119
+    MINOR = 120
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -727,7 +727,15 @@ module PhComposer
         "change" => "Export preflight findings add optional blocks and exporters, lists of exporter names. " \
                     "space.zone_without_spaces and one climate row block metr; climate.missing, " \
                     "mechanical.fan_quantity_not_in_metr and thermal_bridge.quantity_not_in_metr are new, about " \
-                    "the METr file alone." }
+                    "the METr file alone." },
+      { "minor" => 120, "date" => "2026-12-04",
+        "change" => "start_export takes exporter (metr): the run also converts its HBJSON to that exporter's file, " \
+                    "written beside the pair with the same stem, in a new converting stage; a finding that blocks " \
+                    "it refuses export.blocked, a failed conversion still writes the pair and ends " \
+                    "export.exporter_failed with outcome.value.exporter, and artifacts adds the file. " \
+                    "export_preflight takes exporter: the destination state then covers that file too, and " \
+                    "compact's ready needs no finding that blocks it. An exporter name follows one rule, " \
+                    "a lowercase letter then lowercase letters, digits or underscores." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
@@ -898,19 +906,21 @@ module PhComposer
 
     # `location` is `{"id" => ..., "replace" => true, "expected_destination" => ...}`: a destination the
     # user approved, never a path (ph_composer.locations.list). `expected_revision`, the revision the caller
-    # last read, refuses revision.stale when the Model is at another one (Export::Tasks#start).
-    def start_export(context:, location:, expected_revision: nil)
-      Dispatch.new.export_task(context, :start, :location => location, :expected_revision => expected_revision)
+    # last read, refuses revision.stale when the Model is at another one (Export::Tasks#start). `exporter`,
+    # a declared exporter's name such as "metr", also writes its file beside the pair (Export::Exporters).
+    def start_export(context:, location:, expected_revision: nil, exporter: nil)
+      Dispatch.new.export_task(context, :start, :location => location, :expected_revision => expected_revision,
+                                                :exporter => exporter)
     end
 
     # `location`, an approved destination's id, adds what that destination holds to the result. `compact`
     # counts the findings and repairs in place of the lists; `part` pages one of them, filtered by `owner`,
     # `codes`, `blocks_export` or `object_id`, and `row` reads one row whole (Export::TaskContract).
     def export_preflight(context:, location: nil, compact: nil, part: nil, owner: nil, codes: nil,
-                         blocks_export: nil, object_id: nil, row: nil, limit: nil, cursor: nil)
+                         blocks_export: nil, object_id: nil, row: nil, limit: nil, cursor: nil, exporter: nil)
       options = { "compact" => compact, "part" => part, "owner" => owner, "codes" => codes,
                   "blocks_export" => blocks_export, "object_id" => object_id, "row" => row, "limit" => limit,
-                  "cursor" => cursor }
+                  "cursor" => cursor, "exporter" => exporter }
       Dispatch.new.export_preflight(context, location, options)
     end
 

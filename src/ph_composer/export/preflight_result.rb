@@ -2,8 +2,9 @@
 
 module PhComposer
   module Export
-    # An exporter's registered name, such as `metr` (context/TECH_STACK.md, "The exporter seam").
-    EXPORTER_NAME = { "type" => "string", "pattern" => "^[a-z][a-z0-9_]*$" }.freeze
+    # An exporter's registered name, such as `metr`, by the one rule the Python registry also applies
+    # (Exporters::NAME_PATTERN).
+    EXPORTER_NAME = { "type" => "string", "pattern" => Exporters::NAME_PATTERN }.freeze
 
     # What every contributor's preflight query answers (Dispatch#export_preflight): findings that
     # describe what blocks or weakens export, and repairs the user may choose to run first. A
@@ -65,12 +66,12 @@ module PhComposer
                            "never the HBJSON through blocks_export."
     end
 
-    # The warnings, the non-blocking findings, every export contributor's preflight gives for `session` as
-    # it is now, less those only about an exporter's file (`exporters`). A started export (Task) reads them
-    # so its report carries what the preflight showed.
-    # Starting it was granted, so the read asks for no grant of its own, as a menu item's availability
-    # read does (Commands); a result outside PREFLIGHT_RESULT is an internal error.
-    def self.preflight_warnings(session, registry = Registry.current)
+    # Every export contributor's preflight findings for `session` as it is now, each checked by check_finding!.
+    # A started export (Task) reads them once, at the revision it exports, so its report carries what the
+    # preflight showed and a run with an exporter stops on what blocks it. Starting it was granted, so the read
+    # asks for no grant of its own, as a menu item's availability read does (Commands); a result outside
+    # PREFLIGHT_RESULT is an internal error.
+    def self.preflight_findings(session, registry = Registry.current)
       registry.export_contributors.values.sort_by(&:name).filter_map(&:preflight).flat_map do |name|
         declaration = registry.queries.fetch(name)
         value = declaration.handler.call(HandlerRequest.for(session, :owner => declaration.owner,
@@ -79,18 +80,38 @@ module PhComposer
           raise InternalError, "#{name} returned a preflight outside its schema."
         end
 
-        findings = value.fetch("findings").each { |finding| check_finding!(finding) }
-        findings.reject { |finding| finding.fetch("blocks_export") || finding.key?("exporters") }
+        value.fetch("findings").each { |finding| check_finding!(finding) }
       end
     end
 
+    # The warnings, the non-blocking findings, of `findings`, less those only about an exporter's file
+    # (`exporters`), which the exporter's own report section lists (exporter_warnings).
+    def self.preflight_warnings(session, findings = preflight_findings(session))
+      findings.reject { |finding| finding.fetch("blocks_export") || finding.key?("exporters") }
+    end
+
+    # The findings about exporter `name`'s file alone that block nothing, for its report section.
+    def self.exporter_warnings(findings, name)
+      findings.select do |finding|
+        Array(finding["exporters"]).include?(name) && !Array(finding["blocks"]).include?(name) &&
+          !finding.fetch("blocks_export")
+      end
+    end
+
+    # The findings that block exporter `name`: those naming it in `blocks`.
+    def self.exporter_blockers(findings, name)
+      findings.select { |finding| Array(finding["blocks"]).include?(name) }
+    end
+
     # What an approved destination holds now and, as `problem`, why start_export would refuse it (the
-    # same check Tasks#start makes), or nil, so a caller learns before starting what the start refuses.
-    def self.destination_report(location)
+    # same check Tasks#start makes), or nil, so a caller learns before starting what the start refuses. With
+    # `exporter` (Exporters::Declared) the state covers that exporter's file beside the pair too, as a start
+    # with that exporter compares it.
+    def self.destination_report(location, exporter = nil)
       problem = nil
       held = ApprovedLocations.observe(location) do |path|
         problem = ArtifactPair.destination_problem(path)
-        ArtifactPair.state(path)
+        ArtifactPair.state(path, :beside => Exporters.files(path, exporter))
       end
       held.merge("problem" => problem)
     end

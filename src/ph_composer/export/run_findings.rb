@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+module PhComposer
+  module Export
+    # The findings a run's result carries beyond the translation's own (Task): the collection's notes on what
+    # it left out, one finding for passed-through user_data, and the preflight warnings no finding already
+    # reports, with the summary count and state that follow from them.
+    module RunFindings
+      # The fields a result finding carries; a preflight row keeps only these.
+      FIELDS = Privacy::SHELL.fetch("findings").first.keys.freeze
+
+      module_function
+
+      # Adds them to `result`, the runtime's result document, in place. `notes` are the collection's findings;
+      # `warnings` the preflight's (Export.preflight_warnings).
+      def complete!(result, notes, warnings)
+        findings = result.fetch("findings")
+        findings.concat(notes.map { |note| note.merge("blocks_export" => false) })
+        passed = passed_user_data(result.dig("canonical_model", "hbjson"))
+        findings << passed if passed
+        findings.concat(unreported(warnings, findings))
+        result.fetch("summary")["findings"] = findings.length
+        result["state"] = "complete_with_findings" if result["state"] == "complete" && !findings.empty?
+        result
+      end
+
+      # The preflight warnings no finding in `findings` already reports by code and object, once each, in
+      # the result's finding fields. A contributor's note and its preflight row for one condition share
+      # both, as do a preflight's repeated rows for one object, so each condition is listed once.
+      def unreported(warnings, findings)
+        key = ->(finding) { finding.values_at("code", "object_id") }
+        reported = findings.map(&key)
+        warnings.reject { |warning| reported.include?(key.call(warning)) }.uniq(&key)
+                .map { |warning| warning.slice(*FIELDS) }
+      end
+
+      # One finding counting the HBJSON objects that carry a user's passed-through user_data, or nil.
+      def passed_user_data(hbjson)
+        return nil unless hbjson.is_a?(String)
+
+        counts = HbjsonMetadata.passed(hbjson, Privacy.user_data_keys)
+        return nil if counts.empty?
+
+        listed = counts.sort.map { |type, count| "#{count} #{type}#{count == 1 ? '' : 's'}" }.join(", ")
+        { "code" => "export.user_data_passed", "section" => "canonical_model", "object_id" => nil,
+          "message" => "User data passed through to the HBJSON on #{listed}.", "blocks_export" => false }
+      end
+    end
+  end
+end

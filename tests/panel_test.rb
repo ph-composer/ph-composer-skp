@@ -2058,6 +2058,89 @@ class PanelTest < PhComposerTestCase
     end
   end
 
+  # Export METr asks for the METr file by name; the HBJSON and report take its stem. On macOS the Save sheet
+  # asked about a METr file named as written, so only an existing HBJSON or report needs the one question,
+  # which names all three files; declining it writes nothing and starts nothing.
+  def test_export_metr_asks_for_its_file_and_one_question_names_all_three
+    dialog = open_panel
+    Sketchup.platform_value = :platform_osx
+    Dir.mktmpdir("phc-export-metr") do |directory|
+      chosen = File.join(directory, "house.metr.json")
+      File.write(chosen, "prior METr")
+      UI.selected_save_path = chosen
+      started = []
+      tasks = Object.new
+      tasks.define_singleton_method(:start) { |**arguments| started << arguments and {} }
+      PhComposer::Export::Tasks.stub(:for, tasks) do
+        with_ready_export do
+          send_message(dialog, "export.start", "request_id" => "metr:1", "session" => @session.id,
+                                               "exporter" => "metr")
+        end
+      end
+      assert_equal ["Export METr", nil, "model.metr.json"], UI.last_savepanel
+      assert_empty UI.messages.to_a
+      approval = started.last.fetch(:approval)
+      assert_equal [File.join(directory, "house.hbjson"), true], [approval.path, approval.replace]
+      assert_equal "metr", started.last.fetch(:exporter)
+
+      File.write(File.join(directory, "house.hbjson"), "{}")
+      File.write(File.join(directory, "house-export-report.html"), "<html></html>")
+      before = destination_contents(directory)
+      UI.messagebox_result = IDNO
+      with_ready_export do
+        send_message(dialog, "export.start", "request_id" => "metr:2", "session" => @session.id, "exporter" => "metr")
+      end
+      assert_equal ["Replace the existing METr file, HBJSON and Export report?\n\n" \
+                    "house.metr.json\nhouse.hbjson\nhouse-export-report.html"], UI.messages
+      assert_equal "export.cancelled", messages(dialog, "export.result").last.dig("outcome", "code")
+      assert_equal before, destination_contents(directory)
+    end
+  end
+
+  # A name typed without the suffix takes it, and the replace question then covers the METr file too, since the
+  # Save sheet asked about another name.
+  def test_a_metr_name_without_its_suffix_takes_it_and_is_asked_about
+    dialog = open_panel
+    Sketchup.platform_value = :platform_osx
+    Dir.mktmpdir("phc-export-metr") do |directory|
+      File.write(File.join(directory, "house.metr.json"), "prior METr")
+      UI.selected_save_path = File.join(directory, "house")
+      UI.messagebox_result = IDNO
+      with_ready_export do
+        send_message(dialog, "export.start", "request_id" => "metr:3", "session" => @session.id, "exporter" => "metr")
+      end
+      assert_equal 1, UI.messages.length
+      assert_equal "export.cancelled", messages(dialog, "export.result").last.dig("outcome", "code")
+
+      # Elsewhere the Save dialog's own question is not counted on: the METr file alone is asked about.
+      Sketchup.platform_value = :platform_win
+      UI.selected_save_path = File.join(directory, "house.metr.json")
+      with_ready_export do
+        send_message(dialog, "export.start", "request_id" => "metr:3w", "session" => @session.id, "exporter" => "metr")
+      end
+      assert_equal 2, UI.messages.length
+    end
+  end
+
+  # A finding that blocks the METr file refuses Export METr before any dialog; one naming no exporter is refused.
+  def test_export_metr_is_refused_before_a_dialog_while_a_finding_blocks_it
+    dialog = open_panel
+    blocker = { "code" => "climate.missing", "section" => "fixture", "object_id" => nil, "message" => "No climate.",
+                "blocks_export" => false, "blocks" => ["metr"], "exporters" => ["metr"] }
+    outcome = PhComposer::Outcome.completed(:revision => @session.revision,
+                                            :value => { "findings" => [blocker], "repairs" => [] })
+    PhComposer::API.stub(:export_preflight, outcome) do
+      send_message(dialog, "export.start", "request_id" => "metr:4", "session" => @session.id, "exporter" => "metr")
+      send_message(dialog, "export.start", "request_id" => "metr:5", "session" => @session.id,
+                                           "exporter" => "review_format")
+    end
+    blocked, unknown = messages(dialog, "export.result").last(2).map { |result| result.fetch("outcome") }
+    assert_equal "export.blocked", blocked.fetch("code")
+    assert_includes blocked.fetch("message"), "block the METr file"
+    assert_equal "params.invalid", unknown.fetch("code")
+    assert_nil UI.last_savepanel
+  end
+
   def test_blocking_preflight_stays_visible_and_opens_no_destination
     dialog = open_panel
     send_message(dialog, "export.start", "request_id" => "export:blocked", "session" => @session.id)

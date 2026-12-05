@@ -1621,13 +1621,26 @@ whole outcome, for a failure message longer than `compact` shows) in fragments. 
 cursors belong to the task, so an edit made after the run does not expire them; the task's retention,
 your token and the Model staying open do. A part before the task ends refuses `task.running`. While `cancellable` is true, `cancel_export` with the
 task's `task_id` stops it and writes nothing; once writing has started it finishes, and polling shows
-its outcome. Cancelling or dropping your own request does not cancel the task. When it is `export.complete`, `artifacts` gives each
+its outcome. Cancelling or dropping your own request does not cancel the task. When its outcome is `completed`, `artifacts` gives each
 file's path on this computer, SHA-256 and size, for you alone. Read the HBJSON with your client's own
 file tools and compare the hash before parsing it, or, while the task is kept, with `export_status` and
 `part` `"file"`: the file's text in fragments, with the receipt's `file.sha256` and `bytes`. Joined, the
 fragments are one JSON string; parse it, and its UTF-8 bytes hash to `file.sha256`. A file that changed
 or went since refuses `artifact.changed`, and a task that wrote no file refuses `artifact.none`. A later
 export to the same destination replaces it.
+
+To export METr as well, pass `exporter` `"metr"` to `start_export`. The run writes three files with one
+stem beside the approved destination: the HBJSON, its Export report and `name.metr.json`, converted from
+that HBJSON by PHX. Preflight with the same `exporter` and `location`: `destination.state` then covers the
+METr file too, so pass that state as `expected_destination` to replace any of the three, and `compact`'s
+`ready` is false while a finding names `metr` in `blocks` (a Zone with no Spaces, a Space with no floor
+area, no complete climate). Such a finding refuses the run `export.blocked`, writing nothing. The task adds a
+`converting` stage after `checking`; cancelling there writes nothing. A failed conversion still writes the
+HBJSON and its report and ends `export.exporter_failed`: `outcome.value.exporter` gives the `stage`,
+`message` and `subject` (the Zone, Assembly or item PHX stopped at, or null), the report's METr section the
+full detail, and an earlier METr file is left as it was. On success `artifacts` adds `metr` beside `hbjson`
+and `report`. `export.exporter_not_written` means the pair was written but the METr file could not be put in
+place; the earlier one is unchanged.
 
 Metadata is not exported just because it is stored. Where an entity becomes an HBJSON object of its
 own, its `user_data` passes through to that object, and the report counts those objects as

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "set"
+
 module PhComposer
   module Spaces
     # The Spaces export section (context/CONTRACTS.md, "Translation sections and artifacts"): one record per
@@ -16,8 +18,12 @@ module PhComposer
       SECTION = "#{FEATURE_ID}.export.spaces"
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
       ZONES_SECTION = "ph_composer.zones.export.zones"
-      # The exporter a Zone with no Spaces blocks, by its registered name.
+      # The exporter a Zone with no Spaces, or a Space with no floor area, blocks, by its registered name.
       METR_EXPORTER = "metr"
+      # The findings that leave a Space no floor area when every one of its Volumes shows one: the pinned PHX
+      # divides by a Space's floor area and fails the METr conversion (context/CONTRACTS.md, "Translation
+      # sections and artifacts").
+      FLOORLESS = %w[space.empty space.volume_empty].freeze
       TOTALS = %w[floor_area_m2 weighted_area_m2 net_volume_m3].freeze
       SCHEDULE = (%w[space_id zone_id zone_name building_segment number name height_m offset_from_zone] + TOTALS +
                   AIRFLOWS).freeze
@@ -140,10 +146,15 @@ module PhComposer
           path = Array(finding.dig("reference", "entity_path"))
           zones.any? { |zone| path.length > zone.path.length && path[0, zone.path.length] == zone.path }
         end
-        located = rows.flat_map { |row| Array(row["findings"]).map { |finding| [finding, row.fetch("reference")] } } +
-                  strays.map { |finding| [finding, finding.fetch("reference")] }
-        located.each do |finding, reference|
-          findings << finding_row(finding, reference, reference_id(reference))
+        floorless = floorless_rows(spaces).to_set
+        located = rows.flat_map { |row|
+          Array(row["findings"]).map { |finding|
+            [finding, row.fetch("reference"), floorless.include?(row.object_id) && FLOORLESS.include?(finding["code"])]
+          }
+        } + strays.map { |finding| [finding, finding.fetch("reference"), false] }
+        located.each do |finding, reference, blocks_metr|
+          row = finding_row(finding, reference, reference_id(reference))
+          findings << (blocks_metr ? row.merge("blocks" => [METR_EXPORTER]) : row)
           repair = repair_row(finding, reference)
           repairs << repair if repair
         end
@@ -156,6 +167,13 @@ module PhComposer
       rescue CodedError => error
         { "findings" => [{ "code" => error.code, "section" => SECTION, "object_id" => nil,
                            "message" => error.message, "blocks_export" => true }], "repairs" => [] }
+      end
+
+      # The object ids of the Space rows, and their Volume rows, of every Space with no Floor Segment in any
+      # Volume: no floor area.
+      def floorless_rows(spaces)
+        spaces.select { |space| space.fetch("volumes").all? { |volume| volume.fetch("floor_segments").empty? } }
+              .flat_map { |space| [space.object_id] + space.fetch("volumes").map(&:object_id) }
       end
 
       # One warning per exported Zone no Space names, from the Spaces read's Zone rows: a copied Zone's rows are

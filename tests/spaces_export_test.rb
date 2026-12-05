@@ -156,6 +156,24 @@ class SpacesExportTest < PhComposerTestCase
     assert_equal 2, records.first.fetch("volumes").first.fetch("floor_segments").length
   end
 
+  # A Space with no floor area, no Volume or no Floor Segment in any Volume, blocks the METr file (the pinned PHX
+  # fails on it), not the HBJSON; an empty Volume beside a floored one in the same Space blocks nothing.
+  def test_a_space_with_no_floor_area_blocks_metr_and_an_empty_volume_beside_a_floored_one_does_not
+    floored = floor_face(1311, rectangle(0, 0, 2, 2), segment_record("L"))
+    @model.entities << zone_group(1000, "A", [
+      space_group(1100, space_record("E", :number => "101"), []),
+      space_group(1200, space_record("F", :number => "102"), [volume_group(1210, volume_record("F"), [])]),
+      space_group(1300, space_record("M", :number => "103"),
+                  [volume_group(1310, volume_record("M"), [floored]), volume_group(1320, volume_record("N"), [])])
+    ])
+    rows = API.query(:context => @context, :name => X::PREFLIGHT).fetch("value").fetch("findings")
+              .select { |finding| %w[space.empty space.volume_empty].include?(finding["code"]) }
+    assert_equal [["space.empty", "spc_EEEEEEEEEEEE", false, ["metr"]],
+                  ["space.volume_empty", "vol_FFFFFFFFFFFF", false, ["metr"]],
+                  ["space.volume_empty", "vol_NNNNNNNNNNNN", false, nil]],
+                 rows.map { |row| row.values_at("code", "object_id", "blocks_export", "blocks") }
+  end
+
   def test_disconnected_floor_segments_are_reported_and_the_space_still_exports
     faces = [floor_face(1111, rectangle(0, 0, 2, 2), segment_record("L")),
              floor_face(1112, rectangle(5, 0, 2, 2), segment_record("M"))]

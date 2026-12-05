@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import copy
 import json
+import re
 import traceback
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -19,6 +20,10 @@ from .contract import JSONObject, JSONValue
 
 #: The stage of a failure the exporter did not describe itself.
 UNKNOWN_STAGE = "unknown"
+
+#: The one rule for an exporter's name, which the host's export task and preflight findings use too
+#: (context/CONTRACTS.md, "Exporter names"): a lowercase letter, then lowercase letters, digits or underscores.
+NAME_PATTERN = re.compile(r"[a-z][a-z0-9_]*")
 
 
 class ExporterFailure(Exception):
@@ -38,11 +43,13 @@ class ExporterFailure(Exception):
 
 @dataclass(frozen=True)
 class ExporterOutput:
-    """`content` and `findings` when the exporter wrote its file; `failure` alone when it did not."""
+    """`content` and `findings` when the exporter wrote its file; `failure` alone when it did not. `software`
+    names what wrote the file, such as the converter's version, for the export report."""
 
     content: bytes = b""
     findings: tuple[str, ...] = ()
     failure: ExporterFailure | None = None
+    software: str = ""
 
 
 @dataclass(frozen=True)
@@ -55,6 +62,10 @@ class Exporter:
     run: Callable[[str, Mapping[str, JSONValue]], ExporterOutput]
     #: Option names the exporter accepts; anything else is refused before it runs.
     options: frozenset[str] = field(default_factory=frozenset)
+
+    def __post_init__(self) -> None:
+        if not NAME_PATTERN.fullmatch(self.name):
+            raise ValueError(f"exporter name {self.name!r} is not a lowercase letter then [a-z0-9_]")
 
 
 def run_exporter(exporter: Exporter, hbjson: str, options: Mapping[str, JSONValue]) -> ExporterOutput:
@@ -92,6 +103,7 @@ def output_document(exporter: Exporter, output: ExporterOutput) -> JSONObject:
         "state": "complete",
         "content_base64": base64.b64encode(output.content).decode("ascii"),
         "findings": list(output.findings),
+        "software": output.software,
     }
 
 

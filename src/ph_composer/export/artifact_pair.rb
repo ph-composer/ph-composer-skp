@@ -289,9 +289,10 @@ module PhComposer
       end
 
       # What the pair at `hbjson_path` holds now, as export_preflight reports it and a replacement
-      # consent names it: one SHA-256 over the HBJSON's and the report's, or nil when neither exists.
-      def state(hbjson_path)
-        digests = [hbjson_path, report_path(hbjson_path)].map do |path|
+      # consent names it: one SHA-256 over the HBJSON's and the report's, and each file in `beside` (an
+      # exporter's file written with the pair), or nil when none exists.
+      def state(hbjson_path, beside: [])
+        digests = [hbjson_path, report_path(hbjson_path), *beside].map do |path|
           File.file?(path) ? Digest::SHA256.file(path).hexdigest : ""
         end
         digests.all?(&:empty?) ? nil : Digest::SHA256.hexdigest(digests.join(":"))

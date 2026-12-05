@@ -6,4 +6,5 @@ h2 { margin: 24px 0 8px; font-size: 16px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 6px 8px; border-bottom: 1px solid #d9dee3; text-align: left; vertical-align: top; }
 th { color: #5b6570; font-weight: 600; }
+pre { padding: 8px; background: #f3f5f7; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 footer { margin-top: 32px; color: #5b6570; font-size: 12px; }

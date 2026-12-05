@@ -19,6 +19,12 @@ module PhComposer
         "properties" => { "run_id" => { "type" => "string" }, "source_revision" => { "type" => "integer" },
                           "export_generation" => { "type" => "integer" },
                           "location" => { "type" => %w[object null] }, "hbjson" => FILE, "report" => FILE }
+          .merge(Exporters::ALL.keys.to_h { |name| [name, FILE] })
+      }.freeze
+      EXPORTER = {
+        "type" => "string", "enum" => Exporters::ALL.keys,
+        "description" => "A declared exporter's name, such as metr: its file is converted from the run's HBJSON and " \
+                         "written beside the pair with the same stem."
       }.freeze
       OUTCOME = {
         "type" => %w[object null],
@@ -27,13 +33,17 @@ module PhComposer
         "properties" => {
           "status" => { "type" => "string", "enum" => %w[completed refused failed cancelled] },
           "code" => { "type" => "string", "description" => "export.complete, export.blocked, export.cancelled " \
-                                                           "and so on." },
+                                                           "and so on; a completed run with an exporter can also " \
+                                                           "end export.exporter_failed or " \
+                                                           "export.exporter_not_written, its pair written." },
           "message" => { "type" => "string" }, "effect" => { "type" => "string" },
           "revision" => { "type" => %w[integer null] },
           "value" => { "type" => %w[object null],
                        "description" => "When completed: the compact result and, for a start from an approved " \
-                                        "location, that location's id and label. Only the caller that started " \
-                                        "the task, once the pair is written, also gets artifacts.",
+                                        "location, that location's id and label; with an exporter, exporter: " \
+                                        "its name and state, and when it failed its stage, message and subject. " \
+                                        "Only the caller that started the task, once the pair is written, also " \
+                                        "gets artifacts.",
                        "properties" => { "artifacts" => ARTIFACTS } },
           "affected" => { "type" => "array" }, "findings" => { "type" => "array" },
           "detail" => { "type" => %w[object null] }, "proposal_digest" => { "type" => %w[string null] }
@@ -66,7 +76,8 @@ module PhComposer
         "description" => "One task's progress. Never carries the canonical HBJSON bytes.",
         "properties" => {
           "task_id" => { "type" => "string" },
-          "stage" => { "type" => "string", "enum" => %w[queued reading translating checking writing finished] },
+          "stage" => { "type" => "string",
+                       "enum" => %w[queued reading translating checking converting writing finished] },
           "count" => { "type" => "integer", "minimum" => 0, "description" => "Entities read so far." },
           "cancellable" => { "type" => "boolean", "description" => "False once writing starts or the task ended." },
           "source" => SOURCE, "diagnostics" => DIAGNOSTICS, "outcome" => OUTCOME
@@ -96,7 +107,10 @@ module PhComposer
                                         "place of the lists." },
         "part" => { "type" => "string", "enum" => %w[findings repairs],
                     "description" => "One filtered page of findings or repairs, bound to this revision." },
-        "owner" => { "type" => "string", "description" => "Only one feature's rows, by its id." }
+        "owner" => { "type" => "string", "description" => "Only one feature's rows, by its id." },
+        "exporter" => EXPORTER.merge("description" => "With location, the destination's state also covers this " \
+                                                      "exporter's file beside the pair, as a start with it compares; " \
+                                                      "with compact, ready also needs no finding that blocks it.")
       }.merge(FILTERS).freeze
       STATUS_OPTIONS = {
         "compact" => COMPACT,
@@ -173,19 +187,25 @@ module PhComposer
                            "with replace and the expected_destination export_preflight reported; one task runs " \
                            "per Model at a time. With expected_revision, a Model at another revision refuses " \
                            "revision.stale and starts nothing, and one that changes before the run has read it " \
-                           "fails the task revision.stale.",
+                           "fails the task revision.stale. With exporter, the run also converts its HBJSON to that " \
+                           "exporter's file, written beside the pair with the same stem (metr: name.metr.json); " \
+                           "a finding that blocks the exporter refuses the run export.blocked, the replace " \
+                           "consent and expected_destination cover all three files, and a failed conversion " \
+                           "still writes the pair and ends export.exporter_failed.",
           "params" => {
             "type" => "object", "additionalProperties" => false, "required" => ["location"],
             "properties" => {
               "location" => ApprovedLocations.param("save_file"),
               "expected_revision" => { "type" => "integer",
                                        "description" => "The revision the caller last read; the run exports that " \
-                                                        "revision or none." }
+                                                        "revision or none." },
+              "exporter" => EXPORTER
             }
           },
           "result" => STATUS,
           "examples" => [{ "location" => { "id" => "location_AAAAAAAAAAAA" } },
-                         { "location" => { "id" => "location_AAAAAAAAAAAA" }, "expected_revision" => 12 }]
+                         { "location" => { "id" => "location_AAAAAAAAAAAA" }, "expected_revision" => 12 },
+                         { "location" => { "id" => "location_AAAAAAAAAAAA" }, "exporter" => "metr" }]
         },
         "export_status" => {
           "capability" => "export",

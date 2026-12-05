@@ -76,7 +76,7 @@ def convert(hbjson: str, options: Mapping[str, JSONValue], stages: Sequence[Stag
             value = stage.run(value)
         except Exception as error:  # every PHX failure is reported by its stage
             raise failure(stage, error) from error
-    return ExporterOutput(str(value).encode("utf-8"))
+    return ExporterOutput(str(value).encode("utf-8"), software=versions())
 
 
 def failure(stage: Stage, error: BaseException) -> ExporterFailure:

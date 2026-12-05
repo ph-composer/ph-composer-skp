@@ -269,7 +269,10 @@ new Promise(function (resolve, reject) {
   var deadline = Date.now() + 30000;
   (function poll() {
     var result = window.__phc.messages.find(function (m) { return m.type === "runtime.translation"; });
-    if (result) return resolve(result.payload);
+    var exported = window.__phc.messages.find(function (m) { return m.type === "runtime.exported"; });
+    if (result && (result.payload.error || exported)) {
+      return resolve(Object.assign({}, result.payload, exported ? {exporter: exported.payload.exporter} : {}));
+    }
     if (Date.now() > deadline) return reject(new Error("translation timed out"));
     setTimeout(poll, 100);
   }());
