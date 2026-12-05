@@ -136,12 +136,24 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     assert_equal ["zon_E"], found.map { |row| row.fetch("object_id") }
   end
 
-  # A Space named to one Zone but drawn inside a left-out Zone leaves export with it, so the Zone it names is
-  # counted without it.
-  def test_the_no_spaces_warning_leaves_out_spaces_that_leave_with_a_left_out_zone
-    zones = [{ "zone_id" => "zon_C", "name" => "C", "space_count" => 1 }]
-    assert_empty X.without_spaces_findings(zones, {})
-    found = X.without_spaces_findings(zones, { "zon_O" => "Out" }, { "zon_C" => 1 })
-    assert_equal [["zon_C", ["metr"]]], found.map { |row| row.values_at("object_id", "blocks") }
+  # A Space named to Zone C but drawn inside Zone O, which is in no Building Segment, leaves export with Zone O: Zone C
+  # is counted without it, and the Space is not described as exporting beside Zone C.
+  def test_a_space_drawn_inside_a_left_out_zone_leaves_with_it_from_every_preflight_row
+    @model.entities << zone_group(3000, "C", [floor_face(3001, rectangle(0, 20, 5, 5))])
+    stray = space_group(4100, space_record("S", :number => "401").merge("zone_id" => "zon_CCCCCCCCCCCC"),
+                        [volume_group(4110, volume_record("S"), [floor_face(4111, rectangle(40, 0, 1, 1),
+                                                                            segment_record("S"))])])
+    left_out = zone_group(4000, "O", [stray])
+    evidence = { "source_model_id" => "model", "building_segment" => nil, "level" => nil }
+    PhComposer::Zones::ZONE_STORE.write(left_out, { "id" => "zon_OOOOOOOOOOOO", "schema_version" => 3,
+                                                    "name" => "Zone O", "ground_depth_mm" => 0.0,
+                                                    "building_segment_id" => nil, "level_id" => nil,
+                                                    "choice_evidence" => evidence })
+    @model.entities << left_out
+    codes = %w[space.zone_left_out space.zone_without_spaces space.offset_from_zone]
+    rows = query(X::PREFLIGHT).fetch("findings").select { |row| codes.include?(row["code"]) }
+    assert_equal [["space.zone_left_out", "zon_OOOOOOOOOOOO", nil],
+                  ["space.zone_without_spaces", "zon_CCCCCCCCCCCC", ["metr"]]],
+                 rows.map { |row| row.values_at("code", "object_id", "blocks") }.sort_by(&:first)
   end
 end

@@ -1691,7 +1691,27 @@ test("a failed write offers no report; a finding blocking one exporter still war
       exporters: ["metr", "review"] }] } } });
   p.receive("export.result", { request_id: sent[1].payload.request_id, session: "session-a", outcome: {
     status: "completed", value: { task_id: "task-9", stage: "finished", diagnostics: { report: { bytes: 9 } },
-      outcome: { status: "failed", code: "export.write_failed", message: "The export could not be written." } } } });
+      outcome: { status: "failed", code: "export.failed", message: "The export could not be written." } } } });
   assert.deepStrictEqual(groupTitles(p), ["Before exporting METr", "Worth checking for Review · 1 finding"]);
   assert.strictEqual(p.query(".phc-export-blocked-report"), null, "no report for a pair never written");
+});
+
+test("a METr file that could not be put in place keeps the written pair's report", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 1));
+  enterMetr(p, []);
+  exportButton(p, "Export METr…").listeners.click({});
+  var message = "The HBJSON and Export report were written, but the METr file could not be. " +
+    "Any previous METr file is unchanged.";
+  p.receive("export.result", { request_id: p.sent[p.sent.length - 1].payload.request_id, session: "session-a",
+    outcome: { status: "completed", value: { task_id: "task-1", stage: "finished", exporter: "metr",
+      diagnostics: { report: { bytes: 9 } },
+      outcome: { status: "completed", code: "export.exporter_not_written", message: message } } } });
+  assert.strictEqual(p.query(".phc-export-failure").querySelector("p").textContent, message);
+  var details = p.query(".phc-export-blocked-report");
+  assert.ok(details, "the pair was written, so its report is offered");
+  details.open = true;
+  details.listeners.toggle({});
+  var read = p.sent[p.sent.length - 1];
+  assert.deepStrictEqual([read.type, read.payload.part], ["export.status", "report"]);
 });

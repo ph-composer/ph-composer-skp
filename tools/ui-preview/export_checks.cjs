@@ -53,22 +53,35 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   }, [type, payload]);
   const sent = type => page.evaluate(kind => window.sent.filter(message => message.type === kind), type);
   const pane = page.locator("[data-section='export']");
-  const shoot = async (name) => {
+  // `controls`, the accessible names of the actions row's controls in order, each present at every panel size.
+  const shoot = async (name, controls) => {
     for (const [width, height] of PANEL_SIZES) {
       await setPanelSize(page, width, height);
       const facts = await paneFacts(page, { floating: [], header: null });
       assert.equal(facts.sideways, false, `${name} ${width} x ${height}: the pane does not scroll sideways`);
       const row = await pane.locator(".phc-export-actions").boundingBox();
       assert.ok(row.x >= 0 && row.x + row.width <= width, `${name} ${width} x ${height}: the actions row fits`);
-      // Every control in the row on one line, in order, the reason mark beside Export METr.
-      const boxes = await pane.locator(".phc-export-actions > *").evaluateAll(nodes => nodes.map(node => {
-        const box = node.getBoundingClientRect();
-        return { x: box.x, top: box.top, bottom: box.bottom, text: node.textContent.trim() };
-      }));
+      // Every control in the row on one line, in order and clear of the one before, the reason mark itself
+      // measured beside Export METr.
+      const actions = pane.locator(".phc-export-actions");
+      assert.equal(await actions.getByRole("button").count(), controls.length,
+        `${name} ${width} x ${height}: the actions row holds ${controls.join(", ")}`);
+      const boxes = [];
+      for (const control of controls) {
+        const button = actions.getByRole("button", { name: control, exact: true });
+        assert.equal(await button.count(), 1, `${name} ${width} x ${height}: ${control} is in the actions row`);
+        const box = await button.boundingBox();
+        assert.ok(box && box.width > 0 && box.height > 0 && box.x >= row.x - 0.5 &&
+          box.x + box.width <= row.x + row.width + 0.5 && box.y >= row.y - 0.5 &&
+          box.y + box.height <= row.y + row.height + 0.5,
+          `${name} ${width} x ${height}: ${control} is visible within the actions row`);
+        boxes.push(Object.assign({ text: control }, box));
+      }
       boxes.slice(1).forEach((box, index) => {
         const before = boxes[index];
-        assert.ok(box.top < before.bottom && before.top < box.bottom && box.x > before.x,
-          `${name} ${width} x ${height}: ${box.text || "the reason mark"} sits beside ${before.text}`);
+        assert.ok(box.y < before.y + before.height && before.y < box.y + box.height &&
+          box.x >= before.x + before.width - 0.5,
+          `${name} ${width} x ${height}: ${box.text} sits beside ${before.text} without covering it`);
       });
       await page.screenshot({ path: path.join(output, `${name}-${width}x${height}.png`), fullPage: true });
     }
@@ -109,7 +122,7 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
     /^Finish the 3 things under Before exporting METr\. Export HBJSON is not affected\.$/);
   await page.screenshot({ path: path.join(output, "blocked-reason.png") });
   await page.keyboard.press("Escape");
-  await shoot("blocked");
+  await shoot("blocked", ["Export HBJSON…", "Export METr…", "Why Export METr is unavailable"]);
 
   step("a METr run says Converting to METr and offers only Cancel export");
   await open(WARNINGS);
@@ -121,7 +134,7 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
       outcome: null } } });
   assert.equal(await pane.locator(".phc-export-status.is-running").innerText(), "Converting to METr…");
   assert.deepEqual(await pane.locator(".phc-export-actions button").allInnerTexts(), ["Cancel export"]);
-  await shoot("converting");
+  await shoot("converting", ["Cancel export"]);
 
   step("a failed conversion shows the sentence, reads the failure whole for Copy details, the report on opening");
   await page.waitForFunction(() => window.sent.some(message => message.type === "export.status"));
@@ -166,7 +179,7 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   assert.ok(copied.includes("Stage: build_project") && copied.includes("KeyError: 'seg_level2_east'"), copied);
   await failure.getByText("Details", { exact: true }).click();
   assert.match(await failure.locator("pre").innerText(), /Subject: Zone Level 2 East/);
-  await shoot("failed");
+  await shoot("failed", ["Export HBJSON…", "Export METr…"]);
   await pane.getByText("Last export report").click();
   await deliverParts("report", REPORT);
   await page.frameLocator("iframe[title='Last export report']").getByRole("heading", { name: "METr" }).waitFor();
