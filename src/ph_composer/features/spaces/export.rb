@@ -18,6 +18,8 @@ module PhComposer
       SECTION = "#{FEATURE_ID}.export.spaces"
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
       ZONES_SECTION = "ph_composer.zones.export.zones"
+      # The most Zone occurrences the Faces Locate takes at once; a copied Zone past it is located by its first.
+      LOCATE_ZONES = 500
       # The exporter a Zone with no Spaces, or a Space with no floor area, blocks, by its registered name.
       METR_EXPORTER = "metr"
       # The findings that leave a Space no floor area when every one of its Volumes shows one: the pinned PHX
@@ -190,7 +192,7 @@ module PhComposer
           row = { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
                   "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,
                   "blocks" => [METR_EXPORTER] }
-          zones = rows.filter_map { |zone| zone["zone_path"] && zone.slice("zone_id", "zone_path") }
+          zones = rows.filter_map { |zone| zone["zone_path"] && zone.slice("zone_id", "zone_path") }.first(LOCATE_ZONES)
           zones.empty? ? row : row.merge("locate" => zone_locate(zones))
         end
       end

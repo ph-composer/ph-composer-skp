@@ -102,6 +102,7 @@ class ExportTasksTest < PhComposerTestCase
     task = start
     task["stage"] = "tampered"
     assert_equal "queued", @tasks.status(task.fetch("task_id"), OWNER).fetch("stage")
+    refute @tasks.status(task.fetch("task_id"), OWNER).key?("exporter"), "an HBJSON-only task names no exporter"
     result = @tasks.cancel(task.fetch("task_id"), OWNER)
     drain
 
@@ -758,6 +759,28 @@ class ExportTasksTest < PhComposerTestCase
     refute_includes JSON.generate(status(task)), "Traceback"
     log = PhComposer::Diagnostics.path.to_s
     refute_includes File.read(log), "Zone North" if File.exist?(log)
+  end
+
+  # The owner reads the failure whole, its detail included, as the exporter part; the task names its exporter, and a
+  # run whose conversion did not fail has no such part. An HBJSON-only task names none.
+  def test_the_owner_reads_a_failed_conversion_whole_as_the_exporter_part
+    task = start_metr
+    assert_equal "metr", status(task).fetch("exporter")
+    @runtime.success
+    @runtime.exported({ "name" => "metr", "state" => "failed", "failure" => METR_FAILURE })
+    drain
+
+    read = @tasks.status(task.fetch("task_id"), OWNER, "part" => "exporter")
+    assert_equal({ "name" => "metr" }.merge(METR_FAILURE), JSON.parse(read.dig("fragment", "text")))
+    assert_nil read.fetch("next_cursor")
+    converted = start_metr(:replace => true)
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
+    drain
+    error = assert_raises(PhComposer::CodedError) do
+      @tasks.status(converted.fetch("task_id"), OWNER, "part" => "exporter")
+    end
+    assert_equal "target.not_found", error.code
   end
 
   # A warning about the METr file alone is listed in the report's METr section, never among the HBJSON's findings.

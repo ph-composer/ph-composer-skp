@@ -10,16 +10,16 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   var blockedReport = null;
   // Which collapsible lists the user left open, by list: "" for Worth checking, an exporter's name for its own.
   var openLists = {};
-  // The exporter the last Export button asked for ("" for HBJSON), and a finished task's report as read in
-  // fragments: { taskId, text, html, failed }.
-  var requested = null, report = null;
+  // The exporter the last Export button asked for ("" for HBJSON), and what a finished task kept as read in
+  // fragments, by part: { taskId, text, value, failed }.
+  var requested = null, reads = {};
   /* Approving a destination for agents is a setup command whose native Save dialog the host opens; the
      destination is kept by id for an agent holding the export grant, never shown here as a path. */
   var APPROVE = "ph_composer.locations.approve_destination", approvals = null;
   var stages = { queued: "Preparing export…", reading: "Reading Model…", translating: "Translating Model…",
     checking: "Checking export…", writing: "Writing HBJSON and report…" };
   var CHANNELS = { start: "export.start", preflight: "export.preflight", status: "export.status",
-    cancel: "export.cancel", latest: "export.latest", report: "export.status" };
+    cancel: "export.cancel", latest: "export.latest", report: "export.status", exporter: "export.status" };
   // The outcomes of a run whose pair was written and whose exporter's file was not.
   var EXPORTER_FAILED = { "export.exporter_failed": true, "export.exporter_not_written": true };
 
@@ -82,36 +82,43 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     request("cancel", { task_id: task.task_id });
     repaint();
   }
-  /* A finished run's report, read once in fragments through the same status read an agent uses, so the tab can
-     show it and Copy details can copy from it within the click. A run that kept none, or a refused read, leaves
-     the tab without it. */
-  function readReport(cursor) {
-    var payload = { task_id: task.task_id, part: "report" };
-    if (cursor) payload.cursor = cursor;
-    request("report", payload);
-  }
-  function fetchReport() {
-    var terminal = task && task.outcome;
-    if (!terminal || waiting("report") || (report && report.taskId === task.task_id)) return;
-    if (terminal.value && terminal.value.report_html) return;
-    if (!(task.diagnostics && task.diagnostics.report)) return;
-    report = { taskId: task.task_id, text: "", html: null, failed: false };
-    readReport(null);
-  }
-  // The largest report the tab reads; a larger one stays in the file the run wrote.
+  /* What a finished run kept, read in fragments through the same status read an agent uses (`part`): its
+     exporter's failure whole, read as soon as a conversion fails so Copy details can copy it within the click,
+     and its report, read when the user opens Last export report. Each is read once per task; a refused or
+     oversized read leaves the tab without it. */
   var REPORT_LIMIT = 4 * 1024 * 1024;
-  function reportRead(outcome) {
-    if (!report || !task || report.taskId !== task.task_id) return;
+  function readPart(part, cursor) {
+    var payload = { task_id: task.task_id, part: part };
+    if (cursor) payload.cursor = cursor;
+    request(part, payload);
+  }
+  function fetchPart(part) {
+    var read = reads[part];
+    if (!task || !task.outcome || (read && read.taskId === task.task_id)) return;
+    reads[part] = { taskId: task.task_id, text: "", value: null, failed: false };
+    readPart(part, null);
+  }
+  function partRead(part, outcome) {
+    var read = reads[part];
+    if (!read || !task || read.taskId !== task.task_id) return;
     var value = outcome.status === "completed" ? outcome.value : null, fragment = value && value.fragment;
     if (!fragment || typeof fragment.text !== "string" || !(fragment.total_bytes <= REPORT_LIMIT)) {
-      report.failed = true; report.text = ""; return;
+      read.failed = true; read.text = ""; return;
     }
-    report.text += fragment.text;
-    if (value.next_cursor) { readReport(value.next_cursor); return; }
-    try { report.html = JSON.parse(report.text); } catch (error) { report.html = null; }
-    if (typeof report.html !== "string") { report.html = null; report.failed = true; }
-    report.text = "";
+    read.text += fragment.text;
+    if (value.next_cursor) { readPart(part, value.next_cursor); return; }
+    try { read.value = JSON.parse(read.text); } catch (error) { read.value = null; }
+    if (read.value === null || typeof read.value !== (part === "report" ? "string" : "object")) {
+      read.value = null; read.failed = true;
+    }
+    read.text = "";
   }
+  function partState(part) {
+    var read = reads[part];
+    if (!read || !task || read.taskId !== task.task_id) return null;
+    return read.value ? "read" : read.failed ? "failed" : "reading";
+  }
+  function partValue(part) { return partState(part) === "read" ? reads[part].value : null; }
   function poll() {
     if (timer || !active() || waiting("status") || waiting("cancel")) return;
     var current = session;
@@ -127,7 +134,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     if (!operation) return;
     delete pending[result.request_id];
     var outcome = result.outcome || {};
-    if (operation === "report") { reportRead(outcome); return; }
+    if (operation === "report" || operation === "exporter") { partRead(operation, outcome); return; }
     if (operation === "preflight") {
       checks = outcome.status === "completed" ? outcome.value : {
         failed: true, findings: [{ message: outcome.message, blocks_export: true }], repairs: [] };
@@ -254,20 +261,21 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     hbjson.className = "primary";
     row.appendChild(hbjson);
     declared().forEach(function (exporter) {
-      var blockers = blocked ? [] : grouped(blockersFor(exporter.name));
+      var blockers = grouped(blockersFor(exporter.name));
       row.appendChild(ui.button(label(exporter.name, "Export " + exporter.label + "…"), function () {
         choose(exporter.name);
       }, busy || blocked || blockers.length > 0));
       if (blockers.length) {
         row.appendChild(ui.reasonButton("Export " + exporter.label, "Finish the " + things(blockers.length) +
-          " under Before exporting " + exporter.label + ". Export HBJSON is not affected."));
+          " under Before exporting " + exporter.label + "." +
+          (blocked ? "" : " Export HBJSON is not affected.")));
       }
     });
     return row;
   }
   /* A run whose pair was written and whose exporter's file was not: the host's sentence, and for a failed
-     conversion Copy details, which copies the sentence and the report's section for that exporter (its stage,
-     subject and detail), also shown here under Details. */
+     conversion Copy details, which copies the sentence and the failure whole (stage, subject and detail, read as
+     the exporter part once the run ends), also shown here under Details. */
   function failureBlock(terminal) {
     var block = element("div", "phc-export-failure"), body = element("div", "phc-export-failure-body");
     block.setAttribute("role", "alert");
@@ -275,9 +283,9 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     body.appendChild(element("p", "", terminal.message));
     var exporter = terminal.value && terminal.value.exporter;
     if (exporter && terminal.code === "export.exporter_failed") {
-      // Until the report is read the detail is not on the page, and a copy must happen within the click.
-      var reading = Boolean(report && report.taskId === task.task_id && !report.html && !report.failed);
-      var detail = reportSection(labelOf(exporter.name)) || failureFacts(exporter);
+      // Until the failure is read its detail is not on the page, and a copy must happen within the click.
+      var reading = partState("exporter") === "reading";
+      var detail = failureText(partValue("exporter") || exporter);
       var text = terminal.message + (detail ? "\n\n" + detail : "");
       var copy = ui.button("", function () { copyDetails(text, labelOf(exporter.name)); }, reading);
       copy.appendChild(ui.glyph("duplicate"));
@@ -297,42 +305,13 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     block.appendChild(body);
     return block;
   }
-  // What the outcome itself says of a failure, for a report that could not be read: its stage and subject.
-  function failureFacts(exporter) {
+  // A failure as text: its stage and subject, then its detail when the whole failure was read.
+  function failureText(failure) {
     var lines = [];
-    if (exporter.stage) lines.push("Stage: " + exporter.stage);
-    if (exporter.subject) lines.push("Subject: " + exporter.subject.kind + " " + exporter.subject.name);
+    if (failure.stage) lines.push("Stage: " + failure.stage);
+    if (failure.subject) lines.push("Subject: " + failure.subject.kind + " " + failure.subject.name);
+    if (failure.detail) lines.push("", String(failure.detail).replace(/\s+$/, ""));
     return lines.join("\n") || null;
-  }
-  /* The report's section titled `title` as plain text: its paragraphs, its table rows as "Item: Value" and its
-     preformatted detail. The report is parsed, never run: DOMParser builds an inert document. */
-  function reportSection(title) {
-    var html = report && task && report.taskId === task.task_id ? report.html : null;
-    if (!html || !window.DOMParser) return null;
-    var parsed = new window.DOMParser().parseFromString(html, "text/html");
-    var section = Array.prototype.filter.call(parsed.querySelectorAll("section"), function (node) {
-      var heading = node.querySelector("h2");
-      return heading && heading.textContent.trim() === title;
-    })[0];
-    if (!section) return null;
-    var lines = [];
-    Array.prototype.forEach.call(section.children, function (node) {
-      var tag = node.tagName.toLowerCase();
-      if (tag === "h2") return;
-      if (tag === "table") {
-        Array.prototype.forEach.call(node.querySelectorAll("tr"), function (row) {
-          var cells = Array.prototype.map.call(row.querySelectorAll("td"), function (cell) {
-            return cell.textContent.trim();
-          });
-          if (cells.length) lines.push(cells.join(": "));
-        });
-      } else if (tag === "pre") {
-        lines.push(node.textContent.replace(/\s+$/, ""));
-      } else {
-        lines.push(node.textContent.trim());
-      }
-    });
-    return lines.filter(Boolean).join("\n") || null;
   }
   /* Copies within the click, which the HtmlDialog needs; the clipboard API is the second try. */
   function copyDetails(text, label) {
@@ -365,19 +344,26 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     root.replaceChildren(header.root, element("p", "", intro));
     if (active()) root.appendChild(status);
     if (!checks) root.appendChild(element("p", "phc-export-readiness", "Checking the Model…"));
-    var blockedExporters = checks && !blocking.length ? declared().filter(function (exporter) {
+    var blockedExporters = checks ? declared().filter(function (exporter) {
       return blockersFor(exporter.name).length > 0;
     }) : [];
-    if (checks) {
+    if (checks && !active()) {
       var causes = grouped(blocking).length;
       var exporterCauses = blockedExporters.map(function (exporter) {
         return things(grouped(blockersFor(exporter.name)).length) + " before exporting " + exporter.label;
       });
-      var ready = element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
-        checks.failed ? "The Model could not be checked." : causes ? "Finish " + things(causes) + " before exporting." :
-          exporterCauses.length ? "Ready to export HBJSON. Finish " + exporterCauses.join(" and ") + "." :
-            "Ready to export.");
-      if (!active()) root.appendChild(ready);
+      root.appendChild(element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
+        checks.failed ? "The Model could not be checked." : (causes ? "Finish " + things(causes) +
+          " before exporting." : exporterCauses.length ? "Ready to export HBJSON." : "Ready to export.") +
+          (exporterCauses.length ? " Finish " + exporterCauses.join(" and ") + "." : "")));
+      // Each blocker list is listed whenever the line above counts it, the first attached to the line; the
+      // repairs follow them, so they sit with the commands they change.
+      if (blocking.length) root.appendChild(findingList("Before exporting", blocking));
+      blockedExporters.forEach(function (exporter) {
+        root.appendChild(findingList("Before exporting " + exporter.label, blockersFor(exporter.name)));
+      });
+    }
+    if (checks) {
       checks.repairs.forEach(function (repair) {
         var label = element("label", "phc-export-repair"), input = element("input");
         input.type = "checkbox"; input.checked = Boolean(selected[repair.id]);
@@ -385,23 +371,9 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         input.addEventListener("change", function () { selected[repair.id] = input.checked; });
         label.appendChild(input); label.appendChild(element("span", "", repair.label)); root.appendChild(label);
       });
-      // Listed whenever the line above counts them, whether or not an earlier export is still on the page.
-      if (!active()) {
-        if (blocking.length) root.appendChild(findingList("Before exporting", blocking));
-        blockedExporters.forEach(function (exporter) {
-          root.appendChild(findingList("Before exporting " + exporter.label, blockersFor(exporter.name)));
-        });
-      }
     }
     root.appendChild(actionsRow());
     if (checks && !active()) {
-      // With the HBJSON blocked, what blocks an exporter as well is listed after the HBJSON's own blockers.
-      if (blocking.length) {
-        declared().forEach(function (exporter) {
-          var rows = blockersFor(exporter.name);
-          if (rows.length) root.appendChild(findingList("Before exporting " + exporter.label, rows));
-        });
-      }
       if (advisory.length) root.appendChild(findingList("Worth checking", advisory,
         grouped(advisory).length > 5 ? "" : null));
       declared().forEach(function (exporter) {
@@ -431,22 +403,8 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         history.appendChild(element("p", "", "Written to " + task.outcome.value.location.label + "."));
       }
     }
-    // The last run's report: a blocked run's travels in its outcome, since it wrote nothing; a finished run's is
-    // read once in fragments. It is built once per report, so a repaint keeps it open or shut as the user left it.
-    var html = terminal && (terminal.value && terminal.value.report_html ||
-      (report && report.taskId === task.task_id && report.html));
-    if (html) {
-      if (!blockedReport || blockedReport.html !== html) {
-        var details = element("details", "phc-export-blocked-report"), frame = element("iframe");
-        details.appendChild(element("summary", "", "Last export report"));
-        frame.setAttribute("sandbox", "");
-        frame.setAttribute("title", "Last export report");
-        frame.srcdoc = html;
-        details.appendChild(frame);
-        blockedReport = { html: html, node: details };
-      }
-      history.appendChild(blockedReport.node);
-    }
+    var report = terminal && reportNode(terminal);
+    if (report) history.appendChild(report);
     // What the last export reported and the checks above do not already say.
     var listed = Object.create(null);
     if (checks && !active()) {
@@ -462,10 +420,43 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     if (requestFindings.length) root.appendChild(findingList("From this request", requestFindings));
     if (!active()) root.appendChild(agentsBlock());
   }
-  // The running stage; converting names the exporter the run converts to when this page asked for it.
+  /* The last run's report. A blocked run's travels in its outcome, since it wrote nothing; a finished run's is read
+     when the user opens it. The disclosure is built once per task and report, so a repaint keeps it open or shut
+     as the user left it. */
+  function reportNode(terminal) {
+    var inline = terminal.value && terminal.value.report_html;
+    if (!inline && !(task.diagnostics && task.diagnostics.report)) return null;
+    var key = task.task_id + "|" + (inline ? "inline" : "read");
+    if (!blockedReport || blockedReport.key !== key) {
+      var details = element("details", "phc-export-blocked-report");
+      details.appendChild(element("summary", "", "Last export report"));
+      blockedReport = { key: key, node: details, html: null, note: null };
+      details.addEventListener("toggle", function () {
+        if (details.open && !inline && details.isConnected) { fetchPart("report"); repaint(); }
+      });
+    }
+    var html = inline || partValue("report"), state = inline ? "read" : partState("report");
+    var shown = blockedReport;
+    if (html && shown.html !== html) {
+      if (shown.note) { shown.node.removeChild(shown.note); shown.note = null; }
+      var frame = element("iframe");
+      frame.setAttribute("sandbox", "");
+      frame.setAttribute("title", "Last export report");
+      frame.srcdoc = html;
+      shown.node.appendChild(frame);
+      shown.html = html;
+    } else if (!html && state) {
+      var text = state === "reading" ? "Reading the report…" :
+        "The report could not be shown here. Open it beside the HBJSON the run wrote.";
+      if (!shown.note) { shown.note = element("p", "muted", text); shown.node.appendChild(shown.note); }
+      shown.note.textContent = text;
+    }
+    return shown.node;
+  }
+  // The running stage; converting names the exporter the task converts to.
   function runningText() {
     if (task.stage === "converting") {
-      var exporter = requested ? exporterNamed(requested) : null;
+      var exporter = task.exporter ? exporterNamed(task.exporter) : null;
       return exporter ? "Converting to " + exporter.label + "…" : "Converting…";
     }
     return stages[task.stage] || "Export running…";
@@ -487,7 +478,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       pending = {}; checks = null; selected = {}; task = null; message = ""; findings = []; retrieved = false;
       blockedReport = null; approvals = state.session ? requests.channel(state.session, send, "export-approve",
         "setup.invoke") : null;
-      openLists = {}; requested = null; report = null;
+      openLists = {}; requested = null; reads = {};
     }
     accept(state.ui.exportResult);
     if (approvals) approved(approvals.consume(state));
@@ -498,10 +489,11 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       if (!retrieved) { retrieved = true; request("latest"); }
     }
     poll();
-    fetchReport();
+    var terminal = task && task.outcome;
+    if (terminal && terminal.code === "export.exporter_failed") fetchPart("exporter");
     ui.memoPaint(root, "export", [session, Boolean(waiting("start")), Boolean(waiting("cancel")),
       Boolean(approvals && approvals.busy()), checks, task, message, findings, requested,
-      report && report.html, Boolean(report && report.failed)], function () { paint(root); });
+      partState("exporter"), partState("report")], function () { paint(root); });
   }
   panel.navigationGuard("export", function () {
     return active() || waiting("start") ?

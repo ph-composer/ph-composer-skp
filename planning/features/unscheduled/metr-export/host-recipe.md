@@ -8,8 +8,10 @@ ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 The export task cases S5 owes (STATUS, "S5 evidence", M1 to M6) and the Export tab cases S6 owes ("S6
 evidence", T1 to T5). Run them on the installed build of the packet's final head, through the
 [native acceptance skill](../../../../.agents/skills/ph-composer-native-acceptance/SKILL.md) and
-`tools/hostkit/acceptance_case.py begin`/`finish`. S6 adds the Export METr… button: run M1 to M4 by clicking it
-in the panel; the bridge start below stays for M5 and M6, which patch the task first, and as a fallback.
+`tools/hostkit/acceptance_case.py begin`/`finish`. S6 adds the Export METr… button: run M1 to M6 by clicking it
+in the panel, arming M5's and M6's faults through the bridge first. The bridge start below is for task-level checks
+only: its task belongs to the bridge's caller, so the panel never shows it (`export_status`, polling and
+`cancel_export` reuse that caller).
 
 ## Fixture
 
@@ -71,6 +73,6 @@ Panel at 1280 x 800, then at 420 x 732. Capture by window id only.
 | --- | --- | --- |
 | T1 Blocked | Delete one Zone's Spaces (one Undo step to restore), open the Export tab | The page header holds the title only; the line reads "Ready to export HBJSON. Finish 1 thing before exporting METr."; the Zone's row is under it with **Locate**; Export HBJSON… is enabled, Export METr… disabled with the amber mark beside it, whose bubble names the list. **Locate** frames the Zone's Faces in the viewport and outlines them. Undo restores the Spaces and the tab returns to Ready to export |
 | T2 Running | Export METr… on the fixture, Save | The status line passes through "Converting to METr…"; only Cancel export shows while it runs; the tab cannot be left |
-| T3 Failure in the tab | During M5 | The red block shows the outcome's sentence; Copy details becomes available once the report is read; pasting into TextEdit gives the sentence, the stage, the subject and the detail; Details shows the same lines; Last export report opens the report with its METr section |
+| T3 Failure in the tab | During M5, started from the panel | The red block shows the outcome's sentence; Copy details becomes available once the report is read; pasting into TextEdit gives the sentence, the stage, the subject and the detail; Details shows the same lines; Last export report opens the report with its METr section |
 | T4 Done | After M1 | "Last export: METr file, HBJSON and Export report created."; Last export report opens the report |
 | T5 Narrow | T1 and T3 at 420 x 732 | No sideways scroll; the actions row wraps inside the pane |

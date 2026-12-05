@@ -1555,18 +1555,31 @@ test("a METr blocker disables Export METr with its reason and leaves Export HBJS
   assert.strictEqual(Object.prototype.hasOwnProperty.call(start.payload, "exporter"), false);
 });
 
-test("an HBJSON blocker disables both exports and still lists what blocks METr", function () {
+test("an HBJSON blocker disables both exports and keeps the METr list and reason, repairs after", function () {
   var p = page();
   p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterMetr(p, [{ code: "construction.missing", message: "Assign an Assembly.", blocks_export: true },
-    { code: "climate.missing", message: "No climate.", blocks_export: false, blocks: ["metr"], exporters: ["metr"] }]);
+  p.panel.showTab("export");
+  var requests = p.sent.slice(-2);
+  p.receive("export.result", { request_id: requests[0].payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { exporters: [METR], repairs: [{ id: "solve", label: "Re-solve adjacencies" }],
+      findings: [{ code: "construction.missing", message: "Assign an Assembly.", blocks_export: true },
+        { code: "climate.missing", message: "No climate.", blocks_export: false, blocks: ["metr"],
+          exporters: ["metr"] }] } } });
+  p.receive("export.result", { request_id: requests[1].payload.request_id, session: "session-a",
+    outcome: { status: "completed", value: null } });
   assert.strictEqual(exportButton(p, "Export HBJSON…").disabled, true);
   assert.strictEqual(exportButton(p, "Export METr…").disabled, true);
   assert.deepStrictEqual(groupTitles(p), ["Before exporting", "Before exporting METr"]);
-  assert.strictEqual(p.query(".phc-blocked-reason"), null, "the line above already says why");
+  var pane = p.query("[data-section='export']");
+  assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent,
+    "Finish 1 thing before exporting. Finish 1 thing before exporting METr.");
+  assert.ok(p.query(".phc-blocked-reason"), "Export METr still says why");
+  var order = pane.children.map(function (node) { return node.className; });
+  assert.ok(order.indexOf("phc-export-repair") > order.lastIndexOf("phc-export-group"), "repairs follow the lists");
+  assert.strictEqual(order.indexOf("phc-export-actions"), order.indexOf("phc-export-repair") + 1);
 });
 
-test("Export METr names its exporter, says Converting to METr and offers only Cancel while it runs", function () {
+test("a METr run says Converting to METr from its task, also when the tab reopens on it", function () {
   var p = page();
   p.receive("panel.snapshot", snapshot("session-a", 1));
   enterMetr(p, []);
@@ -1575,91 +1588,93 @@ test("Export METr names its exporter, says Converting to METr and offers only Ca
   assert.strictEqual(exportButton(p, "Choosing destination…").disabled, true);
   assert.strictEqual(exportButton(p, "Export HBJSON…").disabled, true);
   p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, outcome: null } } });
+    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, exporter: "metr",
+      outcome: null } } });
   var pane = p.query("[data-section='export']");
   assert.strictEqual(pane.querySelector(".phc-export-status").textContent, "Converting to METr…");
   assert.deepStrictEqual(pane.querySelector(".phc-export-actions").querySelectorAll("button").map(function (button) {
     return button.textContent;
   }), ["Cancel export"]);
+  var reopened = page();
+  reopened.receive("panel.snapshot", snapshot("session-a", 1));
+  reopened.panel.showTab("export");
+  var sent = reopened.sent.slice(-2);
+  reopened.receive("export.result", { request_id: sent[0].payload.request_id, session: "session-a",
+    outcome: { status: "completed", value: { findings: [], repairs: [], exporters: [METR] } } });
+  reopened.receive("export.result", { request_id: sent[1].payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, exporter: "metr",
+      outcome: null } } });
+  assert.strictEqual(reopened.query(".phc-export-status").textContent, "Converting to METr…");
 });
 
-test("a failed METr conversion shows its sentence and copies the report's METr section", function () {
-  var p = page(), commands = [];
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterMetr(p, []);
-  var doc = p.context.document;
-  function el(tag, text) {
-    var node = doc.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-  var html = "<html><section><h2>METr</h2></section></html>";
-  p.context.DOMParser = function () {
-    this.parseFromString = function (text) {
-      assert.strictEqual(text, html);
-      var root = el("div"), section = el("section"), table = el("table"), row = el("tr");
-      section.appendChild(el("h2", "METr")); section.appendChild(el("p", "Not converted."));
-      row.appendChild(el("td", "Stage")); row.appendChild(el("td", "build_project")); table.appendChild(row);
-      section.appendChild(table); section.appendChild(el("pre", "PHX 1.61.1\nKeyError: 'seg'\n"));
-      root.appendChild(section);
-      return root;
-    };
-  };
+function failedRun(p, failure) {
+  exportButton(p, "Export METr…").listeners.click({});
+  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { task_id: "task-1", stage: "finished", exporter: "metr",
+      diagnostics: { report: { bytes: 9 } },
+      outcome: { status: "completed", code: "export.exporter_failed", message: "METr conversion failed.",
+        value: { exporter: Object.assign({ name: "metr", state: "failed" }, failure) } } } } });
+}
+function captureCopies(p) {
+  var doc = p.context.document, commands = [];
   doc.execCommand = function (name) {
     commands.push([name, doc.querySelector(".phc-copy-buffer").value]);
     return true;
   };
-  exportButton(p, "Export METr…").listeners.click({});
-  var message = "METr conversion failed: PHX could not build the PHX project (KeyError). The HBJSON and Export " +
-    "report were written; any previous METr file is unchanged.";
-  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-1", stage: "finished", diagnostics: { report: { bytes: 9 } },
-      outcome: { status: "completed", code: "export.exporter_failed", message: message,
-        value: { exporter: { name: "metr", state: "failed", stage: "build_project" } } } } } });
+  return commands;
+}
+
+test("a failed conversion reads its failure whole for Copy details and reads the report only when opened", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 1));
+  enterMetr(p, []);
+  var commands = captureCopies(p);
+  failedRun(p, { stage: "build_project", subject: { kind: "Zone", name: "Stair" } });
   var failure = p.query(".phc-export-failure");
   assert.strictEqual(failure.getAttribute("role"), "alert");
-  assert.strictEqual(failure.querySelector("p").textContent, message);
-  assert.strictEqual(exportButton(p, "Reading details…").disabled, true, "nothing to copy before the report is read");
-  var text = JSON.stringify(html), reads = [];
-  [text.slice(0, 20), text.slice(20)].forEach(function (piece, index) {
+  assert.strictEqual(failure.querySelector("p").textContent, "METr conversion failed.");
+  assert.strictEqual(exportButton(p, "Reading details…").disabled, true, "nothing to copy before the failure is read");
+  var whole = JSON.stringify({ name: "metr", stage: "build_project", message: "PHX could not.",
+    subject: { kind: "Zone", name: "Stair" }, detail: "PHX 1.61.1\nKeyError: 'seg'\n" });
+  var reads = [];
+  [whole.slice(0, 20), whole.slice(20)].forEach(function (piece, index) {
     var read = p.sent[p.sent.length - 1];
     reads.push([read.type, read.payload.part, read.payload.cursor || null]);
     p.receive("export.result", { request_id: read.payload.request_id, session: "session-a", outcome: {
-      status: "completed", value: { fragment: { text: piece, total_bytes: text.length },
+      status: "completed", value: { fragment: { text: piece, total_bytes: whole.length },
         next_cursor: index === 0 ? "c2" : null } } });
   });
-  assert.deepStrictEqual(reads, [["export.status", "report", null], ["export.status", "report", "c2"]]);
-  assert.strictEqual(p.query("iframe").srcdoc, html, "the report is offered below");
+  assert.deepStrictEqual(reads, [["export.status", "exporter", null], ["export.status", "exporter", "c2"]]);
   exportButton(p, "Copy details").listeners.click({});
-  assert.deepStrictEqual(commands, [["copy", message +
-    "\n\nNot converted.\nStage: build_project\nPHX 1.61.1\nKeyError: 'seg'"]]);
-  assert.strictEqual(p.query(".phc-export-failure-detail").querySelector("pre").textContent,
-    "Not converted.\nStage: build_project\nPHX 1.61.1\nKeyError: 'seg'");
+  var expected = "Stage: build_project\nSubject: Zone Stair\n\nPHX 1.61.1\nKeyError: 'seg'";
+  assert.deepStrictEqual(commands, [["copy", "METr conversion failed.\n\n" + expected]]);
+  assert.strictEqual(p.query(".phc-export-failure-detail").querySelector("pre").textContent, expected);
   assert.strictEqual(p.notice().message.textContent, "Copied the METr failure details.");
+  assert.strictEqual(p.sent.filter(function (m) { return m.payload.part === "report"; }).length, 0,
+    "the report is not read until opened");
+  var details = p.query(".phc-export-blocked-report");
+  details.open = true;
+  details.listeners.toggle({});
+  var report = p.sent[p.sent.length - 1];
+  assert.strictEqual(report.payload.part, "report");
+  var html = "<!doctype html><title>Export report</title>";
+  p.receive("export.result", { request_id: report.payload.request_id, session: "session-a", outcome: {
+    status: "completed", value: { fragment: { text: JSON.stringify(html), total_bytes: 50 }, next_cursor: null } } });
+  assert.strictEqual(p.query("iframe").srcdoc, html);
 });
 
-test("a report the tab cannot read still lets Copy details copy the outcome's stage and subject", function () {
-  var p = page(), commands = [];
+test("a failure the tab cannot read still lets Copy details copy the outcome's stage and subject", function () {
+  var p = page();
   p.receive("panel.snapshot", snapshot("session-a", 1));
   enterMetr(p, []);
-  var doc = p.context.document;
-  doc.execCommand = function (name) {
-    commands.push([name, doc.querySelector(".phc-copy-buffer").value]);
-    return true;
-  };
-  exportButton(p, "Export METr…").listeners.click({});
-  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-2", stage: "finished", diagnostics: { report: { bytes: 9 } },
-      outcome: { status: "completed", code: "export.exporter_failed", message: "METr conversion failed.",
-        value: { exporter: { name: "metr", state: "failed", stage: "write_metr",
-          subject: { kind: "Zone", name: "Stair" } } } } } } });
+  var commands = captureCopies(p);
+  failedRun(p, { stage: "write_metr", subject: { kind: "Zone", name: "Stair" } });
   var read = p.sent[p.sent.length - 1];
-  assert.strictEqual(read.payload.part, "report");
+  assert.strictEqual(read.payload.part, "exporter");
   p.receive("export.result", { request_id: read.payload.request_id, session: "session-a",
-    outcome: { status: "refused", code: "target.not_found", message: "This run kept no report." } });
+    outcome: { status: "refused", code: "target.not_found", message: "This run had no exporter failure." } });
   exportButton(p, "Copy details").listeners.click({});
   assert.deepStrictEqual(commands, [["copy", "METr conversion failed.\n\nStage: write_metr\nSubject: Zone Stair"]]);
-  assert.strictEqual(p.query("iframe"), null, "no report to show");
-  assert.strictEqual(p.sent.filter(function (message) { return message.payload.part === "report"; }).length, 1,
+  assert.strictEqual(p.sent.filter(function (m) { return m.payload.part === "exporter"; }).length, 1,
     "a refused read is not retried");
 });

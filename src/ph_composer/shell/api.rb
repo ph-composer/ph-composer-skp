@@ -738,8 +738,10 @@ module PhComposer
                     "a lowercase letter then lowercase letters, digits or underscores." },
       { "minor" => 121, "date" => "2026-12-05",
         "change" => "ph_composer.zones.faces.locate takes zones, Zone occurrences, in place of faces, and outlines " \
-                    "every Face of each. space.zone_without_spaces carries that locate over every occurrence of " \
-                    "its Zone." }
+                    "every Face of each, counting the Zone references found and missing. space.zone_without_spaces " \
+                    "carries that locate over every occurrence of its Zone, at most 500. export_status adds part " \
+                    "exporter, the failure of a run's exporter whole (stage, message, subject and detail), and a " \
+                    "task with an exporter names it in exporter." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

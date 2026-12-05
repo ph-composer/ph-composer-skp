@@ -180,8 +180,9 @@ tab its Export METr button, findings, stage text and failure block (DM-12). Next
   beside a blocked one; Cancel export takes the row while a run goes. METr findings are listed under Before exporting
   METr and Worth checking for METr, a METr blocker no longer under Worth checking. The converting stage reads
   "Converting to METr…". A run ending `export.exporter_failed` or `export.exporter_not_written` shows the host's
-  sentence in a red block; a failed conversion adds Copy details and Details from the run's report, which the tab now
-  reads in fragments for every finished run and shows as Last export report. The panel's preflight answer names the
+  sentence in a red block; a failed conversion adds Copy details and Details, from the failure read whole in fragments
+  (`export_status` part `exporter`, API 1.121). The report is read when the user opens Last export report. A task with
+  an exporter names it, so a reopened tab still says Converting to METr…. The panel's preflight answer names the
   exporters. Choices and departures in DM-12; the actions row is recorded in the UI polish skill's patterns.
 - **Locate for a Zone with no Spaces.** `ph_composer.zones.faces.locate` takes `zones` in place of `faces` (API
   1.121); `space.zone_without_spaces` carries it over every occurrence of its Zone. The Sonnet read-through found the
@@ -199,6 +200,16 @@ tab its Export METr button, findings, stage text and failure block (DM-12). Next
   captured for design review; screenshots compared with the mockup PNGs (`blocked`, `converting`, `failed`).
 - **Gate.** `make ci`: Ruby suites 3885 runs, 0 failures, 1 skip; JS 1301 pass, 0 fail; Python 560 passed, 1
   skipped; RBZ verified, 896 files, 28,702,651 bytes installed. `make runtime-manifest`: 243 assets, 9 wheels.
+- **Review.** Sonnet read-through before the gate: the Locate's Face lists (now Zones), Copy details stuck disabled
+  (now falls back to the outcome's facts), unbounded report reads (capped), Details state, copied text untested; all
+  fixed. Codex gpt-6.2-sol on #672, nine findings. Fixed: Locate by Zones counts Zone references; the report is read
+  only when opened and Copy details reads the failure as its own part, so a large report no longer drops the
+  traceback; repairs moved after the blocker lists, so the METr list stays attached; a METr blocker keeps its list and
+  reason mark while the HBJSON is blocked; a task names its exporter, so a reopened tab says Converting to METr; the
+  no-Spaces Locate names at most 500 occurrences; the host recipe starts M5 and T3 from the panel. Declined: naming the
+  written files and warning count in the success line (the host's sentence and the report already give them; a
+  follow-up if Ed wants the mockup's line). Gate after the fixes: `make ci`, Ruby suites 3886 runs, 0 failures, 1
+  skip; JS 1301 pass; Python 560 passed, 1 skipped; RBZ verified, 28,704,206 bytes installed.
 - **Owed to S7.** Cases T1 to T5 in the [host recipe](host-recipe.md), which also moves M1 to M4 to the button.
 
 ## Owed checks from other packets

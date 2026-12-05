@@ -667,7 +667,7 @@ class ClassifyToolTest < PhComposerTestCase
 
     outcome = locate.call({ "zones" => [reference, gone] })
 
-    assert_equal({ "found" => 2, "missing" => 1 }, outcome.fetch("value"))
+    assert_equal({ "found" => 1, "missing" => 1 }, outcome.fetch("value"))
     assert PhComposer::Zones::Faces.locate_highlight(@session).active?
     assert_empty @model.selection.to_a, "Locate never changes the selection"
     both = locate.call({ "zones" => [reference], "faces" => [list_faces.first.fetch("reference")] })

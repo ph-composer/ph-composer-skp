@@ -538,7 +538,9 @@ each a list of registered exporter names such as `metr`; `blocks_export` and `re
 an HBJSON run's report leaves out a row with `exporters` (CONTRACTS.md, "Translation sections and artifacts").
 `compact`'s counts cover every row, those with `exporters` among the warnings. Since API 1.121
 `ph_composer.zones.faces.locate` takes `zones` in place of `faces`, and `space.zone_without_spaces` carries that
-`locate` over every occurrence of its Zone. Each preflight
+`locate` over every occurrence of its Zone. A task with an exporter names it in `exporter`, and `export_status`
+with `part: "exporter"` reads the exporter's failure whole, its detail (the traceback) included, which the outcome
+leaves out. Each preflight
 also runs extraction's metadata rules (`Export::MetadataCheck`, the same rules `Export::RecordReader`
 raises on) over the records its section reads, so a reserved `user_data` key or extension data nothing
 exports is reported before a run; HBJSON conformance and the passed `user_data` guard stay translation

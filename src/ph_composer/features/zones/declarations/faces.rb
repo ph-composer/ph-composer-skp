@@ -155,7 +155,8 @@ module PhComposer
           "faces" => FACES.merge("description" => "The Face occurrences to select and bring into view.")
         }).freeze
         LOCATE_RESULT = Shapes.object({
-          "found" => Shapes::COUNT.merge("description" => "How many references still resolved."),
+          "found" => Shapes::COUNT.merge("description" => "How many references still resolved: Faces, or with " \
+                                                          "zones, Zone occurrences."),
           "missing" => Shapes::COUNT.merge("description" => "How many did not, and were skipped.")
         }).freeze
         ATTACHED_ZONE_SAVE_PARAMS = Shapes.object({

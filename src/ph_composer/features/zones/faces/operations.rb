@@ -38,7 +38,7 @@ module PhComposer
 
         if zones
           found, missing = Locate.zones(request.session, zones)
-          return { "found" => found.length, "missing" => missing }
+          return { "found" => found, "missing" => missing }
         end
         found = Locate.call(request.session, faces)
         { "found" => found.length, "missing" => faces.length - found.length }

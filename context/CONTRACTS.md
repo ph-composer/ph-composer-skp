@@ -2687,8 +2687,8 @@ the HBJSON export; the panel's HBJSON list, the HBJSON run's report and `ready` 
 a row with `exporters`. Each finding comes from the feature that owns the record, through its existing preflight:
 `space.zone_without_spaces` (one per Zone) and the one climate row below carry `blocks: ["metr"]`, since a METr
 file needs each Zone's floor area and the monthly data and peak loads. The no-Spaces row's `locate` (API 1.121) is
-the Zones feature's Faces Locate with `zones`, every occurrence of the Zone, which reads and outlines their Faces
-when the user asks, so the preflight never walks a Zone's Faces for it. The climate row is the one whose reason
+the Zones feature's Faces Locate with `zones`, every occurrence of the Zone up to 500, which reads and outlines
+their Faces when the user asks, so the preflight never walks a Zone's Faces for it. The climate row is the one whose reason
 the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
 `climate.missing`, a METr-only row, when the Model has none. The METr-only warnings `mechanical.fan_quantity_not_in_metr`
 (an exported Fan of quantity above 1: the pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no

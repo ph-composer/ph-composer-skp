@@ -27,8 +27,8 @@ module PhComposer
         end
 
         # Locate over every Face of the Zone occurrences `zones` names ({ zone_id, zone_path }), read when the
-        # caller asks, so a caller naming a whole Zone carries two ids, not its Faces. Answers
-        # [Faces found, Zone references that matched no occurrence].
+        # caller asks, so a caller naming a whole Zone carries two ids, not its Faces. Answers the Zone
+        # references that matched an occurrence and those that did not, as counts.
         def zones(session, zones)
           index = Zones::Index.new(session.model)
           wanted = Array(zones).map { |zone| [zone["zone_id"], zone["zone_path"]] }
@@ -36,8 +36,9 @@ module PhComposer
             wanted.include?([zone.record.fetch("id"), zone.path])
           end
           found = matched.flat_map { |zone| Zones::Occurrences.faces(zone, :index => index) }
-          located = matched.map { |zone| [zone.record.fetch("id"), zone.path] }.uniq
-          [show(session, found), wanted.uniq.length - located.length]
+          show(session, found)
+          located = matched.map { |zone| [zone.record.fetch("id"), zone.path] }.uniq.length
+          [located, wanted.uniq.length - located]
         end
 
         def show(session, found)

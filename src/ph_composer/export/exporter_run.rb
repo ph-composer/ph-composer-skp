@@ -58,6 +58,16 @@ module PhComposer
         @output&.summary
       end
 
+      # The conversion's failure whole, detail included, or nil (ExporterOutput#failure_view).
+      def failure
+        @output&.failure_view
+      end
+
+      # What a task's snapshot adds for `run`, its ExporterRun or nil: the exporter's name, or nothing.
+      def self.named(run)
+        run ? { "exporter" => run.name } : {}
+      end
+
       # The converted file staged beside its destination before the pair is written, or nil when the conversion
       # failed or the file cannot be staged: the pair is still written, and the outcome says the file was not.
       def stage

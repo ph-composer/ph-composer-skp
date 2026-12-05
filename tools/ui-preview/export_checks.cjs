@@ -71,7 +71,8 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
     const [preflight] = await sent("export.preflight");
     const [latest] = await sent("export.latest");
     await deliver("export.result", { request_id: preflight.payload.request_id, session: "session-a",
-      outcome: { status: "completed", value: { findings, repairs: [], exporters: [METR] } } });
+      outcome: { status: "completed", value: { findings, exporters: [METR],
+        repairs: [{ id: "solve", label: "Re-solve adjacencies before export", checked: true }] } } });
     await deliver("export.result", { request_id: latest.payload.request_id, session: "session-a",
       outcome: { status: "completed", value: null } });
   };
@@ -89,6 +90,8 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
     ["Before exporting METr", "Worth checking for METr · 1 finding"]);
   const hb = await hbjson.boundingBox(), mt = await metr.boundingBox(), list = await pane.locator(".phc-export-group").first().boundingBox();
   assert.ok(hb.y > list.y + list.height - 1, "the buttons sit under the attached list");
+  assert.equal(await pane.locator(".phc-export-readiness + .phc-export-group").count(), 1,
+    "the METr list stays attached to the readiness line with a repair offered");
   assert.ok(Math.abs(hb.y - mt.y) < 1 && hb.x < mt.x, "Export HBJSON and Export METr side by side");
   const reason = pane.getByRole("button", { name: "Why Export METr is unavailable" });
   await reason.click();
@@ -104,16 +107,17 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   const [start] = await sent("export.start");
   assert.equal(start.payload.exporter, "metr");
   await deliver("export.result", { request_id: start.payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, outcome: null } } });
+    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, exporter: "metr",
+      outcome: null } } });
   assert.equal(await pane.locator(".phc-export-status.is-running").innerText(), "Converting to METr…");
   assert.deepEqual(await pane.locator(".phc-export-actions button").allInnerTexts(), ["Cancel export"]);
   await shoot("converting");
 
-  step("a failed conversion shows the sentence, reads the report and copies its METr section");
+  step("a failed conversion shows the sentence, reads the failure whole for Copy details, the report on opening");
   await page.waitForFunction(() => window.sent.some(message => message.type === "export.status"));
   const poll = (await sent("export.status")).pop();
   await deliver("export.result", { request_id: poll.payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-1", stage: "finished", cancellable: false,
+    status: "completed", value: { task_id: "task-1", stage: "finished", cancellable: false, exporter: "metr",
       diagnostics: { report: { bytes: REPORT.length } },
       outcome: { status: "completed", code: "export.exporter_failed", message: FAILURE,
         value: { exporter: { name: "metr", state: "failed", stage: "build_project" },
@@ -122,21 +126,31 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   const failure = pane.getByRole("alert");
   assert.equal(await failure.locator("p").first().innerText(), FAILURE);
   assert.equal(await pane.getByRole("button", { name: "Reading details…" }).isDisabled(), true,
-    "nothing to copy before the report is read");
-  const text = JSON.stringify(REPORT), cut = Math.floor(text.length / 2);
-  for (const [index, piece] of [text.slice(0, cut), text.slice(cut)].entries()) {
-    const reads = (await sent("export.status")).filter(message => message.payload.part === "report");
-    const read = reads[reads.length - 1];
-    assert.equal(read.payload.cursor || null, index === 0 ? null : "c2");
-    await deliver("export.result", { request_id: read.payload.request_id, session: "session-a", outcome: {
-      status: "completed", value: { fragment: { text: piece, total_bytes: Buffer.byteLength(text) },
-        next_cursor: index === 0 ? "c2" : null } } });
-  }
+    "nothing to copy before the failure is read");
+  // The exporter part's whole text, in two fragments.
+  const deliverParts = async (part, value) => {
+    const text = JSON.stringify(value), cut = Math.floor(text.length / 2);
+    for (const [index, piece] of [text.slice(0, cut), text.slice(cut)].entries()) {
+      await page.waitForFunction(([kind, count]) => window.sent.filter(message => message.type === "export.status" &&
+        message.payload.part === kind).length > count, [part, index]);
+      const reads = (await sent("export.status")).filter(message => message.payload.part === part);
+      const read = reads[reads.length - 1];
+      assert.equal(read.payload.cursor || null, index === 0 ? null : "c2");
+      await deliver("export.result", { request_id: read.payload.request_id, session: "session-a", outcome: {
+        status: "completed", value: { fragment: { text: piece, total_bytes: Buffer.byteLength(text) },
+          next_cursor: index === 0 ? "c2" : null } } });
+    }
+  };
+  await deliverParts("exporter", { name: "metr", stage: "build_project", message: "PHX could not build the PHX project.",
+    subject: { kind: "Zone", name: "Level 2 East" }, detail: TRACE });
   const copy = pane.getByRole("button", { name: "Copy details" });
   assert.equal(await copy.isEnabled(), true);
+  assert.equal((await sent("export.status")).filter(message => message.payload.part === "report").length, 0,
+    "the report is not read before it is opened");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await copy.click();
-  assert.match(await page.locator(".phc-floating-notice[data-tone=success]").innerText(), /Copied the METr failure details\./);
+  assert.match(await page.locator(".phc-floating-notice[data-tone=success]").innerText(),
+    /Copied the METr failure details\./);
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.ok(copied.startsWith(FAILURE), "the copy leads with the sentence");
   assert.ok(copied.includes("Stage: build_project") && copied.includes("KeyError: 'seg_level2_east'"), copied);
@@ -144,9 +158,10 @@ check({ name: "export_metr", output }, async ({ newPage, step }) => {
   assert.match(await failure.locator("pre").innerText(), /Subject: Zone Level 2 East/);
   await shoot("failed");
   await pane.getByText("Last export report").click();
+  await deliverParts("report", REPORT);
   await page.frameLocator("iframe[title='Last export report']").getByRole("heading", { name: "METr" }).waitFor();
   await page.screenshot({ path: path.join(output, "failed-report.png"), fullPage: true });
   return `PASS: Export METr at ${PANEL_SIZES.length} panel sizes: blocked with its reason and Export HBJSON enabled, ` +
-    `findings under their own headings, Converting to METr with only Cancel, the failure sentence, the report read ` +
-    `in fragments and Copy details; evidence in ${output}`;
+    `findings under their own headings, Converting to METr with only Cancel, the failure sentence, the failure read ` +
+    `in fragments for Copy details, and the report read when opened; evidence in ${output}`;
 });
