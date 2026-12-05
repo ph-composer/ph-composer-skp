@@ -34,11 +34,12 @@ module PhComposer
       def self.complete(document, exporter)
         findings = document["findings"]
         software = document.fetch("software", "")
-        unless findings.is_a?(Array) && findings.all?(String) && software.is_a?(String)
+        content = document["content_base64"]
+        unless content.is_a?(String) && findings.is_a?(Array) && findings.all?(String) && software.is_a?(String)
           return failed(exporter, UNREADABLE)
         end
 
-        new(exporter, :content => Base64.strict_decode64(document["content_base64"].to_s), :findings => findings,
+        new(exporter, :content => Base64.strict_decode64(content), :findings => findings,
                       :software => software)
       rescue ArgumentError
         failed(exporter, UNREADABLE)
@@ -92,8 +93,8 @@ module PhComposer
       # The report's section for this exporter: what became of the conversion, what wrote it, the warnings
       # about its file (`warnings`, preflight rows about it alone, then its own findings) and, on failure, the
       # stage, subject and full detail. `file_name` is the exporter file's name beside the report.
-      def report_section(file_name, warnings)
-        body = complete? ? converted(file_name) : not_converted(file_name)
+      def report_section(file_name, warnings, staged: false)
+        body = complete? ? converted(file_name, staged) : not_converted(file_name)
         listed = warnings.map { |row| row.fetch("message") } + @findings
         body += ReportHtml.heading(3, "Warnings") + ReportHtml.table(["Warning"], listed.map { |text| [text] }) \
           unless listed.empty?
@@ -152,10 +153,15 @@ module PhComposer
 
       private
 
-      # Rendered before the file is put in place, so it says what was converted; the export's outcome says
-      # whether the file was then written.
-      def converted(file_name)
-        line = "Converted. This export writes it beside this report as #{file_name}, after the HBJSON."
+      # Rendered once the file is staged and before it is put in place, the last step: a file that could not
+      # be staged is reported as not written, and the last step's result is the export's outcome.
+      def converted(file_name, staged)
+        line = if staged
+                 "Converted. The file is written and verified, and is put in place as #{file_name} once the " \
+                   "HBJSON and this report are; the outcome of the export confirms that last step."
+               else
+                 "Converted, but #{file_name} could not be written. Any previous one is unchanged."
+               end
         line += " Converted by #{@software}." unless @software.empty?
         ReportHtml.paragraph(line)
       end

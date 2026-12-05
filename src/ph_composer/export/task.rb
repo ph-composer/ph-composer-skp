@@ -216,13 +216,14 @@ module PhComposer
           raise Blocked.new("export.destination_changed",
                             "The destination pair changed during export. Choose it again.")
         end
-        html = Report.render(@result, :display_units => @units, :exporter_section => @exporter&.report_section)
-        @retained.report = html
         coherent!
         return revoked unless still_permitted?
 
         @stage = "writing"
+        # The exporter's file is staged before the report renders, so the report says whether it was.
         staged = @exporter&.stage
+        html = Report.render(@result, :display_units => @units, :exporter_section => @exporter&.report_section(staged))
+        @retained.report = html
         written = pair_step { @pair.commit(@result.fetch("canonical_model").fetch("hbjson"), html) }
         @artifacts = artifacts(written)
         placed = @exporter&.place(staged, @artifacts)

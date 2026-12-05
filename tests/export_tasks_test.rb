@@ -727,7 +727,8 @@ class ExportTasksTest < PhComposerTestCase
     assert_equal({ "name" => "metr", "state" => "complete", "findings" => 1 }, outcome.dig("value", "exporter"))
     report = File.read(PhComposer::Export::ArtifactPair.report_path(@destination))
     assert_includes report, "<h2>METr</h2>"
-    assert_includes report, "writes it beside this report as test.metr.json, after the HBJSON. Converted by PHX 1.61.1."
+    assert_includes report, "is put in place as test.metr.json once the HBJSON and this report are; the " \
+                            "outcome of the export confirms that last step. Converted by PHX 1.61.1."
     assert_includes report, "One METr note."
     assert_empty PhComposer::JsonSchema.validate(status(task), PhComposer::Export::TaskContract::STATUS)
   end
@@ -796,6 +797,15 @@ class ExportTasksTest < PhComposerTestCase
     task = start_metr(:replace => true)
     @runtime.success
     @runtime.exported(complete(METR_TEXT))
+    running(task).instance_variable_get(:@exporter).output.stub(:stage, ->(*) { raise Errno::ENOSPC }) { drain }
+    assert_equal "export.exporter_not_written", status(task).dig("outcome", "code")
+    assert_includes File.read(PhComposer::Export::ArtifactPair.report_path(@destination)),
+                    "Converted, but test.metr.json could not be written. Any previous one is unchanged."
+    assert_equal "earlier METr", File.read(metr_path)
+
+    task = start_metr(:replace => true)
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
     staged_then = nil
     running(task).instance_variable_get(:@pair).stub(:commit, ->(*) {
       staged_then = [Dir.children(@directory).grep(/\A\.test\.metr\.json\.ph-composer-export-.*\.stage\z/).length,
@@ -804,7 +814,7 @@ class ExportTasksTest < PhComposerTestCase
     }) { drain }
     assert_equal [1, "earlier METr"], staged_then, "staged, and the earlier file in place, while the pair commits"
     assert_equal "export.failed", status(task).dig("outcome", "code")
-    assert_equal ["test.metr.json"], Dir.children(@directory)
+    assert_empty Dir.children(@directory).grep(/\.stage\z/)
     assert_equal "earlier METr", File.read(metr_path)
 
     task = start_metr(:replace => true)
@@ -851,6 +861,9 @@ class ExportTasksTest < PhComposerTestCase
   def test_an_answer_in_another_shape_is_a_failed_conversion
     [{ "name" => "other", "state" => "complete", "content_base64" => "e30=", "findings" => [] },
      { "name" => "metr", "state" => "complete", "content_base64" => "not base64!", "findings" => [] },
+     { "name" => "metr", "state" => "complete", "findings" => [] },
+     { "name" => "metr", "state" => "complete", "content_base64" => nil, "findings" => [] },
+     { "name" => "metr", "state" => "complete", "content_base64" => 1234, "findings" => [] },
      { "name" => "metr", "state" => "failed", "failure" => { "stage" => 1 } }, nil].each do |answer|
       task = start_metr(:replace => File.exist?(@destination))
       @runtime.success

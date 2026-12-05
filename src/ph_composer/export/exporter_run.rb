@@ -49,8 +49,9 @@ module PhComposer
         @output&.release
       end
 
-      def report_section
-        @output&.report_section(File.basename(@path), @warnings)
+      # `staged`, the staged file's path or nil, says whether the converted file could be written.
+      def report_section(staged)
+        @output&.report_section(File.basename(@path), @warnings, :staged => !staged.nil?)
       end
 
       def summary
