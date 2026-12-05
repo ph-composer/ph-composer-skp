@@ -139,7 +139,7 @@ Register ids S01 to S12 are in [ACCEPTANCE.md](ACCEPTANCE.md).
 
 | Item | Where it waits |
 | --- | --- |
-| "Through PHX" and METr room checks | [metr-export](../../features/unscheduled/metr-export/README.md) |
+| "Through PHX" and METr room checks | [metr-export](../metr-export/README.md) |
 | Height drag handle (Q6) | Spaces PRD, non-goals |
 | Toolbar buttons for Classify, Place and Mark floor | [zones-entry-points](../../features/unscheduled/zones-entry-points/README.md) E1 |
 | Airflow balance by ventilator; by-unit and by-system modes; the Ventilation and Heat pump assignment views, or Systems tabs listing the Zones each unit serves | [equipment](../phase-07-mechanical/equipment/README.md) |

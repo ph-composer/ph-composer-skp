@@ -157,7 +157,7 @@ model are not thermal bridges.
 The thermal-bridge export section is optional (D3b-20): a run that fails is omitted with a finding
 and the HBJSON and report are still written. `quantity` is written as authored; HBJSON is the
 canonical artifact. Whether PHX carries a lone bridge's quantity into METr is checked in
-[metr-export](../../features/unscheduled/metr-export/README.md), as is every METr row below.
+[metr-export](../metr-export/README.md), as is every METr row below.
 
 ## Edge tagging rules
 
@@ -214,7 +214,7 @@ balcony line; confirm the schedule lengths against hand measurement; split an as
 confirm the documented behavior; export and find the runs in the HBJSON on the right
 Building-Segments. One Undo per assign. Save and reopen. The detailed register and the
 hand-calculated model are in [ACCEPTANCE.md](ACCEPTANCE.md). The METr check (`typeTbZ`, length,
-psi-value) waits with [metr-export](../../features/unscheduled/metr-export/README.md).
+psi-value) waits with [metr-export](../metr-export/README.md).
 
 ## Prior art and evidence
 

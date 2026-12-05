@@ -178,7 +178,7 @@ which supersedes every earlier unknown, fail or owed cell.
 
 | Item | Where it waits |
 | --- | --- |
-| Every METr file and import row: duct `lassVU`, the pipe diameter enum, the recirculation heat loss coefficient, what METr shows for a shared item, the duct quantity with no carrier, the fan exhaust quantity PHX 1.59.4 drops, and a re-export that is not byte-identical. What PHX builds from the HBJSON (one device or three for a shared item, the Spaces walk for exhaust and supportive devices) is proved here by round trip since D4-25 | [metr-export](../../features/unscheduled/metr-export/STATUS.md), "From Phase 7, mechanical": ten rows handed over by P4-15 on 2026-11-25, owner that packet |
+| Every METr file and import row: duct `lassVU`, the pipe diameter enum, the recirculation heat loss coefficient, what METr shows for a shared item, the duct quantity with no carrier, the fan exhaust quantity PHX 1.59.4 drops, and a re-export that is not byte-identical. What PHX builds from the HBJSON (one device or three for a shared item, the Spaces walk for exhaust and supportive devices) is proved here by round trip since D4-25 | [metr-export](../metr-export/STATUS.md), "From Phase 7, mechanical": ten rows handed over by P4-15 on 2026-11-25, owner that packet |
 | The simplified hot water methods' export | [honeybee_ph#135](https://github.com/PH-Tools/honeybee_ph/issues/135), then a wheel bump |
 | Boilers, wood boilers, district heat, PV (Q7) | Later scope; PV with roadmap 5.5 |
 | Equipment library kinds (Q8) | Roadmap 5.4 |

@@ -35,7 +35,7 @@ The order is a proposal. Families 1 and 2 go first because two other packets wai
 ## What this packet needs from elsewhere
 
 - Nothing from Phase 3b. Equipment has no edges; Ventilators and hot water are interviewed.
-- [metr-export](../../../features/unscheduled/metr-export/README.md) for every METr claim. PHX is not shipped;
+- [metr-export](../../metr-export/README.md) for every METr claim. PHX is not shipped;
   since Climate it is installed for tests, and each of this packet's export stages adds a PHX
   round trip (D4-25, the [phase DECISIONS](../DECISIONS.md#part-4-review-after-programs-2026-11-22)).
 - [units](../../../features/cross-phase/units/STATUS.md) Q3 for litres, kBtu/h capacity and W/cfm.

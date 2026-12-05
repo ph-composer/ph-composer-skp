@@ -96,9 +96,9 @@ use one deterministic development-only placeholder. That placeholder is a vertic
 not a user fallback, and packaged/user builds refuse it. Phase 2 closes the gate with real
 assemblies.
 
-METr exporter development, PHX-specific runtime integration and actual consumer acceptance are
-deferred with no assigned phase. The broader MVP still targets METr; schedule its delivery before
-claiming that outcome. This change leaves envelope and mechanical feature work in their existing order.
+METr exporter development, PHX-specific runtime integration and actual consumer acceptance were
+deferred with no assigned phase; Ed scheduled them on 2026-12-04 and the [METr export](archive/metr-export/README.md)
+packet completed them on 2026-12-05. This change leaves envelope and mechanical feature work in their existing order.
 
 ## Phase 2: envelope
 
@@ -291,3 +291,4 @@ prerequisites and carried B1/B2 conditions into the next phase.
 | 2026-11-25 | Phase 7 Mechanical: P4-01 to P4-14f merged (#564 to #588); P4-15's offline part (acceptance and handoff) in review. Every host case is owed to the MS1, MS2 and MS3 sittings, so the phase and the MVP boundary are not closed. |
 | 2026-11-28 | Phase 7 Mechanical: P4-15 (#591) and the closeout (#607) merged; the final host sitting, 2026-11-27 to 2026-11-28, passed every M case, `M15` included, with `S10` blocked on its fixture ([phase-07-final](native-acceptance/evidence/phase-07-final.md)). The archive PR is owed, so the phase and the MVP boundary are not yet closed. |
 | 2026-11-28 | Phase 7 Mechanical complete and archived at `archive/phase-07-mechanical/` after #608 merged (`0707beca`). Ed's decisions of 2026-11-28: `T04` and `T08` count once, `M08`'s copy checked in Excel, `M13e`'s pick reach a note (follow-up 57), the `ZO-O7` crash non-blocking as #609, `S10` blocked on its fixture (follow-up 56), and follow-up 71 not blocking. The MVP boundary D1 set is reached within the packet's completion boundary; open follow-ups stay in the P4-15 evidence. Not released. |
+| 2026-12-05 | METr export complete and archived as `metr-export`: S2 to S6 merged (#668 to #673), S7 host cases and METr consumer import pass on `851e875b`. Phase 1 row A15 closed; DM-11 (g) open for Ed. |

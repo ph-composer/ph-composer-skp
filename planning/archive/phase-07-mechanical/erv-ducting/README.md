@@ -19,7 +19,7 @@ the predecessor held this as a discovery brief, M2.
 - Phase 3b's edge records, stroke weight, edge tool and edge export contributor, on `main`
   (P3b-03, P3b-06 to P3b-08), through hot-water-piping. Ducting needs no chain rule: only the sum
   of a run's lengths matters.
-- [metr-export](../../../features/unscheduled/metr-export/README.md) for the duct list and `lassVU`.
+- [metr-export](../../metr-export/README.md) for the duct list and `lassVU`.
 
 ## Scope
 

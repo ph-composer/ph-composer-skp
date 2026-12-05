@@ -71,7 +71,7 @@ Colour-by mode, export to HBJSON for honeybee-ph.
 Out: psi-value calculation, Flixo or THERM import, fRsi and condensation checks, automatic
 detection of junctions, window install psi-values (those belong to Window Types), point thermal
 bridges and chi-values (D3), METr conversion (deferred by D12 to
-[metr-export](../../features/unscheduled/metr-export/README.md)), a library kind (roadmap 5.4).
+[metr-export](../metr-export/README.md)), a library kind (roadmap 5.4).
 
 ## Rules for every stage
 

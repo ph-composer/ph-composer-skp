@@ -6,7 +6,7 @@ ISSUE: none (local tooling work)
 
 [`cases.json`](cases.json) holds case identities, owning authorities, deferred scope and source
 dependency patterns. [`results.jsonl`](results.jsonl) is an append-only result index with
-15 historical evidence pointers and 348 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
+15 historical evidence pointers and 357 observed results. Historical pointers are not reconstructed host runs. Detailed case requirements
 and closure remain in [the owning acceptance register](../archive/phase-01-faces-and-zones/ACCEPTANCE.md). Add finer case IDs
 when a gate needs independent reruns; a partial subcase does not close its parent.
 
@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [METr export](evidence/metr-export-2026-12-05.md) | METr export S7: the three files, HBJSON beside a METr file, the replace question, a forced conversion failure, Cancel while converting and the Export tab states on the installed build (`MX01` to `MX06`, `MXT2` to `MXT4`; `MXT1` and `MXT5` pass in the summary with no ledger row), and the METr consumer import |
 | [Panel interaction latency](evidence/panel-interaction-latency-2026-12-03.md) | Native Zone/Face gestures (`PL01-42`, `PL01-167`) and Move, Push/Pull, Line, Hide and Show with paired timing (`PL02-42`, `PL02-167`) |
 | [AW01 target safety](evidence/aw01-target-safety-2026-11-10.md) | Agent-workflows AW-01: claimed-contents Make Zone refusal, legacy overlap finding and removal guard, strict null Face identity, locked Zone edits, Space create receipt, native Undo/Redo and fresh-process reopen (`AW01`) |
 | [AW03 inventory and candidates](evidence/aw03-inventory-candidates-2026-11-10.md) | Agent-workflows AW-03: side-effect-free candidate reads, Make Zone at the root and in a rotated wrapper, first Space, Edge assignment by path with world end points, stale refusals, native Undo/Redo (`AW03`) |

@@ -133,7 +133,7 @@ answers". D3b-22 and D3b-23 were added by the re-baseline of 2026-10-21 and answ
 
 | Item | Where it waits |
 | --- | --- |
-| METr thermal-bridge rows and PHX's treatment of `quantity` (F18, unreproduced) | [metr-export](../../features/unscheduled/metr-export/README.md) |
+| METr thermal-bridge rows and PHX's treatment of `quantity` (F18, unreproduced) | [metr-export](../metr-export/README.md) |
 | Thermal Bridge Types as a library kind (Q8) | Roadmap 5.4 |
 | A Model-level edge registry for identity-bearing assignments (D3b-01) | [hot-water-piping](../phase-07-mechanical/hot-water-piping/README.md), [erv-ducting](../phase-07-mechanical/erv-ducting/README.md) |
 | Moving the run builder to `core/` | When piping or ducting needs the same chain rule |

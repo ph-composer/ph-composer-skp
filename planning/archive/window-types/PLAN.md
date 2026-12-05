@@ -19,7 +19,7 @@ five consequences of the component spike.
 | The Place tool, the Schedule, the Window Type Colour-by mode | [P2-13](../phase-02-envelope/phases/p2-13-place-tool-schedule-colour-by.md) |
 | Export mapping, validation rows, the g-value exception, net opaque area | [P2-14](../phase-02-envelope/phases/p2-14-aperture-export.md) |
 | Library adapters for the three product kinds | [P2-15](../phase-02-envelope/phases/p2-15-window-library-kinds.md) |
-| "Through PHX" acceptance | Deferred to [metr-export](../../features/unscheduled/metr-export/README.md) |
+| "Through PHX" acceptance | Deferred to [metr-export](../metr-export/README.md) |
 | Explicit door support, reveal geometry | Later, as the PRD records |
 
 ## The spike's five consequences

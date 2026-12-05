@@ -1,13 +1,13 @@
 # METr export: host recipe
 
 DATE: 2026-12-05
-STATUS: Owed to the S7 sitting on the final head. Not run.
+STATUS: Run 2026-12-05 on `851e875b`: every case passes ([evidence](../../native-acceptance/evidence/metr-export-2026-12-05.md)).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
 The export task cases S5 owes (STATUS, "S5 evidence", M1 to M6) and the Export tab cases S6 owes ("S6
 evidence", T1 to T5). Run them on the installed build of the packet's final head, through the
-[native acceptance skill](../../../../.agents/skills/ph-composer-native-acceptance/SKILL.md) and
+[native acceptance skill](../../../.agents/skills/ph-composer-native-acceptance/SKILL.md) and
 `tools/hostkit/acceptance_case.py begin`/`finish`. S6 adds the Export METr… button: run M1 to M6 by clicking it
 in the panel, arming M5's and M6's faults through the bridge first. The bridge start below is for task-level checks
 only: its task belongs to the bridge's caller, so the panel never shows it (`export_status`, polling and

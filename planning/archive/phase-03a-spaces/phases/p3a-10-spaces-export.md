@@ -113,7 +113,7 @@ an open Volume and confirm the context and protection are unchanged afterwards.
 
 ## Out of scope
 
-PHX conversion and METr rooms ([metr-export](../../../features/unscheduled/metr-export/README.md)). A CSV of
+PHX conversion and METr rooms ([metr-export](../../metr-export/README.md)). A CSV of
 the schedule. Zone loads. `wufi_type` and Space Types.
 
 ## Done when

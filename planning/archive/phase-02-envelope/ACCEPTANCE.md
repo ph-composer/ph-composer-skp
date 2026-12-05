@@ -65,5 +65,5 @@ not prove a round trip.
 
 E01 to E15 and E17 close Phase 2. E16 closes with it only if D2-8 keeps the connection in scope.
 Every "Through PHX" check in the three PRDs is excluded and stays open in
-[metr-export](../../features/unscheduled/metr-export/README.md). SketchUp 2023 and Windows remain their own
+[metr-export](../metr-export/README.md). SketchUp 2023 and Windows remain their own
 gates. Spaces-dependent and thermal-bridge-dependent cases stay with Phase 3.

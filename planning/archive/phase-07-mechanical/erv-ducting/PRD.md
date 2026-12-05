@@ -25,7 +25,7 @@ select then Assign is the primary route and the edge tool the secondary one. Thi
 | --- | --- | --- |
 | The Ventilator record and its `PhVentilationSystem` at export | [equipment](../equipment/README.md), family 1 | Not started. A duct run with no Ventilator cannot export |
 | Duct dimension and insulation displays | Partly | `length` exists; duct diameter, width, height and insulation thickness in inches are the units packet's [ducting row](../../../features/cross-phase/units/STATUS.md) |
-| METr | Deferred | PHX is not in the pinned wheels; `lassVU` and the duct list are [metr-export](../../../features/unscheduled/metr-export/README.md) rows |
+| METr | Deferred | PHX is not in the pinned wheels; `lassVU` and the duct list are [metr-export](../../metr-export/README.md) rows |
 
 The predecessor's M2 brief (`../../ph-navigator-sketchup/planning/phases/M2_ducting.md`) still
 applies: no duct design, no pressure drop, no routing.

@@ -40,7 +40,7 @@ the METr file's own rows stay metr-export's.
 | An export contributor over edges with a Python section | 3b, P3b-08 | [p3b-08](../../../archive/phase-03b-thermal-bridges/phases/p3b-08-thermal-bridge-export.md), the pattern this packet's section follows |
 | Inventory table, in-place drafts, subtabs nav, length and linear quantities | Exists | `html/inventory.js`, `record_edits.js`, `subtabs.js`; units `length` exists in Ruby and the panel, nominal pipe size is [units Q2](../../../features/cross-phase/units/PRD.md) |
 | The Hot Water System record | [equipment](../equipment/README.md), family 2 | Not started |
-| METr | Deferred | PHX is not in the pinned wheels. [metr-export](../../../features/unscheduled/metr-export/README.md) owns conversion and import; every METr claim below is checked there |
+| METr | Deferred | PHX is not in the pinned wheels. [metr-export](../../metr-export/README.md) owns conversion and import; every METr claim below is checked there |
 
 Handed to this packet by Phase 3b (its STATUS, "Deferred out of this plan"): whether an
 identity-bearing assignment needs a Model-level edge registry (D3b-01 decided none for thermal

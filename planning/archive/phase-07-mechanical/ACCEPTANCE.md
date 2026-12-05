@@ -237,5 +237,5 @@ M01 to M16 close Phase 4, M12 as superseded and M13 as its five sub-rows. What P
 as a round trip per export stage (D4-25): one device or three for a shared item, tanks and heaters
 once, and the Spaces walk for exhaust and supportive devices when their stages are planned. The
 METr file itself and its import into METr are excluded and stay open in
-[metr-export](../../features/unscheduled/metr-export/README.md). The simplified hot water
+[metr-export](../metr-export/README.md). The simplified hot water
 methods wait on honeybee_ph#135. SketchUp 2023 and Windows remain their own gates.

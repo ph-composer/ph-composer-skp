@@ -6114,6 +6114,186 @@
         "tools/hostkit/interaction_probe.rb",
         "tools/hostkit/native_pointer.swift"
       ]
+    },
+    {
+      "id": "MX01",
+      "label": "METr export M1: Export METr writes the METr file, HBJSON and report",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb"
+      ]
+    },
+    {
+      "id": "MX02",
+      "label": "METr export M2: Export HBJSON beside a METr file replaces only the pair",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb"
+      ]
+    },
+    {
+      "id": "MX03",
+      "label": "METr export M3: replace question naming the three files, Cancel and Replace",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb"
+      ]
+    },
+    {
+      "id": "MX04",
+      "label": "METr export M4: replace with only the METr file asks no second question",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb"
+      ]
+    },
+    {
+      "id": "MX05",
+      "label": "METr export M5: forced METr failure keeps the prior METr file and writes the pair",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb"
+      ]
+    },
+    {
+      "id": "MX06",
+      "label": "METr export M6: Cancel during converting writes nothing",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb"
+      ]
+    },
+    {
+      "id": "MXT1",
+      "label": "METr Export tab T1: METr blocked by a Zone without Spaces, Locate and Undo",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/html/sections/export.js",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/shell.css"
+      ]
+    },
+    {
+      "id": "MXT2",
+      "label": "METr Export tab T2: Converting to METr with only Cancel export",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/html/sections/export.js",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/shell.css"
+      ]
+    },
+    {
+      "id": "MXT3",
+      "label": "METr Export tab T3: failure block, Copy details, Details and the report",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/html/sections/export.js",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/shell.css"
+      ]
+    },
+    {
+      "id": "MXT4",
+      "label": "METr Export tab T4: Last export line and report after a complete METr export",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/html/sections/export.js",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/shell.css"
+      ]
+    },
+    {
+      "id": "MXT5",
+      "label": "METr Export tab T5: T1 and T3 at 420 x 732 without sideways scroll",
+      "mode": "native",
+      "authority": "planning/archive/metr-export/host-recipe.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/export/*",
+        "src/ph_composer/runtime/*",
+        "src/ph_composer/html/runtime/*",
+        "src/ph_composer/python/ph_composer_translation/exporters.py",
+        "src/ph_composer/python/ph_composer_translation/metr_exporter.py",
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/html/sections/export.js",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/shell.css"
+      ]
     }
   ]
 }

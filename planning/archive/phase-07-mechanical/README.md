@@ -65,7 +65,7 @@ stages, the bindings, the decisions and the one ledger.
   P4-08b uses, the per-Zone airflow mode and Program flow the balance reads (D4-24), and the per-Zone
   assignment pattern Serves follows (D4-21).
 - Climate's two reads for the blended heat pump (the entry gate in STATUS, met 2026-11-18).
-- [metr-export](../../features/unscheduled/metr-export/README.md) for every METr claim; acceptance here is
+- [metr-export](../metr-export/README.md) for every METr claim; acceptance here is
   HBJSON reloaded in the pinned stack, plus a PHX round trip per export stage (D4-25).
 - [honeybee_ph#135](https://github.com/PH-Tools/honeybee_ph/issues/135) for the simplified hot
   water methods.

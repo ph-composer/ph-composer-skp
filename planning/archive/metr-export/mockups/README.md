@@ -1,7 +1,7 @@
 # METr export mockup
 
 DATE: 2026-12-04
-STATUS: Draft. Clickable mockup, not a screen; no panel code.
+STATUS: Draft. Clickable mockup, not a screen; no panel code. The Export tab built from it shipped in S6 (#672); packet complete 2026-12-05.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 

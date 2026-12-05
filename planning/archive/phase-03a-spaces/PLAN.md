@@ -33,7 +33,7 @@ In this plan: Spaces, roadmap 3.1, as the [PRD](PRD.md) scopes it. Thermal bridg
 is [Phase 3b](../phase-03b-thermal-bridges/PLAN.md).
 
 Out of this plan: METr conversion and import
-(D12; every "through PHX" step waits with [metr-export](../../features/unscheduled/metr-export/README.md)),
+(D12; every "through PHX" step waits with [metr-export](../metr-export/README.md)),
 Zone loads and schedules and their future Zone views, equipment and its assignment views, Space Types, the height drag handle (Q6), a toolbar
 (zones-entry-points E1), SketchUp 2023 and Windows host proof, public distribution.
 

@@ -18,7 +18,7 @@ The [PRD](PRD.md) owns behavior. The [Phase 2 plan](../phase-02-envelope/PLAN.md
 | Usage, Locate, Paint onto faces, the assembly Colour-by mode and interior assemblies: built by Zones. Delete with replacement: this feature's action over the foundation retarget contract | [P2-05](../phase-02-envelope/phases/p2-05-assign-assemblies-to-faces.md) |
 | Export mapping, the `ph_composer` block, validation severities, the report | [P2-06](../phase-02-envelope/phases/p2-06-construction-export.md) |
 | The Material kind adapter for library providers | [P2-07](../phase-02-envelope/phases/p2-07-library-seam-and-file-provider.md) |
-| "Through PHX" acceptance, including the steel stud METr read-back | Deferred to [metr-export](../../features/unscheduled/metr-export/README.md) |
+| "Through PHX" acceptance, including the steel stud METr read-back | Deferred to [metr-export](../metr-export/README.md) |
 | SD assembly helper (Q16 to Q18), ventilated film to METr (Q20) | Later, as the PRD records |
 
 ## Code owner and boundaries

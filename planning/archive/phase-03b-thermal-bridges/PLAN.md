@@ -23,7 +23,7 @@ of 2026-10-03. The findings, decisions, bindings and register are this folder's
 roadmap 3.1, is [Phase 3a](../phase-03a-spaces/PLAN.md).
 
 Out of this plan: METr conversion and import (D12; the METr rows and PHX's handling of `quantity`
-wait with [metr-export](../../features/unscheduled/metr-export/README.md)), point thermal bridges and
+wait with [metr-export](../metr-export/README.md)), point thermal bridges and
 chi-values (D3), psi-value calculation, fRsi, automatic junction detection, a library kind for
 Thermal Bridge Types (roadmap 5.4), a toolbar, SketchUp 2023 and Windows host proof, public
 distribution.

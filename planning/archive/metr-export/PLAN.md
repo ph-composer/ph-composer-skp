@@ -1,7 +1,7 @@
 # METr export: stage plan
 
 DATE: 2026-12-04
-STATUS: Implementation authorized 2026-12-04 (Ed: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."). Stage state is in [STATUS.md](STATUS.md).
+STATUS: Complete 2026-12-05, archived: S1 released upstream, S2 to S6 merged to main (#668 to #673), S7 accepted ([evidence](../../native-acceptance/evidence/metr-export-2026-12-05.md)). Implementation authorized 2026-12-04 (Ed: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."). Stage state is in [STATUS.md](STATUS.md).
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 

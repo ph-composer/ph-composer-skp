@@ -59,10 +59,10 @@ sitting of 2026-11-27 to 2026-11-28 ([phase-07-final](../../../native-acceptance
 - B4's proof, re-scoped: two Zones with two different ventilators, distinct on two Rooms when the
   exact HBJSON reloads in the pinned stack. One honeybee Room per Zone already holds, so the case
   is simpler than B4 feared. Since D4-25 the PHX half is a round trip in P4-04; the METr file and
-  its import wait with [metr-export](../../../features/unscheduled/metr-export/README.md).
+  its import wait with [metr-export](../../metr-export/README.md).
 - The attachment shape for an item serving several Zones (PRD, "Export"): settled at planning, not
   at the interview.
-- First noted for [metr-export](../../../features/unscheduled/metr-export/README.md); since D4-25 proved by
+- First noted for [metr-export](../../metr-export/README.md); since D4-25 proved by
   round trip in the pumps and fans stages: PHX reads exhaust
   ventilators and supportive devices through a Room's Spaces, so a Zone with no Space loses them
   in METr (PRD, family 6). P4-10 proved it for supportive devices and reports a served Zone with no

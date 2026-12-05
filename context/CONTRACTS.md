@@ -2725,7 +2725,8 @@ the destination and verified, the pair commits as before, and the staged file is
 destination last. A cancel before writing, a destination that changed or a pair that fails writes none of
 them; a failed conversion writes the pair (`export.exporter_failed`), and a staged file that cannot be put in
 place leaves the pair written (`export.exporter_not_written`); either way an earlier exporter file stays as it
-was. A staged file an interrupted run left is removed by the next run to the same destination. The report
+was. A run without an exporter replaces only the pair: an exporter file with the same stem stays as it was and
+no longer matches the HBJSON (METr export DM-11 g, open for Ed). A staged file an interrupted run left is removed by the next run to the same destination. The report
 gains a section titled with the exporter's label, rendered once the file is staged: whether it converted and
 was staged (its last step, the rename, is confirmed by the outcome) and what converted it, the
 preflight rows about that file alone and the exporter's own findings, and on failure the stage, subject and

@@ -24,7 +24,7 @@ Segment's mechanical settings that Phase 6 handed over (P4-08b).
 The findings, decisions, bindings and register are this folder's [DECISIONS](DECISIONS.md),
 [CONTRACTS](CONTRACTS.md) and [ACCEPTANCE](ACCEPTANCE.md).
 
-Out of this plan: METr conversion and import ([metr-export](../../features/unscheduled/metr-export/README.md)
+Out of this plan: METr conversion and import ([metr-export](../metr-export/README.md)
 owns every METr row; what PHX builds from this phase's HBJSON, such as one device or three for a
 shared item, is proved here by round trip since D4-25), the
 simplified hot water methods until [honeybee_ph#135](https://github.com/PH-Tools/honeybee_ph/issues/135)

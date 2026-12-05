@@ -1,11 +1,16 @@
 # METr export: status
 
 DATE: 2026-12-04
-STATUS: In progress
+STATUS: Complete 2026-12-05, archived. DM-11 (g) open for Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
 ## State
+
+Complete 2026-12-05. S1 released upstream in PHX 1.60.0; S2 to S6 merged to main, with the post-cap review
+fixes in #673; S7's host and METr consumer acceptance pass on the installed `851e875b`
+([evidence](../../native-acceptance/evidence/metr-export-2026-12-05.md)). Issue #666 is left for Ed to close. Open: DM-11 (g), whether an
+HBJSON-only export should remove an existing METr file beside it, and the follow-ups below.
 
 Deferred by Ed on 2026-09-20. Carried out of Phase 1 as its own packet on 2026-09-30 so the
 A15 row has an owner after the Phase 1 packet is archived.
@@ -21,19 +26,19 @@ Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md]
 are drafted for Ed's review. Ed authorized implementation on 2026-12-04: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."
 PLAN's "For Ed" agents question was not answered, so its default (agents share the METr export) stands as
 DM-09 until Ed vetoes it. S5 wired the exporter into the export task and its report (DM-11); S6 gave the Export
-tab its Export METr button, findings, stage text and failure block (DM-12). Next: S7, host and METr acceptance.
+tab its Export METr button, findings, stage text and failure block (DM-12). S7 ran on 2026-12-05 and every case passed.
 
 ## Stages
 
 | Stage | State | Evidence |
 | --- | --- | --- |
 | S1 | Released upstream | PHX 1.60.0, PH-Tools/PHX#180 |
-| S2 | Implemented on branch `feature/metr-export-s2` | Below, "S2 evidence" |
-| S3 | Implemented on branch `feature/metr-export-s3` | Below, "S3 evidence" |
-| S4 | Implemented on branch `feature/metr-export-s4` | Below, "S4 evidence" |
-| S5 | Implemented on branch `feature/metr-export-s5` | Below, "S5 evidence"; native rows owed to S7 ([host recipe](host-recipe.md)) |
-| S6 | Implemented on branch `feature/metr-export-s6` | Below, "S6 evidence"; native rows owed to S7 ([host recipe](host-recipe.md), T1 to T5) |
-| S7 | Not started | |
+| S2 | Merged to main ([#668](https://github.com/ph-composer/ph-composer-skp/pull/668)) | Below, "S2 evidence" |
+| S3 | Merged to main ([#669](https://github.com/ph-composer/ph-composer-skp/pull/669)) | Below, "S3 evidence" |
+| S4 | Merged to main ([#670](https://github.com/ph-composer/ph-composer-skp/pull/670)); post-cap review fixes in [#673](https://github.com/ph-composer/ph-composer-skp/pull/673) | Below, "S4 evidence" |
+| S5 | Merged to main ([#671](https://github.com/ph-composer/ph-composer-skp/pull/671)) | Below, "S5 evidence"; native rows MX01 to MX06 run in S7 |
+| S6 | Merged to main ([#672](https://github.com/ph-composer/ph-composer-skp/pull/672)); post-cap review fixes in [#673](https://github.com/ph-composer/ph-composer-skp/pull/673) | Below, "S6 evidence"; native rows MXT1 to MXT5 run in S7 |
+| S7 | Complete | Below, "S7 evidence" |
 
 ## S2 evidence
 
@@ -221,32 +226,50 @@ tab its Export METr button, findings, stage text and failure block (DM-12). Next
   title-only header, exporter blockers and the actions row. Tokens unchanged.
 - **Owed to S7.** Cases T1 to T5 in the [host recipe](host-recipe.md), which also moves M1 to M4 to the button.
 
+## S7 evidence
+
+- **Host.** SketchUp 26.1.188 on macOS with `main` at `851e875b` installed, on the synthetic fixture
+  `metr-s5.skp` (`9a0e8f78…`). MX01 to MX06 (the host recipe's M1 to M6) and MXT1 to MXT5 (T1 to T5) pass
+  ([evidence](../../native-acceptance/evidence/metr-export-2026-12-05.md)). Ledger rows for MX01 to MX06 and MXT2 to MXT4, recorded after the sitting through
+  `acceptance_ledger.py record`; MXT1 and MXT5 have none, since nothing ties them to a process's session.
+- **METr.** Both files import in METr v1.98/2.75 (DM-07): the synthetic fixture with its Zone, iCFA, volume,
+  four Assemblies and climate as exported, and one real project export (private, `_private/`) with its Zone,
+  iCFA, volume, Assemblies named as authored, ducts and recirculation as exported. The owed rows' results are
+  in the table below.
+- **Follow-ups**, none blocking:
+  - The climate arrives in METr as "User defined": PHX does not carry the station name.
+  - METr's assembly Assignment reads "Outer wall" for every Assembly.
+  - Copy details prints "Subject: Zone Zone A" when a Zone's name starts with "Zone".
+  - METr's "Calculation method individual pipes" is blank (see the Piping calculation method row).
+  - Rows neither model exercised: thermal-bridge quantity, pipe tree and diameter enum, shared items, fans
+    and pumps, cooling over 200 kW.
+
 ## Owed checks from other packets
 
 - **Thermal-bridge quantity (thermal bridges F18, D3b-08), reproduced in the METr JSON on PHX 1.61.1 (S4).**
   HBJSON carries each thermal bridge's `quantity` as authored (Phase 3b P3b-08). A lone bridge of 4.0 m at
-  quantity 2 is one METr row of `lengthTbZ` 4.0 with no quantity ("S4 evidence"); the preflight warns. What
-  METr itself shows on import stays owed to S7.
+  quantity 2 is one METr row of `lengthTbZ` 4.0 with no quantity ("S4 evidence"); the preflight warns. Not
+  exercised at S7: neither model has a bridge of quantity other than 1, so what METr shows stays open.
 
 ### From Phase 7, mechanical (handed over 2026-11-25)
 
 Phase 7 proves what PHX 1.59.4 builds from its HBJSON by a round trip per export stage (its D4-25); the METr
 file and its import are this packet's. Owner of every row: this packet, when Ed schedules it; a row naming an
 upstream library also needs that library's maintainer. Sources are under
-[phase-07-mechanical](../../../archive/phase-07-mechanical/README.md).
+[phase-07-mechanical](../phase-07-mechanical/README.md).
 
-| Row | What the HBJSON carries | What to check in METr | Source |
-| --- | --- | --- | --- |
-| Duct list and `lassVU` | Each (Ventilator, Zone) ventilation system carries the Ventilator's supply and exhaust duct elements with their geometry, shape, sizes and insulation; a shared Ventilator's Rooms carry equal identifiers | METr's model-level duct list: one row per run with its length, direction, shape, sizes, insulation and reflective flag, and `lassVU` naming its ventilator device once, for one Ventilator on one Zone and for one on several | erv-ducting PRD, "What honeybee-ph and METr take"; P4-14e evidence |
-| Pipe tree and diameter enum | Each Hot Water System's trunks with their branches and twigs, a trunk's multiplier and demand recirculation, and a Pipe Type's diameter in mm, one of METr's eight nominal sizes (3/8 in to 2 in) | The trunk, branch and twig hierarchy in `lTruncW` with each trunk's `cUoF` and `drecW`; PHX snaps a run's length-weighted diameter to the nearest enum entry, so check a mixed run and each of the eight sizes | hot-water-piping PRD, "What honeybee-ph and METr take"; P4-13a, P4-13d evidence |
-| Recirculation heat loss coefficient | Recirculation elements with diameter and insulation; PH-Composer shows no coefficient | The length-weighted coefficient PHX computes, the temperature and hours, and the "all pipes insulated" flag METr reads | hot-water-piping PRD; phases/p4-13-hot-water-piping.md, "Inferred in planning" |
-| Distribution pipe temperature and hours | Trunk, branch and twig segments at honeybee-ph's 60 °C and 24 h | Whether METr reads these or only the recirculation values | phases/p4-13-hot-water-piping.md, "Inferred in planning" |
-| Shared item | One object per (item, served Zone) pair under the item's identifier (D4-01); PHX makes one device per Building Segment's Variant, and the heat pump blend is per Segment | What METr shows for one Ventilator, Hot Water System, heater, pump or fan serving several Zones of one Segment: one row, and which Zones it names; and for one serving Zones in two Segments (`mechanical.item_across_segments`): one device in each Variant, under the same identifier | DECISIONS D4-01, F13; the round trips listed in the P4-15 evidence |
-| Duct quantity has no carrier | A duct run of quantity N exports as N identical duct elements, copies 2 to N suffixed `-k`; neither honeybee-ph 1.33.68 nor PHX 1.59.4 carries a duct quantity | METr lists N rows of quantity 1, not one row of quantity N. Reproduced in the METr JSON on PHX 1.61.1 (S4): two `lVentDuct` rows of quantity 1 at full length, nothing lost, so no preflight warning (DM-10). What METr shows on import, and Ed's decision on the export shape, stay owed (P4-15 evidence, "For Ed") | P4-14e evidence, "Recorded at implementation" |
-| Fans and pumps, through Spaces | A Fan's exhaust ventilator carries its quantity and a linked supportive device takes it too; Pumps are supportive devices; both are written on every served Room | PHX reads both through a Room's Spaces, so `lExhVent` and `lSuppDev` hold nothing from a Room with no Spaces; and PHX 1.59.4 drops the exhaust ventilator's quantity (a kitchen hood of 3 gave a device of 1), so METr sees one exhaust device per Fan record. Reproduced on PHX 1.61.1 (S4): one `lExhVent` row at one Fan's flow with no quantity, `lSuppDev` keeping the quantity; the preflight warns. Upstream: PH-Tools/PHX | P4-11 evidence, "Departures and choices" |
-| Re-export not byte-identical | Noted in P4-13d's review, not reproduced: two Python processes give canonical HBJSON differing in `team` identifiers, `bldg_segments` and list order | Compare a METr file from a re-export by content, not bytes; the hot water systems and piping were identical in P4-13d's comparison | P4-13d evidence, "Review" |
-| Cooling over 200 kW | One blended heat pump per Building Segment, unsplit (D4-29); PHX splits it only for WUFI-Passive | That METr takes one system over 200 kW with no cap, as D4-29 assumed | DECISIONS F40, D4-29 |
-| Piping calculation method | No field: honeybee-ph's `PhHotWaterSystem` has none until [honeybee_ph#135](https://github.com/PH-Tools/honeybee_ph/issues/135) (open on 2026-11-25); PHX writes `calc_method` to METr at its default | Which method METr receives and which methods read the drawn tree | DECISIONS F14, D4-12; P4-06 evidence |
+| Row | What the HBJSON carries | What to check in METr | Source | In METr (S7, 2026-12-05) |
+| --- | --- | --- | --- | --- |
+| Duct list and `lassVU` | Each (Ventilator, Zone) ventilation system carries the Ventilator's supply and exhaust duct elements with their geometry, shape, sizes and insulation; a shared Ventilator's Rooms carry equal identifiers | METr's model-level duct list: one row per run with its length, direction, shape, sizes, insulation and reflective flag, and `lassVU` naming its ventilator device once, for one Ventilator on one Zone and for one on several | erv-ducting PRD, "What honeybee-ph and METr take"; P4-14e evidence | Pass on the real project: one supply and one exhaust row, round, quantity 1, length, size, insulation and reflective flag as exported, both assigned to its one ventilator. A ventilator on several Zones not exercised |
+| Pipe tree and diameter enum | Each Hot Water System's trunks with their branches and twigs, a trunk's multiplier and demand recirculation, and a Pipe Type's diameter in mm, one of METr's eight nominal sizes (3/8 in to 2 in) | The trunk, branch and twig hierarchy in `lTruncW` with each trunk's `cUoF` and `drecW`; PHX snaps a run's length-weighted diameter to the nearest enum entry, so check a mixed run and each of the eight sizes | hot-water-piping PRD, "What honeybee-ph and METr take"; P4-13a, P4-13d evidence | Not exercised: neither model has distribution piping |
+| Recirculation heat loss coefficient | Recirculation elements with diameter and insulation; PH-Composer shows no coefficient | The length-weighted coefficient PHX computes, the temperature and hours, and the "all pipes insulated" flag METr reads | hot-water-piping PRD; phases/p4-13-hot-water-piping.md, "Inferred in planning" | Pass on the real project: length, coefficient, 60 °C and 24 h as exported. The insulated flag not read |
+| Distribution pipe temperature and hours | Trunk, branch and twig segments at honeybee-ph's 60 °C and 24 h | Whether METr reads these or only the recirculation values | phases/p4-13-hot-water-piping.md, "Inferred in planning" | Not exercised: no distribution trunks; the recirculation's 60 °C and 24 h read as above |
+| Shared item | One object per (item, served Zone) pair under the item's identifier (D4-01); PHX makes one device per Building Segment's Variant, and the heat pump blend is per Segment | What METr shows for one Ventilator, Hot Water System, heater, pump or fan serving several Zones of one Segment: one row, and which Zones it names; and for one serving Zones in two Segments (`mechanical.item_across_segments`): one device in each Variant, under the same identifier | DECISIONS D4-01, F13; the round trips listed in the P4-15 evidence | Not exercised: one Segment, one ventilator |
+| Duct quantity has no carrier | A duct run of quantity N exports as N identical duct elements, copies 2 to N suffixed `-k`; neither honeybee-ph 1.33.68 nor PHX 1.59.4 carries a duct quantity | METr lists N rows of quantity 1, not one row of quantity N. Reproduced in the METr JSON on PHX 1.61.1 (S4): two `lVentDuct` rows of quantity 1 at full length, nothing lost, so no preflight warning (DM-10). What METr shows on import, and Ed's decision on the export shape, stay owed (P4-15 evidence, "For Ed") | P4-14e evidence, "Recorded at implementation" | Quantity 1 rows read as 1 on the real project; a run of quantity N not exercised |
+| Fans and pumps, through Spaces | A Fan's exhaust ventilator carries its quantity and a linked supportive device takes it too; Pumps are supportive devices; both are written on every served Room | PHX reads both through a Room's Spaces, so `lExhVent` and `lSuppDev` hold nothing from a Room with no Spaces; and PHX 1.59.4 drops the exhaust ventilator's quantity (a kitchen hood of 3 gave a device of 1), so METr sees one exhaust device per Fan record. Reproduced on PHX 1.61.1 (S4): one `lExhVent` row at one Fan's flow with no quantity, `lSuppDev` keeping the quantity; the preflight warns. Upstream: PH-Tools/PHX | P4-11 evidence, "Departures and choices" | Not exercised: neither model has a fan or pump |
+| Re-export not byte-identical | Noted in P4-13d's review, not reproduced: two Python processes give canonical HBJSON differing in `team` identifiers, `bldg_segments` and list order | Compare a METr file from a re-export by content, not bytes; the hot water systems and piping were identical in P4-13d's comparison | P4-13d evidence, "Review" | Not compared: one export of each model |
+| Cooling over 200 kW | One blended heat pump per Building Segment, unsplit (D4-29); PHX splits it only for WUFI-Passive | That METr takes one system over 200 kW with no cap, as D4-29 assumed | DECISIONS F40, D4-29 | Not exercised: no heat pump |
+| Piping calculation method | No field: honeybee-ph's `PhHotWaterSystem` has none until [honeybee_ph#135](https://github.com/PH-Tools/honeybee_ph/issues/135) (open on 2026-11-25); PHX writes `calc_method` to METr at its default | Which method METr receives and which methods read the drawn tree | DECISIONS F14, D4-12; P4-06 evidence | METr's "Calculation method individual pipes" is blank on the real project; follow-up |
 
 ## Blockers
 
@@ -254,8 +277,8 @@ None. Part A of PH-Tools/PHX#157 (DM-06) shipped in PHX 1.60.0; S2 pins 1.61.1, 
 
 ## Verification
 
-S2's offline and browser checks are under "S2 evidence". No exporter exists yet, and nothing here is host or
-consumer acceptance. B1 conversion evidence is prior art.
+Each stage's offline and browser checks are under its evidence section; host and METr consumer acceptance under
+"S7 evidence". B1 conversion evidence is prior art.
 
 ## Ledger
 
@@ -275,3 +298,5 @@ consumer acceptance. B1 conversion evidence is prior art.
 | 2026-12-04 | S5 implemented on branch: `exporter` on the export task, the `converting` stage, the METr file staged and placed beside the pair, the report's METr section; a floorless Space blocks METr; one exporter name rule. |
 | 2026-12-05 | S6 implemented on branch: the Export tab's Export METr button, METr headings, Converting to METr, the failure block with Copy details, the report read in fragments; the Faces Locate takes Zones. |
 | 2026-12-05 | Post-cap Codex review of the S4 and S6 commits: a Space drawn inside a left-out Zone no longer also reads as exporting beside the Zone it names; the excluded-Space, pair-write-failure, METr-file-not-written and actions-row checks now go through the public paths. The nil-Spaces Fan fallback stays as designed. |
+| 2026-12-05 | S2 to S6 and the post-cap fixes merged to main (#668 to #673). |
+| 2026-12-05 | S7: host cases MX01 to MX06 and MXT1 to MXT5 pass on `851e875b`; both METr files import in METr. Complete; archived to `planning/archive/metr-export/`. DM-11 (g) open for Ed; #666 left open for Ed. |

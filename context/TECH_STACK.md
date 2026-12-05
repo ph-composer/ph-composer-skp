@@ -377,8 +377,8 @@ exception's arguments, since PHX's `KeyError` names a missing field as often as 
 opens with the PHX and honeybee-ph versions read from the unpacked wheels' metadata and is cut at
 50,000 characters. A runtime without PHX fails at `read_hbjson` and says so.
 
-The [METr plan](../planning/features/unscheduled/metr-export/README.md) owns PHX integration
-and consumer verification. Use the [PHX runtime proof](../planning/archive/phase-00-foundation/evidence/spike-phx.md)
+The [METr export packet](../planning/archive/metr-export/README.md) records PHX integration and the
+consumer acceptance of 2026-12-05. Use the [PHX runtime proof](../planning/archive/phase-00-foundation/evidence/spike-phx.md)
 when evaluating wheel dependencies. Measure any added payload against the manifest budget.
 
 ## The library provider seam

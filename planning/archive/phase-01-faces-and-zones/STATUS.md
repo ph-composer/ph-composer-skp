@@ -110,7 +110,7 @@ Phase 1 now closes on HBJSON/report; the later METr milestone is unscheduled.
 - The implementation issue is [#2](https://github.com/bldgtyp/ph-composer/issues/2), created
   2026-09-30 with the pull request that closes it.
 - All six Phase 1 stages are complete and merged to main through PR #3. Floor-host/platform proof and public distribution require their own gates.
-  The deferred and separate gates now have owning packets: [METr export](../../features/unscheduled/metr-export/README.md),
+  The deferred and separate gates now have owning packets: [METr export](../metr-export/README.md),
   [SketchUp 2023 floor](../../features/unscheduled/sketchup-2023-floor/README.md) and [Windows support](../../features/unscheduled/windows-support/README.md).
 
 ## Stages

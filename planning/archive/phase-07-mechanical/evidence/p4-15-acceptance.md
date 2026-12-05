@@ -215,7 +215,7 @@ The other ten predate the phase (site, shading, Building Segment, certification,
 
 ### METr rows
 
-Every METr file and import row this packet names is in [metr-export's STATUS](../../../features/unscheduled/metr-export/STATUS.md),
+Every METr file and import row this packet names is in [metr-export's STATUS](../../metr-export/STATUS.md),
 "From Phase 7, mechanical", ten rows, owner that packet when Ed schedules it: duct `lassVU`, the pipe diameter enum,
 the recirculation heat loss coefficient, distribution pipe temperature and hours, the shared item, the duct quantity
 with no carrier, the fan exhaust quantity PHX 1.59.4 drops, the re-export that is not byte-identical, cooling over

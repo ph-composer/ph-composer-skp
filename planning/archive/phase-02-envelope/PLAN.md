@@ -14,7 +14,7 @@ packaged build. Reload the exact HBJSON in the pinned honeybee stack and read ba
 constructions, the division grids, the apertures and the frame elements.
 
 Out of this phase: METr conversion and import (D12; every "Through PHX" step in the PRDs waits
-with [metr-export](../../features/unscheduled/metr-export/README.md)), Spaces, thermal bridges, shading,
+with [metr-export](../metr-export/README.md)), Spaces, thermal bridges, shading,
 SketchUp 2023 and Windows host proof, public distribution. The SD assembly helper, explicit door
 support and reveal geometry are decided in their PRDs and deferred there.
 

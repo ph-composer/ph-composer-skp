@@ -25,7 +25,7 @@ The [modeling guide](PRODUCT.md) describes the tools in the current build. The
 | Area | Requirements | Plan |
 | --- | --- | --- |
 | Mechanical systems | Define equipment, model duct and pipe runs, and associate them with the building systems they serve | [Mechanical](../planning/archive/phase-07-mechanical/README.md) |
-| METr handoff | Convert HBJSON with PHX and verify the resulting model in METr | [METr export](../planning/features/unscheduled/metr-export/README.md) |
+| METr handoff | Convert HBJSON with PHX and verify the resulting model in METr | [METr export](../planning/archive/metr-export/README.md) |
 | Hourly weather file | Derive a preliminary monthly climate from an EPW, with user-supplied peak-load data for the METr handoff | [Climate data](../planning/archive/phase-04-climate/README.md) |
 
 The roadmap also tracks [sun-path and window performance views](../planning/ROADMAP.md#phase-8-post-mvp-was-phase-5-items-51-to-55),

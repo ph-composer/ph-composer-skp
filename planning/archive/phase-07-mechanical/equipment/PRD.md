@@ -53,7 +53,7 @@ after Phase 3b, Climate, Shading and Programs, these rows have moved ([DECISIONS
 | honeybee-ph's mechanical classes in the pinned runtime | Yes | The pinned wheel `honeybee_ph-1.33.68` ships `honeybee_phhvac` and `honeybee_energy_ph`. P4-01 added `honeybee_phhvac` to the packages `python/ph_composer_translation/stack.py` serves, and `tests/python/test_imports.py` iterates that set |
 | Display units for equipment quantities | Partly | Panel: 18 quantities; Ruby report: 10, including `volume` and `airflow` (PR #84). Litres, capacity in kBtu/h and ventilator efficiency in W/cfm are [units Q3](../../../features/cross-phase/units/PRD.md), still proposals |
 | Agent access | Exists | Every registered query and action is an agent-facing surface (Phase 3a1): a query declares `response:` and `while_busy:`, an action `preconditions:`, and a new feature bumps `API::MINOR` in `shell/api.rb` with one `API::CHANGES` row. A list read that can grow with the Model is paged, as `ph_composer.spaces.list` is |
-| METr | Deferred | PHX is not in the pinned wheels. [metr-export](../../../features/unscheduled/metr-export/README.md) owns conversion and import; every METr row below is checked there |
+| METr | Deferred | PHX is not in the pinned wheels. [metr-export](../../metr-export/README.md) owns conversion and import; every METr row below is checked there |
 
 The predecessor's Q1 and B4 briefs (`../../ph-navigator-sketchup/planning/phases/`) still apply as
 read on 2026-09-18: roster kept, one family per interview, no data sheet hosting, no spec status.
@@ -141,7 +141,7 @@ item's identifiers ([D4-01](../DECISIONS.md#part-2-decisions-for-ed)). P4-01 pro
 HBJSON reloads one object for the shared identifiers, and PHX makes one device from it; each export
 stage repeats that PHX round trip ([D4-25](../DECISIONS.md#part-4-review-after-programs-2026-11-22),
 [CONTRACTS section 8](../CONTRACTS.md#8-what-p4-01-found)). The METr file and its import stay
-[metr-export](../../../features/unscheduled/metr-export/README.md)'s.
+[metr-export](../../metr-export/README.md)'s.
 
 Field units below are read from the honeybee-ph class docstrings where they state one. Fields
 with no stated unit are confirmed at the family's interview. Class and field names were

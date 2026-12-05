@@ -18,7 +18,7 @@ recirculation loop. New work: the predecessor held this as a 55-line discovery b
   (`features/thermal_bridges/edge_tool.rb`) is the pattern for a pointer route whose
   explicit-reference equivalent is the feature's own assign action.
 - The Hot Water System record from [equipment](../equipment/README.md), family 2.
-- [metr-export](../../../features/unscheduled/metr-export/README.md) for the diameter enum, the tree rows and
+- [metr-export](../../metr-export/README.md) for the diameter enum, the tree rows and
   the recirculation coefficient; acceptance here is HBJSON reloaded in the pinned stack.
 - [units](../../../features/cross-phase/units/STATUS.md) Q2 for nominal pipe sizes.
 

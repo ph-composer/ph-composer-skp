@@ -94,5 +94,5 @@ after save, reopen and HBJSON reload; matching counts alone do not prove a round
 
 T01 to T09 close Phase 3b. Every METr check in the PRD, and the PHX
 treatment of `quantity` (F18), is excluded and stays open in
-[metr-export](../../features/unscheduled/metr-export/README.md). Point thermal bridges are out by D3.
+[metr-export](../metr-export/README.md). Point thermal bridges are out by D3.
 SketchUp 2023 and Windows remain their own gates.
