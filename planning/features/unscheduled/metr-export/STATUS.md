@@ -157,6 +157,14 @@ Export tab.
 - **Shipped runtime page.** `uv run tools/runtime/browser_check.py --translation`: PASS in Chromium 88,
   `metr_export` true, the METr answer arriving as its own `runtime.exported` message, `PHX 1.61.1, honeybee-ph
   1.33.68`, 48,540 bytes (`browser_check.txt`). `make runtime-manifest`: 243 assets, 9 wheels, 23,779,375 bytes.
+- **Gate.** `make ci` on the stage commit: Ruby 3813 runs, 0 failures, 1 skip; JS 1296 pass, 0 fail; Python 560
+  passed, 1 skipped; RBZ verified, 896 files, 28,684,495 bytes installed (`make_ci.txt`).
+- **Review.** A Sonnet read-through before the gate found eleven items; fixed: the report's METr line no longer
+  claims a write it cannot know of, the receipt hashes the verified staged bytes and a failed rename alone means
+  not written, a failed stage removes its file, a finished task drops the METr bytes, revoke summaries count
+  every completed export, stale staged files are matched by name and cleared only when a run writes, failure
+  text is capped at 500 characters, a second answer or a late translation message is ignored, the page's
+  conversion failures stay its own message. Left: an HBJSON-only export beside a METr file leaves it (DM-11 g).
 - **Owed to S7** (the [host recipe](host-recipe-s5.md), cases M1 to M6): both buttons' files (Export METr writes
   the trio, Export HBJSON beside it leaves the METr file), the replace question on macOS, a forced METr failure
   leaving the new pair and the earlier METr file, and Cancel during `converting`. Not run in S5.
