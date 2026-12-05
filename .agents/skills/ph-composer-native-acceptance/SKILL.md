@@ -36,6 +36,7 @@ Run bounded real-host acceptance batches against the owning packet and [case led
 
 ## 3. Faults & Closeout
 
+- **Bridge off is temporary:** a check that runs `make bridge-uninstall`, such as the release check, ends with `make bridge-install` once its result is recorded. Do not ask Ed first. Report the reinstall in the run summary.
 - Reproduce faults with `host_bridge.py fault arm|observe|restore` on a fixture under `_private/host/`. If `restore` does not return `restored: true`, stop the case.
 - Check open documents before `launch` (which can quit/kill the host); never discard unrelated work.
 - After private fault or provider overrides, verify normal-build restoration as its own observed result: fresh SketchUp process, normal installed RBZ, no dev monkeypatches or live runtimes, clean saved synthetic model, and expected normal success/refusal.

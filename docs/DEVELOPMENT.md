@@ -124,7 +124,10 @@ for assertions that depend on SketchUp gestures, pixels or windows. Record the o
 and verify restoration of the normal build after fault cases.
 
 The development bridge evaluates Ruby in SketchUp. Install and remove it with
-`make bridge-install` and `make bridge-uninstall`. Keep host fixtures and raw evidence in
+`make bridge-install` and `make bridge-uninstall`. On a development machine the bridge stays
+installed. A check that removes it, such as the release check below, ends with
+`make bridge-install` as soon as the check is recorded. Reinstalling needs no approval. The bridge
+loads at the next SketchUp start. Keep host fixtures and raw evidence in
 gitignored `_private/`. The bridge's `launch` and `quit` commands close open documents.
 Use a scratch process and save work you intend to keep first. See the
 [host kit](../tools/hostkit/.index.md) for the command reference and the
@@ -164,6 +167,7 @@ before putting a new whole-Model read on this path.
 ## Prepare a release
 
 1. Uninstall the development bridge. Start SketchUp and verify that the bridge state file stays absent.
+   Once that is recorded, reinstall it with `make bridge-install` on a development machine.
 2. Run `make ci` and `make rbz-check` on the release commit. Confirm the archive's `build.json`
    identifies that commit and build.
 3. Update the current release in [Help](HELP.md) and run `make help`. Update the supported
