@@ -554,7 +554,7 @@ from each Zone row's `airflow_mode` in `ph_composer.spaces.list`; each Space row
 writing one rate into a `by_program` Zone, tell the user that its other Spaces will export 0 until they have
 rates. `ph_composer.spaces.clear_zone_airflows` with the Zones' references (`zone_id`, `zone_path`) returns
 them to By Program in one Undo step. The export preflight warns `space.zone_without_spaces` for a Zone with
-no Spaces; it does not block.
+no Spaces; it does not block the HBJSON export, and its `blocks: ["metr"]` blocks the METr exporter.
 
 For Height from solid, find the solid with `ph_composer.context.children`: a Group or component with `solid`
 true and no Spaces record. `ph_composer.spaces.volumes.height_from_solid_preview` with the Volume and the
@@ -688,6 +688,8 @@ see "Large occurrences, geometry and schedules".
 Before exporting, `ph_composer.thermal_bridges.export_preflight` lists the same findings, each with a
 `locate` to pass on, and one more warning the schedule does not give: `thermal_bridge.on_window_perimeter`,
 an assigned Edge lying on a placed Window's outline, whose install psi-value belongs to the Window Type.
+`thermal_bridge.quantity_not_in_metr` names a run whose quantity is not 1, which METr receives as its length once
+with no quantity; it is about the METr file alone (`exporters: ["metr"]`).
 Each run exports as one thermal bridge on its Zone's Building-Segment, and the export's findings repeat
 the warnings. An Edge no Zone holds is left out; a run that fails to translate is left out with a finding
 and the rest still export.
@@ -940,7 +942,10 @@ its geographic directions. Piping and ducting use drawing coordinates to preserv
 `climate.site_not_set` and `climate.incomplete` for a climate left out,
 `climate.zone_not_set` (written as Not defined) and `climate.utc_offset_not_set` (written empty)
 for a site written with those unset, `climate.outside_phius_limits` and `climate.not_checked`. A
-Model with no climate gives no climate notices, with or without a site. The report's Climate section names the dataset
+Model with no climate gives no climate notices for the HBJSON, with or without a site. The METr exporter needs
+the monthly data and peak loads, so one climate row carries `blocks: ["metr"]` whenever the export writes no
+climate: the left-out notice whose reason the export gives, or `climate.missing` when the Model has none, a row
+about the METr file alone (`exporters: ["metr"]`). The report's Climate section names the dataset
 and station, never a folder.
 
 ### Mechanical: Ventilators
@@ -1295,14 +1300,16 @@ type names, under the fan's id, with its Tag, quantity, flow (in m3/s), runtime 
 with power also adds a supportive device of type 10 under the same id, with its quantity, power,
 operation and in conditioned space: one Fan, two honeybee-ph objects. Every Room one fan serves carries
 the same objects. PHX reads both through each Room's Spaces and makes one of each per fan in each
-Building Segment it serves; a Room with no Spaces gives it none. PHX 1.59.4 does not copy an exhaust
+Building Segment it serves; a Room with no Spaces gives it none. The pinned PHX does not copy an exhaust
 ventilator's quantity; it copies the supportive device's.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its fan rows name the Fan export as their
    `section`. `mechanical.item_missing` blocks: a Zone the export writes names a fan that is not in the
    Model. `mechanical.item_unserved`, `mechanical.zone_left_out`, `mechanical.item_across_segments` and
    `mechanical.zone_without_spaces` are as for Pumps; none of these blocks. A row about a fan carries
-   `locate` with `fan_ids`.
+   `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
+   (`exporters: ["metr"]`), names an exported fan of quantity above 1: METr receives one exhaust device with
+   one fan's flow, and its Power keeps the quantity.
 2. Export, then read back. The result gives `fans`, one row per (fan, Zone) pair: `identifier`,
    `display_name`, `exhaust_type`, `quantity`, `exhaust_flow_rate_m3s`, `annual_runtime_minutes`,
    `digest`, and the supportive device's `norm_energy_demand_w`, `in_conditioned_space`,
@@ -1589,7 +1596,11 @@ to choose Allow agents to export here in the Export tab.
 `start_export` refuses that destination itself (ask the user to approve another). On a large Model the
 whole preflight is larger than one reply: `compact` answers `ready`, `totals`, `by_owner` and `by_code`
 over the whole preflight, and `part` `"findings"` or `"repairs"` reads one list a page at a time, filtered
-by `owner`, `codes`, `blocks_export` or `object_id`. `total` counts the rows matching the filter and
+by `owner`, `codes`, `blocks_export` or `object_id`. `blocks_export` is about the HBJSON export. A finding
+about an exporter's file names the exporter, such as `metr`, in `blocks` (the exporters it blocks) or
+`exporters` (the only exporters it is about); the HBJSON export and `ready` ignore a row with `exporters`, and
+`compact` counts it among the warnings.
+`total` counts the rows matching the filter and
 `unfiltered_total` the whole list. A long message is cut, and a large `locate` or repair `params` is given
 by size and digest, each named in `truncated`; `row` with a row's key reads it whole in fragments. A
 preflight cursor expires when the Model changes. The preflight also reports what export would refuse

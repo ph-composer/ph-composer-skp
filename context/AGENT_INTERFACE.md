@@ -532,7 +532,11 @@ A caller invokes selected repairs through the ordinary `model_write` contract, t
 Its bounded forms (`Export::DiagnosticPages`) leave every contributor's own preflight query as it is:
 `compact` counts by owner and code over the whole preflight, `part` pages findings or repairs with each
 row's owner and key, filtered by owner, codes, severity or record id without changing the declared
-`unfiltered_total`, and `row` reads one row whole; their cursors bind the Model revision. Each preflight
+`unfiltered_total`, and `row` reads one row whole; their cursors bind the Model revision. A finding about an
+exporter's file (API 1.119) adds `blocks`, the exporters it blocks, or `exporters`, the only exporters it is about,
+each a list of registered exporter names such as `metr`; `blocks_export` and `ready` stay about the HBJSON, and
+an HBJSON run's report leaves out a row with `exporters` (CONTRACTS.md, "Translation sections and artifacts").
+`compact`'s counts cover every row, those with `exporters` among the warnings. Each preflight
 also runs extraction's metadata rules (`Export::MetadataCheck`, the same rules `Export::RecordReader`
 raises on) over the records its section reads, so a reserved `user_data` key or extension data nothing
 exports is reported before a run; HBJSON conformance and the passed `user_data` guard stay translation

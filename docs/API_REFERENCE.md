@@ -12809,7 +12809,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -15331,7 +15350,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -18347,7 +18385,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -29892,7 +29949,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -32752,7 +32828,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -32999,7 +33094,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -38086,7 +38200,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -43032,7 +43165,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -45189,7 +45341,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -48850,7 +49021,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -51161,7 +51351,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -60138,7 +60347,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -61265,7 +61493,26 @@ Result:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -130687,7 +130934,26 @@ Result value:
             "type": "string"
           },
           "blocks_export": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
           },
           "locate": {
             "type": "object",
@@ -132083,6 +132349,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `climate.folder_overlaps` | The chosen folder is, holds or sits inside a listed climate data folder, so its stations would be listed twice. Nothing was written. |
 | `climate.heating_not_below_cooling` | The heating design temperature is at or above the cooling one; both still save. |
 | `climate.incomplete` | The climate has values missing, so it was left out of the HBJSON; the site location was still written. The message counts what is missing. |
+| `climate.missing` | The Model has no climate. The HBJSON is written without one; the METr exporter is blocked until a complete climate is entered. A METr export finding only. |
 | `climate.no_original` | A climate entered by hand has no station values to restore. Nothing was written. |
 | `climate.not_checked` | The climate was entered by hand without station coordinates, so the Phius limit check was not made. |
 | `climate.not_found` | The Model holds no climate to edit, restore or clear. Nothing was written. |
@@ -132114,6 +132381,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
+| `mechanical.fan_quantity_not_in_metr` | A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device with one Fan's flow and no quantity; its Power keeps the quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
 | `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters and keep one tap point count. |
@@ -132219,7 +132487,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `space.volume_unprotected` | A closed Volume is unlocked, so its Faces can be edited from the Space. |
 | `space.zone_left_out` | A Space is in a Zone in no Building Segment, so export leaves it out with its Zone. |
 | `space.zone_missing` | A Space names a Zone that is no longer in the Model. |
-| `space.zone_without_spaces` | An exported Zone has no Spaces, so WUFI-Passive and METr give it no iCFA, net volume or ventilation. Not blocking. |
+| `space.zone_without_spaces` | An exported Zone has no Spaces, so WUFI-Passive and METr give it no iCFA, net volume or ventilation. Blocks the METr exporter, not the HBJSON. |
 
 ### `ph_composer.thermal_bridges`
 
@@ -132232,6 +132500,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `thermal_bridge.on_window_perimeter` | An assigned Edge lies on a placed Window's outline; its install psi-value belongs to the Window Type. |
 | `thermal_bridge.outside_zone` | An assigned Edge is in no Zone, so it is not exported. |
 | `thermal_bridge.psi_missing` | A Thermal Bridge Type has no psi-value, so an Edge using it cannot export. |
+| `thermal_bridge.quantity_not_in_metr` | A Thermal Bridge run's quantity is not 1. The pinned PHX writes METr its length once, with no quantity. A METr export warning only. |
 | `thermal_bridge.repair_not_needed` | A Zone holds the Edge and its assignment can be read, so edges.clear removes it; edges.repair is for what clear cannot reach. |
 | `thermal_bridge.shared_definition` | An assigned Edge is in shared component storage and counts once per placement. |
 | `thermal_bridge.type_missing` | Assigned Edges name a Thermal Bridge Type that no longer exists, so they cannot export. |
@@ -132479,3 +132748,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.116 | 2026-12-03 | ph_composer.climate.site.get adds true_north_deg. site.true_north.update sets the guarded angle separately from site.update. HBJSON building geometry is oriented to true north. |
 | 1.117 | 2026-12-04 | An annual Hot Water Heater can be saved without total_system_perf_ratio. Hot Water Heater rows add findings. mechanical.hot_water_heater_incomplete identifies the missing ratio and blocks export when the heater's System serves an exported Zone. |
 | 1.118 | 2026-12-04 | Hot Water System records add optional fixture_route_allowances_m. Preflight and the export report summarize them under mechanical.fixture_route_allowances. |
+| 1.119 | 2026-12-04 | Export preflight findings add optional blocks and exporters, lists of exporter names. space.zone_without_spaces and one climate row block metr; climate.missing, mechanical.fan_quantity_not_in_metr and thermal_bridge.quantity_not_in_metr are new, about the METr file alone. |

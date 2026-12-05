@@ -168,7 +168,10 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   }
   function paint(root) {
     var blocking = checks ? checks.findings.filter(function (finding) { return finding.blocks_export; }) : [];
-    var advisory = checks ? checks.findings.filter(function (finding) { return !finding.blocks_export; }) : [];
+    // A finding about an exporter's file alone (`exporters`) is not an HBJSON warning.
+    var advisory = checks ? checks.findings.filter(function (finding) {
+      return !finding.blocks_export && !finding.exporters;
+    }) : [];
     var blocked = !checks || blocking.length > 0;
     var choosing = ui.button(waiting("start") ? "Choosing destination…" : "Choose destination…", choose,
       Boolean(active() || waiting("start") || waiting("preflight") || blocked));

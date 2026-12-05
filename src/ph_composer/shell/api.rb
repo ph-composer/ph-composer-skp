@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 118
+    MINOR = 119
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -722,7 +722,12 @@ module PhComposer
                     "blocks export when the heater's System serves an exported Zone." },
       { "minor" => 118, "date" => "2026-12-04",
         "change" => "Hot Water System records add optional fixture_route_allowances_m. Preflight and the export " \
-                    "report summarize them under mechanical.fixture_route_allowances." }
+                    "report summarize them under mechanical.fixture_route_allowances." },
+      { "minor" => 119, "date" => "2026-12-04",
+        "change" => "Export preflight findings add optional blocks and exporters, lists of exporter names. " \
+                    "space.zone_without_spaces and one climate row block metr; climate.missing, " \
+                    "mechanical.fan_quantity_not_in_metr and thermal_bridge.quantity_not_in_metr are new, about " \
+                    "the METr file alone." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

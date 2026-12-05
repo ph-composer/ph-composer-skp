@@ -13,10 +13,10 @@ class ExportPreflightTest < PhComposerTestCase
   end
 
   # The findings other than the warnings that the seeded Zone has no Spaces, no Ventilator and no Hot Water System,
-  # which never block.
+  # and that the Model has no climate, which never block the HBJSON.
   def beside_spaces(outcome)
     findings = outcome.dig("value", "findings")
-    lacking = %w[space.zone_without_spaces mechanical.zone_unventilated mechanical.zone_no_hot_water]
+    lacking = %w[space.zone_without_spaces mechanical.zone_unventilated mechanical.zone_no_hot_water climate.missing]
     spaces, others = findings.partition { |finding| lacking.include?(finding["code"]) }
     assert(spaces.none? { |finding| finding.fetch("blocks_export") })
     others
@@ -25,7 +25,7 @@ class ExportPreflightTest < PhComposerTestCase
   def test_read_only_preflight_reports_empty_model_without_a_task_or_destination
     outcome = API.export_preflight(:context => @context)
     assert_equal "completed", outcome.fetch("status")
-    assert_equal ["zone.none"], outcome.dig("value", "findings").map { |finding| finding.fetch("code") }
+    assert_equal %w[climate.missing zone.none], outcome.dig("value", "findings").map { |finding| finding.fetch("code") }
     assert_empty outcome.dig("value", "repairs")
     assert_empty @model.operations
     assert_nil UI.last_savepanel

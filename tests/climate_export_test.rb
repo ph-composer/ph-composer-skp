@@ -169,9 +169,9 @@ class ClimateExportTest < PhComposerTestCase
   end
 
   def test_the_preflight_reads_the_findings_live_and_none_blocks
-    assert_empty preflight
+    assert_empty hbjson_preflight
     update_site(SITE.merge("hours_from_utc" => nil))
-    assert_empty preflight, "a site with no climate gives no finding"
+    assert_empty hbjson_preflight, "a site with no climate gives no finding"
     seed(station)
     rows = preflight
     assert_equal [["climate.utc_offset_not_set", RECORD::ID, false],
@@ -179,6 +179,22 @@ class ClimateExportTest < PhComposerTestCase
                  rows.map { |row| row.values_at("code", "object_id", "blocks_export") }
     update_site(NO_SITE)
     assert_equal %w[climate.site_not_set], preflight.map { |row| row.fetch("code") }
+  end
+
+  # METr needs the monthly data and peak loads, so exactly one row blocks the METr exporter whenever the Site
+  # section writes no climate: the reason it leaves one out, or a METr-only row when the Model has none.
+  def test_one_row_blocks_metr_whenever_the_site_section_writes_no_climate
+    assert_equal [["climate.missing", false, ["metr"], ["metr"]]], metr_rows
+    seed(station)
+    assert_equal [["climate.site_not_set", false, ["metr"], nil]], metr_rows
+    update_site(SITE)
+    assert_empty metr_rows, "a complete climate on a located site is written"
+    seed(station.merge("wind_speed_m_s" => nil))
+    assert_equal [["climate.incomplete", false, ["metr"], nil]], metr_rows
+    update_site(NO_SITE)
+    assert_equal [["climate.site_not_set", false, ["metr"], nil]], metr_rows,
+                 "with both reasons, only the one the export gives blocks"
+    assert_includes preflight.map { |row| row.fetch("code") }, "climate.incomplete"
   end
 
   # An unreadable design-temperature dictionary blocks the export, which reads it, and the preflight says so.
@@ -338,6 +354,17 @@ class ClimateExportTest < PhComposerTestCase
 
   def preflight
     query("export_preflight").fetch("value").fetch("findings")
+  end
+
+  # The rows about the HBJSON, leaving out those about the METr file alone.
+  def hbjson_preflight
+    preflight.reject { |row| row.key?("exporters") }
+  end
+
+  def metr_rows
+    preflight.select { |row|
+      row.key?("blocks")
+    }.map { |row| row.values_at("code", "blocks_export", "blocks", "exporters") }
   end
 
   def update_site(values)

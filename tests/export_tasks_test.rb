@@ -165,6 +165,16 @@ class ExportTasksTest < PhComposerTestCase
     assert_equal [reported], @tasks.status(task.fetch("task_id"), OWNER).dig("outcome", "value", "result", "findings")
   end
 
+  # A finding about an exporter's file alone (here, the METr blocker of a Model with no climate) is not one of
+  # the HBJSON export's warnings, so its report leaves it out.
+  def test_a_finding_about_an_exporters_file_alone_is_not_an_hbjson_warning
+    context = PhComposer::API.connect(:session_id => @session.id, :capabilities => %w[read])
+    missing = PhComposer::API.export_preflight(:context => context).dig("value", "findings")
+                             .find { |row| row["code"] == "climate.missing" }
+    assert_equal [false, ["metr"]], missing.values_at("blocks_export", "exporters")
+    refute_includes PhComposer::Export.preflight_warnings(@session).map { |row| row.fetch("code") }, "climate.missing"
+  end
+
   # A preflight lists a repeated condition once per part (one row per unassigned Layer-Segment of an
   # Assembly); the report lists it once per code and object.
   def test_repeated_preflight_warnings_for_one_object_are_listed_once

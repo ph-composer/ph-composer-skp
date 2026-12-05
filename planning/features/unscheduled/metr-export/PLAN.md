@@ -64,6 +64,8 @@ stage is one PR through the repository's stage brief, except S1, which lands in 
   bridge with quantity above 1. Each names the item and says METr will receive quantity 1.
 - Each finding comes from the feature that owns the record, through its existing preflight
   contribution, not from a METr-specific scan of the Model.
+- As implemented: DM-10 records the departures (an `exporters` list beside `blocks`, no duct warning, the
+  thermal-bridge and Fan wording).
 
 ### S5: the export task
 

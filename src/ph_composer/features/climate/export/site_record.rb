@@ -30,7 +30,10 @@ module PhComposer
       UTC_OFFSET_NOT_SET = "climate.utc_offset_not_set"
       OUTSIDE_LIMITS = "climate.outside_phius_limits"
       NOT_CHECKED = "climate.not_checked"
+      MISSING = "climate.missing"
       CODES = {
+        MISSING => "The Model has no climate. The HBJSON is written without one; the METr exporter is blocked " \
+                   "until a complete climate is entered. A METr export finding only.",
         INCOMPLETE => "The climate has values missing, so it was left out of the HBJSON; the site location " \
                       "was still written. The message counts what is missing.",
         ZONE_NOT_SET => "The site's climate zone is not set. It is exported as Not defined.",

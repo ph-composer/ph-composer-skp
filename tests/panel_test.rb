@@ -2063,7 +2063,9 @@ class PanelTest < PhComposerTestCase
     send_message(dialog, "export.start", "request_id" => "export:blocked", "session" => @session.id)
     outcome = messages(dialog, "export.result").last.fetch("outcome")
     assert_equal "export.blocked", outcome.fetch("code")
-    assert_equal "zone.none", outcome.fetch("findings").first.fetch("code")
+    assert_equal ["zone.none"], outcome.fetch("findings").select { |row|
+      row.fetch("blocks_export")
+    }.map { |row| row["code"] }
     assert_nil UI.last_savepanel
     assert_empty @model.operations
   end

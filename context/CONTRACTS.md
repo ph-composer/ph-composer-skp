@@ -2464,7 +2464,7 @@ rate, converted from m3/h to m3/s in the section and nowhere else. The section r
 mode is missing or that stores a rate under `by_program`. The reads publish the mode on each Zone row
 and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Program) returns a Zone to
 By Program in one Undo step. Room ventilation is never written from Space rates. A Zone exported with no
-Spaces is the preflight warning `space.zone_without_spaces`, which does not block. Its result fields
+Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. Its result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
 that reads each exported Zone's Spaces (Programs' areas and volumes, the Pump export), is one row per exported Zone
@@ -2677,6 +2677,20 @@ non-blocking preflight finding) that no result finding already reports by code a
 the result's findings once, without its `locate`, so the report and `summary.findings` carry what the
 preflight showed. A preflight that cannot answer fails the run before translation, since a report
 without its warnings is the defect this rule prevents.
+A preflight finding about an exporter's file (API 1.119) names the exporter by its registered name, such as
+`metr`, in one of two optional lists, each absent rather than empty: `blocks`, the exporters it blocks whatever
+`blocks_export` says, and `exporters`, the only exporters it is about. `blocks_export` keeps its meaning,
+the HBJSON export; the panel's HBJSON list, the HBJSON run's report and `ready` follow it alone and leave out
+a row with `exporters`. Each finding comes from the feature that owns the record, through its existing preflight:
+`space.zone_without_spaces` (one per Zone) and the one climate row below carry `blocks: ["metr"]`, since a METr
+file needs each Zone's floor area and the monthly data and peak loads. The climate row is the one whose reason
+the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
+`climate.missing`, a METr-only row, when the Model has none. The METr-only warnings `mechanical.fan_quantity_not_in_metr`
+(an exported Fan of quantity above 1: the pinned PHX writes METr one exhaust device with one Fan's flow and no
+quantity, its Power keeping the quantity) and `thermal_bridge.quantity_not_in_metr` (a run whose quantity is not 1:
+PHX writes its length once with no quantity) say what a conversion of the pinned PHX shows
+(`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of quantity 1 at
+full length, which loses nothing, so it has no finding.
 Export contributors extend a composed privacy allowlist, one
 optional entry per section; the report embeds their results unchanged. Exporters consume only the HBJSON artifact plus explicit
 options, and an exporter's failure never fails the pair ([the exporter seam](TECH_STACK.md#the-exporter-seam)). The HBJSON and report pair is replaced together: an injected failure leaves the previous

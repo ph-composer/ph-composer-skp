@@ -24,6 +24,7 @@ module PhComposer
       HP_COOLING_OVER_200KW = "mechanical.hp_cooling_over_200kw"
       SEGMENT_COOLING_MISMATCH = "mechanical.segment_cooling_mismatch"
       ZONE_WITHOUT_SPACES = "mechanical.zone_without_spaces"
+      FAN_QUANTITY_NOT_IN_METR = "mechanical.fan_quantity_not_in_metr"
 
       DESCRIPTIONS = {
         SLOT_FILLED => "The Zone's slot already names another item; assign with replace to use the new one.",
@@ -57,7 +58,10 @@ module PhComposer
         ZONE_WITHOUT_SPACES => "An item PHX reads through a Room's Spaces (a Pump, a Fan or an Electric Heater) " \
                                "serves an exported Zone with no Spaces: the HBJSON carries it on that Room, and " \
                                "WUFI-Passive and METr get it only through another Room it serves in the same " \
-                               "Building Segment."
+                               "Building Segment.",
+        FAN_QUANTITY_NOT_IN_METR => "A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr " \
+                                    "one exhaust device with one Fan's flow and no quantity; its Power keeps the " \
+                                    "quantity. A METr export warning only."
       }.freeze
 
       module_function

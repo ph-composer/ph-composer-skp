@@ -98,10 +98,12 @@ class SpacesZoneAirflowsTest < PhComposerTestCase
     assert_equal "detailed", zone("Zone A")["airflow_mode"]
   end
 
-  def test_a_zone_with_no_spaces_is_an_export_warning_that_does_not_block
+  # It blocks the METr exporter, whose file would give the Zone no floor area, and leaves Export HBJSON enabled.
+  def test_a_zone_with_no_spaces_is_an_export_warning_that_blocks_only_metr
     @model.entities << zone_group(3000, "C", [])
     findings = query(X::PREFLIGHT).fetch("findings").select { |row| row["code"] == "space.zone_without_spaces" }
-    assert_equal [["zon_CCCCCCCCCCCC", false]], findings.map { |row| row.values_at("object_id", "blocks_export") }
+    assert_equal [["zon_CCCCCCCCCCCC", false, ["metr"], nil]],
+                 findings.map { |row| row.values_at("object_id", "blocks_export", "blocks", "exporters") }
     assert_match(/Zone “Zone C” has no Spaces/, findings.first["message"])
   end
 
