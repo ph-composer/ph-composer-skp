@@ -3,11 +3,12 @@
 require_relative "test_helper"
 require "tmpdir"
 require "digest"
+require "base64"
 
 class ExportTasksTest < PhComposerTestCase
   OWNER = PhComposer::Export::Tasks::Owner.new("test-owner", -> { true })
   class Runtime
-    attr_reader :document, :stopped
+    attr_reader :document, :stopped, :exporter
 
     def initialize(&callback)
       @callback = callback
@@ -15,9 +16,14 @@ class ExportTasksTest < PhComposerTestCase
 
     def start; end
 
-    def translate(id, document)
+    def translate(id, document, exporter: nil)
       @id = id
       @document = document
+      @exporter = exporter
+    end
+
+    def exported(document)
+      @callback.call("runtime.exported", "request_id" => @id, "exporter" => document)
     end
 
     def stop
@@ -691,6 +697,230 @@ class ExportTasksTest < PhComposerTestCase
     refute_nil PhComposer::ApprovedLocations.list.first.fetch("last_used_at")
   end
 
+  # ------------------------------------------------------------------ a run with an exporter
+
+  METR_TEXT = '{"METr": true}'
+  METR_FAILURE = { "stage" => "build_project", "message" => "PHX could not build the PHX project at Zone North " \
+                                                            "(ZeroDivisionError).",
+                   "subject" => { "kind" => "Zone", "name" => "North" },
+                   "detail" => "PHX 1.61.1, honeybee-ph 1.33.68\nTraceback: ZeroDivisionError" }.freeze
+
+  # Export METr converts after the check, then writes the METr file, the HBJSON and its report with one
+  # stem; the owner's receipt names all three, and the report's METr section says what wrote the file.
+  def test_a_metr_run_converts_after_the_check_and_writes_three_files_with_one_stem
+    task = start_metr
+    assert_equal "metr", @runtime.exporter
+    @runtime.success
+    assert_equal ["converting", true], status(task).values_at("stage", "cancellable")
+    assert_empty Dir.children(@directory)
+    @runtime.exported(complete(METR_TEXT, "findings" => ["One METr note."]))
+    drain
+
+    outcome = status(task).fetch("outcome")
+    assert_equal ["completed", "export.complete", "METr file, HBJSON and Export report created."],
+                 outcome.values_at("status", "code", "message")
+    assert_equal %w[test-export-report.html test.hbjson test.metr.json], Dir.children(@directory).sort
+    assert_equal METR_TEXT, File.read(metr_path)
+    receipt = outcome.dig("value", "artifacts", "metr")
+    assert_equal [metr_path, Digest::SHA256.hexdigest(METR_TEXT), METR_TEXT.bytesize],
+                 receipt.values_at("path", "sha256", "bytes")
+    assert_equal({ "name" => "metr", "state" => "complete", "findings" => 1 }, outcome.dig("value", "exporter"))
+    report = File.read(PhComposer::Export::ArtifactPair.report_path(@destination))
+    assert_includes report, "<h2>METr</h2>"
+    assert_includes report, "is put in place as test.metr.json once the HBJSON and this report are; the " \
+                            "outcome of the export confirms that last step. Converted by PHX 1.61.1."
+    assert_includes report, "One METr note."
+    assert_empty PhComposer::JsonSchema.validate(status(task), PhComposer::Export::TaskContract::STATUS)
+  end
+
+  # A failed conversion still writes the pair, whose report carries the stage, subject and full detail;
+  # the earlier METr file is untouched, and the outcome names the stage and subject but never the detail.
+  def test_a_failed_conversion_writes_the_pair_and_leaves_the_earlier_metr_file
+    File.write(metr_path, "earlier METr")
+    task = start_metr(:replace => true)
+    @runtime.success
+    @runtime.exported({ "name" => "metr", "state" => "failed", "failure" => METR_FAILURE })
+    drain
+
+    outcome = status(task).fetch("outcome")
+    assert_equal %w[completed export.exporter_failed], outcome.values_at("status", "code")
+    assert_equal "METr conversion failed: PHX could not build the PHX project at Zone North (ZeroDivisionError). " \
+                 "The HBJSON and Export report were written; any previous METr file is unchanged.",
+                 outcome.fetch("message")
+    assert_equal METR_FAILURE.reject { |key, _value| key == "detail" },
+                 outcome.dig("value", "exporter").reject { |key, _value| %w[name state].include?(key) }
+    refute outcome.dig("value", "artifacts").key?("metr")
+    assert_equal "earlier METr", File.read(metr_path)
+    assert File.exist?(@destination)
+    report = File.read(PhComposer::Export::ArtifactPair.report_path(@destination))
+    ["Not converted. No test.metr.json was written", "build_project", "Zone North",
+     "Traceback: ZeroDivisionError"].each { |text| assert_includes report, text }
+    refute_includes JSON.generate(status(task)), "Traceback"
+    log = PhComposer::Diagnostics.path.to_s
+    refute_includes File.read(log), "Zone North" if File.exist?(log)
+  end
+
+  # A warning about the METr file alone is listed in the report's METr section, never among the HBJSON's findings.
+  def test_a_warning_about_the_metr_file_alone_is_in_its_section_only
+    warning = { "code" => "thermal_bridge.quantity_not_in_metr", "section" => "fixture", "object_id" => "tb",
+                "message" => "Balcony 1 reaches METr once.", "blocks_export" => false, "exporters" => ["metr"] }
+    task = start(:exporter => "metr")
+    PhComposer::Export.stub(:preflight_findings, [warning]) { drain }
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
+    drain
+
+    assert_empty status(task).dig("outcome", "value", "result", "findings")
+    report = File.read(PhComposer::Export::ArtifactPair.report_path(@destination))
+    assert_operator report.index("Balcony 1 reaches METr once."), :>, report.index("<h2>METr</h2>")
+  end
+
+  # Cancel while converting writes nothing at all, so a prior trio stays as it was.
+  def test_cancel_while_converting_writes_nothing_and_keeps_the_earlier_files
+    prior = write_prior_trio
+    task = start_metr(:replace => true)
+    @runtime.success
+    @tasks.cancel(task.fetch("task_id"), OWNER)
+    @runtime.exported(complete(METR_TEXT))
+    drain
+
+    assert_equal "cancelled", status(task).dig("outcome", "status")
+    assert_equal prior, destination_contents
+    assert @runtime.stopped
+  end
+
+  # A pair that cannot be written takes the staged METr file with it; a METr file that cannot be renamed into
+  # place leaves the earlier one and the written pair, and says so.
+  def test_the_metr_file_is_placed_only_after_the_pair_and_a_failure_leaves_the_earlier_one
+    File.write(metr_path, "earlier METr")
+    PhComposer::Diagnostics.strict = false
+    task = start_metr(:replace => true)
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
+    running(task).instance_variable_get(:@exporter).output.stub(:stage, ->(*) { raise Errno::ENOSPC }) { drain }
+    assert_equal "export.exporter_not_written", status(task).dig("outcome", "code")
+    assert_includes File.read(PhComposer::Export::ArtifactPair.report_path(@destination)),
+                    "Converted, but test.metr.json could not be written. Any previous one is unchanged."
+    assert_equal "earlier METr", File.read(metr_path)
+
+    task = start_metr(:replace => true)
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
+    staged_then = nil
+    running(task).instance_variable_get(:@pair).stub(:commit, ->(*) {
+      staged_then = [Dir.children(@directory).grep(/\A\.test\.metr\.json\.ph-composer-export-.*\.stage\z/).length,
+                     File.read(metr_path)]
+      raise PhComposer::Export::ArtifactPair::PairError, "disk full"
+    }) { drain }
+    assert_equal [1, "earlier METr"], staged_then, "staged, and the earlier file in place, while the pair commits"
+    assert_equal "export.failed", status(task).dig("outcome", "code")
+    assert_empty Dir.children(@directory).grep(/\.stage\z/)
+    assert_equal "earlier METr", File.read(metr_path)
+
+    task = start_metr(:replace => true)
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
+    running(task).instance_variable_get(:@exporter).output.stub(:place, ->(*) { raise Errno::EACCES }) { drain }
+    outcome = status(task).fetch("outcome")
+    assert_equal %w[completed export.exporter_not_written], outcome.values_at("status", "code")
+    assert_equal "earlier METr", File.read(metr_path)
+    assert_equal %w[test-export-report.html test.hbjson test.metr.json], Dir.children(@directory).sort
+  end
+
+  # The replace consent and the destination check cover the METr file: an earlier one alone needs consent,
+  # and one that changes during the run stops it before anything is written.
+  def test_the_metr_file_is_part_of_the_destination_the_run_replaces
+    File.write(metr_path, "earlier METr")
+    assert_equal "export.replace_required", refusal { start_metr }
+    task = start_metr(:replace => true)
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
+    File.write(metr_path, "changed meanwhile")
+    drain
+
+    assert_equal "export.destination_changed", status(task).dig("outcome", "code")
+    assert_equal ["test.metr.json"], Dir.children(@directory)
+  end
+
+  # A finding that blocks the exporter refuses the run before any runtime starts; HBJSON alone still runs.
+  def test_a_finding_that_blocks_the_exporter_refuses_the_run_before_translation
+    blocker = { "code" => "space.zone_without_spaces", "section" => "fixture", "object_id" => "zone",
+                "message" => "Zone North has no Spaces.", "blocks_export" => false, "blocks" => ["metr"] }
+    task = start(:exporter => "metr")
+    PhComposer::Export.stub(:preflight_findings, [blocker]) { drain }
+
+    outcome = status(task).fetch("outcome")
+    assert_equal %w[refused export.blocked], outcome.values_at("status", "code")
+    assert_equal [blocker.slice(*PhComposer::Export::RunFindings::FIELDS)], outcome.fetch("findings")
+    assert_nil @runtime
+    assert_empty Dir.children(@directory)
+  end
+
+  # The runtime's answer is read by its declared shape; anything else is a failure at stage unknown, and the
+  # pair is still written.
+  def test_an_answer_in_another_shape_is_a_failed_conversion
+    [{ "name" => "other", "state" => "complete", "content_base64" => "e30=", "findings" => [] },
+     { "name" => "metr", "state" => "complete", "content_base64" => "not base64!", "findings" => [] },
+     { "name" => "metr", "state" => "complete", "findings" => [] },
+     { "name" => "metr", "state" => "complete", "content_base64" => nil, "findings" => [] },
+     { "name" => "metr", "state" => "complete", "content_base64" => 1234, "findings" => [] },
+     { "name" => "metr", "state" => "failed", "failure" => { "stage" => 1 } }, nil].each do |answer|
+      task = start_metr(:replace => File.exist?(@destination))
+      @runtime.success
+      @runtime.exported(answer)
+      drain
+      outcome = status(task).fetch("outcome")
+      assert_equal ["export.exporter_failed", "unknown"], [outcome["code"], outcome.dig("value", "exporter", "stage")]
+      refute File.exist?(metr_path)
+    end
+  end
+
+  def test_an_exporter_nothing_declares_is_refused_before_a_task_starts
+    assert_equal "params.invalid", refusal { start(:exporter => "review_format") }
+    assert_equal "params.invalid", refusal { start(:exporter => "review-format") }
+    assert_empty @tasks.instance_variable_get(:@tasks)
+  end
+
+  # An interrupted run's staged METr file is removed by the next run that writes one to the same destination,
+  # and only then: a run refused or cancelled before writing leaves it.
+  def test_a_staged_metr_file_an_interrupted_run_left_is_removed_when_the_next_one_writes
+    stale = File.join(@directory, ".test.metr.json.ph-composer-export-export_old-abc.stage")
+    File.write(stale, "half")
+    task = start_metr
+    @runtime.success
+    assert File.exist?(stale)
+    @runtime.exported(complete(METR_TEXT))
+    drain
+    assert_equal "export.complete", status(task).dig("outcome", "code")
+    refute File.exist?(stale)
+  end
+
+  # An approved destination's reviewed state covers the METr file when the preflight names the exporter, and
+  # a start with that exporter compares it; compact's ready also follows what blocks the exporter.
+  def test_an_agent_reviews_and_replaces_the_three_files_by_one_state
+    api = PhComposer::API
+    context = api.connect(:session_id => @session.id, :capabilities => %w[read export])
+    id = approved_destination
+    write_prior_trio
+    pair_only = api.export_preflight(:context => context, :location => id).dig("value", "destination", "state")
+    reviewed = api.export_preflight(:context => context, :location => id, :exporter => "metr", :compact => true)
+                  .fetch("value")
+    refute_equal pair_only, reviewed.dig("destination", "state")
+    refute reviewed.fetch("ready"), "the Model has no climate, which blocks METr"
+    with_pair = { "id" => id, "replace" => true, "expected_destination" => pair_only }
+    assert_equal "export.destination_changed",
+                 api.start_export(:context => context, :location => with_pair, :exporter => "metr")["code"]
+    consented = with_pair.merge("expected_destination" => reviewed.dig("destination", "state"))
+    task = @tasks.start(:owner => OWNER, :location => consented, :exporter => "metr", :runtime_factory => @factory)
+    PhComposer::Export.stub(:preflight_findings, []) { drain }
+    @runtime.success
+    @runtime.exported(complete(METR_TEXT))
+    drain
+    assert_equal "export.complete", status(task).dig("outcome", "code")
+    assert_equal METR_TEXT, File.read(metr_path)
+    assert_equal "params.invalid", api.export_preflight(:context => context, :exporter => "nothing")["code"]
+  end
+
   # expected_revision binds the run to the revision the caller read: the read, the source and the pair.
   def test_a_start_at_the_expected_revision_reads_and_writes_that_revision
     revision = @session.revision
@@ -806,10 +1036,46 @@ class ExportTasksTest < PhComposerTestCase
     flunk "Collection did not settle within 100 timer slices"
   end
 
-  def start(replace: false, expected_revision: nil)
+  def start(replace: false, expected_revision: nil, exporter: nil)
     approval = PhComposer::NativeApproval::Granted.new(:path => @destination, :replace => replace)
     @tasks.start(:owner => OWNER, :approval => approval, :runtime_factory => @factory,
-                 :expected_revision => expected_revision)
+                 :expected_revision => expected_revision, :exporter => exporter)
+  end
+
+  # A METr run past its preflight, whose findings stand in for a Model METr can take, waiting on translation.
+  def start_metr(replace: false)
+    task = start(:replace => replace, :exporter => "metr")
+    PhComposer::Export.stub(:preflight_findings, []) { drain }
+    task
+  end
+
+  def status(task)
+    @tasks.status(task.fetch("task_id"), OWNER)
+  end
+
+  # The Task object behind a started task's snapshot.
+  def running(task)
+    @tasks.instance_variable_get(:@tasks).fetch(task.fetch("task_id"))
+  end
+
+  def metr_path
+    File.join(@directory, "test.metr.json")
+  end
+
+  def complete(text, extra = {})
+    { "name" => "metr", "state" => "complete", "content_base64" => Base64.strict_encode64(text), "findings" => [],
+      "software" => "PHX 1.61.1" }.merge(extra)
+  end
+
+  def write_prior_trio
+    File.write(@destination, "{}")
+    File.write(PhComposer::Export::ArtifactPair.report_path(@destination), "<html></html>")
+    File.write(metr_path, "earlier METr")
+    destination_contents
+  end
+
+  def destination_contents
+    Dir.children(@directory).sort.to_h { |name| [name, File.binread(File.join(@directory, name))] }
   end
 
   def external_edit

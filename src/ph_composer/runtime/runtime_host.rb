@@ -13,7 +13,7 @@ module PhComposer
   class RuntimeHost
     PAGE = "html/runtime/index.html"
     CALLBACK = "ph_composer_runtime"
-    INBOUND = %w[runtime.ready runtime.result runtime.translation].freeze
+    INBOUND = %w[runtime.ready runtime.result runtime.translation runtime.exported].freeze
 
     attr_reader :session_id, :state, :results
 
@@ -61,9 +61,10 @@ module PhComposer
       request_id
     end
 
-    def translate(request_id, document, deadline_ms: RuntimeGate.fetch("boot_deadline_ms"))
-      send_or_queue("type" => "runtime.translate", "payload" => { "request_id" => request_id, "document" => document,
-                                                                  "deadline_ms" => deadline_ms })
+    def translate(request_id, document, exporter: nil, deadline_ms: RuntimeGate.fetch("boot_deadline_ms"))
+      payload = { "request_id" => request_id, "document" => document, "deadline_ms" => deadline_ms }
+      payload["exporter"] = exporter if exporter
+      send_or_queue("type" => "runtime.translate", "payload" => payload)
       request_id
     end
 

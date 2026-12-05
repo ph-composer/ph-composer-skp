@@ -6,8 +6,9 @@
      page -> host  sketchup.ph_composer_runtime(JSON.stringify({ type, payload }))
    The page sends `runtime.ready` once loaded and `runtime.result` for each probe: timings, the Python
    version, the stack modules loaded (none, in this build) and the translation's answer, or an `error`.
-   A `runtime.translate` payload may name a registered `exporter`; its output or failure comes back beside
-   the result as `exporter` (entry.export_report_json).
+   A `runtime.translate` payload may name a registered `exporter`. After a publishable result, the page runs it
+   on the canonical HBJSON and sends its output or failure as `runtime.exported` (entry.export_file_json), so
+   the host sees the conversion as its own stage.
 
    Boot is single flight: probes that arrive while booting share one boot. Every asset comes from the same
    origin as this page, so the server's manifest, token and hashes govern all of it. */
@@ -167,24 +168,46 @@
       if (state === "stopped") return;
       stage = "translation";
       pyodide.globals.set("_phc_document", JSON.stringify(payload.document));
-      pyodide.globals.set("_phc_exporter", typeof payload.exporter === "string" ? payload.exporter : null);
       return pyodide.runPythonAsync(
-        "from ph_composer_translation.entry import export_report_json\nexport_report_json(_phc_document, _phc_exporter)"
+        "from ph_composer_translation.entry import export_report_json\nexport_report_json(_phc_document)"
       ).then(function (text) {
         var reply = JSON.parse(text);
         if (reply.failure) {
           send("runtime.translation", { request_id: payload.request_id, session: session,
             error: pythonFailure(reply.failure) });
-        } else {
-          var answer = { request_id: payload.request_id, session: session, result: reply.result };
-          if (reply.exporter) answer.exporter = reply.exporter;
-          send("runtime.translation", answer);
+          return;
+        }
+        send("runtime.translation", { request_id: payload.request_id, session: session, result: reply.result });
+        var model = reply.result.canonical_model, summary = reply.result.summary;
+        var hbjson = model && model.hbjson;
+        if (typeof payload.exporter === "string" && summary && summary.publishable && typeof hbjson === "string") {
+          return convert(payload, hbjson);
         }
       });
     }).catch(function (error) {
       send("runtime.translation", { request_id: payload.request_id, session: session, error: {
         code: error.code || "runtime.translation_failed", stage: stage, error_class: (error && error.name) || "Error",
         frames: [], message: "The export runtime failed." } });
+    });
+  }
+
+  /* The requested exporter on the canonical HBJSON the result carried. The exporter's own failures come back as
+     its output (entry.exported); a runtime that fails around it answers a failure at stage unknown. */
+  function convert(payload, hbjson) {
+    if (state === "stopped") return;
+    return Promise.resolve().then(function () {
+      pyodide.globals.set("_phc_exporter", payload.exporter);
+      pyodide.globals.set("_phc_hbjson", hbjson);
+      return pyodide.runPythonAsync(
+        "from ph_composer_translation.entry import export_file_json\nexport_file_json(_phc_exporter, _phc_hbjson)"
+      );
+    }).then(JSON.parse).then(function (answer) {
+      send("runtime.exported", { request_id: payload.request_id, session: session, exporter: answer });
+    }, function (error) {
+      send("runtime.exported", { request_id: payload.request_id, session: session, exporter: {
+        name: payload.exporter, state: "failed", failure: { stage: "unknown", subject: null,
+          message: "The export runtime failed while converting.",
+          detail: String((error && error.name) || "Error") } } });
     });
   }
 

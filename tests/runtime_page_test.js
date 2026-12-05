@@ -24,10 +24,14 @@ function fakePyodide(log) {
     runPythonAsync: function (code) {
       log.push(["async", code]);
       if (code.indexOf("export_report_json") >= 0) {
-        var exporter = log.filter(function (row) { return row[1] === "_phc_exporter"; }).pop()[2];
-        var reply = { result: { state: "complete" } };
-        if (exporter) reply.exporter = { name: exporter, state: "complete", content_base64: "e30=" };
+        var reply = { result: { state: "complete", summary: { publishable: !log.unpublishable },
+          canonical_model: { hbjson: "{}" } } };
         return Promise.resolve(JSON.stringify(log.exportFails ? { failure: log.exportFails } : reply));
+      }
+      if (code.indexOf("export_file_json") >= 0) {
+        if (log.convertFails) return Promise.reject(new Error("fatal"));
+        var exporter = log.filter(function (row) { return row[1] === "_phc_exporter"; }).pop()[2];
+        return Promise.resolve(JSON.stringify({ name: exporter, state: "complete", content_base64: "e30=" }));
       }
       return Promise.resolve(null);
     },
@@ -47,6 +51,8 @@ function page(options) {
   var sent = [], log = [], boots = 0, fetched = [], timers = [];
   log.translationFails = Boolean(settings.translationFails);
   log.exportFails = settings.exportFails || null;
+  log.unpublishable = Boolean(settings.unpublishable);
+  log.convertFails = Boolean(settings.convertFails);
   var pyodide = fakePyodide(log);
   pyodide.FS.owner = pyodide;
   var context = {
@@ -241,7 +247,7 @@ test("a failed conformance check is reported by its stage, class and package fra
     stage: "conformance", error_class: "ConformanceError", frames: frames, message: "The export runtime failed." });
 });
 
-test("a requested exporter reaches the package and its output returns beside the result", async function () {
+test("a requested exporter runs after the translation is sent and answers as its own message", async function () {
   var p = page();
   p.context.PhComposerRuntime.receive({ type: "runtime.translate", payload: {
     request_id: "metr", deadline_ms: 15000, document: {}, exporter: "metr"
@@ -251,12 +257,37 @@ test("a requested exporter reaches the package and its output returns beside the
     request_id: "pair", deadline_ms: 15000, document: {}, exporter: 7
   } });
   await settle();
-  var replies = p.sent.filter(function (message) { return message.type === "runtime.translation"; });
-  var exporters = p.log.filter(function (row) { return row[1] === "_phc_exporter"; })
-    .map(function (row) { return row[2]; });
-  assert.deepStrictEqual(exporters, ["metr", null]);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(replies[0].payload.exporter)),
+  var types = p.sent.map(function (message) { return [message.type, message.payload.request_id]; })
+    .filter(function (row) { return row[0] !== "runtime.ready"; });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(types)), [["runtime.translation", "metr"],
+    ["runtime.exported", "metr"], ["runtime.translation", "pair"]]);
+  var exported = p.sent.filter(function (message) { return message.type === "runtime.exported"; })[0];
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(exported.payload.exporter)),
     { name: "metr", state: "complete", content_base64: "e30=" });
-  assert.strictEqual(replies[0].payload.result.state, "complete");
-  assert.ok(!("exporter" in replies[1].payload));
+  assert.ok(p.sent.every(function (message) { return !("exporter" in message.payload) ||
+    message.type === "runtime.exported"; }));
+  assert.deepStrictEqual(p.log.filter(function (row) { return row[1] === "_phc_hbjson"; })
+    .map(function (row) { return row[2]; }), ["{}"]);
 });
+
+test("no exporter runs on a result that cannot publish, and a runtime failure around one is its failure",
+  async function () {
+    var blocked = page({ unpublishable: true });
+    blocked.context.PhComposerRuntime.receive({ type: "runtime.translate", payload: {
+      request_id: "blocked", deadline_ms: 15000, document: {}, exporter: "metr"
+    } });
+    await settle();
+    assert.ok(!blocked.sent.some(function (message) { return message.type === "runtime.exported"; }));
+
+    var failing = page({ convertFails: true });
+    failing.context.PhComposerRuntime.receive({ type: "runtime.translate", payload: {
+      request_id: "failing", deadline_ms: 15000, document: {}, exporter: "metr"
+    } });
+    await settle();
+    var exported = failing.sent.filter(function (message) { return message.type === "runtime.exported"; });
+    assert.strictEqual(exported.length, 1);
+    assert.strictEqual(exported[0].payload.exporter.state, "failed");
+    assert.strictEqual(exported[0].payload.exporter.failure.stage, "unknown");
+    assert.strictEqual(failing.sent.filter(function (message) { return message.type === "runtime.translation"; })
+      .length, 1);
+  });

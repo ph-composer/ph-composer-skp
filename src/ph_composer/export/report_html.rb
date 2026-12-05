@@ -23,6 +23,11 @@ module PhComposer
         "<p>#{h(text)}</p>"
       end
 
+      # Text kept as it is, line breaks and indentation included, such as a traceback.
+      def preformatted(text)
+        "<pre>#{h(text)}</pre>"
+      end
+
       # A heading inside a section, whose own title is the h2: `level` is 3 to 6.
       def heading(level, text)
         raise ArgumentError, "heading level #{level} is not 3 to 6" unless (3..6).cover?(level)

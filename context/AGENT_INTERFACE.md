@@ -556,7 +556,26 @@ Collection is deferred to timer slices, so until the read is done every reading 
 compare it again (`Task#coherent!`), before the content generation check: a change before the read finishes fails the task `revision.stale`, writing
 nothing. Without it, a start is bound to no revision and only a content change during the run stops it
 (`export.model_changed`).
-The native panel obtains the destination and consent through its Save sheet instead. `API.describe`
+`exporter` (API 1.120), a declared exporter's name (`Export::Exporters`, today `metr`), adds that exporter's
+file beside the pair: the same stem with the exporter's suffix (`name.metr.json`). The approved destination
+covers it as it covers the report, a file derived from the approved HBJSON path, so the grant reaches no other
+name. `export_preflight` with `exporter` and `location` reports one `destination.state` over all three files,
+and the start compares the same state, so replacing any of them, the METr file alone included, needs
+`replace` and that state; with `compact`, `ready` is false while a finding names the exporter in `blocks`.
+The task reads the preflight once at the revision it exports: a row naming the exporter in `blocks` refuses
+the run `export.blocked` before translation, and rows naming it in `exporters` go to the report's section for
+that file. After `checking` the task enters `converting` while the runtime runs the exporter (cancellable,
+under the same silence deadline as translation); then it stages the exporter's file beside the destination,
+writes the pair, and renames the staged file into place. A failed conversion still writes the pair and
+ends `completed` with `export.exporter_failed`; a staged file that cannot be put in place ends
+`export.exporter_not_written`; both leave an earlier file as it was, and a cancel or a failed pair writes
+nothing. `outcome.value.exporter` gives its `name`, `state` and, on failure, `stage`, `message` and `subject`;
+the report keeps the full detail, which no log receives. On success the owner's `artifacts` adds the file
+under the exporter's name.
+The native panel obtains the destination and consent through its Save sheet instead. With an exporter the
+Save sheet asks for the exporter's file (Export METr, `name.metr.json`, the suffix added when the name lacks
+it), the HBJSON and report take its stem, and one question names all three files whenever any of them exists,
+except on macOS when the only one is the file the Save sheet itself just asked about. `API.describe`
 answers each task method with its grant, keyword params, result schema and an example
 (`export/task_contract.rb`), so a client needs no hand-written signature.
 

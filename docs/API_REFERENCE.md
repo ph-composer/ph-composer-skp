@@ -130856,6 +130856,13 @@ Keyword arguments besides context:
       "type": "string",
       "description": "Only one feature's rows, by its id."
     },
+    "exporter": {
+      "type": "string",
+      "enum": [
+        "metr"
+      ],
+      "description": "With location, the destination's state also covers this exporter's file beside the pair, as a start with it compares; with compact, ready also needs no finding that blocks it."
+    },
     "codes": {
       "type": "array",
       "minItems": 1,
@@ -131054,7 +131061,7 @@ Example arguments:
 
 ### `PhComposer::API.start_export`
 
-Start one export of the canonical HBJSON and its report to a destination the user approved (ph_composer.locations.approve_destination). An existing pair is replaced only with replace and the expected_destination export_preflight reported; one task runs per Model at a time. With expected_revision, a Model at another revision refuses revision.stale and starts nothing, and one that changes before the run has read it fails the task revision.stale. Needs `export`.
+Start one export of the canonical HBJSON and its report to a destination the user approved (ph_composer.locations.approve_destination). An existing pair is replaced only with replace and the expected_destination export_preflight reported; one task runs per Model at a time. With expected_revision, a Model at another revision refuses revision.stale and starts nothing, and one that changes before the run has read it fails the task revision.stale. With exporter, the run also converts its HBJSON to that exporter's file, written beside the pair with the same stem (metr: name.metr.json); a finding that blocks the exporter refuses the run export.blocked, the replace consent and expected_destination cover all three files, and a failed conversion still writes the pair and ends export.exporter_failed. Needs `export`.
 
 Keyword arguments besides context:
 
@@ -131093,6 +131100,13 @@ Keyword arguments besides context:
     "expected_revision": {
       "type": "integer",
       "description": "The revision the caller last read; the run exports that revision or none."
+    },
+    "exporter": {
+      "type": "string",
+      "enum": [
+        "metr"
+      ],
+      "description": "A declared exporter's name, such as metr: its file is converted from the run's HBJSON and written beside the pair with the same stem."
     }
   }
 }
@@ -131125,6 +131139,7 @@ Result value:
         "reading",
         "translating",
         "checking",
+        "converting",
         "writing",
         "finished"
       ]
@@ -131241,7 +131256,7 @@ Result value:
         },
         "code": {
           "type": "string",
-          "description": "export.complete, export.blocked, export.cancelled and so on."
+          "description": "export.complete, export.blocked, export.cancelled and so on; a completed run with an exporter can also end export.exporter_failed or export.exporter_not_written, its pair written."
         },
         "message": {
           "type": "string"
@@ -131260,7 +131275,7 @@ Result value:
             "object",
             "null"
           ],
-          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label. Only the caller that started the task, once the pair is written, also gets artifacts.",
+          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label; with an exporter, exporter: its name and state, and when it failed its stage, message and subject. Only the caller that started the task, once the pair is written, also gets artifacts.",
           "properties": {
             "artifacts": {
               "type": "object",
@@ -131325,6 +131340,25 @@ Result value:
                       "type": "integer"
                     }
                   }
+                },
+                "metr": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
                 }
               }
             }
@@ -131372,6 +131406,17 @@ Example arguments:
     "id": "location_AAAAAAAAAAAA"
   },
   "expected_revision": 12
+}
+```
+
+Example arguments:
+
+```json
+{
+  "location": {
+    "id": "location_AAAAAAAAAAAA"
+  },
+  "exporter": "metr"
 }
 ```
 
@@ -131472,6 +131517,7 @@ Result value:
         "reading",
         "translating",
         "checking",
+        "converting",
         "writing",
         "finished"
       ]
@@ -131588,7 +131634,7 @@ Result value:
         },
         "code": {
           "type": "string",
-          "description": "export.complete, export.blocked, export.cancelled and so on."
+          "description": "export.complete, export.blocked, export.cancelled and so on; a completed run with an exporter can also end export.exporter_failed or export.exporter_not_written, its pair written."
         },
         "message": {
           "type": "string"
@@ -131607,7 +131653,7 @@ Result value:
             "object",
             "null"
           ],
-          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label. Only the caller that started the task, once the pair is written, also gets artifacts.",
+          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label; with an exporter, exporter: its name and state, and when it failed its stage, message and subject. Only the caller that started the task, once the pair is written, also gets artifacts.",
           "properties": {
             "artifacts": {
               "type": "object",
@@ -131655,6 +131701,25 @@ Result value:
                   }
                 },
                 "report": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "metr": {
                   "type": "object",
                   "required": [
                     "path",
@@ -131777,6 +131842,7 @@ Result value:
         "reading",
         "translating",
         "checking",
+        "converting",
         "writing",
         "finished"
       ]
@@ -131893,7 +131959,7 @@ Result value:
         },
         "code": {
           "type": "string",
-          "description": "export.complete, export.blocked, export.cancelled and so on."
+          "description": "export.complete, export.blocked, export.cancelled and so on; a completed run with an exporter can also end export.exporter_failed or export.exporter_not_written, its pair written."
         },
         "message": {
           "type": "string"
@@ -131912,7 +131978,7 @@ Result value:
             "object",
             "null"
           ],
-          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label. Only the caller that started the task, once the pair is written, also gets artifacts.",
+          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label; with an exporter, exporter: its name and state, and when it failed its stage, message and subject. Only the caller that started the task, once the pair is written, also gets artifacts.",
           "properties": {
             "artifacts": {
               "type": "object",
@@ -131960,6 +132026,25 @@ Result value:
                   }
                 },
                 "report": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "metr": {
                   "type": "object",
                   "required": [
                     "path",
@@ -132063,6 +132148,7 @@ Result value:
         "reading",
         "translating",
         "checking",
+        "converting",
         "writing",
         "finished"
       ]
@@ -132179,7 +132265,7 @@ Result value:
         },
         "code": {
           "type": "string",
-          "description": "export.complete, export.blocked, export.cancelled and so on."
+          "description": "export.complete, export.blocked, export.cancelled and so on; a completed run with an exporter can also end export.exporter_failed or export.exporter_not_written, its pair written."
         },
         "message": {
           "type": "string"
@@ -132198,7 +132284,7 @@ Result value:
             "object",
             "null"
           ],
-          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label. Only the caller that started the task, once the pair is written, also gets artifacts.",
+          "description": "When completed: the compact result and, for a start from an approved location, that location's id and label; with an exporter, exporter: its name and state, and when it failed its stage, message and subject. Only the caller that started the task, once the pair is written, also gets artifacts.",
           "properties": {
             "artifacts": {
               "type": "object",
@@ -132246,6 +132332,25 @@ Result value:
                   }
                 },
                 "report": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "metr": {
                   "type": "object",
                   "required": [
                     "path",
@@ -132749,3 +132854,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.117 | 2026-12-04 | An annual Hot Water Heater can be saved without total_system_perf_ratio. Hot Water Heater rows add findings. mechanical.hot_water_heater_incomplete identifies the missing ratio and blocks export when the heater's System serves an exported Zone. |
 | 1.118 | 2026-12-04 | Hot Water System records add optional fixture_route_allowances_m. Preflight and the export report summarize them under mechanical.fixture_route_allowances. |
 | 1.119 | 2026-12-04 | Export preflight findings add optional blocks and exporters, lists of exporter names. space.zone_without_spaces and one climate row block metr; climate.missing, mechanical.fan_quantity_not_in_metr and thermal_bridge.quantity_not_in_metr are new, about the METr file alone. |
+| 1.120 | 2026-12-04 | start_export takes exporter (metr): the run also converts its HBJSON to that exporter's file, written beside the pair with the same stem, in a new converting stage; a finding that blocks it refuses export.blocked, a failed conversion still writes the pair and ends export.exporter_failed with outcome.value.exporter, and artifacts adds the file. export_preflight takes exporter: the destination state then covers that file too, and compact's ready needs no finding that blocks it. An exporter name follows one rule, a lowercase letter then lowercase letters, digits or underscores. |

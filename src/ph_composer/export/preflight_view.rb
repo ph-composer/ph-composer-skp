@@ -12,21 +12,24 @@ module PhComposer
       module_function
 
       # The options as given, nil values dropped, refused before any contributor runs when they are not a
-      # read this answers.
+      # read this answers. `exporter` only shapes the destination and `ready`, so the part reads leave it out.
       def check!(options)
         checked = TaskContract.check_options!("export_preflight", options)
-        DiagnosticPages.check!(checked, PARTS)
+        DiagnosticPages.check!(checked.reject { |key, _value| key == "exporter" }, PARTS)
         checked
       end
 
       # `lists` holds the keyed `findings` and `repairs`; `location`, an approved destination's id, adds what
-      # that destination holds (Export.destination_report). Every form refuses a finding Export.check_finding!
-      # refuses.
+      # that destination holds (Export.destination_report), with `options["exporter"]` its file too. Every form
+      # refuses a finding Export.check_finding! refuses.
       def answer(session, lists, location, options)
         lists.fetch("findings").each { |_key, row| Export.check_finding!(row) }
-        destination = location && Export.destination_report(location)
+        exporter = Exporters.fetch(options["exporter"])
+        destination = location && Export.destination_report(location, exporter)
         return part(session, lists, options) if options["part"]
-        return compact(lists.fetch("findings"), lists.fetch("repairs"), destination) if options["compact"]
+        if options["compact"]
+          return compact(lists.fetch("findings"), lists.fetch("repairs"), destination, exporter&.name)
+        end
 
         strip = ->(keyed) { keyed.map { |_key, row| row.reject { |field, _value| field == "owner" } } }
         value = lists.transform_values(&strip)
@@ -34,11 +37,13 @@ module PhComposer
         value
       end
 
-      # Ready when nothing the preflight checks blocks and a named destination has no problem; the counts
-      # always cover the whole preflight.
-      def compact(findings, repairs, destination)
-        counts = DiagnosticPages.counts(findings.map(&:last), repairs.map(&:last))
-        blocked = counts.dig("totals", "blocking").positive? || !destination&.fetch("problem").nil?
+      # Ready when nothing the preflight checks blocks, nothing blocks `exporter` when one is named, and a named
+      # destination has no problem; the counts always cover the whole preflight.
+      def compact(findings, repairs, destination, exporter = nil)
+        rows = findings.map(&:last)
+        counts = DiagnosticPages.counts(rows, repairs.map(&:last))
+        blocked = counts.dig("totals", "blocking").positive? || !destination&.fetch("problem").nil? ||
+                  (exporter && !Export.exporter_blockers(rows, exporter).empty?)
         value = { "ready" => !blocked }.merge(counts)
         destination ? value.merge("destination" => destination) : value
       end

@@ -377,6 +377,7 @@ module PhComposer
         case type
         when "export.start"
           Export::Workflow.start(session, :context => context, :repairs => payload.fetch("repairs", []),
+                                          :exporter => payload["exporter"],
                                           :request => -> {
                                                         { "sequence" => next_sequence(session),
                                                           "expected_revision" => session.revision }

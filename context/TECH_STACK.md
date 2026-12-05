@@ -341,7 +341,10 @@ available while translating.
 
 The exporter contract consumes canonical HBJSON and the user's export options inside the same
 Pyodide runtime. Register the name, format, suffix, accepted options and `run(hbjson, options)`
-in `python/ph_composer_translation/composition.py`. The callback returns output and findings
+in `python/ph_composer_translation/composition.py`, and declare the same name, format and suffix with its
+label and Save title in `export/exporters.rb`, which the host needs before any runtime starts;
+`tests/python/test_exporter_declarations.py` keeps the two lists equal. A name follows one rule at every
+boundary (CONTRACTS.md, "Exporter names"). The callback returns output and findings
 and receives a copy of its options. Import any wheel the exporter needs through `stack`, inside
 `run`, so the package still imports without the stack.
 
@@ -352,13 +355,15 @@ failed `ExporterOutput`; any other exception, or a return that is not an `Export
 same with stage `unknown`, with the formatted traceback when there is one. An option the exporter does not accept, or
 input that is not JSON, is the caller's defect and still raises before the exporter runs.
 
-A `runtime.translate` payload may name a registered `exporter`. The runtime entry
-(`entry.export_report_json`) translates first; when the result is publishable it runs that exporter
-on the canonical HBJSON in the same session and returns `exporter` beside `result`, never inside it:
-`{name, format, suffix, state: "complete", content_base64, findings}` or
-`{name, format, suffix, state: "failed", failure: {stage, message, subject, detail}}`. A name nothing
-registers is a failure at stage `unknown`, and so is an answer that does not serialize. Nothing the
-exporter does changes or fails the result, so the canonical HBJSON/report pair stands. Unlike the
+A `runtime.translate` payload may name a registered `exporter`. The page sends the translation
+(`entry.export_report_json`) as `runtime.translation` first; when the result is publishable it then runs
+that exporter on the canonical HBJSON in the same session (`entry.export_file_json`) and sends its answer as
+its own `runtime.exported` message, so the host's export task shows the conversion as the `converting` stage:
+`{name, format, suffix, state: "complete", content_base64, findings, software}` or
+`{name, format, suffix, state: "failed", failure: {stage, message, subject, detail}}`. `software` names what
+wrote the file (`PHX 1.61.1, honeybee-ph 1.33.68`). A name nothing registers is a failure at stage `unknown`,
+and so is an answer that does not serialize or a runtime that fails around the exporter. Nothing the exporter
+does changes or fails the result, so the canonical HBJSON/report pair stands. Unlike the
 translation's own failure report, which carries class and frames only, `message` and `subject` can
 name Model content and `detail` carries the exception text and traceback: they are meant for the
 user's panel and export report, so the host must not log them.

@@ -11,7 +11,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
      destination is kept by id for an agent holding the export grant, never shown here as a path. */
   var APPROVE = "ph_composer.locations.approve_destination", approvals = null;
   var stages = { queued: "Preparing export…", reading: "Reading Model…", translating: "Translating Model…",
-    checking: "Checking export…", writing: "Writing HBJSON and report…" };
+    checking: "Checking export…", converting: "Converting…", writing: "Writing HBJSON and report…" };
   var CHANNELS = { start: "export.start", preflight: "export.preflight", status: "export.status",
     cancel: "export.cancel", latest: "export.latest" };
 

@@ -57,26 +57,20 @@ PACKAGE = "/ph_composer_translation/"
 MAX_FRAMES = 20
 
 
-def export_report_json(
-    text: str,
-    exporter: str | None = None,
-    sections: Sequence[Section[Any, Any]] = SECTIONS,
-    exporters: Sequence[Exporter] = EXPORTERS,
-) -> str:
+def export_report_json(text: str, sections: Sequence[Section[Any, Any]] = SECTIONS) -> str:
     """What the runtime page sends on: `{"result": ...}`, or `{"failure": ...}` built from the exception's
-    class and traceback, never its message, which can carry Model content.
-
-    With `exporter`, a publishable result also carries `"exporter"`: that registered exporter's output on
-    the canonical HBJSON, or its failure. Nothing the exporter does changes or fails the result."""
+    class and traceback, never its message, which can carry Model content."""
     try:
-        result = json.loads(export_json(text, sections))
+        return json.dumps({"result": json.loads(export_json(text, sections))})
     except Exception as error:  # noqa: BLE001 - every failure is reported, by class and frames only
         return json.dumps({"failure": failure_report(error)})
-    reply: dict[str, Any] = {"result": result}
-    hbjson = (result.get("canonical_model") or {}).get("hbjson")
-    if exporter is not None and result["summary"]["publishable"] and hbjson is not None:
-        reply["exporter"] = exported(exporter, hbjson, exporters)
-    return json.dumps(reply)
+
+
+def export_file_json(name: str, hbjson: str, exporters: Sequence[Exporter] = EXPORTERS) -> str:
+    """What the runtime page sends on after the translation, when the host asked for an exporter and the result
+    published: that registered exporter's output on the canonical HBJSON, or its failure (`exported`). Nothing
+    it does changes or fails the result the page already sent."""
+    return json.dumps(exported(name, hbjson, exporters))
 
 
 def exported(name: str, hbjson: str, exporters: Sequence[Exporter]) -> dict[str, Any]:

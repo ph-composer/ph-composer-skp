@@ -2464,7 +2464,10 @@ rate, converted from m3/h to m3/s in the section and nowhere else. The section r
 mode is missing or that stores a rate under `by_program`. The reads publish the mode on each Zone row
 and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Program) returns a Zone to
 By Program in one Undo step. Room ventilation is never written from Space rates. A Zone exported with no
-Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. Its result fields
+Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
+no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
+["metr"]`) on those rows: the pinned PHX 1.61.1 fails the conversion with `ZeroDivisionError` while it builds the
+project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
 that reads each exported Zone's Spaces (Programs' areas and volumes, the Pump export), is one row per exported Zone
@@ -2699,3 +2702,29 @@ to clear the block, so `Export::Report.render` renders the same sections for it,
 and opening with one line saying the run wrote no model; the rule keys on `summary.publishable` and names
 no section. That report travels in the refused export outcome as `value.report_html`, and the panel's
 Export tab shows it in place, collapsed.
+
+### Exporter names
+
+An exporter's name is a lowercase letter followed by lowercase letters, digits or underscores
+(`^[a-z][a-z0-9_]*$`), such as `metr`. The one rule holds wherever a name appears: the Python registry
+refuses another at registration (`exporters.Exporter`), the host's declarations use it
+(`Export::Exporters::NAME_PATTERN`), and a preflight finding's `blocks` and `exporters` validate against it.
+A `start_export` or Export tab request names only a declared exporter; any other name refuses
+`params.invalid` before a dialog opens or a task starts.
+
+### Exporter files
+
+A run with an exporter (API 1.120) writes three files with one stem: the exporter's file (its suffix, such as
+`name.metr.json`), the HBJSON (`name.hbjson`) and its report (`name-export-report.html`). The HBJSON is the
+one the exporter's file was converted from. The destination state (`ArtifactPair.state` with the exporter's
+file beside the pair) covers all three, so replacing any of them needs consent to what is there now. The
+task converts after `checking`, in the `converting` stage, then writes: the exporter's file is staged beside
+the destination and verified, the pair commits as before, and the staged file is renamed over the
+destination last. A cancel before writing, a destination that changed or a pair that fails writes none of
+them; a failed conversion writes the pair (`export.exporter_failed`), and a staged file that cannot be put in
+place leaves the pair written (`export.exporter_not_written`); either way an earlier exporter file stays as it
+was. A staged file an interrupted run left is removed by the next run to the same destination. The report
+gains a section titled with the exporter's label, rendered once the file is staged: whether it converted and
+was staged (its last step, the rename, is confirmed by the outcome) and what converted it, the
+preflight rows about that file alone and the exporter's own findings, and on failure the stage, subject and
+full detail. That section is not part of the embedded result document.

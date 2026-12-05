@@ -24,7 +24,7 @@ class ExportDiagnosticsTest < PhComposerTestCase
 
     def stop; end
 
-    def translate(id, _document)
+    def translate(id, _document, **)
       return @on_message.call("runtime.closed", {}) if Runtime.closing
 
       findings = Array.new(240) do |index|

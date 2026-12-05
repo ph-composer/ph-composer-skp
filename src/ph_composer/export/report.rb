@@ -26,8 +26,11 @@ module PhComposer
       # anything if the result carries a field no declaration names. `published` says whether the run wrote
       # its pair; by default, whether the result is publishable and carries a canonical model. A run that did
       # not publish renders the same sections, titled as not created and opening with BLOCKED_LINE; the rule
-      # names no section.
-      def render(result, notes: [], display_units: "SI", registry: Registry.current, published: nil)
+      # names no section. `exporter_section`, the HTML of the section an exporter's run adds
+      # (ExporterOutput#report_section), follows the contributors' sections; it is not part of the result
+      # document, so the embedded result is the same with or without it.
+      def render(result, notes: [], display_units: "SI", registry: Registry.current, published: nil,
+                 exporter_section: nil)
         Privacy.validate!(result, registry)
         published = result.dig("summary", "publishable") && !result["canonical_model"].nil? if published.nil?
         blocked = !published
@@ -37,6 +40,7 @@ module PhComposer
           *registry.export_contributors.values.flat_map do |contributor|
             contributor.report ? Array(contributor.report.call(ResultView.new(result, contributor), display_units)) : []
           end,
+          *Array(exporter_section),
           findings("Findings", result.fetch("findings"), "No findings."),
           findings("Left out of the export", notes, "Nothing was left out.")
         ]

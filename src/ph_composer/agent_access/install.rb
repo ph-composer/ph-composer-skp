@@ -167,7 +167,8 @@ module PhComposer
         next unless session.valid?
 
         tasks = Export::Tasks.for(session).owned_by(handle)
-        summary["exports_completed"] += tasks.count { |task| task.snapshot.dig("outcome", "code") == "export.complete" }
+        # A completed export wrote its pair, whatever became of an exporter's file beside it.
+        summary["exports_completed"] += tasks.count { |task| task.snapshot.dig("outcome", "status") == "completed" }
         summary["exports_stopped"] += tasks.count { |task| !task.terminal? }
         session.callers.revoke(handle)
       end
