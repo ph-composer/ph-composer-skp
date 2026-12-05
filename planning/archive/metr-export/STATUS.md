@@ -1,7 +1,7 @@
 # METr export: status
 
 DATE: 2026-12-04
-STATUS: Complete 2026-12-05, archived. DM-11 (g) open for Ed
+STATUS: Complete 2026-12-05, archived. DM-11 (g) decided by Ed: leave as is
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
@@ -9,8 +9,8 @@ ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
 Complete 2026-12-05. S1 released upstream in PHX 1.60.0; S2 to S6 merged to main, with the post-cap review
 fixes in #673; S7's host and METr consumer acceptance pass on the installed `851e875b`
-([evidence](../../native-acceptance/evidence/metr-export-2026-12-05.md)). Issue #666 is left for Ed to close. Open: DM-11 (g), whether an
-HBJSON-only export should remove an existing METr file beside it, and the follow-ups below.
+([evidence](../../native-acceptance/evidence/metr-export-2026-12-05.md)). Issue #666 closed 2026-12-05. DM-11 (g): Ed decided an HBJSON-only export leaves an existing METr file
+beside it as is. Open: the follow-ups below.
 
 Deferred by Ed on 2026-09-20. Carried out of Phase 1 as its own packet on 2026-09-30 so the
 A15 row has an owner after the Phase 1 packet is archived.
@@ -300,3 +300,4 @@ Each stage's offline and browser checks are under its evidence section; host and
 | 2026-12-05 | Post-cap Codex review of the S4 and S6 commits: a Space drawn inside a left-out Zone no longer also reads as exporting beside the Zone it names; the excluded-Space, pair-write-failure, METr-file-not-written and actions-row checks now go through the public paths. The nil-Spaces Fan fallback stays as designed. |
 | 2026-12-05 | S2 to S6 and the post-cap fixes merged to main (#668 to #673). |
 | 2026-12-05 | S7: host cases MX01 to MX06 and MXT1 to MXT5 pass on `851e875b`; both METr files import in METr. Complete; archived to `planning/archive/metr-export/`. DM-11 (g) open for Ed; #666 left open for Ed. |
+| 2026-12-05 | Ed decided DM-11 (g): an HBJSON-only export leaves an existing METr file as is. #666 closed. |
