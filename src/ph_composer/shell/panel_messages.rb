@@ -42,7 +42,8 @@ module PhComposer
       # `exporter`, a declared exporter's name, also writes that exporter's file (Export::Workflow).
       "export.start" => %w[request_id session repairs exporter],
       "export.preflight" => %w[request_id session],
-      "export.status" => %w[request_id session task_id],
+      # `part: "report"` with its `cursor` reads a finished run's report in fragments for the tab to show.
+      "export.status" => %w[request_id session task_id part cursor],
       "export.cancel" => %w[request_id session task_id],
       "export.latest" => %w[request_id session]
     }.freeze

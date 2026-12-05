@@ -1,19 +1,27 @@
 /* Export uses public preflight, native destination selection and Model-owned task handles.
-   Closing this page stops polling; the host task continues and can be retrieved when reopened. */
+   Closing this page stops polling; the host task continues and can be retrieved when reopened. The preflight
+   answer names the declared exporters (`exporters`: name, label, format); each gets its own Export button beside
+   Export HBJSON, and the findings that block or are about one alone are listed under its own headings. */
 PhComposerUI.define("sections/export", ["panel", "request", "workspace"], function (panel, requests, ui) {
   "use strict";
   var element = ui.element;
   var sequence = 0, session = null, revision = null, last = null, seen = null, timer = null;
   var pending = {}, checks = null, selected = {}, task = null, message = "", findings = [], retrieved = false;
   var blockedReport = null;
-  var advisoriesOpen = false;
+  // Which collapsible lists the user left open, by list: "" for Worth checking, an exporter's name for its own.
+  var openLists = {};
+  // The exporter the last Export button asked for ("" for HBJSON), and what a finished task kept as read in
+  // fragments, by part: { taskId, text, value, failed }.
+  var requested = null, reads = {};
   /* Approving a destination for agents is a setup command whose native Save dialog the host opens; the
      destination is kept by id for an agent holding the export grant, never shown here as a path. */
   var APPROVE = "ph_composer.locations.approve_destination", approvals = null;
   var stages = { queued: "Preparing export…", reading: "Reading Model…", translating: "Translating Model…",
-    checking: "Checking export…", converting: "Converting…", writing: "Writing HBJSON and report…" };
+    checking: "Checking export…", writing: "Writing HBJSON and report…" };
   var CHANNELS = { start: "export.start", preflight: "export.preflight", status: "export.status",
-    cancel: "export.cancel", latest: "export.latest" };
+    cancel: "export.cancel", latest: "export.latest", report: "export.status", exporter: "export.status" };
+  // The outcomes of a run whose pair was written and whose exporter's file was not.
+  var EXPORTER_FAILED = { "export.exporter_failed": true, "export.exporter_not_written": true };
 
   function active() { return task && !task.outcome; }
   function waiting(operation) {
@@ -36,11 +44,38 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     last.send(CHANNELS[operation], Object.assign({ request_id: id, session: session }, payload || {}));
   }
   function repaint() { panel.repaint(); }
-  function choose() {
-    if (active() || waiting("start") || waiting("preflight") || !checks ||
-        checks.findings.some(function (f) { return f.blocks_export; })) return;
-    message = ""; findings = [];
-    request("start", { repairs: Object.keys(selected).filter(function (id) { return selected[id]; }) });
+  function declared() { return checks && Array.isArray(checks.exporters) ? checks.exporters : []; }
+  function exporterNamed(name) {
+    return declared().filter(function (exporter) { return exporter.name === name; })[0] || null;
+  }
+  function labelOf(name) { var exporter = exporterNamed(name); return exporter ? exporter.label : name; }
+  // A finding that blocks a declared exporter, and not the HBJSON, is listed under that exporter alone.
+  function blocksExporter(finding) {
+    return !finding.blocks_export && (finding.blocks || []).some(function (name) { return exporterNamed(name); });
+  }
+  function blockersFor(name) {
+    return checks ? checks.findings.filter(function (finding) {
+      return !finding.blocks_export && (finding.blocks || []).indexOf(name) >= 0;
+    }) : [];
+  }
+  // The warnings about one exporter's file alone that do not block it; blocking another exporter does not matter.
+  function warningsFor(name) {
+    return checks ? checks.findings.filter(function (finding) {
+      return !finding.blocks_export && (finding.blocks || []).indexOf(name) < 0 &&
+        (finding.exporters || []).indexOf(name) >= 0;
+    }) : [];
+  }
+  function hbjsonBlocked() {
+    return !checks || checks.findings.some(function (finding) { return finding.blocks_export; });
+  }
+  // `name`, a declared exporter's, also writes its file beside the pair; none exports the HBJSON alone.
+  function choose(name) {
+    if (active() || waiting("start") || waiting("preflight") || hbjsonBlocked() ||
+        (name && blockersFor(name).length)) return;
+    message = ""; findings = []; requested = name || "";
+    var payload = { repairs: Object.keys(selected).filter(function (id) { return selected[id]; }) };
+    if (name) payload.exporter = name;
+    request("start", payload);
     repaint();
   }
   function cancel() {
@@ -48,6 +83,43 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     request("cancel", { task_id: task.task_id });
     repaint();
   }
+  /* What a finished run kept, read in fragments through the same status read an agent uses (`part`): its
+     exporter's failure whole, read as soon as a conversion fails so Copy details can copy it within the click,
+     and its report, read when the user opens Last export report. Each is read once per task; a refused or
+     oversized read leaves the tab without it. */
+  var REPORT_LIMIT = 4 * 1024 * 1024;
+  function readPart(part, cursor) {
+    var payload = { task_id: task.task_id, part: part };
+    if (cursor) payload.cursor = cursor;
+    request(part, payload);
+  }
+  function fetchPart(part) {
+    var read = reads[part];
+    if (!task || !task.outcome || (read && read.taskId === task.task_id)) return;
+    reads[part] = { taskId: task.task_id, text: "", value: null, failed: false };
+    readPart(part, null);
+  }
+  function partRead(part, outcome) {
+    var read = reads[part];
+    if (!read || !task || read.taskId !== task.task_id) return;
+    var value = outcome.status === "completed" ? outcome.value : null, fragment = value && value.fragment;
+    if (!fragment || typeof fragment.text !== "string" || !(fragment.total_bytes <= REPORT_LIMIT)) {
+      read.failed = true; read.text = ""; return;
+    }
+    read.text += fragment.text;
+    if (value.next_cursor) { readPart(part, value.next_cursor); return; }
+    try { read.value = JSON.parse(read.text); } catch (error) { read.value = null; }
+    if (read.value === null || typeof read.value !== (part === "report" ? "string" : "object")) {
+      read.value = null; read.failed = true;
+    }
+    read.text = "";
+  }
+  function partState(part) {
+    var read = reads[part];
+    if (!read || !task || read.taskId !== task.task_id) return null;
+    return read.value ? "read" : read.failed ? "failed" : "reading";
+  }
+  function partValue(part) { return partState(part) === "read" ? reads[part].value : null; }
   function poll() {
     if (timer || !active() || waiting("status") || waiting("cancel")) return;
     var current = session;
@@ -63,6 +135,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     if (!operation) return;
     delete pending[result.request_id];
     var outcome = result.outcome || {};
+    if (operation === "report" || operation === "exporter") { partRead(operation, outcome); return; }
     if (operation === "preflight") {
       checks = outcome.status === "completed" ? outcome.value : {
         failed: true, findings: [{ message: outcome.message, blocks_export: true }], repairs: [] };
@@ -128,14 +201,16 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   // Where a finding is looked into: the tab the feature that reported it said its records are worked on.
   function tabFor(group) { return panel.tabFor(group.findings[0].section); }
   function counted(count, noun) { return String(count) + " " + noun + (Number(count) === 1 ? "" : "s"); }
-  function findingList(title, rows, collapsible) {
+  /* `openKey`, when given, makes the list collapsible and names where its open state is kept. */
+  function findingList(title, rows, openKey) {
+    var collapsible = typeof openKey === "string";
     var block = element(collapsible ? "details" : "section", "phc-export-group" +
       (collapsible ? " phc-export-advisories" : ""));
     block.appendChild(element(collapsible ? "summary" : "h2", "", collapsible ?
       title + " · " + counted(rows.length, "finding") : title));
     if (collapsible) {
-      block.open = advisoriesOpen;
-      block.addEventListener("toggle", function () { if (block.isConnected) advisoriesOpen = block.open; });
+      block.open = Boolean(openLists[openKey]);
+      block.addEventListener("toggle", function () { if (block.isConnected) openLists[openKey] = block.open; });
     }
     var list = element("ul", "phc-export-findings");
     grouped(rows).forEach(function (group) {
@@ -168,29 +243,128 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   }
   // A finding about an exporter's file alone (`exporters`) is not about the HBJSON export.
   function aboutHbjson(finding) { return !finding.exporters; }
+  function things(count) { return count + (count === 1 ? " thing" : " things"); }
+  /* The export buttons, centred under the readiness line or the list attached to it: Export HBJSON first and
+     primary, then one per declared exporter, with the reason mark beside one its own findings block. While a
+     run is going, Cancel export takes their place. */
+  function actionsRow() {
+    var row = element("div", "phc-export-actions");
+    if (active()) {
+      row.appendChild(ui.button(waiting("cancel") ? "Cancelling…" : "Cancel export", cancel,
+        !task.cancellable || waiting("cancel")));
+      return row;
+    }
+    var busy = Boolean(waiting("start") || waiting("preflight")), blocked = hbjsonBlocked();
+    var label = function (name, text) {
+      return waiting("start") && requested === name ? "Choosing destination…" : text;
+    };
+    var hbjson = ui.button(label("", "Export HBJSON…"), function () { choose(""); }, busy || blocked);
+    hbjson.className = "primary";
+    row.appendChild(hbjson);
+    declared().forEach(function (exporter) {
+      var blockers = grouped(blockersFor(exporter.name));
+      row.appendChild(ui.button(label(exporter.name, "Export " + exporter.label + "…"), function () {
+        choose(exporter.name);
+      }, busy || blocked || blockers.length > 0));
+      if (blockers.length) {
+        row.appendChild(ui.reasonButton("Export " + exporter.label, "Finish the " + things(blockers.length) +
+          " under Before exporting " + exporter.label + "." +
+          (blocked ? "" : " Export HBJSON is not affected.")));
+      }
+    });
+    return row;
+  }
+  /* A run whose pair was written and whose exporter's file was not: the host's sentence, and for a failed
+     conversion Copy details, which copies the sentence and the failure whole (stage, subject and detail, read as
+     the exporter part once the run ends), also shown here under Details. */
+  function failureBlock(terminal) {
+    var block = element("div", "phc-export-failure"), body = element("div", "phc-export-failure-body");
+    block.setAttribute("role", "alert");
+    block.appendChild(ui.glyph("alert"));
+    body.appendChild(element("p", "", terminal.message));
+    var exporter = terminal.value && terminal.value.exporter;
+    if (exporter && terminal.code === "export.exporter_failed") {
+      // Until the failure is read its detail is not on the page, and a copy must happen within the click.
+      var reading = partState("exporter") === "reading";
+      var detail = failureText(partValue("exporter") || exporter);
+      var text = terminal.message + (detail ? "\n\n" + detail : "");
+      var copy = ui.button("", function () { copyDetails(text, labelOf(exporter.name)); }, reading);
+      copy.appendChild(ui.glyph("duplicate"));
+      copy.appendChild(element("span", "", reading ? "Reading details…" : "Copy details"));
+      var actions = element("div", "phc-export-failure-actions");
+      actions.appendChild(copy);
+      body.appendChild(actions);
+      if (detail && !reading) {
+        var key = "failure:" + task.task_id, more = element("details", "phc-export-failure-detail");
+        more.open = Boolean(openLists[key]);
+        more.addEventListener("toggle", function () { if (more.isConnected) openLists[key] = more.open; });
+        more.appendChild(element("summary", "", "Details"));
+        more.appendChild(element("pre", "", detail));
+        body.appendChild(more);
+      }
+    }
+    block.appendChild(body);
+    return block;
+  }
+  // A failure as text: its stage and subject, then its detail when the whole failure was read.
+  function failureText(failure) {
+    var lines = [];
+    if (failure.stage) lines.push("Stage: " + failure.stage);
+    if (failure.subject) lines.push("Subject: " + failure.subject.kind + " " + failure.subject.name);
+    if (failure.detail) lines.push("", String(failure.detail).replace(/\s+$/, ""));
+    return lines.join("\n") || null;
+  }
+  /* Copies within the click, which the HtmlDialog needs; the clipboard API is the second try. */
+  function copyDetails(text, label) {
+    var field = element("textarea", "phc-copy-buffer"), copied = false;
+    field.value = text;
+    field.setAttribute("aria-hidden", "true");
+    document.body.appendChild(field);
+    field.select();
+    try { copied = Boolean(document.execCommand && document.execCommand("copy")); } catch (error) { copied = false; }
+    document.body.removeChild(field);
+    var done = function () { panel.notify("Copied the " + label + " failure details.", "success"); };
+    var refused = function () { panel.notify("The clipboard refused the details.", "warning"); };
+    var clipboard = window.navigator && window.navigator.clipboard;
+    if (copied) done();
+    else if (clipboard && clipboard.writeText) clipboard.writeText(text).then(done, refused);
+    else refused();
+  }
   function paint(root) {
     var blocking = checks ? checks.findings.filter(function (finding) { return finding.blocks_export; }) : [];
     var advisory = checks ? checks.findings.filter(function (finding) {
-      return !finding.blocks_export && aboutHbjson(finding);
+      return !finding.blocks_export && aboutHbjson(finding) && !blocksExporter(finding);
     }) : [];
-    var blocked = !checks || blocking.length > 0;
-    var choosing = ui.button(waiting("start") ? "Choosing destination…" : "Choose destination…", choose,
-      Boolean(active() || waiting("start") || waiting("preflight") || blocked));
-    var secondary = active() ? [ui.button(waiting("cancel") ? "Cancelling…" : "Cancel export", cancel,
-      !task.cancellable || waiting("cancel"))] : [];
     var status = element("p", "phc-export-status" + (active() ? " is-running" : ""), active() ?
-      stages[task.stage] || "Export running…" : message);
+      runningText() : message);
     status.setAttribute("role", "status");
-    var header = ui.pageHeader({ title: "Export", actions: secondary, primary: choosing });
-    root.replaceChildren(header.root, element("p", "", "Export creates an HBJSON model and an HTML Export report."));
+    var header = ui.pageHeader({ title: "Export" });
+    var intro = "Export creates an HBJSON model and an HTML Export report." + declared().map(function (exporter) {
+      return " Export " + exporter.label + " also converts that HBJSON to a " + exporter.format + " file.";
+    }).join("");
+    root.replaceChildren(header.root, element("p", "", intro));
     if (active()) root.appendChild(status);
     if (!checks) root.appendChild(element("p", "phc-export-readiness", "Checking the Model…"));
-    if (checks) {
+    var blockedExporters = checks ? declared().filter(function (exporter) {
+      return blockersFor(exporter.name).length > 0;
+    }) : [];
+    if (checks && !active()) {
       var causes = grouped(blocking).length;
-      var ready = element("p", "phc-export-readiness" + (causes ? " is-blocked" : ""), checks.failed ?
-        "The Model could not be checked." : causes ?
-          "Finish " + causes + (causes === 1 ? " thing" : " things") + " before exporting." : "Ready to export.");
-      if (!active()) root.appendChild(ready);
+      var exporterCauses = blockedExporters.map(function (exporter) {
+        return things(grouped(blockersFor(exporter.name)).length) + " before exporting " + exporter.label;
+      });
+      root.appendChild(element("p", "phc-export-readiness" + (causes || exporterCauses.length ? " is-blocked" : ""),
+        checks.failed ? "The Model could not be checked." : (causes ? "Finish " + things(causes) +
+          " before exporting." : exporterCauses.length ? "Ready to export HBJSON." : "Ready to export.") +
+          (exporterCauses.length ? " Finish " + exporterCauses.join(" and ") + "." : "")));
+      // Each blocker list is listed whenever the line above counts it, the first attached to the line; the
+      // repairs follow them, so they sit with the commands they change.
+      if (blocking.length) root.appendChild(findingList("Before exporting", blocking));
+      blockedExporters.forEach(function (exporter) {
+        root.appendChild(findingList("Before exporting " + exporter.label, blockersFor(exporter.name)));
+      });
+    }
+    if (checks) {
       checks.repairs.forEach(function (repair) {
         var label = element("label", "phc-export-repair"), input = element("input");
         input.type = "checkbox"; input.checked = Boolean(selected[repair.id]);
@@ -198,20 +372,28 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         input.addEventListener("change", function () { selected[repair.id] = input.checked; });
         label.appendChild(input); label.appendChild(element("span", "", repair.label)); root.appendChild(label);
       });
-      // Listed whenever the line above counts them, whether or not an earlier export is still on the page.
-      if (!active()) {
-        if (blocking.length) root.appendChild(findingList("Before exporting", blocking));
-        if (advisory.length) root.appendChild(findingList("Worth checking", advisory, grouped(advisory).length > 5));
-      }
+    }
+    root.appendChild(actionsRow());
+    if (checks && !active()) {
+      if (advisory.length) root.appendChild(findingList("Worth checking", advisory,
+        grouped(advisory).length > 5 ? "" : null));
+      declared().forEach(function (exporter) {
+        var rows = warningsFor(exporter.name);
+        if (rows.length) root.appendChild(findingList("Worth checking for " + exporter.label, rows, exporter.name));
+      });
     }
     if (!active() && (message || !task || !task.outcome)) root.appendChild(status);
     // A picker cancellation or request refusal does not create a task. Keep that message separate from
     // the preceding run: its outcome, counts, destination, report and findings all come from one handle.
     var history = element("section", "phc-export-last"), terminal = task && task.outcome;
     if (terminal) {
-      var lastStatus = element("p", "phc-export-status", "Last export: " + terminal.message);
-      lastStatus.setAttribute("role", "status");
-      history.appendChild(lastStatus);
+      if (EXPORTER_FAILED[terminal.code]) {
+        history.appendChild(failureBlock(terminal));
+      } else {
+        var lastStatus = element("p", "phc-export-status", "Last export: " + terminal.message);
+        lastStatus.setAttribute("role", "status");
+        history.appendChild(lastStatus);
+      }
       root.appendChild(history);
     }
     if (task && task.outcome && task.outcome.value && task.outcome.value.result) {
@@ -222,21 +404,8 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
         history.appendChild(element("p", "", "Written to " + task.outcome.value.location.label + "."));
       }
     }
-    // A blocked run wrote nothing, but its report still holds the figures needed to clear the block. It is
-    // built once per report, so a repaint keeps it open or shut as the user left it.
-    var html = task && task.outcome && task.outcome.value && task.outcome.value.report_html;
-    if (html) {
-      if (!blockedReport || blockedReport.html !== html) {
-        var details = element("details", "phc-export-blocked-report"), frame = element("iframe");
-        details.appendChild(element("summary", "", "Last export report"));
-        frame.setAttribute("sandbox", "");
-        frame.setAttribute("title", "Last export report");
-        frame.srcdoc = html;
-        details.appendChild(frame);
-        blockedReport = { html: html, node: details };
-      }
-      history.appendChild(blockedReport.node);
-    }
+    var report = terminal && reportNode(terminal);
+    if (report) history.appendChild(report);
     // What the last export reported and the checks above do not already say.
     var listed = Object.create(null);
     if (checks && !active()) {
@@ -251,6 +420,48 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     });
     if (requestFindings.length) root.appendChild(findingList("From this request", requestFindings));
     if (!active()) root.appendChild(agentsBlock());
+  }
+  /* The last run's report. A blocked run's travels in its outcome, since it wrote nothing; a finished run's is read
+     when the user opens it. The disclosure is built once per task and report, so a repaint keeps it open or shut
+     as the user left it. */
+  function reportNode(terminal) {
+    var inline = terminal.value && terminal.value.report_html;
+    // A retained report is offered once the pair is written: a run whose write failed kept a report it never wrote.
+    if (!inline && !(terminal.status === "completed" && task.diagnostics && task.diagnostics.report)) return null;
+    var key = task.task_id + "|" + (inline ? "inline" : "read");
+    if (!blockedReport || blockedReport.key !== key) {
+      var details = element("details", "phc-export-blocked-report");
+      details.appendChild(element("summary", "", "Last export report"));
+      blockedReport = { key: key, node: details, html: null, note: null };
+      details.addEventListener("toggle", function () {
+        if (details.open && !inline && details.isConnected) { fetchPart("report"); repaint(); }
+      });
+    }
+    var html = inline || partValue("report"), state = inline ? "read" : partState("report");
+    var shown = blockedReport;
+    if (html && shown.html !== html) {
+      if (shown.note) { shown.node.removeChild(shown.note); shown.note = null; }
+      var frame = element("iframe");
+      frame.setAttribute("sandbox", "");
+      frame.setAttribute("title", "Last export report");
+      frame.srcdoc = html;
+      shown.node.appendChild(frame);
+      shown.html = html;
+    } else if (!html && state) {
+      var text = state === "reading" ? "Reading the report…" :
+        "The report could not be shown here. Open it beside the HBJSON the run wrote.";
+      if (!shown.note) { shown.note = element("p", "muted", text); shown.node.appendChild(shown.note); }
+      shown.note.textContent = text;
+    }
+    return shown.node;
+  }
+  // The running stage; converting names the exporter the task converts to.
+  function runningText() {
+    if (task.stage === "converting") {
+      var exporter = task.exporter ? exporterNamed(task.exporter) : null;
+      return exporter ? "Converting to " + exporter.label + "…" : "Converting…";
+    }
+    return stages[task.stage] || "Export running…";
   }
   /* An agent exports only to a destination the user approved; this is where the user approves one. */
   function agentsBlock() {
@@ -269,7 +480,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       pending = {}; checks = null; selected = {}; task = null; message = ""; findings = []; retrieved = false;
       blockedReport = null; approvals = state.session ? requests.channel(state.session, send, "export-approve",
         "setup.invoke") : null;
-      advisoriesOpen = false;
+      openLists = {}; requested = null; reads = {};
     }
     accept(state.ui.exportResult);
     if (approvals) approved(approvals.consume(state));
@@ -280,8 +491,11 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
       if (!retrieved) { retrieved = true; request("latest"); }
     }
     poll();
+    var terminal = task && task.outcome;
+    if (terminal && terminal.code === "export.exporter_failed") fetchPart("exporter");
     ui.memoPaint(root, "export", [session, Boolean(waiting("start")), Boolean(waiting("cancel")),
-      Boolean(approvals && approvals.busy()), checks, task, message, findings], function () { paint(root); });
+      Boolean(approvals && approvals.busy()), checks, task, message, findings, requested,
+      partState("exporter"), partState("report")], function () { paint(root); });
   }
   panel.navigationGuard("export", function () {
     return active() || waiting("start") ?

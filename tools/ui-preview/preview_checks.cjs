@@ -93,7 +93,7 @@ check({ name: "preview", output }, async ({ newPage, step }) => {
   await shot("empty-narrow");
   await page.getByRole("button", { name: "Export" }).click();
   await page.getByText("Export writes are unavailable in this browser preview.").waitFor();
-  assert(await page.getByRole("button", { name: "Choose destination…" }).isDisabled());
+  assert(await page.getByRole("button", { name: "Export HBJSON…" }).isDisabled());
   await shot("export-narrow");
 
   step("authoring pane");

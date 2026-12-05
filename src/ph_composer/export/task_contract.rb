@@ -80,6 +80,7 @@ module PhComposer
                        "enum" => %w[queued reading translating checking converting writing finished] },
           "count" => { "type" => "integer", "minimum" => 0, "description" => "Entities read so far." },
           "cancellable" => { "type" => "boolean", "description" => "False once writing starts or the task ended." },
+          "exporter" => { "type" => "string", "description" => "The run's exporter, such as metr, or absent." },
           "source" => SOURCE, "diagnostics" => DIAGNOSTICS, "outcome" => OUTCOME
         }
       }.freeze
@@ -114,11 +115,12 @@ module PhComposer
       }.merge(FILTERS).freeze
       STATUS_OPTIONS = {
         "compact" => COMPACT,
-        "part" => { "type" => "string", "enum" => %w[findings report result outcome file],
+        "part" => { "type" => "string", "enum" => %w[findings report result outcome file exporter],
                     "description" => "What the ended task kept: a filtered page of findings, or the generated " \
                                      "report, the compact result, the whole outcome (a long failure message " \
-                                     "included) or the HBJSON file it wrote as fragments. Never reads the Model " \
-                                     "or exports again." }
+                                     "included), the HBJSON file it wrote or its exporter's failure (name, stage, " \
+                                     "message, subject and detail, target.not_found when none failed) as " \
+                                     "fragments. Never reads the Model or exports again." }
       }.merge(FILTERS).freeze
       ROW = {
         "type" => "object", "description" => "A row as its whole list holds it, with owner (a preflight row) and " \

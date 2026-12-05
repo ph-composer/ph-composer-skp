@@ -18,6 +18,8 @@ module PhComposer
       SECTION = "#{FEATURE_ID}.export.spaces"
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
       ZONES_SECTION = "ph_composer.zones.export.zones"
+      # The most Zone occurrences the Faces Locate takes at once; a copied Zone past it is located by its first.
+      LOCATE_ZONES = 500
       # The exporter a Zone with no Spaces, or a Space with no floor area, blocks, by its registered name.
       METR_EXPORTER = "metr"
       # The findings that leave a Space no floor area when every one of its Volumes shows one: the pinned PHX
@@ -180,16 +182,25 @@ module PhComposer
       # read together by id, as its Spaces' membership is. It does not block the HBJSON, which WUFI-Passive opens
       # with no iCFA, net volume or ventilation for the Zone; it blocks the METr exporter, whose file would carry
       # no floor area for it. `gone` counts, by the Zone each names, the Spaces that leave export inside a
-      # left-out Zone, which the read's Zone rows still count.
+      # left-out Zone, which the read's Zone rows still count. The row's Locate frames every occurrence of the
+      # Zone by its Faces (zone_locate).
       def without_spaces_findings(zone_rows, left_out, gone = {})
         zone_rows.group_by { |zone| zone.fetch("zone_id") }.filter_map do |zone_id, rows|
           kept = rows.sum { |zone| zone.fetch("space_count") } - gone.fetch(zone_id, 0)
           next if left_out.key?(zone_id) || kept.positive?
 
-          { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
-            "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,
-            "blocks" => [METR_EXPORTER] }
+          row = { "code" => "space.zone_without_spaces", "section" => SECTION, "object_id" => zone_id,
+                  "message" => without_spaces_message(rows.first["name"]), "blocks_export" => false,
+                  "blocks" => [METR_EXPORTER] }
+          zones = rows.filter_map { |zone| zone["zone_path"] && zone.slice("zone_id", "zone_path") }.first(LOCATE_ZONES)
+          zones.empty? ? row : row.merge("locate" => zone_locate(zones))
         end
+      end
+
+      # The Zones feature's Faces Locate over every Face of the Zone occurrences `zones` names, every
+      # occurrence of a copied Zone included; the Faces are read when the user asks, not by the preflight.
+      def zone_locate(zones)
+        { "name" => "#{Zones::Faces::PREFIX}.locate", "params" => { "zones" => zones } }
       end
 
       def without_spaces_message(zone_name)

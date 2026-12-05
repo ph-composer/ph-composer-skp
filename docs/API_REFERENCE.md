@@ -127423,7 +127423,7 @@ Example params:
 
 ### `ph_composer.zones.faces.locate`
 
-Bring an explicit set of Faces into view and outline them, leaving the selection alone. Owner: `ph_composer.zones`.
+Bring an explicit set of Faces, or every Face of the named Zones, into view and outline them, leaving the selection alone. Owner: `ph_composer.zones`.
 
 Side effects: Moves the camera to frame the Faces and outlines them until the selection changes. The edit path, the selection and the revision are unchanged.
 
@@ -127435,9 +127435,7 @@ Params:
 {
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "faces"
-  ],
+  "required": [],
   "properties": {
     "faces": {
       "type": "array",
@@ -127476,6 +127474,31 @@ Params:
       },
       "minItems": 1,
       "description": "The Face occurrences to bring into view and outline."
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 500,
+      "description": "In place of faces: Zone occurrences, every Face of each brought into view and outlined."
     }
   }
 }
@@ -127495,7 +127518,7 @@ Result:
     "found": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many references still resolved."
+      "description": "How many references still resolved: Faces, or with zones, Zone occurrences."
     },
     "missing": {
       "type": "integer",
@@ -127520,6 +127543,21 @@ Example params:
         1202
       ],
       "entity_id": null
+    }
+  ]
+}
+```
+
+Example params:
+
+```json
+{
+  "zones": [
+    {
+      "zone_id": "zon_Ab12Cd34Ef56",
+      "zone_path": [
+        1201
+      ]
     }
   ]
 }
@@ -127744,7 +127782,7 @@ Result:
     "found": {
       "type": "integer",
       "minimum": 0,
-      "description": "How many references still resolved."
+      "description": "How many references still resolved: Faces, or with zones, Zone occurrences."
     },
     "missing": {
       "type": "integer",
@@ -131153,6 +131191,10 @@ Result value:
       "type": "boolean",
       "description": "False once writing starts or the task ended."
     },
+    "exporter": {
+      "type": "string",
+      "description": "The run's exporter, such as metr, or absent."
+    },
     "source": {
       "type": "object",
       "required": [
@@ -131449,9 +131491,10 @@ Keyword arguments besides context:
         "report",
         "result",
         "outcome",
-        "file"
+        "file",
+        "exporter"
       ],
-      "description": "What the ended task kept: a filtered page of findings, or the generated report, the compact result, the whole outcome (a long failure message included) or the HBJSON file it wrote as fragments. Never reads the Model or exports again."
+      "description": "What the ended task kept: a filtered page of findings, or the generated report, the compact result, the whole outcome (a long failure message included), the HBJSON file it wrote or its exporter's failure (name, stage, message, subject and detail, target.not_found when none failed) as fragments. Never reads the Model or exports again."
     },
     "codes": {
       "type": "array",
@@ -131530,6 +131573,10 @@ Result value:
     "cancellable": {
       "type": "boolean",
       "description": "False once writing starts or the task ended."
+    },
+    "exporter": {
+      "type": "string",
+      "description": "The run's exporter, such as metr, or absent."
     },
     "source": {
       "type": "object",
@@ -131856,6 +131903,10 @@ Result value:
       "type": "boolean",
       "description": "False once writing starts or the task ended."
     },
+    "exporter": {
+      "type": "string",
+      "description": "The run's exporter, such as metr, or absent."
+    },
     "source": {
       "type": "object",
       "required": [
@@ -132161,6 +132212,10 @@ Result value:
     "cancellable": {
       "type": "boolean",
       "description": "False once writing starts or the task ended."
+    },
+    "exporter": {
+      "type": "string",
+      "description": "The run's exporter, such as metr, or absent."
     },
     "source": {
       "type": "object",
@@ -132855,3 +132910,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.118 | 2026-12-04 | Hot Water System records add optional fixture_route_allowances_m. Preflight and the export report summarize them under mechanical.fixture_route_allowances. |
 | 1.119 | 2026-12-04 | Export preflight findings add optional blocks and exporters, lists of exporter names. space.zone_without_spaces and one climate row block metr; climate.missing, mechanical.fan_quantity_not_in_metr and thermal_bridge.quantity_not_in_metr are new, about the METr file alone. |
 | 1.120 | 2026-12-04 | start_export takes exporter (metr): the run also converts its HBJSON to that exporter's file, written beside the pair with the same stem, in a new converting stage; a finding that blocks it refuses export.blocked, a failed conversion still writes the pair and ends export.exporter_failed with outcome.value.exporter, and artifacts adds the file. export_preflight takes exporter: the destination state then covers that file too, and compact's ready needs no finding that blocks it. An exporter name follows one rule, a lowercase letter then lowercase letters, digits or underscores. |
+| 1.121 | 2026-12-05 | ph_composer.zones.faces.locate takes zones, Zone occurrences, in place of faces, and outlines every Face of each, counting the Zone references found and missing. space.zone_without_spaces carries that locate over every occurrence of its Zone, at most 500. export_status adds part exporter, the failure of a run's exporter whole (stage, message, subject and detail), and a task with an exporter names it in exporter. |

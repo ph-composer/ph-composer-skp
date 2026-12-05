@@ -20,8 +20,8 @@ Climate. The interview closed the same day with DM-01 to DM-07 in [DECISIONS.md]
 [stage plan](PLAN.md) (S1 to S7; the first stage, Part A of PH-Tools/PHX#157, shipped in PHX 1.60.0) and the clickable [mockup](mockups/README.md)
 are drafted for Ed's review. Ed authorized implementation on 2026-12-04: "implement the entire ... metr-export on a new branch. use the pr-loop skill to manage the review. Approved to merge on green-CI and all PR reviewer comments addressed."
 PLAN's "For Ed" agents question was not answered, so its default (agents share the METr export) stands as
-DM-09 until Ed vetoes it. S5 wired the exporter into the export task and its report (DM-11). Next: S6, the
-Export tab.
+DM-09 until Ed vetoes it. S5 wired the exporter into the export task and its report (DM-11); S6 gave the Export
+tab its Export METr button, findings, stage text and failure block (DM-12). Next: S7, host and METr acceptance.
 
 ## Stages
 
@@ -31,8 +31,9 @@ Export tab.
 | S2 | Implemented on branch `feature/metr-export-s2` | Below, "S2 evidence" |
 | S3 | Implemented on branch `feature/metr-export-s3` | Below, "S3 evidence" |
 | S4 | Implemented on branch `feature/metr-export-s4` | Below, "S4 evidence" |
-| S5 | Implemented on branch `feature/metr-export-s5` | Below, "S5 evidence"; native rows owed to S7 ([host recipe](host-recipe-s5.md)) |
-| S6 and S7 | Not started | |
+| S5 | Implemented on branch `feature/metr-export-s5` | Below, "S5 evidence"; native rows owed to S7 ([host recipe](host-recipe.md)) |
+| S6 | Implemented on branch `feature/metr-export-s6` | Below, "S6 evidence"; native rows owed to S7 ([host recipe](host-recipe.md), T1 to T5) |
+| S7 | Not started | |
 
 ## S2 evidence
 
@@ -168,9 +169,57 @@ Export tab.
   Codex gpt-6-astra on #671, two findings, both fixed in 2a79b34d: a complete answer without string
   `content_base64` is a failed conversion; the METr section renders after staging, so a file that could not be
   written is reported as not written. Second cycle on 2a79b34d: no findings, approve.
-- **Owed to S7** (the [host recipe](host-recipe-s5.md), cases M1 to M6): both buttons' files (Export METr writes
+- **Owed to S7** (the [host recipe](host-recipe.md), cases M1 to M6): both buttons' files (Export METr writes
   the trio, Export HBJSON beside it leaves the METr file), the replace question on macOS, a forced METr failure
   leaving the new pair and the earlier METr file, and Cancel during `converting`. Not run in S5.
+
+## S6 evidence
+
+- **The Export tab.** The header holds the title; Export HBJSON… (primary) and one button per declared exporter sit
+  in a centred row under the readiness line, or under the attached Before exporting METr list, with the reason mark
+  beside a blocked one; Cancel export takes the row while a run goes. METr findings are listed under Before exporting
+  METr and Worth checking for METr, a METr blocker no longer under Worth checking. The converting stage reads
+  "Converting to METr…". A run ending `export.exporter_failed` or `export.exporter_not_written` shows the host's
+  sentence in a red block; a failed conversion adds Copy details and Details, from the failure read whole in fragments
+  (`export_status` part `exporter`, API 1.121). The report is read when the user opens Last export report. A task with
+  an exporter names it, so a reopened tab still says Converting to METr…. The panel's preflight answer names the
+  exporters. Choices and departures in DM-12; the actions row is recorded in the UI polish skill's patterns.
+- **Locate for a Zone with no Spaces.** `ph_composer.zones.faces.locate` takes `zones` in place of `faces` (API
+  1.121); `space.zone_without_spaces` carries it over every occurrence of its Zone. The Sonnet read-through found the
+  first version, up to 500 Face references per row, walked the Model per Zone on each preflight and sent Face lists to
+  the panel; the Zone form reads the Faces on the click.
+- **Tests.** Ruby: `classify_tool_test` (Locate by Zones, both or neither refused), `spaces_zone_airflows_test` (the
+  row's Locate, a copied Zone's occurrences), `panel_test` (exporters in the preflight answer, a report read passed
+  through). JS: `panel_app_test.js` 82 pass, five new (METr blocker with its reason and headings, HBJSON blocker,
+  Converting to METr with only Cancel, failure with the report read in fragments and the copied text, an unreadable
+  report copying the outcome's stage and subject).
+- **Browser.** `tools/ui-preview/export_checks.cjs` on the shipped page at the three `PANEL_SIZES`: PASS (Export METr
+  disabled with its reason and Export HBJSON enabled, headings, Converting to METr with only Cancel, the failure
+  sentence, the report in two fragments, Copy details read back from the clipboard, no sideways scroll).
+  `preview_checks.cjs` and `panel_policy_checks.cjs` PASS after the button rename. `make ui-gallery` (rich fixture)
+  captured for design review; screenshots compared with the mockup PNGs (`blocked`, `converting`, `failed`).
+- **Gate.** `make ci`: Ruby suites 3885 runs, 0 failures, 1 skip; JS 1301 pass, 0 fail; Python 560 passed, 1
+  skipped; RBZ verified, 896 files, 28,702,651 bytes installed. `make runtime-manifest`: 243 assets, 9 wheels.
+- **Review.** Sonnet read-through before the gate: the Locate's Face lists (now Zones), Copy details stuck disabled
+  (now falls back to the outcome's facts), unbounded report reads (capped), Details state, copied text untested; all
+  fixed. Codex gpt-6.2-sol on #672, nine findings. Fixed: Locate by Zones counts Zone references; the report is read
+  only when opened and Copy details reads the failure as its own part, so a large report no longer drops the
+  traceback; repairs moved after the blocker lists, so the METr list stays attached; a METr blocker keeps its list and
+  reason mark while the HBJSON is blocked; a task names its exporter, so a reopened tab says Converting to METr; the
+  no-Spaces Locate names at most 500 occurrences; the host recipe starts M5 and T3 from the panel. Declined: naming the
+  written files and warning count in the success line (the host's sentence and the report already give them; a
+  follow-up if Ed wants the mockup's line). Gate after the fixes: `make ci`, Ruby suites 3886 runs, 0 failures, 1
+  skip; JS 1301 pass; Python 560 passed, 1 skipped; RBZ verified, 28,704,206 bytes installed.
+- **Second Codex cycle** on fc901152, six findings. Fixed after the two-cycle cap, so the fix commit is not
+  Codex-reviewed: a run whose pair write failed no longer offers its retained report (it said Export complete); a
+  finding that blocks one exporter still warns about another; the browser check asserts each control of the actions
+  row beside the last at every panel size. Declined: Copy details copying the report's whole section (the outcome's
+  sentence already holds the message and file; DM-12 c), the success line (as above), and a "Locate first 500" hint
+  for a Zone copied more than 500 times.
+- **Design System.** Re-synced the private PH-Composer Design System from this branch before merge (version
+  1796450155-9bd5): bundle.css takes the current shell.css; the ExportReadiness guideline and preview show the
+  title-only header, exporter blockers and the actions row. Tokens unchanged.
+- **Owed to S7.** Cases T1 to T5 in the [host recipe](host-recipe.md), which also moves M1 to M4 to the button.
 
 ## Owed checks from other packets
 
@@ -224,3 +273,4 @@ consumer acceptance. B1 conversion evidence is prior art.
 | 2026-12-04 | S3 implemented on branch: the METr exporter registered, `ExporterFailure`, and the runtime entry runs a requested exporter beside the result. |
 | 2026-12-04 | S4 implemented on branch: preflight findings name the exporters they block or are about; the METr blockers and the two reproduced quantity warnings. |
 | 2026-12-04 | S5 implemented on branch: `exporter` on the export task, the `converting` stage, the METr file staged and placed beside the pair, the report's METr section; a floorless Space blocks METr; one exporter name rule. |
+| 2026-12-05 | S6 implemented on branch: the Export tab's Export METr button, METr headings, Converting to METr, the failure block with Copy details, the report read in fragments; the Faces Locate takes Zones. |

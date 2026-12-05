@@ -1,15 +1,17 @@
-# METr export: S5 host recipe
+# METr export: host recipe
 
 DATE: 2026-12-05
 STATUS: Owed to the S7 sitting on the final head. Not run.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#666](https://github.com/ph-composer/ph-composer-skp/issues/666)
 
-The export task cases S5 owes (STATUS, "S5 evidence"). Run them on the installed build of the packet's final
-head, through the [native acceptance skill](../../../../.agents/skills/ph-composer-native-acceptance/SKILL.md)
-and `tools/hostkit/acceptance_case.py begin`/`finish`. S5 adds no panel button: until S6 lands, start Export
-METr from the bridge with the panel's own message, as below; once S6 is merged, repeat cases M1 to M4 by
-clicking Export METr… and record both.
+The export task cases S5 owes (STATUS, "S5 evidence", M1 to M6) and the Export tab cases S6 owes ("S6
+evidence", T1 to T5). Run them on the installed build of the packet's final head, through the
+[native acceptance skill](../../../../.agents/skills/ph-composer-native-acceptance/SKILL.md) and
+`tools/hostkit/acceptance_case.py begin`/`finish`. S6 adds the Export METr… button: run M1 to M6 by clicking it
+in the panel, arming M5's and M6's faults through the bridge first. The bridge start below is for task-level checks
+only: its task belongs to the bridge's caller, so the panel never shows it (`export_status`, polling and
+`cancel_export` reuse that caller).
 
 ## Fixture
 
@@ -19,7 +21,7 @@ complete Site climate (a station from the local Phius corpus, never committed). 
 `exporter: "metr"` and `compact: true` must answer `ready: true` before any case. Keep an empty folder
 `_private/host/metr-export/out/` as the Save destination.
 
-## Starting Export METr before S6
+## Starting Export METr from the bridge
 
 ```sh
 uv run tools/hostkit/host_bridge.py eval 'm = Sketchup.active_model; s = PhComposer::Sessions.for(m);
@@ -62,3 +64,15 @@ PhComposer::Export::Task.prepend(Module.new { def converted(_payload); end })
 
 Restore by quitting SketchUp (`host_bridge.py quit`) and relaunching the installed build; a `prepend` cannot be
 undone in place.
+
+## Export tab cases (S6)
+
+Panel at 1280 x 800, then at 420 x 732. Capture by window id only.
+
+| Case | Steps | Pass when |
+| --- | --- | --- |
+| T1 Blocked | Delete one Zone's Spaces (one Undo step to restore), open the Export tab | The page header holds the title only; the line reads "Ready to export HBJSON. Finish 1 thing before exporting METr."; the Zone's row is under it with **Locate**; Export HBJSON… is enabled, Export METr… disabled with the amber mark beside it, whose bubble names the list. **Locate** frames the Zone's Faces in the viewport and outlines them. Undo restores the Spaces and the tab returns to Ready to export |
+| T2 Running | Export METr… on the fixture, Save | The status line passes through "Converting to METr…"; only Cancel export shows while it runs; the tab cannot be left |
+| T3 Failure in the tab | During M5, started from the panel | The red block shows the outcome's sentence; Copy details becomes available once the report is read; pasting into TextEdit gives the sentence, the stage, the subject and the detail; Details shows the same lines; Last export report opens the report with its METr section |
+| T4 Done | After M1 | "Last export: METr file, HBJSON and Export report created."; Last export report opens the report |
+| T5 Narrow | T1 and T3 at 420 x 732 | No sideways scroll; the actions row wraps inside the pane |

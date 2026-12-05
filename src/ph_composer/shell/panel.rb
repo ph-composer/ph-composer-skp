@@ -382,11 +382,20 @@ module PhComposer
                                                         { "sequence" => next_sequence(session),
                                                           "expected_revision" => session.revision }
                                                       })
-        when "export.preflight" then API.export_preflight(:context => context)
-        when "export.status" then API.export_status(:context => context, :task_id => payload["task_id"])
+        when "export.preflight" then with_exporters(API.export_preflight(:context => context))
+        when "export.status"
+          API.export_status(:context => context, :task_id => payload["task_id"], :part => payload["part"],
+                            :cursor => payload["cursor"])
         when "export.cancel" then API.cancel_export(:context => context, :task_id => payload["task_id"])
         when "export.latest" then API.latest_export(:context => context)
         end
+      end
+
+      # The tab offers one Export button per declared exporter, so its preflight answer names them.
+      def with_exporters(outcome)
+        return outcome unless outcome["status"] == "completed" && outcome["value"].is_a?(Hash)
+
+        outcome.merge("value" => outcome["value"].merge("exporters" => Export::Exporters.offered))
       end
 
       def run_development_script(path)

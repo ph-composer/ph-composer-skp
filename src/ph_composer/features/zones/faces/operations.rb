@@ -30,7 +30,16 @@ module PhComposer
       # and nothing else, which is why they are view commands rather than actions: registering one as an
       # action would manufacture an Undo entry for a read (context/AGENT_INTERFACE.md, "explicit
       # selection, reveal and camera operations").
-      def locate(request, faces:)
+      # `faces` names Face occurrences; `zones`, Zone occurrences whose Faces are all located. One of the two.
+      def locate(request, faces: nil, zones: nil)
+        unless faces.nil? ^ zones.nil?
+          raise CodedError.new("params.invalid", "Name faces or zones to locate, not both.")
+        end
+
+        if zones
+          found, missing = Locate.zones(request.session, zones)
+          return { "found" => found, "missing" => missing }
+        end
         found = Locate.call(request.session, faces)
         { "found" => found.length, "missing" => faces.length - found.length }
       end

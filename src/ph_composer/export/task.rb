@@ -48,7 +48,7 @@ module PhComposer
           RuntimeHost.new(:session_id => session.id, :on_message => callback)
         }
         @timer = CoalescedTimer.new
-        @retained = RunDiagnostics.new
+        @retained = RunDiagnostics.new(@exporter)
         @stage = "queued"
         @count = 0
         @units = Preferences.snapshot.fetch("unit_system")
@@ -83,9 +83,9 @@ module PhComposer
           outcome = outcome.merge("value" => outcome.fetch("value").merge("artifacts" => @artifacts))
         end
         outcome = DiagnosticPages.compact_outcome(outcome) if compact && outcome
-        DeepCopy.call("task_id" => id, "stage" => @stage, "count" => @count,
-                      "cancellable" => !terminal? && @stage != "writing",
-                      "source" => source, "diagnostics" => @diagnostics, "outcome" => outcome)
+        DeepCopy.call("task_id" => id, "stage" => @stage, "count" => @count, "source" => source,
+                      "cancellable" => !terminal? && @stage != "writing", "diagnostics" => @diagnostics,
+                      "outcome" => outcome).merge(ExporterRun.named(@exporter))
       end
 
       # The whole outcome as its owner polls it, in fragments: a failure message of any length is read here.

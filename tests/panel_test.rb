@@ -2141,6 +2141,27 @@ class PanelTest < PhComposerTestCase
     assert_nil UI.last_savepanel
   end
 
+  # The tab offers one Export button per declared exporter, so its preflight answer names each; and it reads a
+  # finished run's report through the status read, part and cursor passed through.
+  def test_the_panel_preflight_names_the_exporters_and_status_passes_a_report_read
+    dialog = open_panel
+    with_ready_export do
+      send_message(dialog, "export.preflight", "request_id" => "export:pre", "session" => @session.id)
+    end
+    value = messages(dialog, "export.result").last.dig("outcome", "value")
+    assert_equal [{ "name" => "metr", "label" => "METr", "format" => "METr JSON" }], value.fetch("exporters")
+    read = nil
+    answer = lambda do |**args|
+      read = args.reject { |key, _value| key == :context }
+      PhComposer::Outcome.completed(:revision => @session.revision, :value => {})
+    end
+    PhComposer::API.stub(:export_status, answer) do
+      send_message(dialog, "export.status", "request_id" => "export:report", "session" => @session.id,
+                                            "task_id" => "task-1", "part" => "report", "cursor" => "c1")
+    end
+    assert_equal({ :task_id => "task-1", :part => "report", :cursor => "c1" }, read)
+  end
+
   def test_blocking_preflight_stays_visible_and_opens_no_destination
     dialog = open_panel
     send_message(dialog, "export.start", "request_id" => "export:blocked", "session" => @session.id)

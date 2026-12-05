@@ -15,7 +15,10 @@ module PhComposer
 
       attr_writer :report
 
-      def initialize
+      # `exporter`, the run's ExporterRun or nil, answers the `exporter` part: its failure whole, the detail (a
+      # traceback) included, which the outcome leaves out.
+      def initialize(exporter = nil)
+        @exporter = exporter
         @findings = []
         @result = nil
         @report = nil
@@ -36,7 +39,7 @@ module PhComposer
       end
 
       # One part for `request` (DiagnosticPages::Request): a page of findings, one finding whole (`row`), or the
-      # report or result as fragments.
+      # report, result or exporter failure as fragments.
       def read(request, part)
         query = "export_status.#{part}"
         if part == "findings"
@@ -45,7 +48,8 @@ module PhComposer
 
           return DiagnosticPages.page(request, query, keyed, :list => "findings")
         end
-        value = { "report" => @report, "result" => @result }.fetch(part)
+        value = { "report" => @report, "result" => @result, "exporter" => @exporter&.failure }.fetch(part)
+        raise CodedError.new("target.not_found", "This run had no exporter failure.") if !value && part == "exporter"
         raise CodedError.new("target.not_found", "This run kept no #{part}: #{ABSENT.fetch(absent)}") unless value
 
         fragment, next_cursor = Fragments.read(request, query, value)

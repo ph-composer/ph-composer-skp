@@ -84,6 +84,11 @@ module PhComposer
         { "name" => @exporter.name, "state" => "failed" }.merge(@failure.slice("stage", "message", "subject"))
       end
 
+      # The whole failure, its detail included, for the owner's `exporter` part read; nil when it converted.
+      def failure_view
+        @failure && { "name" => @exporter.name }.merge(@failure.slice("stage", "message", "subject", "detail"))
+      end
+
       # The sentence a failed conversion ends the run with; the HBJSON and its report were written.
       def failure_message
         "#{@exporter.label} conversion failed: #{@failure.fetch('message')} The HBJSON and Export report were " \

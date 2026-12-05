@@ -473,7 +473,7 @@ check({ name: "visual_atlas", output }, async ({ newPage, step }) => {
         const disclosure = page.locator("details > summary").filter({ hasText: "Worth checking" });
         if (await disclosure.count()) { await disclosure.click(); await exportShot("export-dense-advisories-expanded"); }
         await openExport([]); await exportShot("export-ready");
-        await pane("export").getByRole("button", { name: "Choose destination…", exact: true }).click();
+        await pane("export").getByRole("button", { name: "Export HBJSON…", exact: true }).click();
         await reply("export.start", completed({ task_id: "atlas-task", stage: "translating", cancellable: true, outcome: null }));
         await pane("export").getByRole("button", { name: "Cancel export", exact: true }).waitFor();
         await exportShot("export-translating");
@@ -490,7 +490,7 @@ check({ name: "visual_atlas", output }, async ({ newPage, step }) => {
             "export-completed-then-picker-cancelled"],
           [{ status: "refused", code: "export.runtime_unavailable", message: "The export runtime is unavailable." },
             "export-completed-then-start-refused"]]) {
-          await pane("export").getByRole("button", { name: "Choose destination…", exact: true }).click();
+          await pane("export").getByRole("button", { name: "Export HBJSON…", exact: true }).click();
           await reply("export.start", outcome);
           const history = pane("export").locator(".phc-export-last");
           const current = pane("export").locator(".phc-export-status").filter({ hasText: outcome.message });
@@ -504,7 +504,7 @@ check({ name: "visual_atlas", output }, async ({ newPage, step }) => {
           await exportShot(screen);
         }
         await openExport([]);
-        await pane("export").getByRole("button", { name: "Choose destination…", exact: true }).click();
+        await pane("export").getByRole("button", { name: "Export HBJSON…", exact: true }).click();
         await reply("export.start", completed({ task_id: "atlas-refused", stage: "finished", cancellable: false,
           outcome: { status: "refused", code: "export.blocked", message: "Export not created. Resolve the blocking findings.",
             findings, value: { result: { findings }, report_html: '<!doctype html><html lang="en"><meta charset="utf-8">' +
