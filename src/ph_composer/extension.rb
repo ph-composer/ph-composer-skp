@@ -103,10 +103,13 @@ module PhComposer
     unless file_loaded?(__FILE__)
       Sessions.install
       compose
+      @baseline_registry = Registry.snapshot
+      @baseline_boundaries = EditContext.boundaries.dup.freeze
       # A test starts from Composer's own features alone, so one test's extension never reaches the next.
+      # Restoring the frozen baseline avoids re-validating and deep-copying built-in features on every test.
       on_reset("composition") do
-        Registry.reset
-        compose
+        Registry.restore(@baseline_registry)
+        @baseline_boundaries.each { |name, block| EditContext.boundary(name, &block) }
       end
       Sessions.open_active
       Panel.install

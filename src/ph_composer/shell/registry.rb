@@ -23,6 +23,17 @@ module PhComposer
     # discover row and its page fit one agent reply (context/AGENT_INTERFACE.md, "Discover before acting").
     ID_MAX_BYTES = 1024
 
+    # Every table Registry publishes into, shared by initialize, snapshot and restore so a new
+    # contribution table cannot be missed on test reset.
+    HASH_TABLES = %i[
+      @features @queries @actions @view_commands @setup_commands @file_exports @record_kinds @reference_targets
+      @extensions @snapshot_sections @export_contributors @reference_retargeters @transition_contributors
+      @proposal_participants @library_providers @library_kinds @colour_modes @colour_readouts @menu_items
+      @toolbar_items @codes @owners
+    ].freeze
+    ARRAY_TABLES = %i[@subscriptions @installed_batches @dictionaries].freeze
+    Snapshot = Struct.new(:hashes, :arrays, :toolbar_items, keyword_init: true)
+
     attr_reader :features, :queries, :actions, :view_commands, :setup_commands, :file_exports, :record_kinds,
                 :reference_targets, :extensions,
                 :snapshot_sections,
@@ -69,34 +80,44 @@ module PhComposer
         current.unsubscribe_all
         @current = new
       end
+
+      def snapshot
+        current.snapshot
+      end
+
+      # Replaces the live registry with a fresh copy of a frozen snapshot, re-registering its
+      # admitted dictionaries and host-event subscriptions without re-validating every declaration.
+      def restore(snapshot)
+        raise InternalError, "Registry.restore was called while an install was running." if @installing
+        raise ArgumentError, "Expected a Registry::Snapshot, got #{snapshot.class}." unless snapshot.is_a?(Snapshot)
+
+        snapshot.arrays.fetch(:@dictionaries).each { |name| Dictionaries.register(name) }
+        current.unsubscribe_all
+        @current = new.restore_from(snapshot)
+        Commands.append_toolbar_items(snapshot.toolbar_items) if defined?(Commands) && !snapshot.toolbar_items.empty?
+        @current
+      end
     end
 
     def initialize
-      @features = {}
-      @queries = {}
-      @actions = {}
-      @view_commands = {}
-      @setup_commands = {}
-      @file_exports = {}
-      @record_kinds = {}
-      @reference_targets = {}
-      @extensions = {}
-      @snapshot_sections = {}
-      @export_contributors = {}
-      @reference_retargeters = {}
-      @transition_contributors = {}
-      @proposal_participants = {}
-      @library_providers = {}
-      @library_kinds = {}
-      @colour_modes = {}
-      @colour_readouts = {}
-      @menu_items = {}
-      @toolbar_items = {}
-      @codes = {}
-      @subscriptions = []
-      @installed_batches = []
+      HASH_TABLES.each { |name| instance_variable_set(name, {}) }
+      ARRAY_TABLES.each { |name| instance_variable_set(name, []) }
       @unsubscribers = []
-      @owners = {}
+    end
+
+    def snapshot
+      hashes = HASH_TABLES.to_h { |name| [name, instance_variable_get(name).dup.freeze] }.freeze
+      arrays = ARRAY_TABLES.to_h { |name| [name, instance_variable_get(name).dup.freeze] }.freeze
+      Snapshot.new(:hashes => hashes, :arrays => arrays, :toolbar_items => @toolbar_items.values.freeze).freeze
+    end
+
+    def restore_from(snapshot)
+      snapshot.hashes.each { |name, map| instance_variable_set(name, map.dup) }
+      snapshot.arrays.each { |name, list| instance_variable_set(name, list.dup) }
+      @subscriptions.each do |subscription|
+        @unsubscribers << Sessions.on_host_event(subscription.kind, &subscription.handler)
+      end
+      self
     end
 
     def catalog
@@ -168,7 +189,10 @@ module PhComposer
       publish_each(staging.declared_setup_commands, @setup_commands, :name)
       publish_each(staging.declared_file_exports, @file_exports, :name)
       publish_each(staging.declared_record_kinds, @record_kinds, :id)
-      prepared.dictionaries.each { |name| Dictionaries.register(name) }
+      prepared.dictionaries.each do |name|
+        Dictionaries.register(name)
+        @dictionaries << name unless @dictionaries.include?(name)
+      end
       publish_each(staging.declared_reference_targets, @reference_targets, :id)
       publish_each(staging.declared_extensions, @extensions, :namespace)
       publish_each(staging.declared_snapshot_sections, @snapshot_sections, :name)

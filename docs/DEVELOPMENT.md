@@ -32,8 +32,9 @@ Edits and additions to prose and skill instructions use the fast path. It checks
 inline relative links to files, and skill entry points or symlinks when touched. Changes to Help, the
 Agent Guide, the generated API reference, core contracts or the native acceptance ledger use the full
 suite. Deletions, renames and paths outside the allowlist also use the full suite. The required `CI gate`
-reports the result of the selected checks. Use `make ci-docs` locally to check citations, home paths,
-the help page and generated fixtures.
+reports the result of the selected checks. Use `make ci-docs` locally for prose and planning commits
+to check citations, home paths and the help page; run `make fixtures-check` or `make ci` when changing
+code or generated docs (`docs/AGENT_GUIDE.md`, `docs/API_REFERENCE.md`).
 
 From a clean checkout, run `uv run python tools/ci_scope.py HEAD^1` to preview the latest commit's
 route. For a change spanning several commits, pass its base commit. On GitHub, the **Select CI
