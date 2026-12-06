@@ -6,7 +6,15 @@ require_relative "test_helper"
 # host fact, or a piece of host machinery an offline suite cannot have, makes the naive behaviour
 # a lie. Every deviation is pinned here beside the evidence, so a
 # later edit to the stub cannot quietly restore the naive behaviour and take a regression with it.
-class SketchupStubDeviationsTest < PhComposerTestCase
+class SketchupStubDeviationsTest < Minitest::Test
+  def setup
+    Sketchup.reset
+  end
+
+  def teardown
+    Sketchup.reset
+  end
+
   # context/SKETCHUP_HOST_BEHAVIOR.md: `write_default` accepts a string containing a double
   # quote and returns true, but `read_default` returns nil for it. Measured on 26.1.188,
   # 2026-09-15, when the Spaces table layout first stored raw JSON.

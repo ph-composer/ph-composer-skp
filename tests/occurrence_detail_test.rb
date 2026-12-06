@@ -156,9 +156,9 @@ class OccurrenceDetailTest < PhComposerTestCase
     assert_equal (0...1000).to_a, points.map { |point| point.fetch("index") }
   end
 
-  def test_the_zone_list_leaves_450_restore_offers_and_80_findings_to_their_own_pages
-    450.times { |index| stamp(2000 + index, format("zon_%012d", index), "Segment #{index}", "Level 1") }
-    80.times do |index|
+  def test_the_zone_list_leaves_restore_offers_and_findings_to_their_own_pages
+    25.times { |index| stamp(2000 + index, format("zon_%012d", index), "Segment #{index}", "Level 1") }
+    10.times do |index|
       component = Sketchup::ComponentInstance.new(9000 + index,
                                                   Sketchup::ComponentDefinition.new(Sketchup::Entities.new))
       PhComposer::Zones::ZONE_STORE.write(component, "id" => format("zon_C%011d", index), "schema_version" => 1,
@@ -167,47 +167,49 @@ class OccurrenceDetailTest < PhComposerTestCase
       @model.entities << component
     end
     whole = API.query(:context => @context, :name => "#{P}.zones.list").fetch("value")
-    assert_equal [450, 80], [whole.fetch("restorable").length, whole.fetch("findings").length]
+    assert_equal [25, 10], [whole.fetch("restorable").length, whole.fetch("findings").length]
 
-    assert_equal "request.response_too_large", query("#{P}.zones.list", "limit" => 1, "fields" => []).fetch("code")
-    loose = Array.new(4000) do |index|
-      Sketchup::Edge.new(10_000 + index, Sketchup::Vertex.new(Geom::Point3d.new(index, 0, 0)),
-                         Sketchup::Vertex.new(Geom::Point3d.new(index, 1, 0)))
+    PhComposer::Pages.with_budgets(:page_bytes => 1_800, :reply_bytes => 3_500, :text_bytes => 1_200) do
+      assert_equal "request.response_too_large", query("#{P}.zones.list", "limit" => 1, "fields" => []).fetch("code")
+      loose = Array.new(40) do |index|
+        Sketchup::Edge.new(10_000 + index, Sketchup::Vertex.new(Geom::Point3d.new(index, 0, 0)),
+                           Sketchup::Vertex.new(Geom::Point3d.new(index, 1, 0)))
+      end
+      loose.each { |edge| @model.entities << edge }
+      @model.selection.add(loose)
+      target = API.query(:context => @context, :name => "#{P}.zones.list").dig("value", "make_zone")
+      summary = completed(query("#{P}.zones.list", "limit" => 1, "fields" => [], "overview" => "summary"))
+      assert_equal [25, 10], summary.values_at("restorable_total", "finding_total")
+      refute summary.key?("restorable")
+      refute summary.key?("make_zone")
+      assert_equal [40, 40], [target.fetch("entity_ids").length, summary.fetch("make_zone_entity_count")]
+
+      offers = rows_of("#{P}.zones.restorable.list", {}, "restorable", :pages => 2)
+      expected = whole.fetch("restorable").sort_by { |offer| offer.fetch("zone_id") }
+      assert_equal expected.map { |offer| offer.reject { |key, _value| key == "entity_ids" } }, offers
+      assert_equal expected.first.fetch("entity_ids"),
+                   fragments_of("#{P}.zones.restorable.detail", "zone_id" => offers.first.fetch("zone_id"),
+                                                                "path" => ["entity_ids"])
+      missing = query("#{P}.zones.restorable.detail", "zone_id" => "zon_#{'Q' * 12}", "path" => ["entity_ids"])
+      assert_equal "target.not_found", missing.fetch("code")
+      assert_equal whole.fetch("findings"), rows_of("#{P}.zones.findings.list", { "limit" => 4 }, "findings",
+                                                    :pages => 3)
     end
-    loose.each { |edge| @model.entities << edge }
-    @model.selection.add(loose)
-    target = API.query(:context => @context, :name => "#{P}.zones.list").dig("value", "make_zone")
-    summary = completed(query("#{P}.zones.list", "limit" => 1, "fields" => [], "overview" => "summary"))
-    assert_equal [450, 80], summary.values_at("restorable_total", "finding_total")
-    refute summary.key?("restorable")
-    refute summary.key?("make_zone")
-    assert_equal [4000, 4000], [target.fetch("entity_ids").length, summary.fetch("make_zone_entity_count")]
-
-    offers = rows_of("#{P}.zones.restorable.list", {}, "restorable", :pages => 2)
-    expected = whole.fetch("restorable").sort_by { |offer| offer.fetch("zone_id") }
-    assert_equal expected.map { |offer| offer.reject { |key, _value| key == "entity_ids" } }, offers
-    assert_equal expected.first.fetch("entity_ids"),
-                 fragments_of("#{P}.zones.restorable.detail", "zone_id" => offers.first.fetch("zone_id"),
-                                                              "path" => ["entity_ids"])
-    missing = query("#{P}.zones.restorable.detail", "zone_id" => "zon_#{'Q' * 12}", "path" => ["entity_ids"])
-    assert_equal "target.not_found", missing.fetch("code")
-    assert_equal whole.fetch("findings"), rows_of("#{P}.zones.findings.list", { "limit" => 30 }, "findings",
-                                                  :pages => 3)
   end
 
   def test_a_new_read_refuses_a_cursor_from_before_a_change_or_from_another_filter
-    450.times { |index| stamp(2000 + index, format("zon_%012d", index), "Segment #{index}", "Level 1") }
-    first = completed(query("#{P}.zones.restorable.list", "limit" => 10))
+    15.times { |index| stamp(2000 + index, format("zon_%012d", index), "Segment #{index}", "Level 1") }
+    first = completed(query("#{P}.zones.restorable.list", "limit" => 5))
     cursor = first.fetch("next_cursor")
     assert_equal "params.invalid", query("#{P}.zones.findings.list", "cursor" => cursor).fetch("code")
     assignment_assembly("A change")
     assert_equal "query.cursor_expired",
-                 query("#{P}.zones.restorable.list", "limit" => 10, "cursor" => cursor).fetch("code")
+                 query("#{P}.zones.restorable.list", "limit" => 5, "cursor" => cursor).fetch("code")
   end
 
-  def test_450_adoption_sources_page_with_their_collision_clusters
-    450.times { |index| stamp(5000 + index, format("zon_X%011d", index), "Copied #{index}", "Level #{index}") }
-    long = "S" * 30_000
+  def test_many_adoption_sources_page_with_their_collision_clusters
+    25.times { |index| stamp(5000 + index, format("zon_X%011d", index), "Copied #{index}", "Level #{index}") }
+    long = "S" * 4_000
     stamp(4998, "zon_#{'L' * 12}", long, "Level 1")
     segment = { "id" => "bsg_#{'F' * 12}", "schema_version" => 1, "name" => "Copied 0", "colour" => "#123456",
                 "export_identifier" => PhComposer::Zones::Options.export_identifier("Copied 0") }
@@ -217,25 +219,27 @@ class OccurrenceDetailTest < PhComposerTestCase
                                                "choice_evidence" => { "source_model_id" => "foreign",
                                                                       "building_segment" => segment, "level" => nil })
     @model.entities << face
-    preview = API.query(:context => @context, :name => "#{P}.zones.options.adoption_preview").fetch("value")
-    assert_operator JSON.generate(preview).bytesize, :>, BUDGET
-    refute_empty preview.fetch("collision_clusters")
+    PhComposer::Pages.with_budgets(:page_bytes => 1_800, :reply_bytes => 3_500, :text_bytes => 1_200) do
+      preview = API.query(:context => @context, :name => "#{P}.zones.options.adoption_preview").fetch("value")
+      assert_operator JSON.generate(preview).bytesize, :>, PhComposer::Pages.reply_bytes
+      refute_empty preview.fetch("collision_clusters")
 
-    sources = rows_of("#{P}.zones.options.adoption_sources.list", {}, "sources", :pages => 2)
-    expected = preview.fetch("sources").map { |source| source.merge("name" => source.fetch("name")[0, 256]) }
-    assert_equal expected.sort_by { |source| source.fetch("key") },
-                 sources.map { |source| source.reject { |key, _value| %w[cluster truncated].include?(key) } }
-    clustered = sources.reject { |source| source.fetch("cluster").nil? }.map { |source| source.fetch("key") }
-    assert_equal preview.fetch("collision_clusters").flatten.sort, clustered.sort
-    cut = sources.find { |source| source["truncated"] == ["name"] }
-    assert_equal long, fragments_of("#{P}.zones.options.adoption_sources.detail", "key" => cut.fetch("key"),
-                                                                                  "path" => ["name"])
+      sources = rows_of("#{P}.zones.options.adoption_sources.list", {}, "sources", :pages => 2)
+      expected = preview.fetch("sources").map { |source| source.merge("name" => source.fetch("name")[0, 256]) }
+      assert_equal expected.sort_by { |source| source.fetch("key") },
+                   sources.map { |source| source.reject { |key, _value| %w[cluster truncated].include?(key) } }
+      clustered = sources.reject { |source| source.fetch("cluster").nil? }.map { |source| source.fetch("key") }
+      assert_equal preview.fetch("collision_clusters").flatten.sort, clustered.sort
+      cut = sources.find { |source| source["truncated"] == ["name"] }
+      assert_equal long, fragments_of("#{P}.zones.options.adoption_sources.detail", "key" => cut.fetch("key"),
+                                                                                    "path" => ["name"])
+    end
   end
 
-  def test_a_799_edge_run_and_its_finding_page_their_edges_with_compact_schedule_rows
+  def test_a_large_edge_run_and_its_finding_page_their_edges_with_compact_schedule_rows
     type_id = created("#{P}.thermal_bridges.types.create", "values" => { "name" => "Long", "group" => "15-Ambient" })
               .fetch("id")
-    vertices = Array.new(800) { |index| Sketchup::Vertex.new(Geom::Point3d.new(index * 0.33, 0, 0)) }
+    vertices = Array.new(41) { |index| Sketchup::Vertex.new(Geom::Point3d.new(index * 0.33, 0, 0)) }
     edges = vertices.each_cons(2).with_index.map do |(from, to), index|
       edge = Sketchup::Edge.new(1000 + index, from, to)
       assign(edge, format("tbe_%012d", index), type_id)
@@ -244,34 +248,36 @@ class OccurrenceDetailTest < PhComposerTestCase
     @model.entities << zone_group(100, "Z", edges, :transformation => Geom::Transformation.translation([100, 0, 0]))
     whole = API.query(:context => @context, :name => "#{P}.thermal_bridges.schedule.all").fetch("value")
     run = whole.dig("runs", 0)
-    assert_equal 799, run.fetch("edge_paths").length
+    assert_equal 40, run.fetch("edge_paths").length
 
-    assert_equal "request.response_too_large", query("#{P}.thermal_bridges.schedule.list", "limit" => 1).fetch("code")
-    page = completed(query("#{P}.thermal_bridges.schedule.list", "compact" => true))
-    row = page.dig("runs", 0)
-    totals = whole.fetch("totals")
-    assert_equal [799, 800, 0], row.values_at("edge_count", "point_count", "index")
-    assert_equal totals.reject { |key, _value| key == "by_type" }.merge("type_count" => 1), page.fetch("totals")
-    assert_equal totals.fetch("by_type"), rows_of("#{P}.thermal_bridges.schedule.by_type.list", {}, "by_type")
-    refute row.key?("edge_paths")
-    assert_equal run.fetch("findings").map { |finding|
-      [finding.fetch("code"), finding.dig("locate", "edge_paths").length]
-    },
-                 row.fetch("findings").map { |finding| finding.values_at("code", "edge_count") }
-    assert_equal "thermal_bridge.psi_missing", row.dig("findings", 0, "code")
+    PhComposer::Pages.with_budgets(:page_bytes => 1_800, :reply_bytes => 3_500, :text_bytes => 1_200) do
+      assert_equal "request.response_too_large", query("#{P}.thermal_bridges.schedule.list", "limit" => 1).fetch("code")
+      page = completed(query("#{P}.thermal_bridges.schedule.list", "compact" => true))
+      row = page.dig("runs", 0)
+      totals = whole.fetch("totals")
+      assert_equal [40, 41, 0], row.values_at("edge_count", "point_count", "index")
+      assert_equal totals.reject { |key, _value| key == "by_type" }.merge("type_count" => 1), page.fetch("totals")
+      assert_equal totals.fetch("by_type"), rows_of("#{P}.thermal_bridges.schedule.by_type.list", {}, "by_type")
+      refute row.key?("edge_paths")
+      assert_equal run.fetch("findings").map { |finding|
+        [finding.fetch("code"), finding.dig("locate", "edge_paths").length]
+      },
+                   row.fetch("findings").map { |finding| finding.values_at("code", "edge_count") }
+      assert_equal "thermal_bridge.psi_missing", row.dig("findings", 0, "code")
 
-    members = rows_of("#{P}.thermal_bridges.runs.members.list", { "identifier" => row.fetch("identifier") }, "members",
-                      :pages => 2)
-    assert_equal run.fetch("edge_paths"), members.map { |member| member.fetch("path") }
-    assert_equal run.fetch("points_m").each_cons(2).to_a, members.map { |member| member.fetch("points_m") }
-    assert_in_delta (100 + 0.33) * 0.0254, members.first.dig("points_m", 1, 0), 1e-9
-    named = rows_of("#{P}.thermal_bridges.runs.members.list", { "identifier" => row.fetch("identifier"),
-                                                                "finding" => 0 }, "members")
-    assert_equal run.dig("findings", 0, "locate", "edge_paths"), named.map { |member| member.fetch("path") }
-    assert_equal "target.not_found", query("#{P}.thermal_bridges.runs.members.list",
-                                           "identifier" => "tb_gone").fetch("code")
-    assert_equal "target.not_found", query("#{P}.thermal_bridges.runs.members.list",
-                                           "identifier" => row.fetch("identifier"), "finding" => 9).fetch("code")
+      members = rows_of("#{P}.thermal_bridges.runs.members.list",
+                        { "identifier" => row.fetch("identifier") }, "members", :pages => 2)
+      assert_equal run.fetch("edge_paths"), members.map { |member| member.fetch("path") }
+      assert_equal run.fetch("points_m").each_cons(2).to_a, members.map { |member| member.fetch("points_m") }
+      assert_in_delta (100 + 0.33) * 0.0254, members.first.dig("points_m", 1, 0), 1e-9
+      named = rows_of("#{P}.thermal_bridges.runs.members.list", { "identifier" => row.fetch("identifier"),
+                                                                  "finding" => 0 }, "members")
+      assert_equal run.dig("findings", 0, "locate", "edge_paths"), named.map { |member| member.fetch("path") }
+      assert_equal "target.not_found", query("#{P}.thermal_bridges.runs.members.list",
+                                             "identifier" => "tb_gone").fetch("code")
+      assert_equal "target.not_found", query("#{P}.thermal_bridges.runs.members.list",
+                                             "identifier" => row.fetch("identifier"), "finding" => 9).fetch("code")
+    end
   end
 
   # An Edge whose assignment holds a map larger than one reply: its full rows refuse, the summary rows fit and
@@ -415,38 +421,40 @@ class OccurrenceDetailTest < PhComposerTestCase
 
   def test_one_large_connected_convert_group_is_reviewed_compactly_read_whole_and_converted_whole
     PhComposer::Registry.install([PhComposer::Windows]) unless PhComposer::Registry.installed?("ph_composer.windows")
-    rings = (0...14).flat_map { |i| (0...14).map { |j| ring(0.5 + (i * 0.5), 0.5 + (j * 0.25), 0.5, 0.25) } }
-    faces = zone_with(rings, :outer => [[0, 0], [20, 0], [20, 20], [0, 20]], :holes => [ring(0.5, 0.5, 7, 3.5)])
+    rings = (0...5).flat_map { |i| (0...5).map { |j| ring(0.5 + (i * 0.5), 0.5 + (j * 0.25), 0.5, 0.25) } }
+    faces = zone_with(rings, :outer => [[0, 0], [20, 0], [20, 20], [0, 20]], :holes => [ring(0.5, 0.5, 2.5, 1.25)])
     paths = faces.map { |face| [@group.persistent_id, face.persistent_id] }
     whole = API.query(:context => @context, :name => "#{P}.windows.units.convert_review",
                       :params => { "paths" => paths })
                .fetch("value")
     group = whole.dig("groups", 0)
-    assert_equal [1, 196], [whole.fetch("groups").length, group.fetch("sources").length]
+    assert_equal [1, 25], [whole.fetch("groups").length, group.fetch("sources").length]
 
-    assert_equal "request.response_too_large",
-                 query("#{P}.windows.units.convert_review", "paths" => paths).fetch("code")
-    compact = completed(query("#{P}.windows.units.convert_review", "paths" => paths, "compact" => true))
-    row = compact.dig("groups", 0)
-    assert_equal [196, group.reject { |name, _value| name == "sources" }],
-                 [row.fetch("source_count"), row.reject { |name, _value|
-                   %w[source_count sources_digest].include?(name)
-                 }]
-    sources = fragments_of("#{P}.windows.units.convert_review.detail", { "paths" => paths,
-                                                                         "path" => ["groups", 0, "sources"] },
-                           row.fetch("sources_digest"))
-    assert_equal group.fetch("sources"), sources
+    PhComposer::Pages.with_budgets(:page_bytes => 1_800, :reply_bytes => 3_500, :text_bytes => 1_200) do
+      assert_equal "request.response_too_large",
+                   query("#{P}.windows.units.convert_review", "paths" => paths).fetch("code")
+      compact = completed(query("#{P}.windows.units.convert_review", "paths" => paths, "compact" => true))
+      row = compact.dig("groups", 0)
+      assert_equal [25, group.reject { |name, _value| name == "sources" }],
+                   [row.fetch("source_count"), row.reject { |name, _value|
+                     %w[source_count sources_digest].include?(name)
+                   }]
+      sources = fragments_of("#{P}.windows.units.convert_review.detail", { "paths" => paths,
+                                                                           "path" => ["groups", 0, "sources"] },
+                             row.fetch("sources_digest"))
+      assert_equal group.fetch("sources"), sources
 
-    revision = @session.revision
-    params = { "groups" => [{ "sources" => sources.map { |source| source.slice("path", "digest") } }] }
-    converted = agent("invoke", "name" => "#{P}.windows.units.convert", "params" => params,
-                                "expected_revision" => revision)
-    assert_equal %w[completed committed], converted.values_at("status", "effect"), converted.inspect
+      revision = @session.revision
+      params = { "groups" => [{ "sources" => sources.map { |source| source.slice("path", "digest") } }] }
+      converted = agent("invoke", "name" => "#{P}.windows.units.convert", "params" => params,
+                                  "expected_revision" => revision)
+      assert_equal %w[completed committed], converted.values_at("status", "effect"), converted.inspect
+    end
   end
 
-  def test_a_floor_segment_with_450_holes_reads_its_loops_exactly
+  def test_a_floor_segment_with_many_holes_reads_its_loops_exactly
     outer = rectangle(0, 0, 30, 30)
-    holes = Array.new(450) { |index| rectangle(0.5 + (index % 25), 0.5 + (index / 25), 0.2, 0.2) }
+    holes = Array.new(30) { |index| rectangle(0.5 + (index % 10), 0.5 + (index / 10), 0.2, 0.2) }
     inches = ->(corners) { corners.map { |x, y, z| Geom::Point3d.new(x * INCHES, y * INCHES, z * INCHES) } }
     face = Sketchup::Face.new(1111, {}, :points => inches.call(outer), :holes => holes.map(&inches))
     SPACES::FLOOR_SEGMENT_STORE.write(face, segment_record("S"))
@@ -457,10 +465,14 @@ class OccurrenceDetailTest < PhComposerTestCase
     whole = API.query(:context => @context, :name => "#{P}.spaces.floor_segments.list", :params => list)
                .dig("value", "floor_segments", 0)
 
-    assert_equal "request.response_too_large", query("#{P}.spaces.floor_segments.list", list).fetch("code")
-    reference = completed(query("#{P}.spaces.floor_segments.list", scope)).dig("floor_segments", 0, "reference")
-    loops = fragments_of("#{P}.spaces.detail", "floor_segment" => reference, "path" => ["loops_m"])
-    assert_equal [451, whole.fetch("loops_m")], [loops.length, loops]
+    reference = nil
+    loops = nil
+    PhComposer::Pages.with_budgets(:page_bytes => 1_200, :reply_bytes => 2_000, :text_bytes => 800) do
+      assert_equal "request.response_too_large", query("#{P}.spaces.floor_segments.list", list).fetch("code")
+      reference = completed(query("#{P}.spaces.floor_segments.list", scope)).dig("floor_segments", 0, "reference")
+      loops = fragments_of("#{P}.spaces.detail", "floor_segment" => reference, "path" => ["loops_m"])
+      assert_equal [31, whole.fetch("loops_m")], [loops.length, loops]
+    end
     assert_in_delta 120 * 0.0254, loops.dig(0, 0, 2), 1e-9
     stale = reference.merge("floor_segment_id" => "fsg_#{'Z' * 12}")
     assert_equal "target.changed", query("#{P}.spaces.detail", "floor_segment" => stale, "path" => ["loops_m"])

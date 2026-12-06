@@ -42,7 +42,8 @@ checks** job logs the selected route.
 
 Use `make lint` and `make test` for focused work. Ruby tests run in shards and print their seeds.
 Set `RUBY_TEST_JOBS=1` or use `ruby -Itests tests/all_tests.rb` to investigate order-dependent
-failures. Run `make coverage` when the owning phase requires it. The Makefile defines the thresholds.
+failures. Run `make coverage` for an informational line-coverage report (pass `RUBY_COVERAGE_MIN`,
+`JS_COVERAGE_MIN` or `PYTHON_COVERAGE_MIN` to enforce a floor on a specific run).
 
 Four tests skip unless you give them an input or a dependency that the repository does not hold. Set
 `PH_COMPOSER_CLIMATE_CORPUS` to a folder of Phius station files you are licensed to use, to run

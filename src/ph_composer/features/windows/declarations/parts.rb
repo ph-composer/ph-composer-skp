@@ -95,7 +95,7 @@ module PhComposer
         end
         summary = type_summary(record, display, findings.fetch(nil, []))
         # The summary rides on every page, so the rows get what it leaves of the page budget.
-        room = [Pages::MAX_PAGE_BYTES - JSON.generate(summary).bytesize, Pages::MAX_PAGE_BYTES / 4].max
+        room = [Pages.max_page_bytes - JSON.generate(summary).bytesize, Pages.max_page_bytes / 4].max
         page, next_cursor = Pages.bounded(request, "#{FEATURE_ID}.types.elements.list", rows,
                                           :key => ->(element) { [element.fetch("index")] }, :max_bytes => room)
         { "type" => summary, "elements" => page, "next_cursor" => next_cursor, "total" => rows.length }

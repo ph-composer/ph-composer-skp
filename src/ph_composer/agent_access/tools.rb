@@ -107,7 +107,7 @@ module PhComposer
                                   :cursor => arguments["cursor"])
         end
 
-        API.preview(:context => context, :name => name, :params => params, :within => Executor::MAX_RESULT_BYTES)
+        API.preview(:context => context, :name => name, :params => params, :within => Pages.reply_bytes)
       end
 
       # One mutation with the sequence the binding assigns, which every invoke result carries. A request dispatch

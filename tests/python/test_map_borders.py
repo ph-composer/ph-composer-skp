@@ -52,7 +52,7 @@ def rings(text: str, layer: str) -> list[list[int]]:
 def test_the_polyline_encoding_round_trips() -> None:
     numbers = [0, 1, -1, 31, -32, 1000, -17999, 36000, 5]
     assert map_borders.polyline(numbers) == "?A@}@~@o}@|cb@_ieAI"
-    # tests/outline_map_test.js decodes these two rings in the panel.
+    # tests/js_parity_test.js decodes these two rings in the panel.
     assert map_borders.polyline([100, 200, 300, -400, -50, 60]) == "gEoKwQ~WbBwB"
     assert map_borders.polyline([-1000, -500, 10, 10, 0, -20]) == "n}@f^SS?f@"
     assert map_borders.unpolyline(map_borders.polyline(numbers)) == numbers

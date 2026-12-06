@@ -121,13 +121,14 @@ module PhComposer
     # The longest run of whole characters from `offset` whose escaped form fits MAX_TEXT_BYTES. Escaping
     # only lengthens text, so it starts at the budget in raw bytes and shrinks in proportion until it fits.
     def cut(text, offset)
-      length = [text.bytesize - offset, MAX_TEXT_BYTES].min
+      limit = Pages.max_text_bytes || MAX_TEXT_BYTES
+      length = [text.bytesize - offset, limit].min
       loop do
         piece = whole_characters(text, offset, length)
         escaped = JSON.generate(piece).bytesize - 2
-        return piece if escaped <= MAX_TEXT_BYTES
+        return piece if escaped <= limit
 
-        length = [piece.bytesize * MAX_TEXT_BYTES / escaped, piece.bytesize - 1].min
+        length = [piece.bytesize * limit / escaped, piece.bytesize - 1].min
       end
     end
 

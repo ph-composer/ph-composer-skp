@@ -36,7 +36,7 @@ module PhComposer
                         .merge(@counts.keys.to_h { |part| [part, named(whole.fetch(part))] })
                         .merge("unreadable" => whole.fetch("unreadable").first(DETAIL_ROWS))
                  end
-        budget = [Pages::MAX_PAGE_BYTES - JSON.generate(beside).bytesize, 0].max
+        budget = [Pages.max_page_bytes - JSON.generate(beside).bytesize, 0].max
         indexed = whole.fetch("runs").each_with_index.map do |row, index|
           [[index], request.params["compact"] ? compact(bound(row), index) : bound(row)]
         end

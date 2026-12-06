@@ -181,9 +181,9 @@
       "sha256": "9b41f895d216ee7a482ed5d4dc0bec62016ecb99eca9f22644333f3ed09c7f52"
     },
     "html/features/climate/shared.js": {
-      "bytes": 4640,
+      "bytes": 4632,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b802e2fbf68df1b8d0beac03df815bf0d828dfd61a6dcb7809030fee4b3dca04"
+      "sha256": "edf7b4e030b37f8d19a8f9342b43ab69022b7c9b51d89eae0dcfdf7fb9de8d7d"
     },
     "html/features/climate/site.js": {
       "bytes": 6751,

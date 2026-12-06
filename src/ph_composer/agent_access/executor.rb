@@ -122,16 +122,17 @@ module PhComposer
       # `acted` marks a tool that may have changed something (every tool but the reads): its outcome is
       # never turned into a refusal by its size.
       def result(value, acted: false, images: false)
+        limit = Pages.reply_bytes
         value, image = detach_image(value, images)
         text = JSON.generate(value)
-        if text.bytesize > MAX_RESULT_BYTES && acted && outcome?(value)
+        if text.bytesize > limit && acted && outcome?(value)
           value = trimmed(value)
           text = JSON.generate(value)
-          value = minimal(value) if text.bytesize > MAX_RESULT_BYTES
+          value = minimal(value) if text.bytesize > limit
           text = JSON.generate(value)
         end
-        if text.bytesize > MAX_RESULT_BYTES
-          return error("The result is #{text.bytesize} bytes, over the #{MAX_RESULT_BYTES}-byte limit. Ask for " \
+        if text.bytesize > limit
+          return error("The result is #{text.bytesize} bytes, over the #{limit}-byte limit. Ask for " \
                        "less: a smaller page, fewer fields or one owner's operations.",
                        "request.response_too_large")
         end

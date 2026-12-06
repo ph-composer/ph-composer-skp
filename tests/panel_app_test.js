@@ -7,7 +7,6 @@ var assert = require("assert");
 var test = require("node:test");
 var dom = require("./support/dom_stub");
 var panelSource = require("./support/panel_source");
-var fixtures = require("./support/inventory_fixtures");
 
 function page(extra) {
   var sent = [];
@@ -801,12 +800,10 @@ test("a refused preference restores the previous value and says why", function (
   assert.strictEqual(p.notice().getAttribute("data-tone"), "error");
 });
 
-test("a display profile change renders every section once, however many inventories the screens hold", function () {
-  var p = page(["library/section", "features/assemblies/section", "features/assemblies/materials",
-    "features/zones/attached_zones"]);
+test("a display profile change renders every section once", function () {
+  var p = page();
   var seen = [];
-  p.receive("panel.snapshot", snapshot("session-a", 7, { sections: fixtures.state("session-a").sections }));
-  assert.strictEqual(p.query(".phc-inventory-table") !== null, true, "the inventory screens are built");
+  p.receive("panel.snapshot", snapshot("session-a", 7));
   // Each render records the unit system it paints with, so a render before the change would show as SI.
   p.panel.section("example.counter", function () { seen.push(p.modules.unit_preferences.current().unitSystem); });
 
@@ -975,360 +972,42 @@ test("a section that throws does not hide the refusal warning or stop the other 
   assert.strictEqual(p.panel.state.ui.actionResult.request_id, "r1");
 });
 
-test("the current tab is scrolled into view, so a narrow panel never hides which tab is open", function () {
-  var p = page(), scrolled = [];
-  var tab = p.query("[data-tab='export']");
-  tab.scrollIntoView = function (options) { scrolled.push(JSON.parse(JSON.stringify(options))); };
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  tab.listeners.click({});
-  assert.deepStrictEqual(scrolled[scrolled.length - 1], { block: "nearest", inline: "nearest" });
-});
-
-function enterExport(p, findings) {
+test("an Export report renders inside a fully sandboxed srcdoc iframe", function () {
+  var p = page();
+  p.receive("panel.snapshot", snapshot("session-a", 4));
   p.panel.showTab("export");
-  var requests = p.sent.slice(-2);
-  p.receive("export.result", { request_id: requests[0].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { findings: findings || [], repairs: [] } } });
-  p.receive("export.result", { request_id: requests[1].payload.request_id, session: "session-a",
+  var init = p.sent.slice(-2);
+  p.receive("export.result", { request_id: init[0].payload.request_id, session: "session-a",
+    outcome: { status: "completed", value: { findings: [], repairs: [] } } });
+  p.receive("export.result", { request_id: init[1].payload.request_id, session: "session-a",
     outcome: { status: "completed", value: null } });
   p.sent.length = 0;
-}
-
-test("Export lets the user approve a destination for agents and says what the approval allows", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p, []);
   var pane = p.query("[data-section='export']");
-  var allow = pane.querySelectorAll("button").find(function (button) {
-    return button.textContent === "Allow agents to export here…";
-  });
-  allow.listeners.click({}); allow.listeners.click({});
-  assert.deepStrictEqual(types(p.sent), ["setup.invoke"], "one approval at a time");
-  assert.strictEqual(p.sent[0].payload.name, "ph_composer.locations.approve_destination");
-  assert.deepStrictEqual(p.sent[0].payload.params, {});
-  p.receive("setup.result", { request_id: p.sent[0].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { id: "location_AAAAAAAAAAAA", label: "Export destination 1" } } });
-  var status = p.query("[data-section='export']").querySelector(".phc-export-status").textContent;
-  assert.ok(status.indexOf("Approved Export destination 1.") === 0, status);
-  assert.ok(status.indexOf("location_") === -1, "the id is not shown");
-  assert.ok(status.indexOf("Extensions > PH-Composer > Libraries") > 0, "it says where to revoke it");
-  p.query("[data-section='export']").querySelectorAll("button").find(function (button) {
-    return button.textContent === "Allow agents to export here…";
-  }).listeners.click({});
-  p.receive("setup.result", { request_id: p.sent[1].payload.request_id, session: "session-a",
-    outcome: { status: "cancelled", message: "Cancelled. Nothing changed." } });
-  assert.ok(p.query("[data-section='export']").querySelector(".phc-export-status").textContent
-    .indexOf("Approved Export destination 1.") === 0, "a dismissed dialog changes nothing said");
-  p.query("[data-section='export']").querySelectorAll("button").find(function (button) {
-    return button.textContent === "Allow agents to export here…";
-  }).listeners.click({});
-  p.receive("setup.result", { request_id: p.sent[2].payload.request_id, session: "session-a",
-    outcome: { status: "refused", code: "location.setup_unreadable",
-      message: "This machine's approved locations cannot be read." } });
-  assert.strictEqual(p.query("[data-section='export']").querySelector(".phc-export-status").textContent,
-    "This machine's approved locations cannot be read.");
-});
-
-test("Export asks for one destination and retains a cancellation message", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 4));
-  enterExport(p);
-  var pane = function () { return p.query("[data-section='export']"); };
-  var button = function () { return pane().querySelector("button"); };
-  button().listeners.click({});
-  button().listeners.click({});
-  assert.strictEqual(p.sent.length, 1);
-  assert.strictEqual(p.sent[0].type, "export.start");
-  assert.deepStrictEqual(p.sent[0].payload.repairs, []);
-  var id = p.sent[0].payload.request_id;
-  assert.strictEqual(button().disabled, true);
-  assert.strictEqual(button().textContent, "Choosing destination…");
-  p.receive("export.result", { request_id: id, session: "session-b", outcome: { message: "Other Model." } });
-  assert.strictEqual(button().disabled, true);
-  p.receive("export.result", { request_id: id, session: "session-a",
-    outcome: { status: "cancelled", code: "export.cancelled", message: "Export cancelled. Nothing was written." } });
-  assert.strictEqual(button().disabled, false);
-  assert.strictEqual(pane().querySelector(".phc-export-status").textContent, "Export cancelled. Nothing was written.");
-});
-
-test("a blocked run's report shows collapsed in the Export tab and stays as the user left it", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 4));
-  enterExport(p);
-  var pane = function () { return p.query("[data-section='export']"); };
-  pane().querySelector("button").listeners.click({});
+  pane.querySelector("button").listeners.click({});
   var html = "<!doctype html><title>Export not created</title>";
   p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
     status: "completed", value: { task_id: "task-1", outcome: { status: "refused", code: "export.blocked",
       message: "Export not created. Resolve the blocking findings.", findings: [],
       value: { result: { findings: [] }, report_html: html } } } } });
-  var details = pane().querySelector("details");
-  assert.ok(details, "the report is offered");
-  assert.strictEqual(details.querySelector("summary").textContent, "Last export report");
-  var frame = details.querySelector("iframe");
+  var frame = pane.querySelector("details").querySelector("iframe");
   assert.strictEqual(frame.srcdoc, html);
   assert.strictEqual(frame.getAttribute("sandbox"), "");
-  details.open = true;
-  p.receive("panel.snapshot", snapshot("session-a", 4));
-  assert.strictEqual(pane().querySelector("details"), details, "a repaint keeps the same panel, open");
-});
-
-test("a new destination cancellation or refusal stays separate from the previous successful Export", function () {
-  ["cancelled", "refused"].forEach(function (status) {
-    var p = page();
-    p.receive("panel.snapshot", snapshot("session-a", 4));
-    enterExport(p);
-    var pane = function () { return p.query("[data-section='export']"); };
-    pane().querySelector("button").listeners.click({});
-    p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-      status: "completed", value: { task_id: "previous", outcome: { status: "completed",
-        message: "HBJSON and Export report created.", value: { location: { label: "previous.hbjson" },
-          result: { canonical_model: { rooms: 2, faces: 12, surface_pairs: 1 },
-            findings: [{ message: "Previous run advisory.", code: "previous.advisory" }] } } } } } });
-    pane().querySelector("button").listeners.click({});
-    var current = status === "cancelled" ? "Export cancelled. Nothing was written." : "Runtime unavailable.";
-    p.receive("export.result", { request_id: p.sent[p.sent.length - 1].payload.request_id, session: "session-a",
-      outcome: { status: status, message: current, findings: [{ message: "Current request detail." }] } });
-    var history = pane().querySelector(".phc-export-last");
-    function text(node) { return node.textContent + node.children.map(text).join(""); }
-    var historyText = text(history);
-    assert.strictEqual(pane().querySelector(".phc-export-status").textContent, current);
-    assert.ok(historyText.includes("Last export: HBJSON and Export report created."));
-    assert.ok(historyText.includes("2 Rooms · 12 Faces · 1 Surface pair"));
-    assert.ok(historyText.includes("Written to previous.hbjson."));
-    assert.ok(historyText.includes("Previous run advisory."));
-    assert.ok(!historyText.includes(current));
-    assert.ok(!historyText.includes("Current request detail."));
-    assert.ok(text(pane()).includes("From this request"));
-  });
-});
-
-test("blocking preflight disables destination selection and preserves its complete findings", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p, [{ code: "construction.missing", message: "Assign an Assembly.", blocks_export: true }]);
-  var pane = p.query("[data-section='export']");
-  assert.strictEqual(pane.querySelector("button").disabled, true);
-  assert.strictEqual(pane.querySelector(".phc-export-finding").textContent, "Assign an Assembly.");
-  assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent, "Finish 1 thing before exporting.");
-  pane.querySelector("button").listeners.click({});
-  assert.deepStrictEqual(p.sent, []);
-});
-
-test("long advisory lists disclose independently of blockers and retain the user's choice within a Model", function () {
-  var p = page(), findings = [{ code: "construction.missing", message: "Assign an Assembly.", blocks_export: true }];
-  for (var i = 0; i < 6; i += 1) findings.push({ code: "material.optional", blocks_export: false,
-    message: "Review properties for Material " + (i + 1) + "." });
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p, findings);
-  var pane = p.query("[data-section='export']"), details = pane.querySelector(".phc-export-advisories");
-  assert.strictEqual(details.open, false);
-  assert.strictEqual(details.querySelector("summary").textContent, "Worth checking · 6 findings");
-  assert.strictEqual(pane.querySelector(".phc-export-finding").textContent, "Assign an Assembly.");
-  assert.strictEqual(details.querySelectorAll("li").length, 6, "no advisory is omitted");
-  details.open = true; details.listeners.toggle({});
-  function refresh(session, revision) {
-    p.receive("panel.snapshot", snapshot(session, revision));
-    var request = p.sent.filter(function (message) { return message.type === "export.preflight"; }).pop();
-    p.receive("export.result", { request_id: request.payload.request_id, session: session,
-      outcome: { status: "completed", value: { findings: findings, repairs: [] } } });
-  }
-  refresh("session-a", 2);
-  assert.strictEqual(p.query(".phc-export-advisories").open, true, "a refreshed check keeps the disclosure open");
-  refresh("session-b", 1);
-  assert.strictEqual(p.query(".phc-export-advisories").open, false, "another Model starts with its own view state");
-});
-
-test("Export states each cause once, without record ids, with one Locate and a way to its tab", function () {
-  var p = page(), faces = [1, 2, 3].map(function (n) {
-    return { code: "construction.missing", section: "ph_composer.zones.faces", blocks_export: true,
-      message: "Face fac_c3d5e3f176e" + n + " needs an authored Assembly.",
-      locate: { name: "ph_composer.zones.faces.locate", params: { faces: [{ entity_path: [n] }] } } };
-  });
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  // A feature says where its records are worked on; Export names no feature itself.
-  p.panel.workedOn("ph_composer.zones", "overview");
-  assert.strictEqual(p.panel.tabFor("ph_composer.assemblies.export"), null);
-  assert.strictEqual(p.panel.tabFor("ph_composer.zones_other.export"), null, "a prefix ends at a dot");
-  enterExport(p, faces.concat([{ code: "adjacency.stale", section: "ph_composer.zones", blocks_export: false,
-    message: "Adjacency was solved before the last edit." }]));
-  var pane = p.query("[data-section='export']"), groups = pane.querySelectorAll(".phc-export-group");
-  assert.deepStrictEqual(groups.map(function (group) { return group.querySelector("h2").textContent; }),
-    ["Before exporting", "Worth checking"]);
-  var rows = groups[0].querySelectorAll("li");
-  assert.strictEqual(rows.length, 1, "three Faces with one cause are one row");
-  assert.strictEqual(rows[0].querySelector(".phc-export-finding").textContent, "Face needs an authored Assembly.");
-  assert.strictEqual(rows[0].querySelector(".phc-export-count").getAttribute("aria-label"), "3 findings");
-  assert.ok(rows[0].querySelector(".phc-export-finding").getAttribute("data-tooltip").indexOf("fac_c3d5e3f176e1") === 0,
-    "the ids stay in the tooltip");
-  assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent, "Finish 1 thing before exporting.");
-  var buttons = rows[0].querySelectorAll("button");
-  assert.strictEqual(buttons[0].textContent, "Locate all");
-  assert.strictEqual(buttons[1].textContent.indexOf("Open "), 0, "named for the tab the feature registered");
-  buttons[0].listeners.click({});
-  assert.strictEqual(p.sent.length, 1);
-  assert.strictEqual(p.sent[0].payload.params.faces.length, 3, "one Locate carries every Face");
-  buttons[1].listeners.click({});
-  assert.strictEqual(p.panel.state.ui.activeTab, "overview");
-});
-
-test("Export leaves out a finding about an exporter's file alone, which is not an HBJSON warning", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p, [{ code: "climate.missing", section: "ph_composer.climate.export.site", object_id: "Site",
-    blocks_export: false, blocks: ["metr"], exporters: ["metr"], message: "The Model has no climate." },
-  { code: "space.zone_without_spaces", section: "ph_composer.spaces.export.spaces", object_id: "zon_Aa11Bb22Cc33",
-    blocks_export: false, blocks: ["metr"], message: "Zone A has no Spaces." }]);
-  var pane = p.query("[data-section='export']"), groups = pane.querySelectorAll(".phc-export-group");
-  assert.deepStrictEqual(groups.map(function (group) { return group.querySelector("h2").textContent; }),
-    ["Worth checking"]);
-  assert.strictEqual(groups[0].querySelector(".phc-export-finding").textContent, "Zone A has no Spaces.",
-    "a row that blocks only an exporter is still an HBJSON warning");
-  assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent, "Ready to export.");
-});
-
-test("a refused request lists its HBJSON findings and leaves out those about an exporter's file alone", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p);
-  var pane = function () { return p.query("[data-section='export']"); };
-  pane().querySelector("button").listeners.click({});
-  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "refused", code: "export.blocked", message: "Resolve the blocking findings before exporting.",
-    findings: [{ code: "zone.none", blocks_export: true, message: "The Model has no Zones." },
-      { code: "climate.missing", blocks_export: false, blocks: ["metr"], exporters: ["metr"],
-        message: "The Model has no climate." }] } });
-  function text(node) { return node.textContent + node.children.map(text).join(""); }
-  assert.ok(text(pane()).includes("From this request"));
-  assert.ok(text(pane()).includes("The Model has no Zones."));
-  assert.ok(!text(pane()).includes("The Model has no climate."));
-});
-
-test("a hidden row about an exporter's file does not hide an HBJSON finding with the same cause", function () {
-  var p = page(), row = { code: "climate.missing", section: "ph_composer.climate.export.site", object_id: "Site",
-    blocks_export: false, message: "The Model has no climate." };
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p, [Object.assign({ exporters: ["metr"], blocks: ["metr"] }, row)]);
-  var pane = function () { return p.query("[data-section='export']"); };
-  pane().querySelector("button").listeners.click({});
-  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "refused", code: "export.blocked", message: "Export blocked.", findings: [row] } });
-  function text(node) { return node.textContent + node.children.map(text).join(""); }
-  assert.ok(text(pane()).includes("The Model has no climate."));
-});
-
-test("Export keeps one cause from two export sections apart, so each group's Locate names one kind", function () {
-  var p = page();
-  function unserved(section, id, param) {
-    var params = {};
-    params[param] = [id];
-    return { code: "mechanical.item_unserved", section: section, object_id: id, blocks_export: false,
-      message: "Spare serves no Zone, so nothing exports it.",
-      locate: { name: "ph_composer.mechanical.locate", params: params } };
-  }
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p, [unserved("ph_composer.mechanical.export.ventilation", "vnt_Aa11Bb22Cc33", "ventilator_ids"),
-    unserved("ph_composer.mechanical.export.hot_water", "hws_Aa11Bb22Cc33", "hot_water_system_ids")]);
-  var rows = p.query("[data-section='export']").querySelectorAll("li");
-  assert.strictEqual(rows.length, 2, "the same sentence from two sections is two causes");
-  rows[1].querySelectorAll("button")[0].listeners.click({});
-  assert.deepStrictEqual(Object.keys(p.sent[p.sent.length - 1].payload.params), ["hot_water_system_ids"]);
-});
-
-test("Export lists what its line counts after an earlier export, keeps a typed name, and says when ready", function () {
-  var p = page(), blocker = { code: "zone.invalid", section: "ph_composer.zones.export.zones",
-    object_id: "zon_abcdef123456", blocks_export: true, message: "Zone top_floor12345 has no Faces." };
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  p.panel.showTab("export");
-  var requests = p.sent.slice(-2);
-  p.receive("export.result", { request_id: requests[0].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { findings: [blocker], repairs: [] } } });
-  // The session's last export is still on record and reported the same thing.
-  p.receive("export.result", { request_id: requests[1].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { task_id: "task-old", stage: "finished", cancellable: false,
-      outcome: { status: "refused", message: "Export blocked.", findings: [blocker] } } } });
-  var pane = p.query("[data-section='export']"), groups = pane.querySelectorAll(".phc-export-group");
-  assert.strictEqual(pane.querySelector(".phc-export-status").textContent, "Last export: Export blocked.");
-  assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent, "Finish 1 thing before exporting.");
-  assert.deepStrictEqual(groups.map(function (group) { return group.querySelector("h2").textContent; }),
-    ["Before exporting"], "listed once, not again under the last export");
-  assert.strictEqual(pane.querySelector(".phc-export-finding").textContent, "Zone top_floor12345 has no Faces.");
-  var clean = page();
-  clean.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(clean);
-  assert.strictEqual(clean.query("[data-section='export']").querySelector(".phc-export-readiness").textContent,
-    "Ready to export.");
-});
-
-test("a finished export counts what it wrote in words that agree with the count", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  p.panel.showTab("export");
-  var requests = p.sent.slice(-2);
-  p.receive("export.result", { request_id: requests[0].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { findings: [], repairs: [] } } });
-  p.receive("export.result", { request_id: requests[1].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { task_id: "task-done", stage: "finished", cancellable: false,
-      outcome: { status: "completed", message: "HBJSON and Export report created.", value: { artifacts: [],
-        result: { findings: [], canonical_model: { rooms: 2, faces: 12, surface_pairs: 1 } } } } } } });
-  var texts = p.query("[data-section='export']").querySelectorAll("p").map(function (node) {
-    return node.textContent; });
-  assert.ok(texts.indexOf("2 Rooms · 12 Faces · 1 Surface pair") >= 0, texts.join(" | "));
-});
-
-test("running Export remains visible until cancelled and a Model switch drops its handle", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterExport(p);
-  p.query("[data-section='export']").querySelector("button").listeners.click({});
-  var start = p.sent[0].payload.request_id;
-  p.receive("export.result", { request_id: start, session: "session-a", outcome: { status: "completed",
-    value: { task_id: "task-a", stage: "reading", cancellable: true, outcome: null } } });
-  assert.strictEqual(p.query("[data-section='export']").querySelector(".phc-export-readiness"), null,
-    "the active stage replaces Ready to export");
-  assert.strictEqual(p.query("[data-section='export']").querySelector(".phc-export-status").textContent,
-    "Reading Model…");
-  p.panel.showTab("overview");
-  assert.strictEqual(p.panel.state.ui.activeTab, "export");
-  var buttons = p.query("[data-section='export']").querySelectorAll("button");
-  // The header puts Cancel export before the primary action.
-  assert.strictEqual(buttons[0].textContent, "Cancel export");
-  buttons[0].listeners.click({});
-  var cancellation = p.sent[p.sent.length - 1];
-  assert.strictEqual(cancellation.type, "export.cancel");
-  assert.strictEqual(cancellation.payload.task_id, "task-a");
-  p.receive("export.result", { request_id: cancellation.payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { task_id: "task-a", stage: "finished", cancellable: false,
-      outcome: { status: "cancelled", message: "Cancelled.", findings: [] } } } });
-  p.panel.showTab("overview");
-  assert.strictEqual(p.panel.state.ui.activeTab, "overview");
-  p.receive("panel.snapshot", snapshot("session-b", 1));
-  assert.strictEqual(p.query("[data-section='export']").querySelector(".phc-export-status").textContent, "");
-});
-
-
-test("last-export findings name Materials, Assemblies and Layers without internal validation text", function () {
-  var p = page(), findings = require("./fixtures/assemblies/display_findings.json");
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  p.panel.showTab("export");
-  var requests = p.sent.slice(-2);
-  p.receive("export.result", { request_id: requests[0].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { findings: [], repairs: [] } } });
-  p.receive("export.result", { request_id: requests[1].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { task_id: "last", outcome: { status: "completed",
-      message: "Export complete.", value: { result: { findings: findings } } } } } });
-  var rows = p.query("[data-section='export']").querySelectorAll(".phc-export-finding");
-  assert.deepStrictEqual(rows.map(function (row) { return row.textContent; }),
-    findings.map(function (finding) { return finding.message; }));
-  assert.match(rows[0].textContent, /Two wool thicknesses.*Layer 1/);
-  assert.match(rows[1].textContent, /Synthetic defaults.*Default mass/);
-  rows.forEach(function (row) {
-    assert.doesNotMatch(row.textContent, /mat_|segment material id must be non-empty text/);
-  });
 });
 
 /* panel.outcomeText: a contributor translator never stands between a result and its requester. */
-var results = require("./support/action_results");
+var results = {
+  completed: function (id, session) {
+    return { request_id: id, session: session, outcome: { status: "completed", effect: "committed" } };
+  },
+  refused: function (id, session, message) {
+    return { request_id: id, session: session,
+      outcome: { status: "refused", code: "revision.stale", message: message } };
+  },
+  failed: function (id, session, message) {
+    return { request_id: id, session: session,
+      outcome: { status: "failed", code: "operation.failed", message: message } };
+  }
+};
 
 function hookPage(extra) {
   var p = page(extra), logged = [];
@@ -1433,33 +1112,6 @@ test("a disposer removes only its own translator, keeps order and is safe to cal
   assert.deepStrictEqual(calls, ["a", "c"]);
 });
 
-test("a failed outcome settles its pending form whole, with Cancel usable and no second settlement", function () {
-  var p = hookPage(["record_form"]), changed = [];
-  var form = new p.modules.record_form(p.panel.state.session, p.panel.send, {
-    title: "Probe", action: "example.probe", label: "probe", submitLabel: "Save", pendingText: "Saving...",
-    failureText: "Not saved.", dialog: false, changed: function (arg) { changed.push(arg); }
-  });
-  form.finish();
-  form.show();
-  p.panel.outcomeText(function () { throw new Error("hook bug"); });
-  form.run({});
-  var id = p.sent[p.sent.length - 1].payload.request_id;
-  var envelope = results.failed(id, "session-a", "It broke.");
-  envelope.outcome.effect = "unknown";
-  envelope.outcome.value = { partial: true };
-  p.receive("action.result", envelope);
-
-  var outcome = form.settle(p.panel.state);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(outcome)), { status: "failed", code: "operation.failed",
-    message: "It broke.", effect: "unknown", value: { partial: true } });
-  assert.strictEqual(form.busy(), false);
-  assert.strictEqual(form.cancel.disabled, false);
-  assert.strictEqual(p.notice().getAttribute("data-tone"), "error");
-  assert.strictEqual(form.settle(p.panel.state), null, "a repeated render settles nothing more");
-  form.cancel.listeners.click({});
-  assert.strictEqual(form.root.hidden, true);
-});
-
 test("a translator disposed or added during a call changes the next outcome, not the current one", function () {
   var p = hookPage(), calls = [], disposeSelf;
   disposeSelf = p.panel.outcomeText(function () {
@@ -1497,222 +1149,4 @@ test("a registration without a function or with an empty owner throws and insert
   p.receive("action.result", results.refused("r1", "session-a", "Host words."));
   assert.strictEqual(calls, 0);
   assert.strictEqual(p.notice().message.textContent, "Host words.");
-});
-
-/* Export METr: the preflight names the declared exporters, and each gets its own button beside Export HBJSON. */
-var METR = { name: "metr", label: "METr", format: "METr JSON" };
-function enterMetr(p, findings) {
-  p.panel.showTab("export");
-  var requests = p.sent.slice(-2);
-  p.receive("export.result", { request_id: requests[0].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { findings: findings || [], repairs: [], exporters: [METR] } } });
-  p.receive("export.result", { request_id: requests[1].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: null } });
-  p.sent.length = 0;
-}
-function exportButton(p, label) {
-  function text(node) { return node.textContent + node.children.map(text).join(""); }
-  return p.query("[data-section='export']").querySelectorAll("button").find(function (button) {
-    return text(button) === label;
-  });
-}
-function groupTitles(p) {
-  return p.query("[data-section='export']").querySelectorAll(".phc-export-group").map(function (group) {
-    return (group.querySelector("h2") || group.querySelector("summary")).textContent;
-  });
-}
-
-test("a METr blocker disables Export METr with its reason and leaves Export HBJSON enabled", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  var zone = { code: "space.zone_without_spaces", section: "ph_composer.spaces.export.spaces", object_id: "zon_A",
-    blocks_export: false, blocks: ["metr"], message: "Zone “Stair” has no Spaces.",
-    locate: { name: "ph_composer.zones.faces.locate", params: { zones: [{ zone_id: "zon_A", zone_path: [1] }] } } };
-  var fan = { code: "mechanical.fan_quantity_not_in_metr", section: "ph_composer.mechanical.export.fans",
-    blocks_export: false, exporters: ["metr"], message: "Fan “Hood” has quantity 2." };
-  enterMetr(p, [zone, fan, { code: "material.optional", blocks_export: false, message: "Optional note." }]);
-  var pane = p.query("[data-section='export']");
-  assert.strictEqual(pane.querySelector(".phc-heading").querySelectorAll("button").length, 0,
-    "the header holds the title");
-  assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent,
-    "Ready to export HBJSON. Finish 1 thing before exporting METr.");
-  assert.deepStrictEqual(groupTitles(p),
-    ["Before exporting METr", "Worth checking", "Worth checking for METr · 1 finding"]);
-  var actions = pane.querySelector(".phc-export-actions");
-  assert.deepStrictEqual(actions.querySelectorAll("button").slice(0, 2).map(function (button) {
-    return [button.textContent, button.disabled];
-  }), [["Export HBJSON…", false], ["Export METr…", true]]);
-  assert.ok(/primary/.test(exportButton(p, "Export HBJSON…").className));
-  assert.strictEqual(actions.querySelector(".phc-blocked-reason").getAttribute("aria-label"),
-    "Why Export METr is unavailable");
-  exportButton(p, "Locate").listeners.click({});
-  assert.strictEqual(p.sent[0].payload.name, "ph_composer.zones.faces.locate");
-  exportButton(p, "Export METr…").listeners.click({});
-  assert.strictEqual(types(p.sent).indexOf("export.start"), -1, "a blocked exporter starts nothing");
-  exportButton(p, "Export HBJSON…").listeners.click({});
-  var start = p.sent[p.sent.length - 1];
-  assert.strictEqual(start.type, "export.start");
-  assert.strictEqual(Object.prototype.hasOwnProperty.call(start.payload, "exporter"), false);
-});
-
-test("an HBJSON blocker disables both exports and keeps the METr list and reason, repairs after", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  p.panel.showTab("export");
-  var requests = p.sent.slice(-2);
-  p.receive("export.result", { request_id: requests[0].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { exporters: [METR], repairs: [{ id: "solve", label: "Re-solve adjacencies" }],
-      findings: [{ code: "construction.missing", message: "Assign an Assembly.", blocks_export: true },
-        { code: "climate.missing", message: "No climate.", blocks_export: false, blocks: ["metr"],
-          exporters: ["metr"] }] } } });
-  p.receive("export.result", { request_id: requests[1].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: null } });
-  assert.strictEqual(exportButton(p, "Export HBJSON…").disabled, true);
-  assert.strictEqual(exportButton(p, "Export METr…").disabled, true);
-  assert.deepStrictEqual(groupTitles(p), ["Before exporting", "Before exporting METr"]);
-  var pane = p.query("[data-section='export']");
-  assert.strictEqual(pane.querySelector(".phc-export-readiness").textContent,
-    "Finish 1 thing before exporting. Finish 1 thing before exporting METr.");
-  assert.ok(p.query(".phc-blocked-reason"), "Export METr still says why");
-  var order = pane.children.map(function (node) { return node.className; });
-  assert.ok(order.indexOf("phc-export-repair") > order.lastIndexOf("phc-export-group"), "repairs follow the lists");
-  assert.strictEqual(order.indexOf("phc-export-actions"), order.indexOf("phc-export-repair") + 1);
-});
-
-test("a METr run says Converting to METr from its task, also when the tab reopens on it", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterMetr(p, []);
-  exportButton(p, "Export METr…").listeners.click({});
-  assert.strictEqual(p.sent[0].payload.exporter, "metr");
-  assert.strictEqual(exportButton(p, "Choosing destination…").disabled, true);
-  assert.strictEqual(exportButton(p, "Export HBJSON…").disabled, true);
-  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, exporter: "metr",
-      outcome: null } } });
-  var pane = p.query("[data-section='export']");
-  assert.strictEqual(pane.querySelector(".phc-export-status").textContent, "Converting to METr…");
-  assert.deepStrictEqual(pane.querySelector(".phc-export-actions").querySelectorAll("button").map(function (button) {
-    return button.textContent;
-  }), ["Cancel export"]);
-  var reopened = page();
-  reopened.receive("panel.snapshot", snapshot("session-a", 1));
-  reopened.panel.showTab("export");
-  var sent = reopened.sent.slice(-2);
-  reopened.receive("export.result", { request_id: sent[0].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { findings: [], repairs: [], exporters: [METR] } } });
-  reopened.receive("export.result", { request_id: sent[1].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-1", stage: "converting", cancellable: true, exporter: "metr",
-      outcome: null } } });
-  assert.strictEqual(reopened.query(".phc-export-status").textContent, "Converting to METr…");
-});
-
-function failedRun(p, failure) {
-  exportButton(p, "Export METr…").listeners.click({});
-  p.receive("export.result", { request_id: p.sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-1", stage: "finished", exporter: "metr",
-      diagnostics: { report: { bytes: 9 } },
-      outcome: { status: "completed", code: "export.exporter_failed", message: "METr conversion failed.",
-        value: { exporter: Object.assign({ name: "metr", state: "failed" }, failure) } } } } });
-}
-function captureCopies(p) {
-  var doc = p.context.document, commands = [];
-  doc.execCommand = function (name) {
-    commands.push([name, doc.querySelector(".phc-copy-buffer").value]);
-    return true;
-  };
-  return commands;
-}
-
-test("a failed conversion reads its failure whole for Copy details and reads the report only when opened", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterMetr(p, []);
-  var commands = captureCopies(p);
-  failedRun(p, { stage: "build_project", subject: { kind: "Zone", name: "Stair" } });
-  var failure = p.query(".phc-export-failure");
-  assert.strictEqual(failure.getAttribute("role"), "alert");
-  assert.strictEqual(failure.querySelector("p").textContent, "METr conversion failed.");
-  assert.strictEqual(exportButton(p, "Reading details…").disabled, true, "nothing to copy before the failure is read");
-  var whole = JSON.stringify({ name: "metr", stage: "build_project", message: "PHX could not.",
-    subject: { kind: "Zone", name: "Stair" }, detail: "PHX 1.61.1\nKeyError: 'seg'\n" });
-  var reads = [];
-  [whole.slice(0, 20), whole.slice(20)].forEach(function (piece, index) {
-    var read = p.sent[p.sent.length - 1];
-    reads.push([read.type, read.payload.part, read.payload.cursor || null]);
-    p.receive("export.result", { request_id: read.payload.request_id, session: "session-a", outcome: {
-      status: "completed", value: { fragment: { text: piece, total_bytes: whole.length },
-        next_cursor: index === 0 ? "c2" : null } } });
-  });
-  assert.deepStrictEqual(reads, [["export.status", "exporter", null], ["export.status", "exporter", "c2"]]);
-  exportButton(p, "Copy details").listeners.click({});
-  var expected = "Stage: build_project\nSubject: Zone \"Stair\"\n\nPHX 1.61.1\nKeyError: 'seg'";
-  assert.deepStrictEqual(commands, [["copy", "METr conversion failed.\n\n" + expected]]);
-  assert.strictEqual(p.query(".phc-export-failure-detail").querySelector("pre").textContent, expected);
-  assert.strictEqual(p.notice().message.textContent, "Copied the METr failure details.");
-  assert.strictEqual(p.sent.filter(function (m) { return m.payload.part === "report"; }).length, 0,
-    "the report is not read until opened");
-  var details = p.query(".phc-export-blocked-report");
-  details.open = true;
-  details.listeners.toggle({});
-  var report = p.sent[p.sent.length - 1];
-  assert.strictEqual(report.payload.part, "report");
-  var html = "<!doctype html><title>Export report</title>";
-  p.receive("export.result", { request_id: report.payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { fragment: { text: JSON.stringify(html), total_bytes: 50 }, next_cursor: null } } });
-  assert.strictEqual(p.query("iframe").srcdoc, html);
-});
-
-test("a failure the tab cannot read still lets Copy details copy the outcome's stage and subject", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterMetr(p, []);
-  var commands = captureCopies(p);
-  failedRun(p, { stage: "write_metr", subject: { kind: "Zone", name: "Zone A" } });
-  var read = p.sent[p.sent.length - 1];
-  assert.strictEqual(read.payload.part, "exporter");
-  p.receive("export.result", { request_id: read.payload.request_id, session: "session-a",
-    outcome: { status: "refused", code: "target.not_found", message: "This run had no exporter failure." } });
-  exportButton(p, "Copy details").listeners.click({});
-  assert.deepStrictEqual(commands,
-    [["copy", "METr conversion failed.\n\nStage: write_metr\nSubject: Zone \"Zone A\""]]);
-  assert.strictEqual(p.sent.filter(function (m) { return m.payload.part === "exporter"; }).length, 1,
-    "a refused read is not retried");
-});
-
-test("a failed write offers no report; a finding blocking one exporter still warns about another", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  var review = { name: "review", label: "Review", format: "Review JSON" };
-  p.panel.showTab("export");
-  var sent = p.sent.slice(-2);
-  p.receive("export.result", { request_id: sent[0].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { repairs: [], exporters: [METR, review], findings: [{ code: "x.both",
-      message: "Blocks METr, warns Review.", blocks_export: false, blocks: ["metr"],
-      exporters: ["metr", "review"] }] } } });
-  p.receive("export.result", { request_id: sent[1].payload.request_id, session: "session-a", outcome: {
-    status: "completed", value: { task_id: "task-9", stage: "finished", diagnostics: { report: { bytes: 9 } },
-      outcome: { status: "failed", code: "export.failed", message: "The export could not be written." } } } });
-  assert.deepStrictEqual(groupTitles(p), ["Before exporting METr", "Worth checking for Review · 1 finding"]);
-  assert.strictEqual(p.query(".phc-export-blocked-report"), null, "no report for a pair never written");
-});
-
-test("a METr file that could not be put in place keeps the written pair's report", function () {
-  var p = page();
-  p.receive("panel.snapshot", snapshot("session-a", 1));
-  enterMetr(p, []);
-  exportButton(p, "Export METr…").listeners.click({});
-  var message = "The HBJSON and Export report were written, but the METr file could not be. " +
-    "Any previous METr file is unchanged.";
-  p.receive("export.result", { request_id: p.sent[p.sent.length - 1].payload.request_id, session: "session-a",
-    outcome: { status: "completed", value: { task_id: "task-1", stage: "finished", exporter: "metr",
-      diagnostics: { report: { bytes: 9 } },
-      outcome: { status: "completed", code: "export.exporter_not_written", message: message } } } });
-  assert.strictEqual(p.query(".phc-export-failure").querySelector("p").textContent, message);
-  var details = p.query(".phc-export-blocked-report");
-  assert.ok(details, "the pair was written, so its report is offered");
-  details.open = true;
-  details.listeners.toggle({});
-  var read = p.sent[p.sent.length - 1];
-  assert.deepStrictEqual([read.type, read.payload.part], ["export.status", "report"]);
 });

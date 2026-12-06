@@ -2843,7 +2843,6 @@
 
   // Each Type row with display.install_topology derived on every read, as Installs.topology_facts derives it:
   // an edge is shared or partly shared by the non-empty elements beyond it, and only a perimeter edge paints.
-  // tests/support/window_fixtures.js builds the same facts for the offline editor tests.
   Host.prototype.windowTypes = function () {
     var types = JSON.parse(JSON.stringify(this.windows.types || { records: [] }));
     types.records.forEach(function (type) {

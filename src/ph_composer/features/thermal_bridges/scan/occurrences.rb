@@ -169,7 +169,7 @@ module PhComposer
       # What the page's runs may take: the page budget less what travels beside them, never below one row,
       # which Pages.bounded always sends.
       def budget(beside)
-        [Pages::MAX_PAGE_BYTES - JSON.generate(beside).bytesize, 0].max
+        [Pages.max_page_bytes - JSON.generate(beside).bytesize, 0].max
       end
 
       # Every Thermal Bridge Type's record by id. A type that cannot be read refuses the read, as it would

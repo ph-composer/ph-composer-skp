@@ -312,8 +312,7 @@ step.
 `spaces_colour_by_walkthrough.rb` turns each Spaces mode on through `ph_composer.colour_by.activate`,
 reads its legend (labels, counts and summed figures) back from `ph_composer.colour_by.state`, shows
 Show Spaces with every optional line and the selection totals, and puts the readouts back as it found them. It writes
-nothing; `revision_moved` says so. `tests/spaces_colour_by_walkthrough_test.rb` runs it on the reference
-model.
+nothing; `revision_moved` says so.
 
 ```sh
 uv run tools/hostkit/host_bridge.py eval \
@@ -326,7 +325,6 @@ uv run tools/hostkit/host_bridge.py eval \
 duplicates one and deletes one, each a registered action and one native Undo step, and reads the
 catalog back through `ph_composer.thermal_bridges.types.all`. `verify` compares that read with the
 expected catalog, so it serves after Undo and Redo and after a save and reopen.
-`tests/thermal_bridge_types_walkthrough_test.rb` runs it offline.
 
 ```sh
 uv run tools/hostkit/host_bridge.py eval \
@@ -342,8 +340,7 @@ uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeTypesWalkthrough.verify'
 `ventilators_walkthrough.rb` creates two Ventilators, edits one's quantity, duplicates it and deletes the
 other, each a registered action and one native Undo step, and reads the catalog back through
 `ph_composer.mechanical.ventilators.all`. `verify` compares that read with the expected catalog, so it
-serves after Undo and Redo and after a save and reopen. `tests/ventilators_walkthrough_test.rb` runs it
-offline.
+serves after Undo and Redo and after a save and reopen.
 
 ```sh
 uv run tools/hostkit/host_bridge.py eval \
@@ -377,7 +374,7 @@ uv run tools/hostkit/host_bridge.py eval 'VentilatorsWalkthrough.serve_verify'
 `pipe_types_walkthrough.rb` creates two Pipe Types, edits one's diameter, duplicates it and deletes the
 other, each a registered action and one native Undo step, and reads the catalog back through
 `ph_composer.piping.pipe_types.all`. `verify` compares that read with the expected catalog, so it serves
-after Undo and Redo and after a save and reopen. `tests/pipe_types_walkthrough_test.rb` runs it offline.
+after Undo and Redo and after a save and reopen.
 
 ```sh
 uv run tools/hostkit/host_bridge.py eval \
@@ -398,7 +395,7 @@ store them, so a type restored under another id fails.
 `duct_types_walkthrough.rb` creates two Duct Types, makes one Rectangular (its diameter goes with the shape),
 duplicates it and deletes the other, each a registered action and one native Undo step, and reads the catalog back
 through `ph_composer.ducting.duct_types.all`. `verify` compares that read with the expected catalog, so it serves
-after Undo and Redo and after a save and reopen. `tests/duct_types_walkthrough_test.rb` runs it offline.
+after Undo and Redo and after a save and reopen.
 
 ```sh
 uv run tools/hostkit/host_bridge.py eval \
@@ -420,8 +417,7 @@ store them, so a type restored under another id fails.
 `selection` reads them through `ph_composer.thermal_bridges.edges.selection` with each Edge's type
 name, quantity, `copied` flag and refusal; `assign` and `clear` send the references and values that
 read returned, one native Undo step each; `replace` deletes a type with `replacement_id`, moving its
-Edges to another type in the same step. `tests/thermal_bridge_assignment_walkthrough_test.rb` runs it
-offline. `thermal_bridge_reference_model.rb` builds the host gate's model in an empty one: two adjacent
+Edges to another type in the same step. `thermal_bridge_reference_model.rb` builds the host gate's model in an empty one: two adjacent
 Zones, a Zone in a turned wrapper, the five reference types, a Window Unit on Zone A's south wall, the
 Balcony line across Zone B's south wall and a line at the Model root, every Face classified as Zones
 suggests, with `select(name)` standing in for a native selection of the named Edges.
@@ -484,7 +480,7 @@ uv run tools/hostkit/host_bridge.py eval 'ThermalBridgeColourByWalkthrough.cost'
 `piping_assignment_walkthrough.rb` creates a Piping group linked to a Hot Water System and opens it, draws three
 connected lines in it (on the host, draw them with the Line tool instead, case M13b), assigns the selection a Pipe
 Type and role and clears it, each a registered action and one native Undo step, and reads the selection back through
-`ph_composer.piping.pipes.selection`. `tests/piping_assignment_walkthrough_test.rb` runs it offline. It needs a Hot
+`ph_composer.piping.pipes.selection`. It needs a Hot
 Water System named HWS-1 and the Pipe Type PT-1 (`PipeTypesWalkthrough.run`).
 
 ```sh
@@ -503,7 +499,7 @@ uv run tools/hostkit/host_bridge.py eval 'PipingAssignmentWalkthrough.groups'
 lines in it (on the host, draw them with the Line tool instead, case M14c), assigns the selection a Duct Type and
 the Outdoor air direction, sets their quantity to 2 keeping both, and clears them, each a registered action and one
 native Undo step, and reads the selection back through `ph_composer.ducting.ducts.selection`.
-`tests/ducting_assignment_walkthrough_test.rb` runs it offline. It needs a Ventilator named ERV-1 and the Duct Type
+It needs a Ventilator named ERV-1 and the Duct Type
 DT-2 (`DuctTypesWalkthrough.run`).
 
 ```sh

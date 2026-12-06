@@ -171,53 +171,56 @@ class DefinitionDetailTest < PhComposerTestCase
     one = completed(query("#{P}.assemblies.assemblies.segments.list",
                           "assembly_id" => id, "layer_id" => layers.last.fetch("id")))
     assert_equal [[29, 12]], [[one.dig("segments", 0, "layer_index"), one.fetch("total")]]
-    assert_equal "target.not_found",
-                 query("#{P}.assemblies.assemblies.segments.list", "assembly_id" => id,
-                                                                   "layer_id" => "lyr_#{'Z' * 12}").fetch("code")
+    missing = query("#{P}.assemblies.assemblies.segments.list", "assembly_id" => id, "layer_id" => "lyr_#{'Z' * 12}")
+    assert_equal "target.not_found", missing.fetch("code")
 
-    write_assemblies_using(material, 600)
+    write_assemblies_using(material, 35)
     ASSEMBLIES::KIND.store.write(@model, "id" => "asm_#{'B' * 12}", "schema_version" => 1)
     whole = completed(API.query(:context => @context, :name => "#{P}.assemblies.materials.list",
                                 :params => { "ids" => [material] })).dig("records", 0)
-    assert_equal "request.response_too_large",
-                 query("#{P}.assemblies.materials.list", "ids" => [material]).fetch("code")
-    use_pages = pages_of("#{P}.assemblies.materials.uses.list", { "material_id" => material }, "uses")
+    use_pages = PhComposer::Pages.with_budgets(:page_bytes => 1_800, :reply_bytes => 3_500) do
+      assert_equal "request.response_too_large",
+                   query("#{P}.assemblies.materials.list", "ids" => [material]).fetch("code")
+      pages_of("#{P}.assemblies.materials.uses.list", { "material_id" => material }, "uses")
+    end
     assert_equal [1], use_pages.map { |page| page.fetch("unreadable") }.uniq
-    uses = use_pages.flat_map { |page| page.fetch("uses") }
-    assert_equal whole.fetch("uses").sort_by { |use| use.fetch("assembly_id") }, uses
+    assert_equal whole.fetch("uses").sort_by { |use| use.fetch("assembly_id") },
+                 use_pages.flat_map { |page| page.fetch("uses") }
   end
 
   def test_an_oversized_preview_keeps_its_digest_and_is_reviewed_in_full_then_applied
     old = create_material("Old")
     replacement = create_material("Replacement")
-    write_assemblies_using(old, 400)
+    write_assemblies_using(old, 35)
     action = { "name" => "#{P}.assemblies.materials.delete",
                "params" => { "id" => old, "replacement_id" => replacement } }
     whole = API.preview(:context => @context, :name => action.fetch("name"), :params => action.fetch("params"))
-    assert_operator JSON.generate(whole).bytesize, :>, BUDGET
-    revision = @session.revision
+    PhComposer::Pages.with_budgets(:page_bytes => 1_500, :reply_bytes => 3_000, :text_bytes => 1_200) do
+      assert_operator JSON.generate(whole).bytesize, :>, PhComposer::Pages.reply_bytes
+      revision = @session.revision
 
-    compact = agent("preview", action)
-    assert_equal %w[completed ok], compact.values_at("status", "code")
-    assert_equal whole.fetch("proposal_digest"), compact.fetch("proposal_digest")
-    assert_equal [nil, [], []], compact.values_at("value", "affected", "findings")
-    assert_equal whole.fetch("affected").length, compact.dig("detail", "parts", "affected", "count")
-    assert(compact.dig("detail", "parts").values.all? { |part| part.fetch("stable") })
-    reviewed = PreviewParts::PARTS.to_h { |part| [part, preview_part(action, part, compact)] }
-    assert_equal whole.slice(*PreviewParts::PARTS), reviewed
-    assert_equal revision, @session.revision
+      compact = agent("preview", action)
+      assert_equal %w[completed ok], compact.values_at("status", "code")
+      assert_equal whole.fetch("proposal_digest"), compact.fetch("proposal_digest")
+      assert_equal [nil, [], []], compact.values_at("value", "affected", "findings")
+      assert_equal whole.fetch("affected").length, compact.dig("detail", "parts", "affected", "count")
+      assert(compact.dig("detail", "parts").values.all? { |part| part.fetch("stable") })
+      reviewed = PreviewParts::PARTS.to_h { |part| [part, preview_part(action, part, compact)] }
+      assert_equal whole.slice(*PreviewParts::PARTS), reviewed
+      assert_equal revision, @session.revision
 
-    stray = agent("preview", action.merge("cursor" => "x"))
-    assert_equal "params.invalid", stray.fetch("code")
-    first = agent("preview", action.merge("part" => "affected"))
-    create_material("Someone else's edit")
-    expired = agent("preview", action.merge("part" => "affected", "cursor" => first.dig("value", "next_cursor")))
-    assert_equal "query.cursor_expired", expired.fetch("code")
+      stray = agent("preview", action.merge("cursor" => "x"))
+      assert_equal "params.invalid", stray.fetch("code")
+      first = agent("preview", action.merge("part" => "affected"))
+      create_material("Someone else's edit")
+      expired = agent("preview", action.merge("part" => "affected", "cursor" => first.dig("value", "next_cursor")))
+      assert_equal "query.cursor_expired", expired.fetch("code")
 
-    again = agent("preview", action)
-    applied = agent("invoke", action.merge("expected_revision" => again.fetch("revision"),
-                                           "proposal_digest" => again.fetch("proposal_digest")))
-    assert_equal %w[completed committed], applied.values_at("status", "effect")
+      again = agent("preview", action)
+      applied = agent("invoke", action.merge("expected_revision" => again.fetch("revision"),
+                                             "proposal_digest" => again.fetch("proposal_digest")))
+      assert_equal %w[completed committed], applied.values_at("status", "effect")
+    end
   end
 
   def test_the_new_reads_change_nothing
@@ -304,30 +307,34 @@ class DefinitionDetailTest < PhComposerTestCase
   # A create's ids derive from the session, revision, action and params (context/AGENT_INTERFACE.md, "Writes
   # with observable outcomes"), so its preview reads by part across calls and its invoke stages those ids.
   def test_a_preview_that_creates_records_reads_by_part_across_calls_and_its_invoke_names_the_same_ids
-    parts = Array.new(800) { |index| { "label" => "Part #{index}", "length_mm" => 10.0 } }
+    parts = Array.new(60) { |index| { "label" => "Part #{index}", "length_mm" => 10.0 } }
     action = { "name" => "test.fixture.create", "params" => { "parts" => parts } }
     whole = API.preview(:context => @context, :name => action.fetch("name"), :params => action.fetch("params"))
-    compact = agent("preview", action)
-    assert_equal [nil, []], compact.values_at("value", "affected")
-    assert_equal({ "value" => true, "affected" => true, "findings" => true },
-                 compact.dig("detail", "parts").transform_values { |part| part.fetch("stable") })
-    fragments = 0
-    counted = ->(cursor) { preview_fragment(action, "value", cursor).tap { fragments += 1 } }
-    assert_equal whole.fetch("value"), joined(counted, compact.dig("detail", "parts", "value"))
-    assert_operator fragments, :>, 1
-    assert_equal whole.fetch("affected"), preview_part(action, "affected", compact)
+    PhComposer::Pages.with_budgets(:page_bytes => 1_500, :reply_bytes => 3_000, :text_bytes => 1_200) do
+      compact = agent("preview", action)
+      assert_equal [nil, []], compact.values_at("value", "affected")
+      assert_equal({ "value" => true, "affected" => true, "findings" => true },
+                   compact.dig("detail", "parts").transform_values { |part| part.fetch("stable") })
+      fragments = 0
+      counted = ->(cursor) { preview_fragment(action, "value", cursor).tap { fragments += 1 } }
+      assert_equal whole.fetch("value"), joined(counted, compact.dig("detail", "parts", "value"))
+      assert_operator fragments, :>, 1
+      assert_equal whole.fetch("affected"), preview_part(action, "affected", compact)
 
-    created = assignment_invoke(action.fetch("name"), action.fetch("params"), compact.fetch("proposal_digest"))
-    assert_equal "committed", created.fetch("effect"), created.inspect
-    assert_equal whole.fetch("value"), created.fetch("value")
+      created = assignment_invoke(action.fetch("name"), action.fetch("params"), compact.fetch("proposal_digest"))
+      assert_equal "committed", created.fetch("effect"), created.inspect
+      assert_equal whole.fetch("value"), created.fetch("value")
+    end
   end
 
   # `stable` still marks a part a second run answers differently, here a create given random ids.
   def test_a_preview_that_names_other_ids_each_run_marks_those_parts_unstable
-    parts = Array.new(350) { |index| { "label" => "Part #{index}", "length_mm" => 10.0 } }
+    parts = Array.new(50) { |index| { "label" => "Part #{index}", "length_mm" => 10.0 } }
     random = ->(_session, _name, _params) { PhComposer::Records::Identity.method(:mint) }
-    compact = PhComposer::HandlerRequest.stub(:proposal_ids, random) do
-      agent("preview", "name" => "test.fixture.create", "params" => { "parts" => parts })
+    compact = PhComposer::Pages.with_budgets(:page_bytes => 1_500, :reply_bytes => 3_000, :text_bytes => 1_200) do
+      PhComposer::HandlerRequest.stub(:proposal_ids, random) do
+        agent("preview", "name" => "test.fixture.create", "params" => { "parts" => parts })
+      end
     end
     assert_equal({ "value" => false, "affected" => false, "findings" => true },
                  compact.dig("detail", "parts").transform_values { |part| part.fetch("stable") })
