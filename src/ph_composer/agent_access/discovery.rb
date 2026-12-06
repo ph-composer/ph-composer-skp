@@ -167,7 +167,7 @@ module PhComposer
         total = 2
         rows.take_while.with_index do |row, index|
           total += JSON.generate(row).bytesize + 1
-          index.zero? || total <= Pages::MAX_PAGE_BYTES
+          index.zero? || total <= Pages.max_page_bytes
         end
       end
 

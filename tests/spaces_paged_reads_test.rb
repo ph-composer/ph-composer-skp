@@ -183,16 +183,18 @@ class SpacesPagedReadsTest < PhComposerTestCase
     assert_equal %w[id loops_m reference schema_version], looped.keys.sort
   end
 
-  def test_six_hundred_floor_segments_walk_whole
-    faces = Array.new(600) { |index| floor_face(5000 + index, rectangle(index, 0, 1, 1), segment_record("S")) }
+  def test_many_floor_segments_walk_whole_within_the_byte_budget
+    faces = Array.new(30) { |index| floor_face(5000 + index, rectangle(index, 0, 1, 1), segment_record("S")) }
     space = space_group(1100, space_record("S", :number => "101"), [volume_group(1110, volume_record("S"), faces)])
     @model.entities << zone_group(1000, "A", [space])
     scope = { "space" => { "space_id" => "spc_SSSSSSSSSSSS", "entity_path" => [1000, 1100] }, "limit" => 500 }
 
-    pages = walk("floor_segments.list", scope, "floor_segments")
+    pages = PhComposer::Pages.with_budgets(:page_bytes => 1_800) do
+      walk("floor_segments.list", scope, "floor_segments")
+    end
 
     assert_operator pages.length, :>=, 2
-    assert_equal 600, pages.sum { |value| value["floor_segments"].length }
+    assert_equal 30, pages.sum { |value| value["floor_segments"].length }
   end
 
   def test_a_page_with_long_named_zones_fits_the_reply_limit
@@ -217,24 +219,49 @@ class SpacesPagedReadsTest < PhComposerTestCase
   end
 
   def test_many_spaces_page_within_the_byte_budget_and_walk_whole
-    many_spaces(300)
-    first = read("list", { "limit" => 500 })
-    walked = walk("list", { "limit" => 500 }, "spaces")
+    many_spaces(25)
+    first, walked = PhComposer::Pages.with_budgets(:page_bytes => 2_500) do
+      [read("list", { "limit" => 500 }), walk("list", { "limit" => 500 }, "spaces")]
+    end
 
-    assert_operator JSON.generate(first["spaces"]).bytesize, :<=, PhComposer::Pages::MAX_PAGE_BYTES
+    assert_operator JSON.generate(first["spaces"]).bytesize, :<=, 2_500
     refute_nil first["next_cursor"]
-    assert_equal 300, walked.sum { |value| value["spaces"].length }
-    assert_equal 300, walked.flat_map { |value| value["spaces"].map { |row| row["id"] } }.uniq.length
+    assert_equal 25, walked.sum { |value| value["spaces"].length }
+    assert_equal 25, walked.flat_map { |value| value["spaces"].map { |row| row["id"] } }.uniq.length
   end
 
   def test_a_cursor_answers_only_the_same_read_scope_and_fields
-    many_spaces(60)
-    cursor = read("list", { "fields" => ["values"] }).fetch("next_cursor")
+    many_spaces(15)
+    PhComposer::Pages.with_budgets(:page_bytes => 2_000) do
+      cursor = read("list", { "fields" => ["values"] }).fetch("next_cursor")
 
-    refute_nil cursor
-    assert_equal "params.invalid", query("list", { "fields" => ["metrics"], "cursor" => cursor })["code"]
-    @session.host_event(:transaction_committed)
-    assert_equal "query.cursor_expired", query("list", { "fields" => ["values"], "cursor" => cursor })["code"]
+      refute_nil cursor
+      assert_equal "params.invalid", query("list", { "fields" => ["metrics"], "cursor" => cursor })["code"]
+      @session.host_event(:transaction_committed)
+      assert_equal "query.cursor_expired", query("list", { "fields" => ["values"], "cursor" => cursor })["code"]
+    end
+  end
+
+  def test_with_budgets_restores_defaults_after_exit_and_exception
+    pages = PhComposer::Pages
+    defaults = [pages::MAX_PAGE_BYTES, pages::REPLY_BYTES, nil]
+    assert_equal defaults, [pages.max_page_bytes, pages.reply_bytes, pages.max_text_bytes]
+
+    pages.with_budgets(:page_bytes => 1_024, :reply_bytes => 2_048, :text_bytes => 512) do
+      assert_equal [1_024, 2_048, 512], [pages.max_page_bytes, pages.reply_bytes, pages.max_text_bytes]
+      pages.with_budgets(:page_bytes => 512) do
+        assert_equal [512, 2_048, 512], [pages.max_page_bytes, pages.reply_bytes, pages.max_text_bytes]
+      end
+      assert_equal [1_024, 2_048, 512], [pages.max_page_bytes, pages.reply_bytes, pages.max_text_bytes]
+    end
+    assert_equal defaults, [pages.max_page_bytes, pages.reply_bytes, pages.max_text_bytes]
+
+    assert_raises(RuntimeError) do
+      pages.with_budgets(:page_bytes => 512, :reply_bytes => 1_024, :text_bytes => 256) { raise "boom" }
+    end
+    assert_equal defaults, [pages.max_page_bytes, pages.reply_bytes, pages.max_text_bytes]
+    assert_raises(ArgumentError) { pages.with_budgets(:page_bytes => 0) { nil } }
+    assert_raises(ArgumentError) { pages.with_budgets(:text_bytes => 5) { nil } }
   end
 
   private

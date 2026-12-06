@@ -263,7 +263,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tests/support/action_results.js",
         "tests/support/assembly_assignment_fixtures.rb",
         "tests/support/construction_export_fixtures.rb",
         "tests/support/dom_stub.js",
@@ -280,7 +279,6 @@
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/zones/faces/*",
         "src/ph_composer/features/zones/*",
-        "tests/*overview*",
         "tests/classify*",
         "tests/face*",
         "tests/panel*",
@@ -411,7 +409,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tests/support/action_results.js",
         "tests/support/assembly_assignment_fixtures.rb",
         "tests/support/construction_export_fixtures.rb",
         "tests/support/dom_stub.js",
@@ -428,9 +425,6 @@
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/zones/faces/*",
         "src/ph_composer/features/zones/*",
-        "tests/*overview*",
-        "tests/overview_panel*",
-        "tests/table_test.js",
         "tests/zone_solve*",
         "tests/zone_overlap*",
         "tests/zone_face*",
@@ -713,7 +707,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tests/support/action_results.js",
         "tests/support/assembly_assignment_fixtures.rb",
         "tests/support/construction_export_fixtures.rb",
         "tests/support/dom_stub.js",
@@ -728,7 +721,6 @@
         "tests/support/test_feature.rb",
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/zones/faces/*",
-        "tests/*overview*",
         "tests/classify*",
         "tests/face*",
         "tests/panel*",
@@ -933,7 +925,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tests/support/action_results.js",
         "tests/support/assembly_assignment_fixtures.rb",
         "tests/support/construction_export_fixtures.rb",
         "tests/support/dom_stub.js",
@@ -950,9 +941,6 @@
         "src/ph_composer/extension.rb",
         "src/ph_composer/features/zones/faces/*",
         "src/ph_composer/features/zones/*",
-        "tests/*overview*",
-        "tests/overview_panel*",
-        "tests/table_test.js",
         "tests/zone_solve*",
         "tests/zone_overlap*",
         "tests/zone_face*",
@@ -1260,7 +1248,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tests/support/action_results.js",
         "tests/support/assembly_assignment_fixtures.rb",
         "tests/support/construction_export_fixtures.rb",
         "tests/support/dom_stub.js",
@@ -1281,7 +1268,6 @@
         "src/ph_composer/python/*",
         "src/ph_composer/runtime/*",
         "src/ph_composer/vendor/*",
-        "tests/*overview*",
         "tests/classify*",
         "tests/export*",
         "tests/face*",
@@ -1521,7 +1507,6 @@
         "src/ph_composer/session/*",
         "src/ph_composer/shell/*",
         "src/ph_composer/vendor/*",
-        "tests/*overview*",
         "tests/classify*",
         "tests/colour*",
         "tests/export*",
@@ -1999,7 +1984,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tests/support/action_results.js",
         "tests/support/dom_stub.js",
         "tests/support/fixture_files.rb",
         "tests/support/panel_files.js",
@@ -2008,7 +1992,6 @@
         "tests/support/sketchup/*",
         "tests/support/sketchup_stub.rb",
         "tests/support/test_feature.rb",
-        "tests/*overview*",
         "tests/panel*",
         "tools/hostkit/host_bridge*",
         "tools/hostkit/host_helpers.rb"
@@ -2198,9 +2181,6 @@
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
         "tests/feature_composition_test.rb",
-        "tests/subtabs_test.js",
-        "tests/record_edits_units_test.js",
-        "tests/inventory_grid_test.js",
         "tools/ui-preview/*"
       ],
       "native_control_required": true
@@ -2322,8 +2302,6 @@
         "src/ph_composer/shell/support_report.rb",
         "src/ph_composer/features/assemblies/*",
         "src/ph_composer/features/zones/declarations/*",
-        "tests/inventory*",
-        "tests/record_edits*",
         "tools/ui-preview/*"
       ],
       "native_control_required": true
@@ -2364,8 +2342,6 @@
         "src/ph_composer/shell/snapshot.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "tests/assembly_builder*",
-        "tests/assembly_canvas*",
         "tools/ui-preview/*"
       ],
       "native_control_required": true
@@ -2860,7 +2836,6 @@
         "src/ph_composer/export/workflow.rb",
         "src/ph_composer/export/artifact_pair.rb",
         "tests/library*",
-        "tests/window_inventory_test.js",
         "tests/file_export_test.rb",
         "tests/panel_test.rb",
         "tests/artifact_pair_test.rb"
@@ -2876,10 +2851,7 @@
         "src/ph_composer/html/base.css",
         "src/ph_composer/html/inventory.js",
         "src/ph_composer/html/library/*",
-        "src/ph_composer/html/features/windows/*",
-        "tests/window_inventory_test.js",
-        "tests/window_library_test.js",
-        "tests/inventory_sections_test.js"
+        "src/ph_composer/html/features/windows/*"
       ],
       "native_control_required": true
     },
@@ -3723,8 +3695,7 @@
         "src/ph_composer/html/overlay.js",
         "src/ph_composer/html/base.css",
         "src/ph_composer/library/setup*.rb",
-        "src/ph_composer/shell/panel*",
-        "tests/library_setup_test.js"
+        "src/ph_composer/shell/panel*"
       ],
       "native_control_required": true
     },
@@ -3770,8 +3741,6 @@
       "paths": [
         "src/ph_composer/html/features/assemblies/*",
         "src/ph_composer/features/assemblies/*",
-        "tests/assembly_builder*",
-        "tests/assembly_layer_drag*",
         "tools/ui-preview/assembly_layer_drag*"
       ],
       "native_control_required": true
@@ -3864,8 +3833,7 @@
         "src/ph_composer/html/features/zones/overview.js",
         "src/ph_composer/html/features/zones/faces_view.js",
         "src/ph_composer/html/features/zones/classify.js",
-        "tools/examples/zones/example_zone_view.js",
-        "tests/*zone_view*"
+        "tools/examples/zones/example_zone_view.js"
       ],
       "native_control_required": true
     },
@@ -3879,7 +3847,6 @@
         "src/ph_composer/features/spaces/reads.rb",
         "src/ph_composer/features/spaces/scan/*",
         "src/ph_composer/features/spaces/declarations/spaces.rb",
-        "tests/spaces_*panel*",
         "src/ph_composer/html/selection_bar.js",
         "src/ph_composer/html/features/zones/overview.js"
       ],

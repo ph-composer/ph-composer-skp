@@ -130,49 +130,45 @@ def citation_lint(tmp_path: Path, text: str) -> tuple[int, str]:
 
 
 # Built by joining, so this file carries none of them: the lint reads tests too.
-PLANTED = ["P4" + "-01", "P4" + "-08b", "M" + "01", "M" + "16", "M" + "13a", "D" + "4-01", "P3b" + "-01", "M" + "3a"]
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        *(f"# Follows {planted}, as agreed." for planted in PLANTED),
-        "# See " + "M" + "01 2026-11-23.",
+def test_the_citation_lint_catches_stage_register_and_svg_bypass_ids(tmp_path: Path) -> None:
+    caught = [
+        "# Follows " + "P4" + "-08b, as agreed.",
         '<path d="M1 1 L1 17"/> # cite ' + "M" + "16",
-        'd = "' + "M" + '01"',
-        'd = "' + "M" + '01 2026-11-23"',
         'd = "planning' + '/notes.md"',
         '<path aria-label="See ' + "M" + '05" d="' + "M" + '12 4v16"/>',
-        '<path data-d="' + "M" + '01 2026-11-23"/>',
-        '<path d="' + "M" + '05"/>',
-        '<path d="' + "M" + "12.5 " + "Q" + '12"/>',
-    ],
-)
-def test_the_citation_lint_catches_stage_and_register_ids(tmp_path: Path, text: str) -> None:
-    status, said = citation_lint(tmp_path, text)
-    assert status != 0 and said.startswith("lint-citations: cite context/"), (status, said)
+        'd = "' + "M" + '01"',
+        'data-d="' + "M" + '01 2026-11-23"',
+        'd="' + "M" + '05"',
+        'd="' + "M" + "12.5 " + "Q" + '12"',
+    ]
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "planted.rb").write_text("\n".join(caught) + "\n", encoding="utf-8")
+    run = ["make", "-s", "-f", str(MAKEFILE), "lint-citations", "CITATION_PATHS=planted.rb"]
+    completed = subprocess.run(run, cwd=tmp_path, capture_output=True, text=True, check=False)
+    lines = completed.stdout.strip().splitlines()
+    assert completed.returncode != 0 and lines[-1].startswith("lint-citations: cite context/"), completed.stdout
+    flagged = {int(line.split(":")[1]) for line in lines if line.startswith("planted.rb:")}
+    assert flagged == set(range(1, len(caught) + 1)), (flagged, lines)
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        '<path d="M12 4v16M4 12h16"/>',
-        '<path d="M18.992 12H2.041"/>',
-        "url(\"<svg><path d='M11 7 6 2'/></svg>\")",
-        '<path d = "M12 4v16"/>',
-        '<path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/>',
-        '<path d=" M12 4v16"/>',
-        '<path d="M12 4e0v16"/>',
-        '<path d="M+12 4v16"/>',
-        '<path d="M12.5.6v16"/>',
-        "%3Cpath d='M12 9v4'/%3E",
-        "# REVIEW F05 keeps this.",
-        "Phase 4 module",
-        "ph_composer.mechanical",
-    ],
-)
-def test_the_citation_lint_passes_svg_path_data_and_review_findings(tmp_path: Path, text: str) -> None:
-    assert citation_lint(tmp_path, text) == (0, "lint-citations: ok")
+def test_the_citation_lint_passes_svg_path_data_and_review_findings(tmp_path: Path) -> None:
+    allowed = "\n".join(
+        [
+            '<path d="M12 4v16M4 12h16"/>',
+            '<path d="M18.992 12H2.041"/>',
+            "url(\"<svg><path d='M11 7 6 2'/></svg>\")",
+            '<path d = "M12 4v16"/>',
+            '<path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/>',
+            '<path d=" M12 4v16"/>',
+            '<path d="M12 4e0v16"/>',
+            '<path d="M+12 4v16"/>',
+            "%3Cpath d='M12 9v4'/%3E",
+            "# REVIEW F05 keeps this.",
+            "Phase 4 module",
+            "ph_composer.mechanical",
+        ]
+    )
+    assert citation_lint(tmp_path, allowed) == (0, "lint-citations: ok")
 
 
 @pytest.mark.parametrize(

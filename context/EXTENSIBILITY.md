@@ -990,8 +990,8 @@ that export identifier, and changes the shared honeybee-ph `BldgSegment` in plac
 
 The development example is `tools/examples/zones/example_segment_note.rb` (the namespace and its
 validator) and `example_segment_note.js` (its section), loaded together by
-`example_segment_note_load.rb`; `tests/segment_settings_test.rb` and
-`tests/segment_rows_panel_test.js` run it. The first shipped section is Phius certification
+`example_segment_note_load.rb`; `tests/segment_settings_test.rb` runs the Ruby contract and the
+browser preview loads the section. The first shipped section is Phius certification
 (`features/certification/`, `html/features/certification/section.js` and
 `python/ph_composer_translation/certification_sections.py`), which also exports;
 `tests/segment_certification_test.rb` runs a development namespace through the same claim.

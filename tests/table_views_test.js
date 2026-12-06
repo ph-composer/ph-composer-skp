@@ -1,7 +1,10 @@
 "use strict";
 var assert = require("assert");
+var fs = require("fs");
+var path = require("path");
 var test = require("node:test");
 var panelSource = require("./support/panel_source");
+var root = require("./support/panel_files").root;
 
 // The kit part that lists a host table's views (context/EXTENSIBILITY.md, "Zone views").
 function views() {
@@ -44,4 +47,13 @@ test("a view registered before its host is held, and one whose host never declar
   assert.deepStrictEqual(Array.from(registry.unhosted()), ["orphan (host missing.table)"]);
   unregister();
   assert.deepStrictEqual(ids(registry.host("late.table").views(state([]))), []);
+});
+
+test("the host names no view and no feature beyond Zones", function () {
+  var host = fs.readFileSync(path.join(root, "src/ph_composer/html/features/zones/overview.js"), "utf8");
+  ["faces_view", "ph_composer.zones.faces", "classify", "spaces", "example."].forEach(function (name) {
+    assert.strictEqual(host.indexOf(name), -1, "overview.js names " + name);
+  });
+  var kit = fs.readFileSync(path.join(root, "src/ph_composer/html/table_views.js"), "utf8");
+  assert.strictEqual(/ph_composer\./.test(kit), false, "table_views.js names no feature");
 });

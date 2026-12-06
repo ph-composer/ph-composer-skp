@@ -40,7 +40,7 @@ module PhComposer
                       end)
           rows = units(reads, frame.plane, frame.origin, frame.width, frame.height)
           # The Face's geometry rides on every page, so the rows get what of the page budget it leaves.
-          budget = [Pages::MAX_PAGE_BYTES - JSON.generate(face).bytesize, 1].max
+          budget = [Pages.max_page_bytes - JSON.generate(face).bytesize, 1].max
           key = ->(row) { row.dig("reference", "entity_path") }
           page, next_cursor = Pages.bounded(request, QUERY, rows, :key => key, :max_bytes => budget)
           face.merge("units" => page, "next_cursor" => next_cursor, "total" => rows.length)

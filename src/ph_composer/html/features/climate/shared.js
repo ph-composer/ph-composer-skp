@@ -1,6 +1,6 @@
 /* What the Climate tab's parts share: the operation names, the snapshot sections they paint from, and the words
    for a site. The Model stores the climate zone's WUFI-Passive code; these labels mirror
-   features/climate/site/climate_zones.rb, which tests/climate_panel_test.js compares them with. */
+   features/climate/site/climate_zones.rb, which tests/js_parity_test.js compares them with. */
 PhComposerUI.define("features/climate/shared", ["fields", "units"], function (fields, units) {
   "use strict";
   var PREFIX = "ph_composer.climate.";
@@ -11,7 +11,7 @@ PhComposerUI.define("features/climate/shared", ["fields", "units"], function (fi
   var TEMPERATURE = fields.with(fields.TEMPERATURE_C, { label: "Temperature", allowBlank: true });
   var DISTANCE = fields.with(fields.DISTANCE_KM, { label: "Distance" });
   /* Phius's limit on how far the station may be from the site, 50 mi, held in km as
-     features/climate/climate/limit_check.rb holds it; tests/climate_panel_test.js compares the two. */
+     features/climate/climate/limit_check.rb holds it; tests/js_parity_test.js compares the two. */
   var DISTANCE_LIMIT_KM = 80.4672;
   // The record's columns and the eight fields a write is guarded by (features/climate/climate/schema.rb).
   var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

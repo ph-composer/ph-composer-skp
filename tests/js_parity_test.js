@@ -1,0 +1,76 @@
+"use strict";
+
+/* Cross-language parity between the panel's JavaScript constants/decoders and the Ruby and Python
+   sources they mirror: Climate zones and Phius distance limit, Building Segment settings choices and
+   defaults, and the outline map's encoded polyline rings. */
+
+var assert = require("assert");
+var fs = require("fs");
+var path = require("path");
+var test = require("node:test");
+var dom = require("./support/dom_stub");
+var panelSource = require("./support/panel_source");
+var root = require("./support/panel_files").root;
+
+function plain(value) { return JSON.parse(JSON.stringify(value)); }
+
+function readJson(relative) {
+  return JSON.parse(fs.readFileSync(path.join(root, relative), "utf8"));
+}
+
+test("climate zone labels and station distance limit match Ruby", function () {
+  var context = {};
+  context.window = context;
+  var shared = panelSource.start(context, ["features/climate/shared"])["features/climate/shared"];
+
+  var rubyZones = fs.readFileSync(path.join(root, "src/ph_composer/features/climate/site/climate_zones.rb"), "utf8");
+  var pairs = [], match, pattern = /(\d+) => "([^"]+)"/g;
+  while ((match = pattern.exec(rubyZones))) pairs.push([Number(match[1]), match[2]]);
+  assert.deepStrictEqual(plain(shared.ZONES), pairs);
+
+  var vectors = readJson("tests/support/map_ring_vectors.json");
+  assert.strictEqual(shared.DISTANCE_LIMIT_KM, vectors.radius_km);
+});
+
+test("Building Segment settings choices and defaults match Ruby fixtures", function () {
+  var context = { document: dom.buildDocument("") };
+  context.window = context;
+  var stub = { register: function () {} };
+  var modules = panelSource.start(context, [
+    "features/programs/airtightness",
+    "features/certification/section",
+    "features/mechanical/segment_settings"
+  ], { segment_settings: stub });
+
+  var airtightness = modules["features/programs/airtightness"];
+  var airChoices = readJson("tests/fixtures/segments/airtightness_choices.json");
+  assert.deepStrictEqual(plain(airtightness.BASES.map(function (p) { return p[0]; })), airChoices.bases);
+  assert.deepStrictEqual(plain(airtightness.WIND_EXPOSURES.map(function (p) { return p[0]; })),
+    airChoices.wind_exposures);
+  assert.deepStrictEqual(plain(airtightness.DEFAULTS), airChoices.defaults);
+
+  var cert = modules["features/certification/section"];
+  var certChoices = readJson("tests/fixtures/segments/certification_choices.json");
+  cert.FIELDS.forEach(function (field) {
+    assert.deepStrictEqual(plain(field.values.map(function (p) { return p[0]; })), certChoices.choices[field.key],
+      field.key);
+  });
+  assert.deepStrictEqual(plain(cert.DEFAULTS), certChoices.defaults);
+
+  var mech = modules["features/mechanical/segment_settings"];
+  var mechChoices = readJson("tests/fixtures/segments/mechanical_choices.json");
+  assert.deepStrictEqual(plain(mech.BYPASS_MODES.map(function (p) { return p[0]; })), mechChoices.bypass_modes);
+  assert.deepStrictEqual(plain(mech.DEFAULTS), mechChoices.defaults);
+});
+
+test("outline map borders decode the Python generator's encoded polyline rings", function () {
+  var context = { document: dom.buildDocument("<html><body></body></html>") };
+  context.window = context;
+  dom.attachEvents(context);
+  // Vectors pinned by tests/python/test_map_borders.py, one split across two lines as a long layer is.
+  var modules = panelSource.start(context, ["outline_map"], { map_borders: { grid: 100,
+    countries: ["gEoKwQ~W", "bBwB"], states: ["n}@f^SS?f@"] } });
+  var map = modules.outline_map({});
+  assert.strictEqual(map.root.querySelector(".phc-outline-map-countries").getAttribute("d"), "M1 -2L4 2L3.5 1.4Z");
+  assert.strictEqual(map.root.querySelector(".phc-outline-map-states").getAttribute("d"), "M-10 5L-9.9 4.9L-9.9 5.1Z");
+});

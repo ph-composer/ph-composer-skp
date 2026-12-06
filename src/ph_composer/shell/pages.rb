@@ -25,6 +25,53 @@ module PhComposer
     # The serialized rows of one bounded page stay under this, so the page and its envelope fit REPLY_BYTES.
     MAX_PAGE_BYTES = 16 * 1024
 
+    # Worst-case JSON-escaped single UTF-8 character (`\u0000`), the smallest text_bytes budget
+    # that still guarantees Fragments.cut makes progress on every character.
+    MIN_TEXT_BYTES = 6
+
+    class << self
+      # Nil when unset (loaded before fragments.rb); Fragments.cut falls back to MAX_TEXT_BYTES.
+      attr_reader :max_text_bytes
+
+      def max_page_bytes
+        @max_page_bytes || MAX_PAGE_BYTES
+      end
+
+      def reply_bytes
+        @reply_bytes || REPLY_BYTES
+      end
+
+      # Temporarily narrows the byte budgets for offline tests so paging and overflow paths do not need
+      # hundreds of synthetic SketchUp entities to cross the 16-24 KiB production defaults.
+      # Process-global test helper; offline Ruby runs are single-threaded per process shard.
+      def with_budgets(page_bytes: nil, reply_bytes: nil, text_bytes: nil)
+        { :page_bytes => page_bytes, :reply_bytes => reply_bytes }.each do |name, value|
+          next if value.nil? || (value.is_a?(Integer) && value.positive?)
+
+          raise ArgumentError, "#{name} must be a positive integer"
+        end
+        if !text_bytes.nil? && !(text_bytes.is_a?(Integer) && text_bytes >= MIN_TEXT_BYTES)
+          raise ArgumentError, "text_bytes must be an integer >= #{MIN_TEXT_BYTES}"
+        end
+
+        prev = [@max_page_bytes, @reply_bytes, @max_text_bytes]
+        @max_page_bytes = page_bytes unless page_bytes.nil?
+        @reply_bytes = reply_bytes unless reply_bytes.nil?
+        @max_text_bytes = text_bytes unless text_bytes.nil?
+        yield
+      ensure
+        @max_page_bytes, @reply_bytes, @max_text_bytes = prev unless prev.nil?
+      end
+
+      def reset_for_test
+        @max_page_bytes = nil
+        @reply_bytes = nil
+        @max_text_bytes = nil
+      end
+    end
+
+    PhComposer.on_reset("pages") { Pages.reset_for_test } if PhComposer.respond_to?(:on_reset)
+
     module_function
 
     # [page, next_cursor] of `rows`, which are sorted by `key`.
@@ -42,7 +89,7 @@ module PhComposer
     # `size` weighs a row when what the page carries beside its rows grows with them. `prepare`, when given,
     # turns the sliced rows into the rows the page answers, one for one, so a read that is costly per row
     # computes only the rows of this page; `key` still reads the rows `rows` holds.
-    def bounded(request, query, rows, key:, revision: request.revision, max_bytes: MAX_PAGE_BYTES,
+    def bounded(request, query, rows, key:, revision: request.revision, max_bytes: Pages.max_page_bytes,
                 size: ->(row) { JSON.generate(row).bytesize + 1 }, prepare: nil)
       sliced, next_cursor = slice(request, query, rows, :key => key, :revision => revision)
       page = prepare ? prepare.call(sliced) : sliced

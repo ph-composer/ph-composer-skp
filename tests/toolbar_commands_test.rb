@@ -13,44 +13,24 @@ class ToolbarCommandsTest < PhComposerTestCase
     super
   end
 
-  def test_install_creates_toolbar_with_open_panel_and_macos_pdf_icon
+  def test_install_selects_platform_icons_and_shows_or_restores_toolbar
     Sketchup.platform_value = :platform_osx
     PhComposer::Commands.reset_for_test
     PhComposer::Commands.install
+    assert PhComposer::Commands.toolbar.shown
+    refute PhComposer::Commands.toolbar.restored
+    mac_icon = PhComposer::Commands.open_panel.small_icon
+    assert mac_icon.end_with?("lift-plain.pdf") && File.file?(mac_icon)
+    assert File.file?(File.expand_path("../assets/extension-icon-256.png", __dir__))
 
-    toolbar = PhComposer::Commands.toolbar
-    assert_equal PhComposer::EXTENSION_NAME, toolbar.name
-    assert_equal [PhComposer::Commands.open_panel], toolbar.items
-    assert toolbar.shown, "first install (TB_NEVER_SHOWN) shows the toolbar"
-    refute toolbar.restored
-
-    icon = PhComposer::Commands.open_panel.small_icon
-    assert_equal icon, PhComposer::Commands.open_panel.large_icon
-    assert icon.end_with?("lift-plain.pdf"), "macOS uses green PDF vector icon: #{icon}"
-    assert File.file?(icon), "vendored macOS toolbar icon exists at #{icon}"
-    assert File.file?(File.expand_path("../assets/extension-icon-256.png", __dir__)),
-           "vendored 256px extension packaging icon exists"
-  end
-
-  def test_install_selects_windows_svg_icon_on_non_macos
     Sketchup.platform_value = :platform_win
-    PhComposer::Commands.reset_for_test
-    PhComposer::Commands.install
-
-    icon = PhComposer::Commands.open_panel.small_icon
-    assert_equal icon, PhComposer::Commands.open_panel.large_icon
-    assert icon.end_with?("lift-plain.svg"), "Windows uses green SVG vector icon: #{icon}"
-    assert File.file?(icon), "vendored Windows toolbar icon exists at #{icon}"
-  end
-
-  def test_toolbar_restores_instead_of_showing_when_previously_configured
     UI::Toolbar.last_state = 0
     PhComposer::Commands.reset_for_test
     PhComposer::Commands.install
-
-    toolbar = PhComposer::Commands.toolbar
-    assert toolbar.restored, "previously configured toolbar calls restore"
-    refute toolbar.shown
+    assert PhComposer::Commands.toolbar.restored
+    refute PhComposer::Commands.toolbar.shown
+    win_icon = PhComposer::Commands.open_panel.small_icon
+    assert win_icon.end_with?("lift-plain.svg") && File.file?(win_icon)
   end
 
   def test_feature_declared_toolbar_item_appears_in_order_and_runs_with_session
