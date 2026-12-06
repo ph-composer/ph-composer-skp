@@ -719,6 +719,99 @@ class RegistryTest < PhComposerTestCase
     assert Registry.installed?("probe.nested")
   end
 
+  def test_snapshot_and_restore_preserve_every_table_and_isolate_later_installs
+    Registry.reset
+    PhComposer.compose
+    composed = Registry.current
+    expected_ivars = (Registry::HASH_TABLES + Registry::ARRAY_TABLES + [:@unsubscribers]).sort
+    assert_equal expected_ivars, composed.instance_variables.sort
+
+    before_hashes = Registry::HASH_TABLES.to_h { |ivar| [ivar, composed.instance_variable_get(ivar).dup] }
+    before_arrays = Registry::ARRAY_TABLES.to_h { |ivar| [ivar, composed.instance_variable_get(ivar).dup] }
+    snap = Registry.snapshot
+    Registry.install([TestFeature])
+    assert Registry.installed?("test.fixture")
+
+    restored = Registry.restore(snap)
+    refute Registry.installed?("test.fixture")
+    before_hashes.each do |ivar, expected|
+      assert_equal expected, restored.instance_variable_get(ivar), ivar.to_s
+    end
+    before_arrays.each do |ivar, expected|
+      assert_equal expected, restored.instance_variable_get(ivar), ivar.to_s
+    end
+
+    # A second install + restore proves restored tables are mutable copies isolated from the snapshot.
+    Registry.install([TestFeature])
+    assert Registry.installed?("test.fixture")
+    Registry.restore(snap)
+    refute Registry.installed?("test.fixture")
+  end
+
+  def test_snapshot_preserves_admitted_dictionaries_toolbar_items_and_rejects_bad_snapshot_safely
+    answers = %w[ph_composer.records.snap_admitted outside.records]
+    store = CountingStore.new(nil) { answers.shift || "outside.records" }
+    events = []
+    toolbar_feature = feature("SnapToolbar") do |r|
+      scope = r.feature("probe.snap_toolbar", :contract_version => 1)
+      scope.record_kind(stored_kind("probe.snap_toolbar.kind", store))
+      scope.toolbar_item("probe.snap_toolbar.btn", :label => "Snap", :tooltip => "Snap", :status_bar_text => "Snap",
+                                                   :icon_mac => "/tmp/s.pdf", :icon_win => "/tmp/s.svg") { nil }
+      scope.on_host_event(:selection_changed) { events << :fired }
+    end
+
+    Registry.install([toolbar_feature])
+    snap = Registry.snapshot
+    assert_equal 1, store.calls[:dictionary], "snapshot reuses the admitted dictionary without re-reading the store"
+
+    assert_raises(ArgumentError) { Registry.restore("not a snapshot") }
+    PhComposer::Sessions.current.host_event(:selection_changed)
+    assert_equal [:fired], events, "a rejected restore leaves live subscriptions intact"
+
+    PhComposer::Commands.reset_for_test
+    PhComposer::Commands.install
+    Registry.restore(snap)
+    assert_equal 1, store.calls[:dictionary]
+    assert PhComposer::Commands.toolbar_commands.key?("probe.snap_toolbar.btn")
+  end
+
+  def test_restore_rewires_snapshot_subscriptions_drops_extra_handlers_and_refuses_mid_install
+    base_events = []
+    extra_events = []
+    base_feature = feature("BaseSub") do |r|
+      r.feature("probe.base_sub", :contract_version => 1).on_host_event(:selection_changed) { base_events << :base }
+    end
+    extra_feature = feature("ExtraSub") do |r|
+      r.feature("probe.extra_sub", :contract_version => 1).on_host_event(:selection_changed) { extra_events << :extra }
+    end
+
+    Registry.install([base_feature])
+    snap = Registry.snapshot
+    Registry.install([extra_feature])
+    Registry.restore(snap)
+
+    PhComposer::Sessions.current.host_event(:selection_changed)
+    assert_equal [:base], base_events
+    assert_empty extra_events
+
+    store = CountingStore.new(nil) do
+      Registry.restore(snap)
+      "ph_composer.records.outer"
+    end
+    error = assert_raises(PhComposer::InternalError) { Registry.install([kind_feature("probe.restore_nested", store)]) }
+    assert_match(/while an install was running/, error.message)
+  end
+
+  def test_reset_for_test_restores_baseline_edit_context_boundaries_and_drops_extra_ones
+    PhComposer::EditContext.boundary(:probe_extra) { |_model, _from, _to| nil }
+    assert PhComposer::EditContext.boundaries.key?(:probe_extra)
+
+    PhComposer.reset_for_test
+
+    assert PhComposer::EditContext.boundaries.key?(:spaces)
+    refute PhComposer::EditContext.boundaries.key?(:probe_extra)
+  end
+
   private
 
   def read

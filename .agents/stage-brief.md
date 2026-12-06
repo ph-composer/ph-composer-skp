@@ -30,10 +30,17 @@ where they differ.
   SketchUp yourself. If a gate fails only while SketchUp is open, stop and report.
 - Never run `make ci` in the main checkout while a host sitting is in progress: the gate rebuilds
   `dist/ph_composer.rbz`, and `acceptance_case.py begin` compares the installed extension with that file.
+- Before running the full `make ci` gate, run the fast pre-checks (`make lint panel-manifest-check
+  runtime-check`) so lint, citation or manifest issues fail in seconds instead of costing an extra full gate.
 - `make ci && git commit -s ... && git push --no-thin`, chained with `&&`, never `;`, never `--no-verify`.
   `make ci` waits for any other gate on the machine to finish; do not start it while a Codex review runs.
-- A commit that touches only `docs/`, `context/` or `planning/` (a ledger flip, evidence, a status row) gates
-  with `make ci-docs` instead, chained the same way. CI runs the full gate on the push.
+- Never `sleep`-poll a backgrounded `make ci` or Codex review command (`sleep 60; tail ...`). Run `make ci`
+  synchronously, and let backgrounded Codex reviews complete via task notification rather than polling loops.
+- A commit that touches only prose or planning under `docs/`, `context/` or `planning/` (a ledger flip,
+  evidence, a status row) gates with `make ci-docs` instead, chained the same way. If it edits
+  `docs/AGENT_GUIDE.md` or `docs/API_REFERENCE.md`, run `make fixtures-check` too; edits to
+  `context/CONTRACTS.md` or `planning/native-acceptance/` gate with `make ci`. CI runs the selected gate on
+  the push.
 - If the push fails twice with HTTP 400 "unexpected disconnect while reading sideband packet", push with
   `git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 push --no-thin ...`.
 - Commit messages end with the DCO sign-off and the agent attribution trailer the conductor names. The PR
@@ -53,9 +60,13 @@ where they differ.
 
 ## Review and merge
 
-- Run one Sonnet read-through before the gate, then Codex through the conductor's review command. Use the
-  model the brief names: gpt-6.2-sol by default, gpt-6-astra where the plan asks for the stronger lane. On a
-  usage-limit refusal, stop and report.
+- Run Codex through the conductor's review command using the model the brief names: gpt-6.2-sol by default,
+  gpt-6-astra where the plan asks for the stronger lane. Reserve a separate pre-gate Sonnet read-through for
+  large, multi-file or architecture-boundary stages; skip it on small, single-concern stages where Codex is
+  already reviewing the PR. On a usage-limit refusal, stop and report.
+- Re-run Codex review after follow-up fixes only when Round 1 reported a P0 or P1 finding (or when the fix
+  changes production control flow materially). When Round 1 reported only P2/P3 findings or docs/test edits,
+  verify the fixes with `make ci`, reply on every thread and proceed without a second Codex round.
 - If the stage owns a host case, stop after the last review fix and report "ready for host" with the
   recipe path and the PR head SHA. Do not arm the merge. The conductor runs the case on that head and
   resumes you with the evidence paths; commit the evidence and ledger rows (docs-only, no second review).

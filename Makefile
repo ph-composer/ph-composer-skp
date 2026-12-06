@@ -53,13 +53,12 @@ ci:
 ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check help-check runtime-check runtime-pin-check \
     hostkit-test python-check rbz rbz-check
 
-# The local docs check includes the generated Help, Agent Guide and API reference.
-# GitHub Actions checks simple prose and skill files without generating or testing the extension.
-ci-docs: hooks-auto lint-citations lint-paths help-check fixtures-check
+# Local check for prose, planning and skill commits. Changes to code or generated docs
+# (docs/AGENT_GUIDE.md, docs/API_REFERENCE.md) still gate with `make fixtures-check` or `make ci`.
+ci-docs: hooks-auto lint-citations lint-paths help-check
 
 syntax:
-	@for file in $(RB_FILES); do $(RUBY) -c "$$file" >/dev/null || exit 1; done
-	@echo "Ruby syntax: $(words $(RB_FILES)) files OK"
+	@$(RUBY) tools/ruby_syntax.rb $(RB_FILES)
 
 # JavaScript tests run under tools/js_test_guard.js, which kills the test process tree once its resident
 # memory passes JS_TEST_MAX_RSS_MB, and each test has a time limit. A failing assertion that printed a stub

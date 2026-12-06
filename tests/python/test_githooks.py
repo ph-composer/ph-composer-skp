@@ -241,3 +241,39 @@ def test_the_hook_script_parses_as_python_3_9() -> None:
     # The hooks start it on the system python3, which on macOS is 3.9 (staged_checks.py, module docstring).
     source = Path(staged_checks.__file__).read_text(encoding="utf-8")
     ast.parse(source, feature_version=(3, 9))
+
+
+def test_make_syntax_checks_valid_broken_and_missing_ruby_files(tmp_path: Path) -> None:
+    repo = MAKEFILE.parent
+    good = tmp_path / "good file.rb"
+    good.write_text("# frozen_string_literal: true\nx = 1 + 2\n", encoding="utf-8")
+    ok = subprocess.run(
+        ["make", "--no-print-directory", "syntax", f"RB_FILES={staged_checks._make_words([str(good)])}"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert ok.returncode == 0, ok.stderr
+    assert "Ruby syntax: 1 files OK" in ok.stdout
+
+    bad = tmp_path / "bad.rb"
+    bad.write_text("def broken(\n", encoding="utf-8")
+    bad_enc = tmp_path / "bad_enc.rb"
+    bad_enc.write_text("# encoding: nonexistent\nx = 1\n", encoding="utf-8")
+    missing = tmp_path / "missing.rb"
+    subdir = tmp_path / "adir"
+    subdir.mkdir()
+    failed = subprocess.run(
+        [
+            "make",
+            "--no-print-directory",
+            "syntax",
+            f"RB_FILES={staged_checks._make_words([str(good), str(bad), str(bad_enc), str(missing), str(subdir)])}",
+        ],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert failed.returncode != 0
+    for path in (bad, bad_enc, missing, subdir):
+        assert str(path) in failed.stderr
