@@ -98,7 +98,11 @@ module PhComposer
       def published_version(status_code, body)
         return nil unless status_code == 200 && body.is_a?(String) && body.bytesize <= MAX_BODY_BYTES
 
-        latest = JSON.parse(body)
+        # JSON is UTF-8; Ruby's parser lets an invalid byte through inside a string it never reads.
+        text = body.dup.force_encoding(Encoding::UTF_8)
+        return nil unless text.valid_encoding?
+
+        latest = JSON.parse(text)
         return nil unless latest.is_a?(Hash) && latest["schema"].eql?(1)
 
         version = latest["version"]

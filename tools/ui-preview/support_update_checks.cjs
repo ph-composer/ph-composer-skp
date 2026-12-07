@@ -76,6 +76,15 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
     }
   }
 
+  step("a long version wraps at the minimum size");
+  await deliver("support.update", { ...ANSWERS.available, message: `0.2.0a${"9".repeat(100)} is available. You have 0.2.0a1.` });
+  await setPanelSize(page, 360, 420);
+  assert.equal(await page.evaluate(() => {
+    const root = document.querySelector(".support");
+    return root.scrollWidth > root.clientWidth || document.documentElement.scrollWidth > innerWidth;
+  }), false, "a long version scrolls the window sideways");
+  await deliver("support.update", ANSWERS.unavailable);
+
   step("a link asks Ruby by name, never by address");
   await page.getByRole("button", { name: "Open releases page" }).click();
   const last = await page.evaluate(() => window.sent[window.sent.length - 1]);

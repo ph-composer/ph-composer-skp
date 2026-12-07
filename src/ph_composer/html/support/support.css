@@ -24,7 +24,7 @@
 .support-links { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Check for updates sits under the installation rows; its answer reads as body text until the next check. */
 .support-update { margin-top: 10px; }
-.support-update-answer { margin: 8px 0 0; }
+.support-update-answer { margin: 8px 0 0; overflow-wrap: anywhere; }
 /* Empty, it stays in the accessibility tree with no height, so its first answer is announced. */
 .support-update-answer:empty { margin: 0; }
 .support-update-answer[data-tone="checking"] { color: var(--muted); }

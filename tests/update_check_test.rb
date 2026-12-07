@@ -29,7 +29,8 @@ class UpdateCheckTest < PhComposerTestCase
     send_message("support.check_updates", {})
 
     request = Request.instances.fetch(0)
-    assert_equal [UpdateCheck::URL, Sketchup::Http::GET, {}], [request.url, request.method, request.headers]
+    assert_equal ["https://ph-composer.com/latest.json", Sketchup::Http::GET, {}],
+                 [request.url, request.method, request.headers]
     assert request.started?
     assert_equal "checking", updates.last["outcome"]
   end
@@ -66,7 +67,8 @@ class UpdateCheckTest < PhComposerTestCase
      [200, JSON.generate("schema" => 2, "version" => "9.0.0")], [200, JSON.generate("version" => "9.0.0")],
      [200, JSON.generate("schema" => 1, "version" => "9.0")], [200, JSON.generate("schema" => 1, "version" => 9)],
      [200, JSON.generate("schema" => 1, "version" => "9.0.0", "pad" => "x" * UpdateCheck::MAX_BODY_BYTES)],
-     [200, JSON.generate("schema" => 1.0, "version" => "9.0.0")]]
+     [200, JSON.generate("schema" => 1.0, "version" => "9.0.0")],
+     [200, "{\"schema\":1,\"version\":\"9.0.0\",\"published\":\"\xFF\"}".b]]
       .each do |status_code, body|
         assert_equal "unavailable", UpdateCheck.answer(status_code, body).outcome, "#{status_code} #{body[0, 40]}"
       end
