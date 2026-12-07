@@ -12,7 +12,9 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 - One thing is already in effect: the tag rule of `RV-D06` (repository ruleset `28937915`,
   active since 2026-12-07). A refusal for a write-access account was not tested, and the rule
   does not cover publishing (`RV-Q3`).
-- No workflow, code, documentation or site change has been made.
+- Ed authorized the packet on 2026-12-07. `RV-01` is implemented on branch in
+  [#692](https://github.com/ph-composer/ph-composer-skp/pull/692): the release workflow, `tools/release.py`,
+  the notes template, `VERSION` `0.2.0a1` and the runbook. The workflow has not run; its first run is `RV-02`.
 - `v0.1.0` remains the only release, flagged pre-release. The permanent download link does not
   resolve until `RV-02` publishes `0.2.0a1`.
 
@@ -28,7 +30,7 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
 | Stage | State | PR / evidence | Notes |
 | --- | --- | --- | --- |
-| `RV-01` Release workflow, version source, runbook | Scoped | none | Not authorized. Planned for 2026-12-07, before the feedback work |
+| `RV-01` Release workflow, version source, runbook | Implemented on branch | [#692](https://github.com/ph-composer/ph-composer-skp/pull/692) | Local `make ci` passed (`RBZ verified: 896 files, 9645029 bytes, 28713613 bytes installed`); `actionlint` passes; `tools/release.py` dry run on a clean build wrote the notes and refused `v0.2.0a2` |
 | `RV-02` Cut `0.2.0a1` | Scoped | none | Not authorized. Host cases `RV01`, `RV02` |
 | `RV-03` Site | Scoped | none | Not authorized. Other repository; a push to its `main` deploys |
 | `RV-04` Check for updates | Scoped | none | Not authorized. After the conference; waits on the feedback packet's `FB-G1` |
@@ -37,4 +39,4 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
 ## Next step
 
-Ed's go for `RV-01`. `RV-Q2` and `RV-Q3` are answered once it merges, before `RV-02`.
+`RV-01` merges on green CI. `RV-Q2` and `RV-Q3` are answered before `RV-02`.
