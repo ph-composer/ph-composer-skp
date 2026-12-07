@@ -245,18 +245,24 @@ class MechanicalHotWaterTest < PhComposerTestCase
     end
   end
 
-  # A calculation method the pinned honeybee-ph cannot carry is noted on its System's row, as info, while it is set.
-  def test_a_piping_calculation_method_is_noted_on_its_systems_row_while_set
-    hws = create(SYSTEMS, "name" => "HWS-1", "piping_calc_method" => 2)
-    completed(assign(["Apt 1"], hws))
-    found = rows(SYSTEMS).fetch("HWS-1").fetch("findings")
-    assert_equal [["mechanical.method_not_exported", "info", false]],
-                 found.map { |row| row.values_at("code", "severity", "blocks_export") }
-    assert_match(/HWS-1 sets piping calculation method 2, and the pinned honeybee-ph has no field/,
-                 found.first.fetch("message"))
-    completed(invoke("#{SYSTEMS}.update", "id" => hws, "values" => { "piping_calc_method" => nil },
-                                          "expected_values" => { "piping_calc_method" => 2 }))
+  # A set piping calculation method needs no note. Two Systems of one Building Segment setting different methods
+  # each carry the mixed-method note, as info, until a System sets none.
+  def test_systems_of_one_segment_setting_different_methods_carry_the_mixed_method_note
+    one = create(SYSTEMS, "name" => "HWS-1", "piping_calc_method" => 1)
+    two = create(SYSTEMS, "name" => "HWS-2", "piping_calc_method" => 3)
+    completed(assign(["Apt 1"], one))
     assert_empty codes(rows(SYSTEMS).fetch("HWS-1"))
+    completed(assign(["Apt 2"], two))
+    rows(SYSTEMS).values_at("HWS-1", "HWS-2").each do |row|
+      found = row.fetch("findings").reject { |item| item.fetch("code") == "mechanical.hot_water_pooled" }
+      assert_equal [["mechanical.hot_water_method_mixed", "info", false]],
+                   found.map { |item| item.values_at("code", "severity", "blocks_export") }
+      assert_match(/HWS-1 \(1\), HWS-2 \(3\) serve Building Segment Apartments with different piping/,
+                   found.first.fetch("message"))
+    end
+    completed(invoke("#{SYSTEMS}.update", "id" => two, "values" => { "piping_calc_method" => nil },
+                                          "expected_values" => { "piping_calc_method" => 3 }))
+    assert_equal ["mechanical.hot_water_pooled"], codes(rows(SYSTEMS).fetch("HWS-1")), "a System setting none agrees"
   end
 
   # By hot water system colours each Zone its System serves in that System's colour; an unserved Zone has no entry,

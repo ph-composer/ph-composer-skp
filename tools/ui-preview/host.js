@@ -898,8 +898,8 @@
     });
   };
   /* Each Hot Water System with the Zones it serves, its Heater and Tank counts, honeybee-ph's recirculation
-     defaults and the host's findings: serving nothing, a calculation method the pinned honeybee-ph cannot carry,
-     and two Systems serving one Building Segment. */
+     defaults and the host's findings: serving nothing, two Systems serving one Building Segment, and two such
+     Systems setting different piping calculation methods. */
   Host.prototype.hotWaterSystemRows = function () {
     var hotWater = this.mechanical.hotWater, zones = this.zones, segments = {};
     this.zoneOptions.building_segments.forEach(function (segment) { segments[segment.id] = segment.values.name; });
@@ -912,6 +912,10 @@
     });
     function named(id) {
       return hotWater.systems.filter(function (record) { return record.id === id; })[0].values.name;
+    }
+    function method(id) {
+      var value = hotWater.systems.filter(function (record) { return record.id === id; })[0].values.piping_calc_method;
+      return value === undefined ? null : value;
     }
     function finding(code, severity, message) {
       return { code: code, severity: severity, message: message, blocks_export: severity === "error" };
@@ -928,14 +932,17 @@
         var ids = bySegment[segment];
         if (ids.length < 2 || ids.indexOf(record.id) < 0) return;
         found.push(finding("mechanical.hot_water_pooled", "info", ids.map(named).sort().join(", ") +
-          " serve Building Segment " + segments[segment] + "; WUFI-Passive and METr pool their tanks and heaters " +
-          "and keep one tap point count."));
+          " serve Building Segment " + segments[segment] + "; WUFI-Passive and METr pool their tanks and heaters."));
       });
-      if (record.values.piping_calc_method !== undefined && record.values.piping_calc_method !== null) {
-        found.push(finding("mechanical.method_not_exported", "info", record.values.name + " sets piping " +
-          "calculation method " + record.values.piping_calc_method + ", and the pinned honeybee-ph has no field " +
-          "for it, so the export leaves it out."));
-      }
+      Object.keys(bySegment).sort().forEach(function (segment) {
+        var set = bySegment[segment].filter(function (id) { return method(id) !== null; });
+        var distinct = set.map(method).filter(function (value, index, all) { return all.indexOf(value) === index; });
+        if (distinct.length < 2 || set.indexOf(record.id) < 0) return;
+        found.push(finding("mechanical.hot_water_method_mixed", "info", set.map(function (id) {
+          return named(id) + " (" + method(id) + ")";
+        }).sort().join(", ") + " serve Building Segment " + segments[segment] + " with different piping " +
+          "calculation methods; WUFI-Passive gets the floor method (4) and METr the unit method (3)."));
+      });
       return Object.assign(JSON.parse(JSON.stringify(record)), { findings: found,
         heater_count: count(hotWater.heaters), tank_count: count(hotWater.tanks),
         zones: served.map(function (zone) {

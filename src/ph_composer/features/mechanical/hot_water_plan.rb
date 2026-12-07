@@ -36,7 +36,8 @@ module PhComposer
                  :findings => zone_findings(exported, systems, unreadable) +
                               ExportZones.item_findings(exported, left_out, systems, SLOT, "Hot Water System") +
                               incomplete_heaters(by_system, served) + unslotted(served.sort, by_system) +
-                              pooled(exported, systems) + route_allowances(systems))
+                              pooled(exported, systems) + mixed_methods(exported, systems) +
+                              route_allowances(systems))
       end
 
       # Each System's Heaters in name order and its Tanks' slots, by System id.
@@ -129,8 +130,8 @@ module PhComposer
       end
 
       # Each System that shares a Building Segment with another served System, once per Segment: PHX writes one
-      # Variant per Segment, so WUFI-Passive and METr pool those Systems' tanks and heaters and keep one tap point
-      # count. `zones` are exported Zones. The message names at most NAMES_SHOWN Systems and counts the rest.
+      # Variant per Segment, so WUFI-Passive and METr pool those Systems' tanks and heaters. `zones`
+      # are exported Zones. The message names at most NAMES_SHOWN Systems and counts the rest.
       def pooled(zones, systems)
         zones.group_by(&:segment).sort_by { |segment, _zones| segment.to_s }.flat_map do |segment, group|
           ids = group.map { |zone| zone.slot(SLOT) }.compact.uniq.select { |id| systems.key?(id) }
@@ -142,7 +143,28 @@ module PhComposer
           ids.sort.map do |id|
             Finding.new(:code => Codes::HOT_WATER_POOLED, :record_id => id, :blocks => false,
                         :message => "#{shown} serve Building Segment #{segment}; WUFI-Passive and METr pool their " \
-                                    "tanks and heaters and keep one tap point count.")
+                                    "tanks and heaters.")
+          end
+        end
+      end
+
+      # Each System of a Building Segment whose served Systems set more than one piping calculation method, once per
+      # Segment: PHX reads one method per Variant, ignores Systems that set none, and falls back to its default, the
+      # floor method (4), when the rest disagree; METr, which has no floor method, gets the unit method (3).
+      # `zones` are exported Zones.
+      def mixed_methods(zones, systems)
+        zones.group_by(&:segment).sort_by { |segment, _zones| segment.to_s }.flat_map do |segment, group|
+          methods = group.map { |zone| zone.slot(SLOT) }.compact.uniq.select { |id| systems.key?(id) }
+                         .to_h { |id| [id, systems.fetch(id)["piping_calc_method"]] }.compact
+          next [] if methods.values.uniq.length < 2
+
+          named = methods.map { |id, method| "#{systems.fetch(id).fetch('name')} (#{method})" }.sort
+          shown = named.first(NAMES_SHOWN).join(", ")
+          shown += " and #{named.length - NAMES_SHOWN} more" if named.length > NAMES_SHOWN
+          methods.keys.sort.map do |id|
+            Finding.new(:code => Codes::HOT_WATER_METHOD_MIXED, :record_id => id, :blocks => false,
+                        :message => "#{shown} serve Building Segment #{segment} with different piping calculation " \
+                                    "methods; WUFI-Passive gets the floor method (4) and METr the unit method (3).")
           end
         end
       end

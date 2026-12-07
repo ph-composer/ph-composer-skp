@@ -106,8 +106,8 @@ module PhComposer
       def read_detail(kind)
         case kind
         when SYSTEMS then ", with export readiness, the Zones each serves, its Heater and Tank counts and findings, " \
-                          "among them the Building Segment pooling note and a piping calculation method the export " \
-                          "leaves out"
+                          "among them the Building Segment pooling note and piping calculation methods that disagree " \
+                          "within one Building Segment"
         when TANKS then ", with export readiness and the System tank slot each fills"
         else ", with export readiness and any missing annual performance finding"
         end
@@ -127,11 +127,11 @@ module PhComposer
         usage = Serves::Reads.usage(request, SYSTEMS.id, :zones => zones)
         members = HotWater::Reads.system_extra(request)
         systems = HotWater::Reads.members(request.engine, SYSTEMS.id).to_h { |record| [record.fetch("id"), record] }
-        pooled = HotWaterPlan.pooled(ExportZones.live(zones).select(&:exported), systems).group_by(&:record_id)
+        exported = ExportZones.live(zones).select(&:exported)
+        noted = (HotWaterPlan.pooled(exported, systems) + HotWaterPlan.mixed_methods(exported, systems))
+                .group_by(&:record_id)
         lambda do |record|
-          notes = pooled.fetch(record.fetch("id"), []).map { |found| Codes.finding(found.code, "info", found.message) }
-          method = HotWater::Systems.method_not_exported(record)
-          notes << Codes.finding(Codes::METHOD_NOT_EXPORTED, "info", method) if method
+          notes = noted.fetch(record.fetch("id"), []).map { |found| Codes.finding(found.code, "info", found.message) }
           served = usage.call(record)
           served.merge(members.call(record)).merge("findings" => served.fetch("findings") + notes)
         end

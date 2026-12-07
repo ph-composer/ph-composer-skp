@@ -1549,14 +1549,15 @@
       zon_classroom: "vnt_Jj00Kk11Ll22" },
     flows: { zon_living: [30, 30], zon_bedroom: [20, 20], zon_apt1: [60, 50], zon_apt2: [25, 25],
       zon_corridor: [15, 15], zon_classroom: null },
-    /* Hot water: DHW-1 Central serves the Apartments with 24 tap points and a calculation method the pinned
-       honeybee-ph cannot carry; DHW-2 Retail serves the Corridor in the same Segment, so the two pool; DHW-3 serves
+    /* Hot water: DHW-1 Central serves the Apartments with 24 tap points and piping calculation method 2; DHW-2
+       Retail serves the Corridor in the same Segment with method 3, so the two pool and disagree; DHW-3 serves
        nothing. Its two heat pump water heaters and an electric backup name DHW-1, as do two storage tanks and two
        buffer tanks, the second of which has no slot left. */
     hotWater: {
       systems: [hotWater("hws_Aa11Bb22Cc33", "hot_water_system", "DHW-1 Central", { number_tap_points: 24,
         piping_calc_method: 2, manufacturer: "Sanvik" }),
-      hotWater("hws_Dd44Ee55Ff66", "hot_water_system", "DHW-2 Retail", { number_tap_points: 2 }),
+      hotWater("hws_Dd44Ee55Ff66", "hot_water_system", "DHW-2 Retail", { number_tap_points: 2,
+        piping_calc_method: 3 }),
       hotWater("hws_Gg77Hh88Ii99", "hot_water_system", "DHW-3 Spare", {})],
       heaters: [heater("hwh_Aa11Bb22Cc33", "HPWH-1", { variant: "heat_pump_inside", percent_coverage: 0.85,
         annual_energy_factor: 3.75, manufacturer: "Sanvik", model: "HP-300" }),

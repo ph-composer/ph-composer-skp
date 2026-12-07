@@ -17,7 +17,7 @@ module PhComposer
       FIXTURE_ROUTE_ALLOWANCES = "mechanical.fixture_route_allowances"
       TANK_UNSLOTTED = "mechanical.tank_unslotted"
       HOT_WATER_POOLED = "mechanical.hot_water_pooled"
-      METHOD_NOT_EXPORTED = "mechanical.method_not_exported"
+      HOT_WATER_METHOD_MIXED = "mechanical.hot_water_method_mixed"
       HP_CLIMATE_MISSING = "mechanical.hp_climate_missing"
       HP_UNIT_UNPAIRED = "mechanical.hp_unit_unpaired"
       HP_EQUIPMENT_INCOMPLETE = "mechanical.hp_equipment_incomplete"
@@ -42,9 +42,10 @@ module PhComposer
                                     "gives their count and total, and only connected distribution routes enter HBJSON.",
         TANK_UNSLOTTED => "A Hot Water Tank has no free slot of its role on its System, so the export leaves it out.",
         HOT_WATER_POOLED => "More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool " \
-                            "their tanks and heaters and keep one tap point count.",
-        METHOD_NOT_EXPORTED => "A Hot Water System's piping calculation method is set, and the pinned honeybee-ph " \
-                               "has no field for it, so the export leaves it out.",
+                            "their tanks and heaters.",
+        HOT_WATER_METHOD_MIXED => "Hot Water Systems of one Building Segment set different piping calculation " \
+                                  "methods; PHX then falls back to its default, so WUFI-Passive gets the floor " \
+                                  "method (4) and METr the unit method (3).",
         HP_CLIMATE_MISSING => "Heat pumps serve Zones, and the Model's climate lacks its monthly mean air " \
                               "temperatures or its two design temperatures, so the blended heat pump is left out.",
         HP_UNIT_UNPAIRED => "A heat pump indoor unit serves no Zone, or an outdoor unit has no indoor unit serving " \

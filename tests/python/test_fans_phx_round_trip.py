@@ -3,12 +3,11 @@ reference model tests/mechanical_fan_export_test.rb writes, Zones A and B in one
 F-1 (two kitchen hoods with Power) on both, and F-2 (a dryer without Power) and F-3 (a user-defined exhaust with Power
 and a named operation) on Zone A, converted by the pinned PHX of the
 optional `phx` group. PHX merges the Segment's Rooms into one Variant and reads each Room's exhaust ventilators and
-supportive devices through its Spaces, keying each by identifier. So one Fan record with Power becomes two PHX objects,
+supportive devices, keying each by identifier. So one Fan record with Power becomes two PHX objects,
 an exhaust device on the simulated Zone and a supportive device in the Variant's mechanical collection, and one without
 Power becomes one. PHX 1.59.4 does not copy an exhaust ventilator's quantity (`create_hvac.build_phx_exh_vent_*`), so
-the quantity is asserted on the supportive device only. A Room with no Space contributes neither: a fan on it reaches
-PHX only through another Room it serves, which is what `mechanical.zone_without_spaces` says. Skipped without the
-group: `uv run --group phx pytest tests/python/test_fans_phx_round_trip.py`."""
+the quantity is asserted on the supportive device only. PHX 1.61.9 reads the fans of a Room with no Spaces too.
+Skipped without the group: `uv run --group phx pytest tests/python/test_fans_phx_round_trip.py`."""
 
 from __future__ import annotations
 
@@ -89,12 +88,12 @@ def test_a_fan_on_a_room_with_spaces_and_one_without_still_reaches_phx_once() ->
     assert sorted(supportive(project)) == ["F-1", "F-3"]
 
 
-def test_a_fan_only_on_a_room_with_no_spaces_does_not_reach_phx() -> None:
+def test_a_fan_only_on_a_room_with_no_spaces_reaches_phx() -> None:
     value = without_zone_b_spaces(document())
     for row in records(value):
         if row["item_id"] == F_2:
             row["zone_id"], row["id"] = ZONE_B, f"{F_2}_{ZONE_B}"
             row["norm_energy_demand_w"] = 30.0
     project = converted(value)
-    assert sorted(exhausts(project)) == ["F-1", "F-3"]
-    assert sorted(supportive(project)) == ["F-1", "F-3"], "neither of F-2's two objects reaches PHX"
+    assert sorted(exhausts(project)) == ["F-1", "F-2", "F-3"]
+    assert sorted(supportive(project)) == ["F-1", "F-2", "F-3"], "both of F-2's objects reach PHX"

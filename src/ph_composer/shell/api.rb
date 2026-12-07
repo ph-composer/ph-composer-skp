@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 121
+    MINOR = 122
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -741,7 +741,12 @@ module PhComposer
                     "every Face of each, counting the Zone references found and missing. space.zone_without_spaces " \
                     "carries that locate over every occurrence of its Zone, at most 500. export_status adds part " \
                     "exporter, the failure of a run's exporter whole (stage, message, subject and detail), and a " \
-                    "task with an exporter names it in exporter." }
+                    "task with an exporter names it in exporter." },
+      { "minor" => 122, "date" => "2026-12-06",
+        "change" => "The hot water export writes a System's piping calculation method, so " \
+                    "mechanical.method_not_exported is gone. Hot Water System rows and " \
+                    "ph_composer.mechanical.preflight add mechanical.hot_water_method_mixed for Systems of one " \
+                    "Building Segment that set different piping calculation methods." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

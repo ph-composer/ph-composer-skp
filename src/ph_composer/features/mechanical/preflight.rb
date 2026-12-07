@@ -21,7 +21,8 @@ module PhComposer
                                             "Model (blocking), a Zone with no Ventilator or no Hot Water System, an " \
                                             "item serving no Zone, a served Zone in no Building Segment, an item " \
                                             "serving Zones in two Building Segments, a Tank with no free slot, " \
-                                            "Hot Water Systems pooled in one Building Segment, an annual Hot Water " \
+                                            "Hot Water Systems pooled in one Building Segment or setting different " \
+                                            "piping calculation methods there, an annual Hot Water " \
                                             "Heater missing its performance ratio, and the heat pump blend's: a " \
                                             "climate it cannot read, an unpaired unit, an incomplete outdoor model " \
                                             "and cooling over 200 kW; a Pump, a Fan or an Electric " \

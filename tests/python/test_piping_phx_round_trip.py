@@ -1,10 +1,10 @@
 """The PHX round trip of the piping section (context/CONTRACTS.md, "Translation sections and artifacts"): the
 canonical HBJSON of the reference model tests/piping_export_test.rb writes, Zones A and B in one Building Segment, each
 with its Space and both served by HWS-1 carrying the hot water piping case, converted by the pinned PHX of the optional
-`phx` group. PHX reads a Room's piping through its Spaces, keys trunks and recirculation elements by identifier, and
+`phx` group. PHX reads a Room's piping, keys trunks and recirculation elements by identifier, and
 takes the recirculation temperature and hours from the Rooms' values, so the two Rooms' one System gives its trunk,
 each branch and twig, and each recirculation element once, with the multiplier, demand recirculation and the Ruby
-recirculation values. A Room with no Spaces contributes no piping. Skipped without the group:
+recirculation values. PHX 1.61.9 reads the piping of a Room with no Spaces too. Skipped without the group:
 `uv run --group phx pytest tests/python/test_piping_phx_round_trip.py`."""
 
 from __future__ import annotations
@@ -72,9 +72,9 @@ def test_two_rooms_one_system_give_the_tree_and_the_recirculation_once_with_ruby
     assert xml.count("<Name>Trunk 1</Name>") == 1
 
 
-def test_a_room_with_no_spaces_contributes_no_piping() -> None:
-    mechanical = collection(converted(without_spaces(document(), {ZONE_B})))
-    assert len(mechanical.dhw_distribution_trunks) == 1, "Room A still carries the System"
-
-    mechanical = collection(converted(without_spaces(document(), {"zon_AAAAAAAAAAAA", ZONE_B})))
-    assert not mechanical.dhw_distribution_trunks and not mechanical.dhw_recirc_piping
+def test_a_room_with_no_spaces_still_contributes_its_piping() -> None:
+    [record] = records(document())
+    for zones in ({ZONE_B}, {"zon_AAAAAAAAAAAA", ZONE_B}):
+        mechanical = collection(converted(without_spaces(document(), zones)))
+        assert len(mechanical.dhw_distribution_trunks) == 1
+        assert len(mechanical.dhw_recirc_piping) == len(record["recirculation"])

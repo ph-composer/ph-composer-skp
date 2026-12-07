@@ -1091,9 +1091,10 @@ System rows carry the Zones each serves, `heater_count` and `tank_count`. A Syst
 temperature and hours come from its recirculation pipes: read them with `ph_composer.piping.systems`. Their
 `findings` add
 `mechanical.hot_water_pooled`, info, when two served Systems share a Building Segment: WUFI-Passive
-and METr pool their tanks and heaters and keep one tap point count; and `mechanical.method_not_exported`,
-info, while the System sets a `piping_calc_method` (1 to 4) that the pinned honeybee-ph has no field
-for. The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
+and METr pool their tanks and heaters; and `mechanical.hot_water_method_mixed`,
+info, when served Systems of one Building Segment set different `piping_calc_method` values (1 to 4):
+WUFI-Passive then gets the floor method (4) and METr the unit
+method (3). The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
 `user_data` is not
 exported, since honeybee-ph's hot water system has none; a Tank's and a Heater's ride on their
 objects.
@@ -1121,9 +1122,9 @@ once.
    `system_identifier`, `number_tap_points`, `heater_identifiers`, each slot's tank identifier and
    capacity in litres, and `digest`. In the HBJSON each of those Rooms has
    `properties.ph_hvac.hot_water_system` with that identifier, the Tanks in `tank_1`, `tank_2`,
-   `tank_buffer` and `tank_solar`, and the Heaters under `heaters`. A System's
-   `piping_calc_method` is not written while the pinned honeybee-ph has no field for it; the run
-   then notes `mechanical.method_not_exported`.
+   `tank_buffer` and `tank_solar`, and the Heaters under `heaters`. A System that sets a
+   `piping_calc_method` carries `piping_method`, whose `type` names the method; one that sets none
+   carries no `piping_method`.
 
 ### Mechanical: heat pumps
 

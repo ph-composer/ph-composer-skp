@@ -30,9 +30,6 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
   GOLDEN = File.join(FIXTURES, "hot_water_extraction.json")
   # The result fields the contributor declares, for the Python section's test to hold its rows to.
   RESULT_FIELDS = File.join(FIXTURES, "hot_water_result_fields.json")
-  # Whether the System rows say the export writes a piping calculation method, for the Python section's test to
-  # hold equal to what the pinned honeybee-ph does.
-  METHOD = File.join(FIXTURES, "hot_water_method.json")
   ERVS = [{ "name" => "ERV-1", "sensible_heat_recovery" => 0.85 }, { "name" => "ERV-2" }].freeze
   TANKS_OF = [["T1", { "storage_capacity_l" => 300.0, "standby_losses_w_k" => 4.0 }],
               ["T2", { "storage_capacity_l" => 200.0, "standby_losses_w_k" => 3.0 }],
@@ -77,7 +74,6 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
     assert_empty preflight_rows
     write_or_compare(GOLDEN, stable(extraction.document))
     write_or_compare(RESULT_FIELDS, X::RESULT_FIELDS)
-    write_or_compare(METHOD, { "method_exported" => M::HotWater::Systems::METHOD_EXPORTED })
   end
 
   def test_a_served_annual_heater_draft_blocks_preflight_and_extraction_until_its_ratio_is_set
@@ -188,6 +184,30 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
     assert_equal [[hws, zone_id("A")], [two, zone_id("B")]],
                  hot_water(extraction).map { |row| row.values_at("item_id", "zone_id") }.sort_by(&:last)
     assert_equal [false, false], preflight_rows.map { |row| row.fetch("blocks_export") }
+  end
+
+  # Each pair carries its System's method; two served Systems of one Segment that set different methods are each
+  # noted, not blocking, and a System setting none agrees with any.
+  def test_two_systems_of_one_segment_setting_different_methods_are_each_noted
+    reference
+    hws = @ids.fetch("HWS-1")
+    two = create(SYSTEMS, "name" => "HWS-2", "piping_calc_method" => 1)
+    completed(assign(%w[B], two, :replace => true))
+    assert_empty notes(extract).select { |code, _id| code == "mechanical.hot_water_method_mixed" }, "HWS-1 sets none"
+    completed(invoke("#{SYSTEMS}.update", "id" => hws, "values" => { "piping_calc_method" => 3 },
+                                          "expected_values" => { "piping_calc_method" => nil }))
+    extraction = extract
+    assert_equal [[hws, 3], [two, 1]].sort,
+                 hot_water(extraction).map { |row| row.values_at("item_id", "piping_calc_method") }.sort
+    assert_equal [["mechanical.hot_water_method_mixed", hws], ["mechanical.hot_water_method_mixed", two]].sort,
+                 notes(extraction).select { |code, _id| code == "mechanical.hot_water_method_mixed" }.sort
+    message = extraction.findings.find { |row| row["code"] == "mechanical.hot_water_method_mixed" }.fetch("message")
+    assert_match(/HWS-1 \(3\), HWS-2 \(1\) serve Building Segment Main with different piping calculation methods/,
+                 message)
+    assert_match(/WUFI-Passive gets the floor method \(4\) and METr the unit method \(3\)\.\z/, message)
+    mixed = preflight_rows.select { |row| row.fetch("code") == "mechanical.hot_water_method_mixed" }
+    assert_equal [[hws, false], [two, false]].sort, mixed.map { |row| row.values_at("object_id", "blocks_export") }.sort
+    assert_equal [[hws], [two]].sort, mixed.map { |row| row.dig("locate", "params", "hot_water_system_ids") }.sort
   end
 
   # A hot water item's row opens its own Mechanical table on it, and the Locate command takes each item's ids.

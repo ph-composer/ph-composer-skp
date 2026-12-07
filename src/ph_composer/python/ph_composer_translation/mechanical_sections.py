@@ -10,7 +10,8 @@ since honeybee-ph refuses to reload two systems that share an identifier and dif
 
 Hot water: one record per (Hot Water System, served Zone) pair. Each becomes its own `PhHotWaterSystem` under the
 System's id, holding the Tanks in the slots Ruby worked out and the Heaters, each a fresh honeybee-ph object under its
-own record's id, so every Room one System serves carries equal objects and PHX keys each tank and heater once. The
+own record's id, so every Room one System serves carries equal objects and PHX keys each tank and heater once. A
+System's piping calculation method, when it sets one, becomes honeybee-ph's piping method object for that number. The
 recirculation temperature and hours are honeybee-ph's, read from piping this section does not write. honeybee-ph
 reloads two hot water systems sharing an identifier by keeping the last, so a difference between them would vanish
 before `conformance`: each row records the digest of its system as translated, and `conformance` compares every
@@ -68,7 +69,6 @@ from .contract.mechanical_records import (
     VentilationRecord,
 )
 from .model_sections import ZONE_SECTION_ID, TranslatedZone
-from .result import Finding
 from .sections import FINALIZED_ROOM, ROOM, Attachment, Inputs, Requirement, Section
 
 VENTILATION_SECTION_ID = "ph_composer.mechanical.export.ventilation"
@@ -229,12 +229,6 @@ def check_system(room: Any, item: Mapping[str, JSONValue]) -> None:
 
 # -- Hot water ----------------------------------------------------------------
 
-METHOD_NOT_EXPORTED = "mechanical.method_not_exported"
-#: The `PhHotWaterSystem` attribute a piping calculation method would be written to, once honeybee-ph carries one
-#: (honeybee_ph#135 asks for it; the name is this section's guess, and the pinned class has none). The method counts
-#: as written only when the system's dictionary then carries it, so a field under another name, or one `to_dict`
-#: leaves out, keeps the finding.
-CALC_METHOD_ATTRIBUTE = "piping_calc_method"
 #: Each Tank value and the honeybee-ph `PhHvacHotWaterTank` attribute it sets.
 TANK_ATTRIBUTES = {
     "tank_type": "tank_type",
@@ -272,8 +266,6 @@ class TranslatedHotWater:
     source: HotWaterRecord
     zone_name: str
     system: Any
-    #: Whether the System's piping calculation method was written; False when it is set and the class has no field.
-    method_written: bool
 
     @property
     def zone_id(self) -> str:
@@ -300,9 +292,9 @@ def hot_water_heater(values: HeaterValues) -> Any:
     return heater
 
 
-def hot_water_system(record: HotWaterRecord) -> tuple[Any, bool]:
-    """The pair's system with fresh tanks and heaters under the records' ids, so every pair of one System builds an
-    equal object; and whether its piping calculation method was written."""
+def hot_water_system(record: HotWaterRecord) -> Any:
+    """The pair's system with fresh tanks and heaters under the records' ids and the System's piping method, so every
+    pair of one System builds an equal object."""
     system = stack.load("honeybee_phhvac.hot_water_system").PhHotWaterSystem()
     system.identifier, system.display_name = record.system_identifier, record.display_name
     system.number_tap_points = record.number_tap_points
@@ -311,12 +303,10 @@ def hot_water_system(record: HotWaterRecord) -> tuple[Any, bool]:
         setattr(system, slot, None if values is None else hot_water_tank(values))
     for heater in record.heaters:
         system.add_heater(hot_water_heater(heater))
-    if record.piping_calc_method is None:
-        return system, True
-    if not hasattr(system, CALC_METHOD_ATTRIBUTE):
-        return system, False
-    setattr(system, CALC_METHOD_ATTRIBUTE, record.piping_calc_method)
-    return system, system.to_dict().get(CALC_METHOD_ATTRIBUTE) == record.piping_calc_method
+    if record.piping_calc_method is not None:
+        methods = stack.load("honeybee_phhvac.hot_water_piping_method")
+        system.piping_method = methods.PhHwPipingMethodBuilder.from_calc_method(record.piping_calc_method)
+    return system
 
 
 def digest(system: Any) -> str:
@@ -337,23 +327,7 @@ class HotWaterSection(Section[HotWaterRecord, TranslatedHotWater]):
 
     def translate(self, record: HotWaterRecord, inputs: Inputs) -> TranslatedHotWater:
         zone = inputs.get(ZONES, record.zone_id)
-        system, written = hot_water_system(record)
-        return TranslatedHotWater(record, zone.source.name, system, written)
-
-    def findings(self, objects: Mapping[str, TranslatedHotWater]) -> Sequence[Finding]:
-        """A System whose piping calculation method the loaded class cannot take, once per System."""
-        unwritten = {item.source.item_id: item.source for item in objects.values() if not item.method_written}
-        return [
-            Finding(
-                METHOD_NOT_EXPORTED,
-                self.id,
-                item_id,
-                f"{record.display_name} sets piping calculation method {record.piping_calc_method}, and the "
-                "pinned honeybee-ph has no field for it, so the export leaves it out.",
-                False,
-            )
-            for item_id, record in sorted(unwritten.items())
-        ]
+        return TranslatedHotWater(record, zone.source.name, hot_water_system(record))
 
     def attach(self, host: Any, objects: Sequence[TranslatedHotWater]) -> None:
         """A Room holds one hot water system, which Ruby's one Hot Water System per Zone makes structural."""
