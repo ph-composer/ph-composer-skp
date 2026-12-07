@@ -7,6 +7,17 @@ require_relative "test_helper"
 class PanelMessagesTest < PhComposerTestCase
   Messages = PhComposer::PanelMessages
   HTML = File.join(SOURCE_ROOT, "ph_composer", "html")
+  # Declared with the Ruby feedback service. The next stage wires the panel to these types.
+  FEEDBACK_INBOUND = {
+    "feedback.context" => %w[request_id active_tab incident preview],
+    "feedback.submit" => %w[request_id category message reply_to active_tab include_diagnostics capture_id incident],
+    "feedback.cancel" => %w[request_id],
+    "feedback.mailto" => %w[category message active_tab]
+  }.freeze
+  FEEDBACK_OUTBOUND = {
+    "feedback.context" => %w[request_id about target_label fallback_email preview_capture],
+    "feedback.result" => %w[request_id status code message]
+  }.freeze
 
   def test_every_message_the_page_sends_is_one_ruby_accepts
     sent = sources.flat_map { |source| source.scan(/\b(?:send|transport)\("([a-z]+\.[a-z_.]+)"/).flatten }
@@ -19,13 +30,29 @@ class PanelMessagesTest < PhComposerTestCase
 
     assert_includes sent, "action.invoke"
     assert_empty sent - Messages::INBOUND.keys, "the page sends a type Ruby does not accept"
-    assert_empty Messages::INBOUND.keys - sent, "Ruby accepts a type no page file sends"
+    assert_equal FEEDBACK_INBOUND.keys.sort, (Messages::INBOUND.keys - sent).sort,
+                 "Ruby accepts a type no page file sends"
   end
 
   def test_the_page_handles_exactly_the_messages_ruby_publishes
     handlers = File.read(File.join(HTML, "panel.js"))[/var HANDLERS = \{(.*?)\};/m, 1].scan(/"([a-z_.]+)":/).flatten
 
-    assert_equal Messages::OUTBOUND.keys.sort, handlers.sort
+    assert_equal Messages::OUTBOUND.keys.sort, (handlers + FEEDBACK_OUTBOUND.keys).sort
+  end
+
+  def test_feedback_messages_declare_the_service_wire_keys
+    FEEDBACK_INBOUND.each do |type, keys|
+      assert_equal keys, Messages::INBOUND[type]
+      payload = keys.to_h { |key| [key, nil] }
+      assert_equal [type, payload], Messages.parse(JSON.generate("type" => type, "payload" => payload))
+      assert_raises(Messages::Malformed) do
+        Messages.parse(JSON.generate("type" => type, "payload" => payload.merge("model_path" => "/example.skp")))
+      end
+    end
+    FEEDBACK_OUTBOUND.each do |type, keys|
+      assert_equal keys, Messages::OUTBOUND[type]
+      assert_raises(ArgumentError) { Messages.script(type, "model_path" => "/example.skp") }
+    end
   end
 
   def test_an_outbound_payload_carries_only_its_declared_keys

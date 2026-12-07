@@ -42,14 +42,14 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 | Stage | State | PR / Issue | Notes |
 | --- | --- | --- | --- |
 | Step 0 (Clickable UI mockup & issue intake) | Complete | [#697](https://github.com/ph-composer/ph-composer-skp/issues/697) | Mockup approved by Ed on 2026-12-07 under `FB-D10` |
-| `FB-01` (Host spike + Cloudflare Worker / Resend) | In review | [#698](https://github.com/ph-composer/ph-composer-skp/pull/698) | `FB-G1` verified. The [relay, tests and deployment configuration](../../../../services/feedback/README.md) include the shared Resend delivery cap. `FB-G2` verified live. |
-| `FB-02` (Ruby feedback service & transport) | Pending | — | Pending preceding stage |
+| `FB-01` (Host spike + Cloudflare Worker / Resend) | Merged to main | [#698](https://github.com/ph-composer/ph-composer-skp/pull/698) | Squashed as `ad734d9b` on 2026-12-07. `FB-G1` verified. The [relay, tests and deployment configuration](../../../../services/feedback/README.md) include the shared Resend delivery cap. `FB-G2` verified live. |
+| `FB-02` (Ruby feedback service & transport) | Implemented on branch | `codex/in-app-feedback-fb-02` | Ruby payload, transport, and panel message declarations. Focused feedback, panel, support, and update tests passed on Ruby 2.7.2 and 3.2.2 (57 runs and 446 assertions each). |
 | `FB-03` (Panel UI & narrow-width fit) | Pending | — | Pending preceding stage |
 | `FB-04` (Secondary entries, docs & native acceptance) | Pending | — | Pending preceding stage |
 
 ## Next step
 
-Merge FB-01 on green CI with both review threads resolved, then start FB-02.
+Finish FB-02 and publish its reviewed Ruby client. FB-03 adds the user-facing panel entry point.
 
 The [independent review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226006178)
 covered the Worker and plan. Both threads are resolved. The [re-review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226062913)

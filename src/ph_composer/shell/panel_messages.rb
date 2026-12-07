@@ -23,6 +23,10 @@ module PhComposer
       # The Setup view's entries, and running one by name (SetupEntries). Neither is an API operation.
       "panel.setup_entries" => [],
       "panel.setup_open" => %w[name],
+      "feedback.context" => %w[request_id active_tab incident preview],
+      "feedback.submit" => %w[request_id category message reply_to active_tab include_diagnostics capture_id incident],
+      "feedback.cancel" => %w[request_id],
+      "feedback.mailto" => %w[category message active_tab],
       # `session` names the Model session the panel showed; `expected_revision` the revision it rendered.
       "action.invoke" => %w[request_id session name params expected_revision],
       # What became of an earlier action.invoke whose result the page never received. It never runs the
@@ -62,6 +66,8 @@ module PhComposer
       "export.result" => %w[request_id session outcome],
       "panel.notice" => %w[session message tone],
       "panel.setup" => %w[entries],
+      "feedback.context" => %w[request_id about target_label fallback_email preview_capture],
+      "feedback.result" => %w[request_id status code message],
       # A native route's request to show the page where `owner`'s operations are worked on (Panel.open_at).
       "panel.navigate" => %w[session owner intent],
       "panel.failure" => %w[message]
