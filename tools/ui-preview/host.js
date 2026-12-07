@@ -932,8 +932,7 @@
         var ids = bySegment[segment];
         if (ids.length < 2 || ids.indexOf(record.id) < 0) return;
         found.push(finding("mechanical.hot_water_pooled", "info", ids.map(named).sort().join(", ") +
-          " serve Building Segment " + segments[segment] + "; WUFI-Passive and METr pool their tanks and heaters " +
-          "and sum their tap points."));
+          " serve Building Segment " + segments[segment] + "; WUFI-Passive and METr pool their tanks and heaters."));
       });
       Object.keys(bySegment).sort().forEach(function (segment) {
         var set = bySegment[segment].filter(function (id) { return method(id) !== null; });

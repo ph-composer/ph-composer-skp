@@ -394,7 +394,7 @@ Hot water flow stays in L/h per m².
    with the System and exported with it. When two Systems of one Building Segment store different methods,
    the info mark beside each says so: WUFI-Passive then gets Piping per floor and METr Piping per unit.
 4. When two Systems serve one Building Segment, a note under the table says that WUFI-Passive and METr add
-   their tanks and heaters together and sum their tap points.
+   their tanks and heaters together.
 5. **+ New Hot Water Heater** and **+ New Hot Water Tank** ask for a Tag and the System. In New Heater,
    choose **Heat pump · annual** to save the Heater before you know its COP. Fill in its
    **Performance ratio** once selected. Export requires the ratio when the System serves a Zone

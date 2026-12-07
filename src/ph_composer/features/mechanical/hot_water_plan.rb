@@ -130,8 +130,8 @@ module PhComposer
       end
 
       # Each System that shares a Building Segment with another served System, once per Segment: PHX writes one
-      # Variant per Segment, so WUFI-Passive and METr pool those Systems' tanks and heaters and sum their tap points.
-      # `zones` are exported Zones. The message names at most NAMES_SHOWN Systems and counts the rest.
+      # Variant per Segment, so WUFI-Passive and METr pool those Systems' tanks and heaters. `zones`
+      # are exported Zones. The message names at most NAMES_SHOWN Systems and counts the rest.
       def pooled(zones, systems)
         zones.group_by(&:segment).sort_by { |segment, _zones| segment.to_s }.flat_map do |segment, group|
           ids = group.map { |zone| zone.slot(SLOT) }.compact.uniq.select { |id| systems.key?(id) }
@@ -143,7 +143,7 @@ module PhComposer
           ids.sort.map do |id|
             Finding.new(:code => Codes::HOT_WATER_POOLED, :record_id => id, :blocks => false,
                         :message => "#{shown} serve Building Segment #{segment}; WUFI-Passive and METr pool their " \
-                                    "tanks and heaters and sum their tap points.")
+                                    "tanks and heaters.")
           end
         end
       end

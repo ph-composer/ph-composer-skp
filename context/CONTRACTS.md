@@ -1149,7 +1149,7 @@ honeybee-ph's `piping_method`, the object `PhHwPipingMethodBuilder.from_calc_met
 defaults for the method's own inputs; a System with none writes no `piping_method`. PHX reads one method per Variant
 and ignores Systems with none; when the rest disagree it falls back to its default, the floor method (4), which METr
 gets as 3, so `HotWaterPlan` notes `mechanical.hot_water_method_mixed` on each served System of such a Building
-Segment, not blocking. METr offers methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
+Segment that sets a method, not blocking. METr offers methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
 ids, the Zone's name, the identifier, tap points as stored, the heater identifiers, each slot's tank identifier
 and capacity, and `digest`, the SHA-256 of the system's `to_dict()` as translated, keys sorted. `conformance`
 compares each reloaded Room's system with its own row, digest included, since honeybee-ph reloads two systems

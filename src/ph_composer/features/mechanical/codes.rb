@@ -42,7 +42,7 @@ module PhComposer
                                     "gives their count and total, and only connected distribution routes enter HBJSON.",
         TANK_UNSLOTTED => "A Hot Water Tank has no free slot of its role on its System, so the export leaves it out.",
         HOT_WATER_POOLED => "More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool " \
-                            "their tanks and heaters and sum their tap points.",
+                            "their tanks and heaters.",
         HOT_WATER_METHOD_MIXED => "Hot Water Systems of one Building Segment set different piping calculation " \
                                   "methods; PHX then falls back to its default, so WUFI-Passive gets the floor " \
                                   "method (4) and METr the unit method (3).",

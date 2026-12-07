@@ -276,9 +276,9 @@
       "sha256": "24318afc58eb927c63add9a3c1dc82d7df8fc63ca58cd571c740583d9b1c20e9"
     },
     "html/features/mechanical/mechanical.css": {
-      "bytes": 7674,
+      "bytes": 7706,
       "mime": "text/css; charset=utf-8",
-      "sha256": "e07cc1309e59cd76d4f5fadd4a1fcfffe6e0027db4caa30dc5f24fe88eb2d5bf"
+      "sha256": "97a0e308761ce9b99bfe4868064e9b59cd0b0de417b65f48645db2ed6ed2a13a"
     },
     "html/features/mechanical/optional_values.js": {
       "bytes": 14523,
