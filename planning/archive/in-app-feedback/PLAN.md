@@ -1,7 +1,7 @@
-# In-app feedback: provisional implementation plan
+# In-app feedback: implementation plan
 
 DATE: 2026-12-05
-STATUS: In progress (Step 0 approved 2026-12-07)
+STATUS: Complete 2026-12-07
 AUTHOR: Ed May, BLDGTYP
 ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
@@ -11,7 +11,7 @@ This plan is bound to Ed's confirmed decisions in [DECISIONS.md](DECISIONS.md) (
 ## Pre-implementation step (design lock)
 
 - **Step 0 — Mockup & issue intake** (`FB-D10`):
-  1. Build a clickable mockup under `planning/features/unscheduled/in-app-feedback/mockups/` via
+  1. Build a clickable mockup under `planning/archive/in-app-feedback/mockups/` via
      `make mockup-new` covering: header icon placement (`[IP | SI] [Feedback] [Setup]` at wide and
      narrow `360x520`), empty/filled `overlay.formDialog`, diagnostics opt-in + preview, sending
      state, success notice, and offline error fallback (Try again / Copy feedback / Open email app).
@@ -38,7 +38,7 @@ starts the request. If the full capture or encoded payload does not fit, preserv
 offer to submit without diagnostics. Keep previewed bytes intact. Test a near-limit JSON-lines
 report paired with a multibyte message and verify that an accepted attachment matches its preview.
 
-## Provisional native acceptance outline (`FB01`–`FB06`)
+## Native acceptance cases (`FB01`–`FB06`)
 
 | Case | Verifies |
 | --- | --- |
@@ -51,6 +51,6 @@ report paired with a multibyte message and verify that an accepted attachment ma
 
 ## Worker hosting note
 
-The Worker lives under [`services/feedback/`](../../../../services/feedback/) in this repository,
+The Worker lives under [`services/feedback/`](../../../services/feedback/) in this repository,
 outside the packaged extension. Its configuration and tests travel with the wire contract in the
 same PR. The SketchUp extension and the deployed Worker can be updated independently.

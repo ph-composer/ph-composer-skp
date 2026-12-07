@@ -6266,7 +6266,7 @@
       "id": "FB01",
       "label": "Feedback opens across tabs and with no active Model at wide and narrow widths",
       "mode": "native",
-      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "authority": "planning/archive/in-app-feedback/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/shell/panel.rb",
@@ -6286,7 +6286,7 @@
       "id": "FB02",
       "label": "Native feedback submission reaches the support mailbox and keeps the host responsive",
       "mode": "native",
-      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "authority": "planning/archive/in-app-feedback/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/shell/panel.rb",
@@ -6304,7 +6304,7 @@
       "id": "FB03",
       "label": "The opted diagnostic attachment matches the sanitized preview",
       "mode": "native",
-      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "authority": "planning/archive/in-app-feedback/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/shell/panel.rb",
@@ -6323,7 +6323,7 @@
       "id": "FB04",
       "label": "Failed native send preserves the draft and offers working copy and email actions",
       "mode": "native",
-      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "authority": "planning/archive/in-app-feedback/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/shell/panel.rb",
@@ -6347,7 +6347,7 @@
       "id": "FB05",
       "label": "The SketchUp Extensions menu opens feedback from a closed panel",
       "mode": "native",
-      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "authority": "planning/archive/in-app-feedback/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/shell/panel.rb",
@@ -6365,7 +6365,7 @@
       "id": "FB06",
       "label": "Help & Diagnostics carries the incident selected after a failure",
       "mode": "native",
-      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "authority": "planning/archive/in-app-feedback/PLAN.md",
       "native_control_required": true,
       "paths": [
         "src/ph_composer/shell/panel.rb",

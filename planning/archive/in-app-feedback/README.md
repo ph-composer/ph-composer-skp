@@ -1,7 +1,7 @@
 # In-app feedback
 
 DATE: 2026-12-05
-STATUS: In progress (Step 0 approved 2026-12-07)
+STATUS: Complete 2026-12-07
 AUTHOR: Ed May, BLDGTYP
 ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
@@ -13,7 +13,7 @@ few seconds, with no GitHub account and no local email client setup required.
 1. [PRD.md](PRD.md): goal, delivery-mechanism evaluation (email vs. relay vs. hosted services vs. messaging), typical in-app feedback patterns, UI/UX contract, privacy/security posture, and payload shape.
 2. [DECISIONS.md](DECISIONS.md): confirmed product, UI, and infrastructure decisions (`FB-D01` to `FB-D10`), plus technical gates (`FB-G1`, `FB-G2`).
 3. [PLAN.md](PLAN.md): staged implementation sequence (`FB-01` to `FB-04`) and acceptance outline, following Ed’s sign-off on the [clickable mockup](mockups/README.md) (`FB-D10`).
-4. [STATUS.md](STATUS.md): packet ledger, confirmed decisions summary, and next step.
+4. [STATUS.md](STATUS.md): packet ledger, confirmed decisions, and closeout evidence.
 
 ## Scope
 

@@ -115,7 +115,7 @@ contract.
 
 Measured on 26.1.188, Ruby 3.2.2, macOS, 2026-12-07, through the bridge: GET requests
 ([RV-04 probe](../planning/archive/release-and-versioning/evidence/rv-04-http-probe.md)) and POST
-requests ([FB-G1 POST probe](../planning/features/unscheduled/in-app-feedback/evidence/fb-g1-post-probe.md)).
+requests ([FB-G1 POST probe](../planning/archive/in-app-feedback/evidence/fb-g1-post-probe.md)).
 The test double `tests/support/sketchup/http.rb` models GET and POST with explicit response delivery.
 
 | Fact | Consequence |
