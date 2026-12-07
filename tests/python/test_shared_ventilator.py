@@ -116,7 +116,7 @@ def run(value: dict[str, Any], section: SharedVentilators | None = None) -> dict
 
 
 def one_space_per_zone() -> list[dict[str, Any]]:
-    """A detailed Space on each Zone: PHX reads a Room's ventilation through its Spaces."""
+    """A detailed Space on each Zone, carrying its ventilation airflow."""
     found = []
     for zone, x in ((ZONE_A, 1.0), (ZONE_B, 6.0)):
         tag = zone[-4:]

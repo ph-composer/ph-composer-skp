@@ -2614,8 +2614,8 @@ Its result fields are `trunks` (identifier, multiplier, demand recirculation, dr
 branch's twig count), `recirculation` (identifier and length) and `systems` (the Rooms reached and Ruby's
 recirculation temperature and hours); conformance reads each back from every reloaded Room's system of that
 identifier, lengths to 1 mm and hours exactly, and refuses a trunk or recirculation element the run did not report.
-PHX 1.59.4 reads them through a Room's Spaces, keyed by identifier, so a System on two Rooms gives each trunk,
-branch, twig and recirculation element once (`tests/python/test_piping_phx_round_trip.py`).
+The pinned PHX reads them from each Room, whether or not it has Spaces, keyed by identifier, so a System on two
+Rooms gives each trunk, branch, twig and recirculation element once (`tests/python/test_piping_phx_round_trip.py`).
 
 ERV ducting is the second: `ph_composer.ducting.export.ducting` (Ruby `features/ducting/export.rb` and the pure
 `extraction.rb`, Python `ducting_sections.py`, record `contract/ducting_records.py`) `requires` the ventilation
