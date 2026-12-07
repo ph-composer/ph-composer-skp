@@ -222,8 +222,9 @@ needs no stored secret.
    `gh api repos/ph-composer/ph-composer-skp/commits/refs/tags/v<version> --jq .sha` must print
    the commit in the run's summary. Then confirm the draft still holds exactly one asset,
    `ph_composer.rbz`, with the host-checked SHA-256: `gh release view v<version> --json assets
-   --jq '.assets[].name'` must print only that name, and a fresh
-   `gh release download v<version> --pattern ph_composer.rbz` must give the same `shasum -a 256`.
+   --jq '.assets[].name'` must print only that name, and a download into a new empty folder
+   (`gh release download v<version> --pattern ph_composer.rbz --dir "$(mktemp -d)"`) must succeed
+   and give the same `shasum -a 256`.
    Stop on any difference: once published, the asset cannot be changed. Then run
    `gh release edit v<version> --draft=false --latest`.
    Do not flag the release as a pre-release: GitHub's latest release skips flagged releases, and
@@ -244,13 +245,20 @@ needs no stored secret.
 ### Cutting a release by hand
 
 Work in a fresh clone of the tag, so that no ignored file under `src/` enters the archive, with
-the toolchain of the [CI workflow](../.github/workflows/ci.yml). Check with `gh release list`
-that no release on the tag exists. Then run, with your version in place of `0.2.0a1`:
+the toolchain of the [CI workflow](../.github/workflows/ci.yml). The script stops if a release
+on the tag exists, draft or published, or if the lookup fails. Then run, with your version in
+place of `0.2.0a1`:
 
 ```sh
 set -euo pipefail
 tag="v0.2.0a1"
 python3 tools/release.py check-tag "$tag"
+if out="$(gh release view "$tag" --repo ph-composer/ph-composer-skp 2>&1)"; then
+  echo "a release on $tag already exists"; exit 1
+elif [ "$out" != "release not found" ]; then
+  echo "the release lookup failed: $out"; exit 1
+fi
+previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$tag^")"
 git merge-base --is-ancestor HEAD origin/main
 make ci
 make rbz
@@ -261,7 +269,7 @@ cat "$notes"
 test "$(gh api "repos/ph-composer/ph-composer-skp/commits/refs/tags/$tag" --jq .sha)" = "$(git rev-parse HEAD)"
 gh release create "$tag" dist/ph_composer.rbz --verify-tag --draft \
   --title "PH-Composer ${tag#v}" --notes-file "$notes" --generate-notes \
-  --notes-start-tag "$(git describe --tags --abbrev=0 "$tag^")"
+  --notes-start-tag "$previous"
 ```
 
 Keep the printed notes as the record of the build, then run steps 4 and 5.

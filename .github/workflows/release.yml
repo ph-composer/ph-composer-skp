@@ -97,7 +97,7 @@ jobs:
           cp "$RUNNER_TEMP/notes.md" dist/notes.md
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           # The generated list of pull requests starts at the previous tag on this commit's history.
-          previous=$(git describe --tags --abbrev=0 "$TAG^")
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^")
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
