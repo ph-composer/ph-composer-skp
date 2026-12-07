@@ -3,7 +3,10 @@
    it needs no Model, no panel and no Python, and it never writes the Model.
 
    The report is captured once in Ruby and shown here before anything leaves the window. Copy takes the text
-   on screen; Save asks Ruby to write the same capture's bytes; Refresh captures again. */
+   on screen; Save asks Ruby to write the same capture's bytes; Refresh captures again.
+
+   Check for updates asks Ruby, which sends the one request and composes the answer; this page sends no
+   request and holds no address, only the names of the links Ruby offers. */
 PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_label"],
   function (dom, overlay, header, buildLabel) {
   "use strict";
@@ -51,6 +54,7 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
     this.root.appendChild(brand);
 
     this.installation = this.section("This installation");
+    this.installation.parentNode.appendChild(this.buildUpdate());
     this.problems = this.section("Recent problems");
     var help = this.section("Get help");
     var links = el("div", "support-links");
@@ -78,6 +82,29 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
     return body;
   };
 
+  /* The answer stays on the page until the next check, so its links stay with it. */
+  Page.prototype.buildUpdate = function () {
+    var self = this, node = el("div", "support-update");
+    this.updateButton = dom.button("Check for updates", function () { self.send("support.check_updates", {}); });
+    this.updateAnswer = el("p", "support-update-answer");
+    this.updateAnswer.setAttribute("role", "status");
+    this.updateLinks = el("div", "support-links");
+    node.appendChild(this.updateButton);
+    node.appendChild(this.updateAnswer);
+    node.appendChild(this.updateLinks);
+    return node;
+  };
+
+  Page.prototype.showUpdate = function (update) {
+    var self = this;
+    this.updateButton.disabled = update.outcome === "checking";
+    this.updateAnswer.textContent = update.message;
+    this.updateAnswer.setAttribute("data-tone", update.outcome);
+    this.updateLinks.replaceChildren.apply(this.updateLinks, update.links.map(function (link) {
+      return dom.button(link.label, function () { self.send("support.open_update_link", { name: link.name }); });
+    }));
+  };
+
   Page.prototype.send = function (type, payload) { this.post(type, payload); };
   Page.prototype.request = function (purpose) { this.send("support.capture", { purpose: purpose }); };
 
@@ -86,6 +113,7 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
     if (message.type === "support.state") this.paint(payload);
     else if (message.type === "support.capture") this.showPreview(payload);
     else if (message.type === "support.result") this.result(payload);
+    else if (message.type === "support.update") this.showUpdate(payload);
   };
 
   Page.prototype.paint = function (state) {

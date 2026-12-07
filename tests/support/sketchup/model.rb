@@ -482,6 +482,7 @@ module Sketchup
     end
 
     def reset
+      Http::Request.reset
       @version_value = nil
       @active_model = Model.new
       @registered_extensions ||= []

@@ -20,6 +20,11 @@ the `.rbz` file. Restart SketchUp.
 To upgrade, uninstall the PH-Composer build you have in Extension Manager. Restart SketchUp, then
 install the new build. Help & Diagnostics shows your installed version and build.
 
+To see whether a newer build is published, choose Check for updates in Help & Diagnostics. It asks
+https://ph-composer.com/latest.json once and answers in the window: you have the newest build, a newer
+build is available (with Download and Release notes), or it could not check (with a link to the
+releases page). It sends nothing about you or your model, and PH-Composer never checks by itself.
+
 An alpha build may not open models made with an earlier alpha. Each release's notes say which
 earlier builds' models it opens. A record it cannot read is reported as a problem and is not
 changed; enter it again.

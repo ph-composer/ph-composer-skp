@@ -9,7 +9,8 @@ module PhComposer
   # Help & Diagnostics: a small window of its own, opened from the Extensions menu or the panel, that
   # works with no Model, no panel and no Python. It shows what is installed and what the log recorded,
   # previews the support report, and offers the two recoveries this build has: reopening the panel and
-  # resetting display preferences. Nothing here writes the Model; copying or saving sends nothing.
+  # resetting display preferences. Nothing here writes the Model; copying or saving sends nothing. Check for
+  # updates sends one request, only when clicked (UpdateCheck).
   #
   # If the page cannot be built, or does not report ready within FALLBACK_SECONDS, a native message box
   # gives the version, build, log folder and help address instead.
@@ -25,13 +26,14 @@ module PhComposer
     INBOUND = {
       "support.ready" => [], "support.capture" => %w[purpose], "support.save" => %w[capture_id],
       "support.open_log_folder" => [], "support.open_help" => [], "support.open_online_help" => [],
-      "support.report_problem" => [],
+      "support.report_problem" => [], "support.check_updates" => [], "support.open_update_link" => %w[name],
       "support.clear_history" => [], "support.reopen_panel" => [], "support.reset_preferences" => []
     }.freeze
     OUTBOUND = {
       "support.state" => %w[about problems incident retention_days resettable],
       "support.capture" => %w[capture_id captured_at text purpose],
-      "support.result" => %w[action status message]
+      "support.result" => %w[action status message],
+      "support.update" => %w[outcome message links]
     }.freeze
 
     class << self
@@ -118,6 +120,7 @@ module PhComposer
         @dialog = nil
         CoalescedTimer.stop(@fallback)
         @fallback = nil
+        UpdateCheck.cancel
       end
 
       def fallback
@@ -149,6 +152,8 @@ module PhComposer
         when "support.open_help" then open_url(type, File.exist?(HELP_PAGE) ? file_url(HELP_PAGE) : help_url)
         when "support.open_online_help" then open_url(type, help_url)
         when "support.report_problem" then open_url(type, ISSUE_URL)
+        when "support.check_updates" then check_for_updates
+        when "support.open_update_link" then open_url(type, UpdateCheck.link_url(payload["name"].to_s))
         when "support.clear_history" then clear_history
         when "support.reopen_panel" then reopen_panel
         when "support.reset_preferences" then reset_preferences
@@ -213,6 +218,12 @@ module PhComposer
 
       def file_url(path)
         "file://#{URI::DEFAULT_PARSER.escape(path)}"
+      end
+
+      # The answer goes to whichever window is open when it arrives; closing the window cancels the check.
+      def check_for_updates
+        UpdateCheck.start { |answer| publish("support.update", answer.payload) }
+        publish("support.update", UpdateCheck::CHECKING.payload) if UpdateCheck.running?
       end
 
       def clear_history

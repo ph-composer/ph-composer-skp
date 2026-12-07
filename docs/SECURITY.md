@@ -18,6 +18,15 @@ release, the build at
 https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz.
 Fixes ship in the next alpha. Reports against a development build from `main` are also welcome.
 
+## What PH-Composer sends
+
+PH-Composer sends one request off your computer, and only when you choose Check for updates in
+Help & Diagnostics: a plain request for https://ph-composer.com/latest.json, which names the newest
+published build. PH-Composer adds no identifier, no model data, no installed version and no headers of
+its own. SketchUp adds its standard browser headers, including a User-Agent that names SketchUp and
+its version. The comparison with your build happens on your
+computer. Nothing checks for updates automatically. The dialogs themselves reach no network.
+
 ## Response
 
 The maintainers aim to acknowledge private reports within seven days. The next release records

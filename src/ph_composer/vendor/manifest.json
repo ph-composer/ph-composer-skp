@@ -901,14 +901,14 @@
       "sha256": "692784d7932e5f716eccdff2852174b3cd737872b4d7f528efa61582e1e01056"
     },
     "html/support/page.js": {
-      "bytes": 12894,
+      "bytes": 14300,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "71f65a8db3180f33fb9aff1ed4331fc5e7caf10366d2b718425bbc35cb498b93"
+      "sha256": "0fbcd0081a81d3fe6d215d3f1aec5ef7820c98c632129c638bcebd7790237487"
     },
     "html/support/support.css": {
-      "bytes": 3146,
+      "bytes": 3762,
       "mime": "text/css; charset=utf-8",
-      "sha256": "24d7107a877cce540eb51695870061db07cee75a0c551d87446b279d4038f668"
+      "sha256": "3e7dd811afe07b73ffe193e834df7764274a1fc8da82060c068390ea5e967267"
     },
     "html/table.css": {
       "bytes": 22799,

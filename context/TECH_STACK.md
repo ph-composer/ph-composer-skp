@@ -570,7 +570,11 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
 - Every shipped page (the panel, Agent Access, Help & Diagnostics, the runtime page and the offline
   help) declares a `Content-Security-Policy` meta, with `tests/page_csp_test.js` holding each page to its
   policy: no inline script or event handler, and only the extension's own files. The panel and its two
-  dialogs reach no network; the runtime page reaches only its own loopback asset server and allows
+  dialogs reach no network. The one request PH-Composer sends off this computer is Help & Diagnostics'
+  Check for updates: on the user's click, Ruby, never the page, sends one GET to the fixed address
+  `https://ph-composer.com/latest.json` with no identifier, Model data, installed version or headers of
+  its own, cancels it after 15 seconds, and opens only links that are constants of `shell/update_check.rb`.
+  Nothing checks automatically. The runtime page reaches only its own loopback asset server and allows
   `'unsafe-eval'` for Pyodide on the Chromium 88 floor. The outline map (`html/outline_map.js`) loads no map
   tiles: its borders ship as a generated panel module (`html/map_borders.js`, public-domain Natural Earth data,
   built by `tools/map_data/`) and draw as SVG. A page starts from `html/boot.js`, which names the

@@ -1,7 +1,7 @@
 # Release and versioning
 
 DATE: 2026-12-07
-STATUS: In progress (decisions RV-D01 to RV-D08 confirmed 2026-12-07; packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 and RV-05 after the conference)
+STATUS: In progress (decisions RV-D01 to RV-D08 confirmed 2026-12-07; packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 implemented on branch 2026-12-07, host case RV03 owed; RV-05 after the conference)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
