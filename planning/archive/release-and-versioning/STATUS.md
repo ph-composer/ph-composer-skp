@@ -43,7 +43,7 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | `RV-01` Release workflow, version source, runbook | Merged to main | [#692](https://github.com/ph-composer/ph-composer-skp/pull/692), fix [#693](https://github.com/ph-composer/ph-composer-skp/pull/693) | Four Codex rounds; CI green on both Rubies. The first live run refused a dirty build; #693 ignores Python bytecode |
 | `RV-02` Cut `0.2.0a1` | Complete | [evidence](evidence/rv-02-release-check.md); [release](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) | `RV01` and `RV02` pass on SketchUp 26.1.188. Published 2026-12-07T15:23:18Z |
 | `RV-03` Site | Complete | [site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1) | Deployed; ph-composer.com's button links the permanent download and the page states no version |
-| `RV-04` Check for updates | Merged to main | [#694](https://github.com/ph-composer/ph-composer-skp/pull/694); [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click. Host case `RV03` passed on head `e239e9f2` ([evidence](evidence/rv-04-rv03-host-check.md)); the native pointer click on the button is owed to the next sitting |
+| `RV-04` Check for updates | Merged to main | [#694](https://github.com/ph-composer/ph-composer-skp/pull/694); [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click. Host case `RV03` passed on head `e239e9f2` ([evidence](evidence/rv-04-rv03-host-check.md)); the native pointer click passed on merged `main` |
 | `RV-05` Upgrade safety | Merged to main | [#695](https://github.com/ph-composer/ph-composer-skp/pull/695); [measurement](evidence/rv-05-install-over.md) | Install-over leaves files (measured 2026-12-07). A package loads only the Ruby files `build.json` lists; Help & Diagnostics and the support report name the others. Codex gpt-6-astra review: no findings. Host case `RV04` passed on head `85141ad8` ([evidence](evidence/rv-05-rv04-host-check.md)) |
 | `RV-06` Closeout | Complete | this archive | Durable outcomes were folded by each stage: `docs/DEVELOPMENT.md` (version scheme, release runbook, who can release), `docs/HELP.md` and `docs/SECURITY.md`, `context/TECH_STACK.md` and `context/CONTRACTS.md` (build record, the one outbound request), `context/SKETCHUP_HOST_BEHAVIOR.md` (outbound HTTP, installing a build). Archived and [#691](https://github.com/ph-composer/ph-composer-skp/issues/691) closed 2026-12-07 |
 
@@ -60,8 +60,8 @@ ph-composer.com.
 
 Not verified, and follow-ups:
 
-- The native pointer click on Check for updates: `RV03` pressed the button through the page's own
-  `click()` because the dialog sat on another macOS Space. Owed to the next host sitting.
+- The native pointer click on Check for updates, owed after `RV03`, passed on merged `main` later the
+  same day ([evidence](evidence/rv-04-rv03-host-check.md#native-pointer-click-2026-12-07)).
 - Ruleset `28937915` refusing a write-access account: only the admin bypass was observed.
 - The fix commit `85141ad8` on #695 (a build record must name `extension.rb`) was read by the
   conductor, not by a second Codex round.

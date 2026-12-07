@@ -1,7 +1,7 @@
 # RV03: Check for updates on the host
 
 DATE: 2026-12-07
-STATUS: Pass, with the native pointer click owed
+STATUS: Pass (native pointer click added 2026-12-07)
 
 SketchUp 2026 (26.1.188) on macOS, development bridge, the build of
 [#694](https://github.com/ph-composer/ph-composer-skp/pull/694) head `e239e9f2` installed with
@@ -38,3 +38,10 @@ A loopback server logged one request: `GET /latest.json HTTP/1.1` with `Host`, `
 `User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko)
 Chrome/137.0.7151.121 SketchUp Pro/26.1 (Mac) Safari/537.36`. Every header is SketchUp's own; the
 User-Agent names SketchUp and its version. No PH-Composer version, identifier or Model data.
+
+## Native pointer click, 2026-12-07
+
+On merged `main` `77aba568` (build `cfbaf049c43d`), Help & Diagnostics opened on the current Space
+and rendered. A background computer-use click on "Check for updates" (no bridge involvement in the
+click) changed the page to "You have the newest build, 0.2.0a1." against the live
+`https://ph-composer.com/latest.json`. The capture is kept in `_private/host/rv-04/rv03/`.
