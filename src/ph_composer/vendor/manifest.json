@@ -16,9 +16,9 @@
       "sha256": "fa30f5a2138759345c09b6da1846600a2351d7ecc71343c7282c85e59e34fae3"
     },
     "html/base.css": {
-      "bytes": 23933,
+      "bytes": 24346,
       "mime": "text/css; charset=utf-8",
-      "sha256": "da1caa65231d352553eb1c68e2e4b63e1ecf7997c52546544d402592cd65774d"
+      "sha256": "f72d40a1b780157add97725a55029e9eabbc43aba1443e80db84fc505199faa6"
     },
     "html/boot.js": {
       "bytes": 369,
@@ -671,9 +671,9 @@
       "sha256": "806792ff5c81f447effddb3f3200f1bfa3ff66d41e65450c1d65120d7e4e1c2e"
     },
     "html/index.html": {
-      "bytes": 13101,
+      "bytes": 13161,
       "mime": "text/html; charset=utf-8",
-      "sha256": "2c05dfd0b3d183d8dbc7b1af928a3eb7a91f636e0621498d7e3f8af35a86f8b6"
+      "sha256": "81c24099afe2bd80cbda95dcecd83aa83e990639a0f1a2392c60b092ff61860e"
     },
     "html/inventory.js": {
       "bytes": 15568,
