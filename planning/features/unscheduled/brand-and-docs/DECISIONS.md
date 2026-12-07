@@ -1,7 +1,7 @@
 # Brand and public documentation: decisions
 
 DATE: 2026-11-28
-STATUS: Scoped. BR-D1 to BR-D19 decided by Ed (2026-11-25 and 2026-11-28). All Track 1 and Track 2 gates are resolved; only Track 3 planning items remain open.
+STATUS: Scoped. BR-D1 to BR-D20 decided by Ed (2026-11-25, 2026-11-28, and 2026-12-07). All Track 1 and Track 2 gates are resolved; only Track 3 planning items remain open.
 AUTHOR: Ed May, BLDGTYP
 ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
@@ -161,10 +161,21 @@ and `PH-Tools/ph-docs` (`docs.passivehousetools.com`):
 
 ### BR-D19. Standard open-source trademark note (closes `BR-O9`; 2026-11-28)
 
-Code is licensed `AGPL-3.0-or-later`. The "PH-Composer" name and Lift mark remain reserved for
+Code is licensed `AGPL-3.0-or-later`. The "PH-Composer" name and official mark remain reserved for
 official releases: forks must rename themselves, and third-party extensions/library providers may
 use nominative phrasing ("for PH-Composer"). Record this in `ph-composer/brand` (`BRAND_USAGE.md`)
 and state/link it in the landing page footer.
+
+### BR-D20. Adopt "Open Floorplan" mark (supersedes `BR-D1`, `BR-D2`, `BR-D15`; closes `BR-O2`; 2026-12-07)
+
+Replaced the 8-cube isometric "Lift" mark with the **Open Floorplan** mark (`floorplan_mark.py` in
+`ph-composer/brand`): two L-shaped architectural walls (Espresso `#33261d` and Maple `#d9a66b`) plus
+a green corner module (`#b8d430`; alternate orange `#f2691e`) framing white/paper purely as
+negative space. Solves 16 px – 24 px toolbar/favicon legibility without needing a separate
+small-size windowless variant (`BR-D2`), eliminates white-on-white silhouette loss without a tinted
+backing (`BR-D15`), and gives a true solid 1-color silhouette (`mark-mono.svg`, `mark-mono-dark.svg`;
+closes `BR-O2`). The alpha crane illustration (`crane.svg` in the app empty state and
+`crane-construction.webp` on the landing page) stays in place while PH-Composer is in alpha.
 
 ## Tried and set aside
 
@@ -186,6 +197,7 @@ and state/link it in the landing page footer.
 | `BR-O6` | Site repo, hosting & custom domain | `BR-D18` (2026-11-28) |
 | `BR-O8` | Panel recolour vs Phase 7 CSS edits | Resolved 2026-11-28: Phase 7 is complete and archived (`archive/phase-07-mechanical/`). |
 | `BR-O9` | Name and mark usage policy | `BR-D19` (2026-11-28) |
+| `BR-O2` | One-colour mark | `BR-D20` (2026-12-07): Open Floorplan `mark-mono` / `mark-mono-dark` |
 
 ## Open (deferred to Track 3 planning pass)
 
@@ -201,5 +213,3 @@ planning session (`BR-08`):
   2026-11-28: the custom Python docs script in `PH-Tools.github.io` / `PH-Tools/ph-docs`
   (`docs.passivehousetools.com`) and Ladybug's `honeybee-core` auto-generated module docs
   (`ladybug.tools/honeybee-core/docs/modules.html`).
-- **BR-O2. One-colour mark.** Needed for one-colour print and reversed dark-ground lockups. Does
-  not block Track 1 or Track 2, as initial surfaces are full-colour.
