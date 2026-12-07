@@ -61,7 +61,8 @@ class BuildIdentityTest < PhComposerTestCase
   def test_a_record_without_a_file_list_walks_every_file_and_is_unavailable
     root = foundation_tree("core/a.rb", "core/left_behind.rb")
     [{}, { "ruby_files" => [] }, { "ruby_files" => "core/a.rb" }, { "ruby_files" => ["core/a.rb", 7] },
-     { "ruby_files" => ["core/a.rb"] }].each do |list|
+     { "ruby_files" => ["core/a.rb"] }, { "ruby_files" => ["extension.rb", "core/a.rb", 7] },
+     { "ruby_files" => %w[extension.rb core/a.rb core/notes.txt] }].each do |list|
       BuildIdentity.reset_for_test
       BuildIdentity.record_path = File.join(@directory, "build.json")
       record(list)
