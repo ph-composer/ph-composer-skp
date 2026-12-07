@@ -1,6 +1,6 @@
 # Brand and public documentation: status
 
-DATE: 2026-11-30
+DATE: 2026-12-07
 STATUS: In progress (Track 1 authorized; Track 2 complete; Track 3 deferred)
 AUTHOR: Ed May, BLDGTYP
 ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
@@ -33,6 +33,11 @@ ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
     macOS PDF icon, hide/show persistence across restarts, live `HtmlDialog` tokens/checkboxes/tabs,
     no-model and Support Lift SVG marks, and zero-warning normal-build restoration verified
     ([evidence](../../../native-acceptance/evidence/brand-track1-2026-11-29.md)).
+- **Open Floorplan mark rollout (2026-12-07, `BR-D20`)**: replaced the Lift mark across
+  `ph-composer/brand` (`42cc54c`, `floorplan_mark.py` + `mark*` kit), `ph-composer-skp`
+  (`assets/extension-icon-256.png`, `src/ph_composer/icons/mark.{pdf,svg}`,
+  `src/ph_composer/html/brand/mark.svg`), and `ph-composer.github.io`, while retaining the alpha
+  crane imagery (`crane.svg`, `crane-construction.webp`). Closed `BR-O2` with `mark-mono`.
 - Track 2 authorized and completed on 2026-11-30:
   - `BR-05`: Created [`ph-composer/ph-composer.github.io`](https://github.com/ph-composer/ph-composer.github.io)
     (`a3a5d48`), built standalone Astro 5 + `pnpm` landing site with self-hosted Figtree and DM Mono,
@@ -58,7 +63,7 @@ sync (`BR-04`), plus pre-archive review of post-cap fixes `4ac24967` and `e83b7a
 
 | Track | Stage | Title | State | Depends on |
 | --- | --- | --- | --- | --- |
-| 1 · App re-skin | `BR-01` | Asset kit (`ph-composer/brand`) | In review (`ph-composer/brand@f8744ea`; awaits Ed visual proof-sheet check on `index.html`) | None |
+| 1 · App re-skin | `BR-01` | Asset kit (`ph-composer/brand`) | Updated to Open Floorplan (`ph-composer/brand@42cc54c`, `BR-D20`) | None |
 | 1 · App re-skin | `BR-02` | SketchUp toolbar, extension icons and in-app marks | Merged to main ([PR #615](https://github.com/ph-composer/ph-composer-skp/pull/615), `a4e46878`; macOS host sitting passed 2026-11-29) | `BR-01` |
 | 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Merged to main ([PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614), `605ef7d4`; macOS host sitting passed 2026-11-29) | None |
 | 1 · App re-skin | `BR-04` | Design System sync | Blocked on external Claude Design artifact access (local skill/patterns synced in `BR-03`) | `BR-01`, `BR-03` merged |

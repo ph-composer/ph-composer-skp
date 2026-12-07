@@ -14,7 +14,7 @@ module PhComposer
     COLOUR_BY = "Colour by"
     COLOUR_BY_OFF = "Off"
     ICONS_DIR = File.expand_path("../icons", __dir__)
-    OPEN_PANEL_ICON = "lift-plain"
+    OPEN_PANEL_ICON = "mark"
 
     class << self
       attr_reader :open_panel, :help, :colour_by_menu, :feature_menus, :toolbar, :toolbar_commands

@@ -20,7 +20,7 @@ class ToolbarCommandsTest < PhComposerTestCase
     assert PhComposer::Commands.toolbar.shown
     refute PhComposer::Commands.toolbar.restored
     mac_icon = PhComposer::Commands.open_panel.small_icon
-    assert mac_icon.end_with?("lift-plain.pdf") && File.file?(mac_icon)
+    assert mac_icon.end_with?("mark.pdf") && File.file?(mac_icon)
     assert File.file?(File.expand_path("../assets/extension-icon-256.png", __dir__))
 
     Sketchup.platform_value = :platform_win
@@ -30,7 +30,7 @@ class ToolbarCommandsTest < PhComposerTestCase
     assert PhComposer::Commands.toolbar.restored
     refute PhComposer::Commands.toolbar.shown
     win_icon = PhComposer::Commands.open_panel.small_icon
-    assert win_icon.end_with?("lift-plain.svg") && File.file?(win_icon)
+    assert win_icon.end_with?("mark.svg") && File.file?(win_icon)
   end
 
   def test_feature_declared_toolbar_item_appears_in_order_and_runs_with_session

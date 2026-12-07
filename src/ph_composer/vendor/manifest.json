@@ -30,10 +30,10 @@
       "mime": "image/svg+xml",
       "sha256": "032d3110fd58d8c7d104fddd631bdd610ab681561115a9b6e5a81c80efef84b9"
     },
-    "html/brand/lift-plain.svg": {
-      "bytes": 2381,
+    "html/brand/mark.svg": {
+      "bytes": 446,
       "mime": "image/svg+xml",
-      "sha256": "b188a34eacc4075600a26ca7b605a958caaf0b493e6f1d2b494a950fe27517ee"
+      "sha256": "594b0bf611345ebeb33250bfacaa92862c1cac3befac09caf56115c6d63bc16e"
     },
     "html/build_label.js": {
       "bytes": 783,
@@ -906,9 +906,9 @@
       "sha256": "b6c056a04ba4af049721e6376d5c736a2185d3920d1831376ad2c5337c9dede6"
     },
     "html/support/support.css": {
-      "bytes": 3926,
+      "bytes": 3920,
       "mime": "text/css; charset=utf-8",
-      "sha256": "c44139527d2b89bdcb8149b15ceb31cc221d295d6e18d0431b85f6855f972ef3"
+      "sha256": "87df8c10197b61ef0096d052c9887931a4a6cbacd3fee680ffd2dc3231e7c4a5"
     },
     "html/table.css": {
       "bytes": 22799,
