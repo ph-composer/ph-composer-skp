@@ -1,7 +1,7 @@
 # Release and versioning: behavior contract
 
 DATE: 2026-12-07
-STATUS: In progress (bound to RV-D01 to RV-D08; packet authorized 2026-12-07; RV-01 in progress)
+STATUS: In progress (bound to RV-D01 to RV-D08; packet authorized 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 and RV-05 after the conference)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 

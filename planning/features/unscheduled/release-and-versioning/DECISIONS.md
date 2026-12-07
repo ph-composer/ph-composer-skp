@@ -47,3 +47,4 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | --- | --- |
 | 2026-12-07 | Review of the install, versioning, update and deployment story. Ed answered six questions one at a time; `RV-D01` to `RV-D08` confirmed. Ruleset `28937915` created (`RV-D06`). Issues [#690](https://github.com/ph-composer/ph-composer-skp/issues/690) and [#691](https://github.com/ph-composer/ph-composer-skp/issues/691) opened. Packet written; no stage authorized. |
 | 2026-12-07 | Ed answered `RV-Q2` (cut `0.2.0a1` when the workflow is green) and `RV-Q3` (tag rule widened to every tag and renamed "Tags: admins only"; immutable releases enabled at 14:30 UTC). |
+| 2026-12-07 | `RV-01` merged ([#692](https://github.com/ph-composer/ph-composer-skp/pull/692), [#693](https://github.com/ph-composer/ph-composer-skp/pull/693)). `0.2.0a1` published through the workflow after host cases `RV01` and `RV02` passed; the site links the permanent download. |

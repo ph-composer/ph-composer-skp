@@ -1,7 +1,7 @@
 # Release and versioning: status
 
 DATE: 2026-12-07
-STATUS: In progress (RV-D01 to RV-D08 confirmed 2026-12-07; packet authorized by Ed 2026-12-07; RV-01 in progress)
+STATUS: In progress (packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 and RV-05 after the conference)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -12,11 +12,14 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 - In effect since 2026-12-07: repository ruleset `28937915`, "Tags: admins only", on every tag
   (`RV-D06`, widened under `RV-Q3`), and immutable releases. A refusal for a write-access account
   was not tested.
-- Ed authorized the packet on 2026-12-07. `RV-01` is implemented on branch in
-  [#692](https://github.com/ph-composer/ph-composer-skp/pull/692): the release workflow, `tools/release.py`,
-  the notes template, `VERSION` `0.2.0a1` and the runbook. The workflow has not run; its first run is `RV-02`.
-- `v0.1.0` remains the only release, flagged pre-release. The permanent download link does not
-  resolve until `RV-02` publishes `0.2.0a1`.
+- Ed authorized the packet on 2026-12-07. `RV-01` merged in
+  [#692](https://github.com/ph-composer/ph-composer-skp/pull/692); its first release run found a
+  dirty-tree refusal, fixed in [#693](https://github.com/ph-composer/ph-composer-skp/pull/693).
+- [`0.2.0a1`](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) is published,
+  unflagged and immutable, and the permanent download link serves it. The site's download button
+  uses that link ([site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1)).
+- `RV-04` and `RV-05` are not started: both land after the conference, before the next release.
+  `RV-04` waits on the feedback packet's `FB-G1`, which has not run.
 
 ## Open questions
 
@@ -30,13 +33,14 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
 | Stage | State | PR / evidence | Notes |
 | --- | --- | --- | --- |
-| `RV-01` Release workflow, version source, runbook | Implemented on branch | [#692](https://github.com/ph-composer/ph-composer-skp/pull/692) | Local `make ci` passed (`RBZ verified: 896 files, 9645029 bytes, 28713613 bytes installed`); `actionlint` passes; `tools/release.py` dry run on a clean build wrote the notes and refused `v0.2.0a2` |
-| `RV-02` Cut `0.2.0a1` | Scoped | none | Not authorized. Host cases `RV01`, `RV02` |
-| `RV-03` Site | Scoped | none | Not authorized. Other repository; a push to its `main` deploys |
-| `RV-04` Check for updates | Scoped | none | Not authorized. After the conference; waits on the feedback packet's `FB-G1` |
-| `RV-05` Upgrade safety | Scoped | none | Not authorized. After the conference; starts with a host measurement |
+| `RV-01` Release workflow, version source, runbook | Merged to main | [#692](https://github.com/ph-composer/ph-composer-skp/pull/692), fix [#693](https://github.com/ph-composer/ph-composer-skp/pull/693) | Four Codex rounds; CI green on both Rubies. The first live run refused a dirty build; #693 ignores Python bytecode |
+| `RV-02` Cut `0.2.0a1` | Complete | [evidence](evidence/rv-02-release-check.md); [release](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) | `RV01` and `RV02` pass on SketchUp 26.1.188. Published 2026-12-07T15:23:18Z |
+| `RV-03` Site | Complete | [site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1) | Deployed; ph-composer.com's button links the permanent download and the page states no version |
+| `RV-04` Check for updates | Not started | none | After the conference; waits on the feedback packet's `FB-G1` (not run) and settles `RV-Q1` |
+| `RV-05` Upgrade safety | Not started | none | After the conference; starts with the host measurement `RV04` |
 | `RV-06` Closeout | Scoped | none | |
 
 ## Next step
 
-`RV-01` merges on green CI. Then `RV-02` cuts `0.2.0a1` (`RV-Q2`: cut when green).
+After the conference: `RV-05` (a host measurement first), and `RV-04` once the feedback packet's
+`FB-G1` has run. Both land before the next release.
