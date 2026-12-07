@@ -99,7 +99,7 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
     open(activeTab, incident, tabLabel) {
       if (this.draft) return;
       this.draft = { activeTab, incident: incident || null, tabLabel, context: null, capture: null,
-        requestId: null, busy: false, about: [] };
+        previewRequired: false, requestId: null, busy: false, about: [] };
       this.selectCategory("general");
       this.aboutStatus.textContent = "Loading installation details…";
       this.aboutStatus.hidden = false;
@@ -211,7 +211,9 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
       } else {
         this.say("");
         this.showPreview(true);
+        if (draft.previewRequired) this.previewText.focus();
       }
+      draft.previewRequired = false;
     }
 
     showAbout(payload) {
@@ -243,9 +245,14 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
     submit() {
       if (this.sendButton.disabled) return;
       const draft = this.draft;
+      const includeDiagnostics = this.includeDiagnostics.checked;
       this.showFailure("");
-      this.setBusy(true);
-      if (!this.includeDiagnostics.checked || draft.capture) {
+      const reviewReplacement = includeDiagnostics && draft.previewRequired;
+      this.setBusy(!reviewReplacement);
+      if (!includeDiagnostics && draft.context?.preview) draft.context = null;
+      if (reviewReplacement) {
+        this.togglePreview();
+      } else if (!includeDiagnostics || draft.capture) {
         this.sendDraft();
       } else if (draft.context?.preview) {
         draft.context.sendAfter = true;
@@ -282,6 +289,7 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
       }
       if (payload.code === "diagnostics_preview_required") {
         draft.capture = null;
+        draft.previewRequired = true;
         this.previewText.textContent = "";
         this.showPreview(false);
       }

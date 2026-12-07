@@ -149,13 +149,19 @@ check({ name: "feedback", output }, async ({ newPage, step }) => {
   assert.equal(await message.inputValue(), DRAFT);
   assert.equal(await dialog.locator(".feedback-preview").isVisible(), false);
 
-  step("retry creates a new capture, and no-Model publication does not discard the draft");
+  step("retry displays the replacement preview and waits for another Send gesture");
+  const beforeRetry = (await sent(page, "feedback.submit")).length;
   await retry.click();
-  const second = (await sent(page, "feedback.submit")).at(-1);
+  await dialog.locator(".feedback-preview").waitFor();
+  assert.equal(await dialog.locator(".feedback-preview").evaluate(node => node === document.activeElement), true);
+  assert.equal((await sent(page, "feedback.submit")).length, beforeRetry);
   const newPreview = (await sent(page, "feedback.context")).at(-1);
+  await send.click();
+  const second = (await sent(page, "feedback.submit")).at(-1);
   assert.notEqual(second.request_id, first.request_id);
   assert.equal(second.capture_id, "preview:" + newPreview.request_id);
   assert.notEqual(second.capture_id, first.capture_id);
+  step("no-Model publication does not discard the draft");
   await page.evaluate(() => window.previewHost.publish("panel.snapshot", {
     product: "PH-Composer", version: "preview", session: null, edit_path: [], sections: {}, preferences: {}
   }));
@@ -196,6 +202,7 @@ check({ name: "feedback", output }, async ({ newPage, step }) => {
     const host = window.previewHost;
     const respond = host.feedbackContext.bind(host);
     host.feedbackContext = payload => { if (!payload.preview) respond(payload); };
+    window.respondToPreview = respond;
   });
   await trigger.click();
   await dialog.getByRole("button", { name: "Preview…" }).click();
@@ -209,6 +216,18 @@ check({ name: "feedback", output }, async ({ newPage, step }) => {
   assert.equal(await page.getByText("This old context must be ignored.", { exact: true }).count(), 0);
   assert.equal((await sent(page, "feedback.context")).at(-1).request_id, newContext.request_id);
   assert.equal(await dialog.locator(".feedback-preview").isVisible(), false);
+
+  step("sending without diagnostics keeps its sending state when a preview reply arrives");
+  await dialog.getByRole("button", { name: "Preview…" }).click();
+  const latePreview = (await sent(page, "feedback.context")).at(-1);
+  await message.fill(DRAFT);
+  await send.click();
+  const withoutLog = (await sent(page, "feedback.submit")).at(-1);
+  assert.equal(withoutLog.include_diagnostics, false);
+  assert.equal(withoutLog.capture_id, null);
+  await page.evaluate(payload => window.respondToPreview(payload), latePreview);
+  assert.equal(await dialog.locator(".feedback-preview").isVisible(), false);
+  await dialog.getByRole("status").getByText("Sending your feedback…").waitFor();
   await cancel.click();
   assert.deepEqual(external, []);
   assert.deepEqual(warnings, []);
