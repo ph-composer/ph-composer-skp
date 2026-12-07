@@ -3,6 +3,10 @@ _private/
 .venv/
 dist/
 output/
+# Python bytecode. The archive leaves it out, and the build reads any untracked file under src/
+# as a dirty tree, which the release workflow refuses.
+__pycache__/
+*.pyc
 .playwright-mcp/
 __test_project__
 
