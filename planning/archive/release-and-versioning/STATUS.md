@@ -10,8 +10,8 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 - The review is done and the packet is written. Eight decisions are confirmed; see
   [DECISIONS.md](DECISIONS.md).
 - In effect since 2026-12-07: repository ruleset `28937915`, "Tags: admins only", on every tag
-  (`RV-D06`, widened under `RV-Q3`), and immutable releases. A refusal for a write-access account
-  was not tested.
+  (`RV-D06`, widened under `RV-Q3`), and immutable releases. Without a bypass, tag creation, tag deletion and
+  a release on a new tag are refused ([evidence](evidence/ruleset-refusal.md)).
 - Ed authorized the packet on 2026-12-07. `RV-01` merged in
   [#692](https://github.com/ph-composer/ph-composer-skp/pull/692); its first release run found a
   dirty-tree refusal, fixed in [#693](https://github.com/ph-composer/ph-composer-skp/pull/693).
@@ -21,9 +21,9 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 - `RV-04` merged in [#694](https://github.com/ph-composer/ph-composer-skp/pull/694): Check for updates in Help &
   Diagnostics reads `https://ph-composer.com/latest.json` (`RV-Q1`, answered 2026-12-07). It rests on
   its own GET probe of `Sketchup::Http::Request` ([evidence](evidence/rv-04-http-probe.md)), not on the
-  feedback packet's `FB-G1`. Host case `RV03` passed ([evidence](evidence/rv-04-rv03-host-check.md)); the
-  native pointer click on the button is owed to the next sitting.
-- `RV-05` is implemented on branch in [#695](https://github.com/ph-composer/ph-composer-skp/pull/695): the host measurement found that installing over an older build
+  feedback packet's `FB-G1`. Host case `RV03` passed ([evidence](evidence/rv-04-rv03-host-check.md)), with
+  the native pointer click on merged `main`.
+- `RV-05` merged in [#695](https://github.com/ph-composer/ph-composer-skp/pull/695): the host measurement found that installing over an older build
   leaves its files and loads a left `.rb` ([evidence](evidence/rv-05-install-over.md)). A package now
   loads only the Ruby files its `build.json` lists, and Help & Diagnostics names the others. Host case
   `RV04` passed on head `85141ad8` ([evidence](evidence/rv-05-rv04-host-check.md)).
@@ -62,7 +62,8 @@ Not verified, and follow-ups:
 
 - The native pointer click on Check for updates, owed after `RV03`, passed on merged `main` later the
   same day ([evidence](evidence/rv-04-rv03-host-check.md#native-pointer-click-2026-12-07)).
-- Ruleset `28937915` refusing a write-access account: only the admin bypass was observed.
+- Ruleset `28937915` refusing an account without a bypass, untested at closure, passed later the same
+  day with the bypass entries removed for the test ([evidence](evidence/ruleset-refusal.md)).
 - The fix commit `85141ad8` on #695 (a build record must name `extension.rb`) was read by the
   conductor, not by a second Codex round.
 - The `FB-G1` POST case stays with the [in-app feedback](../../features/unscheduled/in-app-feedback/STATUS.md) packet.
