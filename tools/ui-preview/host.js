@@ -933,7 +933,7 @@
         if (ids.length < 2 || ids.indexOf(record.id) < 0) return;
         found.push(finding("mechanical.hot_water_pooled", "info", ids.map(named).sort().join(", ") +
           " serve Building Segment " + segments[segment] + "; WUFI-Passive and METr pool their tanks and heaters " +
-          "and keep one tap point count."));
+          "and sum their tap points."));
       });
       Object.keys(bySegment).sort().forEach(function (segment) {
         var set = bySegment[segment].filter(function (id) { return method(id) !== null; });
@@ -942,7 +942,7 @@
         found.push(finding("mechanical.hot_water_method_mixed", "info", set.map(function (id) {
           return named(id) + " (" + method(id) + ")";
         }).sort().join(", ") + " serve Building Segment " + segments[segment] + " with different piping " +
-          "calculation methods; WUFI-Passive and METr get the floor method (4)."));
+          "calculation methods; WUFI-Passive gets the floor method (4) and METr the unit method (3)."));
       });
       return Object.assign(JSON.parse(JSON.stringify(record)), { findings: found,
         heater_count: count(hotWater.heaters), tank_count: count(hotWater.tanks),

@@ -132544,8 +132544,8 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `mechanical.fan_quantity_not_in_metr` | A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
-| `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods; PHX then writes WUFI-Passive and METr its default, the hot water piping calculator's floor method (4). |
-| `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters and keep one tap point count. |
+| `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods; PHX then falls back to its default, so WUFI-Passive gets the floor method (4) and METr the unit method (3). |
+| `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters and sum their tap points. |
 | `mechanical.hp_climate_missing` | Heat pumps serve Zones, and the Model's climate lacks its monthly mean air temperatures or its two design temperatures, so the blended heat pump is left out. |
 | `mechanical.hp_cooling_over_200kw` | A Building Segment's blended cooling is over 200 kW (682 kBtu/h); PH-Composer exports it as one system and PHX splits it for WUFI-Passive. |
 | `mechanical.hp_equipment_incomplete` | A heat pump outdoor model lacks a value the blend needs, or a Building Segment's models blend to no heating COP, so the blend leaves them out. |

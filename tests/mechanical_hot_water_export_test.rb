@@ -30,8 +30,6 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
   GOLDEN = File.join(FIXTURES, "hot_water_extraction.json")
   # The result fields the contributor declares, for the Python section's test to hold its rows to.
   RESULT_FIELDS = File.join(FIXTURES, "hot_water_result_fields.json")
-  # Whether the System rows say the export writes a piping calculation method, for the Python section's test to
-  # hold equal to what the pinned honeybee-ph does.
   ERVS = [{ "name" => "ERV-1", "sensible_heat_recovery" => 0.85 }, { "name" => "ERV-2" }].freeze
   TANKS_OF = [["T1", { "storage_capacity_l" => 300.0, "standby_losses_w_k" => 4.0 }],
               ["T2", { "storage_capacity_l" => 200.0, "standby_losses_w_k" => 3.0 }],
@@ -203,9 +201,13 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
                  hot_water(extraction).map { |row| row.values_at("item_id", "piping_calc_method") }.sort
     assert_equal [["mechanical.hot_water_method_mixed", hws], ["mechanical.hot_water_method_mixed", two]].sort,
                  notes(extraction).select { |code, _id| code == "mechanical.hot_water_method_mixed" }.sort
+    message = extraction.findings.find { |row| row["code"] == "mechanical.hot_water_method_mixed" }.fetch("message")
     assert_match(/HWS-1 \(3\), HWS-2 \(1\) serve Building Segment Main with different piping calculation methods/,
-                 extraction.findings.find { |row| row["code"] == "mechanical.hot_water_method_mixed" }.fetch("message"))
-    assert preflight_rows.none? { |row| row.fetch("blocks_export") }
+                 message)
+    assert_match(/WUFI-Passive gets the floor method \(4\) and METr the unit method \(3\)\.\z/, message)
+    mixed = preflight_rows.select { |row| row.fetch("code") == "mechanical.hot_water_method_mixed" }
+    assert_equal [[hws, false], [two, false]].sort, mixed.map { |row| row.values_at("object_id", "blocks_export") }.sort
+    assert_equal [[hws], [two]].sort, mixed.map { |row| row.dig("locate", "params", "hot_water_system_ids") }.sort
   end
 
   # A hot water item's row opens its own Mechanical table on it, and the Locate command takes each item's ids.

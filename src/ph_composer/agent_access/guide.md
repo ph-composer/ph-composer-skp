@@ -1091,9 +1091,10 @@ System rows carry the Zones each serves, `heater_count` and `tank_count`. A Syst
 temperature and hours come from its recirculation pipes: read them with `ph_composer.piping.systems`. Their
 `findings` add
 `mechanical.hot_water_pooled`, info, when two served Systems share a Building Segment: WUFI-Passive
-and METr pool their tanks and heaters and keep one tap point count; and `mechanical.hot_water_method_mixed`,
+and METr pool their tanks and heaters and sum their tap points; and `mechanical.hot_water_method_mixed`,
 info, when served Systems of one Building Segment set different `piping_calc_method` values (1 to 4):
-WUFI-Passive and METr then get the floor method (4). The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
+WUFI-Passive then gets the floor method (4) and METr the unit
+method (3). The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
 `user_data` is not
 exported, since honeybee-ph's hot water system has none; a Tank's and a Heater's ride on their
 objects.

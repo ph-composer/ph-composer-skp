@@ -1147,9 +1147,9 @@ builds each pair's own `PhHotWaterSystem` with fresh tanks and heaters (the heat
 `number_tap_points`, writes no piping, and attaches it with `set_hot_water_system`. A `piping_calc_method` becomes
 honeybee-ph's `piping_method`, the object `PhHwPipingMethodBuilder.from_calc_method` gives for it with honeybee-ph's
 defaults for the method's own inputs; a System with none writes no `piping_method`. PHX reads one method per Variant
-and ignores Systems with none; when the rest disagree it writes its default, the floor method (4), so `HotWaterPlan`
-notes `mechanical.hot_water_method_mixed` on each served System of such a Building Segment, not blocking. METr offers
-methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
+and ignores Systems with none; when the rest disagree it falls back to its default, the floor method (4), which METr
+gets as 3, so `HotWaterPlan` notes `mechanical.hot_water_method_mixed` on each served System of such a Building
+Segment, not blocking. METr offers methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
 ids, the Zone's name, the identifier, tap points as stored, the heater identifiers, each slot's tank identifier
 and capacity, and `digest`, the SHA-256 of the system's `to_dict()` as translated, keys sorted. `conformance`
 compares each reloaded Room's system with its own row, digest included, since honeybee-ph reloads two systems

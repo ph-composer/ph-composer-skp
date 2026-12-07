@@ -130,8 +130,8 @@ module PhComposer
       end
 
       # Each System that shares a Building Segment with another served System, once per Segment: PHX writes one
-      # Variant per Segment, so WUFI-Passive and METr pool those Systems' tanks and heaters and keep one tap point
-      # count. `zones` are exported Zones. The message names at most NAMES_SHOWN Systems and counts the rest.
+      # Variant per Segment, so WUFI-Passive and METr pool those Systems' tanks and heaters and sum their tap points.
+      # `zones` are exported Zones. The message names at most NAMES_SHOWN Systems and counts the rest.
       def pooled(zones, systems)
         zones.group_by(&:segment).sort_by { |segment, _zones| segment.to_s }.flat_map do |segment, group|
           ids = group.map { |zone| zone.slot(SLOT) }.compact.uniq.select { |id| systems.key?(id) }
@@ -143,14 +143,15 @@ module PhComposer
           ids.sort.map do |id|
             Finding.new(:code => Codes::HOT_WATER_POOLED, :record_id => id, :blocks => false,
                         :message => "#{shown} serve Building Segment #{segment}; WUFI-Passive and METr pool their " \
-                                    "tanks and heaters and keep one tap point count.")
+                                    "tanks and heaters and sum their tap points.")
           end
         end
       end
 
       # Each System of a Building Segment whose served Systems set more than one piping calculation method, once per
       # Segment: PHX reads one method per Variant, ignores Systems that set none, and falls back to its default, the
-      # floor method (4), when the rest disagree. `zones` are exported Zones.
+      # floor method (4), when the rest disagree; METr, which has no floor method, gets the unit method (3).
+      # `zones` are exported Zones.
       def mixed_methods(zones, systems)
         zones.group_by(&:segment).sort_by { |segment, _zones| segment.to_s }.flat_map do |segment, group|
           methods = group.map { |zone| zone.slot(SLOT) }.compact.uniq.select { |id| systems.key?(id) }
@@ -163,7 +164,7 @@ module PhComposer
           methods.keys.sort.map do |id|
             Finding.new(:code => Codes::HOT_WATER_METHOD_MIXED, :record_id => id, :blocks => false,
                         :message => "#{shown} serve Building Segment #{segment} with different piping calculation " \
-                                    "methods; WUFI-Passive and METr get the floor method (4).")
+                                    "methods; WUFI-Passive gets the floor method (4) and METr the unit method (3).")
           end
         end
       end

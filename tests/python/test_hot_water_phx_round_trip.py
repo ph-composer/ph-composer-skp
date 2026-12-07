@@ -108,6 +108,26 @@ def test_the_piping_calculation_method_reaches_wufi_and_metr(method: int | None,
     assert metr["lVariant"][0]["HVAC"]["lSystem"][0]["distrib"]["cmpW"] == metr_method
 
 
+@pytest.mark.parametrize(("methods", "phx_method", "metr_method"), [((1, 3), 4, 3), ((1, None), 1, 1), ((3, 3), 3, 3)])
+def test_two_systems_in_one_segment_give_one_method_and_sum_their_tap_points(
+    methods: tuple[int | None, int | None], phx_method: int, metr_method: int
+) -> None:
+    """Zone B gets its own HWS-2 with 2 tap points. PHX reads one method per Variant, ignores a System that sets
+    none, and falls back to the floor method (4), which METr gets as 3, when the rest disagree."""
+    value = document()
+    first, second = records(value)
+    second.update(system_identifier="hws_FIXED0000006", display_name="HWS-2", number_tap_points=2)
+    first["piping_calc_method"], second["piping_calc_method"] = methods
+    project = converted(value)
+    collection = project.variants[0].default_mech_collection
+    assert collection._distribution_num_hw_tap_points == 10
+    assert collection._distribution_hw_recirculation_params.calc_method.value == phx_method
+    xml = xml_builder.generate_WUFI_XML_from_object(project)
+    assert f"<CalculationMethodIndividualPipes>{phx_method}</CalculationMethodIndividualPipes>" in xml
+    metr = metr_builder.generate_metr_json_dict(project)
+    assert metr["lVariant"][0]["HVAC"]["lSystem"][0]["distrib"]["cmpW"] == metr_method
+
+
 def test_a_monthly_and_an_inside_heat_pump_carry_the_values_phx_reads_for_each_kind() -> None:
     value = document()
     for record in records(value):

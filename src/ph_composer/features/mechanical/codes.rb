@@ -42,10 +42,10 @@ module PhComposer
                                     "gives their count and total, and only connected distribution routes enter HBJSON.",
         TANK_UNSLOTTED => "A Hot Water Tank has no free slot of its role on its System, so the export leaves it out.",
         HOT_WATER_POOLED => "More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool " \
-                            "their tanks and heaters and keep one tap point count.",
+                            "their tanks and heaters and sum their tap points.",
         HOT_WATER_METHOD_MIXED => "Hot Water Systems of one Building Segment set different piping calculation " \
-                                  "methods; PHX then writes WUFI-Passive and METr its default, the hot water " \
-                                  "piping calculator's floor method (4).",
+                                  "methods; PHX then falls back to its default, so WUFI-Passive gets the floor " \
+                                  "method (4) and METr the unit method (3).",
         HP_CLIMATE_MISSING => "Heat pumps serve Zones, and the Model's climate lacks its monthly mean air " \
                               "temperatures or its two design temperatures, so the blended heat pump is left out.",
         HP_UNIT_UNPAIRED => "A heat pump indoor unit serves no Zone, or an outdoor unit has no indoor unit serving " \

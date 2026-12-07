@@ -232,10 +232,11 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
     ui.tooltip(td, listed.length ? listed.join(", ") : "No " + (kind === "heaters" ? "Heater" : "Tank") +
       " names " + record.values.name + ".");
   };
-  /* A calculation method another System of its Building Segment disagrees with carries the finding's sentence on an
-     info badge in its cell. */
+  /* A calculation method another System of its Building Segment disagrees with carries the findings' sentences, one
+     per such Segment, on an info badge in its cell. */
   Systems.prototype.methodBadge = function (td, record) {
-    var found = findings(record, METHOD_MIXED)[0], badge = td.querySelector(".mech-cell-badge");
+    var found = findings(record, METHOD_MIXED).map(function (item) { return item.message; }).join(" ");
+    var badge = td.querySelector(".mech-cell-badge");
     if (found && !badge) {
       badge = ui.glyph("info");
       badge.classList.add("mech-cell-badge");
@@ -245,8 +246,8 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
     td.classList.toggle("has-badge", Boolean(found));
     if (!badge) return;
     badge.hidden = !found;
-    badge.setAttribute("aria-label", found ? found.message : "");
-    ui.tooltip(badge, found ? found.message : "");
+    badge.setAttribute("aria-label", found);
+    ui.tooltip(badge, found);
   };
   /* Under the table: each Building Segment's pooling note once, from the rows' findings. */
   Systems.prototype.repainted = function () {
