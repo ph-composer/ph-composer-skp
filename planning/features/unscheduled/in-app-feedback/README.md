@@ -20,7 +20,7 @@ few seconds, with no GitHub account and no local email client setup required.
 In:
 - One-click upper-right header entry point in the PH-Composer panel (`.phc-app-tools`), plus secondary access when the panel is closed or from Help & Diagnostics.
 - Compact in-app feedback dialog: comment text area, optional category selector, optional reply-to email, visible non-PII build/host/tab context, and opt-in sanitized diagnostic log attachment (reusing `SupportReport`).
-- Decoupled outbound submission via Ruby (`Sketchup::Http::Request`) to a first-party Cloudflare Worker at `feedback.ph-composer.com/v1/submit` sending through Resend to `phtools@bldgtyp.com` by default, retargetable later without shipping a new `.rbz` (`FB-D01`, `FB-D02`, `FB-D07`).
+- Decoupled outbound submission via Ruby (`Sketchup::Http::Request`) to a first-party Cloudflare Worker at `feedback.bldgtyp.com/v1/submit` sending through Resend to `phtools@bldgtyp.com` by default, retargetable later without shipping a new `.rbz` (`FB-D01`, `FB-D02`, `FB-D07`).
 - Offline/failure fallback that preserves the user's draft and offers Copy and `mailto:phtools@bldgtyp.com`.
 
 Out:

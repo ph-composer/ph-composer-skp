@@ -1,6 +1,6 @@
 # PH-Composer feedback relay
 
-The Worker accepts `POST https://feedback.ph-composer.com/v1/submit` from SketchUp and sends
+The Worker accepts `POST https://feedback.bldgtyp.com/v1/submit` from SketchUp and sends
 plain-text email through [Resend](https://resend.com/docs/api-reference/emails/send-email).
 The Worker runs separately from the extension package and has no runtime package dependencies.
 
@@ -40,7 +40,9 @@ The validated context in the body supplies the version shown in the email.
   takes a single bare ASCII email address. Use `null` for `commit` when it is unrecorded.
 - Use `diagnostics: null` unless the user chooses to attach the previewed SupportReport. A
   diagnostic string must be nonempty and at most 256 KiB in UTF-8. It arrives as
-  `ph-composer-diagnostics.txt` with the same UTF-8 bytes.
+  `ph-composer-diagnostics.txt` with the same UTF-8 bytes. Before starting a request, the client
+  checks both the capture bytes, including the header, and the final encoded JSON. If the attachment
+  or request exceeds its limit, the user can keep the draft and submit without diagnostics.
 
 | HTTP status | Response | Meaning |
 | --- | --- | --- |
@@ -49,13 +51,17 @@ The validated context in the body supplies the version shown in the email.
 | `429` | `{"ok":false,"code":"rate_limited"}` | Wait at least the number of seconds in `Retry-After`. |
 | `503` | `{"ok":false,"code":"unavailable"}` | The relay is disabled, misconfigured, or delivery failed. |
 
-Cloudflare's `CF-Connecting-IP` supplies the rate-limit key. Each IP can make five validated
-delivery attempts per rolling 15 minutes and twenty per rolling 24 hours. A failed provider
-attempt still consumes a slot. The Worker requires the Cloudflare header and returns `503`
-when it is unavailable. Leave Cloudflare's Pseudo IPv4 header overwrite disabled so the
-limiter uses the connecting address.
+Cloudflare's `CF-Connecting-IP` supplies the per-IP rate-limit key. Each IP can make five
+validated attempts per rolling 15 minutes and twenty per rolling 24 hours. The relay also limits
+delivery attempts across all addresses to twenty per rolling 24 hours to bound its use of the
+shared Resend account. Requests reserve an IP slot first. If the shared budget refuses a request,
+its IP slot still counts. A failed call to Resend consumes slots in both windows.
 
-The rate-limit Durable Object holds at most twenty timestamps at a time under an opaque ID.
+Connect clients directly to the custom domain and avoid placing another same-zone Worker in the
+request path. Leave Cloudflare's Pseudo IPv4 header overwrite disabled. The relay returns `503`
+when the connecting address is unavailable. [Cloudflare request headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip)
+
+Each rate-limit Durable Object holds at most twenty timestamps at a time under an opaque ID.
 Alarms remove expired timestamps. Worker observability is disabled and the Worker writes no
 request logs. Resend and the destination mailbox process the email and any attachment. Each
 submission makes one Resend call with an eight-second timeout. A manual retry after an ambiguous

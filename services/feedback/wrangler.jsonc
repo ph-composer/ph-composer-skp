@@ -5,7 +5,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": false },
-  "routes": [{ "pattern": "feedback.ph-composer.com", "custom_domain": true }],
+  "routes": [{ "pattern": "feedback.bldgtyp.com", "custom_domain": true }],
   "vars": {
     "FEEDBACK_ENABLED": "false",
     "FEEDBACK_FROM": "feedback@ph-composer.com",

@@ -30,6 +30,14 @@ Ed approved the [clickable mockup and gallery](mockups/README.md) on 2026-12-07.
 | `FB-03` | **Panel UI & narrow-width fit**: Lucide `message-square` glyph in `icons.js`; Feedback icon button in `.phc-app-tools` (`index.html`, `base.css` with updated `<= 500px` `.phc-tabs::after` reservation); Feedback dialog module (modal form, category pills, message, optional email, diagnostics opt-in + preview, collapsible "What gets sent" disclosure, sending/error/copy/`mailto:` states); refresh panel & runtime manifests | `FB-02`, approved mockup (`FB-D10`) | Deterministic JS tests, `tests/page_csp_test.js` (`connect-src 'none'` preserved), `tests/panel_messages_test.rb`, `tests/icons_test.js`, and `pane_fit.cjs` at `1280x800`, `420x732`, `360x520` all pass; `make ci` green |
 | `FB-04` | **Secondary entry points, docs & native host acceptance**: `Extensions > PH-Composer > Send Feedback…` menu entry, Help & Diagnostics **Send feedback…** handoff (passing selected `incident`), docs pass (`docs/HELP.md`, `docs/SECURITY.md`, `context/TECH_STACK.md`), and real-host SketchUp acceptance (`FB01`–`FB06`) | `FB-03`, `FB-D04` | All native acceptance cases pass in a fresh SketchUp process; evidence recorded under `planning/native-acceptance/evidence/`; `make ci` and `make rbz-check` green |
 
+### FB-02 submission size checks
+
+Check the exact UTF-8 `SupportReport` capture against the 256 KiB attachment limit, including
+its header. Check the final serialized JSON against the separate 320 KiB body limit before Ruby
+starts the request. If the full capture or encoded payload does not fit, preserve the draft and
+offer to submit without diagnostics. Keep previewed bytes intact. Test a near-limit JSON-lines
+report paired with a multibyte message and verify that an accepted attachment matches its preview.
+
 ## Provisional native acceptance outline (`FB01`–`FB06`)
 
 | Case | Verifies |

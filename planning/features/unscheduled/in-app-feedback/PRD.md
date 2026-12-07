@@ -61,7 +61,7 @@ decides where it goes (email to `phtools@bldgtyp.com` today; anything else tomor
 
 | Option | User friction | Secret-safe in public `.rbz`? | Retargetable without `.rbz` release? | Cost / ops | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| **A. First-party Cloudflare Worker relay** (`feedback.ph-composer.com/v1/submit`) -> email to `phtools@bldgtyp.com` | **Lowest**: click icon, type, click Send, stay in SketchUp | Yes (keys stay in Worker env) | **Yes** (change destination or fan out server-side) | $0/mo on CF free tier + email sender free tier (e.g. Resend 3k/mo or CF Email Service); ~100 lines to maintain | **Recommended** |
+| **A. First-party Cloudflare Worker relay** (`feedback.bldgtyp.com/v1/submit`) -> email to `phtools@bldgtyp.com` | **Lowest**: click icon, type, click Send, stay in SketchUp | Yes (keys stay in Worker env) | **Yes** (change destination or fan out server-side) | $0/mo on CF free tier + email sender free tier (e.g. Resend 3k/mo or CF Email Service); ~100 lines to maintain | **Recommended** |
 | **B. Hosted form-to-email SaaS** (Formspree, Web3Forms, Basin) | Lowest (in-app POST) | Yes (public form ID) | Mostly (dashboard routing), unless switching vendors | $0/mo free tier (often 50–250/mo; attachments usually paid) | Viable zero-code alternative if Ed wants zero backend code; weaker on diagnostic attachments and vendor portability |
 | **C. Client `mailto:` via `UI.openURL`** | **High**: opens unconfigured Apple Mail/Outlook for webmail users; truncates body (~1.5–2 KB); no attachments | Yes | No (address baked into `.rbz`) | $0 / zero infra | **Fallback only** (offline / endpoint error), not primary path |
 | **D. Public GitHub Issues / Discussions** (`UI.openURL`) | **High**: requires GitHub account + public posting | Yes | No | $0 | Already in Help & Diagnostics ("Report a problem…"); keep as secondary power-user route |
@@ -85,7 +85,7 @@ firm, with a clean path to grow:
     the Worker.
 - **Issue tracker / triage board (private GitHub Issues, Linear, Airtable, Help Scout)**:
   - Great once volume warrants a real queue, and easy to adopt later: because the extension posts to
-    `feedback.ph-composer.com`, the Worker can switch from email to creating a private GitHub issue
+    `feedback.bldgtyp.com`, the Worker can switch from email to creating a private GitHub issue
     or Airtable record (or fan out to **both** email and a tracker) with zero client changes.
 
 ## Evaluation of typical in-app feedback mechanisms
@@ -184,7 +184,7 @@ Follows `shell/panel_messages.rb` strict allowlist (validated by `tests/panel_me
   - `feedback.context` (`%w[about target_label fallback_email preview_capture]`)
   - `feedback.result` (`%w[request_id status code message]`)
 
-### Client -> Intake relay payload (`POST https://feedback.ph-composer.com/v1/submit`)
+### Client -> Intake relay payload (`POST https://feedback.bldgtyp.com/v1/submit`)
 
 - Headers: `Content-Type: application/json`, `Accept: application/json`,
   `X-PH-Composer-Version: <VERSION>`.

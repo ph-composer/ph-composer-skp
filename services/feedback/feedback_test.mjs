@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FeedbackRateLimit, handleFeedback } from "./feedback.mjs";
 
-const URL = "https://feedback.ph-composer.com/v1/submit";
-const ORIGIN = "https://feedback.ph-composer.com";
+const ORIGIN = "https://feedback.bldgtyp.com";
+const SUBMIT_URL = `${ORIGIN}/v1/submit`;
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -36,7 +36,7 @@ function request(body = JSON.stringify(feedback()), options = {}) {
     if (value === null) headers.delete(name);
     else headers.set(name, value);
   }
-  return new Request(options.url ?? URL, { method: options.method ?? "POST", headers, body, duplex: "half" });
+  return new Request(options.url ?? SUBMIT_URL, { method: options.method ?? "POST", headers, body, duplex: "half" });
 }
 
 function rateStorage() {
@@ -77,7 +77,7 @@ function harness(providerResponse = () => new Response('{"id":"provider-id"}')) 
       },
       get({ id }) {
         if (!objects.has(id)) objects.set(id, new FeedbackRateLimit({ storage: rateStorage() }));
-        return objects.get(id);
+        return { fetch: (url, options) => objects.get(id).fetch(new Request(url, options)) };
       },
     },
   };
@@ -266,15 +266,70 @@ test("concurrent delivery attempts share the per-IP burst limit and keep separat
   assert.equal(relay.delivered.length, 6);
 });
 
+test("IPs share twenty daily slots and relay-wide denials still consume IP slots", async (t) => {
+  let now = 3 * DAY;
+  t.mock.method(Date, "now", () => now);
+  const relay = harness();
+  const sendFrom = (address) => relay.send(request(undefined, {
+    headers: { "CF-Connecting-IP": `192.0.2.${address}` },
+  }));
+  assert.equal((await sendFrom(1)).status, 202);
+
+  now += MINUTE;
+  const addresses = Array.from({ length: 24 }, (_, index) => index + 2);
+  const responses = await Promise.all(addresses.map(sendFrom));
+  assert.equal(responses.filter(({ status }) => status === 202).length, 19);
+  assert.equal(responses.filter(({ status }) => status === 429).length, 5);
+  assert.equal(relay.delivered.length, 20);
+
+  const limitedIndex = responses.findIndex(({ status }) => status === 429);
+  const limitedAddress = addresses[limitedIndex];
+  const globalWait = String((DAY - MINUTE) / 1000);
+  assert.equal(responses[limitedIndex].headers.get("Retry-After"), globalWait);
+  for (let remaining = 4; remaining > 0; remaining -= 1) {
+    const response = await sendFrom(limitedAddress);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("Retry-After"), globalWait);
+  }
+  assert.equal((await sendFrom(limitedAddress)).headers.get("Retry-After"), "900");
+
+  now = 4 * DAY - 1;
+  const stillLimited = await sendFrom(30);
+  assert.equal(stillLimited.status, 429);
+  assert.equal(stillLimited.headers.get("Retry-After"), "1");
+  now = 4 * DAY;
+  const atBoundary = await Promise.all([sendFrom(31), sendFrom(32)]);
+  assert.deepEqual(atBoundary.map(({ status }) => status).sort(), [202, 429]);
+  assert.equal(atBoundary.find(({ status }) => status === 429).headers.get("Retry-After"), "60");
+  assert.equal(relay.delivered.length, 21);
+});
+
+test("failure to reserve the relay-wide quota fails closed before delivery", async () => {
+  const relay = harness();
+  const binding = relay.env.RATE_LIMITER;
+  const get = binding.get.bind(binding);
+  let quotaChecks = 0;
+  binding.get = (id) => {
+    quotaChecks += 1;
+    if (quotaChecks === 2) throw new Error("Quota unavailable");
+    return get(id);
+  };
+  const response = await relay.send(request());
+  assert.equal(response.status, 503);
+  assert.equal(quotaChecks, 2);
+  assert.equal(relay.delivered.length, 0);
+});
+
 test("rolling windows allow boundary timestamps and remove old quota data even without another request", async (t) => {
   let now = 3 * DAY;
   t.mock.method(Date, "now", () => now);
   const storage = rateStorage();
   const limiter = new FeedbackRateLimit({ storage });
+  const reservation = new Request("https://rate-limit.internal/", { method: "POST" });
   for (let minute = 0; minute < 60; minute += 15) {
     now = 3 * DAY + minute * MINUTE;
-    for (let count = 0; count < 5; count += 1) assert.equal((await limiter.fetch()).status, 204);
-    const burst = await limiter.fetch();
+    for (let count = 0; count < 5; count += 1) assert.equal((await limiter.fetch(reservation)).status, 204);
+    const burst = await limiter.fetch(reservation);
     assert.equal(burst.status, 429);
     const wait = minute === 45 ? (DAY - 45 * MINUTE) / 1000 : 15 * 60;
     assert.equal(burst.headers.get("Retry-After"), String(wait));
@@ -283,12 +338,12 @@ test("rolling windows allow boundary timestamps and remove old quota data even w
   assert.equal(storage.alarmAt, 4 * DAY);
 
   now = 4 * DAY - 1;
-  assert.equal((await new FeedbackRateLimit({ storage }).fetch()).status, 429);
+  assert.equal((await new FeedbackRateLimit({ storage }).fetch(reservation)).status, 429);
   now = 4 * DAY;
   await limiter.alarm();
   assert.equal(storage.kv.get("timestamps").length, 15);
   assert.equal(storage.alarmAt, 4 * DAY + 15 * MINUTE);
-  assert.equal((await limiter.fetch()).status, 204);
+  assert.equal((await limiter.fetch(reservation)).status, 204);
   now = 5 * DAY;
   await limiter.alarm();
   assert.equal(storage.kv.get("timestamps"), undefined);

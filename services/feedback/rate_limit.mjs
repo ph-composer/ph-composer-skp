@@ -3,6 +3,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const BURST_LIMIT = 5;
 const DAY_LIMIT = 20;
 const TIMESTAMPS = "timestamps";
+const RELAY_QUOTA = "/relay-wide";
 
 export function connectingIp(request) {
   const value = request.headers.get("CF-Connecting-IP");
@@ -21,10 +22,16 @@ export function connectingIp(request) {
     ? value : null;
 }
 
-export function reserveDelivery(namespace, ip) {
+function reserveQuota(namespace, objectName, pathname) {
   // Recreate the ID from its opaque string so the object receives no raw IP as its name or in its request.
-  const id = namespace.idFromString(namespace.idFromName(ip).toString());
-  return namespace.get(id).fetch("https://rate-limit.internal/", { method: "POST" });
+  const id = namespace.idFromString(namespace.idFromName(objectName).toString());
+  return namespace.get(id).fetch(`https://rate-limit.internal${pathname}`, { method: "POST" });
+}
+
+export async function reserveDelivery(namespace, ip) {
+  const perIp = await reserveQuota(namespace, ip, "/");
+  if (perIp.status !== 204) return perIp;
+  return reserveQuota(namespace, RELAY_QUOTA, RELAY_QUOTA);
 }
 
 export class FeedbackRateLimit {
@@ -32,12 +39,13 @@ export class FeedbackRateLimit {
     this.storage = state.storage;
   }
 
-  async fetch() {
+  async fetch(request) {
     // SQLite-backed synchronous storage leaves no await between the read, decision and write.
     const stored = this.storage.kv.get(TIMESTAMPS) ?? [];
     const now = Math.max(Date.now(), stored.at(-1) ?? 0);
     const recent = stored.filter((timestamp) => timestamp > now - DAY_MS);
-    const burst = recent.filter((timestamp) => timestamp > now - BURST_MS);
+    const relayWide = new URL(request.url).pathname === RELAY_QUOTA;
+    const burst = relayWide ? [] : recent.filter((timestamp) => timestamp > now - BURST_MS);
     const burstWait = burst.length >= BURST_LIMIT ? burst[0] + BURST_MS - now : 0;
     const dailyWait = recent.length >= DAY_LIMIT ? recent[0] + DAY_MS - now : 0;
     const retryAfter = Math.ceil(Math.max(burstWait, dailyWait) / 1000);
