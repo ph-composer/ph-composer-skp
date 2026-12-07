@@ -5,7 +5,7 @@ STATUS: Measured. With the GET probe of the release packet, gate `FB-G1` is answ
 
 SketchUp 2026 (26.1.188) on macOS, Ruby 3.2.2, through the development bridge, PH-Composer
 `0.2.0a1` (build `cfbaf049c43d`) installed. The GET half, TLS verification and the missing timeout
-were measured earlier ([RV-04 probe](../../../archive/release-and-versioning/evidence/rv-04-http-probe.md)).
+were measured earlier ([RV-04 probe](../../release-and-versioning/evidence/rv-04-http-probe.md)).
 The relay of `FB-D01` does not exist yet, so the POSTs went to a loopback capture server that logs
 each request's headers, length and SHA-256, plus one HTTPS POST to `https://ph-composer.com/`
 (GitHub Pages, which refuses POST). Scripts and raw output are in gitignored `_private/host/fb-g1-post/`.

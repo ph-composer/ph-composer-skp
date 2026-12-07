@@ -39,4 +39,4 @@ Out:
   yet. A load-time notice on an unsupported host belongs with that work (`RV-D08`).
 - Migrations between alphas (`RV-D03`), and the review of pre-alpha compatibility code in
   [#690](https://github.com/ph-composer/ph-composer-skp/issues/690).
-- The [in-app feedback](../../features/unscheduled/in-app-feedback/README.md) feature, which is built after `RV-01`.
+- The [in-app feedback](../in-app-feedback/README.md) feature, which is built after `RV-01`.

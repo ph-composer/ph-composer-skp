@@ -1,7 +1,7 @@
 # In-app feedback: decisions and technical gates
 
 DATE: 2026-12-05
-STATUS: In progress (Step 0 approved 2026-12-07)
+STATUS: Complete 2026-12-07
 AUTHOR: Ed May, BLDGTYP
 ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
@@ -18,7 +18,7 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 | `FB-D07` | Infra | **Resend** behind the Cloudflare Worker (reusing BLDGTYP's existing Resend account already used for PH-Elements). | Native JSON API with `.txt` attachment support, `Reply-To`, and reliable Gmail deliverability without assembling raw MIME or adding a new vendor. API key stays in Worker secrets; sends from `feedback@ph-composer.com` to `phtools@bldgtyp.com`. Chosen by Ed, 2026-12-05. |
 | `FB-D08` | UX / Resilience | **Preserve draft in the open dialog on failure**, showing inline error plus **Try again**, **Copy feedback**, and **Open email app (`mailto:phtools@bldgtyp.com`)**. | Never discards what the user typed; handles air-gapped, offline, or firewalled environments for both webmail and native mail users. Confirmed by Ed, 2026-12-05. |
 | `FB-D09` | Privacy / UX | **Do not persist optional reply-to email to disk in v1** (session memory only / blank after SketchUp restart). | Avoids writing PII to disk, avoids shared-machine email leakage and a clear-email flow, and avoids `computer_settings`'s macOS-only scope. Confirmed by Ed, 2026-12-05. |
-| `FB-D10` | Process | **Build and review a clickable UI mockup first** (`planning/features/unscheduled/in-app-feedback/mockups/`) before opening the issue and authorizing implementation. | Matches `ph-composer-ui-polish`; verifies `.phc-app-tools` spacing and modal fit across `1280x800`, `420x732`, and `360x520` before touching `src/ph_composer/html/`. Confirmed by Ed, 2026-12-05. |
+| `FB-D10` | Process | **Build and review a clickable UI mockup first** (`planning/archive/in-app-feedback/mockups/`) before opening the issue and authorizing implementation. | Matches `ph-composer-ui-polish`; verifies `.phc-app-tools` spacing and modal fit across `1280x800`, `420x732`, and `360x520` before touching `src/ph_composer/html/`. Confirmed by Ed, 2026-12-05. |
 
 ## Technical gates (evidence required before relying on assumptions)
 
