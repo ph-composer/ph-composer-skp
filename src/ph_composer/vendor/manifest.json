@@ -1071,9 +1071,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 42278,
+      "bytes": 42231,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "c3b938811200679277c265f67dfdd9afd08740da65ee9da49507f2a5a4338d2e"
+      "sha256": "5a370f1cfef7e54f079f08f7caf5f108baa550f091967910107af65ba9678ed9"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,

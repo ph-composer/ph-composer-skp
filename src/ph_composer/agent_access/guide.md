@@ -1213,16 +1213,14 @@ each heater serves under `zones`, and `findings`: `mechanical.item_unserved` whe
 
 The export adds to each served Zone's Room one direct electric heating system per heater serving it,
 under the heater's id, with its Tag, coverage and `user_data`, so every Room one heater serves carries
-the same system. PHX reads heating systems through each Room's Spaces and makes one device per heater
-in each Building Segment it serves; a Room with no Spaces gives it none.
+the same system. PHX reads each Room's heating systems, whether or not the Room has Spaces, and makes
+one device per heater in each Building Segment it serves.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its heater rows name the Electric Heater
    export as their `section`. `mechanical.item_missing` blocks: a Zone the export writes names a heater
    that is not in the Model. `mechanical.item_unserved` names a heater that serves no Zone, `mechanical.zone_left_out` a
-   served Zone in no Building Segment, `mechanical.item_across_segments` a heater on Zones in two
-   Building Segments, and `mechanical.zone_without_spaces` the served exported Zones with no Spaces, once per heater,
-   whose Rooms carry it in the HBJSON while PHX reads it only through another Room it serves in the same
-   Building Segment; none of these blocks. A row about a heater carries `locate` with
+   served Zone in no Building Segment, and `mechanical.item_across_segments` a heater on Zones in two
+   Building Segments; none of these blocks. A row about a heater carries `locate` with
    `electric_heater_ids`.
 2. Export, then read back. The result gives `electric_heaters`, one row per (heater, Zone) pair:
    `identifier`, `display_name`, `percent_coverage` and `digest`. In the HBJSON each of those Rooms has
@@ -1257,16 +1255,14 @@ serves under `zones`, and `findings`: `mechanical.item_unserved` when it serves 
 
 The export adds to each served Zone's Room one supportive device per pump serving it, under the pump's
 id, with its Tag, values, usage profile and `user_data`, so every Room one pump serves carries the same
-device. PHX reads supportive devices through each Room's Spaces and makes one device per pump in each
-Building Segment it serves; a Room with no Spaces gives it none.
+device. PHX reads each Room's supportive devices, whether or not the Room has Spaces, and makes one
+device per pump in each Building Segment it serves.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its pump rows name the Pump export as
    their `section`. `mechanical.item_missing` blocks: a Zone the export writes names a pump that is not
    in the Model. `mechanical.item_unserved` names a pump that serves no Zone, `mechanical.zone_left_out`
-   a served Zone in no Building Segment, `mechanical.item_across_segments` a pump on Zones in two
-   Building Segments, and `mechanical.zone_without_spaces` the served Zones with no Spaces, once per pump,
-   whose Rooms carry it in the HBJSON while PHX reads it only through another Room it serves in the same Building Segment; none of these
-   blocks. A row about a pump carries `locate` with `pump_ids`.
+   a served Zone in no Building Segment, and `mechanical.item_across_segments` a pump on Zones in two
+   Building Segments; none of these blocks. A row about a pump carries `locate` with `pump_ids`.
 2. Export, then read back. The result gives `pumps`, one row per (pump, Zone) pair: `identifier`,
    `display_name`, the values under the record's names, the exported `ihg_usage_profile` and `digest`.
    In the HBJSON each of those Rooms has an entry in `properties.ph_hvac.supportive_devices` with that
@@ -1302,14 +1298,14 @@ The export adds to each served Zone's Room one exhaust ventilator per fan servin
 type names, under the fan's id, with its Tag, quantity, flow (in m3/s), runtime and `user_data`. A fan
 with power also adds a supportive device of type 10 under the same id, with its quantity, power,
 operation and in conditioned space: one Fan, two honeybee-ph objects. Every Room one fan serves carries
-the same objects. PHX reads both through each Room's Spaces and makes one of each per fan in each
-Building Segment it serves; a Room with no Spaces gives it none. The pinned PHX does not copy an exhaust
+the same objects. PHX reads both from each Room, whether or not it has Spaces, and makes one of each
+per fan in each Building Segment it serves. The pinned PHX does not copy an exhaust
 ventilator's quantity; it copies the supportive device's.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its fan rows name the Fan export as their
    `section`. `mechanical.item_missing` blocks: a Zone the export writes names a fan that is not in the
-   Model. `mechanical.item_unserved`, `mechanical.zone_left_out`, `mechanical.item_across_segments` and
-   `mechanical.zone_without_spaces` are as for Pumps; none of these blocks. A row about a fan carries
+   Model. `mechanical.item_unserved`, `mechanical.zone_left_out` and `mechanical.item_across_segments` are as for
+   Pumps; none of these blocks. A row about a fan carries
    `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
    (`exporters: ["metr"]`), names an exported fan of quantity above 1: METr receives one exhaust device per Building
    Segment, each with one fan's flow, and its Power keeps the quantity.

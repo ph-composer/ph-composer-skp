@@ -25,8 +25,7 @@ module PhComposer
                                             "piping calculation methods there, an annual Hot Water " \
                                             "Heater missing its performance ratio, and the heat pump blend's: a " \
                                             "climate it cannot read, an unpaired unit, an incomplete outdoor model " \
-                                            "and cooling over 200 kW; a Pump, a Fan or an Electric " \
-                                            "Heater serving a Zone with no Spaces; and a Building Segment whose " \
+                                            "and cooling over 200 kW; and a Building Segment whose " \
                                             "mechanical cooling switch disagrees with its blended heat pump.",
                             :refuses => [], :params => Shapes::NONE,
                             :result => PhComposer::Export::PREFLIGHT_RESULT, :examples => [{}]) do |request|

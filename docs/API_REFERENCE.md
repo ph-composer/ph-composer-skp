@@ -29893,7 +29893,7 @@ Example params:
 
 ### `ph_composer.mechanical.preflight`
 
-Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; a Pump, a Fan or an Electric Heater serving a Zone with no Spaces; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump. Owner: `ph_composer.mechanical`.
+Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump. Owner: `ph_composer.mechanical`.
 
 Refuses: only the `query` common set.
 
@@ -132559,7 +132559,6 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `mechanical.zone_left_out` | A served Zone is in no Building Segment, so the export leaves its Room out. |
 | `mechanical.zone_no_hot_water` | A Zone in a Building Segment has no Hot Water System. |
 | `mechanical.zone_unventilated` | A Zone in a Building Segment has no Ventilator. |
-| `mechanical.zone_without_spaces` | An item PHX reads through a Room's Spaces (a Pump, a Fan or an Electric Heater) serves an exported Zone with no Spaces: the HBJSON carries it on that Room, and WUFI-Passive and METr get it only through another Room it serves in the same Building Segment. |
 
 ### `ph_composer.piping`
 
@@ -132912,3 +132911,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.120 | 2026-12-04 | start_export takes exporter (metr): the run also converts its HBJSON to that exporter's file, written beside the pair with the same stem, in a new converting stage; a finding that blocks it refuses export.blocked, a failed conversion still writes the pair and ends export.exporter_failed with outcome.value.exporter, and artifacts adds the file. export_preflight takes exporter: the destination state then covers that file too, and compact's ready needs no finding that blocks it. An exporter name follows one rule, a lowercase letter then lowercase letters, digits or underscores. |
 | 1.121 | 2026-12-05 | ph_composer.zones.faces.locate takes zones, Zone occurrences, in place of faces, and outlines every Face of each, counting the Zone references found and missing. space.zone_without_spaces carries that locate over every occurrence of its Zone, at most 500. export_status adds part exporter, the failure of a run's exporter whole (stage, message, subject and detail), and a task with an exporter names it in exporter. |
 | 1.122 | 2026-12-06 | The hot water export writes a System's piping calculation method, so mechanical.method_not_exported is gone. Hot Water System rows and ph_composer.mechanical.preflight add mechanical.hot_water_method_mixed for Systems of one Building Segment that set different piping calculation methods. |
+| 1.123 | 2026-12-06 | mechanical.zone_without_spaces is gone: the pinned PHX reads a Room's Pumps, Fans and Electric Heaters whether or not it has Spaces. The Pump, Fan and Electric Heater export sections no longer require the Spaces export, and mechanical.fan_quantity_not_in_metr also names a Fan that serves only Zones with no Spaces. |
