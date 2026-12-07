@@ -168,11 +168,79 @@ before putting a new whole-Model read on this path.
 
 ## Prepare a release
 
-1. Uninstall the development bridge. Start SketchUp and verify that the bridge state file stays absent.
-   Once that is recorded, reinstall it with `make bridge-install` on a development machine.
-2. Run `make ci` and `make rbz-check` on the release commit. Confirm the archive's `build.json`
-   identifies that commit and build.
-3. Update the current release in [Help](HELP.md) and run `make help`. Update the supported
-   version in the [security policy](SECURITY.md) and verify the private reporting route.
-4. Check that each action in the [CI workflow](../.github/workflows/ci.yml) is pinned by commit.
-5. Record the release and platform acceptance against the [project status](../planning/STATUS.md).
+### Version numbers
+
+A version is `MAJOR.MINOR.PATCH` with an optional suffix: `aN` for an alpha, `bN` for a beta and
+`rcN` for a release candidate. `N` starts at 1 and has no leading zero. PH-Composer is in alpha:
+the series is `0.2.0a1`, `0.2.0a2`, `0.2.0a3`, and its base `0.2.0` stays the same throughout.
+A published version is never rebuilt or reused. A fix ships under the next number. The release
+tag is `v` followed by the version, for example `v0.2.0a1`.
+
+`PhComposer::VERSION` in `src/ph_composer.rb` is the only place the version is written.
+Extension Manager, Help & Diagnostics, support reports and the agent interface read it. Help, the
+README and the site carry no version: they use the permanent download link,
+https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz. A build
+from a commit that is not a release tag reports the last version with its own build and commit.
+
+### Who can release
+
+A release starts with a `v*` tag. Repository ruleset 28937915, "Release tags: admins only",
+allows only repository admins and organization owners to create, move or delete one. The
+[release workflow](../.github/workflows/release.yml) creates the draft with its own token and
+needs no stored secret.
+
+### Release steps
+
+1. **Bump pull request.** Change `VERSION` in `src/ph_composer.rb` and nothing else that states a
+   version. Merge it when the CI gate is green.
+2. **Tag.** An admin tags the merge commit and pushes the tag:
+   `git tag v<version> <commit>` then `git push origin v<version>`.
+3. **Release workflow.** The tag starts it. It stops unless the tag is `v` followed by `VERSION`
+   and the tagged commit is on `main`. It runs `make ci`, `make rbz` and `make rbz-check`, and
+   stops if the archive's `build.json` records another commit or a `-dirty` tree. It then
+   creates a draft release named `PH-Composer <version>` with one asset, `ph_composer.rbz`. The
+   notes come from [the release notes template](../tools/release_notes.md), filled with the
+   version, build, commit and the asset's SHA-256 by `tools/release.py`, followed by GitHub's list
+   of pull requests merged since the previous tag.
+4. **Host check** on the draft's asset, not a local build. Run `make bridge-uninstall`, start
+   SketchUp and confirm the bridge state file stays absent. Download the asset with
+   `gh release download v<version> --pattern ph_composer.rbz`. Confirm that its
+   `ph_composer/build.json` build and commit match the draft's notes, install it through Extension
+   Manager and restart SketchUp. Confirm that Help & Diagnostics shows the version and build, open
+   the panel and run one HBJSON export. Compare the build digest rather than the archive's
+   SHA-256: the digest covers file contents and does not depend on the machine's zip output.
+   Edit the draft's notes: put the SketchUp build you used in "Tested on", and correct "Model
+   compatibility" if this release opens models from earlier builds or breaks more. Then run
+   `make bridge-install`.
+5. **Publish.** Run `gh release edit v<version> --draft=false --latest`. Do not flag the release
+   as a pre-release: GitHub's latest release skips flagged releases, and the permanent link
+   would stop working. `--latest` is needed because GitHub does not order versions with a
+   suffix by itself. Download the permanent link and check its `build.json` build against the
+   draft's notes. Add a row to the release table in the [project status](../planning/STATUS.md)
+   with the host check.
+
+### When a step fails
+
+| Failure | What to do |
+| --- | --- |
+| The workflow fails | Nothing is published. An admin deletes the tag, the fix merges to `main`, and the same version is tagged again. A version that was never published may be tagged again. |
+| The host check fails | Delete the draft and the tag. Merge the fix and tag the same version again. |
+| A defect is found after publishing | The release stays. The fix ships as the next version. |
+| The workflow is unavailable | Cut the release by hand, as below, and say so in the status row. |
+
+### Cutting a release by hand
+
+From a clean checkout of the tag, with the toolchain of the [CI workflow](../.github/workflows/ci.yml):
+
+```sh
+python3 tools/release.py check-tag v<version>
+git merge-base --is-ancestor HEAD origin/main
+make ci
+make rbz
+make rbz-check
+python3 tools/release.py notes v<version> --commit "$(git rev-parse HEAD)" --out notes.md
+gh release create v<version> dist/ph_composer.rbz --verify-tag --draft \
+  --title "PH-Composer <version>" --notes-file notes.md --generate-notes
+```
+
+Stop if any command fails. Then run steps 4 and 5.

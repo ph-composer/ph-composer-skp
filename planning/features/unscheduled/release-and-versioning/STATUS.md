@@ -1,7 +1,7 @@
 # Release and versioning: status
 
 DATE: 2026-12-07
-STATUS: Scoped (RV-D01 to RV-D08 confirmed 2026-12-07; no stage authorized)
+STATUS: In progress (RV-D01 to RV-D08 confirmed 2026-12-07; packet authorized by Ed 2026-12-07; RV-01 in progress)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 

@@ -4,16 +4,24 @@ Open this guide from Help & Diagnostics. The offline copy ships with your build.
 
 ## SketchUp compatibility
 
-PH-Composer is tested on SketchUp 2026 for macOS. The code targets SketchUp 2023 and later
-on macOS. Use Help & Diagnostics to check the version and platform of the running host.
+Tested only on macOS with SketchUp 2026. Windows and other SketchUp versions are not yet
+verified. Use Help & Diagnostics to check the version and platform of the running host.
 
 ## Installing and updating
 
-In SketchUp, open Extensions > Extension Manager, choose Install Extension and select the
-`.rbz` file. Use the same steps to replace an installed build. Restart SketchUp after installing.
+PH-Composer is in alpha. Download the newest build from
+https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz and read
+its release notes at https://github.com/ph-composer/ph-composer-skp/releases/latest.
 
-Current release: 0.1.0 (pre-release), tested on SketchUp 2026 for macOS. Check
-https://github.com/ph-composer/ph-composer-skp/releases for published builds. Help & Diagnostics shows your installed version and build.
+To install, open Extensions > Extension Manager in SketchUp, choose Install Extension and select
+the `.rbz` file. Restart SketchUp.
+
+To upgrade, uninstall the PH-Composer build you have in Extension Manager. Restart SketchUp, then
+install the new build. Help & Diagnostics shows your installed version and build.
+
+An alpha build may not open models made with an earlier alpha. Each release's notes say which
+earlier builds' models it opens. A record it cannot read is reported as a problem and is not
+changed; enter it again.
 
 ## Checking the result of an edit
 

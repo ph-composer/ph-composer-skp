@@ -1,7 +1,7 @@
 # Release and versioning: decisions
 
 DATE: 2026-12-07
-STATUS: Interview closed 2026-12-07 (RV-D01 to RV-D08 confirmed by Ed). Three questions open (RV-Q1 to RV-Q3). No stage authorized.
+STATUS: Interview closed 2026-12-07 (RV-D01 to RV-D08 confirmed by Ed). Three questions open (RV-Q1 to RV-Q3). Packet authorized by Ed 2026-12-07.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 

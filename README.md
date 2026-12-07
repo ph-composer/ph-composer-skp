@@ -15,9 +15,11 @@ copy definitions from a library into the model. Export writes HBJSON and a compa
 [Modeling guide](docs/PRODUCT.md) · [Installation and troubleshooting](docs/HELP.md) ·
 [Documentation](docs/.index.md)
 
-PH-Composer is in development. The team tests on SketchUp 2026 for macOS. The
-[project status](planning/STATUS.md) records feature and platform acceptance. Check
-[GitHub Releases](https://github.com/ph-composer/ph-composer-skp/releases) for published builds.
+PH-Composer is in alpha. Tested only on macOS with SketchUp 2026. Download the newest build from
+https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz and see
+[Installation and troubleshooting](docs/HELP.md) for installing and upgrading. An alpha build may
+not open models made with an earlier alpha. The [project status](planning/STATUS.md) records
+feature and platform acceptance.
 
 ## Contribute
 

@@ -13,8 +13,10 @@ Use a synthetic model and omit tokens and client data.
 ## Scope and supported builds
 
 This policy covers the extension package, including its dialogs, local agent connection,
-export runtime and approved file access. The project supports development builds from `main`
-until the first release. After that, it supports the latest release.
+export runtime and approved file access. During the alpha the project supports the latest
+release, the build at
+https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz.
+Fixes ship in the next alpha. Reports against a development build from `main` are also welcome.
 
 ## Response
 

@@ -1,7 +1,7 @@
 # Release and versioning: implementation plan
 
 DATE: 2026-12-07
-STATUS: Bound to RV-D01 to RV-D08 (2026-12-07). No stage authorized.
+STATUS: Bound to RV-D01 to RV-D08 (2026-12-07). Packet authorized by Ed 2026-12-07; RV-01 in progress.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 

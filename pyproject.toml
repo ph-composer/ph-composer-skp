@@ -75,7 +75,7 @@ root = [
 [tool.ty.src]
 include = [
     "src/ph_composer/python", "tools/examples/foundation", "tools/rbz", "tools/help", "tools/hostkit", "tools/runtime", "tools/map_data", "tests/python",
-    "tools/githooks", "tools/ci_scope.py",
+    "tools/githooks", "tools/ci_scope.py", "tools/release.py",
 ]
 
 # A suppression that no longer suppresses anything fails the check, so none outlives its reason.

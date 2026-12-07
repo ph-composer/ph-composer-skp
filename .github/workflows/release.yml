@@ -1,0 +1,92 @@
+name: Release
+
+# A pushed `v*` tag builds the archive and opens a draft release; a person publishes it after the
+# host check. The runbook is "Prepare a release" in docs/DEVELOPMENT.md. Only repository admins and
+# organization owners can push a `v*` tag (repository ruleset "Release tags: admins only").
+on:
+  push:
+    tags: ["v*"]
+
+# The workflow's own token creates the draft release. No stored secret is used.
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and draft the release
+    # Pinned for the same reason as ci.yml: newer images lack the exact Ruby patches.
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history and origin/main, for the ancestry check below.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag against VERSION and main
+        shell: bash
+        run: |
+          python3 -I tools/release.py check-tag "$TAG"
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "release refused: $TAG points to $(git rev-parse HEAD), which is not on main"
+            exit 1
+          fi
+
+      # The same toolchain as the CI gate, so `make ci` runs the same checks. One Ruby builds the
+      # archive: 3.2.2, the proving host's. CI on main runs both 2.7.2 and 3.2.2.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: "3.2.2"
+          bundler-cache: true
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: "10.33.0"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - name: make ci
+        run: make ci RUBY="$(command -v ruby)"
+
+      - name: Build and check the archive
+        run: |
+          make rbz RUBY="$(command -v ruby)"
+          make rbz-check RUBY="$(command -v ruby)"
+
+      # Refuses an archive whose build.json records another commit or a dirty tree.
+      - name: Write the release notes
+        shell: bash
+        run: |
+          python3 -I tools/release.py notes "$TAG" --commit "$(git rev-parse HEAD)" --out "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # A draft, not flagged pre-release: publishing marks it latest so the permanent download
+      # link serves it. `--generate-notes` appends the pull requests merged since the previous tag.
+      - name: Create the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          gh release create "$TAG" dist/ph_composer.rbz \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --draft \
+            --title "PH-Composer $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --generate-notes
