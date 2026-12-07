@@ -35,7 +35,7 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | `FB-G1` | Pass on macOS 2026-12-07 (GET and POST); Windows not run | `Sketchup::Http::Request` POST/TLS/timeout probe on SketchUp 2026 macOS. GET, TLS verification and the missing timeout: the release packet's `RV-04` probe ([evidence](../../../archive/release-and-versioning/evidence/rv-04-http-probe.md)). POST with JSON and custom headers, 200 KB bodies, 2xx and 4xx answers and the headers SketchUp adds: [POST probe](evidence/fb-g1-post-probe.md). Summary in [measured host behavior](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#outbound-http). The relay must accept SketchUp's `Origin` header |
-| `FB-G2` | Live check pending | `node --test services/feedback/feedback_test.mjs` passed 14 tests covering payload caps, Reply-To, rate windows, concurrent delivery attempts, the kill switch and provider failures. Local workerd with a stub provider returned five `202` and seven `429` answers across 12 simultaneous requests from one IP, and `400` for invalid JSON. A further 24 requests from distinct IPs received fourteen `202` and ten `429` answers, for twenty provider calls total. Live delivery to Rackspace and Gmail requires the approved `feedback.bldgtyp.com` route, Resend sender DNS verification, and the Worker secret. |
+| `FB-G2` | Live check pending | `node --test services/feedback/feedback_test.mjs` passed 14 tests covering payload caps, Reply-To, rate windows, concurrent delivery attempts, the kill switch and provider failures. Local workerd with a stub provider returned five `202` and seven `429` answers across 12 simultaneous requests from one IP, and `400` for invalid JSON. A further 24 requests from distinct IPs received fourteen `202` and ten `429` answers, for twenty provider calls total. The disabled Cloudflare deployment of `c87e25c7` (version `b810715a-3cd8-46c0-88a5-a56c95b6d83d`) returned `503` with `unavailable` on an HTTPS POST to `feedback.bldgtyp.com/v1/submit`. Resend sender DNS verification, the Worker secret, and delivery to Rackspace and Gmail remain pending. |
 
 ## Stages
 
@@ -49,5 +49,11 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
 ## Next step
 
-Finish `FB-01` and record live delivery evidence for `FB-G2`. Merge each reviewed stage when CI
-and acceptance pass and all reviewer comments are resolved.
+Sign in to DreamHost to add the sending records that Resend issued for `ph-composer.com`. Verify
+the sender in Resend, provision the Worker secret, enable the relay, and record live delivery for
+`FB-G2`. Merge each reviewed stage when CI and acceptance pass and all reviewer comments are resolved.
+
+The [independent review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226006178)
+covered the Worker and plan. Both threads are resolved. The [re-review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226062913)
+covers functional head `c87e25c7`. The subsequent plan edit corrects the hostname and records the
+disabled deployment without changing Worker code or configuration.
