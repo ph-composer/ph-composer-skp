@@ -186,7 +186,9 @@ from a commit that is not a release tag reports the last version with its own bu
 
 A release starts with a `v*` tag. Repository ruleset 28937915, "Tags: admins only", allows only
 repository admins and organization owners to create, move or delete any tag; only a `v*` tag
-starts the release workflow. The
+starts the release workflow. Published releases are immutable: once a release is published,
+its asset and tag cannot be changed. A draft is not, so a draft that fails its host check is
+deleted, with its tag, before anything is published. The
 [release workflow](../.github/workflows/release.yml) creates the draft with its own token and
 needs no stored secret.
 

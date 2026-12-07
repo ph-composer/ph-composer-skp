@@ -1,7 +1,7 @@
 # Release and versioning: decisions
 
 DATE: 2026-12-07
-STATUS: Interview closed 2026-12-07 (RV-D01 to RV-D08 confirmed by Ed). Three questions open (RV-Q1 to RV-Q3). Packet authorized by Ed 2026-12-07.
+STATUS: Interview closed 2026-12-07 (RV-D01 to RV-D08 confirmed by Ed). RV-Q2 and RV-Q3 answered 2026-12-07; RV-Q1 open. Packet authorized by Ed 2026-12-07.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -23,8 +23,8 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | ID | Question | Recommendation | Settled in |
 | --- | --- | --- | --- |
 | `RV-Q1` | What address does "Check for updates" read, and what publishes the answer? | A small JSON file on `ph-composer.com`, written when the site builds from GitHub's latest release, with the runbook's last step starting a site build. A first-party address can be repointed without shipping a new `.rbz`, the same reasoning as the feedback intake. The alternative is GitHub's API directly: nothing to publish, but every installed build depends on that address for good. | `RV-04` |
-| `RV-Q2` | Is `0.2.0a1` cut as soon as the workflow is green, with feedback following as `0.2.0a2`, or held until the feedback work merges? | Cut it as soon as the workflow is green. A conference build then exists whatever happens to the feedback work, and a second release the same day exercises the pipeline twice. Ed agreed that the update check and the upgrade guard land "before `a2`", when `a2` meant the first build after the conference. If feedback ships as `0.2.0a2` on 2026-12-07, that becomes "before the first release after the conference", which is how the plan states it. | Before `RV-02` |
-| `RV-Q3` | Should publishing be closed to write-access accounts as well as tagging? | Turn on the repository's immutable-releases setting, so a published asset and its tag cannot be changed; the draft-then-publish procedure already fits it. Then widen the tag rule from `v*` to every tag, so no release can be created on another tag name. Not verified: that a ruleset refuses a tag created through the release form. Neither change is made until Ed decides. | Before `RV-02` |
+| `RV-Q2` | Is `0.2.0a1` cut as soon as the workflow is green, with feedback following as `0.2.0a2`, or held until the feedback work merges? | Cut it as soon as the workflow is green. A conference build then exists whatever happens to the feedback work, and a second release the same day exercises the pipeline twice. Ed agreed that the update check and the upgrade guard land "before `a2`", when `a2` meant the first build after the conference. If feedback ships as `0.2.0a2` on 2026-12-07, that becomes "before the first release after the conference", which is how the plan states it. | **Answered by Ed 2026-12-07: cut `0.2.0a1` as soon as the workflow is green.** |
+| `RV-Q3` | Should publishing be closed to write-access accounts as well as tagging? | Turn on the repository's immutable-releases setting, so a published asset and its tag cannot be changed; the draft-then-publish procedure already fits it. Then widen the tag rule from `v*` to every tag, so no release can be created on another tag name. Not verified: that a ruleset refuses a tag created through the release form. Neither change is made until Ed decides. | **Answered by Ed 2026-12-07: both.** At 14:30 UTC ruleset `28937915` was renamed "Tags: admins only" and widened to every tag (`~ALL`), same bypass (organization admins, repository admin role); immutable releases enabled (read back `enabled: true`). |
 
 ## Ruled-out directions
 
@@ -46,3 +46,4 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | Date | Event |
 | --- | --- |
 | 2026-12-07 | Review of the install, versioning, update and deployment story. Ed answered six questions one at a time; `RV-D01` to `RV-D08` confirmed. Ruleset `28937915` created (`RV-D06`). Issues [#690](https://github.com/ph-composer/ph-composer-skp/issues/690) and [#691](https://github.com/ph-composer/ph-composer-skp/issues/691) opened. Packet written; no stage authorized. |
+| 2026-12-07 | Ed answered `RV-Q2` (cut `0.2.0a1` when the workflow is green) and `RV-Q3` (tag rule widened to every tag and renamed "Tags: admins only"; immutable releases enabled at 14:30 UTC). |

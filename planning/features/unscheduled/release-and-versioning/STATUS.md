@@ -9,9 +9,9 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
 - The review is done and the packet is written. Eight decisions are confirmed; see
   [DECISIONS.md](DECISIONS.md).
-- One thing is already in effect: the tag rule of `RV-D06` (repository ruleset `28937915`,
-  active since 2026-12-07). A refusal for a write-access account was not tested, and the rule
-  does not cover publishing (`RV-Q3`).
+- In effect since 2026-12-07: repository ruleset `28937915`, "Tags: admins only", on every tag
+  (`RV-D06`, widened under `RV-Q3`), and immutable releases. A refusal for a write-access account
+  was not tested.
 - Ed authorized the packet on 2026-12-07. `RV-01` is implemented on branch in
   [#692](https://github.com/ph-composer/ph-composer-skp/pull/692): the release workflow, `tools/release.py`,
   the notes template, `VERSION` `0.2.0a1` and the runbook. The workflow has not run; its first run is `RV-02`.
@@ -23,8 +23,8 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | ID | Question | State |
 | --- | --- | --- |
 | `RV-Q1` | The address "Check for updates" reads | Open; settled in `RV-04` |
-| `RV-Q2` | Cut `0.2.0a1` when the workflow is green, or hold it for the feedback work | Open; needs Ed before `RV-02`. Recommended: cut when green |
-| `RV-Q3` | Close publishing, not only tagging, to write-access accounts (immutable releases, a rule on every tag) | Open; needs Ed before `RV-02` |
+| `RV-Q2` | Cut `0.2.0a1` when the workflow is green, or hold it for the feedback work | Answered 2026-12-07: cut when green |
+| `RV-Q3` | Close publishing, not only tagging, to write-access accounts (immutable releases, a rule on every tag) | Answered 2026-12-07: both done (ruleset `28937915` "Tags: admins only" on every tag; immutable releases enabled) |
 
 ## Stages
 
@@ -39,4 +39,4 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
 ## Next step
 
-`RV-01` merges on green CI. `RV-Q2` and `RV-Q3` are answered before `RV-02`.
+`RV-01` merges on green CI. Then `RV-02` cuts `0.2.0a1` (`RV-Q2`: cut when green).
