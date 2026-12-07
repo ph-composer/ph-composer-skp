@@ -1,0 +1,48 @@
+# Release and versioning: decisions
+
+DATE: 2026-12-07
+STATUS: Interview closed 2026-12-07 (RV-D01 to RV-D08 confirmed by Ed). Three questions open (RV-Q1 to RV-Q3). No stage authorized.
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
+
+## Confirmed decisions
+
+| ID | Kind | Decision | Reason |
+| --- | --- | --- | --- |
+| `RV-D01` | Versioning | **Alpha builds carry an `a` suffix: `0.2.0a1`, then `a2`, `a3`, later `b1`.** The next public build is `0.2.0a1`. | The project is in alpha: features are still being added and changed, and the version should say so. `0.1.0` is already public without a suffix, so the series starts above it. The form sorts correctly under `Gem::Version` on Ruby 2.7.2 and 3.2.2 and passes the diagnostics version pattern. Confirmed by Ed, 2026-12-07. |
+| `RV-D02` | Distribution | **Alpha releases are not flagged pre-release on GitHub.** `v0.1.0` keeps its flag. The flag returns to alphas once a stable line exists. | GitHub's "latest release" skips flagged releases, so `/releases/latest` is a 404 while every release is flagged. Unflagged, `releases/latest/download/ph_composer.rbz` is a permanent link and nothing needs editing per release. The `a` in the version and the release title carry the warning. Confirmed by Ed, 2026-12-07. |
+| `RV-D03` | Policy | **No model-compatibility promise between alphas.** Every release's notes carry a "Model compatibility" line. Migrations begin at the first beta. | Schemas are still moving and a migration per change would slow every feature. A record at another schema version is reported as a validation problem and is not rewritten, so an upgrade does not corrupt a file, but such records need re-entering. Confirmed by Ed, 2026-12-07. |
+| `RV-D04` | Updates | **A user-clicked "Check for updates" in Help & Diagnostics. No automatic check.** Extension Warehouse listing is revisited at the first beta. | Extension Manager does not appear to offer updates for a file-installed `.rbz`. An automatic check would be the first request PH-Composer sends that the user did not start, against the rule that its dialogs reach no network and the feedback packet's exclusion of background uploads. Confirmed by Ed, 2026-12-07. |
+| `RV-D05` | Pipeline | **Bump pull request, admin tag, tag-triggered workflow that creates a draft, host check on the CI-built asset, publish.** `PhComposer::VERSION` in the loader is the single source. The steps are recorded in the development guide. | Repeatable and automatic up to the one step CI cannot do, which is running SketchUp. The draft keeps an unchecked build from being public. It runs on the workflow's own token, with no stored secret. Confirmed by Ed, 2026-12-07. |
+| `RV-D06` | Access | **Only repository admins and organization owners may create, move or delete a `v*` tag.** | The tag starts a release, and any account with write access could push one. Done on 2026-12-07 as repository ruleset `28937915`, "Release tags: admins only", read back as active. It limits who can start the workflow, not who can publish or edit a release; see `RV-Q3`. Confirmed by Ed, 2026-12-07. |
+| `RV-D07` | Sequencing | **The release workflow is built on 2026-12-07, before the in-app feedback work, and `0.2.0a1` is cut through it.** If the workflow is not green in time, `0.2.0a1` is cut by hand with the same `make` targets. | The first public alpha should come from the agreed process, and the fallback means the release does not depend on the workflow working first time. Confirmed by Ed, 2026-12-07. |
+| `RV-D08` | Policy | **Say the tested platform plainly: "Tested only on macOS with SketchUp 2026."** No load-time notice on an unsupported host in this packet. | Windows, the SketchUp 2023 floor and SketchUp 2027 are verification work still to do, each in its own packet. Until then the honest statement is the tested combination. Confirmed by Ed, 2026-12-07. |
+
+## Open questions
+
+| ID | Question | Recommendation | Settled in |
+| --- | --- | --- | --- |
+| `RV-Q1` | What address does "Check for updates" read, and what publishes the answer? | A small JSON file on `ph-composer.com`, written when the site builds from GitHub's latest release, with the runbook's last step starting a site build. A first-party address can be repointed without shipping a new `.rbz`, the same reasoning as the feedback intake. The alternative is GitHub's API directly: nothing to publish, but every installed build depends on that address for good. | `RV-04` |
+| `RV-Q2` | Is `0.2.0a1` cut as soon as the workflow is green, with feedback following as `0.2.0a2`, or held until the feedback work merges? | Cut it as soon as the workflow is green. A conference build then exists whatever happens to the feedback work, and a second release the same day exercises the pipeline twice. Ed agreed that the update check and the upgrade guard land "before `a2`", when `a2` meant the first build after the conference. If feedback ships as `0.2.0a2` on 2026-12-07, that becomes "before the first release after the conference", which is how the plan states it. | Before `RV-02` |
+| `RV-Q3` | Should publishing be closed to write-access accounts as well as tagging? | Turn on the repository's immutable-releases setting, so a published asset and its tag cannot be changed; the draft-then-publish procedure already fits it. Then widen the tag rule from `v*` to every tag, so no release can be created on another tag name. Not verified: that a ruleset refuses a tag created through the release form. Neither change is made until Ed decides. | Before `RV-02` |
+
+## Ruled-out directions
+
+- **Taking the version from the tag and stamping it into the loader while packaging.** It saves
+  one pull request per release, but the source checkout then has no real version, the build
+  rewrites a shipped file and tests see a placeholder.
+- **Keeping GitHub's pre-release flag on alphas.** There is then no permanent link, and the site
+  needs an edit per release or a lookup in the visitor's browser.
+- **An automatic update check**, daily or at startup. See `RV-D04`. Reconsider it as a setting
+  the user turns on, no earlier than the first beta.
+- **Extension Warehouse listing or RBZ signing for the first alpha.** Both are manual portal
+  steps with a review and cannot be automated from CI. Unsigned builds load under SketchUp's
+  "Unrestricted" loading policy.
+- **Migrations from the first alpha.** See `RV-D03`.
+- **A load-time notice on Windows or an untested SketchUp version now.** See `RV-D08`.
+
+## Ledger
+
+| Date | Event |
+| --- | --- |
+| 2026-12-07 | Review of the install, versioning, update and deployment story. Ed answered six questions one at a time; `RV-D01` to `RV-D08` confirmed. Ruleset `28937915` created (`RV-D06`). Issues [#690](https://github.com/ph-composer/ph-composer-skp/issues/690) and [#691](https://github.com/ph-composer/ph-composer-skp/issues/691) opened. Packet written; no stage authorized. |
