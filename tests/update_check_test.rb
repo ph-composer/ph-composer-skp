@@ -65,7 +65,8 @@ class UpdateCheckTest < PhComposerTestCase
     [[404, latest("9.0.0")], [0, ""], [200, "not json"], [200, "[1]"],
      [200, JSON.generate("schema" => 2, "version" => "9.0.0")], [200, JSON.generate("version" => "9.0.0")],
      [200, JSON.generate("schema" => 1, "version" => "9.0")], [200, JSON.generate("schema" => 1, "version" => 9)],
-     [200, JSON.generate("schema" => 1, "version" => "9.0.0", "pad" => "x" * UpdateCheck::MAX_BODY_BYTES)]]
+     [200, JSON.generate("schema" => 1, "version" => "9.0.0", "pad" => "x" * UpdateCheck::MAX_BODY_BYTES)],
+     [200, JSON.generate("schema" => 1.0, "version" => "9.0.0")]]
       .each do |status_code, body|
         assert_equal "unavailable", UpdateCheck.answer(status_code, body).outcome, "#{status_code} #{body[0, 40]}"
       end
@@ -87,6 +88,32 @@ class UpdateCheckTest < PhComposerTestCase
     assert_equal Sketchup::Http::STATUS_CANCELED, request.status
     assert_equal "unavailable", updates.last["outcome"]
     refute UpdateCheck.running?
+  end
+
+  # A timer delayed by a busy main thread does not let a late answer through.
+  def test_an_answer_after_the_deadline_could_not_check_whichever_callback_runs_first
+    clock = 100.0
+    UpdateCheck.stub(:now, -> { clock }) do
+      send_message("support.check_updates", {})
+      clock += UpdateCheck::TIMEOUT_SECONDS + 0.1
+      Request.instances.fetch(0).respond(200, latest("9.0.0"))
+    end
+
+    assert_equal "unavailable", updates.last["outcome"]
+    assert_nil UI.timer_intervals.key(UpdateCheck::TIMEOUT_SECONDS), "the timer went with the answer"
+  end
+
+  def test_a_request_the_host_does_not_start_could_not_check_at_once_and_can_be_retried
+    Request.start_result = false
+    send_message("support.check_updates", {})
+
+    assert_equal %w[unavailable], updates.map { |update| update["outcome"] }
+    refute UpdateCheck.running?
+    assert_nil UI.timer_intervals.key(UpdateCheck::TIMEOUT_SECONDS)
+
+    Request.start_result = true
+    send_message("support.check_updates", {})
+    assert_equal "checking", updates.last["outcome"]
   end
 
   # An answered check leaves no timer behind to cancel the next one.

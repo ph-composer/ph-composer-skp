@@ -23,8 +23,8 @@ module PhComposer
       "releases" => ["Open releases page", RELEASES_URL]
     }.freeze
     TIMEOUT_SECONDS = 15
-    # The answer is a few dozen bytes; anything far larger is not the file this check reads.
-    MAX_BODY_BYTES = 4096
+    # The answer is a few dozen bytes; a body this large is not the file this check reads.
+    MAX_BODY_BYTES = 65_536
     # Contract section 1 of the release packet: MAJOR.MINOR.PATCH with an optional aN, bN or rcN.
     VERSION_SCHEME = /\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:(?:a|b|rc)[1-9]\d*)?\z/.freeze
 
@@ -50,8 +50,12 @@ module PhComposer
         @on_answer = on_answer
         @request = Sketchup::Http::Request.new(URL, Sketchup::Http::GET)
         request = @request
+        @deadline = now + TIMEOUT_SECONDS
         @timer = UI.start_timer(TIMEOUT_SECONDS, false) { timed_out(request) }
-        request.start { |answered, response| received(answered, response) }
+        raise InternalError, "SketchUp did not start the update request" unless request.start do |answered, response|
+          received(answered, response)
+        end
+
         true
       rescue StandardError => error
         Diagnostics.exception("update_check", error)
@@ -103,8 +107,10 @@ module PhComposer
         nil
       end
 
+      # A timer can run late on a busy main thread, so an answer after the deadline is refused here too.
       def received(request, response)
         return unless request.equal?(@request)
+        return settle(UNAVAILABLE) if now > @deadline
 
         settle(answer(response.status_code, response.body))
       rescue StandardError => error
@@ -129,8 +135,13 @@ module PhComposer
       def clear
         CoalescedTimer.stop(@timer)
         @timer = nil
+        @deadline = nil
         @request = nil
         @on_answer = nil
+      end
+
+      def now
+        Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
     end
   end

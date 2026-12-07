@@ -18,7 +18,7 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 - [`0.2.0a1`](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) is published,
   unflagged and immutable, and the permanent download link serves it. The site's download button
   uses that link ([site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1)).
-- `RV-04` is implemented on branch `feat/release-and-versioning-rv-04`: Check for updates in Help &
+- `RV-04` is implemented on branch in [#694](https://github.com/ph-composer/ph-composer-skp/pull/694): Check for updates in Help &
   Diagnostics reads `https://ph-composer.com/latest.json` (`RV-Q1`, answered 2026-12-07). It rests on
   its own GET probe of `Sketchup::Http::Request` ([evidence](evidence/rv-04-http-probe.md)), not on the
   feedback packet's `FB-G1`. Host case `RV03` is owed on the pull request's head.
@@ -39,7 +39,7 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | `RV-01` Release workflow, version source, runbook | Merged to main | [#692](https://github.com/ph-composer/ph-composer-skp/pull/692), fix [#693](https://github.com/ph-composer/ph-composer-skp/pull/693) | Four Codex rounds; CI green on both Rubies. The first live run refused a dirty build; #693 ignores Python bytecode |
 | `RV-02` Cut `0.2.0a1` | Complete | [evidence](evidence/rv-02-release-check.md); [release](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) | `RV01` and `RV02` pass on SketchUp 26.1.188. Published 2026-12-07T15:23:18Z |
 | `RV-03` Site | Complete | [site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1) | Deployed; ph-composer.com's button links the permanent download and the page states no version |
-| `RV-04` Check for updates | Implemented on branch | `feat/release-and-versioning-rv-04`; [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click; host case `RV03` owed |
+| `RV-04` Check for updates | Implemented on branch | [#694](https://github.com/ph-composer/ph-composer-skp/pull/694); [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click; host case `RV03` owed |
 | `RV-05` Upgrade safety | Not started | none | After the conference; starts with the host measurement `RV04` |
 | `RV-06` Closeout | Scoped | none | |
 

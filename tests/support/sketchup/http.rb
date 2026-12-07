@@ -19,12 +19,16 @@ module Sketchup
       attr_reader :url, :method, :status, :headers
 
       class << self
+        # The host's `start` returns a Boolean; a test sets this false to model a refused start.
+        attr_accessor :start_result
+
         def instances
           @instances ||= []
         end
 
         def reset
           @instances = []
+          @start_result = true
         end
       end
 
@@ -41,6 +45,8 @@ module Sketchup
       end
 
       def start(&block)
+        return false if self.class.start_result == false
+
         @callback = block
         @status = STATUS_PENDING
         true

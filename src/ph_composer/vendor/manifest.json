@@ -906,9 +906,9 @@
       "sha256": "0fbcd0081a81d3fe6d215d3f1aec5ef7820c98c632129c638bcebd7790237487"
     },
     "html/support/support.css": {
-      "bytes": 3643,
+      "bytes": 3737,
       "mime": "text/css; charset=utf-8",
-      "sha256": "1f871e953fdeaf0e7a2cd11f4e1f21f5744ce4769ffd98fd18c81ffcf2d3869d"
+      "sha256": "e488a48d35f990591c38d8841276c4b00e58fdd56d8a41eddec808462ef08207"
     },
     "html/table.css": {
       "bytes": 22799,
