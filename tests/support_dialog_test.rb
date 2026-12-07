@@ -317,7 +317,7 @@ class SupportDialogTest < PhComposerTestCase
       File.write(File.join(root, name), "")
     end
     File.write(File.join(@directory, "build.json"),
-               JSON.generate("build" => "0123456789ab", "commit" => nil, "ruby_files" => ["core/kept.rb"]))
+               JSON.generate("build" => "0123456789ab", "commit" => nil, "ruby_files" => %w[extension.rb core/kept.rb]))
     PhComposer::BuildIdentity.reset_for_test
     PhComposer::BuildIdentity.record_path = File.join(@directory, "build.json")
     PhComposer::BuildIdentity.foundation_files(root, %w[core])

@@ -24,7 +24,8 @@ class BuildIdentityTest < PhComposerTestCase
 
   def test_a_package_reports_its_recorded_build_and_commit
     File.write(File.join(@directory, "build.json"),
-               JSON.generate("build" => "0123456789ab", "commit" => "a1b2c3d4e5f6-dirty", "ruby_files" => []))
+               JSON.generate("build" => "0123456789ab", "commit" => "a1b2c3d4e5f6-dirty",
+                             "ruby_files" => ["extension.rb"]))
 
     assert_equal %w[0123456789ab a1b2c3d4e5f6-dirty], [BuildIdentity.build, BuildIdentity.commit]
   end
@@ -59,7 +60,8 @@ class BuildIdentityTest < PhComposerTestCase
   # Nothing is skipped on the word of a record that does not list its files; the build reads unavailable.
   def test_a_record_without_a_file_list_walks_every_file_and_is_unavailable
     root = foundation_tree("core/a.rb", "core/left_behind.rb")
-    [{}, { "ruby_files" => "core/a.rb" }, { "ruby_files" => ["core/a.rb", 7] }].each do |list|
+    [{}, { "ruby_files" => [] }, { "ruby_files" => "core/a.rb" }, { "ruby_files" => ["core/a.rb", 7] },
+     { "ruby_files" => ["core/a.rb"] }].each do |list|
       BuildIdentity.reset_for_test
       BuildIdentity.record_path = File.join(@directory, "build.json")
       record(list)

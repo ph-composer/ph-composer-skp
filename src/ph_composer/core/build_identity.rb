@@ -93,9 +93,11 @@ module PhComposer
     end
     private_class_method :record
 
-    # The recorded list as a lookup, or nil unless it is a list of Ruby file names.
+    # The recorded list as a lookup, or nil unless it is a list of Ruby file names that includes the
+    # composition root, which every build ships; an empty or cut-short list would otherwise load nothing.
     def ruby_file_lookup(listed)
-      return nil unless listed.is_a?(Array) && listed.all? { |name| name.is_a?(String) && name.end_with?(".rb") }
+      return nil unless listed.is_a?(Array) && listed.include?("extension.rb") &&
+                        listed.all? { |name| name.is_a?(String) && name.end_with?(".rb") }
 
       listed.to_h { |name| [name, true] }.freeze
     end

@@ -62,7 +62,7 @@ class PanelTest < PhComposerTestCase
     Dir.mktmpdir("phc-panel-build-") do |directory|
       record = File.join(directory, "build.json")
       identity = { "build" => "0123456789ab", "commit" => "a1b2c3d4e5f6-dirty" }
-      File.write(record, JSON.generate(identity.merge("ruby_files" => [])))
+      File.write(record, JSON.generate(identity.merge("ruby_files" => ["extension.rb"])))
       PhComposer::BuildIdentity.reset_for_test
       PhComposer::BuildIdentity.record_path = record
 
