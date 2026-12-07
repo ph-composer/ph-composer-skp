@@ -1,7 +1,7 @@
 # Release and versioning: status
 
 DATE: 2026-12-07
-STATUS: In progress (packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 implemented on branch 2026-12-07, host case RV03 passed; RV-05 after the conference)
+STATUS: In progress (packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 merged 2026-12-07; RV-05 implemented on branch, host case RV04 passed; RV-06 closeout next)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -18,11 +18,15 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 - [`0.2.0a1`](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) is published,
   unflagged and immutable, and the permanent download link serves it. The site's download button
   uses that link ([site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1)).
-- `RV-04` is implemented on branch in [#694](https://github.com/ph-composer/ph-composer-skp/pull/694): Check for updates in Help &
+- `RV-04` merged in [#694](https://github.com/ph-composer/ph-composer-skp/pull/694): Check for updates in Help &
   Diagnostics reads `https://ph-composer.com/latest.json` (`RV-Q1`, answered 2026-12-07). It rests on
   its own GET probe of `Sketchup::Http::Request` ([evidence](evidence/rv-04-http-probe.md)), not on the
-  feedback packet's `FB-G1`. Host case `RV03` is owed on the pull request's head.
-- `RV-05` is not started: it lands after the conference, before the next release.
+  feedback packet's `FB-G1`. Host case `RV03` passed ([evidence](evidence/rv-04-rv03-host-check.md)); the
+  native pointer click on the button is owed to the next sitting.
+- `RV-05` is implemented on branch in [#695](https://github.com/ph-composer/ph-composer-skp/pull/695): the host measurement found that installing over an older build
+  leaves its files and loads a left `.rb` ([evidence](evidence/rv-05-install-over.md)). A package now
+  loads only the Ruby files its `build.json` lists, and Help & Diagnostics names the others. Host case
+  `RV04` passed on head `85141ad8` ([evidence](evidence/rv-05-rv04-host-check.md)).
 
 ## Open questions
 
@@ -39,11 +43,12 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | `RV-01` Release workflow, version source, runbook | Merged to main | [#692](https://github.com/ph-composer/ph-composer-skp/pull/692), fix [#693](https://github.com/ph-composer/ph-composer-skp/pull/693) | Four Codex rounds; CI green on both Rubies. The first live run refused a dirty build; #693 ignores Python bytecode |
 | `RV-02` Cut `0.2.0a1` | Complete | [evidence](evidence/rv-02-release-check.md); [release](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) | `RV01` and `RV02` pass on SketchUp 26.1.188. Published 2026-12-07T15:23:18Z |
 | `RV-03` Site | Complete | [site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1) | Deployed; ph-composer.com's button links the permanent download and the page states no version |
-| `RV-04` Check for updates | Implemented on branch | [#694](https://github.com/ph-composer/ph-composer-skp/pull/694); [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click. Host case `RV03` passed on head `e239e9f2` ([evidence](evidence/rv-04-rv03-host-check.md)); the native pointer click on the button is owed to the next sitting |
-| `RV-05` Upgrade safety | Not started | none | After the conference; starts with the host measurement `RV04` |
+| `RV-04` Check for updates | Merged to main | [#694](https://github.com/ph-composer/ph-composer-skp/pull/694); [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click. Host case `RV03` passed on head `e239e9f2` ([evidence](evidence/rv-04-rv03-host-check.md)); the native pointer click on the button is owed to the next sitting |
+| `RV-05` Upgrade safety | Implemented on branch | [#695](https://github.com/ph-composer/ph-composer-skp/pull/695); [measurement](evidence/rv-05-install-over.md) | Install-over leaves files (measured 2026-12-07). A package loads only the Ruby files `build.json` lists; Help & Diagnostics and the support report name the others. Codex gpt-6-astra review: no findings. Host case `RV04` passed on head `85141ad8` ([evidence](evidence/rv-05-rv04-host-check.md)) |
 | `RV-06` Closeout | Scoped | none | |
 
 ## Next step
 
-`RV-04` merges once CI is green. After the conference: `RV-05` (a host measurement first), whose
-sitting also takes the owed native click on Check for updates. Both land before the next release.
+`RV-05` merges once CI is green. Then `RV-06`: fold durable outcomes into `context/` and `docs/`, archive
+the packet and close [#691](https://github.com/ph-composer/ph-composer-skp/issues/691). The native pointer
+click on Check for updates stays owed to the next host sitting.

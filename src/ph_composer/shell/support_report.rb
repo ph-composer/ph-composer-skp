@@ -28,6 +28,11 @@ module PhComposer
       [/\Aextension_load_failed\z/, "PH-Composer did not load"]
     ].freeze
     OTHER_PROBLEM = "An internal error was recorded"
+    MAX_LEFTOVER_FILES = 20
+    # A leftover file is named only when its relative path is plain words, dots, dashes and slashes.
+    LEFTOVER_NAME = %r{\A[\w-]+(?:\.[\w-]+)*(?:/[\w-]+(?:\.[\w-]+)*)*\z}.freeze
+    LEFTOVER_TEXT = "These files are left from an older build and were not loaded. To remove them, uninstall " \
+                    "PH-Composer in Extension Manager, restart SketchUp and install it again."
 
     module_function
 
@@ -35,7 +40,17 @@ module PhComposer
     def about
       { "version" => VERSION, "build" => BuildIdentity.build, "development" => BuildIdentity.development?,
         "commit" => BuildIdentity.commit, "manifest" => BuildIdentity.manifest, "host" => host,
-        "log" => Diagnostics.health }
+        "log" => Diagnostics.health, "leftover" => leftover }
+    end
+
+    # The foundation files this load skipped as left from an older build, or nil when there were none: how
+    # many, the first MAX_LEFTOVER_FILES plain relative paths, and the sentence that says what to do.
+    def leftover
+      skipped = BuildIdentity.leftover_files
+      return nil if skipped.empty?
+
+      { "count" => skipped.length, "files" => skipped.grep(LEFTOVER_NAME).first(MAX_LEFTOVER_FILES),
+        "text" => LEFTOVER_TEXT }
     end
 
     def host
@@ -134,10 +149,20 @@ module PhComposer
         "SketchUp: #{details.dig('host', 'sketchup')} on #{details.dig('host', 'platform')}, Ruby #{RUBY_VERSION}",
         "Supported host: #{details.dig('host', 'supported') ? 'yes' : 'no'} (#{SUPPORTED_TEXT})",
         "Log: #{log['writing'] ? 'writing' : "not writing (#{log['last_error']})"}",
+        *leftover_line(details["leftover"]),
         "Incident: #{Diagnostics::INCIDENT.match?(incident.to_s) ? incident : 'none selected'}",
         "Events: #{events_line(lines, left_out, unreadable)}",
         "Omitted: #{OMITTED}"
       ]
+    end
+
+    def leftover_line(found)
+      return [] unless found
+
+      named = found["files"]
+      unnamed = found["count"] - named.length
+      list = named.join(", ") + (unnamed.positive? ? "#{named.empty? ? '' : ', '}#{unnamed} more" : "")
+      ["Files from an older build: #{found['count']} not loaded (#{list}). #{found['text']}"]
     end
 
     def events_line(lines, left_out, unreadable)

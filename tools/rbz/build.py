@@ -175,8 +175,28 @@ def package_digest(entries: Mapping[str, bytes]) -> str:
     return digest.hexdigest()[:12]
 
 
+def shipped_ruby_files(entries: Mapping[str, bytes]) -> list[str]:
+    """Every Ruby file in the extension folder, relative to it and sorted. The loader loads only these
+    from its foundation directories, so a file left from an older build installed over this one is skipped.
+    Only Ruby is listed: it is the only thing the loader finds by walking, and the digest covers the rest."""
+    prefix = f"{EXTENSION_ID}/"
+    return sorted(name.removeprefix(prefix) for name in entries if name.startswith(prefix) and name.endswith(".rb"))
+
+
 def build_identity(entries: Mapping[str, bytes], commit: str | None) -> bytes:
-    return (json.dumps({"build": package_digest(entries), "commit": commit}, sort_keys=True) + "\n").encode()
+    record = {"build": package_digest(entries), "commit": commit, "ruby_files": shipped_ruby_files(entries)}
+    return (json.dumps(record, sort_keys=True) + "\n").encode()
+
+
+def identity_problems(entries: Mapping[str, bytes]) -> list[str]:
+    """Why the archive's build record does not describe its files. Empty means it does."""
+    record = json.loads(entries[BUILD_IDENTITY])
+    found = []
+    if record.get("build") != package_digest(entries):
+        found.append("archive build identity does not match its files; run make rbz")
+    if record.get("ruby_files") != shipped_ruby_files(entries):
+        found.append("archive build record does not list exactly its Ruby files; run make rbz")
+    return found
 
 
 def source_commit() -> str | None:
@@ -220,8 +240,8 @@ def check_archive() -> None:
         raise SystemExit(f"archive is stale; run make rbz. missing={missing}, extra={extra}")
     if problems := shipping_problems(entries, load_allowlist()) + footprint_problems(entries):
         raise SystemExit("archive may not ship:\n  " + "\n  ".join(problems))
-    if json.loads(entries[BUILD_IDENTITY]).get("build") != package_digest(entries):
-        raise SystemExit("archive build identity does not match its files; run make rbz")
+    if problems := identity_problems(entries):
+        raise SystemExit("\n".join(problems))
     installed = sum(len(content) for content in entries.values())
     print(f"RBZ verified: {len(entries)} files, {ARCHIVE.stat().st_size} bytes, {installed} bytes installed")
 

@@ -460,6 +460,15 @@ identify the running installation. Both show the recorded build ID, Development 
 Build unavailable. A recorded commit ending in `-dirty` marks the displayed build as dirty source.
 The commit is available in a tooltip when recorded.
 
+A package's `build.json` also lists its shipped Ruby files, and the composition root loads only those
+from the foundation directories (`BuildIdentity.foundation_files`). Installing over an older build
+leaves the files it no longer ships ([measured](SKETCHUP_HOST_BEHAVIOR.md#installing-a-build)); the walk
+skips them and remembers them once, at load. Help & Diagnostics then shows a warning row, Files from an
+older build, with the count, what to do (uninstall in Extension Manager, restart, install again) and
+up to twenty plain relative paths, and the support report carries the same line. Nothing is shown when
+none were skipped. A source checkout loads every file; a record without a valid list loads every file
+and reports its build as unavailable.
+
 `shell/support_report.rb` builds one plain-text capture: a header (report format 1, capture time,
 version, build and commit, manifest, host, supported-host verdict, log health, the selected
 incident, the included event range or the reason there is none, and what is never included),

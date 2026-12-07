@@ -305,6 +305,31 @@ class SupportDialogTest < PhComposerTestCase
     assert_equal SupportDialog::OUTBOUND.keys.sort, handled.sort
   end
 
+  # Files an older build left, which the load skipped, are named with what to do; none, and nothing is said.
+  def test_leftover_files_are_reported_only_when_the_load_skipped_some
+    SupportDialog.show
+    assert_nil ready_state.dig("about", "leftover")
+    refute_includes capture["text"], "older build"
+
+    root = File.join(@directory, "ph_composer")
+    %w[core/kept.rb core/left_behind.rb].each do |name|
+      FileUtils.mkdir_p(File.join(root, "core"))
+      File.write(File.join(root, name), "")
+    end
+    File.write(File.join(@directory, "build.json"),
+               JSON.generate("build" => "0123456789ab", "commit" => nil, "ruby_files" => %w[extension.rb core/kept.rb]))
+    PhComposer::BuildIdentity.reset_for_test
+    PhComposer::BuildIdentity.record_path = File.join(@directory, "build.json")
+    PhComposer::BuildIdentity.foundation_files(root, %w[core])
+
+    leftover = ready_state.dig("about", "leftover")
+    assert_equal [1, ["core/left_behind.rb"]], leftover.values_at("count", "files")
+    assert_includes capture["text"],
+                    "Files from an older build: 1 not loaded (core/left_behind.rb). These files are left from an " \
+                    "older build and were not loaded. To remove them, uninstall PH-Composer in Extension Manager, " \
+                    "restart SketchUp and install it again."
+  end
+
   def test_the_panel_opens_it_at_an_incident
     dialog = PhComposer::Panel.show
     dialog.fire("ph_composer_message", JSON.generate("type" => "panel.ready", "payload" => {}))
