@@ -297,8 +297,10 @@ module PhComposer
         return false unless text
 
         receipt = JSON.parse(text, :max_nesting => 3)
-        receipt.is_a?(Hash) && receipt.size == 2 && receipt["ok"].equal?(true) &&
-          receipt["id"].is_a?(String) && RECEIPT_ID.match?(receipt["id"])
+        return false unless receipt.is_a?(Hash) && receipt.size == 2 && receipt["ok"].equal?(true)
+
+        id = receipt["id"]
+        id.is_a?(String) && id.ascii_only? && RECEIPT_ID.match?(id)
       rescue JSON::ParserError
         false
       end

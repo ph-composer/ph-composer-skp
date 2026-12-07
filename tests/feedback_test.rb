@@ -175,6 +175,7 @@ class FeedbackTest < PhComposerTestCase
     invalid = [[200, "not JSON"], [202, '{"ok":true,"id":"secret-provider"}'], [202, "{\"ok\":false,\"id\":null}"],
                [202, RECEIPT.sub("true", "1")], [202, RECEIPT.sub("}", ',"provider":"secret-provider"}')],
                [202, RECEIPT + " " * Feedback::MAX_RESPONSE_BYTES], [202, "{\"ok\":true,\"id\":\"\xFF\"}".b],
+               [202, '{"ok":true,"id":"\udc00"}'],
                [201, RECEIPT], [302, RECEIPT], [503, "secret-provider"], [0, "secret-provider"]]
     invalid.each do |status, body|
       submit(DRAFT)
