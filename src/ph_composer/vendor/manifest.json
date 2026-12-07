@@ -16,9 +16,9 @@
       "sha256": "fa30f5a2138759345c09b6da1846600a2351d7ecc71343c7282c85e59e34fae3"
     },
     "html/base.css": {
-      "bytes": 24048,
+      "bytes": 23933,
       "mime": "text/css; charset=utf-8",
-      "sha256": "d37a90e89381caf237dd8913c2278c5bee6f105f01983bf16d3284f05953228d"
+      "sha256": "da1caa65231d352553eb1c68e2e4b63e1ecf7997c52546544d402592cd65774d"
     },
     "html/boot.js": {
       "bytes": 369,
@@ -650,20 +650,30 @@
       "mime": "text/css; charset=utf-8",
       "sha256": "9698d795e2d2031afa9dac5732125f52c0292492eaab2721f6a77a3a7e3de74f"
     },
+    "html/feedback.css": {
+      "bytes": 2829,
+      "mime": "text/css; charset=utf-8",
+      "sha256": "7dcbbef3677d5e6b32716f65f2cb6b7597f2445b807cc5376586fbef7898aa0b"
+    },
+    "html/feedback.js": {
+      "bytes": 13754,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "52a0e2a969f0b5c05a92bc85c6fc1b446ce78473686f65838d6de78c012cb7a2"
+    },
     "html/fields.js": {
       "bytes": 3520,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "fd74382638848d7ef61f7e8455696f10cf263780fa016beab5df07446dd8aba4"
     },
     "html/icons.js": {
-      "bytes": 12345,
+      "bytes": 12496,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ae769a7d0c4b07031ab9812cd350d17b6e4638549d0f5295ccaafe1f1390ed54"
+      "sha256": "806792ff5c81f447effddb3f3200f1bfa3ff66d41e65450c1d65120d7e4e1c2e"
     },
     "html/index.html": {
-      "bytes": 12894,
+      "bytes": 13101,
       "mime": "text/html; charset=utf-8",
-      "sha256": "f8e0f8d7001893bd4c55a7802c3c478bad01c709358fbcfd67d22f78184f3b61"
+      "sha256": "2c05dfd0b3d183d8dbc7b1af928a3eb7a91f636e0621498d7e3f8af35a86f8b6"
     },
     "html/inventory.js": {
       "bytes": 15568,
@@ -811,9 +821,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 45705,
+      "bytes": 46980,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "4081b072a296793d83dacd909c66dcfb1de2850157d4fadc19c664a2e5ede98e"
+      "sha256": "4b0c720a2946d14ccfaa4045be4daed4ecd0a696ce7d0aa54f61978d27e319bb"
     },
     "html/pill_row.js": {
       "bytes": 2839,

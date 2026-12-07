@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="overlay.css">
     <link rel="stylesheet" href="drawing_dimensions.css">
     <link rel="stylesheet" href="shell.css">
+    <link rel="stylesheet" href="feedback.css">
     <link rel="stylesheet" href="table.css">
     <link rel="stylesheet" href="source_cards.css">
     <link rel="stylesheet" href="outline_map.css">
@@ -40,12 +41,14 @@
         <button type="button" data-tab="library">Library</button>
         <button type="button" data-tab="export">Export</button>
       </nav>
-      <!-- The row's end: display units, then Setup for the whole app, apart from any page's own gear. -->
+      <!-- The row's end: display units, Feedback and Setup for the whole app. -->
       <div class="phc-app-tools">
       <div class="phc-unit-toggle" role="group" aria-label="Display units">
         <button type="button" data-unit-system="IP" aria-pressed="false" aria-label="Set display units to IP">IP</button>
         <button type="button" data-unit-system="SI" aria-pressed="true" aria-label="Set display units to SI">SI</button>
       </div>
+      <button type="button" class="phc-icon-button phc-app-feedback" aria-label="Send feedback"
+        data-tooltip="Send feedback"></button>
       <button type="button" class="phc-icon-button phc-app-setup" data-tab="setup" aria-pressed="false"
         aria-label="Setup" data-tooltip="Setup"></button>
       </div>
@@ -113,6 +116,7 @@
     <script src="table.js"></script>
     <script src="inventory.js"></script>
     <script src="library/export.js"></script>
+    <script src="feedback.js"></script>
     <script src="table_views.js"></script>
     <script src="panel.js"></script>
     <script src="subtabs.js"></script>

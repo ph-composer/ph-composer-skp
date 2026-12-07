@@ -7,7 +7,6 @@ require_relative "test_helper"
 class PanelMessagesTest < PhComposerTestCase
   Messages = PhComposer::PanelMessages
   HTML = File.join(SOURCE_ROOT, "ph_composer", "html")
-  # Declared with the Ruby feedback service. The next stage wires the panel to these types.
   FEEDBACK_INBOUND = {
     "feedback.context" => %w[request_id active_tab incident preview],
     "feedback.submit" => %w[request_id category message reply_to active_tab include_diagnostics capture_id incident],
@@ -30,14 +29,15 @@ class PanelMessagesTest < PhComposerTestCase
 
     assert_includes sent, "action.invoke"
     assert_empty sent - Messages::INBOUND.keys, "the page sends a type Ruby does not accept"
-    assert_equal FEEDBACK_INBOUND.keys.sort, (Messages::INBOUND.keys - sent).sort,
-                 "Ruby accepts a type no page file sends"
+    assert_empty Messages::INBOUND.keys - sent, "Ruby accepts a type no page file sends"
   end
 
   def test_the_page_handles_exactly_the_messages_ruby_publishes
-    handlers = File.read(File.join(HTML, "panel.js"))[/var HANDLERS = \{(.*?)\};/m, 1].scan(/"([a-z_.]+)":/).flatten
+    source = File.read(File.join(HTML, "panel.js"))
+    handlers = source.scan(/var (?:SHELL_)?HANDLERS = \{(.*?)\n  \};/m).flatten
+                     .flat_map { |table| table.scan(/"([a-z_.]+)":/) }.flatten
 
-    assert_equal Messages::OUTBOUND.keys.sort, (handlers + FEEDBACK_OUTBOUND.keys).sort
+    assert_equal Messages::OUTBOUND.keys.sort, handlers.sort
   end
 
   def test_feedback_messages_declare_the_service_wire_keys

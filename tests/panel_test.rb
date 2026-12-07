@@ -77,6 +77,64 @@ class PanelTest < PhComposerTestCase
     end
   end
 
+  def test_feedback_routes_without_reading_a_model_or_publishing_a_snapshot
+    Sketchup.active_model = nil
+    dialog = open_panel
+    context = { "request_id" => "feedback:context", "active_tab" => "setup", "incident" => "PHC-3FA9C1" }
+    draft = { "request_id" => "feedback:send", "category" => "bug", "message" => "A note\nfrom Setup",
+              "active_tab" => "setup", "include_diagnostics" => false }
+
+    Sketchup.stub(:active_model, -> { flunk "A feedback command accessed the active Model" }) do
+      send_message(dialog, "feedback.context", context)
+      about = messages(dialog, "feedback.context").last
+      assert_equal "feedback:context", about.fetch("request_id")
+      assert_equal %w[setup PHC-3FA9C1], about.fetch("about").values_at("active_tab", "incident")
+      assert_nil about.fetch("preview_capture")
+      assert_empty Sketchup::Http::Request.instances
+
+      send_message(dialog, "feedback.submit", draft)
+      request = Sketchup::Http::Request.instances.fetch(0)
+      request.respond(202, '{"ok":true,"id":"fb_0123456789abcdef01234567"}')
+      assert_equal %w[feedback:send sent accepted],
+                   messages(dialog, "feedback.result").last.values_at("request_id", "status", "code")
+
+      send_message(dialog, "feedback.mailto", draft.slice("category", "message", "active_tab"))
+      assert_match(/\Amailto:phtools@bldgtyp.com\?/, UI.opened_urls.fetch(0))
+      query = URI.decode_www_form(UI.opened_urls.fetch(0).split("?", 2).last).to_h
+      assert_equal "A note\r\nfrom Setup\r\n\r\nActive tab: setup", query.fetch("body")
+    end
+    assert_equal 1, messages(dialog, "panel.snapshot").size
+    assert_empty messages(dialog, "panel.delta")
+  end
+
+  def test_feedback_cancel_requires_the_pending_id_and_closing_the_panel_cancels_the_request
+    dialog = open_panel
+    send_message(dialog, "feedback.submit", "request_id" => "feedback:send", "message" => "Pending feedback")
+    request = Sketchup::Http::Request.instances.fetch(0)
+
+    [{}, { "request_id" => nil }, { "request_id" => 1 }, { "request_id" => "feedback other" },
+     { "request_id" => "feedback:other" }].each do |payload|
+      send_message(dialog, "feedback.cancel", payload)
+      assert_equal Sketchup::Http::STATUS_PENDING, request.status
+    end
+    send_message(dialog, "feedback.cancel", "request_id" => "feedback:send")
+    assert_equal Sketchup::Http::STATUS_CANCELED, request.status
+
+    send_message(dialog, "feedback.submit", "request_id" => "feedback:next", "message" => "Second draft")
+    next_request = Sketchup::Http::Request.instances.fetch(1)
+    dialog.close
+    assert_equal Sketchup::Http::STATUS_CANCELED, next_request.status
+    assert_empty messages(dialog, "feedback.result")
+  end
+
+  def test_feedback_context_failures_keep_the_request_id_and_refuse_the_context
+    dialog = open_panel
+    send_message(dialog, "feedback.context", "request_id" => "feedback:invalid", "active_tab" => "client-name")
+    assert_equal %w[feedback:invalid refused invalid_context],
+                 messages(dialog, "feedback.result").last.values_at("request_id", "status", "code")
+    assert_empty messages(dialog, "feedback.context")
+  end
+
   def test_the_edit_path_names_what_the_user_has_opened
     group = @model.entities.add_group
     group.name = "Level 1"

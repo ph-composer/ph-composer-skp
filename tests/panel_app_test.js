@@ -8,7 +8,7 @@ var test = require("node:test");
 var dom = require("./support/dom_stub");
 var panelSource = require("./support/panel_source");
 
-function page(extra) {
+function page(extra, stubs) {
   var sent = [];
   var context = {
     document: dom.buildDocument(panelSource.markup("index.html")), Intl: Intl,
@@ -17,7 +17,7 @@ function page(extra) {
   };
   context.window = context;
   dom.attachEvents(context);
-  var modules = panelSource.start(context, ["sections/shell", "sections/export", "request"].concat(extra || []));
+  var modules = panelSource.start(context, ["sections/shell", "sections/export", "request"].concat(extra || []), stubs);
   var panel = modules.panel;
   return {
     context: context, modules: modules, panel: panel, sent: sent,
@@ -565,6 +565,32 @@ test("a dialog the closed Model's screen held open closes when no Model is activ
   assert.strictEqual(dialog.hidden, false);
   p.receive("panel.snapshot", snapshot(null, null, { file_name: null }));
   assert.strictEqual(dialog.hidden, true, "its Save could only reach a session that is gone");
+});
+
+test("feedback answers reach their dialog independently of Model publications and repaint", function () {
+  var p, shown, answered, opens = [];
+  function FeedbackDialog() {
+    this.dialog = p.context.document.createElement("dialog");
+    p.context.document.body.appendChild(this.dialog);
+    this.dialog.closeModal = function () { assert.fail("closing the Model must preserve the feedback draft"); };
+    this.open = function (tab, incident) { opens.push([tab, incident]); };
+    this.context = function (payload) { shown = payload; };
+    this.result = function (payload) { answered = payload; };
+  }
+  p = page([], { feedback: { FeedbackDialog: FeedbackDialog } });
+  p.receive("panel.snapshot", snapshot("model", 1, { presentation_sequence: 1 }));
+  p.panel.openFeedback("PHC-3FA9C1");
+  p.receive("panel.snapshot", snapshot(null, null, { presentation_sequence: 2 }));
+  var state = p.panel.state;
+  var context = { request_id: "feedback:1", about: { version: "preview" } };
+  var result = { request_id: "feedback:2", status: "failed" };
+  p.receive("feedback.context", context);
+  p.receive("feedback.result", result);
+  assert.deepStrictEqual(opens, [["overview", "PHC-3FA9C1"]]);
+  assert.strictEqual(p.panel.state, state);
+  assert.strictEqual(shown, context);
+  assert.strictEqual(answered, result);
+  assert.deepStrictEqual(p.sent, []);
 });
 
 test("a refusal stays on screen as a warning and a failure as an error, until dismissed", function () {
