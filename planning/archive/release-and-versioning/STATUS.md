@@ -67,6 +67,7 @@ Not verified, and follow-ups:
 - The fix commit `85141ad8` on #695 (a build record must name `extension.rb`), unreviewed at closure,
   was reviewed afterwards by Codex gpt-6-astra: no runtime defect, one test gap, closed by
   [#696](https://github.com/ph-composer/ph-composer-skp/pull/696).
-- The `FB-G1` POST case stays with the [in-app feedback](../../features/unscheduled/in-app-feedback/STATUS.md) packet.
+- The `FB-G1` POST case, left to the [in-app feedback](../../features/unscheduled/in-app-feedback/STATUS.md) packet, was measured
+  later the same day.
 - The first beta reopens migrations (`RV-D03`), an opt-in automatic update check and Extension
   Warehouse listing (`RV-D04`).
