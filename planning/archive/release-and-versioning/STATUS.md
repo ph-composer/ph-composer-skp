@@ -64,8 +64,9 @@ Not verified, and follow-ups:
   same day ([evidence](evidence/rv-04-rv03-host-check.md#native-pointer-click-2026-12-07)).
 - Ruleset `28937915` refusing an account without a bypass, untested at closure, passed later the same
   day with the bypass entries removed for the test ([evidence](evidence/ruleset-refusal.md)).
-- The fix commit `85141ad8` on #695 (a build record must name `extension.rb`) was read by the
-  conductor, not by a second Codex round.
+- The fix commit `85141ad8` on #695 (a build record must name `extension.rb`), unreviewed at closure,
+  was reviewed afterwards by Codex gpt-6-astra: no runtime defect, one test gap, closed by
+  [#696](https://github.com/ph-composer/ph-composer-skp/pull/696).
 - The `FB-G1` POST case stays with the [in-app feedback](../../features/unscheduled/in-app-feedback/STATUS.md) packet.
 - The first beta reopens migrations (`RV-D03`), an opt-in automatic update check and Extension
   Warehouse listing (`RV-D04`).
