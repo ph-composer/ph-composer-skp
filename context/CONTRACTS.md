@@ -1074,7 +1074,7 @@ pinned first, the family's columns, then Manufacturer, Model and Notes behind th
 actions in the shared form dialog; and Locate's narrowing by Tag. Hot Water › Systems, Heaters and Tanks
 (`hot_water.js`, `hot_water_heaters.js`, `hot_water_tanks.js`) are three of them. A System row shows its Serves
 chips, tap points, the Tags of the Heaters and Tanks naming it, its `piping_calc_method` with an info badge carrying
-`mechanical.method_not_exported`, then any columns another feature contributes to the table's section through
+`mechanical.hot_water_method_mixed`, then any columns another feature contributes to the table's section through
 `table_contributions` (piping's `Recirc.` temperature and hours, read only and muted at honeybee-ph's defaults), and
 beneath the table each Building Segment's `mechanical.hot_water_pooled` note once. A System's delete offers clearing
 only while no Heater or Tank names it (`ReplacementForm`'s `allowClear` as a function of the record). A Heater's
@@ -1087,9 +1087,7 @@ fraction. A Type change refused after the Type changed elsewhere keeps its typed
 Change Type until the user cancels. A Locate that reaches a table whose catalog is read empty answers at once that the
 records are gone. A Tank's export slot is the row's `slot`, read only, amber with
 the `mechanical.tank_unslotted` finding when null. A Tank's capacity is the `volume_l` quantity, litres stored and US
-gallons under IP, in both unit registries. `HotWater::Systems::METHOD_EXPORTED` is the Ruby mirror of whether the
-pinned honeybee-ph writes a calculation method; `tests/fixtures/mechanical/hot_water_method.json` holds it equal to
-the Python section's check on the loaded class.
+gallons under IP, in both unit registries.
 
 Electric Heating › Heaters (`electric_heaters.js`) is another: Tag, coverage in percent through the same `percent`
 quantity, the Serves chips with the Zone picker over the `heater_ids` list (a heater is added beside a Zone's others
@@ -1146,10 +1144,12 @@ points and `piping_calc_method`, each slot's Tank (or null) and the System's Hea
 Heater under its own record's id with its values and `user_data`. A System's `user_data` is read without passing it
 through, so the reader notes `export.metadata_omitted`. The Python section (`HotWaterSection`, required for export)
 builds each pair's own `PhHotWaterSystem` with fresh tanks and heaters (the heater class by variant), sets
-`number_tap_points`, writes no piping, and attaches it with `set_hot_water_system`; a
-`piping_calc_method` counts as written only when the loaded class has the attribute and its `to_dict()` then carries
-the value, and otherwise the section reports
-`mechanical.method_not_exported` once per System, not blocking. Its result rows (`hot_water`) carry the pair's
+`number_tap_points`, writes no piping, and attaches it with `set_hot_water_system`. A `piping_calc_method` becomes
+honeybee-ph's `piping_method`, the object `PhHwPipingMethodBuilder.from_calc_method` gives for it with honeybee-ph's
+defaults for the method's own inputs; a System with none writes no `piping_method`. PHX reads one method per Variant
+and ignores Systems with none; when the rest disagree it writes its default, the floor method (4), so `HotWaterPlan`
+notes `mechanical.hot_water_method_mixed` on each served System of such a Building Segment, not blocking. METr offers
+methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
 ids, the Zone's name, the identifier, tap points as stored, the heater identifiers, each slot's tank identifier
 and capacity, and `digest`, the SHA-256 of the system's `to_dict()` as translated, keys sorted. `conformance`
 compares each reloaded Room's system with its own row, digest included, since honeybee-ph reloads two systems
@@ -2466,7 +2466,7 @@ and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Pro
 By Program in one Undo step. Room ventilation is never written from Space rates. A Zone exported with no
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
-["metr"]`) on those rows: the pinned PHX 1.61.1 fails the conversion with `ZeroDivisionError` while it builds the
+["metr"]`) on those rows: the pinned PHX 1.61.9 fails the conversion with `ZeroDivisionError` while it builds the
 project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section

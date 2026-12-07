@@ -2775,7 +2775,7 @@ Values:
               ],
               "minimum": 1,
               "maximum": 4,
-              "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+              "description": "The piping calculation method, 1 to 4; absent for none."
             }
           }
         },
@@ -2834,7 +2834,7 @@ Values:
       ],
       "minimum": 1,
       "maximum": 4,
-      "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+      "description": "The piping calculation method, 1 to 4; absent for none."
     }
   }
 }
@@ -28083,7 +28083,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.all`
 
-Every Hot Water System, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and a piping calculation method the export leaves out, for the panel snapshot. Owner: `ph_composer.mechanical`.
+Every Hot Water System, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment, for the panel snapshot. Owner: `ph_composer.mechanical`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.mechanical.hot_water_systems.list` instead.
 
@@ -28264,7 +28264,7 @@ Result:
                         ],
                         "minimum": 1,
                         "maximum": 4,
-                        "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+                        "description": "The piping calculation method, 1 to 4; absent for none."
                       }
                     }
                   },
@@ -28323,7 +28323,7 @@ Result:
                 ],
                 "minimum": 1,
                 "maximum": 4,
-                "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+                "description": "The piping calculation method, 1 to 4; absent for none."
               }
             }
           },
@@ -28475,7 +28475,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.list`
 
-One bounded page of Hot Water Systems in id order, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and a piping calculation method the export leaves out. Owner: `ph_composer.mechanical`.
+One bounded page of Hot Water Systems in id order, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment. Owner: `ph_composer.mechanical`.
 
 Refuses: `geometry.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -28684,7 +28684,7 @@ Result:
                         ],
                         "minimum": 1,
                         "maximum": 4,
-                        "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+                        "description": "The piping calculation method, 1 to 4; absent for none."
                       }
                     }
                   },
@@ -28743,7 +28743,7 @@ Result:
                 ],
                 "minimum": 1,
                 "maximum": 4,
-                "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+                "description": "The piping calculation method, 1 to 4; absent for none."
               }
             }
           },
@@ -29893,7 +29893,7 @@ Example params:
 
 ### `ph_composer.mechanical.preflight`
 
-Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; a Pump, a Fan or an Electric Heater serving a Zone with no Spaces; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump. Owner: `ph_composer.mechanical`.
+Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; a Pump, a Fan or an Electric Heater serving a Zone with no Spaces; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump. Owner: `ph_composer.mechanical`.
 
 Refuses: only the `query` common set.
 
@@ -87923,7 +87923,7 @@ Params:
                   ],
                   "minimum": 1,
                   "maximum": 4,
-                  "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+                  "description": "The piping calculation method, 1 to 4; absent for none."
                 }
               }
             },
@@ -87982,7 +87982,7 @@ Params:
           ],
           "minimum": 1,
           "maximum": 4,
-          "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+          "description": "The piping calculation method, 1 to 4; absent for none."
         }
       },
       "description": "The new Hot Water System's values; name is required and every other value takes its default."
@@ -88185,7 +88185,7 @@ Params:
                   ],
                   "minimum": 1,
                   "maximum": 4,
-                  "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+                  "description": "The piping calculation method, 1 to 4; absent for none."
                 }
               }
             },
@@ -88244,7 +88244,7 @@ Params:
           ],
           "minimum": 1,
           "maximum": 4,
-          "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+          "description": "The piping calculation method, 1 to 4; absent for none."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -88498,7 +88498,7 @@ Params:
           ],
           "minimum": 1,
           "maximum": 4,
-          "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+          "description": "The piping calculation method, 1 to 4; absent for none."
         }
       },
       "description": "The values to change; any not given stay. Null removes an optional value."
@@ -88638,7 +88638,7 @@ Params:
                   ],
                   "minimum": 1,
                   "maximum": 4,
-                  "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+                  "description": "The piping calculation method, 1 to 4; absent for none."
                 }
               }
             },
@@ -88697,7 +88697,7 @@ Params:
           ],
           "minimum": 1,
           "maximum": 4,
-          "description": "The piping calculation method, 1 to 4; absent for none. Exported once honeybee-ph carries it."
+          "description": "The piping calculation method, 1 to 4; absent for none."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -132544,6 +132544,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `mechanical.fan_quantity_not_in_metr` | A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
+| `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods; PHX then writes WUFI-Passive and METr its default, the hot water piping calculator's floor method (4). |
 | `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters and keep one tap point count. |
 | `mechanical.hp_climate_missing` | Heat pumps serve Zones, and the Model's climate lacks its monthly mean air temperatures or its two design temperatures, so the blended heat pump is left out. |
 | `mechanical.hp_cooling_over_200kw` | A Building Segment's blended cooling is over 200 kW (682 kBtu/h); PH-Composer exports it as one system and PHX splits it for WUFI-Passive. |
@@ -132552,7 +132553,6 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `mechanical.item_across_segments` | An item serves Zones in more than one Building Segment; each Segment's model carries the whole item. |
 | `mechanical.item_missing` | A Zone's slot, or a heat pump unit, names an item that is not in the Model; reassign or clear it. |
 | `mechanical.item_unserved` | An item serves no Zone, so nothing exports it. |
-| `mechanical.method_not_exported` | A Hot Water System's piping calculation method is set, and the pinned honeybee-ph has no field for it, so the export leaves it out. |
 | `mechanical.segment_cooling_mismatch` | A Building Segment's mechanical cooling switch disagrees with its blended heat pump: on with no heat pump cooling in its export, or off with a blend that cools. |
 | `mechanical.slot_filled` | The Zone's slot already names another item; assign with replace to use the new one. |
 | `mechanical.tank_unslotted` | A Hot Water Tank has no free slot of its role on its System, so the export leaves it out. |
@@ -132911,3 +132911,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.119 | 2026-12-04 | Export preflight findings add optional blocks and exporters, lists of exporter names. space.zone_without_spaces and one climate row block metr; climate.missing, mechanical.fan_quantity_not_in_metr and thermal_bridge.quantity_not_in_metr are new, about the METr file alone. |
 | 1.120 | 2026-12-04 | start_export takes exporter (metr): the run also converts its HBJSON to that exporter's file, written beside the pair with the same stem, in a new converting stage; a finding that blocks it refuses export.blocked, a failed conversion still writes the pair and ends export.exporter_failed with outcome.value.exporter, and artifacts adds the file. export_preflight takes exporter: the destination state then covers that file too, and compact's ready needs no finding that blocks it. An exporter name follows one rule, a lowercase letter then lowercase letters, digits or underscores. |
 | 1.121 | 2026-12-05 | ph_composer.zones.faces.locate takes zones, Zone occurrences, in place of faces, and outlines every Face of each, counting the Zone references found and missing. space.zone_without_spaces carries that locate over every occurrence of its Zone, at most 500. export_status adds part exporter, the failure of a run's exporter whole (stage, message, subject and detail), and a task with an exporter names it in exporter. |
+| 1.122 | 2026-12-06 | The hot water export writes a System's piping calculation method, so mechanical.method_not_exported is gone. Hot Water System rows and ph_composer.mechanical.preflight add mechanical.hot_water_method_mixed for Systems of one Building Segment that set different piping calculation methods. |

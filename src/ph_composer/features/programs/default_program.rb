@@ -5,7 +5,7 @@ module PhComposer
     # PH-Composer's residential default Program and its Schedules, and the default Equipment Set, as frozen records
     # under reserved ids (context/CONTRACTS.md, "Programs, Schedules and Equipment Sets"). Until a write touches
     # one, reads answer it from here (Store). The values follow honeybee_grasshopper_ph's Set Residential Program
-    # (`program/set_res_program.py` at 8967c64c) over the pinned honeybee-ph 1.33.68 schedules
+    # (`program/set_res_program.py` at 8967c64c) over the pinned honeybee-ph 1.33.77 schedules
     # (`honeybee_ph_standards/schedules/hbph_sfh_*.json`) and PHIUS equipment defaults
     # (`programtypes/default_elec_equip.py`):
     #
@@ -82,8 +82,8 @@ module PhComposer
 
     # The default Equipment Set: the eight Phius devices Set Residential Program adds to each dwelling
     # (`create_phius_default_equipment_set`), each with honeybee-ph's PHIUS defaults. Interior lighting is
-    # not among them: it rides on the Program's Lighting load. honeybee-ph gives garage lighting a quantity of 0,
-    # which PHX reads as 1; a device's quantity is at least 1, so it is 1 here.
+    # not among them: it rides on the Program's Lighting load. honeybee-ph gives garage lighting a quantity of 1,
+    # and a device's quantity is at least 1.
     module DefaultEquipmentSet
       SET_ID = "eqs_PHCDEFAULT01"
       DEVICES = %w[fridge_freezer dishwasher clothes_washer clothes_dryer cooktop phius_lighting_exterior

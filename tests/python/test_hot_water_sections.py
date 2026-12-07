@@ -20,23 +20,18 @@ from ph_composer_translation.conformance import check
 from ph_composer_translation.contract.mechanical_records import TANK_FIELDS, VARIANT_FIELDS
 from ph_composer_translation.coordinator import translate
 from ph_composer_translation.mechanical_sections import (
-    CALC_METHOD_ATTRIBUTE,
     HEATER_ATTRIBUTES,
     HEATER_CLASSES,
     HOT_WATER_SECTION_ID,
-    METHOD_NOT_EXPORTED,
     TANK_ATTRIBUTES,
     HotWaterSection,
     TranslatedHotWater,
-    hot_water_system,
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "mechanical"
 GOLDEN = FIXTURES / "hot_water_extraction.json"
 #: The result fields the Ruby contributor declares, written by the same Ruby test.
 RESULT_FIELDS = FIXTURES / "hot_water_result_fields.json"
-#: Whether the Ruby System rows say the export writes a piping calculation method, written by the same Ruby test.
-METHOD = FIXTURES / "hot_water_method.json"
 ZONE_A = "zon_AAAAAAAAAAAA"
 ZONE_B = "zon_BBBBBBBBBBBB"
 HWS_1 = "hws_FIXED0000005"
@@ -148,47 +143,36 @@ def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_t
         HotWaterSection().conformance(reloaded(result), result[HOT_WATER_SECTION_ID])
 
 
-def test_a_piping_calculation_method_is_left_out_with_a_finding_on_the_pinned_wheel() -> None:
+#: Each stored piping calculation method and the honeybee-ph method object, with its basis where it has one.
+METHOD_OBJECTS = {
+    1: ("PhHwPipingMethodIndividualPipes", None),
+    2: ("PhHwPipingMethodSimplifiedCalculator", None),
+    3: ("PhHwPipingMethodCalculator", "unit"),
+    4: ("PhHwPipingMethodCalculator", "floor"),
+}
+
+
+@pytest.mark.parametrize("method", sorted(METHOD_OBJECTS))
+def test_a_piping_calculation_method_exports_as_its_method_object_with_no_finding(method: int) -> None:
     value = document()
     for record in records(value):
-        record["piping_calc_method"] = 2
+        record["piping_calc_method"] = method
     result = run(value)
     assert result["summary"]["publishable"] is True, result["findings"]
-    assert [(row["code"], row["object_id"], row["blocks_export"]) for row in result["findings"]] == [
-        (METHOD_NOT_EXPORTED, HWS_1, False)
-    ], "once per System, not per pair"
-    hbjson = result["canonical_model"]["hbjson"]
-    assert CALC_METHOD_ATTRIBUTE not in hbjson and "calc_method" not in hbjson
+    assert result["findings"] == []
+    for system in systems(result).values():
+        assert system.piping_method.calc_method == method
+    for room in json.loads(result["canonical_model"]["hbjson"])["rooms"]:
+        written = room["properties"]["ph_hvac"]["hot_water_system"]["piping_method"]
+        assert (written["type"], written.get("basis")) == METHOD_OBJECTS[method]
     check(result["canonical_model"], result, SECTIONS)
 
 
-def test_the_system_rows_say_what_the_pinned_wheel_does_with_a_calculation_method() -> None:
-    """The panel's System rows note an unexported method from a Ruby flag; this holds the flag to the loaded class,
-    so a wheel that gains the field fails here until the flag flips."""
-    record = HotWaterSection().read({**records(document())[0], "piping_calc_method": 1})
-    _system, written = hot_water_system(record)
-    assert json.loads(METHOD.read_text())["method_exported"] is written
-
-
-def test_a_class_that_takes_and_writes_the_method_receives_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A stand-in for a future wheel: the field exists and `to_dict` writes it. One that only has the attribute, and
-    leaves it out of the dictionary, still counts as not written."""
-    module = stack.load("honeybee_phhvac.hot_water_system")
-
-    class Silent(module.PhHotWaterSystem):  # type: ignore[misc, name-defined]
-        piping_calc_method: int | None = None
-
-    class Writes(Silent):
-        def to_dict(self, abridged: bool = False, _include_properties: bool = False) -> dict[str, Any]:
-            return {**super().to_dict(abridged, _include_properties), CALC_METHOD_ATTRIBUTE: self.piping_calc_method}
-
-    record = HotWaterSection().read({**records(document())[0], "piping_calc_method": 3})
-    monkeypatch.setattr(module, "PhHotWaterSystem", Silent)
-    system, written = hot_water_system(record)
-    assert not written and getattr(system, CALC_METHOD_ATTRIBUTE) == 3
-    monkeypatch.setattr(module, "PhHotWaterSystem", Writes)
-    system, written = hot_water_system(record)
-    assert written and system.to_dict()[CALC_METHOD_ATTRIBUTE] == 3
+def test_a_system_with_no_method_writes_no_piping_method() -> None:
+    result = run(document())
+    assert all(record["piping_calc_method"] is None for record in records(document()))
+    assert "piping_method" not in result["canonical_model"]["hbjson"]
+    assert all(system.piping_method is None for system in systems(result).values())
 
 
 @pytest.mark.parametrize(

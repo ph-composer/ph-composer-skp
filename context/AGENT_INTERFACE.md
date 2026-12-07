@@ -934,8 +934,8 @@ System, a System serves Zones through the Serves slot `hot_water_system_id`, and
 for the Zones, Heaters and Tanks naming it. The export writes each served Zone's Room a hot water system, and the one
 `ph_composer.mechanical.preflight` lists both exports' findings. Since API 1.92 `ph_composer.mechanical.locate` also
 takes `hot_water_system_ids`, `hot_water_heater_ids` and `hot_water_tank_ids`, one kind per request (two refuse
-`params.invalid`), which a preflight row about a hot water item carries; a System row notes `mechanical.method_not_exported` while it sets a piping calculation method the pinned
-honeybee-ph cannot carry; and `ph_composer.mechanical.by_hot_water_system` colours each Zone by its System.
+`params.invalid`), which a preflight row about a hot water item carries; a System row notes `mechanical.hot_water_method_mixed` (since API 1.122, replacing `mechanical.method_not_exported`)
+while another System of its Building Segment sets a different piping calculation method; and `ph_composer.mechanical.by_hot_water_system` colours each Zone by its System.
 Since API 1.117, `hot_water_heaters.create` and `update` accept an annual heat pump with its performance
 ratio absent. Its Heaters row reports `mechanical.hot_water_heater_incomplete`. The preflight finding
 locates the Heater and blocks when its System serves an exported Zone. Since API 1.93 heat pumps are four catalogs under `ph_composer.mechanical.heat_pumps.`: `outdoor_equipment`, `indoor_equipment`,

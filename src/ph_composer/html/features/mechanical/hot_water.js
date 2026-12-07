@@ -16,7 +16,7 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
   var SECTION = FEATURE + ".hot_water_systems", LABEL = "Hot Water System";
   var SECTIONS = { systems: SECTION, heaters: FEATURE + ".hot_water_heaters", tanks: FEATURE + ".hot_water_tanks" };
   var BY_HOT_WATER_SYSTEM = FEATURE + ".by_hot_water_system";
-  var POOLED = "mechanical.hot_water_pooled", METHOD_NOT_EXPORTED = "mechanical.method_not_exported";
+  var POOLED = "mechanical.hot_water_pooled", METHOD_MIXED = "mechanical.hot_water_method_mixed";
   var ALLOWANCES = "fixture_route_allowances_m";
   var ROUTE_LENGTH = fields.with(fields.LENGTH_M, { allowZero: false });
   // PHX's four piping calculation methods (PhxHotWaterPipingCalcMethod), stored as their numbers.
@@ -232,9 +232,10 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
     ui.tooltip(td, listed.length ? listed.join(", ") : "No " + (kind === "heaters" ? "Heater" : "Tank") +
       " names " + record.values.name + ".");
   };
-  /* A calculation method the export leaves out carries the finding's sentence on an info badge in its cell. */
+  /* A calculation method another System of its Building Segment disagrees with carries the finding's sentence on an
+     info badge in its cell. */
   Systems.prototype.methodBadge = function (td, record) {
-    var found = findings(record, METHOD_NOT_EXPORTED)[0], badge = td.querySelector(".mech-cell-badge");
+    var found = findings(record, METHOD_MIXED)[0], badge = td.querySelector(".mech-cell-badge");
     if (found && !badge) {
       badge = ui.glyph("info");
       badge.classList.add("mech-cell-badge");

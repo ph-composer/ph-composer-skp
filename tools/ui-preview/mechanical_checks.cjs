@@ -184,7 +184,7 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.equal(await systemRow(DHW1).locator(".col-recirculation_temperature_c").textContent(), "54.1");
   assert.equal(await systemRow(DHW1).locator(".col-recirculation_temperature_c input").count(), 0, "read only");
   assert.match(await systemRow(DHW1).locator(".col-piping_calc_method .mech-cell-badge").getAttribute("aria-label"),
-    /pinned honeybee-ph has no field/);
+    /DHW-1 Central \(2\), DHW-2 Retail \(3\) serve Building Segment Apartments with different piping/);
   assert.match(await systems.locator("xpath=..").locator(".mech-table-note").textContent(),
     /DHW-1 Central, DHW-2 Retail serve Building Segment Apartments/);
   await page.screenshot({ path: path.join(output, "hot-water-systems.png") });

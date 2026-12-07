@@ -10,15 +10,9 @@ module PhComposer
     module HotWater
       # The Hot Water System: what honeybee-ph's PhHotWaterSystem carries of its own. Its recirculation temperature
       # and hours are not stored: honeybee-ph works them out from the recirculation piping, and gives 60 C and 24 h
-      # with none. The piping calculation method is stored, and exported only once the pinned honeybee-ph carries
-      # a field for it.
+      # with none. The piping calculation method is stored and exported as honeybee-ph's piping method object.
       module Systems
         KIND_ID = HOT_WATER_SYSTEM_KIND
-        # Whether the pinned honeybee-ph writes a piping calculation method. Only the loaded Python class can say
-        # (python/ph_composer_translation/mechanical_sections.py); this mirrors it for the System rows, and
-        # tests/fixtures/mechanical/hot_water_method.json holds the two equal, so a wheel that gains the field
-        # (honeybee_ph#135) fails tests/python/test_hot_water_sections.py until this flips.
-        METHOD_EXPORTED = false
         ROUTE_ALLOWANCE_LIMIT = 250
         FIELDS = Fields.with_source_snapshot(Fields.common + [
           Fields.field("manufacturer", { "type" => %w[string null], "description" => "The maker; absent when " \
@@ -37,7 +31,7 @@ module PhComposer
                                           "the allowances." }),
           Fields.field("piping_calc_method", { "type" => %w[integer null], "minimum" => 1, "maximum" => 4,
                                                "description" => "The piping calculation method, 1 to 4; absent " \
-                                                                "for none. Exported once honeybee-ph carries it." })
+                                                                "for none." })
         ])
         SNAPSHOT_SCHEMA = Fields.source_snapshot_schema(FIELDS)
 
@@ -53,15 +47,6 @@ module PhComposer
         # A new System's values: the shared defaults. Tap points, allowances and the calculation method stay absent.
         def defaults(values)
           Fields.defaults(values)
-        end
-
-        # The message a System setting a calculation method the export cannot write carries, or nil.
-        def method_not_exported(record)
-          method = record["piping_calc_method"]
-          return nil if method.nil? || METHOD_EXPORTED
-
-          "#{record.fetch('name')} sets piping calculation method #{method}, and the pinned honeybee-ph has no " \
-            "field for it, so the export leaves it out."
         end
       end
     end

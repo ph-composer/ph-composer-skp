@@ -1,10 +1,9 @@
 """The PHX round trip of the Pump section (context/CONTRACTS.md, "Mechanical equipment"): the canonical HBJSON of the
 reference model tests/mechanical_pump_export_test.rb writes, Zones A and B in one Building Segment, each with its
 Space, P-1 on both and P-2 on Zone A, converted by the pinned PHX of the optional `phx` group. PHX merges the
-Segment's Rooms into one Variant, reads each Room's supportive devices through its Spaces and keys devices by
-identifier, so the three pairs give two supportive devices, each once, with every value as the record has it. A Room
-with no Space contributes no device: a pump on it reaches PHX only through another Room it serves, which is what
-`mechanical.zone_without_spaces` says. Skipped without the group:
+Segment's Rooms into one Variant, reads each Room's supportive devices and keys devices by identifier, so the three
+pairs give two supportive devices, each once, with every value as the record has it. PHX 1.61.9 reads the pumps of a
+Room with no Spaces too. Skipped without the group:
 `uv run --group phx pytest tests/python/test_pumps_phx_round_trip.py`."""
 
 from __future__ import annotations
@@ -73,10 +72,10 @@ def test_a_pump_on_a_room_with_spaces_and_one_without_still_reaches_phx_once() -
     assert devices["P-1"].quantity == 2
 
 
-def test_a_pump_only_on_a_room_with_no_spaces_does_not_reach_phx() -> None:
+def test_a_pump_only_on_a_room_with_no_spaces_reaches_phx() -> None:
     value = without_zone_b_spaces(document())
     pairs = records(value)
     for row in pairs:
         if row["item_id"] == P_2:
             row["zone_id"], row["id"] = ZONE_B, f"{P_2}_{ZONE_B}"
-    assert sorted(pumps(converted(value))) == ["P-1"]
+    assert sorted(pumps(converted(value))) == ["P-1", "P-2"]

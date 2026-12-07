@@ -6,7 +6,7 @@ module PhComposer
     # drives the device schema, its validation, the device dialog (`equipment_sets.device_types`) and, at export,
     # the export to honeybee-ph's `PhEquipment` dicts.
     #
-    # Sources: the pinned honeybee-ph 1.33.68 wheel (src/ph_composer/vendor/wheels), `honeybee_energy_ph/load/
+    # Sources: the pinned honeybee-ph 1.33.77 wheel (src/ph_composer/vendor/wheels), `honeybee_energy_ph/load/
     # ph_equipment.py` for each class and its `to_dict` keys, `_ph_equip_types.py` for the enumerations and
     # `honeybee_ph_standards/programtypes/default_elec_equip.py` for the Phius defaults; and honeybee_grasshopper_ph
     # at 8967c64c, `honeybee_ph_rhino/gh_compo_io/program/create_elec_equip.py`, for which inputs each type exposes

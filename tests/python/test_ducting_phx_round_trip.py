@@ -1,10 +1,11 @@
 """The PHX round trip of the ducting section (context/CONTRACTS.md, "Translation sections and artifacts"): the
 canonical HBJSON of the reference model tests/ducting_export_test.rb writes with ACCEPTANCE's ERV ducting case, both
 Zones in one Building Segment, each with its Space, converted by the pinned PHX of the optional `phx` group. PHX reads
-a Room's ventilation system through its Spaces, builds one device per system key and adds every duct element with
+a Room's ventilation system, builds one device per system key and adds every duct element with
 that device's id number, keyed by identifier. So the base case, ERV-1 on Zone A and ERV-2 on Zone B, gives two
 devices with ERV-1's two ducts and ERV-2's three; the shared case, ERV-1 on both, gives one device and DG-1's two
-ducts once. A Room with no Spaces contributes no device and no ducts. Skipped without the group:
+ducts once. PHX 1.61.9 reads a Room's ventilation system even when the Room has no Spaces, so the base case gives the
+same devices and ducts with Zone B's Space or both removed. Skipped without the group:
 `uv run --group phx pytest tests/python/test_ducting_phx_round_trip.py`."""
 
 from __future__ import annotations
@@ -82,11 +83,9 @@ def test_the_shared_case_gives_one_device_and_dg_1s_two_ducts_once() -> None:
     assert {duct.vent_unit_id for duct in ducts.values()} == {devices["ERV-1"].id_num}
 
 
-def test_a_ventilator_on_a_room_with_no_spaces_gives_no_device_and_no_ducts() -> None:
-    devices, ducts = devices_and_ducts(converted(without_spaces(BASE, {ZONE_B})))
-    assert sorted(devices) == ["ERV-1"]
-    assert {duct.vent_unit_id for duct in ducts.values()} == {devices["ERV-1"].id_num}
-    assert len(ducts) == 2
-
-    devices, ducts = devices_and_ducts(converted(without_spaces(BASE, {ZONE_A, ZONE_B})))
-    assert (devices, ducts) == ({}, {})
+def test_a_ventilator_on_a_room_with_no_spaces_still_gives_its_device_and_ducts() -> None:
+    for zones in ({ZONE_B}, {ZONE_A, ZONE_B}):
+        devices, ducts = devices_and_ducts(converted(without_spaces(BASE, zones)))
+        assert sorted(devices) == ["ERV-1", "ERV-2"]
+        assert len(ducts) == 5
+        assert {duct.vent_unit_id for duct in ducts.values()} == {device.id_num for device in devices.values()}
