@@ -1,0 +1,77 @@
+.phc-dialog.phc-feedback-dialog {
+  width: 488px;
+  border: 0;
+}
+.phc-feedback-dialog form { display: grid; gap: 10px; }
+.phc-feedback-dialog .feedback-body {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.phc-feedback-dialog .feedback-categories { padding: 0; }
+.phc-workspace .phc-feedback-dialog .feedback-categories .phc-pill { padding-inline: 10px; }
+.phc-feedback-dialog .feedback-message { display: grid; gap: 5px; }
+.phc-feedback-dialog textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  resize: vertical;
+}
+.phc-feedback-dialog .feedback-count { justify-self: end; color: var(--muted-strong); }
+.phc-feedback-dialog .feedback-diagnostics { display: flex; align-items: start; gap: 4px 10px; }
+.phc-feedback-dialog .feedback-diagnostics label {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: start;
+  color: var(--ink);
+}
+.phc-feedback-dialog .feedback-diagnostics input { margin: 2px 0 0; }
+.phc-workspace .phc-feedback-dialog .feedback-text-button {
+  flex: none;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  background: transparent;
+}
+.phc-feedback-dialog .feedback-preview {
+  margin: 0;
+  padding: 8px;
+  background: var(--surface-alt);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.phc-feedback-dialog details { font-size: var(--text-sm); }
+.phc-feedback-dialog summary { cursor: pointer; font-weight: 500; }
+.phc-feedback-dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0; }
+.phc-feedback-dialog dd { margin: 0; overflow-wrap: anywhere; }
+.phc-feedback-dialog details p, .phc-feedback-dialog .feedback-status { color: var(--muted-strong); }
+.phc-feedback-dialog .feedback-failure {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--error-surface);
+  color: var(--red);
+}
+.phc-feedback-dialog .feedback-failure p, .phc-feedback-dialog .feedback-status { margin: 0; }
+.phc-feedback-dialog .feedback-fallbacks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.phc-workspace .phc-feedback-dialog .feedback-fallbacks button { min-height: 28px; padding: 2px 8px; }
+.phc-feedback-dialog .feedback-copy-field { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+@media (max-width: 500px) {
+  .phc-dialog.phc-feedback-dialog { --dialog-padding: 16px; }
+}
+@media (max-width: 500px) and (max-height: 600px) {
+  .phc-feedback-dialog.has-failure h2 { margin-bottom: 10px; }
+  .phc-feedback-dialog.has-failure .feedback-body { gap: 8px; }
+  .phc-feedback-dialog.has-failure textarea { height: 60px; }
+}

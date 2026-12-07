@@ -258,7 +258,7 @@ html { height: 100%; }
 .phc-icon-button.phc-cell-cancel[hidden] { display: none; }
 .phc-table td.inventory-selected { background: var(--interaction-highlight-tint); }
 .phc-table td.inventory-selected .phc-cell-input { box-shadow: inset 0 0 0 1px var(--interaction-highlight); }
-/* The tab row's end: the display units, then the app's Setup gear, kept together at every width. */
+/* The tab row's end: display units, Feedback and Setup, kept together at every width. */
 .phc-app-tools { display: flex; flex: 0 0 auto; align-items: center; align-self: center; gap: 4px; margin: 0 var(--page-gutter) 0 8px; }
 .phc-unit-toggle { display: flex; flex: 0 0 auto; align-items: center; }
 .phc-workspace .phc-unit-toggle button { min-width: 36px; min-height: 28px; padding: 2px 8px; border-radius: 0; color: var(--muted-strong); }
@@ -354,11 +354,10 @@ input[type="color"].phc-color-wheel:focus-visible { outline: 2px solid var(--int
 }
 @media (max-width: 500px) {
   :root { --page-gutter: 8px; }
-  /* Let tabs use the full width. A final slot reserves the unit switch and the Setup gear beside the last
-     row, rather than reserving their width on every row and forcing a third navigation row. */
+  /* A final slot holds the app tools on the last row so other tab rows can use the full width. */
   .phc-app-header { position: relative; }
   .phc-tabs { gap: 2px; padding-right: 8px; }
-  .phc-tabs::after { content: ""; flex: none; width: 112px; height: 30px; }
+  .phc-tabs::after { content: ""; flex: none; width: 146px; height: 30px; }
   .phc-workspace .phc-tabs button { padding-left: 8px; padding-right: 8px; }
   .phc-app-tools { position: absolute; right: 8px; bottom: 8px; margin: 0; }
   /* The window already names the product. Keep its version, edit context and help on one quiet line. */

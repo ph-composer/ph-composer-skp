@@ -365,6 +365,8 @@
   Host.prototype.receive = function (message) {
     this.sent.push(message);
     if (message.type === "panel.ready") this.snapshot();
+    if (message.type === "feedback.context") this.feedbackContext(message.payload);
+    if (message.type === "feedback.submit") this.feedbackSubmit(message.payload);
     if (message.type === "action.invoke") this.invoke(message.payload);
     if (message.type === "query.invoke") {
       if (message.payload.name.indexOf(TB) === 0) this.scheduleQuery(message.payload);
@@ -407,6 +409,23 @@
       this.publish("export.result", { request_id: message.payload.request_id, session: message.payload.session,
         outcome: { status: "completed", value: value, findings: [], revision: this.revision } });
     }
+  };
+
+  Host.prototype.feedbackContext = function (payload) {
+    this.publish("feedback.context", {
+      request_id: payload.request_id, target_label: "Preview", fallback_email: "feedback@example.com",
+      about: { product: "PH-Composer", version: "0.1.0", build: "preview", commit: "abcdef123456",
+        sketchup: "26.1.188", platform: "macOS", ruby: "3.2.2", supported_host: true,
+        active_tab: payload.active_tab, incident: payload.incident },
+      preview_capture: payload.preview ? { capture_id: "preview:" + payload.request_id,
+        captured_at: "2026-12-07T12:00:00Z", text: "PH-Composer support report\nINFO [panel] Panel ready\n" } : null
+    });
+  };
+
+  // The preview keeps both the feedback form and recovery reachable without sending an email.
+  Host.prototype.feedbackSubmit = function (payload) {
+    this.publish("feedback.result", { request_id: payload.request_id, status: "refused", code: "disabled",
+      message: "Direct feedback is disabled in the browser preview." });
   };
 
   /* This development preview has no filesystem or runtime; it never performs an export. */

@@ -10,8 +10,8 @@
  * The panel acts only on the Model it shows: `action.invoke` carries the shown session and the revision the
  * panel last rendered. View updates have their own sequence, so selection can change at the same revision.
  */
-PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request", "snapshot"],
-  function (preferences, ui, tableViews, request, snapshot) {
+PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "request", "snapshot", "feedback"],
+  function (preferences, ui, tableViews, request, snapshot, feedback) {
   "use strict";
 
   var sections = [];
@@ -29,6 +29,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var heldResults = new Map();
   var lastVisibility;
   var api;
+  var feedbackDialog;
 
   var HANDLERS = {
     "panel.snapshot": reduceSnapshot,
@@ -44,6 +45,15 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     "export.result": reduceExportResult,
     "panel.setup": reduceSetupEntries,
     "panel.navigate": reduceNavigate
+  };
+
+  // Feedback belongs to the panel window. Its answers never wait for a Model publication.
+  var SHELL_HANDLERS = {
+    "feedback.context": function (payload) { if (feedbackDialog) feedbackDialog.context(payload); },
+    "feedback.result": function (payload) {
+      var message = feedbackDialog && feedbackDialog.result(payload);
+      if (message) notify(message, "success");
+    }
   };
 
   function initialState() {
@@ -283,6 +293,11 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      nothing: a confirmed preference, a result for another Model. */
   function receive(envelope) {
     var handler = envelope && HANDLERS[envelope.type], payload = (envelope && envelope.payload) || {};
+    var shellHandler = envelope && SHELL_HANDLERS[envelope.type];
+    if (shellHandler) {
+      shellHandler(payload);
+      return;
+    }
     var before = state, lastResync = snapshotResyncAt, moved;
     if (!handler) return;
     if (!holdResult(envelope, payload)) {
@@ -535,6 +550,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     // so it closes with it; a Model shown later is a new session and builds its screens afresh.
     if (none && !panes.hidden) {
       Array.prototype.forEach.call(document.querySelectorAll("dialog"), function (dialog) {
+        if (feedbackDialog && dialog === feedbackDialog.dialog) return;
         if (dialog.closeModal) dialog.closeModal();
         else if (dialog.open && dialog.close) dialog.close();
       });
@@ -815,6 +831,14 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      row) repaints every section from the state already in hand. It never reaches the host. */
   function repaint() { render(); }
 
+  function openFeedback(incident) {
+    var tab = state.ui.activeTab;
+    var button = document.querySelector("[data-tab='" + tab + "']");
+    var label = button && (button.getAttribute("aria-label") || button.textContent.trim());
+    if (!feedbackDialog) feedbackDialog = new feedback.FeedbackDialog(send);
+    feedbackDialog.open(tab, incident, label || tab);
+  }
+
   /* The display profile (unit system, dimension formats, number format) has one repaint owner: the panel renders
      every section once when it moves. A step that renders when it ends, a received message or a preference
      chosen here, holds that render so the change shows in the step's own. Components that patch their own
@@ -854,7 +878,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   var worked = [];
   api = { receive: receive, section: section, region: region, inspectorHeld: inspectorHeld, ready: ready,
-    state: state, showTab: showTab, navigate: navigate,
+    state: state, showTab: showTab, navigate: navigate, openFeedback: openFeedback,
     send: send,
     setPreference: setPreference, repaint: repaint, notify: notify, withdraw: withdraw, outcomeText: outcomeText,
     segmentSettingsSection: segmentSettingsSection,
@@ -888,5 +912,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       if (preferences.current().unitSystem !== system) setPreference("unit_system", system);
     });
   });
+  var feedbackButton = document.querySelector(".phc-app-feedback");
+  if (feedbackButton) {
+    feedbackButton.appendChild(ui.glyph("message_square"));
+    feedbackButton.addEventListener("click", function () { openFeedback(); });
+  }
   return api;
 });

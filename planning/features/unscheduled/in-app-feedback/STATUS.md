@@ -43,13 +43,18 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 | --- | --- | --- | --- |
 | Step 0 (Clickable UI mockup & issue intake) | Complete | [#697](https://github.com/ph-composer/ph-composer-skp/issues/697) | Mockup approved by Ed on 2026-12-07 under `FB-D10` |
 | `FB-01` (Host spike + Cloudflare Worker / Resend) | Merged to main | [#698](https://github.com/ph-composer/ph-composer-skp/pull/698) | Squashed as `ad734d9b` on 2026-12-07. `FB-G1` verified. The [relay, tests and deployment configuration](../../../../services/feedback/README.md) include the shared Resend delivery cap. `FB-G2` verified live. |
-| `FB-02` (Ruby feedback service & transport) | In review | [#699](https://github.com/ph-composer/ph-composer-skp/pull/699) | Ruby payload, transport, and panel message declarations. Focused feedback, panel, support, and update tests passed on Ruby 2.7.2 and 3.2.2 (57 runs and 447 assertions each). The [review fix](https://github.com/ph-composer/ph-composer-skp/pull/699#pullrequestreview-6226883071) settles an accepted HTTP status with a malformed receipt as a request failure. |
-| `FB-03` (Panel UI & narrow-width fit) | Pending | — | Pending preceding stage |
+| `FB-02` (Ruby feedback service & transport) | Merged to main | [#699](https://github.com/ph-composer/ph-composer-skp/pull/699) | Squashed as `e30b2547` on 2026-12-07. Focused feedback, panel, support, and update tests passed on Ruby 2.7.2 and 3.2.2 (57 runs and 447 assertions each). The [review fix](https://github.com/ph-composer/ph-composer-skp/pull/699#pullrequestreview-6226883071) settles an accepted HTTP status with a malformed receipt as a request failure. |
+| `FB-03` (Panel UI & narrow-width fit) | Implemented, review pending | — | The shipping form passed browser checks at 1280 × 800, 420 × 732, and 360 × 520. At each size the header and all recovery actions fit without horizontal scroll. Focus returns to Feedback after Escape. |
 | `FB-04` (Secondary entries, docs & native acceptance) | Pending | — | Pending preceding stage |
 
 ## Next step
 
-Finish FB-02 and publish its reviewed Ruby client. FB-03 adds the user-facing panel entry point.
+Publish and review FB-03. FB-04 adds the menu and Help & Diagnostics entry points and runs native cases `FB01`–`FB06`.
+
+The [local UI patterns](../../../../.agents/skills/ph-composer-ui-polish/references/patterns.md)
+record the revised header. The private Design System artifact opened in the browser. Its controls
+offered viewing, sharing, and Claude chat, with no direct editor. The external sync remains with
+[`BR-04`](../brand-and-docs/STATUS.md).
 
 The [independent review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226006178)
 covered the Worker and plan. Both threads are resolved. The [re-review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226062913)

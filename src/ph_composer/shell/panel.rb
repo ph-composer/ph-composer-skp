@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "panel_presentation"
+require_relative "panel_feedback"
 
 module PhComposer
   # The HtmlDialog panel: one client of the public interface (context/CONTRACTS.md, "Public
@@ -161,6 +162,7 @@ module PhComposer
 
         @dialog = nil
         @ready = false
+        Feedback.cancel
         @publications.close
         @publications = nil
         PanelOutbox.forget_route
@@ -186,6 +188,8 @@ module PhComposer
       # A request the page is waiting on is always answered in its own shape, so the view that asked can
       # settle; an unexpected error is logged under an incident reference the failed outcome carries.
       def route(page, type, payload)
+        return PanelFeedback.route(page, type, payload) if PanelFeedback::MESSAGES.include?(type)
+
         PanelPresence.catch_up(type, page.presence_session, page.method(:publish)) if @ready
         return unless page.equal?(@publications)
 
@@ -226,6 +230,7 @@ module PhComposer
       # used are forgotten here rather than matched to the new page's.
       def ready(page)
         PanelRequests.reset
+        Feedback.cancel
         page.reset_visibility
         @ready = true
         development_scripts.each { |path| run_development_script(path) if page.equal?(@publications) }
