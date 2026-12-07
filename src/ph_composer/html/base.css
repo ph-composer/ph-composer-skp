@@ -204,7 +204,16 @@ html { height: 100%; }
   border-bottom: 1px solid var(--line);
   background: var(--surface-alt);
 }
-.phc-tabs { display: flex; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; gap: 4px; padding: 8px var(--page-gutter); }
+/* The Open Floorplan mark at the tab row's start, aligned with the page gutter and first tab row. */
+.phc-app-mark {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 12px 0 12px var(--page-gutter);
+  align-self: flex-start;
+  background: url("brand/mark.svg") center / contain no-repeat;
+}
+.phc-tabs { display: flex; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; gap: 4px; padding: 8px var(--page-gutter) 8px 10px; }
 /* A tab is as wide as its label. A row too narrow for them all wraps, so no tab is clipped or off-screen. */
 .phc-workspace .phc-tabs button { flex: none; min-height: var(--control-height); padding: 5px 12px; border: 0; border-radius: var(--radius-sm);
   color: var(--muted-strong); font-weight: 500; white-space: nowrap; }
@@ -356,7 +365,8 @@ input[type="color"].phc-color-wheel:focus-visible { outline: 2px solid var(--int
   :root { --page-gutter: 8px; }
   /* A final slot holds the app tools on the last row so other tab rows can use the full width. */
   .phc-app-header { position: relative; }
-  .phc-tabs { gap: 2px; padding-right: 8px; }
+  .phc-app-mark { width: 20px; height: 20px; margin: 13px 0 0 var(--page-gutter); }
+  .phc-tabs { gap: 2px; padding-right: 8px; padding-left: 6px; }
   .phc-tabs::after { content: ""; flex: none; width: 146px; height: 30px; }
   .phc-workspace .phc-tabs button { padding-left: 8px; padding-right: 8px; }
   .phc-app-tools { position: absolute; right: 8px; bottom: 8px; margin: 0; }

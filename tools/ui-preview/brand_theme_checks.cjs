@@ -15,8 +15,23 @@ check({ name: "brand_theme", output }, async ({ newPage, step }) => {
   const page = await newPage({ viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(5000);
 
-  step("open authoring fixture and verify checked row + checkbox");
+  step("open authoring fixture and verify header mark, checked row + checkbox");
   await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=authoring`);
+  const appMark = await page.locator(".phc-app-header .phc-app-mark").evaluate(node => {
+    const cs = getComputedStyle(node);
+    const box = node.getBoundingClientRect();
+    const tabsBox = document.querySelector(".phc-tabs").getBoundingClientRect();
+    return {
+      width: box.width,
+      height: box.height,
+      leftOfTabs: box.right <= tabsBox.left + 0.5,
+      bgImage: cs.backgroundImage
+    };
+  });
+  assert.equal(appMark.width, 22, "header brand mark is 22px wide");
+  assert.equal(appMark.height, 22, "header brand mark is 22px tall");
+  assert.equal(appMark.leftOfTabs, true, "header brand mark sits left of the tab row");
+  assert(appMark.bgImage.includes("brand/mark.svg"), "header brand mark loads brand/mark.svg");
   const row = page.locator(".phc-overview tbody tr:has(input[type='checkbox'].row-check)").first();
   const checkbox = row.locator("input[type='checkbox'].row-check");
   await row.hover();
