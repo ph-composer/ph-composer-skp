@@ -55,7 +55,8 @@ where they differ.
   `make fixtures` regenerates `docs/API_REFERENCE.md` and the shipped guide.
 - `docs/` is read by external partners: write it in the client-facing register, with no em or en dashes.
 - A stage touching `src/ph_composer/html/*.css` or a shared UI kit part runs the `ph-composer-ui-polish`
-  Design System re-sync before merge and reports it.
+  Design System re-sync before merge (a pull request to `ph-composer/ph-composer-design-system`) and
+  reports it.
 - Update the owning ledger row (sweep ledger or packet status table) in the same PR.
 
 ## Review and merge
