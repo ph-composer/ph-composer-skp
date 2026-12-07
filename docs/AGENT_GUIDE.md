@@ -1213,8 +1213,8 @@ each heater serves under `zones`, and `findings`: `mechanical.item_unserved` whe
 
 The export adds to each served Zone's Room one direct electric heating system per heater serving it,
 under the heater's id, with its Tag, coverage and `user_data`, so every Room one heater serves carries
-the same system. PHX reads heating systems through each Room's Spaces and makes one device per heater
-in each Building Segment it serves; a Room with no Spaces gives it none.
+the same system. PHX reads each Room's heating systems, whether or not the Room has Spaces, and makes
+one device per heater in each Building Segment it serves.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its heater rows name the Electric Heater
    export as their `section`. `mechanical.item_missing` blocks: a Zone the export writes names a heater
@@ -1255,8 +1255,8 @@ serves under `zones`, and `findings`: `mechanical.item_unserved` when it serves 
 
 The export adds to each served Zone's Room one supportive device per pump serving it, under the pump's
 id, with its Tag, values, usage profile and `user_data`, so every Room one pump serves carries the same
-device. PHX reads supportive devices through each Room's Spaces and makes one device per pump in each
-Building Segment it serves; a Room with no Spaces gives it none.
+device. PHX reads each Room's supportive devices, whether or not the Room has Spaces, and makes one
+device per pump in each Building Segment it serves.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its pump rows name the Pump export as
    their `section`. `mechanical.item_missing` blocks: a Zone the export writes names a pump that is not
@@ -1298,8 +1298,8 @@ The export adds to each served Zone's Room one exhaust ventilator per fan servin
 type names, under the fan's id, with its Tag, quantity, flow (in m3/s), runtime and `user_data`. A fan
 with power also adds a supportive device of type 10 under the same id, with its quantity, power,
 operation and in conditioned space: one Fan, two honeybee-ph objects. Every Room one fan serves carries
-the same objects. PHX reads both through each Room's Spaces and makes one of each per fan in each
-Building Segment it serves; a Room with no Spaces gives it none. The pinned PHX does not copy an exhaust
+the same objects. PHX reads both from each Room, whether or not it has Spaces, and makes one of each
+per fan in each Building Segment it serves. The pinned PHX does not copy an exhaust
 ventilator's quantity; it copies the supportive device's.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its fan rows name the Fan export as their

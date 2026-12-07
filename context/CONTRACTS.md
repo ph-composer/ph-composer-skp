@@ -2461,7 +2461,7 @@ no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of
 project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
-that reads each exported Zone's Spaces (Programs' areas and volumes, the Pump export), is one row per exported Zone
+that reads each exported Zone's Spaces (Programs' areas and volumes), is one row per exported Zone
 that holds a Space, `{zone_id, space_count, floor_area_m2, weighted_area_m2, net_volume_m3}`, the totals 0 for a
 Zone whose Spaces hold no Volume.
 

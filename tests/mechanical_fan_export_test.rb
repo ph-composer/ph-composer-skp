@@ -97,7 +97,8 @@ class MechanicalFanExportTest < PhComposerTestCase
     assert_empty notes(extract).select { |code, _id| code == M::Codes::FAN_QUANTITY_NOT_IN_METR }
   end
 
-  # PHX reads a Room's fans whether or not it has Spaces, so one serving only a Zone with none still reaches METr.
+  # PHX converts a Room's fans whether or not it has Spaces, so the METr quantity warning names one serving only a
+  # Zone with none. PH-Composer's own METr export is still blocked there by space.zone_without_spaces.
   def test_a_fan_serving_only_a_zone_with_no_spaces_has_its_metr_quantity_warning
     reference(:zone_c => true)
     hoods = create("name" => "F-4", "quantity" => 3)
