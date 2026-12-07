@@ -205,7 +205,7 @@ needs no stored secret.
    creates a draft release named `PH-Composer <version>` with one asset, `ph_composer.rbz`. The
    notes come from [the release notes template](../tools/release_notes.md), filled with the
    version, build, commit and the asset's SHA-256 by `tools/release.py`, followed by GitHub's list
-   of pull requests merged since the previous tag. Just before it creates the draft, it stops if
+   of pull requests merged since the previous tag on the tagged commit's history. Just before it creates the draft, it stops if
    the tag no longer points to the commit it built. The run's summary page shows the notes as
    written; keep it as the record of the build. Do not move a tag while its run is in progress.
 4. **Host check** on the draft's asset, not a local build. Run `make bridge-uninstall`, uninstall
@@ -220,7 +220,12 @@ needs no stored secret.
    opens models from earlier builds or breaks more. Then run `make bridge-install`.
 5. **Publish.** First confirm the tag still names the built commit:
    `gh api repos/ph-composer/ph-composer-skp/commits/refs/tags/v<version> --jq .sha` must print
-   the commit in the run's summary. Then run `gh release edit v<version> --draft=false --latest`.
+   the commit in the run's summary. Then confirm the draft still holds exactly one asset,
+   `ph_composer.rbz`, with the host-checked SHA-256: `gh release view v<version> --json assets
+   --jq '.assets[].name'` must print only that name, and a fresh
+   `gh release download v<version> --pattern ph_composer.rbz` must give the same `shasum -a 256`.
+   Stop on any difference: once published, the asset cannot be changed. Then run
+   `gh release edit v<version> --draft=false --latest`.
    Do not flag the release as a pre-release: GitHub's latest release skips flagged releases, and
    the permanent link would stop working. `--latest` is needed because GitHub does not order
    versions with a suffix by itself. Download the permanent link and check its SHA-256 against
@@ -255,7 +260,8 @@ python3 tools/release.py notes "$tag" --commit "$(git rev-parse HEAD)" --out "$n
 cat "$notes"
 test "$(gh api "repos/ph-composer/ph-composer-skp/commits/refs/tags/$tag" --jq .sha)" = "$(git rev-parse HEAD)"
 gh release create "$tag" dist/ph_composer.rbz --verify-tag --draft \
-  --title "PH-Composer ${tag#v}" --notes-file "$notes" --generate-notes
+  --title "PH-Composer ${tag#v}" --notes-file "$notes" --generate-notes \
+  --notes-start-tag "$(git describe --tags --abbrev=0 "$tag^")"
 ```
 
 Keep the printed notes as the record of the build, then run steps 4 and 5.
