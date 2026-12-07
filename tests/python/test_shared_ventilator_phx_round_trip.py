@@ -1,7 +1,7 @@
 """The PHX round trip of one Ventilator serving two Zones, written as one honeybee-ph object per (item, Zone) pair
 with shared identifiers (test_shared_ventilator.py): the pinned PHX of the optional `phx` group keys the systems
 by identifier, so the Building Segment's Variant holds one ventilation device, and each Room's Spaces name it.
-PHX reads a Room's ventilation through its Spaces, so each Zone here has one. Skipped without the group:
+Each Zone here has a Space, which carries its ventilation airflow. Skipped without the group:
 `uv run --group phx pytest tests/python/test_shared_ventilator_phx_round_trip.py`."""
 
 from __future__ import annotations
