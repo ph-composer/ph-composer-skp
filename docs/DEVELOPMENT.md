@@ -206,23 +206,24 @@ needs no stored secret.
    of pull requests merged since the previous tag. Just before it creates the draft, it stops if
    the tag no longer points to the commit it built. The run's summary page shows the notes as
    written; keep it as the record of the build. Do not move a tag while its run is in progress.
-4. **Host check** on the draft's asset, not a local build. Run `make bridge-uninstall`, start
-   SketchUp and confirm the bridge state file stays absent. Download the asset with
-   `gh release download v<version> --pattern ph_composer.rbz`. Confirm that its
-   `ph_composer/build.json` build matches the run's summary and its 12-character commit starts
-   the commit there. Install it through Extension
-   Manager and restart SketchUp. Confirm that Help & Diagnostics shows the version and build, open
-   the panel and run one HBJSON export. Compare the build digest rather than the archive's
-   SHA-256: the digest covers file contents and does not depend on the machine's zip output.
-   Edit the draft's notes: put the SketchUp build you used in "Tested on", and correct "Model
-   compatibility" if this release opens models from earlier builds or breaks more. Then run
-   `make bridge-install`.
-5. **Publish.** Run `gh release edit v<version> --draft=false --latest`. Do not flag the release
-   as a pre-release: GitHub's latest release skips flagged releases, and the permanent link
-   would stop working. `--latest` is needed because GitHub does not order versions with a
-   suffix by itself. Download the permanent link and check its `build.json` build against the
-   run's summary. Add a row to the release table in the [project status](../planning/STATUS.md)
-   with the host check.
+4. **Host check** on the draft's asset, not a local build. Run `make bridge-uninstall`, uninstall
+   any PH-Composer build in Extension Manager, restart SketchUp and confirm that neither the bridge
+   state file nor the extension is present. Download the asset with
+   `gh release download v<version> --pattern ph_composer.rbz`. Confirm that its SHA-256
+   (`shasum -a 256 ph_composer.rbz`) matches the run's summary, that its `ph_composer/build.json`
+   build matches the summary, and that its 12-character commit starts the commit there. Install
+   it through Extension Manager and restart SketchUp. Confirm that Help & Diagnostics shows the
+   version and build, open the panel and run one HBJSON export. Edit the draft's notes: put the
+   SketchUp build you used in "Tested on", and correct "Model compatibility" if this release
+   opens models from earlier builds or breaks more. Then run `make bridge-install`.
+5. **Publish.** First confirm the tag still names the built commit:
+   `gh api repos/ph-composer/ph-composer-skp/commits/refs/tags/v<version> --jq .sha` must print
+   the commit in the run's summary. Then run `gh release edit v<version> --draft=false --latest`.
+   Do not flag the release as a pre-release: GitHub's latest release skips flagged releases, and
+   the permanent link would stop working. `--latest` is needed because GitHub does not order
+   versions with a suffix by itself. Download the permanent link and check its SHA-256 against
+   the run's summary. Add a row to the release table in the
+   [project status](../planning/STATUS.md) with the host check.
 
 ### When a step fails
 
@@ -250,6 +251,7 @@ make rbz-check
 notes="$(mktemp)"
 python3 tools/release.py notes "$tag" --commit "$(git rev-parse HEAD)" --out "$notes"
 cat "$notes"
+test "$(gh api "repos/ph-composer/ph-composer-skp/commits/refs/tags/$tag" --jq .sha)" = "$(git rev-parse HEAD)"
 gh release create "$tag" dist/ph_composer.rbz --verify-tag --draft \
   --title "PH-Composer ${tag#v}" --notes-file "$notes" --generate-notes
 ```
