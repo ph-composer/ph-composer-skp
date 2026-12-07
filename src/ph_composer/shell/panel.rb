@@ -70,13 +70,10 @@ module PhComposer
 
       # Opens the panel, or brings an open one forward. Only a user command calls this.
       def show
-        if @dialog
-          @dialog.bring_to_front
-        else
-          @dialog = build_dialog
-          @dialog.show
-        end
-        @dialog
+        return @dialog.tap(&:bring_to_front) if @dialog
+
+        @dialog = build_dialog
+        @dialog.tap(&:show)
       end
 
       def open?
@@ -129,6 +126,12 @@ module PhComposer
         @publications&.open_route(session)
       end
 
+      # Native menu and Help & Diagnostics use the same form as the panel button.
+      def open_feedback(incident: nil)
+        dialog = show
+        PanelFeedback.open(@publications, incident, :ready => @ready) if @dialog.equal?(dialog)
+      end
+
       def reset_for_test
         @dialog&.close
         @dialog = nil
@@ -162,7 +165,7 @@ module PhComposer
 
         @dialog = nil
         @ready = false
-        Feedback.cancel
+        PanelFeedback.close
         @publications.close
         @publications = nil
         PanelOutbox.forget_route
@@ -234,6 +237,7 @@ module PhComposer
         page.reset_visibility
         @ready = true
         development_scripts.each { |path| run_development_script(path) if page.equal?(@publications) }
+        PanelFeedback.open_queued(page)
         page.publish(Sessions.current)
       end
 

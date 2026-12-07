@@ -567,7 +567,7 @@ test("a dialog the closed Model's screen held open closes when no Model is activ
   assert.strictEqual(dialog.hidden, true, "its Save could only reach a session that is gone");
 });
 
-test("feedback answers reach their dialog independently of Model publications and repaint", function () {
+test("feedback opens and receives answers independently of Model publications and repaint", function () {
   var p, shown, answered, opens = [];
   function FeedbackDialog() {
     this.dialog = p.context.document.createElement("dialog");
@@ -578,8 +578,8 @@ test("feedback answers reach their dialog independently of Model publications an
     this.result = function (payload) { answered = payload; };
   }
   p = page([], { feedback: { FeedbackDialog: FeedbackDialog } });
+  p.receive("feedback.open", { incident: "PHC-3FA9C1" });
   p.receive("panel.snapshot", snapshot("model", 1, { presentation_sequence: 1 }));
-  p.panel.openFeedback("PHC-3FA9C1");
   p.receive("panel.snapshot", snapshot(null, null, { presentation_sequence: 2 }));
   var state = p.panel.state;
   var context = { request_id: "feedback:1", about: { version: "preview" } };

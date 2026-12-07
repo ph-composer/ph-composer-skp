@@ -107,6 +107,49 @@ class PanelTest < PhComposerTestCase
     assert_empty messages(dialog, "panel.delta")
   end
 
+  def test_the_native_feedback_menu_opens_a_cold_panel_with_no_model
+    PhComposer::Commands.install
+    Sketchup.active_model = nil
+    submenu = UI.menu("Extensions").entries.last
+    label, open_feedback = submenu.entries.find { |entry| entry.is_a?(Array) && entry.first == "Send Feedback…" }
+    refute Panel.open?
+    assert_equal "Send Feedback…", label
+
+    open_feedback.call
+    dialog = Panel.show
+    assert dialog.visible?
+    assert_empty dialog.scripts
+    send_message(dialog, "panel.ready", {})
+    assert_nil messages(dialog, "panel.snapshot").last.fetch("session")
+    assert_equal [{ "incident" => nil }], messages(dialog, "feedback.open")
+
+    send_message(dialog, "panel.ready", {})
+    assert_equal [{ "incident" => nil }], messages(dialog, "feedback.open"), "the cold request was consumed"
+    open_feedback.call
+    assert_equal 2, dialog.bring_to_front_count
+    assert_equal [{ "incident" => nil }, { "incident" => nil }], messages(dialog, "feedback.open")
+    assert_empty Sketchup::Http::Request.instances
+  end
+
+  def test_the_latest_feedback_request_waits_for_its_own_page
+    Panel.open_feedback(:incident => "PHC-AAAAAA")
+    first = Panel.show
+    Panel.open_feedback(:incident => "PHC-BBBBBB")
+    assert_empty messages(first, "feedback.open")
+    send_message(first, "panel.ready", {})
+    assert_equal [{ "incident" => "PHC-BBBBBB" }], messages(first, "feedback.open")
+
+    first.close
+    Panel.open_feedback(:incident => "PHC-CCCCCC")
+    abandoned = Panel.show
+    abandoned.close
+    fresh = Panel.show
+    send_message(abandoned, "panel.ready", {})
+    send_message(fresh, "panel.ready", {})
+    assert_empty messages(abandoned, "feedback.open")
+    assert_empty messages(fresh, "feedback.open")
+  end
+
   def test_feedback_cancel_requires_the_pending_id_and_closing_the_panel_cancels_the_request
     dialog = open_panel
     send_message(dialog, "feedback.submit", "request_id" => "feedback:send", "message" => "Pending feedback")

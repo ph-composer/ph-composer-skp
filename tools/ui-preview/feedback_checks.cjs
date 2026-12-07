@@ -117,7 +117,7 @@ check({ name: "feedback", output }, async ({ newPage, step }) => {
   await page.evaluate(incident => {
     window.previewHost.feedbackSubmit = () => {};
     PhComposerUI.get("panel").showTab("export");
-    PhComposerUI.get("panel").openFeedback(incident);
+    window.previewHost.publish("feedback.open", { incident });
   }, INCIDENT);
   await dialog.locator("summary").click();
   await dialog.getByText("0.1.0 · preview · abcdef123456").waitFor();
@@ -127,6 +127,10 @@ check({ name: "feedback", output }, async ({ newPage, step }) => {
   assert.equal(Array.from(await message.inputValue()).length, 10000);
   assert.equal(await dialog.locator(".feedback-count").textContent(), "10,000 / 10,000");
   await message.fill(DRAFT);
+  const beforeReopen = (await sent(page, "feedback.context")).length;
+  await page.evaluate(() => window.previewHost.publish("feedback.open", { incident: null }));
+  assert.equal(await message.inputValue(), DRAFT);
+  assert.equal((await sent(page, "feedback.context")).length, beforeReopen, "a second entry keeps the active draft");
   await dialog.getByRole("button", { name: "Preview…" }).click();
   assert.equal(await diagnostics.isChecked(), false, "reviewing the log does not consent to send it");
   assert.equal(await dialog.locator(".feedback-preview").textContent(),

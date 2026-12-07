@@ -486,6 +486,21 @@ carries `detail.incident` gets a notice with Get help unless its answer raised o
 display preference's default (`Preferences.reset_display`) and leaves libraries, approved
 locations and agent tokens alone.
 
+## Feedback
+
+The header opens the form directly. The Extensions menu and Help & Diagnostics call
+`Panel.open_feedback`, which queues a one-time `feedback.open` message if the panel needs to start.
+Help & Diagnostics checks that the incident sent by its page still matches its current selection.
+The panel uses that incident when it opens the form. An already open form keeps its draft.
+
+The feedback form uses shell messages independent of the Model session. `feedback.context` returns
+allowlisted build and host details and, on request, a local `SupportReport` preview. `feedback.submit`
+validates the draft and sends the previewed bytes only with consent and a current capture ID. Ruby
+uses `Sketchup::Http::Request` for the HTTPS POST to `feedback.bldgtyp.com/v1/submit`, with separate
+256 KiB report and 320 KiB encoded-body limits and a 15-second timeout. `feedback.cancel` detaches the
+pending attempt. The relay can still deliver a request it has already accepted. The explicit
+`feedback.mailto` fallback opens the email app from Ruby. The page keeps the draft in memory.
+
 ## Panel protocol
 
 `shell/panel_messages.rb` declares every message
@@ -498,11 +513,11 @@ active), `panel.visibility` (the page reports `state` as `hidden` or `visible`),
 `panel.setup_entries` and `panel.setup_open` (the Setup view's entries, and running one by name:
 `shell/setup_entries.rb`), `action.invoke`, `action.status`, `view.invoke`, `setup.invoke`, `query.invoke`, `file_export.invoke`, `preferences.set` and the shell's Export command (`export.start`,
 `export.preflight`, `export.status`, `export.cancel`, `export.latest`) inbound, along with `panel.resync`
-for a missed publication. Ruby sends `panel.snapshot`, `panel.delta`,
+for a missed publication and the [feedback requests](#feedback). Ruby sends `panel.snapshot`, `panel.delta`,
 `action.result`, `view.result`, `setup.result`, `query.result`, `file_export.result`,
 `preferences.result`, `export.result`, `panel.notice`, `panel.setup`, `panel.navigate` (a native route's
-request to show the page where an owner's operations are worked on, with an intent: `Panel.open_at`) and
-`panel.failure` outbound. Ruby refuses an inbound type or payload key the table does not declare and answers with
+request to show the page where an owner's operations are worked on, with an intent: `Panel.open_at`),
+`panel.failure` and replies for feedback outbound. Ruby refuses an inbound type or payload key the table does not declare and answers with
 `panel.failure`; it refuses to publish an undeclared outbound key. `tests/panel_messages_test.rb`
 reads the page sources and fails when the page sends or handles a type the table does not declare.
 
@@ -579,13 +594,13 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
 - Every shipped page (the panel, Agent Access, Help & Diagnostics, the runtime page and the offline
   help) declares a `Content-Security-Policy` meta, with `tests/page_csp_test.js` holding each page to its
   policy: no inline script or event handler, and only the extension's own files. The panel and its two
-  dialogs reach no network. The one request PH-Composer sends off this computer is Help & Diagnostics'
-  Check for updates: on the user's click, Ruby, never the page, sends one GET to the fixed address
+  dialogs reach no network. For Check for updates, Ruby sends one GET to the fixed address
   `https://ph-composer.com/latest.json` with no identifier, Model data, installed version or headers of
   its own, cancels it after 15 seconds, and opens only links that are constants of `shell/update_check.rb`.
-  Nothing checks automatically. The runtime page reaches only its own loopback asset server and allows
-  `'unsafe-eval'` for Pyodide on the Chromium 88 floor. The outline map (`html/outline_map.js`) loads no map
-  tiles: its borders ship as a generated panel module (`html/map_borders.js`, public-domain Natural Earth data,
+  [Feedback](#feedback) also sends through Ruby. The runtime page reaches only its own loopback asset
+  server and allows `'unsafe-eval'` for Pyodide on the Chromium 88 floor. The outline map
+  (`html/outline_map.js`) loads no map tiles: its borders ship as a generated panel module
+  (`html/map_borders.js`, public-domain Natural Earth data,
   built by `tools/map_data/`) and draw as SVG. A page starts from `html/boot.js`, which names the
   entry module on `<body data-phc-entry>`. Inline styles are allowed on the panel, because a blocked
   run's report shows in a `srcdoc` frame that inherits the panel's policy, and on the generated help

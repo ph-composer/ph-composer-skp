@@ -6261,6 +6261,120 @@
         "src/ph_composer/html/panel.js",
         "src/ph_composer/html/shell.css"
       ]
+    },
+    {
+      "id": "FB01",
+      "label": "Feedback opens across tabs and with no active Model at wide and narrow widths",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/shell/panel_feedback.rb",
+        "src/ph_composer/shell/panel_messages.rb",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/feedback.js",
+        "src/ph_composer/html/base.css",
+        "src/ph_composer/html/index.html",
+        "src/ph_composer/html/icons.js",
+        "src/ph_composer/html/feedback.css",
+        "src/ph_composer/html/overlay.js",
+        "src/ph_composer/html/overlay.css"
+      ]
+    },
+    {
+      "id": "FB02",
+      "label": "Native feedback submission reaches the support mailbox and keeps the host responsive",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/shell/panel_feedback.rb",
+        "src/ph_composer/shell/panel_messages.rb",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/feedback.js",
+        "src/ph_composer/shell/feedback.rb",
+        "src/ph_composer/shell/support_report.rb",
+        "services/feedback/*.mjs",
+        "services/feedback/wrangler.jsonc"
+      ]
+    },
+    {
+      "id": "FB03",
+      "label": "The opted diagnostic attachment matches the sanitized preview",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/shell/panel_feedback.rb",
+        "src/ph_composer/shell/panel_messages.rb",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/feedback.js",
+        "src/ph_composer/shell/feedback.rb",
+        "src/ph_composer/shell/support_report.rb",
+        "services/feedback/*.mjs",
+        "services/feedback/wrangler.jsonc",
+        "src/ph_composer/core/diagnostics.rb"
+      ]
+    },
+    {
+      "id": "FB04",
+      "label": "Failed native send preserves the draft and offers working copy and email actions",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/shell/panel_feedback.rb",
+        "src/ph_composer/shell/panel_messages.rb",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/feedback.js",
+        "src/ph_composer/shell/feedback.rb",
+        "src/ph_composer/shell/support_report.rb",
+        "services/feedback/*.mjs",
+        "services/feedback/wrangler.jsonc",
+        "src/ph_composer/html/base.css",
+        "src/ph_composer/html/index.html",
+        "src/ph_composer/html/icons.js",
+        "src/ph_composer/html/feedback.css",
+        "src/ph_composer/html/overlay.js",
+        "src/ph_composer/html/overlay.css"
+      ]
+    },
+    {
+      "id": "FB05",
+      "label": "The SketchUp Extensions menu opens feedback from a closed panel",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/shell/panel_feedback.rb",
+        "src/ph_composer/shell/panel_messages.rb",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/feedback.js",
+        "src/ph_composer/shell/commands.rb"
+      ]
+    },
+    {
+      "id": "FB06",
+      "label": "Help & Diagnostics carries the incident selected after a failure",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/in-app-feedback/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/shell/panel.rb",
+        "src/ph_composer/shell/panel_feedback.rb",
+        "src/ph_composer/shell/panel_messages.rb",
+        "src/ph_composer/html/panel.js",
+        "src/ph_composer/html/feedback.js",
+        "src/ph_composer/core/diagnostics.rb",
+        "src/ph_composer/shell/support_dialog.rb",
+        "src/ph_composer/shell/support_report.rb",
+        "src/ph_composer/html/support/*"
+      ]
     }
   ]
 }
