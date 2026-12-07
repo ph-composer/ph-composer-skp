@@ -22,7 +22,7 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
   Diagnostics reads `https://ph-composer.com/latest.json` (`RV-Q1`, answered 2026-12-07). It rests on
   its own GET probe of `Sketchup::Http::Request` ([evidence](evidence/rv-04-http-probe.md)), not on the
   feedback packet's `FB-G1`. Host case `RV03` is owed on the pull request's head.
-- `RV-05` is implemented on branch: the host measurement found that installing over an older build
+- `RV-05` is implemented on branch in [#695](https://github.com/ph-composer/ph-composer-skp/pull/695): the host measurement found that installing over an older build
   leaves its files and loads a left `.rb` ([evidence](evidence/rv-05-install-over.md)). A package now
   loads only the Ruby files its `build.json` lists, and Help & Diagnostics names the others. Host case
   `RV04` is owed on the pull request's head.
@@ -43,7 +43,7 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | `RV-02` Cut `0.2.0a1` | Complete | [evidence](evidence/rv-02-release-check.md); [release](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) | `RV01` and `RV02` pass on SketchUp 26.1.188. Published 2026-12-07T15:23:18Z |
 | `RV-03` Site | Complete | [site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1) | Deployed; ph-composer.com's button links the permanent download and the page states no version |
 | `RV-04` Check for updates | Implemented on branch | [#694](https://github.com/ph-composer/ph-composer-skp/pull/694); [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click. Host case `RV03` passed on head `e239e9f2` ([evidence](evidence/rv-04-rv03-host-check.md)); the native pointer click on the button is owed to the next sitting |
-| `RV-05` Upgrade safety | Implemented on branch | PR pending; [measurement](evidence/rv-05-install-over.md) | Install-over leaves files (measured 2026-12-07). A package loads only the Ruby files `build.json` lists; Help & Diagnostics and the support report name the others. Host case `RV04` owed on the pull request's head |
+| `RV-05` Upgrade safety | Implemented on branch | [#695](https://github.com/ph-composer/ph-composer-skp/pull/695); [measurement](evidence/rv-05-install-over.md) | Install-over leaves files (measured 2026-12-07). A package loads only the Ruby files `build.json` lists; Help & Diagnostics and the support report name the others. Codex gpt-6-astra review: no findings. Host case `RV04` owed on the pull request's head |
 | `RV-06` Closeout | Scoped | none | |
 
 ## Next step
