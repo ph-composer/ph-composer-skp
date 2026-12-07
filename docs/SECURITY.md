@@ -23,7 +23,8 @@ Fixes ship in the next alpha. Reports against a development build from `main` ar
 PH-Composer sends one request off your computer, and only when you choose Check for updates in
 Help & Diagnostics: a plain request for https://ph-composer.com/latest.json, which names the newest
 published build. PH-Composer adds no identifier, no model data, no installed version and no headers of
-its own; SketchUp may add its own standard request headers. The comparison with your build happens on your
+its own. SketchUp adds its standard browser headers, including a User-Agent that names SketchUp and
+its version. The comparison with your build happens on your
 computer. Nothing checks for updates automatically. The dialogs themselves reach no network.
 
 ## Response
