@@ -56,5 +56,5 @@ Out of scope:
 
 The brand belongs to the suite, and this repository is one product in it. The packet lives here
 because this is the only PH-Composer repository with a `planning/` tree. Master brand assets
-live in [`ph-composer/ph-composer-design-system`](https://github.com/ph-composer/ph-composer-design-system) under `brand/` (`BR-D21`, which superseded `BR-D16`), and the landing site will live in
+live in [`ph-composer/ph-composer-design-system`](https://github.com/ph-composer/ph-composer-design-system) under `design-system/` (`brand.md`, `assets/`, one `tokens.json`; `BR-D21`, which superseded `BR-D16`), and the landing site will live in
 `ph-composer/ph-composer.github.io` in `BR-05` (`BR-D18`).

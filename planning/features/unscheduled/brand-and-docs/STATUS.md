@@ -56,8 +56,8 @@ ISSUE: [#613](https://github.com/ph-composer/ph-composer-skp/issues/613)
 
 ## Next step
 
-Ed's visual check of the brand proof sheet (`brand/index.html` in `ph-composer/ph-composer-design-system`,
-`BR-01`) and the Design System sync in that repository (`BR-04`), plus pre-archive review of post-cap fixes `4ac24967` and `e83b7aaa`.
+Ed's visual check of the brand proof sheet (`design-system/brand-proof.html` in `ph-composer/ph-composer-design-system`,
+`BR-01`) and review of the `BR-04` sync ([ph-composer-design-system#1](https://github.com/ph-composer/ph-composer-design-system/pull/1)), plus pre-archive review of post-cap fixes `4ac24967` and `e83b7aaa`.
 
 ## Stages
 
@@ -66,7 +66,7 @@ Ed's visual check of the brand proof sheet (`brand/index.html` in `ph-composer/p
 | 1 · App re-skin | `BR-01` | Asset kit (`ph-composer/brand`) | Updated to Open Floorplan (`ph-composer/brand@42cc54c`, `BR-D20`) | None |
 | 1 · App re-skin | `BR-02` | SketchUp toolbar, extension icons and in-app marks | Merged to main ([PR #615](https://github.com/ph-composer/ph-composer-skp/pull/615), `a4e46878`; macOS host sitting passed 2026-11-29) | `BR-01` |
 | 1 · App re-skin | `BR-03` | Panel re-skin and component token update | Merged to main ([PR #614](https://github.com/ph-composer/ph-composer-skp/pull/614), `605ef7d4`; macOS host sitting passed 2026-11-29) | None |
-| 1 · App re-skin | `BR-04` | Design System sync | Unblocked 2026-12-07: the design system and brand kit are public in [`ph-composer/ph-composer-design-system`](https://github.com/ph-composer/ph-composer-design-system) (`BR-D21`); its `tools/check_bundle.py` shows the `BR-03` re-skin not yet synced | `BR-01`, `BR-03` merged |
+| 1 · App re-skin | `BR-04` | Design System sync | In review: [ph-composer-design-system#1](https://github.com/ph-composer/ph-composer-design-system/pull/1) syncs to `main@f5b59d7b` after `BR-03` (all eight bundled stylesheets and 46 `base.css` tokens match) and folds the brand kit into the design system (`BR-D21`) | `BR-01`, `BR-03` merged |
 | 2 · Landing site | `BR-05` | Standalone landing page (`ph-composer/ph-composer.github.io`) | Complete (`ph-composer/ph-composer.github.io@a3a5d48`, live via GitHub Actions) | `BR-01` |
 | 2 · Landing site | `BR-06` | Custom domain purchase, DNS and HTTPS cutover | Complete (`ph-composer.com`, DreamHost DNS Only, `5dfc4f8`, HTTPS enforced) | `BR-05` |
 | 2 · Landing site | `BR-07` | Links from PH-Tools | Complete (`PH-Tools.github.io@d7e0ef5`, `ph-docs@bcf0f39`) | `BR-06` live |

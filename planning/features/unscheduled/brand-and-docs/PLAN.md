@@ -168,7 +168,7 @@ Bring the PH-Composer Design System reading aid ([`ph-composer/ph-composer-desig
 **Scope**
 - Replace the retired teal tokens with the shipped SketchUp-grey, espresso and green tokens from
   `BR-03`.
-- Link the brand kit, now under `brand/` in the same repository, from the guidelines.
+- Fold the brand kit into the design system: one `tokens.json` for the panel and the brand, `brand.md`, `assets/` (`BR-D21`).
 - Add a Brand section to its README documenting the Lift mark, the product-colour rule
   (`BR-D3`/`BR-D14`), the tinted-ground rule (`BR-D15`), and the web vs in-app type split
   (`BR-D7`/`BR-D8`).
