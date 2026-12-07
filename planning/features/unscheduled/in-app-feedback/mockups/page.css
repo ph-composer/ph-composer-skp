@@ -1,0 +1,88 @@
+#pane { padding: 0 var(--page-gutter); }
+#example-zones td:first-child { text-align: left; }
+#example-zones th:last-child, #example-zones td:last-child { text-align: right; }
+#open-help { min-height: 24px; width: 24px; height: 24px; padding: 3px; }
+@media (max-width: 500px) {
+  .phc-tabs::after { width: 146px; }
+  .phc-dialog.feedback-dialog { --dialog-padding: 16px; }
+}
+.phc-dialog.feedback-dialog {
+  width: 488px;
+  border: 0;
+}
+.feedback-dialog form { display: grid; gap: 10px; }
+.feedback-dialog .feedback-body {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.feedback-dialog .feedback-categories { padding: 0; }
+.feedback-dialog .feedback-categories .phc-pill { padding-inline: 10px; }
+.feedback-dialog textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  resize: vertical;
+}
+.feedback-dialog #message-count { align-self: end; }
+.feedback-dialog .feedback-diagnostics {
+  display: flex;
+  align-items: start;
+  gap: 4px 10px;
+}
+.feedback-dialog .feedback-diagnostics label {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: start;
+  color: var(--ink);
+}
+.feedback-dialog .feedback-diagnostics input { margin: 2px 0 0; }
+.feedback-dialog .feedback-text-button {
+  flex: none;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  background: transparent;
+}
+#log-preview {
+  margin: 0;
+  padding: 8px;
+  background: var(--surface-alt);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+#feedback-details { font-size: var(--text-sm); }
+#feedback-details summary { cursor: pointer; font-weight: 500; }
+#feedback-details dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 8px 0;
+}
+#feedback-details dd { margin: 0; overflow-wrap: anywhere; }
+#feedback-details p, #feedback-status { color: var(--muted-strong); }
+.feedback-failure {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--error-surface);
+  color: var(--red);
+}
+.feedback-fallbacks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.feedback-dialog .feedback-fallbacks button { min-height: 28px; padding: 2px 8px; }
+
+@media (max-width: 500px) and (max-height: 600px) {
+  .feedback-dialog.has-failure h2 { margin-bottom: 10px; }
+  .feedback-dialog.has-failure .feedback-body { gap: 8px; }
+  .feedback-dialog.has-failure textarea { height: 60px; }
+}

@@ -1,7 +1,7 @@
 # In-app feedback: decisions and technical gates
 
 DATE: 2026-12-05
-STATUS: Interview closed 2026-12-05 (FB-D01 to FB-D10 confirmed by Ed). Next step: clickable UI mockup (FB-D10). No implementation authorized.
+STATUS: In review (Step 0 clickable mockup ready for Ed's sign-off)
 AUTHOR: Ed May, BLDGTYP
 ISSUE: none (local planning draft)
 

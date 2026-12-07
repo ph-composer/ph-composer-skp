@@ -1,7 +1,7 @@
 # In-app feedback: provisional implementation plan
 
 DATE: 2026-12-05
-STATUS: Bound to confirmed decisions FB-D01–FB-D10 (2026-12-05); held until clickable UI mockup (Step 0) is reviewed and implementation is authorized.
+STATUS: In review (Step 0 clickable mockup ready for Ed's sign-off)
 AUTHOR: Ed May, BLDGTYP
 ISSUE: none (local planning draft)
 
@@ -17,6 +17,8 @@ This plan is bound to Ed's confirmed decisions in [DECISIONS.md](DECISIONS.md) (
      state, success notice, and offline error fallback (Try again / Copy feedback / Open email app).
   2. Capture gallery via `make ui-gallery`, get Ed's sign-off, and open a GitHub issue linking this
      packet.
+
+The [mockup and captured gallery](mockups/README.md) are ready for Step 0 review.
 
 ## Provisional stages
 

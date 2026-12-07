@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PH-Composer · Feedback mockup</title>
+<script src="../../../../../tools/ui-preview/mockup/mockup.js"></script>
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="phc-workspace live-panel">
+<div class="phc-app-header">
+  <nav class="phc-tabs" aria-label="Sections" id="app-tabs"></nav>
+  <div class="phc-app-tools">
+    <div class="phc-unit-toggle" role="group" aria-label="Display units">
+      <button type="button" data-unit="IP" aria-pressed="false">IP</button>
+      <button type="button" data-unit="SI" aria-pressed="true">SI</button>
+    </div>
+    <button type="button" id="open-feedback" class="phc-icon-button" aria-label="Send feedback"
+      data-tooltip="Send feedback">
+      <!-- Lucide message-square (https://lucide.dev).
+       ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
+       and/or distribute this software for any purpose with or without fee is hereby granted, provided
+       that the above copyright notice and this permission notice appear in all copies. THE SOFTWARE IS
+       PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
+       IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+       SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF
+       USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING
+       OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+      -->
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>
+      </svg>
+    </button>
+    <button type="button" id="open-setup" class="phc-icon-button phc-app-setup" aria-label="Setup"
+      data-tooltip="Setup"></button>
+  </div>
+</div>
+<div class="phc-notice-layer" id="notice-layer"></div>
+<main class="panel-panes">
+  <div class="phc-pane-main" id="pane">
+    <div class="phc-heading"><h1 id="pane-title">Zones</h1></div>
+    <div class="phc-table-mount" id="example-zones">
+      <table class="phc-table">
+        <thead><tr><th scope="col">Zone</th><th scope="col" id="area-label">Floor area [m²]</th></tr></thead>
+        <tbody>
+          <tr><td>Ground floor</td><td data-area="64.2">64.2</td></tr>
+          <tr><td>Upper floor</td><td data-area="45.8">45.8</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="no-model" class="empty" hidden>No Model open</p>
+  </div>
+</main>
+<footer class="phc-footer">
+  <span><span class="phc-footer-product">PH-Composer </span>0.1.0</span>
+  <span id="edit-context">Editing: Model</span>
+  <button type="button" id="open-help" class="phc-icon-button" aria-label="Help &amp; Diagnostics"
+    data-tooltip="Help &amp; Diagnostics"></button>
+</footer>
+
+<template id="feedback-content">
+  <h2>Send feedback</h2>
+  <form id="feedback-form">
+    <fieldset class="feedback-body">
+      <div class="phc-pill-row feedback-categories" role="group" aria-label="Category">
+        <button type="button" class="phc-pill" data-category="General" aria-pressed="true">General</button>
+        <button type="button" class="phc-pill" data-category="Bug" aria-pressed="false">Bug</button>
+        <button type="button" class="phc-pill" data-category="Idea" aria-pressed="false">Idea</button>
+        <button type="button" class="phc-pill" data-category="Question" aria-pressed="false">Question</button>
+      </div>
+      <label>Message <span class="phc-required" aria-hidden="true">Required</span>
+        <textarea id="message" rows="5" maxlength="10000" required
+          placeholder="Tell us what worked, what felt awkward, or what broke…"></textarea>
+        <span id="message-count" hidden></span>
+      </label>
+      <label>Your email (optional)
+        <input type="email" id="reply-to" autocomplete="off" placeholder="If you’d like a reply">
+      </label>
+      <div class="feedback-diagnostics">
+        <label><input type="checkbox" id="include-diagnostics"> Include recent diagnostic log (no model data)</label>
+        <button type="button" id="toggle-preview" class="feedback-text-button" aria-expanded="false"
+          aria-controls="log-preview">Preview…</button>
+      </div>
+      <pre id="log-preview" tabindex="0" aria-label="Diagnostic log preview" hidden>PH-Composer support report
+Version: 0.1.0 · abc1234
+SketchUp: 26.1.188 (macOS)
+
+Recent events
+INFO  [panel] Panel ready
+WARN  [export] Export validation stopped</pre>
+      <details id="feedback-details">
+        <summary>Details included with your feedback</summary>
+        <dl>
+          <dt>PH-Composer</dt><dd>0.1.0 · 2026-12-05 · abc1234</dd>
+          <dt>SketchUp</dt><dd>26.1.188 · macOS · Ruby 3.2.2 · Supported host</dd>
+          <dt>Active tab</dt><dd id="feedback-tab"></dd>
+          <dt id="incident-label" hidden>Incident</dt><dd id="feedback-incident" hidden></dd>
+        </dl>
+        <p>No Model names, geometry, file paths, or project data are sent.</p>
+      </details>
+    </fieldset>
+    <div id="send-failure" class="feedback-failure" hidden>
+      <p role="alert">Couldn’t reach the feedback service. Check your connection and try again.</p>
+      <div class="feedback-fallbacks">
+        <button type="button" id="copy-feedback">Copy feedback</button>
+        <button type="button" id="open-email">Open email app</button>
+      </div>
+    </div>
+    <p id="feedback-status" role="status" hidden></p>
+  </form>
+</template>
+
+<script src="../../../../../src/ph_composer/html/module.js"></script>
+<script src="../../../../../src/ph_composer/html/dom.js"></script>
+<script src="../../../../../src/ph_composer/html/icons.js"></script>
+<script src="../../../../../src/ph_composer/html/overlay.js"></script>
+<script src="app.js"></script>
+<script src="scenes.js"></script>
+<script>
+  Mockup.start({ title: "Feedback mockup", journeys: JOURNEYS, init, render, steps: STEPS, scenes: SCENES });
+</script>
+</body>
+</html>

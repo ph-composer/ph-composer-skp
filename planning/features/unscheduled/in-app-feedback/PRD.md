@@ -1,7 +1,7 @@
 # In-app feedback: product requirements and design analysis
 
 DATE: 2026-12-05
-STATUS: Scoped (decisions FB-D01 to FB-D10 confirmed 2026-12-05; awaiting clickable UI mockup and implementation authorization)
+STATUS: In review (Step 0 clickable mockup ready for Ed's sign-off)
 AUTHOR: Ed May, BLDGTYP
 ISSUE: none (local planning draft)
 
