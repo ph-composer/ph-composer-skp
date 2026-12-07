@@ -34,14 +34,13 @@ identifier by keeping the last, so each row records its heater's digest, as hot 
 Pumps: one record per (Pump, served Zone) pair. Each becomes its own `PhSupportiveDevice` under the pump's id, with
 its Tag, values and `user_data`, so every Room one pump serves carries an equal object and PHX keys one device. A
 Room holds every pump that serves it. honeybee-ph reloads supportive devices sharing an identifier by keeping the
-last, so each row records its pump's digest. PHX reads supportive devices through a Room's Spaces; Ruby notes a
-served Zone with none.
+last, so each row records its pump's digest. PHX reads a Room's supportive devices whether or not it has Spaces.
 
 Fans: one record per (Fan, served Zone) pair. Each becomes its own exhaust ventilator of the fan's type under the
 fan's id, with its Tag, values and `user_data`, and, when the fan has Power, a linked type 10 `PhSupportiveDevice`
 under the same id: one Fan record, two honeybee-ph objects. honeybee-ph and PHX keep the two in separate collections,
 each keyed by identifier, so they never collide, and every Room one fan serves carries equal objects. Each row records
-both digests. PHX reads both through a Room's Spaces; Ruby notes a served Zone with none.
+both digests. PHX reads both whether or not the Room has Spaces.
 """
 
 from __future__ import annotations

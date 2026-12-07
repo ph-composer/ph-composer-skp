@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 122
+    MINOR = 123
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -746,7 +746,12 @@ module PhComposer
         "change" => "The hot water export writes a System's piping calculation method, so " \
                     "mechanical.method_not_exported is gone. Hot Water System rows and " \
                     "ph_composer.mechanical.preflight add mechanical.hot_water_method_mixed for Systems of one " \
-                    "Building Segment that set different piping calculation methods." }
+                    "Building Segment that set different piping calculation methods." },
+      { "minor" => 123, "date" => "2026-12-06",
+        "change" => "mechanical.zone_without_spaces is gone: the pinned PHX reads a Room's Pumps, Fans and Electric " \
+                    "Heaters whether or not it has Spaces. The Pump, Fan and Electric Heater export sections no " \
+                    "longer require the Spaces export, and mechanical.fan_quantity_not_in_metr also names a Fan " \
+                    "that serves only Zones with no Spaces." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

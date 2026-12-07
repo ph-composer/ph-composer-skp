@@ -97,27 +97,23 @@ class MechanicalFanExportTest < PhComposerTestCase
     assert_empty notes(extract).select { |code, _id| code == M::Codes::FAN_QUANTITY_NOT_IN_METR }
   end
 
-  # PHX reads a Fan through a Room's Spaces, so one serving only a Zone with none reaches no METr file.
-  def test_a_fan_serving_only_a_zone_with_no_spaces_has_no_metr_quantity_warning
+  # PHX reads a Room's fans whether or not it has Spaces, so one serving only a Zone with none still reaches METr.
+  def test_a_fan_serving_only_a_zone_with_no_spaces_has_its_metr_quantity_warning
     reference(:zone_c => true)
     hoods = create("name" => "F-4", "quantity" => 3)
     completed(assign(%w[C], hoods))
-    refute_includes preflight_rows(:metr => true).map { |row| row.fetch("object_id") }, hoods
+    assert_includes preflight_rows(:metr => true).map { |row| row.values_at("code", "object_id") },
+                    [M::Codes::FAN_QUANTITY_NOT_IN_METR, hoods]
   end
 
-  def test_a_fan_on_a_zone_with_no_spaces_is_noted_and_still_written
+  def test_a_fan_on_a_zone_with_no_spaces_is_written_with_no_finding
     reference(:zone_c => true)
     completed(assign(%w[C], @ids.fetch("F-2")))
     extraction = extract
     assert_includes fans(extraction).map { |row| row.values_at("item_id", "zone_id") },
                     [@ids.fetch("F-2"), zone_id("C")]
-    assert_equal [["mechanical.zone_without_spaces", @ids.fetch("F-2")]], notes(extraction)
-    assert_includes extraction.findings.find { |row| row["code"] == "mechanical.zone_without_spaces" }.fetch("message"),
-                    "F-2 serves Zone “Zone C”, which has no Spaces. PHX reads a Fan through a Room's Spaces, so a " \
-                    "Building Segment's WUFI-Passive and METr model gets F-2 only through another Room it serves in " \
-                    "that Segment"
-    assert_equal [["mechanical.zone_without_spaces", @ids.fetch("F-2"), false]],
-                 preflight_rows.map { |row| row.values_at("code", "object_id", "blocks_export") }
+    assert_empty notes(extraction)
+    assert_empty preflight_rows
   end
 
   def test_an_unserved_fan_a_left_out_zone_and_two_segments_are_noted_and_never_block

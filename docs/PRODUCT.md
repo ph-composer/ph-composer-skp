@@ -423,8 +423,7 @@ Hot water flow stays in L/h per m².
    pump, whose losses the hot water distribution counts, and all year for other) until you choose one;
    **From type** returns to it. The arrow is filled while the factor is not 1 or a profile is chosen.
 4. Click a row's **Serves** cell to choose its Zones, as for a Ventilator. A Zone may have several pumps,
-   so assigning one never replaces another. PHX reads a pump through a Room's Spaces, so the Export pane
-   warns when a pump serves a Zone with no Spaces.
+   so assigning one never replaces another.
 5. Deleting a pump that serves Zones asks which pump takes its place on them, or clears it from them.
 
 ## Add fans
@@ -442,8 +441,7 @@ Hot water flow stays in L/h per m².
    runtime: its empty field shows the value the runtime gives (minutes a year over 60,000). Both export
    only with Power. The arrow is filled while the fan is outside conditioned space or names an Operation.
 5. Click a row's **Serves** cell to choose its Zones, as for a Ventilator. A Zone may have several fans,
-   so assigning one never replaces another. PHX reads a fan through a Room's Spaces, so the Export pane
-   warns when a fan serves a Zone with no Spaces.
+   so assigning one never replaces another.
 6. Deleting a fan that serves Zones asks which fan takes its place on them, or clears it from them.
 
 ## Add electric heaters
@@ -454,8 +452,6 @@ Hot water flow stays in L/h per m².
    against a heat pump.
 3. Click a row's **Serves** cell to choose its Zones, as for a Ventilator. A Zone may have several
    heaters, so assigning one never replaces another; unchecking a Zone takes only this heater off it.
-   PHX reads a heater through a Room's Spaces, so the Export pane warns when a heater serves an exported
-   Zone with no Spaces.
 4. Deleting a heater that serves Zones asks which heater takes its place on them, or clears it from them.
 
 ## Draw hot water piping

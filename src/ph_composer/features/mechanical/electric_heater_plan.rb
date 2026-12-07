@@ -10,8 +10,7 @@ module PhComposer
     # same values under the heater's id, so honeybee-ph reloads one heating system for them all and PHX keys one
     # device. A Zone may hold several heaters; their coverages are not summed or checked against each other or
     # against a heat pump's. A heater that serves no Zone, and a Zone in no Building Segment, give no pair; each has
-    # its finding. PHX reads heating systems through a Room's Spaces, so a served Zone with no Space has a finding
-    # too, and its pair is still written.
+    # its finding.
     module ElectricHeaterPlan
       SLOT = "heater_ids"
       LABEL = "Electric Heater"
@@ -21,16 +20,13 @@ module PhComposer
       module_function
 
       # `zones` are ExportZones::Zone values, one per Zone id; `heaters` maps each stored heater's id to its values,
-      # with its `name` and, where the caller passes it through, its `user_data`. `spaced` holds the ids of the Zones
-      # a Space names, or is nil when they cannot be read, which skips the no-Spaces finding. `unreadable` are the
-      # ids of stored heaters that cannot be read, which the caller reports itself: a Zone naming one is not missing
-      # one.
-      def call(zones:, heaters:, spaced:, unreadable: [])
+      # with its `name` and, where the caller passes it through, its `user_data`. `unreadable` are the ids of stored
+      # heaters that cannot be read, which the caller reports itself: a Zone naming one is not missing one.
+      def call(zones:, heaters:, unreadable: [])
         exported, left_out = zones.sort_by(&:id).partition(&:exported)
-        spaceless = spaced ? ExportZones.spaceless_findings(exported, heaters, SLOT, LABEL, spaced) : []
         Plan.new(:pairs => pairs(exported, heaters),
                  :findings => zone_findings(exported, heaters, unreadable) +
-                              ExportZones.item_findings(exported, left_out, heaters, SLOT, LABEL) + spaceless)
+                              ExportZones.item_findings(exported, left_out, heaters, SLOT, LABEL))
       end
 
       def pairs(zones, heaters)

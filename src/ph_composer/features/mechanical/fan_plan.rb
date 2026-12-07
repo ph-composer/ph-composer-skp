@@ -10,8 +10,7 @@ module PhComposer
     # the fan's id, its operation resolved (Fans.annual_period_operation_khrs), so honeybee-ph reloads one exhaust
     # ventilator, and with Power one supportive device, for them all and PHX keys one of each. Power is null when the
     # fan has none, which exports no supportive device. A fan that serves no Zone, and a Zone in no Building Segment,
-    # give no pair; each has its finding. PHX reads both objects through a Room's Spaces, so a served Zone with no
-    # Space has a finding too, and its pair is still written.
+    # give no pair; each has its finding.
     module FanPlan
       SLOT = "fan_ids"
       LABEL = "Fan"
@@ -23,15 +22,13 @@ module PhComposer
       module_function
 
       # `zones` are ExportZones::Zone values, one per Zone id; `fans` maps each stored fan's id to its values, with
-      # its `name` and, where the caller passes it through, its `user_data`. `spaced` holds the ids of the Zones a
-      # Space names, or is nil when they cannot be read, which skips the no-Spaces finding. `unreadable` are the ids
-      # of stored fans that cannot be read, which the caller reports itself: a Zone naming one is not missing one.
-      def call(zones:, fans:, spaced:, unreadable: [])
+      # its `name` and, where the caller passes it through, its `user_data`. `unreadable` are the ids of stored fans
+      # that cannot be read, which the caller reports itself: a Zone naming one is not missing one.
+      def call(zones:, fans:, unreadable: [])
         exported, left_out = zones.sort_by(&:id).partition(&:exported)
-        spaceless = spaced ? ExportZones.spaceless_findings(exported, fans, SLOT, LABEL, spaced) : []
         Plan.new(:pairs => pairs(exported, fans),
                  :findings => zone_findings(exported, fans, unreadable) +
-                              ExportZones.item_findings(exported, left_out, fans, SLOT, LABEL) + spaceless)
+                              ExportZones.item_findings(exported, left_out, fans, SLOT, LABEL))
       end
 
       def pairs(zones, fans)

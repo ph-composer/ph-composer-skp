@@ -66,73 +66,15 @@ class MechanicalPumpExportTest < PhComposerTestCase
     write_or_compare(RESULT_FIELDS, X::RESULT_FIELDS)
   end
 
-  def test_a_pump_on_a_zone_with_no_spaces_is_noted_and_still_written
-    reference(:zone_c => :none)
-    completed(assign(%w[C], @ids.fetch("P-2")))
-    extraction = extract
-    assert_includes pumps(extraction).map { |row| row.values_at("item_id", "zone_id") },
-                    [@ids.fetch("P-2"), zone_id("C")]
-    assert_equal [["mechanical.zone_without_spaces", @ids.fetch("P-2")]], notes(extraction)
-    assert_includes extraction.findings.find { |row| row["code"] == "mechanical.zone_without_spaces" }.fetch("message"),
-                    "P-2 serves Zone “Zone C”, which has no Spaces. PHX reads a Pump through a Room's Spaces, so a " \
-                    "Building Segment's WUFI-Passive and METr model gets P-2 only through another Room it serves in " \
-                    "that Segment"
-    assert_equal [["mechanical.zone_without_spaces", @ids.fetch("P-2"), false]],
-                 preflight_rows.map { |row| row.values_at("code", "object_id", "blocks_export") }
-  end
-
-  def test_a_space_with_no_volume_is_a_space_and_gives_no_finding
-    reference(:zone_c => :empty)
+  # PHX reads a Room's supportive devices whether or not it has Spaces, so a Zone with none needs no finding.
+  def test_a_pump_on_a_zone_with_no_spaces_is_written_with_no_finding
+    reference(:zone_c => true)
     completed(assign(%w[C], @ids.fetch("P-2")))
     extraction = extract
     assert_includes pumps(extraction).map { |row| row.values_at("item_id", "zone_id") },
                     [@ids.fetch("P-2"), zone_id("C")]
     assert_empty notes(extraction)
     assert_empty preflight_rows
-  end
-
-  def test_a_space_that_leaves_with_its_left_out_parent_does_not_count_for_the_zone_it_names
-    @model.entities << box(1000, "A", "Zone A", "Main", [0, 5, 0, 4]) << zone_c_group(false)
-    stray = space_group(2050, space_record("D", :number => "9", :name => "Stray").merge("zone_id" => zone_id("C")), [])
-    left_out = box(2000, "B", "Zone B", "Main", [6, 10, 0, 4], :space => false)
-    left_out.entities << stray
-    @model.entities << left_out
-    adopt_zone_options
-    completed(invoke("ph_composer.zones.update_field", "field" => "building_segment", "value" => nil,
-                                                       "targets" => [zone_target("Zone B")]))
-    create("name" => "P-2")
-    completed(assign(%w[C], @ids.fetch("P-2")))
-    found = ["mechanical.zone_without_spaces", @ids.fetch("P-2")]
-    assert_includes notes(extract), found, "the Space inside left-out Zone B leaves with it"
-    assert_includes preflight_rows.map { |row| row.values_at("code", "object_id") }, found,
-                    "the preflight counts Spaces as the export does"
-  end
-
-  def test_one_finding_names_every_zone_with_no_spaces_a_pump_serves
-    zone = ->(letter) do
-      M::ExportZones::Zone.new(:id => zone_id(letter), :name => "Flat", :segment => "Main",
-                               :segment_id => "bsg_AAAAAAAAAAAA", :exported => true,
-                               :values => M::Serves::EMPTY.merge(SLOT => ["pmp_AAAAAAAAAAAA"]))
-    end
-    pumps = { "pmp_AAAAAAAAAAAA" => { "name" => "P-1", "device_type" => 6 } }
-    findings = M::PumpPlan.call(:zones => [zone.call("C"), zone.call("D")], :pumps => pumps, :spaced => []).findings
-    assert_equal ["mechanical.zone_without_spaces"], findings.map(&:code), "one per pump, so no two notes collapse"
-    assert_match(/P-1 serves Zones “Flat”, “Flat”, which have no Spaces/, findings.first.message)
-  end
-
-  def test_a_spaces_read_that_refuses_skips_the_no_spaces_finding_and_keeps_the_pump_rows
-    zone = M::ExportZones::Zone.new(:id => zone_id("C"), :name => "Zone C", :segment => "Main",
-                                    :segment_id => "bsg_AAAAAAAAAAAA", :exported => true,
-                                    :values => M::Serves::EMPTY.merge(SLOT => ["pmp_AAAAAAAAAAAA"]))
-    refusing = Object.new
-    refusing.define_singleton_method(:query) { |_name| raise PhComposer::CodedError.new("record.unreadable", "x") }
-    assert_nil M::ExportZones.live_spaced(refusing, [zone], {}, SLOT)
-    pumps = { "pmp_AAAAAAAAAAAA" => { "name" => "P-1", "device_type" => 6 } }
-    assert_equal ["mechanical.zone_without_spaces"],
-                 M::PumpPlan.call(:zones => [zone], :pumps => pumps, :spaced => []).findings.map(&:code)
-    assert_empty M::PumpPlan.call(:zones => [zone], :pumps => pumps, :spaced => nil).findings,
-                 "unknown Spaces give no finding, and the pair stands"
-    assert_equal 1, M::PumpPlan.call(:zones => [zone], :pumps => pumps, :spaced => nil).pairs.length
   end
 
   def test_an_unserved_pump_a_left_out_zone_and_two_segments_are_noted_and_never_block
@@ -216,28 +158,17 @@ class MechanicalPumpExportTest < PhComposerTestCase
 
   private
 
-  # With `zone_c`, Zone C beside them in the Main Segment: `:none` with no Space, `:empty` with one Space that holds
-  # no Volume.
-  def reference(segment_b: "Main", zone_c: nil)
+  # With `zone_c`, Zone C beside them in the Main Segment with no Space.
+  def reference(segment_b: "Main", zone_c: false)
     @model.entities << box(1000, "A", "Zone A", "Main", [0, 5, 0, 4]) <<
       box(2000, "B", "Zone B", segment_b, [6, 10, 0, 4])
-    @model.entities << zone_c_group(zone_c == :empty) if zone_c
+    @model.entities << box(3000, "C", "Zone C", "Main", [11, 15, 0, 4], :space => false) if zone_c
     adopt_zone_options
     create({ "name" => "P-1", "device_type" => 4, "quantity" => 2, "norm_energy_demand_w" => 45.0,
              "annual_period_operation_khrs" => 5.0, "ihg_utilization_factor" => 0.5 }, USER_DATA)
     create("name" => "P-2", "norm_energy_demand_w" => 20.0, "in_conditioned_space" => false, "ihg_usage_profile" => 3)
     completed(assign(%w[A B], @ids.fetch("P-1")))
     completed(assign(%w[A], @ids.fetch("P-2")))
-  end
-
-  def zone_c_group(empty_space)
-    group = box(3000, "C", "Zone C", "Main", [11, 15, 0, 4], :space => false)
-    return group unless empty_space
-
-    empty = space_group(3050, space_record("C", :number => "1", :name => "Zone C"), [])
-    group.entities << empty
-    host_children([empty], zone_id("C"))
-    group
   end
 
   def create(values, user_data = nil)

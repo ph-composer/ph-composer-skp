@@ -61,19 +61,15 @@ class MechanicalElectricHeaterExportTest < PhComposerTestCase
     write_or_compare(RESULT_FIELDS, X::RESULT_FIELDS)
   end
 
-  def test_a_heater_on_a_zone_with_no_spaces_is_noted_and_still_written
+  # PHX reads a Room's heating systems whether or not it has Spaces, so a Zone with none needs no finding.
+  def test_a_heater_on_a_zone_with_no_spaces_is_written_with_no_finding
     reference(:zone_c => true)
     completed(assign(%w[C], @ids.fetch("EH-2")))
     extraction = extract
     assert_includes heaters(extraction).map { |row| row.values_at("item_id", "zone_id") },
                     [@ids.fetch("EH-2"), zone_id("C")]
-    assert_equal [["mechanical.zone_without_spaces", @ids.fetch("EH-2")]], notes(extraction)
-    assert_includes extraction.findings.find { |row| row["code"] == "mechanical.zone_without_spaces" }.fetch("message"),
-                    "EH-2 serves Zone “Zone C”, which has no Spaces. PHX reads an Electric Heater through a Room's " \
-                    "Spaces, so a Building Segment's WUFI-Passive and METr model gets EH-2 only through another Room " \
-                    "it serves in that Segment"
-    assert_equal [["mechanical.zone_without_spaces", @ids.fetch("EH-2"), false]],
-                 preflight_rows.map { |row| row.values_at("code", "object_id", "blocks_export") }
+    assert_empty notes(extraction)
+    assert_empty preflight_rows
   end
 
   def test_an_unserved_heater_a_left_out_zone_and_two_segments_are_noted_and_never_block

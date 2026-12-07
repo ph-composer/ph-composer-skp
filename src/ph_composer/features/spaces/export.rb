@@ -350,7 +350,7 @@ module PhComposer
 
       # The section's registered projection, for a contributor that needs each exported Zone's Spaces
       # (`reader.section(SECTION)`): one row per exported Zone that holds a Space, in Zone id order, with how many
-      # Spaces name it (`space_count`; PHX reads a Room's mechanical devices through its Spaces) and the sums of its
+      # Spaces name it (`space_count`) and the sums of its
       # Volumes' floor area, weighted floor area (iCFA) and net volume as the metrics measure them (net volume is net
       # floor area times average clear ceiling height), which is what honeybee-ph and PHX read back; zero for a Zone
       # whose Spaces hold no Volume. What sits in a Zone in no Building Segment is left out with it, and a Volume with

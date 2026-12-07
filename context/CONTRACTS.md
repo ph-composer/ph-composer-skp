@@ -1193,55 +1193,46 @@ blend's Segment, by name, and whether it cools, which the Segment settings expor
 projection come from one plan per export.
 
 **Electric Heater export.** `ph_composer.mechanical.export.electric_heaters` (section version 1,
-`features/mechanical/electric_heater_export.rb`) requires the Zones section, the Ventilator export (for the Zones) and
-the Spaces export, whose projection gives each exported Zone's `space_count`. Its records are `ElectricHeaterPlan`'s
-pairs, pure Ruby: one per (Electric Heater, exported Zone) whose `heater_ids` names it, id `<ehr id>_<zon id>`,
-`identifier` the heater's id, `display_name` its Tag, `percent_coverage` and `user_data`; a Zone holding two heaters
-gives two pairs. An exported Zone naming a heater that is not stored blocks with `mechanical.item_missing`; a heater
-serving no Zone, a served Zone in no Building Segment and a heater on two Segments are notes
-(`mechanical.item_unserved`, `zone_left_out`, `item_across_segments`), and so is a heater serving an exported Zone
-that no Space names (`mechanical.zone_without_spaces`, once per heater, as the Pump export notes it below): PHX reads
-heating systems through a Room's Spaces. The Python section (`ElectricHeaterSection`, required for export) builds each
-pair's own `PhHeatingDirectElectric` and adds every heater serving a Room with `add_heating_system`. Its result rows
+`features/mechanical/electric_heater_export.rb`) requires the Zones section and the Ventilator export (for the Zones).
+Its records are `ElectricHeaterPlan`'s pairs, pure Ruby: one per (Electric Heater, exported Zone) whose `heater_ids`
+names it, id `<ehr id>_<zon id>`, `identifier` the heater's id, `display_name` its Tag, `percent_coverage` and
+`user_data`; a Zone holding two heaters gives two pairs. An exported Zone naming a heater that is not stored blocks with
+`mechanical.item_missing`; a heater serving no Zone, a served Zone in no Building Segment and a heater on two Segments
+are notes (`mechanical.item_unserved`, `zone_left_out`, `item_across_segments`). A served Zone with no Spaces needs no
+finding: the pinned PHX reads a Room's heating systems, supportive devices and exhaust ventilators whether or not it has
+Spaces. The Python section (`ElectricHeaterSection`, required for export) builds each pair's own
+`PhHeatingDirectElectric` and adds every heater serving a Room with `add_heating_system`. Its result rows
 (`electric_heaters`) carry the pair's ids, the Zone's name, the identifier, the coverage and `digest`; honeybee-ph
-reloads heating systems sharing an identifier by keeping the last, so `conformance` compares each reloaded Room's
-heater with its own row's digest, and no Room may hold a heating system the run did not report. The preflight adds the
-heater rows under this section: a blocking row per unreadable heater and per metadata problem, then the plan's
-findings, a heater's carrying `locate` with `electric_heater_ids`.
+reloads heating systems sharing an identifier by keeping the last, so `conformance` compares each reloaded Room's heater
+with its own row's digest, and no Room may hold a heating system the run did not report. The preflight adds the heater
+rows under this section: a blocking row per unreadable heater and per metadata problem, then the plan's findings, a
+heater's carrying `locate` with `electric_heater_ids`.
 
 **Pump export.** `ph_composer.mechanical.export.pumps` (section version 1, `features/mechanical/pump_export.rb`)
-requires the Zones section, the Ventilator export (for the Zones) and the Spaces export, whose projection gives each
-exported Zone's `space_count`. Its records are `PumpPlan`'s pairs, pure Ruby: one per (Pump, exported Zone) whose
-`pump_ids` names it, id `<pmp id>_<zon id>`, `identifier` the pump's id, `display_name` its Tag, its values under the
-record's names with the usage profile resolved, and `user_data`. It notes and blocks as the Electric Heater export does,
-`mechanical.zone_without_spaces` included, once per pump, naming each served exported Zone that no Space names
-(`ExportZones.spaceless_findings`, which takes a family's slot and label so another family PHX reads through Spaces
-reports the same): PHX reads supportive devices through a Room's Spaces, so such a Room carries the pump in the HBJSON
-and PHX reads it only through another Room it serves in the same Building Segment. The pair is still written. The preflight counts Spaces from
-`ph_composer.spaces.all` as the export does, each under the Zone it names unless it sits inside a left-out Zone, and
-reads it only while an exported Zone names a pump; a refused read skips the finding and keeps the pump rows. The Python section (`PumpSection`, required
-for export) builds each pair's own `PhSupportiveDevice`, setting the usage profile after the type (honeybee-ph's type
-setter re-seeds it), and adds every pump serving a Room with `add_supportive_device`. Its result rows (`pumps`) carry
-the pair's ids, the Zone's name, the identifier, the values and `digest`; `conformance` compares each reloaded Room's
-pump with its own row's digest, and no Room may hold a supportive device under a Pump id the run did not report
-(another section's supportive devices are not its to check). The preflight adds the pump rows under this section, a
-pump's carrying `locate` with `pump_ids`. The export's and the preflight's Spaces reads are `ExportZones.spaced` and
-`ExportZones.live_spaced`, which the Fan and Electric Heater exports call too.
+requires the Zones section and the Ventilator export (for the Zones). Its records are `PumpPlan`'s pairs, pure Ruby: one
+per (Pump, exported Zone) whose `pump_ids` names it, id `<pmp id>_<zon id>`, `identifier` the pump's id, `display_name`
+its Tag, its values under the record's names with the usage profile resolved, and `user_data`. It notes and blocks as
+the Electric Heater export does. The Python section (`PumpSection`, required for export) builds each pair's own
+`PhSupportiveDevice`, setting the usage profile after the type (honeybee-ph's type setter re-seeds it), and adds every
+pump serving a Room with `add_supportive_device`. Its result rows (`pumps`) carry the pair's ids, the Zone's name, the
+identifier, the values and `digest`; `conformance` compares each reloaded Room's pump with its own row's digest, and no
+Room may hold a supportive device under a Pump id the run did not report (another section's supportive devices are not
+its to check). The preflight adds the pump rows under this section, a pump's carrying `locate` with `pump_ids`.
 
 **Fan export.** `ph_composer.mechanical.export.fans` (section version 1, `features/mechanical/fan_export.rb`) requires
 the same sections as the Pump export. Its records are `FanPlan`'s pairs: one per (Fan, exported Zone) whose `fan_ids`
 names it, id `<fan id>_<zon id>`, `identifier` the fan's id, `display_name` its Tag, its values under the record's
-names, `norm_energy_demand_w` null when it has none, the operation resolved, and `user_data`. It notes and blocks as
-the Pump export, `mechanical.zone_without_spaces` included. The Python section (`FanSection`, required for export)
-builds each pair's own exhaust ventilator of the class its type names (`ExhaustVentKitchenHood`, `ExhaustVentDryer`,
-`ExhaustVentUserDefined`), the flow divided by 3600 into m3/s, and, when the pair has power, a `PhSupportiveDevice` of
-type 10 under the same identifier with the quantity, power, operation and in conditioned space (its utilization factor
-and usage profile the class's); it adds them with `add_exhaust_vent_device` and `add_supportive_device`. honeybee-ph
-and PHX keep the two in separate collections, so the shared identifier does not collide. Its result rows (`fans`)
-carry the pair's ids, the Zone's name, the identifier, the exhaust values (flow in m3/s), the supportive device's
-(null without power), `digest` and `supportive_device_digest`; `conformance` compares each reloaded Room's fan objects
-with its own row, a Room may hold a supportive device under a Fan id only where its row has power, and no Room may
-hold a Fan-id object the run did not report. PHX 1.59.4 does not copy an exhaust ventilator's `quantity`.
+names, `norm_energy_demand_w` null when it has none, the operation resolved, and `user_data`. It notes and blocks as the
+Pump export. The Python section (`FanSection`, required for export) builds each pair's own exhaust ventilator of the
+class its type names (`ExhaustVentKitchenHood`, `ExhaustVentDryer`, `ExhaustVentUserDefined`), the flow divided by 3600
+into m3/s, and, when the pair has power, a `PhSupportiveDevice` of type 10 under the same identifier with the quantity,
+power, operation and in conditioned space (its utilization factor and usage profile the class's); it adds them with
+`add_exhaust_vent_device` and `add_supportive_device`. honeybee-ph and PHX keep the two in separate collections, so the
+shared identifier does not collide. Its result rows (`fans`) carry the pair's ids, the Zone's name, the identifier, the
+exhaust values (flow in m3/s), the supportive device's (null without power), `digest` and `supportive_device_digest`;
+`conformance` compares each reloaded Room's fan objects with its own row, a Room may hold a supportive device under a
+Fan id only where its row has power, and no Room may hold a Fan-id object the run did not report. PHX 1.59.4 does not
+copy an exhaust ventilator's `quantity`.
 
 **Building Segment mechanical settings.** Each Building Segment's mechanical settings are the structured extension
 `ph_composer.mechanical.segment` (schema version 1, required) on the Segment record, staged by Zones' settings Save

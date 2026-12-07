@@ -9,8 +9,7 @@ module PhComposer
     # One pair per (Pump, exported Zone) whose pump list names it. Every pair of one pump carries the same values
     # under the pump's id, its usage profile resolved (Pumps.ihg_usage_profile), so honeybee-ph reloads one supportive
     # device for them all and PHX keys one device. A pump that serves no Zone, and a Zone in no Building Segment, give
-    # no pair; each has its finding. PHX reads supportive devices through a Room's Spaces, so a served Zone with no
-    # Space has a finding too, and its pair is still written.
+    # no pair; each has its finding.
     module PumpPlan
       SLOT = "pump_ids"
       LABEL = "Pump"
@@ -23,15 +22,13 @@ module PhComposer
       module_function
 
       # `zones` are ExportZones::Zone values, one per Zone id; `pumps` maps each stored pump's id to its values, with
-      # its `name` and, where the caller passes it through, its `user_data`. `spaced` holds the ids of the Zones a
-      # Space names, or is nil when they cannot be read, which skips the no-Spaces finding. `unreadable` are the ids
-      # of stored pumps that cannot be read, which the caller reports itself: a Zone naming one is not missing one.
-      def call(zones:, pumps:, spaced:, unreadable: [])
+      # its `name` and, where the caller passes it through, its `user_data`. `unreadable` are the ids of stored pumps
+      # that cannot be read, which the caller reports itself: a Zone naming one is not missing one.
+      def call(zones:, pumps:, unreadable: [])
         exported, left_out = zones.sort_by(&:id).partition(&:exported)
-        spaceless = spaced ? ExportZones.spaceless_findings(exported, pumps, SLOT, LABEL, spaced) : []
         Plan.new(:pairs => pairs(exported, pumps),
                  :findings => zone_findings(exported, pumps, unreadable) +
-                              ExportZones.item_findings(exported, left_out, pumps, SLOT, LABEL) + spaceless)
+                              ExportZones.item_findings(exported, left_out, pumps, SLOT, LABEL))
       end
 
       def pairs(zones, pumps)
