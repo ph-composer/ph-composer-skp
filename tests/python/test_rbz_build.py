@@ -170,7 +170,24 @@ def test_two_packages_that_differ_in_any_file_have_different_build_identities() 
     other = {**one, "ph_composer/extension.rb": b"module PhComposer; end # changed\n"}
 
     identity = json.loads(build.build_identity(one, "0123456789ab"))
-    assert identity == {"build": build.package_digest(one), "commit": "0123456789ab"}
+    assert identity == {"build": build.package_digest(one), "commit": "0123456789ab", "ruby_files": ["extension.rb"]}
     assert len(identity["build"]) == 12
     assert build.package_digest(one) != build.package_digest(other)
     assert build.package_digest({**one, build.BUILD_IDENTITY: b"{}"}) == build.package_digest(one)
+
+
+def test_the_build_record_lists_the_shipped_ruby_files_and_the_check_refuses_a_mismatch() -> None:
+    entries = {
+        **LOADER,
+        "ph_composer/shell/panel.rb": b"",
+        "ph_composer/core/a.rb": b"",
+        "ph_composer/html/panel.js": b"",
+    }
+    record = build.build_identity(entries, None)
+
+    assert json.loads(record)["ruby_files"] == ["core/a.rb", "shell/panel.rb"]
+    assert build.identity_problems({**entries, build.BUILD_IDENTITY: record}) == []
+    stale = json.dumps({"build": build.package_digest(entries), "ruby_files": ["core/a.rb"]}).encode()
+    assert build.identity_problems({**entries, build.BUILD_IDENTITY: stale}) == [
+        "archive build record does not list exactly its Ruby files; run make rbz"
+    ]

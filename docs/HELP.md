@@ -18,7 +18,9 @@ To install, open Extensions > Extension Manager in SketchUp, choose Install Exte
 the `.rbz` file. Restart SketchUp.
 
 To upgrade, uninstall the PH-Composer build you have in Extension Manager. Restart SketchUp, then
-install the new build. Help & Diagnostics shows your installed version and build.
+install the new build. Help & Diagnostics shows your installed version and build. If a build was
+installed over an older one without uninstalling it first, Help & Diagnostics lists the files the older
+build left behind; PH-Composer does not load them.
 
 To see whether a newer build is published, choose Check for updates in Help & Diagnostics. It asks
 https://ph-composer.com/latest.json once and answers in the window: you have the newest build, a newer

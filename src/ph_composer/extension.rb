@@ -47,15 +47,15 @@ module PhComposer
 
   begin
     require_relative "core/diagnostics"
+    require_relative "core/build_identity"
     # The shared foundation, which names no feature. Directories load in dependency order and files
     # alphabetically within each. A file whose body names a later file's constant at load names that
-    # file with `require_relative`.
+    # file with `require_relative`. A package loads only the files its build record lists, so a file left
+    # from an older build installed over this one is skipped and reported, never loaded.
     unless const_defined?(:FOUNDATION_DIRECTORIES)
       FOUNDATION_DIRECTORIES = %w[core session shell runtime export colour_by line_groups library agent_access].freeze
     end
-    FOUNDATION_DIRECTORIES.each do |directory|
-      Dir[File.join(__dir__, directory, "**", "*.rb")].sort.each { |path| require path }
-    end
+    BuildIdentity.foundation_files(__dir__, FOUNDATION_DIRECTORIES).each { |path| require path }
 
     # Features are listed here by hand and never found by walking `features/`, so every feature this
     # build carries is visible in one place. A feature adds its entry file's `require_relative` and its
@@ -117,6 +117,9 @@ module PhComposer
       # Serves agent tokens issued before this launch; issuing the first one starts it otherwise.
       AgentAccess::Listener.refresh
       Diagnostics.prune
+      unless BuildIdentity.leftover_files.empty?
+        Diagnostics.log("extension_leftover_files_skipped", "severity" => "warning")
+      end
       Diagnostics.log("extension_loaded", "severity" => "info", "manifest" => BuildIdentity.manifest,
                                           "sketchup_version" => Sketchup.version.to_s)
       file_loaded(__FILE__)

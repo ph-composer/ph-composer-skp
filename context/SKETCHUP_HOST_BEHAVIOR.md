@@ -125,6 +125,18 @@ The test double `tests/support/sketchup/http.rb` follows this table.
 | `response.headers["Content-Type"]` read nil for every response. | Do not rely on response headers. |
 | Redirects, the host's caching and the headers it adds to a request were not measured; neither was a POST or Windows. | `https://ph-composer.com/latest.json` answers 200 directly, so the update check needs no redirect. |
 
+## Installing a build
+
+Measured on 26.1.188, macOS, 2026-12-07, with two archives that differ by one extra `.rb` under `core/`
+([RV-05 measurement](../planning/features/unscheduled/release-and-versioning/evidence/rv-05-install-over.md)).
+
+| Fact | Consequence |
+| --- | --- |
+| Installing a build over an older one (`Sketchup.install_from_archive`, the call Extension Manager's Install Extension makes) extracts the archive over the extension folder. A file the older build shipped and the newer does not stays on disk, and before the guard it loaded on the next start while `build.json` named the newer build. | A package loads only the Ruby files its `build.json` lists; any other file under the foundation directories is skipped and named in Help & Diagnostics (`core/build_identity.rb`). Upgrade instructions still say to uninstall first. |
+| Extension Manager > Manage > Uninstall removes `ph_composer/` and `ph_composer.rb`, leftover files included. | Uninstall, restart and install again is the way to remove leftover files. |
+| `install_from_archive` writes the files at once; the running process keeps the old build until SketchUp restarts. | The build record and its file list are read once, at load. A walk later in the same process would compare the new files with the old list. |
+| `SketchupExtension#uninstall` does not exist in the Ruby API. Extension Manager's Update button is disabled for an extension installed from a file. | The extension cannot uninstall or update itself; Help & Diagnostics tells the user what to do. |
+
 ## Process lifecycle on macOS
 
 | Fact | Consequence |

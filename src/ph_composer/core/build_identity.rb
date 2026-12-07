@@ -5,8 +5,9 @@ require "json"
 
 module PhComposer
   # Which package is running, in values a support report can name without a path. The RBZ build writes
-  # `build.json` beside the extension (tools/rbz/build.py): a digest of every shipped file and the source
-  # commit it came from. A source checkout has no such file and reports itself as a development build.
+  # `build.json` beside the extension (tools/rbz/build.py): a digest of every shipped file, the source
+  # commit it came from and the Ruby files it shipped. A source checkout has no such file and reports
+  # itself as a development build.
   module BuildIdentity
     DEVELOPMENT = "development"
     UNAVAILABLE = "unavailable"
@@ -43,24 +44,68 @@ module PhComposer
       end
     end
 
+    # The build and commit, as the panel and support report name them.
     def recorded
-      @recorded ||= begin
+      record.fetch(:identity)
+    end
+
+    # The foundation's Ruby files under `root`, in load order: directory by directory, files alphabetically
+    # within each. A package loads only the files its record lists. Any other file is left from an older
+    # build installed over this one (context/SKETCHUP_HOST_BEHAVIOR.md, "Installing a build"); it is skipped
+    # and remembered for Help & Diagnostics. A source checkout, or a record this build cannot trust, loads
+    # every file, and the untrusted record reports its build as unavailable.
+    def foundation_files(root, directories)
+      found = directories.flat_map { |directory| Dir[File.join(root, directory, "**", "*.rb")].sort }
+      listed = record.fetch(:ruby_files)
+      unless listed
+        @leftover_files = []
+        return found
+      end
+
+      prefix = "#{root}/"
+      loaded, skipped = found.partition { |path| listed.key?(path.delete_prefix(prefix)) }
+      @leftover_files = skipped.map { |path| path.delete_prefix(prefix) }.freeze
+      loaded
+    end
+
+    # The foundation files the last walk skipped, relative to the extension folder.
+    def leftover_files
+      @leftover_files || []
+    end
+
+    # A record is trusted only whole: a package digest and a list of Ruby files. A record missing either is
+    # unavailable, and nothing is skipped on its word.
+    def record
+      @record ||= begin
         stored = JSON.parse(File.read(@record_path || File.join(ROOT, "build.json")))
         build = stored["build"].to_s
         commit = stored["commit"].to_s
-        { "build" => BUILD_PATTERN.match?(build) ? build : UNAVAILABLE,
-          "commit" => COMMIT_PATTERN.match?(commit) ? commit : nil }.freeze
+        files = ruby_file_lookup(stored["ruby_files"])
+        trusted = files && BUILD_PATTERN.match?(build)
+        { :identity => { "build" => trusted ? build : UNAVAILABLE,
+                         "commit" => COMMIT_PATTERN.match?(commit) ? commit : nil }.freeze,
+          :ruby_files => trusted ? files : nil }.freeze
       rescue Errno::ENOENT
-        { "build" => DEVELOPMENT, "commit" => nil }.freeze
+        { :identity => { "build" => DEVELOPMENT, "commit" => nil }.freeze, :ruby_files => nil }.freeze
       rescue StandardError
-        { "build" => UNAVAILABLE, "commit" => nil }.freeze
+        { :identity => { "build" => UNAVAILABLE, "commit" => nil }.freeze, :ruby_files => nil }.freeze
       end
     end
+    private_class_method :record
+
+    # The recorded list as a lookup, or nil unless it is a list of Ruby file names.
+    def ruby_file_lookup(listed)
+      return nil unless listed.is_a?(Array) && listed.all? { |name| name.is_a?(String) && name.end_with?(".rb") }
+
+      listed.to_h { |name| [name, true] }.freeze
+    end
+    private_class_method :ruby_file_lookup
 
     def reset_for_test
-      @recorded = nil
+      @record = nil
       @manifest = nil
       @record_path = nil
+      @leftover_files = nil
     end
   end
 

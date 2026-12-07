@@ -32,8 +32,8 @@ tested and what may break. One person can release, and a release takes one reque
 | Question | Answer | Confidence |
 | --- | --- | --- |
 | Does it install our `.rbz`? | Yes: Extension Manager > Install Extension. SketchUp shows a trusted-source warning for an extension from outside its own store. | Documented by SketchUp, and used for `v0.1.0` |
-| Does it offer updates for an `.rbz` installed from a file? | Almost certainly not. SketchUp's page on managing extensions does not say. The Ruby API describes an extension's `id` and `version_id` as Extension Warehouse identifiers, and forum reports agree that a file-installed extension never appears in the update list. | Not officially documented; not tested on our host |
-| Does installing over an older build remove files the new build no longer ships? | Reported not to: it extracts the archive over the folder. | Forum reports only; measured in `RV-05` |
+| Does it offer updates for an `.rbz` installed from a file? | No. Extension Manager's Manage tab shows PH-Composer's Update button disabled. The Ruby API describes an extension's `id` and `version_id` as Extension Warehouse identifiers. | Measured on 26.1.188, 2026-12-07 ([evidence](evidence/rv-05-install-over.md)) |
+| Does installing over an older build remove files the new build no longer ships? | No: it extracts the archive over the folder, and a left `.rb` loaded on the next start. Uninstall removes the whole folder. The Ruby API has no `SketchupExtension#uninstall`. | Measured on 26.1.188, 2026-12-07 ([evidence](evidence/rv-05-install-over.md)) |
 | Does an unsigned extension load? | Under the "Unrestricted" loading policy, yes. Under "Identified Extensions Only" it does not load. An older copy of SketchUp's help names "Unrestricted" as the default; the current page does not state a default. | Partly documented |
 | Can an `.rbz` be signed without publishing it? | SketchUp documents an Extension Signing Portal separate from publication. It is a manual upload under a developer account. | Documented; not tried |
 
@@ -43,9 +43,10 @@ Sources: SketchUp Help, [Managing extensions](https://help.sketchup.com/en/exten
 the Ruby API's [SketchupExtension](https://ruby.sketchup.com/SketchupExtension.html); GitHub's
 [latest release](https://docs.github.com/rest/releases/releases#get-the-latest-release) endpoint.
 
-The upgrade risk follows from the third row. `extension.rb` requires every `.rb` file under the
-foundation directories, so a file a later build deleted or renamed would still load from an
-older install left in place.
+The upgrade risk follows from the third row. `extension.rb` required every `.rb` file under the
+foundation directories, so a file a later build deleted or renamed still loaded from an older
+install left in place. Since `RV-05` a package loads only the Ruby files its `build.json` lists
+and Help & Diagnostics names the others.
 
 ## Contract
 
@@ -134,8 +135,9 @@ When a step fails:
 
 - **Install**: download from the permanent link, then Extension Manager > Install Extension, then
   restart SketchUp.
-- **Upgrade**: uninstall the old build first, restart, then install. This wording stands until
-  `RV-05` shows it is unnecessary or makes it unnecessary.
+- **Upgrade**: uninstall the old build first, restart, then install. `RV-05` measured that
+  installing over an older build leaves its files, so this wording stands. The guarded loader
+  keeps such files from loading and Help & Diagnostics lists them, with the same three steps.
 - Help, the release notes and the site say the same thing in the same words.
 
 ### 7. The alpha policy, as the user reads it

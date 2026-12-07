@@ -2,7 +2,8 @@
    asks Ruby by message (never by request; the policy blocks one anyway), shows Ruby's three answers with
    their links inline, and fits the dialog's default and minimum sizes (shell/support_dialog.rb) without
    scrolling sideways. A stand-in `sketchup` bridge records what the page sends; answers arrive as the
-   host's execute_script delivers them. This is not the host case: that sends the real request. */
+   host's execute_script delivers them. This is not the host case: that sends the real request. The same page's
+   report of files left from an older build is checked here too, since it shares the installation section. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -91,6 +92,28 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
   assert.deepEqual(last, { type: "support.open_update_link", payload: { name: "releases" } });
   assert.deepEqual(requests, [], "the page itself requested nothing outside the extension's files");
 
+  step("files left from an older build show as a warning row with what to do, and only when there are some");
+  const leftoverRow = page.locator(".support-row", { hasText: "Files from an older build" });
+  assert.equal(await leftoverRow.count(), 0, "no leftover row when the load skipped nothing");
+  const files = ["core/rv05_probe_extra.rb", `core/${"long_name_".repeat(8)}.rb`];
+  await deliver("support.state", { ...STATE, about: { ...STATE.about, leftover: { count: 3, files,
+    text: "These files are left from an older build and were not loaded. To remove them, uninstall PH-Composer " +
+      "in Extension Manager, restart SketchUp and install it again." } } });
+  assert.equal(await leftoverRow.locator(".support-row-value").innerText(), "3 not loaded");
+  assert.equal(await leftoverRow.locator(".support-row-value").getAttribute("data-tone"), "warning");
+  assert.match(await page.locator(".support-inline", { hasText: "older build" }).innerText(), /uninstall PH-Composer/);
+  assert.equal(await page.getByText(`${files.join(", ")}, 1 more`).count(), 1);
+  for (const [width, height] of DIALOG_SIZES) {
+    await setPanelSize(page, width, height);
+    assert.equal(await page.evaluate(() => {
+      const root = document.querySelector(".support");
+      return root.scrollWidth > root.clientWidth || document.documentElement.scrollWidth > innerWidth;
+    }), false, `leftover files at ${width} x ${height}: the window scrolls sideways`);
+    await page.screenshot({ path: path.join(output, `leftover-${width}x${height}.png`), fullPage: true });
+  }
+  await deliver("support.state", STATE);
+  assert.equal(await leftoverRow.count(), 0, "the row goes when a later state has none");
+
   return `PASS: Check for updates sends nothing before the click, shows the three answers and their links, and ` +
-    `fits 560 x 640 and 360 x 420; evidence in ${output}`;
+    `fits 560 x 640 and 360 x 420; leftover files show only when present; evidence in ${output}`;
 });

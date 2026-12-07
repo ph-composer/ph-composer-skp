@@ -32,6 +32,18 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
     return node;
   }
 
+  /* Files an older build left behind, which this load skipped: a warning row, what to do, and their names. */
+  function leftover(found) {
+    if (!found) return [];
+    var named = found.files.join(", "), more = found.count - found.files.length;
+    if (more > 0) named += (named ? ", " : "") + more + " more";
+    return [
+      row("Files from an older build", found.count + " not loaded", "warning"),
+      el("p", "support-inline", found.text),
+      el("p", "muted support-leftover-files", named)
+    ];
+  }
+
   function Page(post) {
     var self = this;
     this.post = post; this.capture = null; this.incident = null;
@@ -121,13 +133,13 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
     this.incident = state.incident; this.resettable = state.resettable;
     this.identity.textContent = "PH-Composer " + about.version + "  ·  " + buildLabel.label(about);
     buildLabel.tooltip(this.identity, about);
-    this.installation.replaceChildren(
+    this.installation.replaceChildren.apply(this.installation, [
       row("SketchUp " + host.sketchup + " on " + host.platform,
         host.supported ? "Supported" : "Not supported (" + host.supported_text + ")",
         host.supported ? null : "warning"),
       row("Diagnostic log", log.writing ? "Writing" : "Not writing (" + (log.last_error || "unknown error") +
         "). Recent events from this session are still shown.", log.writing ? null : "warning")
-    );
+    ].concat(leftover(about.leftover)));
     if (!state.problems.length) {
       this.problems.replaceChildren(el("p", "muted", "No problems were recorded in the last " +
         state.retention_days + " days."));

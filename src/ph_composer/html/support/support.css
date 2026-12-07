@@ -37,6 +37,8 @@
   font-size: 11px; white-space: pre; }
 .support-inline { margin: 8px 0 0; color: var(--warning-ink); }
 .support-inline:empty { display: none; }
+/* Files left from an older build: their paths wrap anywhere rather than widen the window. */
+.support-leftover-files { margin: 4px 0 0; overflow-wrap: anywhere; }
 .support-confirm-body ul { margin: 0 0 8px; }
 /* base.css sizes a bare button to its container; buttons here size to their label, as in the panel. */
 .support button { width: auto; font-weight: 400; }

@@ -98,9 +98,12 @@ You can also install the RBZ through Extension Manager. Restart SketchUp after r
 loader. Close and reopen the panel after installing changes to its assets.
 
 `make rbz-check` verifies the package contents and size limits. The package's
-`ph_composer/build.json` records a 12-character digest of the shipped files and the source commit.
-A `-dirty` suffix identifies a build made with local source changes. Help & Diagnostics and
-support reports show the build. Source checkouts report a development build.
+`ph_composer/build.json` records a 12-character digest of the shipped files, the source commit and
+the sorted list of shipped Ruby files. A `-dirty` suffix identifies a build made with local source
+changes. Help & Diagnostics and support reports show the build. Source checkouts report a development
+build. A package loads only the Ruby files its record lists, so a file left by installing over an
+older build is not loaded and is listed in Help & Diagnostics. A record without the list reports its
+build as unavailable and loads every file.
 
 ## The panel
 

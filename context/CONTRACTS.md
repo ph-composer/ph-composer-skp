@@ -165,9 +165,12 @@ code and structured detail are never replaced by it.
 one archive, events older than seven days pruned from both at load by their timestamps. Every line carries `timestamp`,
 `schema` (1, raised when a field's meaning changes), `event`, `extension_version` and `build`
 (`core/build_identity.rb`: the package digest from the RBZ's `build.json`, `development` in a
-source checkout, `unavailable` when the record cannot be trusted). The load record
+source checkout, `unavailable` when the record cannot be trusted, which includes a record without its
+list of shipped Ruby files). The load record
 `extension_loaded` adds the runtime `manifest` digest; `extension_load_failed` records a load or
-composition failure before SketchUp reports it, and composition does not continue. When the logger
+composition failure before SketchUp reports it, and composition does not continue.
+`extension_leftover_files_skipped` (a warning, no other field) records that the foundation walk skipped
+Ruby files the build record does not list; their names appear only in Help & Diagnostics. When the logger
 itself fails to load, `PhComposer.bootstrap_record` writes that line with the error class alone.
 
 | Field | Accepts |
