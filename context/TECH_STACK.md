@@ -491,7 +491,8 @@ locations and agent tokens alone.
 The header opens the form directly. The Extensions menu and Help & Diagnostics call
 `Panel.open_feedback`, which queues a one-time `feedback.open` message if the panel needs to start.
 Help & Diagnostics checks that the incident sent by its page still matches its current selection.
-The panel uses that incident when it opens the form. An already open form keeps its draft.
+The panel uses that incident in a new or idle draft and keeps the user's fields. If a previously
+previewed log uses an older incident, the form shows a fresh report before it can attach new bytes.
 
 The feedback form uses shell messages independent of the Model session. `feedback.context` returns
 allowlisted build and host details and, on request, a local `SupportReport` preview. `feedback.submit`

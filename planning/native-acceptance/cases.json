@@ -6355,7 +6355,10 @@
         "src/ph_composer/shell/panel_messages.rb",
         "src/ph_composer/html/panel.js",
         "src/ph_composer/html/feedback.js",
-        "src/ph_composer/shell/commands.rb"
+        "src/ph_composer/shell/commands.rb",
+        "src/ph_composer/html/index.html",
+        "src/ph_composer/html/boot.js",
+        "src/ph_composer/shell/panel_presentation.rb"
       ]
     },
     {
@@ -6373,7 +6376,10 @@
         "src/ph_composer/core/diagnostics.rb",
         "src/ph_composer/shell/support_dialog.rb",
         "src/ph_composer/shell/support_report.rb",
-        "src/ph_composer/html/support/*"
+        "src/ph_composer/html/support/*",
+        "src/ph_composer/html/index.html",
+        "src/ph_composer/html/boot.js",
+        "src/ph_composer/shell/panel_presentation.rb"
       ]
     }
   ]
