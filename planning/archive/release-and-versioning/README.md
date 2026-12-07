@@ -1,7 +1,7 @@
 # Release and versioning
 
 DATE: 2026-12-07
-STATUS: In progress (decisions RV-D01 to RV-D08 confirmed 2026-12-07; packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 implemented on branch 2026-12-07, host case RV03 owed; RV-05 after the conference)
+STATUS: Complete 2026-12-07 and archived (RV-01 to RV-06; 0.2.0a1 published)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -23,7 +23,7 @@ first time that they can download a test build.
 In:
 - The version scheme and its single source.
 - A tag-triggered release workflow, the release notes template and the release runbook in
-  [the development guide](../../../../docs/DEVELOPMENT.md).
+  [the development guide](../../../docs/DEVELOPMENT.md).
 - Who can release, enforced on GitHub.
 - One permanent download link, used by Help, the README and the site.
 - The alpha policy as users read it: the tested platform and the model-compatibility statement.
@@ -34,9 +34,9 @@ Out:
 - Extension Warehouse listing and RBZ signing. Both are manual portal steps with a review; they
   are revisited at the first beta (`RV-D04`).
 - An automatic update check (`RV-D04`).
-- Platform and host-version verification: [Windows](../windows-support/README.md), the
-  [SketchUp 2023 floor](../sketchup-2023-floor/README.md) and SketchUp 2027, which has no packet
+- Platform and host-version verification: [Windows](../../features/unscheduled/windows-support/README.md), the
+  [SketchUp 2023 floor](../../features/unscheduled/sketchup-2023-floor/README.md) and SketchUp 2027, which has no packet
   yet. A load-time notice on an unsupported host belongs with that work (`RV-D08`).
 - Migrations between alphas (`RV-D03`), and the review of pre-alpha compatibility code in
   [#690](https://github.com/ph-composer/ph-composer-skp/issues/690).
-- The [in-app feedback](../in-app-feedback/README.md) feature, which is built after `RV-01`.
+- The [in-app feedback](../../features/unscheduled/in-app-feedback/README.md) feature, which is built after `RV-01`.

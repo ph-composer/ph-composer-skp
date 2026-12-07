@@ -114,7 +114,7 @@ contract.
 ## Outbound HTTP
 
 Measured on 26.1.188, Ruby 3.2.2, macOS, 2026-12-07, through the bridge with GET requests only
-([RV-04 probe](../planning/features/unscheduled/release-and-versioning/evidence/rv-04-http-probe.md)).
+([RV-04 probe](../planning/archive/release-and-versioning/evidence/rv-04-http-probe.md)).
 The test double `tests/support/sketchup/http.rb` follows this table.
 
 | Fact | Consequence |
@@ -128,7 +128,7 @@ The test double `tests/support/sketchup/http.rb` follows this table.
 ## Installing a build
 
 Measured on 26.1.188, macOS, 2026-12-07, with two archives that differ by one extra `.rb` under `core/`
-([RV-05 measurement](../planning/features/unscheduled/release-and-versioning/evidence/rv-05-install-over.md)).
+([RV-05 measurement](../planning/archive/release-and-versioning/evidence/rv-05-install-over.md)).
 
 | Fact | Consequence |
 | --- | --- |

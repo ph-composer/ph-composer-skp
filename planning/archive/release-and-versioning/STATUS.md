@@ -1,7 +1,7 @@
 # Release and versioning: status
 
 DATE: 2026-12-07
-STATUS: In progress (packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 merged 2026-12-07; RV-05 implemented on branch, host case RV04 passed; RV-06 closeout next)
+STATUS: Complete 2026-12-07 and archived (RV-01 to RV-06; 0.2.0a1 published)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -44,11 +44,27 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | `RV-02` Cut `0.2.0a1` | Complete | [evidence](evidence/rv-02-release-check.md); [release](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a1) | `RV01` and `RV02` pass on SketchUp 26.1.188. Published 2026-12-07T15:23:18Z |
 | `RV-03` Site | Complete | [site #1](https://github.com/ph-composer/ph-composer.github.io/pull/1) | Deployed; ph-composer.com's button links the permanent download and the page states no version |
 | `RV-04` Check for updates | Merged to main | [#694](https://github.com/ph-composer/ph-composer-skp/pull/694); [probe](evidence/rv-04-http-probe.md) | Offline tests for the three answers, the timeout and nothing sent before the click. Host case `RV03` passed on head `e239e9f2` ([evidence](evidence/rv-04-rv03-host-check.md)); the native pointer click on the button is owed to the next sitting |
-| `RV-05` Upgrade safety | Implemented on branch | [#695](https://github.com/ph-composer/ph-composer-skp/pull/695); [measurement](evidence/rv-05-install-over.md) | Install-over leaves files (measured 2026-12-07). A package loads only the Ruby files `build.json` lists; Help & Diagnostics and the support report name the others. Codex gpt-6-astra review: no findings. Host case `RV04` passed on head `85141ad8` ([evidence](evidence/rv-05-rv04-host-check.md)) |
-| `RV-06` Closeout | Scoped | none | |
+| `RV-05` Upgrade safety | Merged to main | [#695](https://github.com/ph-composer/ph-composer-skp/pull/695); [measurement](evidence/rv-05-install-over.md) | Install-over leaves files (measured 2026-12-07). A package loads only the Ruby files `build.json` lists; Help & Diagnostics and the support report name the others. Codex gpt-6-astra review: no findings. Host case `RV04` passed on head `85141ad8` ([evidence](evidence/rv-05-rv04-host-check.md)) |
+| `RV-06` Closeout | Complete | this archive | Durable outcomes were folded by each stage: `docs/DEVELOPMENT.md` (version scheme, release runbook, who can release), `docs/HELP.md` and `docs/SECURITY.md`, `context/TECH_STACK.md` and `context/CONTRACTS.md` (build record, the one outbound request), `context/SKETCHUP_HOST_BEHAVIOR.md` (outbound HTTP, installing a build). Archived and [#691](https://github.com/ph-composer/ph-composer-skp/issues/691) closed 2026-12-07 |
 
-## Next step
+## Closure 2026-12-07
 
-`RV-05` merges once CI is green. Then `RV-06`: fold durable outcomes into `context/` and `docs/`, archive
-the packet and close [#691](https://github.com/ph-composer/ph-composer-skp/issues/691). The native pointer
-click on Check for updates stays owed to the next host sitting.
+Every stage is complete. `0.2.0a1` is the published alpha, served by the permanent link and named
+by `https://ph-composer.com/latest.json`.
+
+Final verification: `make ci` on each code pull request and CI green on Ruby 2.7.2 and 3.2.2 for
+#692 to #695; host cases `RV01`, `RV02` ([evidence](evidence/rv-02-release-check.md)), `RV03`
+([evidence](evidence/rv-04-rv03-host-check.md)) and `RV04` ([evidence](evidence/rv-05-rv04-host-check.md))
+on SketchUp 26.1.188 macOS; the site's download button and `/latest.json` read back from
+ph-composer.com.
+
+Not verified, and follow-ups:
+
+- The native pointer click on Check for updates: `RV03` pressed the button through the page's own
+  `click()` because the dialog sat on another macOS Space. Owed to the next host sitting.
+- Ruleset `28937915` refusing a write-access account: only the admin bypass was observed.
+- The fix commit `85141ad8` on #695 (a build record must name `extension.rb`) was read by the
+  conductor, not by a second Codex round.
+- The `FB-G1` POST case stays with the [in-app feedback](../../features/unscheduled/in-app-feedback/STATUS.md) packet.
+- The first beta reopens migrations (`RV-D03`), an opt-in automatic update check and Extension
+  Warehouse listing (`RV-D04`).

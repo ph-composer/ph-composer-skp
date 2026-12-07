@@ -1,7 +1,7 @@
 # Release and versioning: behavior contract
 
 DATE: 2026-12-07
-STATUS: In progress (bound to RV-D01 to RV-D08; packet authorized 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 implemented on branch 2026-12-07, host case RV03 owed; RV-05 after the conference)
+STATUS: Complete 2026-12-07 and archived (RV-01 to RV-06; 0.2.0a1 published)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -15,12 +15,12 @@ tested and what may break. One person can release, and a release takes one reque
 
 | Finding | Evidence |
 | --- | --- |
-| One release exists, `v0.1.0`, built and uploaded by hand on 2026-12-05 and flagged pre-release. Two downloads. | `gh release view v0.1.0`; [project status](../../../STATUS.md#releases) |
+| One release exists, `v0.1.0`, built and uploaded by hand on 2026-12-05 and flagged pre-release. Two downloads. | `gh release view v0.1.0`; [project status](../../STATUS.md#releases) |
 | There is no release workflow. `ci.yml` tests pull requests and pushes to `main`. | `.github/workflows/` |
 | The version is hand-copied: the loader (`src/ph_composer.rb`), `docs/HELP.md`, the status release table, and five places in the site's `src/pages/index.astro`. | grep on both repositories |
 | `GET /repos/ph-composer/ph-composer-skp/releases/latest` returns 404. GitHub's "latest release" skips a release flagged pre-release, so no permanent download link works today. | `gh api`, 2026-12-07 |
 | The build is deterministic and CI can produce it: fixed zip timestamps, sorted entries, the pinned runtime tracked in git, and `ph_composer/build.json` recording a digest of the shipped files and the source commit. | `tools/rbz/build.py`, `src/ph_composer/core/build_identity.rb` |
-| The extension's dialogs reach no network, and the panel's content policy forbids it. Ruby opens loopback sockets only (the agent listener and the runtime's asset server) and hands links to the browser; a library provider a user configures may connect to its own service. PH-Composer itself sends nothing to an address of ours today. | [Panel rules](../../../../context/TECH_STACK.md#panel); grep of `src/ph_composer` for socket and HTTP use |
+| The extension's dialogs reach no network, and the panel's content policy forbids it. Ruby opens loopback sockets only (the agent listener and the runtime's asset server) and hands links to the browser; a library provider a user configures may connect to its own service. PH-Composer itself sends nothing to an address of ours today. | [Panel rules](../../../context/TECH_STACK.md#panel); grep of `src/ph_composer` for socket and HTTP use |
 | On an unsupported host nothing warns at load. `SupportReport` computes "SketchUp 2023 or later on macOS" and Help & Diagnostics shows the verdict. Only SketchUp 2026 on macOS is tested. | `src/ph_composer/shell/support_report.rb` |
 | Before the tag rule of `RV-D06`, any account with write access could push a `v*` tag. Three accounts have access: one admin, one write, one read. | `gh api .../collaborators`, 2026-12-07 |
 | Write access also lets an account create, edit and delete releases, and the repository's immutable-releases setting is off, so a published release's asset can be replaced. | GitHub's [managing releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository); `gh api .../immutable-releases`, 2026-12-07 |
@@ -103,7 +103,7 @@ and Help & Diagnostics names the others.
 
 ### 5. The release procedure
 
-The runbook in [the development guide](../../../../docs/DEVELOPMENT.md) is the working copy of
+The runbook in [the development guide](../../../docs/DEVELOPMENT.md) is the working copy of
 this procedure once `RV-01` lands.
 
 1. **Bump pull request.** It changes `VERSION` and nothing else that states a version. It merges

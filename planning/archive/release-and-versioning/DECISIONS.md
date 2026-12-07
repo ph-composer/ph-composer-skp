@@ -1,7 +1,7 @@
 # Release and versioning: decisions
 
 DATE: 2026-12-07
-STATUS: Interview closed 2026-12-07 (RV-D01 to RV-D08 confirmed by Ed). RV-Q1, RV-Q2 and RV-Q3 answered 2026-12-07. Packet authorized by Ed 2026-12-07.
+STATUS: Closed 2026-12-07. RV-D01 to RV-D08 confirmed by Ed; RV-Q1 to RV-Q3 answered by Ed 2026-12-07.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -49,3 +49,4 @@ ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 | 2026-12-07 | Ed answered `RV-Q2` (cut `0.2.0a1` when the workflow is green) and `RV-Q3` (tag rule widened to every tag and renamed "Tags: admins only"; immutable releases enabled at 14:30 UTC). |
 | 2026-12-07 | `RV-01` merged ([#692](https://github.com/ph-composer/ph-composer-skp/pull/692), [#693](https://github.com/ph-composer/ph-composer-skp/pull/693)). `0.2.0a1` published through the workflow after host cases `RV01` and `RV02` passed; the site links the permanent download. |
 | 2026-12-07 | Ed answered `RV-Q1`: the check reads `https://ph-composer.com/latest.json`. `RV-04` no longer waits on the feedback packet's `FB-G1`: it ran its own GET probe on the host ([evidence](evidence/rv-04-http-probe.md)), and its design follows the measured behaviour (no host timeout, a cancel runs no callback). |
+| 2026-12-07 | `RV-04` merged ([#694](https://github.com/ph-composer/ph-composer-skp/pull/694)) and `RV-05` merged ([#695](https://github.com/ph-composer/ph-composer-skp/pull/695)) after host cases `RV03` and `RV04`. Packet closed and archived. |

@@ -1,7 +1,7 @@
 # Release and versioning: implementation plan
 
 DATE: 2026-12-07
-STATUS: Bound to RV-D01 to RV-D08 (2026-12-07). Packet authorized by Ed 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 implemented on branch 2026-12-07, host case RV03 owed; RV-05 after the conference.
+STATUS: Complete 2026-12-07 and archived (RV-01 to RV-06; 0.2.0a1 published)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -17,7 +17,7 @@ the first release published after the conference (see `RV-Q2` for how that relat
 | `RV-02` | **Cut `0.2.0a1`** through the workflow: tag, draft, host check `RV01`, publish, permanent-link check `RV02`, status row. | `RV-01`, `RV-Q2` | The release is public and unflagged; the permanent link serves it, matched by digest; the status release table has its row |
 | `RV-03` | **Site**, in `ph-composer/ph-composer.github.io`: the download button uses the permanent link; the five hardcoded `v0.1.0` references go; the page says "alpha", the tested-platform sentence, the model-compatibility statement and the upgrade steps. | `RV-02` (the link must resolve first) | The deployed page's button downloads `0.2.0a1`; no version is hand-written on the page |
 | `RV-04` | **Check for updates** in Help & Diagnostics, per contract section 8, reading `https://ph-composer.com/latest.json` (`RV-Q1`). Built on its own GET probe of `Sketchup::Http::Request` ([evidence](evidence/rv-04-http-probe.md)), which replaced the dependency on the feedback packet's `FB-G1`. | `RV-02`; `RV-Q1` | Offline tests for the three answers and for "nothing sent before the click"; host case `RV03`; the security policy and panel rules name the request |
-| `RV-05` | **Upgrade safety.** First a measurement on the host: install a build over one that shipped an extra `.rb` file and record what Extension Manager leaves, in [measured host behavior](../../../../context/SKETCHUP_HOST_BEHAVIOR.md). Then, if files are left, a packaged build loads only the files its build record names and Help & Diagnostics reports any others. Help's upgrade wording follows the result. | `RV-02` | Host case `RV04`; the loader's file walk and `build.json` covered by tests; architecture review of the loader change |
+| `RV-05` | **Upgrade safety.** First a measurement on the host: install a build over one that shipped an extra `.rb` file and record what Extension Manager leaves, in [measured host behavior](../../../context/SKETCHUP_HOST_BEHAVIOR.md). Then, if files are left, a packaged build loads only the files its build record names and Help & Diagnostics reports any others. Help's upgrade wording follows the result. | `RV-02` | Host case `RV04`; the loader's file walk and `build.json` covered by tests; architecture review of the loader change |
 | `RV-06` | **Closeout**: durable outcomes folded into `context/` and `docs/`, the packet archived, the issue closed. | `RV-01` to `RV-05` | Archive row added; [#691](https://github.com/ph-composer/ph-composer-skp/issues/691) closed |
 
 ## RV-01 in detail

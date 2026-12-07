@@ -52,4 +52,4 @@ results.
 The caller owns the timeout: a UI timer cancels an unanswered request and answers "could not check"
 itself, since a cancel runs no callback. The request is held until it answers or is cancelled.
 Status 0 and every status other than 200 read as "could not check". The facts are recorded in
-[measured host behavior](../../../../../context/SKETCHUP_HOST_BEHAVIOR.md#outbound-http).
+[measured host behavior](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#outbound-http).

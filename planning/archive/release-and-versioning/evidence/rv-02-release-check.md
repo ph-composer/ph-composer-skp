@@ -6,7 +6,7 @@ STATUS: Pass (host cases `RV01` and `RV02`)
 Raw evidence (screenshots, the exported HBJSON, the downloaded archives) is in gitignored
 `_private/host/rv-02/`. This acceptance case was run without the bridge, so the
 `acceptance_case.py` ledger, which reads the bridge, does not apply. The record follows the
-`0.1.0` precedent: this note plus the release row in the [project status](../../../../STATUS.md#releases).
+`0.1.0` precedent: this note plus the release row in the [project status](../../../STATUS.md#releases).
 
 ## Release run
 
