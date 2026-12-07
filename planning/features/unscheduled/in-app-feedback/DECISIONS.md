@@ -1,9 +1,9 @@
 # In-app feedback: decisions and technical gates
 
 DATE: 2026-12-05
-STATUS: In review (Step 0 clickable mockup ready for Ed's sign-off)
+STATUS: In progress (Step 0 approved 2026-12-07)
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local planning draft)
+ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
 ## Confirmed decisions
 
@@ -48,3 +48,4 @@ ISSUE: none (local planning draft)
 | --- | --- |
 | 2026-12-05 | Initial packet drafted with open decisions `FB-D01`–`FB-D10` and technical gates `FB-G1`–`FB-G2`. |
 | 2026-12-05 | Ed answered `FB-D01`–`FB-D10` one by one: confirmed recommended options for `FB-D01`–`FB-D06` and `FB-D08`–`FB-D10`, and selected existing Resend account for `FB-D07`. Next step: clickable UI mockup (`FB-D10`); no implementation authorized. |
+| 2026-12-07 | Ed approved the Step 0 mockup and authorized `FB-01`–`FB-04` through sequential PRs, with merge on green CI after review resolution. |

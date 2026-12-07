@@ -1,9 +1,9 @@
 # In-app feedback: provisional implementation plan
 
 DATE: 2026-12-05
-STATUS: In review (Step 0 clickable mockup ready for Ed's sign-off)
+STATUS: In progress (Step 0 approved 2026-12-07)
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local planning draft)
+ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
 This plan is bound to Ed's confirmed decisions in [DECISIONS.md](DECISIONS.md) (`FB-D01` through
 `FB-D10`).
@@ -18,7 +18,8 @@ This plan is bound to Ed's confirmed decisions in [DECISIONS.md](DECISIONS.md) (
   2. Capture gallery via `make ui-gallery`, get Ed's sign-off, and open a GitHub issue linking this
      packet.
 
-The [mockup and captured gallery](mockups/README.md) are ready for Step 0 review.
+Ed approved the [clickable mockup and gallery](mockups/README.md) on 2026-12-07.
+[Issue #697](https://github.com/ph-composer/ph-composer-skp/issues/697) tracks delivery.
 
 ## Provisional stages
 
@@ -42,8 +43,6 @@ The [mockup and captured gallery](mockups/README.md) are ready for Step 0 review
 
 ## Worker hosting note
 
-The intake Worker is small (~100 lines TypeScript/JS + `wrangler.jsonc` + tests) and is web
-infrastructure rather than shipped `.rbz` code. Decide at `FB-01` whether it lives in a dedicated
-repo under the org (e.g. `ph-composer/ph-composer-feedback`) or inside a non-shipped `services/`
-folder — keeping it in `ph-composer/ph-composer-feedback` keeps the SketchUp repo purely Ruby/JS/Python
-extension code and mirrors `ph-composer/brand` and `ph-composer/ph-composer.github.io`.
+The Worker lives under [`services/feedback/`](../../../../services/feedback/) in this repository,
+outside the packaged extension. Its configuration and tests travel with the wire contract in the
+same PR. The SketchUp extension and the deployed Worker can be updated independently.

@@ -1,9 +1,9 @@
 # In-app feedback mockup
 
 DATE: 2026-12-07
-STATUS: In review
+STATUS: Complete (Step 0 mockup approved 2026-12-07)
 AUTHOR: Ed May, with Codex
-ISSUE: none (awaiting mockup approval)
+ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
 Open the [clickable mockup](http://127.0.0.1:8765/planning/features/unscheduled/in-app-feedback/mockups/mockup.html)
 with the repository's UI preview server running. Pick a journey in the top strip. **Send** simulates
