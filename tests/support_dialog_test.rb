@@ -340,6 +340,56 @@ class SupportDialogTest < PhComposerTestCase
     assert_equal "PHC-ABC123", ready_state["incident"]
   end
 
+  def test_send_feedback_passes_the_current_selection_to_the_panel
+    panel = PhComposer::Panel.show
+    panel.fire("ph_composer_message", JSON.generate("type" => "panel.ready", "payload" => {}))
+    SupportDialog.show(:incident => "PHC-ABC123")
+    ready_state
+
+    send_message("support.send_feedback", "incident" => "PHC-ABC123")
+
+    assert_equal 1, panel.bring_to_front_count
+    assert_equal [{ "incident" => "PHC-ABC123" }], messages("feedback.open", panel)
+    assert_empty UI.opened_urls
+    assert_empty Sketchup::Http::Request.instances
+  end
+
+  def test_send_feedback_refuses_a_stale_or_invalid_selection_and_ignores_a_closed_dialog
+    SupportDialog.show(:incident => "PHC-ABC123")
+    first = dialog
+    send_message("support.send_feedback", "incident" => "PHC-ABC123")
+    assert_equal "refused", last_result["status"], "the page has yet to receive its selection"
+    ready_state
+
+    SupportDialog.show(:incident => "PHC-DEF456")
+    [{ "incident" => "PHC-ABC123" }, { "incident" => "other text" }, { "incident" => nil }, {}].each do |payload|
+      send_message("support.send_feedback", payload)
+      assert_equal "refused", last_result["status"]
+    end
+    refute PhComposer::Panel.open?
+
+    first.close
+    SupportDialog.show(:incident => "PHC-DEF456")
+    ready_state
+    first.fire(SupportDialog::CALLBACK, JSON.generate("type" => "support.send_feedback",
+                                                      "payload" => { "incident" => "PHC-DEF456" }))
+    refute PhComposer::Panel.open?
+  end
+
+  def test_send_feedback_opens_a_cold_panel_without_an_incident_from_general_help
+    SupportDialog.show(:incident => ["PHC-ABC123"])
+    assert_nil ready_state["incident"]
+    Sketchup.active_model = nil
+
+    send_message("support.send_feedback", "incident" => nil)
+
+    assert PhComposer::Panel.open?
+    panel = PhComposer::Panel.show
+    assert_empty messages("feedback.open", panel)
+    panel.fire("ph_composer_message", JSON.generate("type" => "panel.ready", "payload" => {}))
+    assert_equal [{ "incident" => nil }], messages("feedback.open", panel)
+  end
+
   private
 
   def dialog
@@ -350,8 +400,8 @@ class SupportDialogTest < PhComposerTestCase
     dialog.fire(SupportDialog::CALLBACK, JSON.generate("type" => type, "payload" => payload))
   end
 
-  def messages(type)
-    dialog.scripts.map { |script| JSON.parse(script[/receive\((.*)\)\z/m, 1]) }
+  def messages(type, window = dialog)
+    window.scripts.map { |script| JSON.parse(script[/receive\((.*)\)\z/m, 1]) }
           .select { |message| message["type"] == type }.map { |message| message["payload"] }
   end
 

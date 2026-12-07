@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module PhComposer
-  # The native commands: the Extensions submenu entry that opens the panel, the Colour by menu built
-  # from whatever modes are registered, and the submenus built from whatever menu items are.
+  # The native commands: the Extensions submenu entries that open the panel or support tools, the
+  # Colour by menu built from whatever modes are registered, and the feature submenus.
   #
   # Nothing here names a feature or carries a feature's words. A feature that wants a native menu
   # declares `menu_item` in its own `install`, and it appears here and in the viewport context menu
@@ -11,6 +11,7 @@ module PhComposer
     OPEN_PANEL = "Open PH-Composer"
     # SketchUp drops "&" (and "&&") from menu titles, so the menu spells the window's name out.
     HELP = "Help and Diagnostics…"
+    SEND_FEEDBACK = "Send Feedback…"
     COLOUR_BY = "Colour by"
     COLOUR_BY_OFF = "Off"
     ICONS_DIR = File.expand_path("../icons", __dir__)
@@ -31,9 +32,10 @@ module PhComposer
         submenu.add_item(@open_panel)
         install_colour_by(submenu)
         @feature_menus = install_feature_menus(submenu)
-        # Needs no Model and no panel, so it is reachable when either is the problem.
+        # Both commands are reachable when there is no Model and the panel is closed.
         submenu.add_separator
         @help = submenu.add_item(HELP) { SupportDialog.show }
+        submenu.add_item(SEND_FEEDBACK) { Panel.open_feedback }
         @toolbar = install_toolbar
         # The same submenus on a right-click, which is where a modal painting tool is reached from
         # in SketchUp's own grammar. A contextual build asks each item whether it applies to what is

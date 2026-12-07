@@ -66,6 +66,7 @@ module PhComposer
       "export.result" => %w[request_id session outcome],
       "panel.notice" => %w[session message tone],
       "panel.setup" => %w[entries],
+      "feedback.open" => %w[incident],
       "feedback.context" => %w[request_id about target_label fallback_email preview_capture],
       "feedback.result" => %w[request_id status code message],
       # A native route's request to show the page where `owner`'s operations are worked on (Panel.open_at).

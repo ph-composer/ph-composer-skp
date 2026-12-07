@@ -14,6 +14,7 @@ class PanelMessagesTest < PhComposerTestCase
     "feedback.mailto" => %w[category message active_tab]
   }.freeze
   FEEDBACK_OUTBOUND = {
+    "feedback.open" => %w[incident],
     "feedback.context" => %w[request_id about target_label fallback_email preview_capture],
     "feedback.result" => %w[request_id status code message]
   }.freeze

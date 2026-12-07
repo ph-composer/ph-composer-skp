@@ -16,6 +16,7 @@ const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE || fs.mkdtempSync(path.j
 fs.mkdirSync(output, { recursive: true });
 
 const DIALOG_SIZES = [[560, 640], [360, 420]];
+const INCIDENT = "PHC-3FA9C1";
 const STATE = { about: { version: "0.2.0a1", build: "0123456789ab", commit: "0123456789ab", development: false,
   host: { sketchup: "26.1.188", platform: "macOS", supported: true }, log: { writing: true } },
   problems: [], incident: null, retention_days: 7, resettable: [] };
@@ -41,11 +42,14 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
     PhComposerUI.get("support/page").receive({ type: kind, payload: body });
   }, [type, payload]);
   const sent = () => page.evaluate(() => window.sent.map(message => message.type));
+  const lastSent = () => page.evaluate(() => window.sent[window.sent.length - 1]);
   const button = page.getByRole("button", { name: "Check for updates" });
+  const feedback = page.getByRole("button", { name: "Send feedback…", exact: true });
   const answer = page.locator(".support-update-answer");
 
   step("the page opens and asks for nothing about updates");
   await page.goto(`${BASE}support/index.html`);
+  assert.equal(await feedback.isDisabled(), true, "feedback waits for the initial incident selection");
   await deliver("support.state", STATE);
   await settle(page);
   assert.deepEqual(await sent(), ["support.ready"]);
@@ -88,8 +92,7 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
 
   step("a link asks Ruby by name, never by address");
   await page.getByRole("button", { name: "Open releases page" }).click();
-  const last = await page.evaluate(() => window.sent[window.sent.length - 1]);
-  assert.deepEqual(last, { type: "support.open_update_link", payload: { name: "releases" } });
+  assert.deepEqual(await lastSent(), { type: "support.open_update_link", payload: { name: "releases" } });
   assert.deepEqual(requests, [], "the page itself requested nothing outside the extension's files");
 
   step("files left from an older build show as a warning row with what to do, and only when there are some");
@@ -114,6 +117,23 @@ check({ name: "support_update", output }, async ({ newPage, step }) => {
   await deliver("support.state", STATE);
   assert.equal(await leftoverRow.count(), 0, "the row goes when a later state has none");
 
+  step("Send feedback asks the host with the incident shown in this window");
+  for (const [index, [width, height]] of DIALOG_SIZES.entries()) {
+    await setPanelSize(page, width, height);
+    const incident = index === 0 ? INCIDENT : null;
+    const problems = incident ? [{ time: "2026-09-08T12:00:00Z", label: "A fixture failed", incident }] : [];
+    await deliver("support.state", { ...STATE, incident, problems });
+    assert.deepEqual(await page.locator(".support-problem.is-selected .support-problem-incident").allInnerTexts(),
+      incident ? [incident] : []);
+    await feedback.click();
+    assert.deepEqual(await lastSent(), { type: "support.send_feedback", payload: { incident } });
+    assert.equal(await page.evaluate(() => {
+      const root = document.querySelector(".support");
+      return root.scrollWidth > root.clientWidth || document.documentElement.scrollWidth > innerWidth;
+    }), false, `Get help at ${width} x ${height}: the window scrolls sideways`);
+  }
+
   return `PASS: Check for updates sends nothing before the click, shows the three answers and their links, and ` +
-    `fits 560 x 640 and 360 x 420; leftover files show only when present; evidence in ${output}`;
+    `fits 560 x 640 and 360 x 420; leftover files show only when present; Send feedback passes the current ` +
+    `incident at both sizes; evidence in ${output}`;
 });

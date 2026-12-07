@@ -72,6 +72,11 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
     var links = el("div", "support-links");
     links.appendChild(dom.button("Open help", function () { self.send("support.open_help", {}); }));
     links.appendChild(dom.button("Online help", function () { self.send("support.open_online_help", {}); }));
+    this.feedback = dom.button("Send feedback…", function () {
+      self.send("support.send_feedback", { incident: self.incident });
+    });
+    this.feedback.disabled = true;
+    links.appendChild(this.feedback);
     links.appendChild(dom.button("Report a problem…", function () { self.confirmReport(); }));
     links.appendChild(dom.button("Open log folder", function () { self.send("support.open_log_folder", {}); }));
     help.appendChild(links);
@@ -131,6 +136,7 @@ PhComposerUI.define("support/page", ["dom", "overlay", "page_header", "build_lab
   Page.prototype.paint = function (state) {
     var about = state.about, host = about.host, log = about.log, self = this;
     this.incident = state.incident; this.resettable = state.resettable;
+    this.feedback.disabled = false;
     this.identity.textContent = "PH-Composer " + about.version + "  ·  " + buildLabel.label(about);
     buildLabel.tooltip(this.identity, about);
     this.installation.replaceChildren.apply(this.installation, [

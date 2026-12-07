@@ -114,33 +114,55 @@ check({ name: "feedback", output }, async ({ newPage, step }) => {
 
   step("the exact diagnostic text and related context are visible before the same capture is sent");
   await setPanelSize(page, 420, 732);
-  await page.evaluate(incident => {
+  await page.evaluate(() => {
     window.previewHost.feedbackSubmit = () => {};
     PhComposerUI.get("panel").showTab("export");
-    PhComposerUI.get("panel").openFeedback(incident);
-  }, INCIDENT);
+  });
+  await trigger.click();
   await dialog.locator("summary").click();
   await dialog.getByText("0.1.0 · preview · abcdef123456").waitFor();
-  await dialog.getByText(INCIDENT, { exact: true }).waitFor();
   await dialog.getByText("Export", { exact: true }).waitFor();
   await message.fill("🙂".repeat(10001));
   assert.equal(Array.from(await message.inputValue()).length, 10000);
   assert.equal(await dialog.locator(".feedback-count").textContent(), "10,000 / 10,000");
   await message.fill(DRAFT);
+  await email.fill(EMAIL);
+  const category = dialog.getByRole("button", { name: "Idea", exact: true });
+  await category.click();
   await dialog.getByRole("button", { name: "Preview…" }).click();
   assert.equal(await diagnostics.isChecked(), false, "reviewing the log does not consent to send it");
+  await diagnostics.check();
+
+  step("Help & Diagnostics adds its incident to an idle draft and invalidates the old preview");
+  await page.evaluate(incident => window.previewHost.publish("feedback.open", { incident }), INCIDENT);
+  await dialog.getByText(INCIDENT, { exact: true }).waitFor();
+  assert.equal(await email.inputValue(), EMAIL);
+  assert.equal(await category.getAttribute("aria-pressed"), "true");
+  assert.equal(await diagnostics.isChecked(), true);
+  assert.equal(await dialog.locator(".feedback-preview").isVisible(), false);
+  const beforeReopen = (await sent(page, "feedback.context")).length;
+  await page.evaluate(() => window.previewHost.publish("feedback.open", { incident: null }));
+  assert.equal(await message.inputValue(), DRAFT);
+  assert.equal((await sent(page, "feedback.context")).length, beforeReopen, "a second entry keeps the active draft");
+  const beforeAttach = (await sent(page, "feedback.submit")).length;
+  await send.click();
+  await dialog.locator(".feedback-preview").waitFor();
+  assert.equal((await sent(page, "feedback.submit")).length, beforeAttach);
   assert.equal(await dialog.locator(".feedback-preview").textContent(),
     "PH-Composer support report\nINFO [panel] Panel ready\n");
   const preview = (await sent(page, "feedback.context")).at(-1);
   assert.deepEqual(preview, { request_id: preview.request_id, preview: true, active_tab: "export", incident: INCIDENT });
-  await diagnostics.check();
   await page.screenshot({ path: path.join(output, "diagnostics-420.png") });
   await send.click();
   const first = (await sent(page, "feedback.submit")).at(-1);
   assert.equal(first.capture_id, "preview:" + preview.request_id);
   assert.equal(first.include_diagnostics, true);
+  assert.equal(first.incident, INCIDENT);
   assert.equal(await message.isDisabled(), true);
   assert.equal(await dialog.getByRole("button", { name: "Sending…" }).isDisabled(), true);
+  await page.evaluate(() => window.previewHost.publish("feedback.open", { incident: "PHC-B51EE1" }));
+  await dialog.getByText(/After this send finishes.*PHC-B51EE1/).waitFor();
+  assert.equal((await sent(page, "feedback.submit")).length, beforeAttach + 1);
   await assertExposed(cancel);
   await page.screenshot({ path: path.join(output, "sending-420.png") });
   await reply(page, first.request_id, "refused", "diagnostics_preview_required",

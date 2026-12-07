@@ -74,6 +74,19 @@ below.
 
 ## Getting help
 
+### Send feedback
+
+Choose Feedback in the upper right of the PH-Composer panel or Extensions > PH-Composer > Send Feedback.
+Enter your message and, if you want a reply, include an email address. Open Details included with your feedback
+to see the build and host details that travel with your message. Use Preview to review the diagnostic
+report before choosing to attach it.
+
+If the service is unavailable, your draft stays open. Choose Try again, Copy feedback, or Open email app.
+If you open Help & Diagnostics using Get help on a failure, Send feedback carries that incident reference
+into the form. If you already have a draft, you can keep writing with the new reference.
+
+### Share a support report
+
 Open any SketchUp document, then choose Extensions > PH-Composer > Help and Diagnostics.
 You can also open it from the bottom of the panel.
 

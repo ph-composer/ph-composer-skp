@@ -47,8 +47,9 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     "panel.navigate": reduceNavigate
   };
 
-  // Feedback belongs to the panel window. Its answers never wait for a Model publication.
+  // Feedback belongs to the panel window, independent of Model publication.
   var SHELL_HANDLERS = {
+    "feedback.open": function (payload) { openFeedback(payload.incident); },
     "feedback.context": function (payload) { if (feedbackDialog) feedbackDialog.context(payload); },
     "feedback.result": function (payload) {
       var message = feedbackDialog && feedbackDialog.result(payload);

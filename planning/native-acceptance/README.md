@@ -38,6 +38,7 @@ not make them disposable.
 
 | Summary | Purpose |
 | --- | --- |
+| [In-app feedback](evidence/in-app-feedback-2026-12-07.md) | Header and native menu entry, live delivery, exact diagnostic bytes, offline recovery, and the Help & Diagnostics incident handoff (`FB01` to `FB06`) |
 | [METr export](evidence/metr-export-2026-12-05.md) | METr export S7: the three files, HBJSON beside a METr file, the replace question, a forced conversion failure, Cancel while converting and the Export tab states on the installed build (`MX01` to `MX06`, `MXT2` to `MXT4`; `MXT1` and `MXT5` pass in the summary with no ledger row), and the METr consumer import |
 | [METr piping method](evidence/metr-piping-method-2026-12-06.md) | Issue #677: the real project re-exported on PHX 1.61.9 writes `cmpW` 3, and METr shows "Hot water piping calculator (unit method)" where it showed blank; consumer check only, no ledger row |
 | [Panel interaction latency](evidence/panel-interaction-latency-2026-12-03.md) | Native Zone/Face gestures (`PL01-42`, `PL01-167`) and Move, Push/Pull, Line, Hide and Show with paired timing (`PL02-42`, `PL02-167`) |

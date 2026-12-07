@@ -20,12 +20,18 @@ Fixes ship in the next alpha. Reports against a development build from `main` ar
 
 ## What PH-Composer sends
 
-PH-Composer sends one request off your computer, and only when you choose Check for updates in
-Help & Diagnostics: a plain request for https://ph-composer.com/latest.json, which names the newest
-published build. PH-Composer adds no identifier, no model data, no installed version and no headers of
-its own. SketchUp adds its standard browser headers, including a User-Agent that names SketchUp and
-its version. The comparison with your build happens on your
-computer. Nothing checks for updates automatically. The dialogs themselves reach no network.
+PH-Composer makes the following requests when you choose the corresponding action.
+
+- **Check for updates** fetches the current published build from https://ph-composer.com/latest.json.
+  The request has no identifier, model data, or installed build. SketchUp supplies its usual request
+  headers, including a User-Agent with its version. PH-Composer compares the builds on your computer.
+- **Send Feedback** submits your category, message, optional reply address, and the build and host
+  details shown in **Details included with your feedback**. When available, those details include the
+  active tab and selected incident reference. The diagnostic report is attached only when you opt in.
+  PH-Composer does not collect model names, model data, or agent tokens for feedback. The relay at
+  `feedback.bldgtyp.com` uses Resend to deliver the message to `phtools@bldgtyp.com`.
+
+Ruby makes both requests through SketchUp. The dialogs have no direct network access.
 
 ## Response
 

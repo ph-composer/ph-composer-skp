@@ -7,6 +7,25 @@ module PhComposer
 
     module_function
 
+    # Keep one opening request for the page that was shown, even if it has yet to start.
+    def open(page, incident, ready:)
+      @opening = [page, { "incident" => incident }]
+      open_queued(page) if ready
+    end
+
+    def open_queued(page)
+      return unless @opening && @opening.first.equal?(page)
+
+      _page, payload = @opening
+      @opening = nil
+      page.reply("feedback.open", payload)
+    end
+
+    def close
+      @opening = nil
+      Feedback.cancel
+    end
+
     def route(page, type, payload)
       case type
       when "feedback.context" then page.reply("feedback.context", Feedback.context(payload))

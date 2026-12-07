@@ -26,7 +26,8 @@ module PhComposer
     INBOUND = {
       "support.ready" => [], "support.capture" => %w[purpose], "support.save" => %w[capture_id],
       "support.open_log_folder" => [], "support.open_help" => [], "support.open_online_help" => [],
-      "support.report_problem" => [], "support.check_updates" => [], "support.open_update_link" => %w[name],
+      "support.report_problem" => [], "support.send_feedback" => %w[incident],
+      "support.check_updates" => [], "support.open_update_link" => %w[name],
       "support.clear_history" => [], "support.reopen_panel" => [], "support.reset_preferences" => []
     }.freeze
     OUTBOUND = {
@@ -39,7 +40,8 @@ module PhComposer
     class << self
       # Opens the window, or brings it forward, at `incident` when a failure notice named one.
       def show(incident: nil)
-        @incident = Diagnostics::INCIDENT.match?(incident.to_s) ? incident : nil
+        valid_incident = incident.is_a?(String) && incident.ascii_only? && Diagnostics::INCIDENT.match?(incident)
+        @incident = valid_incident ? incident : nil
         return bring_forward if @dialog
 
         @ready = false
@@ -152,6 +154,7 @@ module PhComposer
         when "support.open_help" then open_url(type, File.exist?(HELP_PAGE) ? file_url(HELP_PAGE) : help_url)
         when "support.open_online_help" then open_url(type, help_url)
         when "support.report_problem" then open_url(type, ISSUE_URL)
+        when "support.send_feedback" then send_feedback(payload)
         when "support.check_updates" then check_for_updates
         when "support.open_update_link" then open_url(type, UpdateCheck.link_url(payload["name"].to_s))
         when "support.clear_history" then clear_history
@@ -176,6 +179,14 @@ module PhComposer
       def capture(purpose)
         captured = SupportReport.capture(:incident => @incident)
         publish("support.capture", captured.merge("purpose" => purpose == "save" ? "save" : "copy"))
+      end
+
+      def send_feedback(payload)
+        unless @ready && payload.key?("incident") && payload["incident"] == @incident
+          return result("support.send_feedback", "refused", "The incident selection changed. Try Send feedback again.")
+        end
+
+        Panel.open_feedback(:incident => @incident)
       end
 
       # Writes the previewed bytes through a temporary file renamed into place, so a failed write never

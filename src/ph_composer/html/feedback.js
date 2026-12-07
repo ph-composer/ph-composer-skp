@@ -97,7 +97,7 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
     }
 
     open(activeTab, incident, tabLabel) {
-      if (this.draft) return;
+      if (this.draft) return this.addIncident(incident);
       this.draft = { activeTab, incident: incident || null, tabLabel, context: null, capture: null,
         previewRequired: false, requestId: null, busy: false, about: [] };
       this.selectCategory("general");
@@ -108,6 +108,23 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
       this.dialog.openModal();
       this.dialog.scrollTop = 0;
       this.message.focus({ preventScroll: true });
+      this.requestContext(false);
+    }
+
+    addIncident(incident) {
+      const draft = this.draft;
+      if (!incident || incident === draft.incident) return;
+      this.details.open = true;
+      this.aboutStatus.hidden = false;
+      if (draft.busy) {
+        this.aboutStatus.textContent = "After this send finishes, reopen feedback from Help & Diagnostics to include " +
+          incident + ".";
+        return;
+      }
+      draft.incident = incident;
+      this.clearPreview(draft.previewRequired || Boolean(draft.capture));
+      this.aboutStatus.textContent = "Updating the incident reference…";
+      this.say("Incident " + incident + " added.");
       this.requestContext(false);
     }
 
@@ -191,6 +208,13 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
       this.previewText.hidden = !open;
       this.previewButton.textContent = open ? "Hide preview" : "Preview…";
       this.previewButton.setAttribute("aria-expanded", String(open));
+    }
+
+    clearPreview(requireReview) {
+      this.draft.capture = null;
+      this.draft.previewRequired = requireReview;
+      this.previewText.textContent = "";
+      this.showPreview(false);
     }
 
     context(payload) {
@@ -288,10 +312,7 @@ PhComposerUI.define("feedback", ["dom", "overlay"], function (dom, overlay) {
         return payload.message;
       }
       if (payload.code === "diagnostics_preview_required") {
-        draft.capture = null;
-        draft.previewRequired = true;
-        this.previewText.textContent = "";
-        this.showPreview(false);
+        this.clearPreview(true);
       }
       this.failed(payload.message);
       if (payload.code === "invalid_email") {
