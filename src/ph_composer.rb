@@ -8,7 +8,7 @@ require "extensions.rb"
 module PhComposer
   EXTENSION_ID = "ph_composer" unless const_defined?(:EXTENSION_ID)
   EXTENSION_NAME = "PH-Composer" unless const_defined?(:EXTENSION_NAME)
-  VERSION = "0.1.0" unless const_defined?(:VERSION)
+  VERSION = "0.2.0a1" unless const_defined?(:VERSION)
   ROOT = File.join(__dir__, EXTENSION_ID).freeze unless const_defined?(:ROOT)
 
   unless const_defined?(:EXTENSION)
@@ -16,7 +16,8 @@ module PhComposer
     EXTENSION.version = VERSION
     EXTENSION.creator = "BLDGTYP, LLC and contributors"
     EXTENSION.copyright = "Copyright 2026 BLDGTYP, LLC and contributors. AGPL-3.0-or-later."
-    EXTENSION.description = "Phius passive building model authoring for SketchUp. Development build."
+    EXTENSION.description = "Phius passive building model authoring for SketchUp. " \
+                            "Alpha build, tested only on macOS with SketchUp 2026."
     Sketchup.register_extension(EXTENSION, true)
   end
 end

@@ -16,6 +16,12 @@ class LoaderTest < PhComposerTestCase
     assert_equal File.join(EXTENSION_ROOT, "extension"), extension.path
   end
 
+  # The release scheme of docs/DEVELOPMENT.md: MAJOR.MINOR.PATCH with an optional aN, bN or rcN
+  # suffix, N from 1 with no leading zero. The release workflow tags `v` followed by this text.
+  def test_version_follows_the_release_scheme
+    assert_match(/\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:(?:a|b|rc)[1-9]\d*)?\z/, PhComposer::VERSION)
+  end
+
   # The walk is the foundation's only require list, so a Ruby file outside its directories would
   # never load. Feature files are the exception: the composition root requires each by name.
   def test_every_foundation_source_file_sits_in_a_walked_directory_and_is_loaded
