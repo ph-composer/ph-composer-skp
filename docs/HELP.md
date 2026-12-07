@@ -11,7 +11,8 @@ verified. Use Help & Diagnostics to check the version and platform of the runnin
 
 PH-Composer is in alpha. Download the newest build from
 https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz and read
-its release notes at https://github.com/ph-composer/ph-composer-skp/releases/latest.
+its release notes at https://github.com/ph-composer/ph-composer-skp/releases/latest. Every
+published build is listed at https://github.com/ph-composer/ph-composer-skp/releases.
 
 To install, open Extensions > Extension Manager in SketchUp, choose Install Extension and select
 the `.rbz` file. Restart SketchUp.

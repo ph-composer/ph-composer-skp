@@ -184,8 +184,9 @@ from a commit that is not a release tag reports the last version with its own bu
 
 ### Who can release
 
-A release starts with a `v*` tag. Repository ruleset 28937915, "Release tags: admins only",
-allows only repository admins and organization owners to create, move or delete one. The
+A release starts with a `v*` tag. Repository ruleset 28937915, "Tags: admins only", allows only
+repository admins and organization owners to create, move or delete any tag; only a `v*` tag
+starts the release workflow. The
 [release workflow](../.github/workflows/release.yml) creates the draft with its own token and
 needs no stored secret.
 
@@ -196,16 +197,20 @@ needs no stored secret.
 2. **Tag.** An admin tags the merge commit and pushes the tag:
    `git tag v<version> <commit>` then `git push origin v<version>`.
 3. **Release workflow.** The tag starts it. It stops unless the tag is `v` followed by `VERSION`
-   and the tagged commit is on `main`. It runs `make ci`, `make rbz` and `make rbz-check`, and
+   and the tagged commit is on `main`, and it stops if a release on that tag already exists,
+   draft or published. It runs `make ci`, `make rbz` and `make rbz-check`, and
    stops if the archive's `build.json` records another commit or a `-dirty` tree. It then
    creates a draft release named `PH-Composer <version>` with one asset, `ph_composer.rbz`. The
    notes come from [the release notes template](../tools/release_notes.md), filled with the
    version, build, commit and the asset's SHA-256 by `tools/release.py`, followed by GitHub's list
-   of pull requests merged since the previous tag.
+   of pull requests merged since the previous tag. Just before it creates the draft, it stops if
+   the tag no longer points to the commit it built. The run's summary page shows the notes as
+   written; keep it as the record of the build. Do not move a tag while its run is in progress.
 4. **Host check** on the draft's asset, not a local build. Run `make bridge-uninstall`, start
    SketchUp and confirm the bridge state file stays absent. Download the asset with
    `gh release download v<version> --pattern ph_composer.rbz`. Confirm that its
-   `ph_composer/build.json` build and commit match the draft's notes, install it through Extension
+   `ph_composer/build.json` build matches the run's summary and its 12-character commit starts
+   the commit there. Install it through Extension
    Manager and restart SketchUp. Confirm that Help & Diagnostics shows the version and build, open
    the panel and run one HBJSON export. Compare the build digest rather than the archive's
    SHA-256: the digest covers file contents and does not depend on the machine's zip output.
@@ -216,31 +221,37 @@ needs no stored secret.
    as a pre-release: GitHub's latest release skips flagged releases, and the permanent link
    would stop working. `--latest` is needed because GitHub does not order versions with a
    suffix by itself. Download the permanent link and check its `build.json` build against the
-   draft's notes. Add a row to the release table in the [project status](../planning/STATUS.md)
+   run's summary. Add a row to the release table in the [project status](../planning/STATUS.md)
    with the host check.
 
 ### When a step fails
 
 | Failure | What to do |
 | --- | --- |
-| The workflow fails | Nothing is published. An admin deletes the tag, the fix merges to `main`, and the same version is tagged again. A version that was never published may be tagged again. |
+| The workflow fails | Nothing is published. Delete any draft the run left, which may have no asset (`gh release list` shows drafts), then an admin deletes the tag. The fix merges to `main` and the same version is tagged again. A version that was never published may be tagged again. |
 | The host check fails | Delete the draft and the tag. Merge the fix and tag the same version again. |
 | A defect is found after publishing | The release stays. The fix ships as the next version. |
 | The workflow is unavailable | Cut the release by hand, as below, and say so in the status row. |
 
 ### Cutting a release by hand
 
-From a clean checkout of the tag, with the toolchain of the [CI workflow](../.github/workflows/ci.yml):
+Work in a fresh clone of the tag, so that no ignored file under `src/` enters the archive, with
+the toolchain of the [CI workflow](../.github/workflows/ci.yml). Check with `gh release list`
+that no release on the tag exists. Then run, with your version in place of `0.2.0a1`:
 
 ```sh
-python3 tools/release.py check-tag v<version>
+set -euo pipefail
+tag="v0.2.0a1"
+python3 tools/release.py check-tag "$tag"
 git merge-base --is-ancestor HEAD origin/main
 make ci
 make rbz
 make rbz-check
-python3 tools/release.py notes v<version> --commit "$(git rev-parse HEAD)" --out notes.md
-gh release create v<version> dist/ph_composer.rbz --verify-tag --draft \
-  --title "PH-Composer <version>" --notes-file notes.md --generate-notes
+notes="$(mktemp)"
+python3 tools/release.py notes "$tag" --commit "$(git rev-parse HEAD)" --out "$notes"
+cat "$notes"
+gh release create "$tag" dist/ph_composer.rbz --verify-tag --draft \
+  --title "PH-Composer ${tag#v}" --notes-file "$notes" --generate-notes
 ```
 
-Stop if any command fails. Then run steps 4 and 5.
+Keep the printed notes as the record of the build, then run steps 4 and 5.

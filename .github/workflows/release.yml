@@ -2,7 +2,7 @@ name: Release
 
 # A pushed `v*` tag builds the archive and opens a draft release; a person publishes it after the
 # host check. The runbook is "Prepare a release" in docs/DEVELOPMENT.md. Only repository admins and
-# organization owners can push a `v*` tag (repository ruleset "Release tags: admins only").
+# organization owners can push a tag (repository ruleset "Tags: admins only", on every tag).
 on:
   push:
     tags: ["v*"]
@@ -29,10 +29,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check the tag against VERSION and main
+      # A version is never rebuilt: any release on this tag, draft or published, stops the run.
+      - name: Check the tag against VERSION, main and earlier releases
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 -I tools/release.py check-tag "$TAG"
+          if gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' \
+              | grep -qxF "$TAG"; then
+            echo "release refused: a release on $TAG already exists; delete a failed draft before tagging again"
+            exit 1
+          fi
           if ! git merge-base --is-ancestor HEAD origin/main; then
             echo "release refused: $TAG points to $(git rev-parse HEAD), which is not on main"
             exit 1
@@ -82,6 +90,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The tag may have moved since checkout; the archive must come from the commit it names now.
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          if [[ "$tagged" != "$(git rev-parse HEAD)" ]]; then
+            echo "release refused: $TAG now points to $tagged, not the built commit $(git rev-parse HEAD)"
+            exit 1
+          fi
           version="${TAG#v}"
           gh release create "$TAG" dist/ph_composer.rbz \
             --repo "$GITHUB_REPOSITORY" \

@@ -26,7 +26,7 @@ ARCHIVE = ROOT / "dist" / "ph_composer.rbz"
 TEMPLATE = ROOT / "tools" / "release_notes.md"
 BUILD_IDENTITY = "ph_composer/build.json"
 # MAJOR.MINOR.PATCH with an optional aN, bN or rcN suffix; N starts at 1 and has no leading zero.
-SCHEME = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:(?:a|b|rc)[1-9]\d*)?")
+SCHEME = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:(?:a|b|rc)[1-9][0-9]*)?")
 VERSION_LINE = re.compile(r'^\s*VERSION = "([^"]*)"', re.MULTILINE)
 
 
