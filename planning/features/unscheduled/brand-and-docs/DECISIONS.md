@@ -186,6 +186,14 @@ and its README points to the new home. The design system moved there from the pr
 Design System artifact, which remains an optional mirror for the owner. Product repositories still
 vendor only the compiled files they ship. `BR-04` now syncs that repository.
 
+Refined the same day ([ph-composer-design-system#1](https://github.com/ph-composer/ph-composer-design-system/pull/1)): the brand folds into the design
+system itself. `design-system/tokens.json` is the one token source for the panel and the brand: the
+`phc-*` palette sits beside the panel tokens, panel colours that are brand colours are aliases of it
+(`interaction-highlight` is `phc-espresso`), and the mark generator reads its colours from it. The
+usage guide is `design-system/brand.md`, the assets `design-system/assets/`, the generator
+`tools/brand/`. The separate `tokens/brand.css` is retired; web pages vendor the generated
+`design-system/tokens.css`, with the web fonts as `--font-web` and `--font-web-mono`.
+
 ## Tried and set aside
 
 | Direction | Outcome |
