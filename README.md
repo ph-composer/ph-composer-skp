@@ -1,9 +1,9 @@
 <p>
   <a href="https://ph-composer.com">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ph-composer/ph-composer-design-system/main/design-system/assets/lockups/lockup-suite-horizontal-dark@2x.png" />
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ph-composer/ph-composer-design-system/main/design-system/assets/lockups/lockup-suite-horizontal@2x.png" />
-      <img alt="PH-Composer" src="https://raw.githubusercontent.com/ph-composer/ph-composer-design-system/main/design-system/assets/lockups/lockup-suite-horizontal@2x.png" width="260" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ph-composer/ph-composer-design-system/main/design-system/assets/lockups/lockup-sketchup-horizontal-dark@2x.png" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ph-composer/ph-composer-design-system/main/design-system/assets/lockups/lockup-sketchup-horizontal@2x.png" />
+      <img alt="PH-Composer for SketchUp" src="https://raw.githubusercontent.com/ph-composer/ph-composer-design-system/main/design-system/assets/lockups/lockup-sketchup-horizontal@2x.png" width="260" />
     </picture>
   </a>
 </p>
