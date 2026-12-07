@@ -7,6 +7,7 @@
 module Sketchup
   module Http
     GET = "GET"
+    POST = "POST"
     STATUS_UNKNOWN = 0
     STATUS_SUCCESS = 1
     STATUS_PENDING = 2
@@ -17,6 +18,7 @@ module Sketchup
 
     class Request
       attr_reader :url, :method, :status, :headers
+      attr_accessor :body
 
       class << self
         # The host's `start` returns a Boolean; a test sets this false to model a refused start.
@@ -65,7 +67,7 @@ module Sketchup
       def respond(status_code, body = "")
         raise "respond to a request that was not started or was cancelled" unless @status == STATUS_PENDING
 
-        @status = status_code == 200 ? STATUS_SUCCESS : STATUS_FAILED
+        @status = (200...300).cover?(status_code) ? STATUS_SUCCESS : STATUS_FAILED
         @callback.call(self, Response.new(:status_code => status_code, :body => body, :headers => {}))
       end
     end

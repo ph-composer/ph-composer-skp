@@ -116,15 +116,15 @@ contract.
 Measured on 26.1.188, Ruby 3.2.2, macOS, 2026-12-07, through the bridge: GET requests
 ([RV-04 probe](../planning/archive/release-and-versioning/evidence/rv-04-http-probe.md)) and POST
 requests ([FB-G1 POST probe](../planning/features/unscheduled/in-app-feedback/evidence/fb-g1-post-probe.md)).
-The test double `tests/support/sketchup/http.rb` follows the GET rows; it does not model POST yet.
+The test double `tests/support/sketchup/http.rb` models GET and POST with explicit response delivery.
 
 | Fact | Consequence |
 | --- | --- |
 | `Sketchup::Http::Request#start` returned after 1 ms; the block ran later, on the main thread, with the request and its response. A 0.1 s repeating timer kept ticking while requests were pending. | A request never blocks SketchUp. Its answer arrives like any other main-thread callback. |
-| A request to a loopback server that accepts and never answers stayed `STATUS_PENDING` (2) for 104 s with no callback. `cancel` set `STATUS_CANCELED` (3) and ran no callback. | The caller owns the timeout and must answer for itself when it cancels (`shell/update_check.rb`). |
+| A request to a loopback server that accepts and never answers stayed `STATUS_PENDING` (2) for 104 s with no callback. `cancel` set `STATUS_CANCELED` (3) and ran no callback. | The caller owns the timeout and must answer for itself when it cancels. Update checking and feedback each use a 15-second timer (`shell/update_check.rb` and `shell/feedback.rb`). |
 | A 404 ran the block with `status_code` 404 and its body, `status` `STATUS_FAILED` (4). No DNS, a self-signed certificate and an expired certificate ran it with `status_code` 0 and an empty body, also `STATUS_FAILED`. | Read `status_code`, not the body. TLS is verified. |
 | `response.headers["Content-Type"]` read nil for every response. | Do not rely on response headers. |
-| A POST with `headers=` and a JSON `body=` delivered both custom headers and the body byte-exact (UTF-8, and 200,028 bytes). A 202 read `STATUS_SUCCESS`; a 422 and a 405 read `STATUS_FAILED` with their bodies. | A relay's 2xx is success and its error body can be shown. |
+| A POST with `headers=` and a JSON `body=` delivered both custom headers and the body byte-exact (UTF-8, and 200,028 bytes). A 202 read `STATUS_SUCCESS`; a 422 and a 405 read `STATUS_FAILED` with their bodies. | Callers can inspect the HTTP status and body. Feedback validates the receipt and maps refusals to local messages. |
 | Every request carried SketchUp's own `User-Agent` (`SketchUp Pro/26.1 (Mac)`), `Accept-Language`, `Accept-Encoding` and `Sec-Fetch-*` headers; a POST also carried `Origin` set to the target's own origin. | A server must not require a custom `User-Agent`, and must accept or ignore that `Origin`. Nothing names PH-Composer unless the caller adds it. |
 | Redirects, the host's caching and Windows were not measured. | `https://ph-composer.com/latest.json` answers 200 directly, so the update check needs no redirect. |
 

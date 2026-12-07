@@ -173,16 +173,20 @@ Compact in-panel modal using `overlay.formDialog` (`FB-D03`):
 Follows `shell/panel_messages.rb` strict allowlist (validated by `tests/panel_messages_test.rb`):
 
 - Inbound:
-  - `feedback.context` (`[]`): asks Ruby for current non-PII context (`SupportReport.about` +
-    default contact email for fallback display) and optional `SupportReport` preview capture when
-    requested.
+  - `feedback.context` (`%w[request_id active_tab incident preview]`): asks Ruby for current
+    non-PII context and the fallback contact. Set `preview` to `true` to create a local
+    `SupportReport` capture. The context request ID lets a reopened dialog ignore an old reply.
   - `feedback.submit` (`%w[request_id category message reply_to active_tab include_diagnostics capture_id incident]`):
     submits feedback via Ruby's async transport.
+  - `feedback.cancel` (`%w[request_id]`): abandons waiting for the named submission. The relay
+    may already have accepted it.
   - `feedback.mailto` (`%w[category message active_tab]`): opens `mailto:phtools@bldgtyp.com?...`
     via `UI.openURL` as an explicit user-triggered fallback.
 - Outbound:
-  - `feedback.context` (`%w[about target_label fallback_email preview_capture]`)
-  - `feedback.result` (`%w[request_id status code message]`)
+  - `feedback.context` (`%w[request_id about target_label fallback_email preview_capture]`):
+    `about` contains the same allowed fields as the relay context. `preview_capture` is null or
+    contains `capture_id`, `captured_at`, and the exact report `text`.
+  - `feedback.result` (`%w[request_id status code message]`): `status` is `sent`, `refused`, or `failed`.
 
 ### Client -> Intake relay payload (`POST https://feedback.bldgtyp.com/v1/submit`)
 
