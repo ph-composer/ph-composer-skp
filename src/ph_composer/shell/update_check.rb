@@ -1,0 +1,139 @@
+# frozen_string_literal: true
+
+require "json"
+require "rubygems"
+
+module PhComposer
+  # Check for updates, from Help & Diagnostics: the one request PH-Composer sends that is not to this
+  # computer, and only when the user clicks. It is one plain GET to a fixed address with no identifier,
+  # no Model data, no installed version and no headers of its own. The comparison happens here, against
+  # this build's VERSION, and every link the answer offers is a constant of this file, never taken from
+  # the response.
+  #
+  # SketchUp's request has no timeout of its own, and cancelling one delivers no callback
+  # (context/SKETCHUP_HOST_BEHAVIOR.md, "Outbound HTTP"), so the check owns both: a timer cancels an
+  # unanswered request and answers "could not check" itself. The request is held until it answers or is
+  # cancelled, and one check runs at a time.
+  module UpdateCheck
+    URL = "https://ph-composer.com/latest.json"
+    RELEASES_URL = "https://github.com/ph-composer/ph-composer-skp/releases"
+    LINKS = {
+      "download" => ["Download", "#{RELEASES_URL}/latest/download/ph_composer.rbz"],
+      "notes" => ["Release notes", "#{RELEASES_URL}/latest"],
+      "releases" => ["Open releases page", RELEASES_URL]
+    }.freeze
+    TIMEOUT_SECONDS = 15
+    # The answer is a few dozen bytes; anything far larger is not the file this check reads.
+    MAX_BODY_BYTES = 4096
+    # Contract section 1 of the release packet: MAJOR.MINOR.PATCH with an optional aN, bN or rcN.
+    VERSION_SCHEME = /\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:(?:a|b|rc)[1-9]\d*)?\z/.freeze
+
+    # What the window shows. `outcome` is checking, newest, available or unavailable; `links` names
+    # entries of LINKS.
+    Answer = Struct.new(:outcome, :message, :links, keyword_init: true) do
+      def payload
+        { "outcome" => outcome, "message" => message,
+          "links" => links.map { |name| { "name" => name, "label" => LINKS.fetch(name).first } } }
+      end
+    end
+    # Shown from the click until the answer arrives.
+    CHECKING = Answer.new(:outcome => "checking", :message => "Checking for updates…", :links => []).freeze
+    UNAVAILABLE = Answer.new(:outcome => "unavailable", :message => "Could not check. Open the releases page.",
+                             :links => %w[releases]).freeze
+
+    class << self
+      # Starts a check unless one is already running, and calls `on_answer` once with its Answer: later,
+      # from the host's callback or the timeout, or at once if the request cannot be started.
+      def start(&on_answer)
+        return false if running?
+
+        @on_answer = on_answer
+        @request = Sketchup::Http::Request.new(URL, Sketchup::Http::GET)
+        request = @request
+        @timer = UI.start_timer(TIMEOUT_SECONDS, false) { timed_out(request) }
+        request.start { |answered, response| received(answered, response) }
+        true
+      rescue StandardError => error
+        Diagnostics.exception("update_check", error)
+        settle(UNAVAILABLE)
+        false
+      end
+
+      def running?
+        !@request.nil?
+      end
+
+      # Stops a running check without answering, as when its window closes.
+      def cancel
+        request = @request
+        clear
+        request&.cancel
+      end
+
+      # The answer for a response: newest, available or unavailable. Any status but 200, a body that is
+      # not the expected JSON, or a version outside the scheme reads as "could not check".
+      def answer(status_code, body, installed: VERSION)
+        published = published_version(status_code, body)
+        return UNAVAILABLE unless published
+        return newest(installed) unless Gem::Version.new(published) > Gem::Version.new(installed)
+
+        Answer.new(:outcome => "available", :message => "#{published} is available. You have #{installed}.",
+                   :links => %w[download notes])
+      end
+
+      def link_url(name)
+        LINKS.fetch(name) { raise UserError, "That link is not one Help & Diagnostics offers." }.last
+      end
+
+      private
+
+      def newest(installed)
+        Answer.new(:outcome => "newest", :message => "You have the newest build, #{installed}.", :links => [])
+      end
+
+      def published_version(status_code, body)
+        return nil unless status_code == 200 && body.is_a?(String) && body.bytesize <= MAX_BODY_BYTES
+
+        latest = JSON.parse(body)
+        return nil unless latest.is_a?(Hash) && latest["schema"].eql?(1)
+
+        version = latest["version"]
+        version.is_a?(String) && VERSION_SCHEME.match?(version) ? version : nil
+      rescue JSON::ParserError
+        nil
+      end
+
+      def received(request, response)
+        return unless request.equal?(@request)
+
+        settle(answer(response.status_code, response.body))
+      rescue StandardError => error
+        Diagnostics.exception("update_check", error)
+        settle(UNAVAILABLE)
+      end
+
+      def timed_out(request)
+        return unless request.equal?(@request)
+
+        request.cancel
+        settle(UNAVAILABLE)
+      end
+
+      # Answers once: the request and the timer go first, so a late callback or timer finds nothing.
+      def settle(answer)
+        on_answer = @on_answer
+        clear
+        on_answer&.call(answer)
+      end
+
+      def clear
+        CoalescedTimer.stop(@timer)
+        @timer = nil
+        @request = nil
+        @on_answer = nil
+      end
+    end
+  end
+
+  on_reset("update_check") { UpdateCheck.cancel }
+end

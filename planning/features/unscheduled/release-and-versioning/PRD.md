@@ -1,7 +1,7 @@
 # Release and versioning: behavior contract
 
 DATE: 2026-12-07
-STATUS: In progress (bound to RV-D01 to RV-D08; packet authorized 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 and RV-05 after the conference)
+STATUS: In progress (bound to RV-D01 to RV-D08; packet authorized 2026-12-07; RV-01 to RV-03 complete 2026-12-07; RV-04 implemented on branch 2026-12-07, host case RV03 owed; RV-05 after the conference)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#691](https://github.com/ph-composer/ph-composer-skp/issues/691)
 
@@ -155,7 +155,10 @@ When a step fails:
 - The answer is one of: "You have the newest build, `<version>`.", "`<newer>` is available. You
   have `<version>`." with the download link and the release notes link, or "Could not check.
   Open the releases page." with that link.
-- The address it reads, and what publishes the answer, are settled in `RV-04` (`RV-Q1`).
+- It reads `https://ph-composer.com/latest.json` (`RV-Q1`), which the site writes from GitHub's latest
+  release. The answer needs `schema` 1 and a `version` in the section 1 scheme; anything else, any
+  status but 200, or no answer within 15 seconds reads as "Could not check". Every link is a constant of
+  the extension, never taken from the response.
 - There is no automatic or scheduled check.
 
 ## Acceptance outline

@@ -1,0 +1,87 @@
+/* Check for updates in the shipped Help & Diagnostics page: the page sends nothing for it until the click,
+   asks Ruby by message (never by request; the policy blocks one anyway), shows Ruby's three answers with
+   their links inline, and fits the dialog's default and minimum sizes (shell/support_dialog.rb) without
+   scrolling sideways. A stand-in `sketchup` bridge records what the page sends; answers arrive as the
+   host's execute_script delivers them. This is not the host case: that sends the real request. */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { check } = require("./support/browser_evidence.cjs");
+const { settle, setPanelSize } = require("./support/pane_fit.cjs");
+
+const BASE = `http://127.0.0.1:${process.env.UI_PREVIEW_PORT || "8765"}/src/ph_composer/html/`;
+const output = process.env.PH_COMPOSER_PREVIEW_EVIDENCE || fs.mkdtempSync(path.join(os.tmpdir(), "phc-update-"));
+fs.mkdirSync(output, { recursive: true });
+
+const DIALOG_SIZES = [[560, 640], [360, 420]];
+const STATE = { about: { version: "0.2.0a1", build: "0123456789ab", commit: "0123456789ab", development: false,
+  host: { sketchup: "26.1.188", platform: "macOS", supported: true }, log: { writing: true } },
+  problems: [], incident: null, retention_days: 7, resettable: [] };
+const ANSWERS = {
+  checking: { outcome: "checking", message: "Checking for updates…", links: [] },
+  newest: { outcome: "newest", message: "You have the newest build, 0.2.0a1.", links: [] },
+  available: { outcome: "available", message: "0.2.0a2 is available. You have 0.2.0a1.",
+    links: [{ name: "download", label: "Download" }, { name: "notes", label: "Release notes" }] },
+  unavailable: { outcome: "unavailable", message: "Could not check. Open the releases page.",
+    links: [{ name: "releases", label: "Open releases page" }] }
+};
+
+check({ name: "support_update", output }, async ({ newPage, step }) => {
+  const page = await newPage({ viewport: { width: 560, height: 640 } });
+  await page.route("**/favicon.ico", route => route.fulfill({ status: 204 }));
+  await page.addInitScript(() => {
+    window.sent = [];
+    window.sketchup = { ph_composer_support: message => window.sent.push(JSON.parse(message)) };
+  });
+  const requests = [];
+  page.on("request", request => { if (!request.url().startsWith(BASE)) requests.push(request.url()); });
+  const deliver = (type, payload) => page.evaluate(([kind, body]) => {
+    PhComposerUI.get("support/page").receive({ type: kind, payload: body });
+  }, [type, payload]);
+  const sent = () => page.evaluate(() => window.sent.map(message => message.type));
+  const button = page.getByRole("button", { name: "Check for updates" });
+  const answer = page.locator(".support-update-answer");
+
+  step("the page opens and asks for nothing about updates");
+  await page.goto(`${BASE}support/index.html`);
+  await deliver("support.state", STATE);
+  await settle(page);
+  assert.deepEqual(await sent(), ["support.ready"]);
+  assert.equal(await answer.isVisible(), false, "no answer before a check");
+
+  step("the click asks Ruby once and the button waits for the answer");
+  await button.click();
+  assert.deepEqual(await sent(), ["support.ready", "support.check_updates"]);
+  await deliver("support.update", ANSWERS.checking);
+  assert.equal(await button.isDisabled(), true);
+  assert.equal(await answer.innerText(), ANSWERS.checking.message);
+
+  for (const outcome of ["newest", "available", "unavailable"]) {
+    step(`the ${outcome} answer, with its links, at the dialog's sizes`);
+    await deliver("support.update", ANSWERS[outcome]);
+    assert.equal(await button.isDisabled(), false);
+    assert.equal(await answer.innerText(), ANSWERS[outcome].message);
+    assert.equal(await answer.getAttribute("role"), "status");
+    const labels = await page.locator(".support-update .support-links button").allInnerTexts();
+    assert.deepEqual(labels, ANSWERS[outcome].links.map(link => link.label));
+    for (const [width, height] of DIALOG_SIZES) {
+      await setPanelSize(page, width, height);
+      const sideways = await page.evaluate(() => {
+        const root = document.querySelector(".support");
+        return root.scrollWidth > root.clientWidth || document.documentElement.scrollWidth > innerWidth;
+      });
+      assert.equal(sideways, false, `${outcome} at ${width} x ${height}: the window scrolls sideways`);
+      await page.screenshot({ path: path.join(output, `update-${outcome}-${width}x${height}.png`), fullPage: true });
+    }
+  }
+
+  step("a link asks Ruby by name, never by address");
+  await page.getByRole("button", { name: "Open releases page" }).click();
+  const last = await page.evaluate(() => window.sent[window.sent.length - 1]);
+  assert.deepEqual(last, { type: "support.open_update_link", payload: { name: "releases" } });
+  assert.deepEqual(requests, [], "the page itself requested nothing outside the extension's files");
+
+  return `PASS: Check for updates sends nothing before the click, shows the three answers and their links, and ` +
+    `fits 560 x 640 and 360 x 420; evidence in ${output}`;
+});

@@ -30,7 +30,7 @@ ISSUE: none (local planning draft)
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| `FB-G1` | Not run | `Sketchup::Http::Request` POST/TLS/timeout probe on SketchUp 2026 macOS |
+| `FB-G1` | GET half measured 2026-12-07; POST not run | `Sketchup::Http::Request` POST/TLS/timeout probe on SketchUp 2026 macOS. The release packet's `RV-04` probe measured GET, TLS verification and the missing timeout ([evidence](../release-and-versioning/evidence/rv-04-http-probe.md), [measured host behavior](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#outbound-http)); the POST case remains |
 | `FB-G2` | Not run | Live Cloudflare Worker + Resend smoke test to `phtools@bldgtyp.com` + rate-limit/abuse tests |
 
 ## Stages (none authorized)

@@ -232,6 +232,11 @@ needs no stored secret.
    versions with a suffix by itself. Download the permanent link and check its SHA-256 against
    the run's summary. Add a row to the release table in the
    [project status](../planning/STATUS.md) with the host check.
+6. **Site.** Rebuild ph-composer.com so that Check for updates sees the release:
+   `gh workflow run deploy.yml -R ph-composer/ph-composer.github.io`. When the run finishes, confirm
+   that `curl -sS https://ph-composer.com/latest.json` shows the new version. The site also rebuilds
+   once a day, so a missed step corrects itself within a day. GitHub Pages lets the file be cached for
+   up to ten minutes.
 
 ### When a step fails
 

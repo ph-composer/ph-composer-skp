@@ -111,6 +111,20 @@ contract.
 | A panel that is hidden or behind other windows throttles its timers. | Bring the dialog to the front before a scripted run. |
 | `Sketchup.redo` replays a panel edit from the bridge; `Sketchup.send_action("editRedo:")` does not redo. | Use `Sketchup.redo`, or raise the document window by title and send the keystroke. |
 
+## Outbound HTTP
+
+Measured on 26.1.188, Ruby 3.2.2, macOS, 2026-12-07, through the bridge with GET requests only
+([RV-04 probe](../planning/features/unscheduled/release-and-versioning/evidence/rv-04-http-probe.md)).
+The test double `tests/support/sketchup/http.rb` follows this table.
+
+| Fact | Consequence |
+| --- | --- |
+| `Sketchup::Http::Request#start` returned after 1 ms; the block ran later, on the main thread, with the request and its response. A 0.1 s repeating timer kept ticking while requests were pending. | A request never blocks SketchUp. Its answer arrives like any other main-thread callback. |
+| A request to a loopback server that accepts and never answers stayed `STATUS_PENDING` (2) for 104 s with no callback. `cancel` set `STATUS_CANCELED` (3) and ran no callback. | The caller owns the timeout and must answer for itself when it cancels (`shell/update_check.rb`). |
+| A 404 ran the block with `status_code` 404 and its body, `status` `STATUS_FAILED` (4). No DNS, a self-signed certificate and an expired certificate ran it with `status_code` 0 and an empty body, also `STATUS_FAILED`. | Read `status_code`, not the body: only 200 is a success. TLS is verified. |
+| `response.headers["Content-Type"]` read nil for every response. | Do not rely on response headers. |
+| Redirects, the host's caching and the headers it adds to a request were not measured; neither was a POST or Windows. | `https://ph-composer.com/latest.json` answers 200 directly, so the update check needs no redirect. |
+
 ## Process lifecycle on macOS
 
 | Fact | Consequence |

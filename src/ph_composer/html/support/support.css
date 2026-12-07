@@ -22,6 +22,14 @@
 .support-problem.is-selected .support-problem-incident { color: var(--interaction-highlight); font-weight: 600; }
 .support-problem-time, .support-problem-incident { color: var(--muted); font-variant-numeric: tabular-nums; }
 .support-links { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Check for updates sits under the installation rows; its answer reads as body text until the next check. */
+.support-update { margin-top: 10px; }
+.support-update-answer { margin: 8px 0 0; }
+.support-update-answer:empty { display: none; }
+.support-update-answer[data-tone="checking"] { color: var(--muted); }
+.support-update-answer[data-tone="unavailable"] { color: var(--warning-ink); }
+.support-update .support-links:empty { display: none; }
+.support-update .support-links { margin-top: 4px; }
 .support-details { margin: 8px 0 0; }
 .support-details summary { cursor: pointer; }
 .support-preview-text { width: 100%; min-height: 220px; max-height: 50vh; font-family: ui-monospace, Menlo, monospace;
