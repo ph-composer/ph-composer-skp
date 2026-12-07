@@ -22,7 +22,7 @@ CITATION_FLAGS = --untracked
 CITATION_PATHS = src tests
 PATH_LINT_FLAGS = --untracked
 PATH_LINT_PATHS = .
-JS_TESTS := $(wildcard tests/*_test.js)
+JS_TESTS := $(wildcard tests/*_test.js services/feedback/*_test.mjs)
 # Rubocop is reached through the bundler that belongs to $(RUBY), never whatever `bundle` is first
 # on PATH: on macOS that is the system Ruby's, which cannot read this lock.
 BUNDLE := $(dir $(RUBY))bundle
@@ -73,7 +73,7 @@ NODE_TEST_TIMEOUT_MS ?= 60000
 export JS_TEST_MAX_RSS_MB
 
 # One run reports every language's failures instead of stopping at the first. The JavaScript files
-# are found by glob, so a new `tests/*_test.js` needs no Makefile line. The Ruby suite runs as one process
+# are found by glob, including the standalone feedback relay’s tests. The Ruby suite runs as one process
 # per processor (tests/parallel_tests.rb; RUBY_TEST_JOBS overrides the count); `$(RUBY) -Itests
 # tests/all_tests.rb` is the same suite in one process.
 test: hooks-auto

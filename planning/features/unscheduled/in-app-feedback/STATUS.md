@@ -1,21 +1,25 @@
 # In-app feedback: status
 
 DATE: 2026-12-05
-STATUS: Scoped — decisions FB-D01 to FB-D10 confirmed 2026-12-05; ready for clickable UI mockup (Step 0). No implementation authorized.
+STATUS: In progress (Step 0 approved 2026-12-07)
 AUTHOR: Ed May, BLDGTYP
-ISSUE: none (local planning draft)
+ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/697
 
 ## Current state
 
 - Planning packet drafted and all ten design decisions (`FB-D01`–`FB-D10`) confirmed by Ed on 2026-12-05.
-- No GitHub issue opened yet (open once the clickable UI mockup is reviewed).
-- No UI mockup, backend Worker, or extension code has been created.
+- The [clickable mockup and gallery](mockups/README.md) are approved by Ed on 2026-12-07 under `FB-D10`.
+- `make ui-gallery MOCKUP=planning/features/unscheduled/in-app-feedback/mockups/mockup.html` captured
+  eight scenes. A local browser check using `browser_evidence.cjs` and `pane_fit.cjs` verified the
+  layout at 1280 × 800, 420 × 732, and 360 × 520 and exercised focus return, keyboard submit,
+  offline draft retention, visible recovery actions, clipboard copy, retry, and the incident handoff.
+- [Issue #697](https://github.com/ph-composer/ph-composer-skp/issues/697) tracks the implementation.
 
 ## Decisions (`FB-D01`–`FB-D10`)
 
 | ID | Topic | Status |
 | --- | --- | --- |
-| `FB-D01` | Submission transport | Confirmed: first-party Cloudflare Worker relay (`feedback.ph-composer.com/v1/submit`) via Ruby `Sketchup::Http::Request` |
+| `FB-D01` | Submission transport | Confirmed: first-party Cloudflare Worker relay (`feedback.bldgtyp.com/v1/submit`) via Ruby `Sketchup::Http::Request` |
 | `FB-D02` | Initial destination | Confirmed: email to `phtools@bldgtyp.com` via relay (swappable/expandable server-side later) |
 | `FB-D03` | UI surface | Confirmed: in-panel modal (`overlay.formDialog`) inside the main panel |
 | `FB-D04` | Entry points & header placement | Confirmed: panel header `[IP \| SI] [Feedback] [Setup]` + `Extensions > PH-Composer > Send Feedback…` + Help & Diagnostics handoff with incident ID |
@@ -31,21 +35,23 @@ ISSUE: none (local planning draft)
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | `FB-G1` | Pass on macOS 2026-12-07 (GET and POST); Windows not run | `Sketchup::Http::Request` POST/TLS/timeout probe on SketchUp 2026 macOS. GET, TLS verification and the missing timeout: the release packet's `RV-04` probe ([evidence](../../../archive/release-and-versioning/evidence/rv-04-http-probe.md)). POST with JSON and custom headers, 200 KB bodies, 2xx and 4xx answers and the headers SketchUp adds: [POST probe](evidence/fb-g1-post-probe.md). Summary in [measured host behavior](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#outbound-http). The relay must accept SketchUp's `Origin` header |
-| `FB-G2` | Not run | Live Cloudflare Worker + Resend smoke test to `phtools@bldgtyp.com` + rate-limit/abuse tests |
+| `FB-G2` | Pass 2026-12-07 | [Live delivery evidence](evidence/fb-g2-live-delivery.md). The public Worker returned `503` while disabled, `400` for an invalid request, and `202` for the synthetic smoke test. The same message arrived in Rackspace and Gmail. Rackspace preserved the `Reply-To` address and exact attachment bytes. Fourteen Worker tests and the local workerd quota check passed. |
 
-## Stages (none authorized)
+## Stages
 
 | Stage | State | PR / Issue | Notes |
 | --- | --- | --- | --- |
-| Step 0 (Clickable UI mockup & issue intake) | Ready for go | — | Next step per `FB-D10` |
-| `FB-01` (Host spike + Cloudflare Worker / Resend) | Pending | — | Not authorized |
-| `FB-02` (Ruby feedback service & transport) | Pending | — | Not authorized |
-| `FB-03` (Panel UI & narrow-width fit) | Pending | — | Not authorized |
-| `FB-04` (Secondary entries, docs & native acceptance) | Pending | — | Not authorized |
+| Step 0 (Clickable UI mockup & issue intake) | Complete | [#697](https://github.com/ph-composer/ph-composer-skp/issues/697) | Mockup approved by Ed on 2026-12-07 under `FB-D10` |
+| `FB-01` (Host spike + Cloudflare Worker / Resend) | In review | [#698](https://github.com/ph-composer/ph-composer-skp/pull/698) | `FB-G1` verified. The [relay, tests and deployment configuration](../../../../services/feedback/README.md) include the shared Resend delivery cap. `FB-G2` verified live. |
+| `FB-02` (Ruby feedback service & transport) | Pending | — | Pending preceding stage |
+| `FB-03` (Panel UI & narrow-width fit) | Pending | — | Pending preceding stage |
+| `FB-04` (Secondary entries, docs & native acceptance) | Pending | — | Pending preceding stage |
 
 ## Next step
 
-When Ed gives the go for Step 0, scaffold the clickable mockup under
-`planning/features/unscheduled/in-app-feedback/mockups/` via `make mockup-new` and review the
-rendered gallery across `1280x800`, `420x732`, and `360x520` before opening the GitHub issue and
-authorizing `FB-01`.
+Merge FB-01 on green CI with both review threads resolved, then start FB-02.
+
+The [independent review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226006178)
+covered the Worker and plan. Both threads are resolved. The [re-review](https://github.com/ph-composer/ph-composer-skp/pull/698#pullrequestreview-6226062913)
+covers functional head `c87e25c7`. The subsequent plan edit corrects the hostname and records the
+deployment and delivery evidence without changing Worker code or checked-in configuration.

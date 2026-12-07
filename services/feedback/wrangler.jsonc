@@ -1,0 +1,18 @@
+{
+  "name": "ph-composer-feedback",
+  "main": "feedback.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "routes": [{ "pattern": "feedback.bldgtyp.com", "custom_domain": true }],
+  "vars": {
+    "FEEDBACK_ENABLED": "false",
+    "FEEDBACK_FROM": "feedback@ph-composer.com",
+    "FEEDBACK_TO": "phtools@bldgtyp.com"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "RATE_LIMITER", "class_name": "FeedbackRateLimit" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackRateLimit"] }]
+}

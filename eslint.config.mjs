@@ -124,4 +124,27 @@ export default [
     },
     rules: SHARED_RULES,
   },
+  {
+    // The feedback relay runs in Cloudflare Workers. Its offline tests use Node's Web APIs.
+    files: ["services/feedback/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        ...NODE_GLOBALS,
+        AbortSignal: "readonly",
+        Headers: "readonly",
+        ReadableStream: "readonly",
+        Request: "readonly",
+        Response: "readonly",
+        TextDecoder: "readonly",
+        TextEncoder: "readonly",
+        btoa: "readonly",
+        crypto: "readonly",
+        fetch: "readonly",
+        structuredClone: "readonly",
+      },
+    },
+    rules: SHARED_RULES,
+  },
 ];
