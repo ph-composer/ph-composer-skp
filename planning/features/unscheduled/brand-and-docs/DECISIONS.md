@@ -134,7 +134,7 @@ Keep the mark's white block tones as drawn. Whenever the mark sits on a pure `#f
 place it on a warm tinted ground (`#f6f3ec`) or a subtle framed surface so the top faces remain
 legible.
 
-### BR-D16. Brand assets live in `ph-composer/brand` (closes `BR-O5`; 2026-11-28)
+### BR-D16. Brand assets live in `ph-composer/brand` (closes `BR-O5`; 2026-11-28; superseded by `BR-D21`)
 
 Create a dedicated suite-level repository `ph-composer/brand` (mirroring `bldgtyp/bt-branding`) to
 hold `lift_mark.py`, master SVGs/PNGs, wordmark lockups, web favicons/social previews, CSS brand
@@ -176,6 +176,15 @@ small-size windowless variant (`BR-D2`), eliminates white-on-white silhouette lo
 backing (`BR-D15`), and gives a true solid 1-color silhouette (`mark-mono.svg`, `mark-mono-dark.svg`;
 closes `BR-O2`). The alpha crane illustration (`crane.svg` in the app empty state and
 `crane-construction.webp` on the landing page) stays in place while PH-Composer is in alpha.
+
+### BR-D21. The brand kit and the design system share one public repository (supersedes `BR-D16`; 2026-12-07)
+
+The brand kit and the panel design system live together in
+[`ph-composer/ph-composer-design-system`](https://github.com/ph-composer/ph-composer-design-system), so contributors and their agents find them in one
+public place. `ph-composer/brand` was imported under `brand/` with its history; it stays as it was
+and its README points to the new home. The design system moved there from the private claude.ai
+Design System artifact, which remains an optional mirror for the owner. Product repositories still
+vendor only the compiled files they ship. `BR-04` now syncs that repository.
 
 ## Tried and set aside
 

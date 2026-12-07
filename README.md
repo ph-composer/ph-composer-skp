@@ -25,7 +25,8 @@ An alpha build may not open models made with an earlier alpha. The
 ## Contribute
 
 Start with the [development guide](docs/DEVELOPMENT.md) and the [engineering context](context/.index.md).
-Coding agents start at [AGENTS.md](AGENTS.md). Sign off each commit under the
+Coding agents start at [AGENTS.md](AGENTS.md). The panel's tokens, kit-part guidelines and the
+brand kit are in the [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system). Sign off each commit under the
 [Developer Certificate of Origin](docs/DCO.md). Use the [security policy](docs/SECURITY.md) for
 vulnerability reporting.
 

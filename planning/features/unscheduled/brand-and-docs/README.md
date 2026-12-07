@@ -23,7 +23,7 @@ forward without blocking on long-form documentation and tutorial authoring:
 
 ## Read order
 
-1. [DECISIONS.md](DECISIONS.md): brand and operational decisions (`BR-D1` to `BR-D19`), ruled-out directions, and Track 3 open questions.
+1. [DECISIONS.md](DECISIONS.md): brand and operational decisions (`BR-D1` to `BR-D21`), ruled-out directions, and Track 3 open questions.
 2. [PLAN.md](PLAN.md): detailed stages for Track 1 and Track 2, verification requirements, and the Track 3 planning brief.
 3. [STATUS.md](STATUS.md): current state, stage table, and next step.
 4. [mockups/](mockups/README.md): the canvas source, the mark generator (`lift_mark.py`), and the generated marks.
@@ -55,6 +55,6 @@ Out of scope:
 ## Why this packet sits here
 
 The brand belongs to the suite, and this repository is one product in it. The packet lives here
-because this is the only PH-Composer repository with a `planning/` tree. Master brand assets will
-move to `ph-composer/brand` in `BR-01` (`BR-D16`), and the landing site will live in
+because this is the only PH-Composer repository with a `planning/` tree. Master brand assets
+live in [`ph-composer/ph-composer-design-system`](https://github.com/ph-composer/ph-composer-design-system) under `brand/` (`BR-D21`, which superseded `BR-D16`), and the landing site will live in
 `ph-composer/ph-composer.github.io` in `BR-05` (`BR-D18`).

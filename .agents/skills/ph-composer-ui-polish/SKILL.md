@@ -12,7 +12,7 @@ Treat every screen as one view of a single application, never a standalone visua
 - **Design for the consultant:** Make the next step obvious, keep the work surface stationary, and cut unnecessary words and controls. Push back on any direction (including the owner's) that harms end-user clarity before building it.
 - **Geometry first, then action:** The user selects geometry, then chooses one attribute action. Modal action-first tools are secondary unless the feature plan justifies them (`context/TECH_STACK.md`, "Rules for later features").
 - **Kit reusability:** A shared UI kit pattern that depends on one feature's data shape is a kit defect.
-- **Design System sync:** Stylesheets in `src/ph_composer/html/` are the authority. The private [PH-Composer Design System](https://claude.ai/artifact/77GLrkZxtkxo9TksTbvodL) artifact is a reading aid; after changing a kit token, type style, shared part, or state, re-sync the artifact from `main` in the same piece of work and report whether it was done (or why not).
+- **Design System sync:** Stylesheets in `src/ph_composer/html/` are the authority. The public [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system) repository is the reading aid: tokens, kit-part guidelines with static previews, and the brand kit. After changing a kit token, type style, shared part, or state, open a pull request there in the same piece of work, following its `AGENTS.md` (`tools/check_bundle.py` lists the stylesheets that changed), and report whether it was done (or why not). The owner's private claude.ai Design System artifact mirrors that repository and is optional.
 
 ## Establish the Baseline
 

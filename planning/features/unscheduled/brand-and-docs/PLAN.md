@@ -162,13 +162,13 @@ the panel's shared tokens and components while preserving SketchUp-native neutra
 
 ### BR-04. Design System sync
 
-Bring the private PH-Composer Design System reading aid into sync once `BR-01` and `BR-03` have
-merged to `main`.
+Bring the PH-Composer Design System reading aid ([`ph-composer/ph-composer-design-system`](https://github.com/ph-composer/ph-composer-design-system),
+`BR-D21`) into sync once `BR-01` and `BR-03` have merged to `main`.
 
 **Scope**
 - Replace the retired teal tokens with the shipped SketchUp-grey, espresso and green tokens from
   `BR-03`.
-- Add a Logos asset group populated with the `BR-01` files.
+- Link the brand kit, now under `brand/` in the same repository, from the guidelines.
 - Add a Brand section to its README documenting the Lift mark, the product-colour rule
   (`BR-D3`/`BR-D14`), the tinted-ground rule (`BR-D15`), and the web vs in-app type split
   (`BR-D7`/`BR-D8`).

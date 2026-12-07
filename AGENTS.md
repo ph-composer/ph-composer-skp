@@ -20,6 +20,7 @@ HBJSON is the canonical export.
 | Programs, Dwellings, Equipment Sets and Building Segment settings | [Programs records](context/CONTRACTS.md#programs-schedules-and-equipment-sets), [occupancy](context/CONTRACTS.md#occupancy), [Program export](context/CONTRACTS.md#program-export), [Building Segments at export](context/CONTRACTS.md#building-segments-at-export), [Segment settings sections](context/EXTENSIBILITY.md#building-segment-settings), [Programs operations](docs/AGENT_GUIDE.md#programs-schedules-and-equipment-sets) and [the user guide](docs/PRODUCT.md#assign-programs-dwellings-and-equipment-sets) |
 | Shading surfaces | [Shading mark](context/CONTRACTS.md#the-shading-mark), [reading shading from another feature](context/CONTRACTS.md#reading-shading-from-another-feature), [shading operations](docs/AGENT_GUIDE.md#shading) and [the user guide](docs/SHADING.md) |
 | HBJSON and METr export, exporters and exporter-scoped findings | [Exporter seam](context/TECH_STACK.md#the-exporter-seam), [exporter names](context/CONTRACTS.md#exporter-names), [the Export tab](docs/PRODUCT.md) and [agent export](docs/AGENT_GUIDE.md) |
+| Panel look, tokens, kit-part guidelines and brand assets | [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system) (start at its `AGENTS.md`), then the [UI polish skill](.agents/skills/ph-composer-ui-polish/SKILL.md) |
 | Host and preview tools | [Host kit](tools/hostkit/.index.md), [UI preview](tools/ui-preview/.index.md) and [outline map data](tools/map_data/README.md) |
 | Active work and acceptance | [Planning status](planning/STATUS.md), then the owning packet and [native case ledger](planning/native-acceptance/README.md) |
 
@@ -46,7 +47,8 @@ in code, schemas and UI text.
 Load the [architecture review skill](.agents/skills/ph-composer-architecture-review/SKILL.md)
 before substantive code changes or contribution design. For Ruby work, give the same reviewer
 the [Ruby quality criteria](.agents/skills/ph-composer-ruby-quality/SKILL.md). For HtmlDialog work,
-load the [UI polish skill](.agents/skills/ph-composer-ui-polish/SKILL.md) and its reference first.
+load the [UI polish skill](.agents/skills/ph-composer-ui-polish/SKILL.md) and its reference first,
+and read the [design system](https://github.com/ph-composer/ph-composer-design-system) for tokens and kit-part guidelines.
 Review documentation against its owning sources and check its cross-references.
 
 ## Verification

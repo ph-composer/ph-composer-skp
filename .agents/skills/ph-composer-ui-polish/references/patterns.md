@@ -1,6 +1,6 @@
 # PH-Composer UI Reference Patterns
 
-All paths below are relative to `src/ph_composer/html/`. The UI kit registers modules with `PhComposerUI.define` and uses the `phc-` class prefix. Reinspect the live file before reusing or extracting a shared primitive.
+Token values, kit-part guidelines and static previews are in the [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system). All paths below are relative to `src/ph_composer/html/`. The UI kit registers modules with `PhComposerUI.define` and uses the `phc-` class prefix. Reinspect the live file before reusing or extracting a shared primitive.
 
 ## Shared Primitives
 
