@@ -8,7 +8,7 @@ require "extensions.rb"
 module PhComposer
   EXTENSION_ID = "ph_composer" unless const_defined?(:EXTENSION_ID)
   EXTENSION_NAME = "PH-Composer" unless const_defined?(:EXTENSION_NAME)
-  VERSION = "0.2.0a3" unless const_defined?(:VERSION)
+  VERSION = "0.2.0a4" unless const_defined?(:VERSION)
   ROOT = File.join(__dir__, EXTENSION_ID).freeze unless const_defined?(:ROOT)
 
   unless const_defined?(:EXTENSION)
