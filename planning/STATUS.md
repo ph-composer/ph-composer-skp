@@ -78,6 +78,10 @@ States: `Requested` · `Scoped` · `In progress` · `Blocked` · `In review` ·
 
 ## Recently merged
 
+The [December pre-alpha security review](archive/security-review-2026-12/README.md) is complete.
+GitHub shows all eight implementation issues closed. The archive records merge and verification
+evidence and links the separate Windows host gate.
+
 One shared deep-freeze helper [merged through PR #83](https://github.com/ph-composer/ph-composer-skp/pull/83)
 on 2026-10-07 as `7fbd8fd` and is [archived](archive/shared-deep-freeze.md). All ten settings and
 registry copy-then-freeze call sites use `DeepCopy.frozen`; both private helpers are removed.
