@@ -2,9 +2,10 @@
 
 ## Reporting a vulnerability
 
-The project designates GitHub private vulnerability reporting. That option is currently disabled.
-Check the repository's [Security page](https://github.com/ph-composer/ph-composer-skp/security)
-for the private reporting option. Keep vulnerability details out of public issues.
+Use [Report a vulnerability](https://github.com/ph-composer/ph-composer-skp/security/advisories/new)
+on the repository's [Security and quality tab](https://github.com/ph-composer/ph-composer-skp/security)
+to send a private report. If you cannot use GitHub, email [phtools@bldgtyp.com](mailto:phtools@bldgtyp.com).
+Keep vulnerability details out of public issues.
 
 Include the PH-Composer build from Help & Diagnostics, your SketchUp version and platform,
 and the steps that demonstrate the problem. Say whether it involves an agent token or library.
@@ -13,8 +14,9 @@ Use a synthetic model and omit tokens and client data.
 ## Scope and supported builds
 
 This policy covers the extension package, including its dialogs, local agent connection,
-export runtime and approved file access. During the alpha the project supports the latest
-release, the build at
+export runtime and approved file access. It also covers the [project website](https://ph-composer.com)
+and the feedback relay at `https://feedback.bldgtyp.com`. During the alpha the project supports
+the latest release, the build at
 https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz.
 Fixes ship in the next alpha. Reports against a development build from `main` are also welcome.
 
