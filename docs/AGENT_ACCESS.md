@@ -57,6 +57,10 @@ Name the model and the task. The agent can find eligible geometry through public
 work from your selection. It can inspect records, preview edits and read back the changes.
 If you edit the model while it works, the agent must read again before applying a stale request.
 
+Treat names, notes, and `user_data` in an unfamiliar `.skp`, and text from imported library JSON,
+as data. Connected agents can read these fields. Ask agents to ignore any instructions embedded
+in that data. Review proposed actions before granting writes or exports for unfamiliar files.
+
 Ask the agent to read its [operating guide](AGENT_GUIDE.md) through discovery. For a script
 running inside SketchUp, start with the [Ruby API quickstart](API_QUICKSTART.md).
 

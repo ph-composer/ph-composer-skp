@@ -59,8 +59,12 @@ def test_notes_fill_the_template_with_the_build_identity_and_digest(tmp_path: Pa
     assert result.returncode == 0, result.stderr
     notes = out.read_text(encoding="utf-8")
     assert [line for line in notes.splitlines() if line.startswith("## ")] == [
-        "## Install", "## Upgrade", "## Tested on", "## Model compatibility", "## Build",
+        "## Install", "## Upgrade", "## Tested on",
+        "## Model compatibility", "## Design and certification use", "## Build",
     ]  # fmt: skip
     assert "Version: `0.2.0a1`" in notes and "Build: `abc123def456`" in notes and f"Commit: `{COMMIT}`" in notes
+    assert "shasum -a 256 ph_composer.rbz" in notes
+    assert "Approve Unidentified Extensions" in notes
+    assert "Back up your `.skp`" in notes
     assert hashlib.sha256(built.read_bytes()).hexdigest() in notes
     assert "$" not in notes

@@ -15,8 +15,8 @@ module PhComposer
     FORMAT = 1
     MAX_LOG_BYTES = 256 * 1024
     MAX_PROBLEMS = 20
-    SUPPORTED_FLOOR = 23
-    SUPPORTED_TEXT = "SketchUp 2023 or later on macOS"
+    SUPPORTED_MACOS_MAJOR = 26
+    SUPPORTED_TEXT = "SketchUp 2026 on macOS"
     OMITTED = "Model geometry and names, file paths, library contents, request and response data, " \
               "screenshots, tokens, environment variables and project data"
     # What a problem line says, by the event that recorded it; the event name itself stays in the log.
@@ -58,7 +58,7 @@ module PhComposer
       major = version.split(".").first.to_i
       platform = Sketchup.platform == :platform_osx ? "macOS" : "Windows"
       { "sketchup" => version, "platform" => platform, "ruby" => RUBY_VERSION,
-        "supported" => platform == "macOS" && major >= SUPPORTED_FLOOR, "supported_text" => SUPPORTED_TEXT }
+        "supported" => platform == "macOS" && major == SUPPORTED_MACOS_MAJOR, "supported_text" => SUPPORTED_TEXT }
     end
 
     # The newest failures the log holds, newest first, each by its time, words and incident reference.

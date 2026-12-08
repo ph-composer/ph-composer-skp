@@ -34,6 +34,22 @@ class SupportDialogTest < PhComposerTestCase
     assert_equal({ "writing" => true, "last_error" => nil }, state.dig("about", "log"))
   end
 
+  def test_the_host_status_matches_the_verified_alpha_platform_and_version
+    [
+      [:platform_osx, "23.0.0", false],
+      [:platform_osx, "25.0.0", false],
+      [:platform_osx, "26.1.188", true],
+      [:platform_osx, "27.0.0", false],
+      [:platform_win, "26.1.188", false]
+    ].each do |platform, version, supported|
+      Sketchup.platform_value = platform
+      Sketchup.version_value = version
+
+      host = PhComposer::SupportReport.about.fetch("host")
+      assert_equal [supported, "SketchUp 2026 on macOS"], host.values_at("supported", "supported_text")
+    end
+  end
+
   def test_recent_problems_name_their_incident_and_never_their_details
     reference = Diagnostics.incident("operation_failed", raised { PhComposer::Preferences.set("zone_north", "x") },
                                      "operation" => "example.create")
