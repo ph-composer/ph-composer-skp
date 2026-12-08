@@ -24,13 +24,15 @@ Code PRs passed final-head CI and independent review. Organization profile docum
 local checks and independent review. The profile repository has no CI workflow. The security
 issue label returned zero open issues across all five public repositories after closeout.
 
+The extension changes shipped in [0.2.0a4](https://github.com/ph-composer/ph-composer-skp/releases/tag/v0.2.0a4).
+See the [exact-asset release checks](../release-and-versioning/evidence/0.2.0a4-release-check.md).
+
 ## Ongoing work
 
 - Windows native credential-store and compatibility checks remain in the
   [Windows support packet](../../features/unscheduled/windows-support/README.md).
 - The investigation retained optional defense-in-depth recommendations outside the eight
   implementation issues. Their disposition stays in the private investigation record.
-- Release identity and exact-asset host checks are recorded in the [release table](../../STATUS.md#releases).
 
 The current user-facing contracts are the [security policy](../../../docs/SECURITY.md),
 [privacy statement](../../../docs/PRIVACY.md), [licensing guide](../../../docs/LICENSING.md), and
