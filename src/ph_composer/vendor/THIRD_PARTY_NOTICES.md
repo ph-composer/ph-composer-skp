@@ -1,4 +1,4 @@
-# Third-party runtime components
+# Third-party components and data
 
 The bundled Pyodide 0.24.1 core embeds CPython 3.11.3. File sizes, SHA-256 hashes,
 wheel versions and source URLs are recorded in `manifest.json`. The extension license
@@ -31,5 +31,14 @@ does not resolve wheel dependencies, and the METr conversion does not import it.
 
 The honeybee-standards 2.0.7 metadata classifier says GPL-3.0, while its bundled
 LICENSE contains the MIT license. The unmodified wheel and its full license text
-are preserved; this notice does not erase that discrepancy. Public distribution
-remains subject to its separate gate.
+are preserved.
+
+## Panel icons and maps
+
+The panel includes [Lucide](https://lucide.dev/) icons under the ISC License.
+The [upstream notice](licenses/lucide-ISC-LICENSE.txt) includes the MIT terms for
+the Feather-derived icons it identifies.
+
+The outline maps in `html/map_borders.js` use Natural Earth 5.1.2 Admin 0 country
+and Admin 1 state and province data at 1:50m scale. Natural Earth publishes the
+data in the [public domain](https://www.naturalearthdata.com/about/terms-of-use/).

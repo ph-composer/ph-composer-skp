@@ -316,7 +316,7 @@ def refresh_manifest() -> None:
 
 
 def problems(manifest: dict[str, Any], extension: Path = EXTENSION) -> list[str]:
-    """Every disagreement between the manifest, the pins in this file and the files on disk."""
+    """Check the manifest against the pinned assets and the wheel licenses on disk."""
     found: list[str] = []
     expected = build_manifest(extension)
     for key in ("schema_version", "manifest_asset", "gates", "translation_assets", "packages", "wheel_order"):
@@ -331,6 +331,11 @@ def problems(manifest: dict[str, Any], extension: Path = EXTENSION) -> list[str]
         for field in ("bytes", "sha256", "mime"):
             if declared[name].get(field) != actual[name][field]:
                 found.append(f"{field} mismatch: {name}")
+    for pin in PACKAGE_PINS:
+        distribution = pin.filename.split("-", 1)[0]
+        license_path = f"vendor/licenses/{distribution}-{pin.version}-LICENSE.txt"
+        if not (extension / license_path).is_file():
+            found.append(f"missing wheel license: {license_path}")
     return found
 
 
