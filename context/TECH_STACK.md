@@ -434,6 +434,10 @@ and knows no sign-in mode, address or vendor. The OS credential store
 (`library/connection/credential_store.rb`) is Fiddle on `Security.framework` on macOS, observed on
 SketchUp 2026 only, and Credential Manager on Windows, written and not yet observed on any host. No
 credential, credential-bearing address or provider body reaches the HtmlDialog or a public result.
+The Windows calls keep the UTF-16LE target and binary credential buffers live through the native call.
+Both backends copy successful read results into Ruby and release the native allocation even if
+conversion raises. Keychain reads request password data alone. Mutations that retrieve an item
+reference release it after use.
 
 ## Errors
 

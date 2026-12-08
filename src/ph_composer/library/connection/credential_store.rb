@@ -101,10 +101,9 @@ module PhComposer
           end
 
           def read(provider_id, connection_id)
-            status, item, value = find(service(provider_id), connection_id, :data => true)
+            status, _item, value = find(service(provider_id), connection_id, :data => true)
             return nil if status == NOT_FOUND
 
-            api.CFRelease(item) if status.zero?
             check!(status)
             value
           end
@@ -128,22 +127,23 @@ module PhComposer
             "ph-composer.#{provider_id}"
           end
 
-          # [status, item, value]; the value is read only when asked for and freed at once.
+          # [status, item, value]; request an item for mutation or password bytes for reading.
           def find(service, account, data:)
             functions = api
-            length = Fiddle::Pointer.malloc(4, Fiddle::RUBY_FREE)
-            content = slot
-            item = slot
+            length = Fiddle::Pointer.malloc(4, Fiddle::RUBY_FREE) if data
+            content = slot if data
+            item = slot unless data
             status = functions.SecKeychainFindGenericPassword(nil, service.bytesize, service, account.bytesize,
-                                                              account, data ? length : nil, data ? content : nil, item)
+                                                              account, length, content, item)
             return [status, nil, nil] unless status.zero?
+            return [status, item.ptr, nil] unless data
 
-            value = nil
-            if data
-              value = content.ptr[0, length[0, 4].unpack1("L")].dup
-              functions.SecKeychainItemFreeContent(nil, content.ptr)
+            password = content.ptr
+            begin
+              [status, nil, password[0, length[0, 4].unpack1("L")]]
+            ensure
+              functions.SecKeychainItemFreeContent(nil, password)
             end
-            [status, item.ptr, value]
           end
 
           def slot
@@ -188,16 +188,18 @@ module PhComposer
           def write(provider_id, connection_id, value)
             functions = api
             credential = functions::CREDENTIALW.malloc(Fiddle::RUBY_FREE)
-            target = wide(target(provider_id, connection_id))
-            blob = Fiddle::Pointer[value]
+            target_name = wide_target(provider_id, connection_id)
+            # CREDENTIALW stores only addresses. Keep the Fiddle pointers and their strings in this frame.
+            target_buffer = Fiddle::Pointer[target_name]
+            blob_buffer = Fiddle::Pointer[value]
             credential.Flags = 0
             credential.Type = CRED_TYPE_GENERIC
-            credential.TargetName = target
+            credential.TargetName = target_buffer.to_i
             credential.Comment = nil
             credential.LastWrittenLow = 0
             credential.LastWrittenHigh = 0
             credential.CredentialBlobSize = value.bytesize
-            credential.CredentialBlob = blob
+            credential.CredentialBlob = blob_buffer.to_i
             credential.Persist = CRED_PERSIST_LOCAL_MACHINE
             credential.AttributeCount = 0
             credential.Attributes = nil
@@ -209,19 +211,26 @@ module PhComposer
           def read(provider_id, connection_id)
             functions = api
             out = Fiddle::Pointer.malloc(Fiddle::SIZEOF_VOIDP, Fiddle::RUBY_FREE)
-            unless functions.CredReadW(wide(target(provider_id, connection_id)), CRED_TYPE_GENERIC, 0, out) == 1
+            target_name = wide_target(provider_id, connection_id)
+            unless functions.CredReadW(Fiddle::Pointer[target_name], CRED_TYPE_GENERIC, 0, out) == 1
               return nil if last_error == ERROR_NOT_FOUND
 
               check!(0)
             end
-            credential = functions::CREDENTIALW.new(out.ptr)
-            value = Fiddle::Pointer.to_ptr(credential.CredentialBlob)[0, credential.CredentialBlobSize].dup
-            functions.CredFree(out.ptr)
-            value
+
+            buffer = out.ptr
+            begin
+              credential = functions::CREDENTIALW.new(buffer)
+              Fiddle::Pointer.to_ptr(credential.CredentialBlob)[0, credential.CredentialBlobSize]
+            ensure
+              functions.CredFree(buffer)
+            end
           end
 
           def delete(provider_id, connection_id)
-            return true if api.CredDeleteW(wide(target(provider_id, connection_id)), CRED_TYPE_GENERIC, 0) == 1
+            functions = api
+            target_name = wide_target(provider_id, connection_id)
+            return true if functions.CredDeleteW(Fiddle::Pointer[target_name], CRED_TYPE_GENERIC, 0) == 1
             return false if last_error == ERROR_NOT_FOUND
 
             check!(0)
@@ -229,12 +238,8 @@ module PhComposer
 
           private
 
-          def target(provider_id, connection_id)
-            "ph-composer/#{provider_id}/#{connection_id}"
-          end
-
-          def wide(text)
-            Fiddle::Pointer[(text + "\0").encode("UTF-16LE")]
+          def wide_target(provider_id, connection_id)
+            "ph-composer/#{provider_id}/#{connection_id}\0".encode(Encoding::UTF_16LE)
           end
 
           def last_error
