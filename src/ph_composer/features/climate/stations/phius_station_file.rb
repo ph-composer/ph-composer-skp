@@ -89,7 +89,11 @@ module PhComposer
         # A label as the file may write it, compared without its unit: "Latitude [°]" and "Height a.s.l. (m)"
         # read as "latitude" and "height a.s.l".
         def normalized(label)
-          label.gsub(/[\[(].*?[\])]/, " ").downcase.split.join(" ").chomp(".")
+          # Consume an unfinished annotation through the end of the cell so its text is visited once.
+          without_units = label.gsub(/[\[(][^\])]*(?:[\])]|\z)/) do |annotation|
+            annotation.end_with?("]", ")") ? " " : annotation
+          end
+          without_units.downcase.split.join(" ").chomp(".")
         end
 
         # The header row is the first that labels a latitude after its first cell.

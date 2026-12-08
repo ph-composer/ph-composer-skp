@@ -46,6 +46,22 @@ class ClimateStationFileTest < PhComposerTestCase
                  READER.header(bytes))
   end
 
+  def test_unit_annotations_are_ignored_when_matching_header_and_series_labels
+    raw = bytes.sub("Height a.s.l. (m)", " HEIGHT A.S.L. [m] (elevation) ")
+               .sub("Temperature outdoor", "Temperature [dry bulb] outdoor (C)")
+
+    assert_equal READER.header(bytes), READER.header(raw)
+    assert_equal READER.parse(bytes), READER.parse(raw)
+  end
+
+  def test_unfinished_unit_annotation_does_not_match_a_required_label
+    raw = bytes.sub("Height a.s.l. (m)", "Height a.s.l. (m")
+
+    error = assert_raises(READER::Unreadable) { READER.header(raw) }
+    assert_equal "header", error.row
+    assert_includes error.message, "elevation_m is missing"
+  end
+
   def test_a_missing_series_row_a_short_row_and_a_non_number_each_fail_naming_the_row
     assert_equal "Global", unreadable(:drop => "Global").row
     assert_equal "Sky temperature", unreadable(:drop => "Sky temperature").row
