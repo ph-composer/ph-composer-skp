@@ -35,13 +35,13 @@ PH-Composer is a free, open-source SketchUp extension for authoring Phius passiv
 
 ## Install and status
 
-> **Public alpha:** Tested only on macOS with SketchUp 2026. Windows and the SketchUp 2023 floor are not yet verified. An alpha build may not open models made with an earlier alpha; each release's notes list which earlier builds' models it opens. See [planning/STATUS.md](planning/STATUS.md) for current feature and platform acceptance.
+> **Public alpha:** Tested on macOS with SketchUp 2026 only. Back up your `.skp` file before opening it in an alpha build. Models saved with one alpha may fail to open in another. Check the release notes for model compatibility and [project status](planning/STATUS.md) for platform verification.
 
-1. Download the newest build from [`ph_composer.rbz`](https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz) (every published build is listed under [GitHub Releases](https://github.com/ph-composer/ph-composer-skp/releases)).
-2. In SketchUp, open **Extensions > Extension Manager**, choose **Install Extension**, pick the `.rbz`, and restart SketchUp.
-3. To upgrade, uninstall the old build in Extension Manager, restart SketchUp, then install the new one. See [docs/HELP.md](docs/HELP.md) for installation and troubleshooting details.
+1. Download [`ph_composer.rbz`](https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_composer.rbz). In Terminal, run `shasum -a 256 ph_composer.rbz` from the download folder and compare the result with the SHA-256 in the [matching release notes](https://github.com/ph-composer/ph-composer-skp/releases). Install only if they match.
+2. In SketchUp, open **Extensions > Extension Manager**, choose **Install Extension**, and select the `.rbz`. Alpha packages are unsigned by Trimble. If your policy blocks the extension, choose **Approve Unidentified Extensions** in Extension Manager settings, restart SketchUp, and approve PH-Composer. See [installation help](docs/HELP.md).
+3. To upgrade, uninstall the old build in Extension Manager, restart SketchUp, then install the new one.
 
-PH-Composer is an authoring interface and does not run energy calculations itself. You still need a valid METr subscription license to run simulations in METr.
+PH-Composer authors models. Simulation and compliance verification take place outside the extension. Run simulations in METr with a valid subscription, and use the applicable code or Phius certification process to verify compliance. You are responsible for checking the HBJSON, `.metr.json`, and companion report before using them for design, code compliance, or Phius certification. PH-Composer is provided "AS IS," without warranty. See [LICENSE](LICENSE), sections 15 and 16.
 
 ## Documentation
 
@@ -52,6 +52,7 @@ PH-Composer is an authoring interface and does not run energy calculations itsel
 | [Shading guide](docs/SHADING.md) | Tagging neighbors, fins, and overhangs as shading surfaces |
 | [Rhino geometry handoff](docs/RHINO_HANDOFF.md) | Bringing Rhino Zone shells into SketchUp |
 | [PH-Navigator catalog handoff](docs/PH_NAVIGATOR_CATALOG_HANDOFF.md) | Reusing a PH-Navigator project catalog as editable local definitions |
+| [Privacy and data handling](docs/PRIVACY.md) | Data stored locally and sent by optional services |
 | [Agent access](docs/AGENT_ACCESS.md) | Connecting local scripts and coding agents through explicit grants |
 | [Ruby API quickstart](docs/API_QUICKSTART.md) | Scripting PH-Composer through its public Ruby API |
 | [Library provider guide](docs/LIBRARY_PROVIDER_EXAMPLE.md) | Registering a third-party SketchUp Library provider |
@@ -68,4 +69,4 @@ PH-Composer is an authoring interface and does not run energy calculations itsel
 
 PH-Composer is licensed under [AGPL-3.0-or-later](LICENSE). See [Licensing](docs/LICENSING.md) for third-party components, library data, and contributions. The **PH-Composer** name and **Open Floorplan** mark are reserved for official releases (see the [trademark policy](https://github.com/ph-composer/ph-composer-design-system/blob/main/design-system/brand.md#4-name-and-trademark-policy)).
 
-Started by [BLDGTYP, LLC](https://www.bldgtyp.com). Independent of Phius, C3RRO, and PH-Tools.
+Started by [BLDGTYP, LLC](https://www.bldgtyp.com). Independent of Phius, C3RRO, PH-Tools, and Trimble. SketchUp is a trademark of Trimble Inc. PH-Composer is neither endorsed nor sponsored by Trimble.

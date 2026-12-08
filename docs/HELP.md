@@ -14,8 +14,15 @@ https://github.com/ph-composer/ph-composer-skp/releases/latest/download/ph_compo
 its release notes at https://github.com/ph-composer/ph-composer-skp/releases/latest. Every
 published build is listed at https://github.com/ph-composer/ph-composer-skp/releases.
 
-To install, open Extensions > Extension Manager in SketchUp, choose Install Extension and select
-the `.rbz` file. Restart SketchUp.
+Before installing, run `shasum -a 256 ph_composer.rbz` in Terminal from the download folder.
+Compare the result with the SHA-256 in the matching GitHub release notes. Install only if they
+match.
+
+In SketchUp, open Extensions > Extension Manager, choose Install Extension, and select the
+`.rbz` file. Alpha packages are unsigned by Trimble. If SketchUp blocks PH-Composer, open
+Extension Manager settings and set the loading policy to Approve Unidentified Extensions.
+Restart SketchUp and approve PH-Composer. For the available policies, see
+https://help.sketchup.com/en/extensions-loading-policy.
 
 To upgrade, uninstall the PH-Composer build you have in Extension Manager. Restart SketchUp, then
 install the new build. Help & Diagnostics shows your installed version and build. If a build was
@@ -25,11 +32,13 @@ build left behind; PH-Composer does not load them.
 To see whether a newer build is published, choose Check for updates in Help & Diagnostics. It asks
 https://ph-composer.com/latest.json once and answers in the window: you have the newest build, a newer
 build is available (with Download and Release notes), or it could not check (with a link to the
-releases page). It sends nothing about you or your model, and PH-Composer never checks by itself.
+releases page). The request includes normal network metadata such as your IP address and
+SketchUp's User-Agent. The installed PH-Composer version is compared on your computer. PH-Composer
+checks only when you ask.
 
-An alpha build may not open models made with an earlier alpha. Each release's notes say which
-earlier builds' models it opens. A record it cannot read is reported as a problem and is not
-changed; enter it again.
+Back up your `.skp` file before opening it in an alpha build. An alpha build may not open models
+made with an earlier alpha. Check the release notes for model compatibility. If PH-Composer
+cannot read a record, it reports the problem and leaves the record as it is.
 
 ## Checking the result of an edit
 

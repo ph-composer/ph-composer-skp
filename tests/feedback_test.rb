@@ -23,7 +23,7 @@ class FeedbackTest < PhComposerTestCase
     about.fetch("host")["username"] = "secret-user"
     expected_context = { "product" => "PH-Composer", "version" => PhComposer::VERSION, "build" => "development",
                          "commit" => nil, "sketchup" => "23.0.0", "platform" => "macOS", "ruby" => RUBY_VERSION,
-                         "supported_host" => true, "active_tab" => "assemblies", "incident" => "PHC-3FA9C1" }
+                         "supported_host" => false, "active_tab" => "assemblies", "incident" => "PHC-3FA9C1" }
     Sketchup.stub(:active_model, -> { flunk "Feedback read the active Model" }) do
       SupportReport.stub(:about, about) do
         context = Feedback.context(DRAFT)

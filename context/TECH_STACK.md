@@ -460,6 +460,9 @@ identify the running installation. Both show the recorded build ID, Development 
 Build unavailable. A recorded commit ending in `-dirty` marks the displayed build as dirty source.
 The commit is available in a tooltip when recorded.
 
+Help & Diagnostics, the support report and feedback context use the alpha's verified host scope,
+SketchUp 2026 on macOS. SketchUp 2023 stays the implementation compatibility floor.
+
 A package's `build.json` also lists its shipped Ruby files, and the composition root loads only those
 from the foundation directories (`BuildIdentity.foundation_files`). Installing over an older build
 leaves the files it no longer ships ([measured](SKETCHUP_HOST_BEHAVIOR.md#installing-a-build)); the walk
