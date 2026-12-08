@@ -1543,7 +1543,8 @@ reads its headers in under 0.1 s in SketchUp 2026's Ruby, so the read is synchro
 
 - **Reader** (`PhiusStationFile`, pure): bytes in, at most 64 KiB, read as Windows-1252 into UTF-8
   with an undefined byte replaced. Rows are tab-delimited and matched by their first cell, compared
-  without its unit and case. The header row is the first whose cells include `Latitude`; its first
+  without its unit and case. Label normalization consumes each unit annotation once, retaining any
+  unfinished annotation as label text. The header row is the first whose cells include `Latitude`; its first
   cell is the station's name (1 to 120 characters) and `Latitude`, `Longitude`, `Height a.s.l.` and
   `Daily temperature variation summer` each take the next non-empty cell. The series rows are
   `Temperature outdoor`, `North`, `East`, `South`, `West`, `Global`, `Dewpoint` and `Sky
