@@ -16,6 +16,9 @@ import vendor
 def extension(tmp_path: Path) -> Path:
     for name in vendor.RUNTIME_FILES:
         write(tmp_path / "vendor" / "pyodide" / name, f"{name} bytes")
+    for pin in vendor.PACKAGE_PINS:
+        wheel_name_and_version = "-".join(pin.filename.split("-", 2)[:2])
+        write(tmp_path / "vendor" / "licenses" / f"{wheel_name_and_version}-LICENSE.txt", "fixture license")
     write(tmp_path / "html" / "runtime.html", "<p>runtime</p>")
     write(tmp_path / "python" / "ph_composer_translation" / "__init__.py", "")
     write(tmp_path / "shell" / "panel.rb", "# not served")
@@ -57,6 +60,15 @@ def test_pin_and_gate_drift_is_reported(extension: Path) -> None:
     manifest["gates"]["installed_ceiling_bytes"] = 99_000_000
     manifest["pyodide"]["version"] = "0.25.0"
     assert vendor.problems(manifest, extension) == ["gates drift", "Pyodide pin or asset drift"]
+
+
+def test_a_previous_version_license_does_not_cover_a_pinned_wheel(extension: Path) -> None:
+    manifest = vendor.build_manifest(extension)
+    licenses = extension / "vendor" / "licenses"
+    (wheel_license,) = licenses.glob("honeybee_ph-*-LICENSE.txt")
+    wheel_license.rename(licenses / "honeybee_ph-0.0.0-LICENSE.txt")
+
+    assert vendor.problems(manifest, extension) == [f"missing wheel license: {wheel_license.relative_to(extension)}"]
 
 
 def test_installed_bytes_counts_every_asset_and_the_manifest(extension: Path) -> None:

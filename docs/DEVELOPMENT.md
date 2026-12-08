@@ -97,6 +97,10 @@ make install  # replaces this extension in SketchUp's Plugins folder
 You can also install the RBZ through Extension Manager. Restart SketchUp after replacing the
 loader. Close and reopen the panel after installing changes to its assets.
 
+`make runtime-check` requires a versioned license for each pinned wheel. When updating a wheel,
+copy its upstream license into `src/ph_composer/vendor/licenses/` under the new wheel name and
+version, and remove the superseded file.
+
 `make rbz-check` verifies the package contents and size limits. The package's
 `ph_composer/build.json` records a 12-character digest of the shipped files, the source commit and
 the sorted list of shipped Ruby files. A `-dirty` suffix identifies a build made with local source
