@@ -55,6 +55,8 @@ def document() -> dict[str, Any]:
             "id": "zone_A",
             "name": "Synthetic Zone",
             "building_segment": "Synthetic Building",
+            "building_segment_id": "bsg_Synthetic01",
+            "building_segment_export_identifier": "bseg_Synthetic01",
             "level": None,
             "face_ids": ["face_wall"],
         }
@@ -138,7 +140,7 @@ def test_signature_includes_size_dependent_uw_and_ignores_presentation() -> None
     for side in rows[2]["sides"].values():
         side["frame"]["name"] = "Renamed frame"
         side["install_name"] = "Renamed install"
-    value["sections"][FaceSection.id] = {"version": 1, "records": []}
+    value["sections"][FaceSection.id] = {"version": 2, "records": []}
     translated = translate(value, (FaceSection(), WindowConstructionSection(), ApertureSection()))
     objects = translated.objects(WINDOW_CONSTRUCTION_SECTION_ID)
     first, large, equal = [objects[row["id"]].construction for row in rows[:3]]  # ty: ignore[unresolved-attribute]

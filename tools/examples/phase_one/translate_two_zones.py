@@ -50,7 +50,7 @@ def main() -> int:
     translated = translate(extraction, SECTIONS)
     result = translated.to_document()
     assert result["state"] == "complete" and result["summary"] == {
-        "objects": 15,
+        "objects": 30,
         "unavailable": 0,
         "findings": 0,
         "publishable": True,
@@ -80,8 +80,13 @@ def main() -> int:
     segments = hbjson["properties"]["ph"]["bldg_segments"]
     assert len(segments) == 1 and segments[0]["display_name"] == "Main Building"
     assert all(room["properties"]["ph"]["ph_bldg_segment_id"] == segments[0]["identifier"] for room in hbjson["rooms"])
+    assert {face.properties.energy.construction.identifier for face in faces.values()} == {
+        "ph_composer_asm_Single000001",
+        "ph_composer_asm_Single000001_reversed",
+    }
     assert all(
-        face.properties.energy.construction.identifier == "ph_composer_asm_Single000001" for face in faces.values()
+        face.properties.energy.construction.user_data["ph_composer"]["assembly_id"] == "asm_Single000001"
+        for face in faces.values()
     )
     if "--write-hbjson" in sys.argv:
         # The exact canonical bytes, for the Ruby artifact-guard contract example.
