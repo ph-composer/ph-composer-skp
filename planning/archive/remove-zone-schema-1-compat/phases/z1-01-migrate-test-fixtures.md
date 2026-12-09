@@ -1,7 +1,7 @@
 # Stage Z1-01: Migrate test fixtures, helpers, and preview data
 
 DATE: 2026-12-09
-STATUS: In progress
+STATUS: Merged to main
 ISSUE: [#724](https://github.com/ph-composer/ph-composer-skp/issues/724)
 
 ## Objective

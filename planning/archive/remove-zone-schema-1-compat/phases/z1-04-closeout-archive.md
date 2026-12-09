@@ -1,7 +1,7 @@
 # Stage Z1-04: Closeout and archive
 
 DATE: 2026-12-09
-STATUS: Scoped
+STATUS: Complete
 ISSUE: [#724](https://github.com/ph-composer/ph-composer-skp/issues/724)
 
 ## Objective

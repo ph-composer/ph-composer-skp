@@ -1,7 +1,7 @@
 # Remove pre-alpha Zone schema 1 and section v1 compatibility: plan
 
 DATE: 2026-12-09
-STATUS: In progress
+STATUS: Complete
 AUTHOR: Ed May, BLDGTYP
 ISSUE: [#724](https://github.com/ph-composer/ph-composer-skp/issues/724)
 
