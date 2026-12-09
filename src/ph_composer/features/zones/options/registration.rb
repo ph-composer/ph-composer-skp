@@ -71,7 +71,7 @@ module PhComposer
                                          :response => { "bounded" => false, "prefer" => "#{PREFIX}.list" },
                                          :params => Shapes::NONE, :result => all_result, :refuses => REFUSALS,
                                          :examples => [{}]) { |request| Options.all(request) }
-          feature.query("#{PREFIX}.adoption_preview", :description => "Read-only legacy/copied choice inventory.",
+          feature.query("#{PREFIX}.adoption_preview", :description => "Read-only copied choice inventory.",
                                                       :params => Shapes::NONE, :result => ADOPTION,
                                                       :refuses => REFUSALS,
                                                       :examples => [{}]) do |request|
@@ -98,7 +98,7 @@ module PhComposer
                                                                "with none." }
                              ))
           feature.query(SOURCES_LIST,
-                        :description => "One bounded page of the legacy and copied choices adoption_preview lists, " \
+                        :description => "One bounded page of the copied choices adoption_preview lists, " \
                                         "by key, beside whether adoption is required and the suggested Segment.",
                         :refuses => (REFUSALS + %w[query.cursor_expired query.limit_invalid]).uniq,
                         :params => Shapes.object({ "limit" => Pages::LIMIT, "cursor" => Pages::CURSOR },
@@ -126,7 +126,7 @@ module PhComposer
                         :result => Shapes.object({ "key" => Shapes::ID, "type" => Fragments::TYPE,
                                                    "fragment" => Fragments::FRAGMENT,
                                                    "next_cursor" => Pages::NEXT_CURSOR }),
-                        :examples => [{ "key" => "legacy:level:0a1b", "path" => ["name"] }]) do |request|
+                        :examples => [{ "key" => "copied:level:0a1b", "path" => ["name"] }]) do |request|
             key = request.params.fetch("key")
             source = Adoption.preview(request, Inventory.rows(request.model)).fetch("sources")
                              .find { |row| row.fetch("key") == key }
@@ -172,7 +172,7 @@ module PhComposer
             )
           end
           adoption_params = describe_params(Shapes.object({ "mappings" => Shapes.list(MAPPING) }))
-          feature.action("#{PREFIX}.adopt", :description => "Explicitly adopt legacy/copied Zone and stamp choices.",
+          feature.action("#{PREFIX}.adopt", :description => "Explicitly adopt copied Zone and stamp choices.",
                                             :params => adoption_params,
                                             :result => RESULT, :refuses => REFUSALS, :undo_name => "Adopt Zone Options",
                                             :examples => [{ "mappings" => [] }],

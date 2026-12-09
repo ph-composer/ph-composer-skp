@@ -81,10 +81,12 @@ updated = PhComposer::API.invoke(context: context, name: "ph_composer.zones.upda
 ```
 
 Read the Zone again and compare its `values` with what you sent; `updated["affected"]` names the
-Zone. A managed Zone's Building Segment and Level values are stable option IDs. Read
-`ph_composer.zones.options.all` for choices; use `options.create` to define a choice before assigning
-its ID. Arbitrary category text does not create options. Older Models require explicit
-`options.adoption_preview` / `options.adopt` before category edits.
+Zone. A Zone's Building Segment and Level values are stable option IDs (`building_segment_id` and
+`level_id`). Read `ph_composer.zones.options.all` for choices; use `options.create` to define a choice
+before assigning its ID. Arbitrary category text does not create options. Schema 2 Zones read and
+upgrade to schema 3 on write without adoption; schema 1 Zones fail validation. Zones copied from
+another Model carry foreign choices and require explicit `options.adoption_preview` / `options.adopt`
+before category edits or export.
 
 ## 5. Recover from a stale revision
 

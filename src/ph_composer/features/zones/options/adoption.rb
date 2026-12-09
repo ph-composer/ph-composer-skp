@@ -6,10 +6,9 @@ module PhComposer
       module Adoption
         module_function
 
-        # A version 1 Zone, or a managed one whose evidence comes from another Model or names an option this
-        # Model lacks. A managed Zone in no Building Segment and no Level names nothing to adopt.
+        # A Zone or stamp whose evidence comes from another Model or names an option this Model lacks.
+        # A Zone in no Building Segment and no Level names nothing to adopt.
         def needs_adoption?(engine, record)
-          return true if record.fetch("schema_version") == 1
           return false if record.values_at("building_segment_id", "level_id").none?
 
           origin = Options.settings(engine)&.fetch("source_model_id")
@@ -23,27 +22,17 @@ module PhComposer
 
         def source(record, collection)
           field = collection == "building_segment" ? "building_segment" : "level"
-          if record.fetch("schema_version") == 1
-            name = record[field]
-            return nil if name.nil?
+          portable = record.fetch("choice_evidence")[field]
+          return nil unless portable
 
-            portable = { "id" => Records::Identity.derived(collection == "level" ? "lvl" : "bsg", "name" => name),
-                         "schema_version" => 1, "name" => name, "colour" => "#1F7478" }
-            portable["export_identifier"] = Options.export_identifier(name) if collection == "building_segment"
-            key = "legacy:#{collection}:#{CanonicalJson.digest(name)}"
-          else
-            portable = record.fetch("choice_evidence")[field]
-            return nil unless portable
+          # A Building Segment is adopted from its values alone: its settings stay in the Model it came from.
+          portable = portable.slice(*Options::SEGMENT_EVIDENCE) if collection == "building_segment"
 
-            # A Building Segment is adopted from its values alone: its settings stay in the Model it came from.
-            portable = portable.slice(*Options::SEGMENT_EVIDENCE) if collection == "building_segment"
-
-            key = "copied:#{collection}:#{CanonicalJson.digest([record.dig('choice_evidence', 'source_model_id'),
-                                                                portable])}"
-          end
+          key = "copied:#{collection}:#{CanonicalJson.digest([record.dig('choice_evidence', 'source_model_id'),
+                                                              portable])}"
           { "key" => key, "collection" => collection, "name" => portable.fetch("name"),
             "colour" => portable.fetch("colour"), "export_identifier" => portable["export_identifier"],
-            "source_id" => record.fetch("schema_version") == 1 ? nil : portable.fetch("id"),
+            "source_id" => portable.fetch("id"),
             "portable" => portable, "origin" => record.dig("choice_evidence", "source_model_id") }
         end
 
@@ -112,7 +101,6 @@ module PhComposer
             %w[building_segment level].each do |collection|
               entry = source(before, collection)
               after["#{collection}_id"] = entry && mapping.fetch(entry.fetch("key"))
-              after.delete(collection)
             end
             after["choice_evidence"] = Options.evidence(request.engine, after, proposal)
             Schema.validate!(after) if row.fetch(:zone)

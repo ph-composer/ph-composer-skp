@@ -7,13 +7,13 @@ module PhComposer
     module ZoneRegistration
       TARGET = Records::ReferenceTarget.new(
         :id => REFERENCE_KIND, :label => "Zone", :records => Zones.method(:reference_entries),
-        :validate => Schema.method(:problems), :schema_version => ZONE_SCHEMA_VERSION, :values => INPUT_VALUES,
+        :validate => Schema.method(:problems), :schema_version => ZONE_SCHEMA_VERSION, :values => MEMBERSHIP_VALUES,
         :references => Options::CHOICE_REFERENCES,
         :occurrence => ZONE_REFERENCE,
         :locate => Occurrences.method(:locate_zone), :locate_index => Index.method(:new)
       )
       EXAMPLE_REFERENCE = { "zone_id" => "zon_Ab12Cd34Ef56", "zone_path" => [1201] }.freeze
-      EXAMPLE_VALUES = { "name" => "Zone 1", "building_segment" => "House", "level" => nil,
+      EXAMPLE_VALUES = { "name" => "Zone 1", "building_segment_id" => "bsg_Ab12Cd34Ef56", "level_id" => nil,
                          "ground_depth_mm" => 0.0 }.freeze
 
       MAKE_TARGET = Shapes.object({
@@ -28,13 +28,14 @@ module PhComposer
       ).freeze
       UPDATE_PARAMS = Shapes.object({
         "reference" => ZONE_REFERENCE.merge("description" => "The Zone occurrence to edit, as list returns it."),
-        "values" => INPUT_VALUES.merge("description" => "The Zone's complete new values."),
-        "expected_values" => INPUT_VALUES.merge("description" => "The values last read; a change refuses.")
+        "values" => MEMBERSHIP_VALUES.merge("description" => "The Zone's complete new values."),
+        "expected_values" => MEMBERSHIP_VALUES.merge("description" => "The values last read; a change refuses.")
       }).freeze
       DISPLAY = Shapes.object({
         "building_segment" => { "type" => %w[string null] }, "level" => { "type" => %w[string null] },
-        "building_segment_colour" => { "type" => %w[string null] }, "level_colour" => { "type" => %w[string null] }
-      }, :optional => %w[building_segment level building_segment_colour level_colour])
+        "building_segment_colour" => { "type" => %w[string null] }, "level_colour" => { "type" => %w[string null] },
+        "building_segment_source" => { "type" => %w[string null] }
+      }, :optional => %w[building_segment level building_segment_colour level_colour building_segment_source])
       INDEPENDENCE = Shapes.object({
         "available" => { "type" => "boolean", "description" => "Whether make_independent can act on it." },
         "code" => { "type" => %w[string null], "description" => "The refusal make_independent would give." },
@@ -69,10 +70,10 @@ module PhComposer
       PROJECTED_ZONE_ROW = ZONE_ROW.merge(
         "required" => %w[id reference state values],
         "properties" => ZONE_ROW.fetch("properties")
-                                .merge("values" => INPUT_VALUES.reject { |key, _value| key == "required" }),
+                                .merge("values" => MEMBERSHIP_VALUES.reject { |key, _value| key == "required" }),
         "description" => "Whole without fields; with fields, id, reference, state and the named values only."
       )
-      VALUE_KEYS = INPUT_VALUES.fetch("properties").keys.freeze
+      VALUE_KEYS = MEMBERSHIP_VALUES.fetch("properties").keys.freeze
       LIST_PARAMS = Shapes.object({
         "ids" => { "type" => "array", "items" => Shapes::ID, "maxItems" => Pages::MAXIMUM_LIMIT,
                    "description" => "Only occurrences of these Zone ids." },
@@ -95,7 +96,7 @@ module PhComposer
                        "description" => "Why Restore would refuse, or null when it can run." },
         "choice_record" => { "type" => "object" },
         "unrecoverable" => Shapes.list({ "type" => "string" }, :description => "Zone fields Restore cannot recover.")
-      }, :optional => ["choice_record"], :description => "An exploded Zone whose stamped members Restore can regroup.")
+      }, :description => "An exploded Zone whose stamped members Restore can regroup.")
       FINDING = Shapes.object({
         "code" => { "type" => "string", "enum" => %w[zone.component zone.ownership_conflict] },
         "message" => { "type" => "string" },
@@ -110,8 +111,8 @@ module PhComposer
         "restorable" => Shapes.list(RESTORABLE),
         "findings" => Shapes.list(FINDING),
         "building_segments" => Shapes.list(Shapes.object({
-          "key" => { "type" => "string", "description" => "The Segment's id, a legacy Zone's Segment name, or an " \
-                                                          "empty string for Zones in no Building Segment." },
+          "key" => { "type" => "string", "description" => "The Segment's id, or an empty string for Zones in no " \
+                                                          "Building Segment." },
           "zone_count" => Shapes::COUNT, "face_area_m2" => AREA_TOTAL, "unclassified_face_area_m2" => AREA_TOTAL
         }), :description => "Each Building Segment's Face area over its Zone occurrences."),
         "units" => Shapes.object({ "ground_depth_mm" => { "type" => "string", "enum" => ["mm"] },
@@ -209,9 +210,11 @@ module PhComposer
                                                :refuses => Options::Registration::REFUSALS,
                                                :params => UPDATE_PARAMS, :result => ZONE_ID_RESULT,
                                                :undo_name => "Edit Zone",
-                                               :examples => [{ "reference" => EXAMPLE_REFERENCE,
-                                                               "values" => EXAMPLE_VALUES.merge("level" => "L1"),
-                                                               "expected_values" => EXAMPLE_VALUES }],
+                                               :examples => [{
+                                                 "reference" => EXAMPLE_REFERENCE,
+                                                 "values" => EXAMPLE_VALUES.merge("level_id" => "lvl_Ab12Cd34Ef56"),
+                                                 "expected_values" => EXAMPLE_VALUES
+                                               }],
                                                :side_effects => "Updates Zone values and membership stamps.") do |
                                                     request, proposal|
           Zones.update(request, proposal,

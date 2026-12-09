@@ -410,15 +410,6 @@ module PhComposerInteractionProbe
     end
   end
 
-  module LegacyPublication
-    private
-
-    def publish_snapshot(...)
-      capture = PhComposerInteractionProbe.capture
-      capture ? capture.publication { super } : super
-    end
-  end
-
   module DialogPublication
     def publish(...)
       capture = PhComposerInteractionProbe.capture
@@ -495,11 +486,7 @@ module PhComposerInteractionProbe
         target.prepend(wrappers)
       end
       PhComposer::Panel.singleton_class.prepend(PanelAttachment)
-      if PhComposer::Panel.respond_to?(:publish_snapshot, true)
-        PhComposer::Panel.singleton_class.prepend(LegacyPublication)
-      else
-        PhComposer::PanelPublications.prepend(DialogPublication)
-      end
+      PhComposer::PanelPublications.prepend(DialogPublication)
       if defined?(PhComposer::Snapshot::Build) &&
          PhComposer::PanelPublications.private_method_defined?(:advance_background)
         PhComposer::PanelPublications.prepend(GroupedPublication)

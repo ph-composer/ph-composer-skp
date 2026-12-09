@@ -19,8 +19,8 @@ module PhComposer
 
         # `values` are the slots, empty where the Zone stores none or one this version does not understand;
         # `status` is the stored payload's status, nil for none. `segment` is its Building Segment's name.
-        Zone = Struct.new(:id, :reference, :name, :segment_id, :segment, :left_out, :values, :status,
-                          keyword_init: true) do
+        Zone = Struct.new(:id, :reference, :name, :segment_id, :segment, :segment_source, :left_out, :values,
+                          :status, keyword_init: true) do
           def key
             [id, reference.fetch("zone_path")]
           end
@@ -36,8 +36,9 @@ module PhComposer
             stored = row.fetch("values")
             zone = Zone.new(:id => row.fetch("id"), :reference => row.fetch("reference"), :name => stored["name"],
                             :segment_id => stored["building_segment_id"],
-                            :segment => row.dig("display", "building_segment") || stored["building_segment"],
-                            :left_out => stored["building_segment_id"].nil? && stored["building_segment"].nil?,
+                            :segment => row.dig("display", "building_segment"),
+                            :segment_source => row.dig("display", "building_segment_source"),
+                            :left_out => stored["building_segment_id"].nil?,
                             :values => values, :status => status)
             if (payload = payloads[zone.key])
               zone.values = DeepCopy.call(payload)

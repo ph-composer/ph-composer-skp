@@ -33,9 +33,8 @@ function (panel, ui, requests, tableViews, zoneOptions, SegmentSettings) {
   function headingKey(key) { return JSON.stringify(["BuildingSegment", key]); }
 
   /* Which heading a Zone sits under: its Segment's id, "" for none, or an adoption group for a Zone whose
-     Segment this Model has not adopted (a legacy Zone, or one copied from another Model). */
+     Segment this Model has not adopted (copied from another Model). */
   function groupKey(options, zone) {
-    if (!zoneOptions.managed(zone)) return "adopt:" + (zone.values.building_segment || "");
     var id = zoneOptions.value(zone, "building_segment");
     if (!id) return NONE;
     return zoneOptions.find(options, "building_segment", id) ? id : "adopt:" + id;
@@ -137,11 +136,11 @@ function (panel, ui, requests, tableViews, zoneOptions, SegmentSettings) {
   };
 
   /* The group a view's `segmentSums` reads: its key as the Zones and Spaces reads key their `building_segments`
-     sums (the Segment's id, a legacy Zone's Segment name, or "" for none), the Segment record (null for none or
-     one not adopted) and its Zone rows. */
+     sums (the Segment's id, or "" for none), the Segment record (null for none or one not adopted) and its Zone
+     rows. */
   SegmentRows.group = function (row) {
-    var key = row.record.id, legacy = row.record.kind === "adopt";
-    return { key: legacy ? key.slice("adopt:".length) : key, segment: row.record.building_segment,
+    var key = row.record.id, adopt = row.record.kind === "adopt";
+    return { key: adopt ? key.slice("adopt:".length) : key, segment: row.record.building_segment,
       rows: row.record.zones };
   };
 
@@ -170,7 +169,7 @@ function (panel, ui, requests, tableViews, zoneOptions, SegmentSettings) {
     }
     var given = record.kind === "segment" ? this.contributions(record.building_segment) :
       { tags: record.kind === "adopt" ? [{ text: "Copied", tooltip: "This Building Segment came with Zones from " +
-        "another Model or an earlier version. Adopt it from the row's actions to use it here." }] : [],
+        "another Model. Adopt it from the row's actions to use it here." }] : [],
       findings: [] };
     td.classList.toggle("is-muted", record.kind !== "segment");
     if (this.renaming && record.kind === "segment" && this.renaming.id === record.id) {

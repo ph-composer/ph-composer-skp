@@ -40,14 +40,22 @@ module ZoneOptionsNative
     model = Sketchup.active_model
     raise "Use an empty synthetic Model" unless model.entities.length.zero?
 
-    model.start_operation("Synthetic legacy option fixture", true)
+    model.start_operation("Synthetic copied option fixture", true)
+    segment = { "id" => PhComposer::Records::Identity.derived("bsg", "name" => "Synthetic Building"),
+                "schema_version" => 1, "name" => "Synthetic Building", "colour" => "#1F7478",
+                "export_identifier" => O.export_identifier("Synthetic Building") }
     2.times do |index|
       group = model.entities.add_group
       x = index * 150
       group.entities.add_face([x, 0, 0], [x + 100, 0, 0], [x + 100, 100, 0], [x, 100, 0])
-      record = { "id" => PhComposer::Records::Identity.mint("zon"), "schema_version" => 1,
-                 "name" => "Zone #{index + 1}", "building_segment" => "Synthetic Building",
-                 "level" => index.zero? ? "Level 1" : "Level 2", "ground_depth_mm" => 0.0,
+      level_name = index.zero? ? "Level 1" : "Level 2"
+      level = { "id" => PhComposer::Records::Identity.derived("lvl", "name" => level_name),
+                "schema_version" => 1, "name" => level_name, "colour" => "#1F7478" }
+      record = { "id" => PhComposer::Records::Identity.mint("zon"), "schema_version" => Z::ZONE_SCHEMA_VERSION,
+                 "name" => "Zone #{index + 1}", "building_segment_id" => segment.fetch("id"),
+                 "level_id" => level.fetch("id"), "ground_depth_mm" => 0.0,
+                 "choice_evidence" => { "source_model_id" => "synthetic-source",
+                                        "building_segment" => segment, "level" => level },
                  "user_data" => { "fixture" => { "note" => "retain #{index}" } }, "extension_data" => {} }
       group.name = record.fetch("name")
       Z::ZONE_STORE.write(group, record)
@@ -58,6 +66,9 @@ module ZoneOptionsNative
     model.commit_operation
     model.active_view.zoom_extents
     report
+  rescue StandardError
+    model.abort_operation
+    raise
   end
 
   def report

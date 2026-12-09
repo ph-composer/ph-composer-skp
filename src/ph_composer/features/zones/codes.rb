@@ -57,7 +57,7 @@ module PhComposer
                                       "deleted.",
         "zone.option_export_conflict" => "Distinct Building Segments share one export identifier; map to a survivor.",
         "zone.options_conflict" => "Recovery or shared-storage choice evidence conflicts; explicit repair is required.",
-        "zone.options_adoption_required" => "Adopt the legacy or copied choices before editing categories.",
+        "zone.options_adoption_required" => "Adopt the copied choices before editing categories.",
         "zone.component" => "A Zone record sits on a component, as Make Component leaves it, so it is not read " \
                             "as a Zone; Undo, or explode the component and restore the Zone.",
         "zone.ownership_conflict" => "A Zone record sits on, or inside, a Group another feature owns; deleting " \

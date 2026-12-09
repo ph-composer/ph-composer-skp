@@ -34,7 +34,6 @@ module PhComposer
       def preflight(request)
         index = Index.new(request.model)
         zones = Occurrences.zones(request.model, :index => index)
-        managed = !Options.settings(request.engine).nil?
         findings = []
         if zones.empty?
           findings << { "code" => "zone.none", "section" => SECTION, "object_id" => nil,
@@ -49,7 +48,7 @@ module PhComposer
             # A Zone in no Building Segment leaves export; only whether its record reads is checked.
             next unless Schema.exported?(zone.record)
 
-            check_choices!(request, zone.record, managed)
+            check_choices!(request, zone.record)
             Occurrences.resolve_zone(request.model, zone.reference, :mutable => true, :index => index)
           rescue CodedError => error
             findings << { "code" => error.code, "section" => SECTION, "object_id" => zone.record["id"],
@@ -86,13 +85,13 @@ module PhComposer
           "action" => "#{FEATURE_ID}.solve_adjacency", "params" => { "zones" => zones.map(&:reference) } }
       end
 
-      # A Zone's options as export needs them: adopted when the Model manages its options, and each named
-      # option present. A Zone in no Building Segment names none, so it passes.
-      def check_choices!(request, record, managed)
-        if (managed || Schema.managed?(record)) && Options::Adoption.needs_adoption?(request.engine, record)
-          Options.refuse("zone.options_adoption_required", "Adopt legacy or copied choices before export")
+      # A Zone's options as export needs them: adopted in this Model, and each named option present.
+      # A Zone in no Building Segment names none, so it passes.
+      def check_choices!(request, record)
+        if Options::Adoption.needs_adoption?(request.engine, record)
+          Options.refuse("zone.options_adoption_required", "Adopt copied choices before export")
         end
-        Options.resolve(request.engine, record) if Schema.managed?(record)
+        Options.resolve(request.engine, record)
       end
 
       # What export leaves out, read live: one row naming the Zones in no Building Segment and counting their
@@ -106,9 +105,7 @@ module PhComposer
           findings << { "code" => "zone.left_out", "section" => SECTION, "object_id" => nil,
                         "message" => left_out_message(counts), "blocks_export" => false }
         end
-        named = zones.map(&:record).select { |record|
-          Schema.managed?(record)
-        }.map { |record| record["building_segment_id"] }
+        named = zones.map { |zone| zone.record["building_segment_id"] }
         findings + empty_segments(live_segments(request.model), named).map do |id, record|
           { "code" => "zone.segment_empty", "section" => SECTION, "object_id" => id,
             "message" => empty_segment_message(record), "blocks_export" => false }
@@ -265,7 +262,7 @@ module PhComposer
       # (`reader.section(SECTION)`): one row per Zone occurrence with its id, path, name, Building-Segment
       # name and whether export includes it, as zones.containment names them live. A Zone that names a Building
       # Segment record also carries its id and export identifier, which the HBJSON BldgSegment takes as its
-      # identifier; a legacy Zone's are null. A Zone in no Building Segment keeps its row with `exported` false:
+      # identifier. A Zone in no Building Segment keeps its row with `exported` false:
       # the section leaves it out, and a contributor leaves out what it holds, yet still knows the container is
       # a Zone. It writes no finding; the section contract validates the same records and refuses a choice it
       # cannot export.
@@ -273,10 +270,9 @@ module PhComposer
         segments = option_choices(reader).fetch(Options::SEGMENTS.id)
         zone_occurrences(reader).map do |entry, record|
           record = Names.project(record, entry.native_name)
-          managed = Schema.managed?(record)
-          segment = managed ? segments[record["building_segment_id"]] : nil
+          segment = segments[record["building_segment_id"]]
           { "zone_id" => record.fetch("id"), "zone_path" => entry.path, "name" => record.fetch("name"),
-            "building_segment" => managed ? segment&.fetch("name") : record["building_segment"],
+            "building_segment" => segment&.fetch("name"),
             "building_segment_id" => segment && record["building_segment_id"],
             "building_segment_export_identifier" => segment&.[]("export_identifier"),
             "exported" => Schema.exported?(record) }
@@ -363,17 +359,15 @@ module PhComposer
                                       "Zone #{record.fetch('id')} has #{missing.length} unclassified Faces.")
           end
           ids = assigned.map { |_face, assignment| assignment.fetch("id") }.sort
-          exported = reader.entity_record(record, :fields => %w[name building_segment level],
+          exported = reader.entity_record(record, :fields => %w[name],
                                                   :target_kind => REFERENCE_KIND, :path => entry.path,
                                                   :user_data => true)
-          if Schema.managed?(record)
-            segment = export_choice(choices, Options::SEGMENTS, record.fetch("building_segment_id"))
-            level = record["level_id"] && export_choice(choices, Options::LEVELS, record.fetch("level_id"))
-            exported.merge!("building_segment_id" => segment.fetch("id"),
-                            "building_segment_export_identifier" => segment.fetch("export_identifier"),
-                            "building_segment" => segment.fetch("name"), "level" => level&.fetch("name"))
-          end
-          exported.merge("face_ids" => ids)
+          segment = export_choice(choices, Options::SEGMENTS, record.fetch("building_segment_id"))
+          level = record["level_id"] && export_choice(choices, Options::LEVELS, record.fetch("level_id"))
+          exported.merge("building_segment_id" => segment.fetch("id"),
+                         "building_segment_export_identifier" => segment.fetch("export_identifier"),
+                         "building_segment" => segment.fetch("name"), "level" => level&.fetch("name"),
+                         "face_ids" => ids)
         end.sort_by { |record| record.fetch("id") }
       end
     end

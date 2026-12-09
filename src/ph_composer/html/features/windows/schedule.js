@@ -97,7 +97,8 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
             unit: unit, zone: zone ? zone.values.name : "—",
             audit: "Window Type: " + type.name + "; Unit id: " + unit.id + "; occurrence path: " +
               unit.reference.entity_path.join(" / "),
-            level: zone && zone.values.level !== null && zone.values.level !== undefined ? zone.values.level : "—",
+            level: zone && zone.display && zone.display.level !== null && zone.display.level !== undefined ?
+              zone.display.level : "—",
             host: unit.host ? self.faceName(unit.host) : "Unhosted", net_area: self.netArea(unit),
             state: (unit.findings || []).map(function (finding) {
               return STATES[finding.code] || "Needs review";

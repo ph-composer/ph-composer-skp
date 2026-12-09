@@ -192,13 +192,10 @@ module PhComposer
           false
         end
 
-        # A Zone's Building-Segment as the export groups it: the managed choice, or nil for a managed Zone in
-        # no Building Segment, which shares a Segment with no other Zone; else its name.
+        # A Zone's Building-Segment as the export groups it: its Segment id, or nil for a Zone in no Building
+        # Segment, which shares a Segment with no other Zone.
         def segment(zone_record)
-          return ["legacy", zone_record["building_segment"]] unless Zones::Schema.managed?(zone_record)
-
-          id = zone_record["building_segment_id"]
-          id && ["managed", id]
+          zone_record["building_segment_id"]
         end
 
         def missing_message(record)

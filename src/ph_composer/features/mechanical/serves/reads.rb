@@ -51,7 +51,8 @@ module PhComposer
             end
           end
           { "zone_id" => zone.id, "reference" => zone.reference, "name" => zone.name,
-            "building_segment_id" => zone.segment_id, "building_segment" => zone.segment, "slots" => zone.values,
+            "building_segment_id" => zone.segment_id, "building_segment" => zone.segment,
+            "building_segment_source" => zone.segment_source, "slots" => zone.values,
             "payload_status" => zone.status,
             "items" => items.map { |item| item.reject { |key, _value| key == "missing" } },
             "findings" => zone_findings(zone, items) }

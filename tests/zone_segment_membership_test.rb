@@ -35,7 +35,12 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
     refute_empty Z::Schema.problems(none.merge("schema_version" => 2)), "schema 2 still requires a Segment"
     refute Z::Schema.stamp?(Z::Schema.stamp(none).merge("schema_version" => 2))
     assert_includes Z::Schema.problems(current.merge("schema_version" => 4)),
-                    "Zone schema_version must be 1, 2 or 3"
+                    "Zone schema_version must be 2 or 3"
+    assert_includes Z::Schema.problems(current.merge("schema_version" => 1)),
+                    "Zone schema_version must be 2 or 3"
+    refute Z::Schema.stamp?(Z::Schema.stamp(current).merge("schema_version" => 1))
+    refute Z::Schema.stamp?("schema_version" => 1, "zone_id" => zone_id, "building_segment" => "Building",
+                            "level" => nil)
 
     # A schema 2 Zone and its stamps read unchanged, and the next write leaves schema 3 on both.
     stored = current.merge("schema_version" => 2)
@@ -92,10 +97,10 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
     assert_equal operations, @model.operations.length
   end
 
-  def test_the_whole_zone_edit_takes_a_null_segment_by_name
+  def test_the_whole_zone_edit_takes_a_null_segment_id
     zone_id = make_zone(100)
     row = zone_row(zone_id)
-    values = { "name" => "Zone 1", "building_segment" => nil, "level" => nil, "ground_depth_mm" => 0.0 }
+    values = row.fetch("values").merge("building_segment_id" => nil)
     completed(invoke("#{Z::FEATURE_ID}.update", "reference" => row.fetch("reference"), "values" => values,
                                                 "expected_values" => row.fetch("values")))
     assert_nil record(zone_id).fetch("building_segment_id")

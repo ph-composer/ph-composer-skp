@@ -287,7 +287,7 @@ the selection, edit path and authored records alone. Pass their paths and IDs to
    `ph_composer.zones.options.list` and `collection` set to `building_segment` or `level`.
    Create a choice with `ph_composer.zones.options.create`, the collection and `values` with
    its `name` and `colour`. Use the choice IDs in `building_segment_id` and `level_id` when
-   updating a managed Zone. Preserve the last-read `expected_values`.
+   updating a Zone. Preserve the last-read `expected_values`.
 
 ### Building Segment membership
 
@@ -295,8 +295,9 @@ A Zone belongs to at most one Building Segment. A Zone in none reads `building_s
 as No Building Segment. The Model keeps at least one Building Segment, and the default is never none.
 
 1. Move Zones in or out with `ph_composer.zones.update_field`, `field` `building_segment` and `value`
-   the Segment's name, or null for No Building Segment. Each target carries the `expected_values` it was
-   read with; one Undo step covers the batch.
+   the Segment's name, or null for No Building Segment. Each target carries the last-read
+   `expected_values` with `building_segment_id` and `level_id` (not name strings); one Undo step covers
+   the batch.
 2. Delete a Segment with `ph_composer.zones.options.remove`, `collection` `building_segment`. A Segment
    that holds Zones needs `replacement_id`: another Segment, or null to move its Zones to No Building
    Segment. Merge two Segments with `ph_composer.zones.options.merge`.

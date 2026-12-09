@@ -26,15 +26,14 @@ module PhComposer
                                             :projection => method(:records)) { |reader| records(reader) }
       end
 
-      # One record per exported Building Segment record, in id order. A legacy Zone names no Segment record, so its
-      # BldgSegment keeps honeybee-ph's defaults, which are the same values. The records are also the section's
+      # One record per exported Building Segment record, in id order. The records are also the section's
       # projection, so a feature that requires this one reads each Segment's category as exported
       # (`reader.section(SECTION)`).
       def records(reader)
         stored = reader.entity_projection(Segment::NAMESPACE, Segment::SEGMENT_KIND).to_h do |row|
           [row.fetch("id"), row.fetch("payload")]
         end
-        exported = reader.section(ZONES).select { |row| row.fetch("exported") && row.fetch("building_segment_id") }
+        exported = reader.section(ZONES).select { |row| row.fetch("exported") }
         exported.map { |row| row.values_at("building_segment_id", "building_segment_export_identifier") }
                 .uniq.sort.map do |id, export_identifier|
           { "id" => id, "export_identifier" => export_identifier }.merge(Segment.values(stored[id]))

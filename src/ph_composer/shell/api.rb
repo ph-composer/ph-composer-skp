@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 123
+    MINOR = 124
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -751,7 +751,14 @@ module PhComposer
         "change" => "mechanical.zone_without_spaces is gone: the pinned PHX reads a Room's Pumps, Fans and Electric " \
                     "Heaters whether or not it has Spaces. The Pump, Fan and Electric Heater export sections no " \
                     "longer require the Spaces export, and mechanical.fan_quantity_not_in_metr also names a Fan " \
-                    "that serves only Zones with no Spaces." }
+                    "that serves only Zones with no Spaces." },
+      { "minor" => 124, "date" => "2026-12-09",
+        "change" => "Zone schema 1 and string option inputs (building_segment and level) on ph_composer.zones.update " \
+                    "are gone. Zone records and membership stamps require schema 2 or 3, and zones.update, " \
+                    "zones.update_field targets and zones.create_segment targets require building_segment_id and " \
+                    "level_id in expected_values; zones.update_field.value continues to resolve existing option " \
+                    "names. zones.all display and mechanical.serves rows add building_segment_source for unadopted " \
+                    "copies." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

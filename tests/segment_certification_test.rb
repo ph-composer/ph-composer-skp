@@ -155,15 +155,6 @@ class SegmentCertificationTest < PhComposerTestCase
     end
   end
 
-  def test_legacy_zones_name_no_segment_record_so_the_section_writes_no_record
-    @model.entities << legacy_box(1000, "L", "Living", "House", [0, 5, 0, 4])
-
-    refute(preflight.any? { |row| row.fetch("blocks_export") })
-    extraction = extract
-    assert_empty extraction.document.dig("sections", SECTION, "records")
-    assert_nil extraction.document.dig("sections", ZONES, "records", 0)["building_segment_id"]
-  end
-
   # ---------------------------------------------------------------- the claim on a catalog record kind
 
   def test_a_required_segment_extension_with_no_claim_blocks_the_preflight_and_the_export
@@ -237,18 +228,6 @@ class SegmentCertificationTest < PhComposerTestCase
       box(3000, "K", "Kitchen", "House", [0, 5, 10, 14]) << box(2000, "A", "Annex", "ADU", [10, 14, 0, 4])
     adopt_zone_options
     create_zone_option("building_segment", "Spare")
-  end
-
-  def legacy_box(base, letter, name, segment, (x0, x1, y0, y1))
-    faces = box_faces(base, letter, [x0, x1, y0, y1])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new(faces), :name => name)
-    legacy = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => name,
-               "building_segment" => segment, "level" => "L1", "ground_depth_mm" => 0.0,
-               "user_data" => {}, "extension_data" => {} }
-    Z::ZONE_STORE.write(group, legacy)
-    stamp = Z::Schema.stamp(legacy)
-    faces.each { |face| Z::STAMP_STORE.write(face, stamp) }
-    group
   end
 
   def box(base, letter, name, segment, (x0, x1, y0, y1))

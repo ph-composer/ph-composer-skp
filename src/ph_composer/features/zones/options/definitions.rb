@@ -98,11 +98,9 @@ module PhComposer
         raise CodedError.new(code, "#{message}. Nothing was written.")
       end
 
-      # A managed Zone's Building Segment and Level records, each nil where the Zone names none. A named
-      # option that is gone refuses.
+      # A Zone's Building Segment and Level records, each nil where the Zone names none. A named option that is
+      # gone refuses.
       def resolve(engine, record, proposal = nil)
-        return record.values_at("building_segment", "level") if record.fetch("schema_version") == 1
-
         segment = record["building_segment_id"] && engine.find(SEGMENT_KIND, record.fetch("building_segment_id"),
                                                                :change_set => proposal&.record_changes)
         level = record["level_id"] && engine.find(LEVEL_KIND, record.fetch("level_id"),
@@ -122,22 +120,29 @@ module PhComposer
       end
 
       def display(engine, record)
-        return {} if record.fetch("schema_version") == 1
-
         evidence = record.fetch("choice_evidence", {})
+        local = settings(engine)&.fetch("source_model_id") == evidence["source_model_id"]
         choices = [[SEGMENT_KIND, "building_segment"], [LEVEL_KIND, "level"]].to_h do |kind, field|
           id = record["#{field}_id"]
-          option = begin
-            id && engine.find(kind, id)
-          rescue CodedError
-            evidence[field]
-          end
+          option = if id && local
+                     begin
+                       engine.find(kind, id)
+                     rescue CodedError
+                       evidence[field]
+                     end
+                   else
+                     id && evidence[field]
+                   end
           [field, option]
         end
+        segment_source = if record["building_segment_id"] && Adoption.needs_adoption?(engine, record)
+                           Adoption.source(record, "building_segment")&.fetch("key")
+                         end
         { "building_segment" => choices["building_segment"]&.fetch("name", nil),
           "level" => choices["level"]&.fetch("name", nil),
           "building_segment_colour" => choices["building_segment"]&.fetch("colour", nil),
-          "level_colour" => choices["level"]&.fetch("colour", nil) }
+          "level_colour" => choices["level"]&.fetch("colour", nil),
+          "building_segment_source" => segment_source }
       end
     end
   end

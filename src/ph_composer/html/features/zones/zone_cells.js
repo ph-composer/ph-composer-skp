@@ -1,5 +1,5 @@
 /* Name and Ground depth retain the shared inline drafts. The Level assignment is a guarded stable-ID select; a
-   Zone's Building Segment is the heading row it sits under (segment_rows.js). Legacy/missing choices open
+   Zone's Building Segment is the heading row it sits under (segment_rows.js). Copied/missing choices open
    explicit adoption instead of accepting category text.
 
    No refusal leaves the screen behind an invisible draft. A refused choice wrote nothing, so the select
@@ -107,7 +107,7 @@ PhComposerUI.define("features/zones/zone_cells", ["record_edits", "fields", "uni
     if (!row.record.zone) return false;
     var self = this, zone = row.record.zone, id = options.value(zone, field);
     var key = row.key + ":" + field, cell = this.cells[key];
-    var requiresAdoption = !options.managed(zone) || (id && !options.find(this.options, field, id));
+    var requiresAdoption = Boolean(id && !options.find(this.options, field, id));
     td.classList.add("phc-pill-cell");
     // A held choice stays visible with its Cancel even when the Zone becomes read only underneath it.
     if (gated(zone) && !(cell && (cell.held || this.pending === cell))) {

@@ -33,8 +33,7 @@ module PhComposer
 
       # One record per exported Building Segment record, ordered by its persisted export identifier, then id, with the
       # mismatch notes. Unlike the ids a test fixture mints on each run, an adopted Segment's export identifier holds,
-      # so the order does too. A legacy Zone names
-      # no Segment record, so its BldgSegment keeps honeybee-ph's defaults, which are the same values.
+      # so the order does too.
       def records(reader)
         rows = segments(reader)
         cooling = reader.section(HeatPumpExport::SECTION).to_h { |row| row.values_at("segment", "cooling") }
@@ -50,7 +49,7 @@ module PhComposer
         stored = reader.entity_projection(SegmentSettings::NAMESPACE, SegmentSettings::SEGMENT_KIND).to_h do |row|
           [row.fetch("id"), row.fetch("payload")]
         end
-        exported = reader.section(ZONES).select { |row| row.fetch("exported") && row.fetch("building_segment_id") }
+        exported = reader.section(ZONES).select { |row| row.fetch("exported") }
         keys = %w[building_segment_id building_segment_export_identifier building_segment]
         exported.map { |row| row.values_at(*keys) }.uniq.sort_by { |id, identifier, _name| [identifier, id] }
                 .map do |id, export_identifier, name|

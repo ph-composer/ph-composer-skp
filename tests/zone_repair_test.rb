@@ -292,8 +292,11 @@ class ZoneRepairTest < PhComposerTestCase
     record = ZONE_STORE.read(restored)
 
     assert_equal zone_id, record.fetch("id")
-    assert_equal "Attic", record.fetch("building_segment")
-    assert_equal "L2", record.fetch("level")
+    assert_equal "Attic", record.dig("choice_evidence", "building_segment", "name")
+    assert_equal "L2", record.dig("choice_evidence", "level", "name")
+    assert_equal [record.dig("choice_evidence", "building_segment", "id"),
+                  record.dig("choice_evidence", "level", "id")],
+                 record.values_at("building_segment_id", "level_id")
     # The name went with the Group. Restore takes a fresh default rather than claiming recovery.
     assert_equal "Zone 1", record.fetch("name")
     assert_equal 3, restored.entities.to_a.length
@@ -321,7 +324,11 @@ class ZoneRepairTest < PhComposerTestCase
   def test_restore_refuses_conflicting_stamps_and_writes_nothing
     _group, zone_id = exploded_zone
     face = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
-    STAMP_STORE.write(face, STAMP_STORE.read(face).merge("level" => "L9"))
+    other_level = { "id" => "lvl_OTHER0000000", "schema_version" => 1, "name" => "L9", "colour" => "#1F7478" }
+    stamp = STAMP_STORE.read(face)
+    STAMP_STORE.write(face, stamp.merge("level_id" => other_level.fetch("id"),
+                                        "choice_evidence" => stamp.fetch("choice_evidence")
+                                                                  .merge("level" => other_level)))
 
     assert_equal "stamps_conflict", restorable.first.fetch("refusal")
 
@@ -443,6 +450,46 @@ class ZoneRepairTest < PhComposerTestCase
     result = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
 
     assert_equal %w[refused zone.identity_in_use none], result.values_at("status", "code", "effect")
+  end
+
+  def test_restore_from_schema_two_upgrades_stamps_so_reclassify_and_second_explode_restore
+    group = box_group(600, 3)
+    @model.entities << group
+    make_zone(group)
+    classify_all
+    zone_id = ZONE_STORE.read(group).fetch("id")
+    schema_two = ZONE_STORE.read(group).merge("schema_version" => 2)
+    ZONE_STORE.write(group, schema_two)
+    stamp_two = PhComposer::Zones::Schema.stamp(schema_two)
+    group.entities.to_a.each { |face| STAMP_STORE.write(face, stamp_two) }
+
+    members = group.entities.to_a
+    @model.entities.delete(group)
+    members.each { |face| @model.entities << face }
+
+    restored = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    assert_equal "completed", restored.fetch("status"), restored.inspect
+    regrouped = @model.entities.grep(Sketchup::Group).first
+    assert_equal 3, ZONE_STORE.read(regrouped).fetch("schema_version")
+    assert_equal [3], regrouped.entities.grep(Sketchup::Face).map { |face|
+      STAMP_STORE.read(face).fetch("schema_version")
+    }.uniq
+
+    face = API.query(:context => @context, :name => "ph_composer.zones.faces.list").dig("value", "faces", 0)
+    classified = invoke("ph_composer.zones.faces.classify", {
+      "faces" => [face.fetch("reference")], "expected_values" => face.fetch("values"),
+      "intent" => { "face_type" => { "mode" => "set", "value" => "RoofCeiling" } }
+    })
+    assert_equal "completed", classified.fetch("status"), classified.inspect
+
+    regrouped = @model.entities.grep(Sketchup::Group).first
+    members = regrouped.entities.to_a
+    @model.entities.delete(regrouped)
+    members.each { |entity| @model.entities << entity }
+
+    assert_nil restorable.first.fetch("refusal")
+    second = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    assert_equal "completed", second.fetch("status"), second.inspect
   end
 
   # Make Zone independent: the copy gets its own Faces, then its own identity, in one operation.
@@ -988,13 +1035,10 @@ class ZoneRepairTest < PhComposerTestCase
     group = box_group(600, 3)
     @model.entities << group
     make_zone(group)
-    # This fixture specifically proves the supported legacy Restore path. Managed Restore has its own cases.
-    record = ZONE_STORE.read(group)
-    legacy = record.reject { |key, _| %w[building_segment_id level_id choice_evidence].include?(key) }
-                   .merge("schema_version" => 1, "name" => "Loft", "building_segment" => "Attic", "level" => "L2")
-    ZONE_STORE.write(group, legacy)
-    classify_all
     zone_id = ZONE_STORE.read(group).fetch("id")
+    classify_all
+    write_managed_zone(group, :faces => group.entities.to_a, :id => zone_id, :name => "Loft",
+                              :building_segment => "Attic", :level => "L2")
     members = group.entities.to_a
     @model.entities.delete(group)
     members.each { |face| @model.entities << face }
