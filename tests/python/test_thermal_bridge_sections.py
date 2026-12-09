@@ -24,6 +24,7 @@ from ph_composer_translation.thermal_bridge_sections import (
     ThermalBridgeSection,
     TranslatedThermalBridge,
 )
+from program_free import without_segments
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "thermal_bridges" / "extraction.json"
 #: The result fields the Ruby contributor declares, written by tests/thermal_bridge_export_test.rb.
@@ -137,9 +138,12 @@ def test_a_required_section_refusing_a_run_still_withholds_the_model() -> None:
 
 
 def test_two_building_segments_each_carry_their_own_zones_runs() -> None:
-    value = document()
+    value = without_segments(document())
     zones = value["sections"]["ph_composer.zones.export.zones"]["records"]
-    next(zone for zone in zones if zone["id"] == "zon_BBBBBBBBBBBB")["building_segment"] = "Annex"
+    zone_b = next(zone for zone in zones if zone["id"] == "zon_BBBBBBBBBBBB")
+    zone_b["building_segment"] = "Annex"
+    zone_b["building_segment_id"] = "bsg_BBBBBBBBBBBB"
+    zone_b["building_segment_export_identifier"] = "bseg_annex"
 
     result = run(value)
     check(result["canonical_model"], result, SECTIONS)

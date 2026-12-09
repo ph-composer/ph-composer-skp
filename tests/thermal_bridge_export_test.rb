@@ -98,12 +98,8 @@ class ThermalBridgeExportTest < PhComposerTestCase
     end
     edges = @edges.select { |key, _| key[0] == letter }.values
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces + edges))
-    zone = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => "Zone #{letter}",
-             "building_segment" => "Main Building", "level" => "L1", "ground_depth_mm" => 0.0,
-             "user_data" => {}, "extension_data" => {} }
-    PhComposer::Zones::ZONE_STORE.write(group, zone)
-    stamp = PhComposer::Zones::Schema.stamp(zone)
-    faces.each { |face| PhComposer::Zones::STAMP_STORE.write(face, stamp) }
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => "Zone #{letter}",
+                              :building_segment => "Main Building", :level => "L1")
     group
   end
 
@@ -133,6 +129,10 @@ class ThermalBridgeExportTest < PhComposerTestCase
     extraction.document.dig("sections", X::SECTION, "records")
   end
 
+  def tb_notes(extraction)
+    extraction.findings.reject { |finding| finding.fetch("code") == "programs.counts_missing" }
+  end
+
   def length(record)
     record.fetch("points_m").each_cons(2).sum { |a, b| TB::Runs::Chains.distance(a, b) }
   end
@@ -146,7 +146,7 @@ class ThermalBridgeExportTest < PhComposerTestCase
     extraction = extract
     records = runs(extraction).to_h { |record| [record.fetch("display_name"), record] }
 
-    assert_empty extraction.findings, "an unused Draft type with no psi-value does not block or warn"
+    assert_empty tb_notes(extraction), "an unused Draft type with no psi-value does not block or warn"
     expected = { "Parapet 1" => [14.0, 4, "zon_AAAAAAAAAAAA"], "Parapet 2" => [12.0, 4, "zon_BBBBBBBBBBBB"],
                  "Slab edge 1" => [14.0, 4, "zon_AAAAAAAAAAAA"], "Footing 1" => [12.0, 4, "zon_BBBBBBBBBBBB"],
                  "Balcony 1" => [4.0, 2, "zon_BBBBBBBBBBBB"] }
@@ -186,7 +186,7 @@ class ThermalBridgeExportTest < PhComposerTestCase
 
     assert_equal 5, runs(extraction).length
     assert_equal [["thermal_bridge.outside_zone", X::SECTION, "tbe_LOOSE0000001"]],
-                 extraction.findings.map { |row| row.values_at("code", "section", "object_id") }
+                 tb_notes(extraction).map { |row| row.values_at("code", "section", "object_id") }
     preflight = query(X::PREFLIGHT).fetch("findings")
     row = preflight.find { |finding| finding["code"] == "thermal_bridge.outside_zone" }
     assert_equal [false, "tbe_LOOSE0000001", { "edge_paths" => [[9001]] }],
@@ -246,11 +246,11 @@ class ThermalBridgeExportTest < PhComposerTestCase
     assign("A", PARAPET, [[5, 0, 3], [5, 4, 3]])
     extraction = extract
 
-    codes = extraction.findings.map { |row| row.fetch("code") }.sort
+    codes = tb_notes(extraction).map { |row| row.fetch("code") }.sort
     assert_equal %w[thermal_bridge.coincident_conflict thermal_bridge.coincident_conflict
                     thermal_bridge.no_envelope_face], codes
     assert_equal 7, runs(extraction).length
-    assert(extraction.findings.all? { |row| row.fetch("object_id").start_with?("tb_") })
+    assert(tb_notes(extraction).all? { |row| row.fetch("object_id").start_with?("tb_") })
     preflight = query(X::PREFLIGHT).fetch("findings")
     hbjson, metr = preflight.partition { |row| !row.key?("exporters") }
     assert_equal codes, hbjson.map { |row| row.fetch("code") }.sort
@@ -286,7 +286,7 @@ class ThermalBridgeExportTest < PhComposerTestCase
     assign("B", PARAPET, [[5, 0, 3], [5, 4, 3]])
     extraction = extract
 
-    assert_empty extraction.findings
+    assert_empty tb_notes(extraction)
     assert_empty query(X::PREFLIGHT).fetch("findings")
     record = runs(extraction).first
     assert_equal 1, runs(extraction).length
@@ -299,13 +299,15 @@ class ThermalBridgeExportTest < PhComposerTestCase
     @zone_b = box(2000, 5, 9, "B")
     @model.entities << @zone_a << @zone_b
     zone = PhComposer::Zones::ZONE_STORE.read(@zone_b)
-    PhComposer::Zones::ZONE_STORE.write(@zone_b, zone.merge("building_segment" => "Annex"))
+    write_managed_zone(@zone_b, :faces => @zone_b.entities.grep(Sketchup::Face),
+                                :id => zone.fetch("id"), :name => zone.fetch("name"),
+                                :building_segment => "Annex", :level => "L1")
     assign("A", PARAPET, [[5, 0, 3], [5, 4, 3]])
     assign("B", PARAPET, [[5, 0, 3], [5, 4, 3]])
     extraction = extract
 
     assert_equal 2, runs(extraction).length
-    assert_equal ["thermal_bridge.coincident_conflict"] * 2, extraction.findings.map { |row| row.fetch("code") }
+    assert_equal ["thermal_bridge.coincident_conflict"] * 2, tb_notes(extraction).map { |row| row.fetch("code") }
     preflight = query(X::PREFLIGHT).fetch("findings")
     assert_equal [["thermal_bridge.coincident_conflict", false]] * 2,
                  preflight.map { |row| row.values_at("code", "blocks_export") }

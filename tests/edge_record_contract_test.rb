@@ -26,10 +26,7 @@ class EdgeRecordContractTest < PhComposerTestCase
   def zone(id, base, children)
     group = Sketchup::Group.new(base, Sketchup::Entities.new(children))
     @model.entities << group
-    ZONE_STORE.write(group,
-                     "id" => id, "schema_version" => 1, "name" => "Zone #{base}",
-                     "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0, "user_data" => {},
-                     "extension_data" => {})
+    write_managed_zone(group, :id => id, :name => "Zone #{base}")
     group
   end
 

@@ -14,9 +14,7 @@ class ZoneIndependenceMenuTest < PhComposerTestCase
     faces = 3.times.map { |index| Sketchup::Face.new(101 + index) }
     @original = Sketchup::Group.new(100, Sketchup::Entities.new(faces))
     @copy = Sketchup::Group.new(200, @original.entities)
-    record = { "id" => "zon_#{'a' * 12}", "schema_version" => 1, "name" => "Unit A",
-               "building_segment" => "Main Building", "level" => nil, "ground_depth_mm" => 0.0,
-               "user_data" => {}, "extension_data" => {} }
+    record = managed_zone_record(:id => "zon_#{'a' * 12}", :name => "Unit A", :building_segment => "Main Building")
     [@original, @copy].each do |group|
       ZONE_STORE.write(group, record)
       @model.entities << group

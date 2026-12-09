@@ -20,9 +20,7 @@ class ThermalBridgeMenuTest < PhComposerTestCase
     @edge = Sketchup::Edge.new(101, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(100, 0, 0))
     @wall = Sketchup::Face.new(110)
     @zone = Sketchup::Group.new(100, Sketchup::Entities.new([@edge, @wall]))
-    PhComposer::Zones::ZONE_STORE.write(@zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                               "building_segment" => "Building", "level" => nil,
-                                               "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(@zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     @model.entities << @zone
     @slab = create_type("Slab edge")
     @parapet = create_type("Parapet")

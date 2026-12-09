@@ -2,7 +2,6 @@
 
 require_relative "test_helper"
 require_relative "support/space_fixtures"
-require_relative "support/zone_options"
 require_relative "support/zone_payload_probe"
 
 # A feature's payload on the Zone record that names its own records through a `one` and a `many` declared reference
@@ -12,7 +11,6 @@ require_relative "support/zone_payload_probe"
 # The Zone-keyed Colour-by projection reaches each Zone occurrence from Zones' public read, as Zones' own mode does.
 class ZonePayloadReferencesTest < PhComposerTestCase
   include SpaceFixtures
-  include ZoneOptionsSupport
 
   API = PhComposer::API
   PROBE = ZonePayloadProbe
@@ -27,7 +25,6 @@ class ZonePayloadReferencesTest < PhComposerTestCase
     shifted = Sketchup::Group.new(8000, Sketchup::Entities.new([zone(2000, "B", "Apt 2", [0, 0, 5, 5])]),
                                   :transformation => Geom::Transformation.translation([400, 0, 0]))
     @model.entities << zone(1000, "A", "Apt 1", [0, 0, 5, 5]) << shifted
-    adopt_zone_options
     PhComposer::Registry.install([PROBE])
     @items = %w[First Second Third].to_h do |name|
       [name, completed(invoke(PROBE::CREATE, "name" => name)).fetch("id")]
@@ -160,8 +157,8 @@ class ZonePayloadReferencesTest < PhComposerTestCase
                                       [floor_face(base + 30, rectangle(x0, y0, width, depth),
                                                   segment_record(letter))])])
     group = Sketchup::Group.new(base, Sketchup::Entities.new([space]), :name => name)
-    ZONES::ZONE_STORE.write(group, { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => name,
-                                     "building_segment" => "Apartments", "level" => "L1", "ground_depth_mm" => 0.0 })
+    write_managed_zone(group, :id => "zon_#{letter * 12}", :name => name,
+                              :building_segment => "Apartments", :level => "L1")
     host_children([space], "zon_#{letter * 12}")
     group
   end

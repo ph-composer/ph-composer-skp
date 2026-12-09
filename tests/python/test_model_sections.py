@@ -34,13 +34,17 @@ from ph_composer_translation.site_sections import SiteSection
 from ph_composer_translation.space_sections import SpaceSection
 from ph_composer_translation.thermal_bridge_sections import ThermalBridgeSection
 from ph_composer_translation.window_sections import ApertureSection, WindowConstructionSection
-from program_free import program_sections, without_programs
+from program_free import program_sections, without_programs, without_segments
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "phase_one" / "two_zones_extraction.json"
 
 
 def load_fixture() -> dict[str, Any]:
+    return without_segments(load_full_fixture())
+
+
+def load_full_fixture() -> dict[str, Any]:
     value = json.loads(FIXTURE.read_text())
     value["sections"].update(
         {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
@@ -49,9 +53,9 @@ def load_fixture() -> dict[str, Any]:
 
 
 def test_normal_composition_uses_only_authored_constructions() -> None:
-    result = translate(load_fixture(), SECTIONS).to_document()
+    result = translate(load_full_fixture(), SECTIONS).to_document()
     assert result["state"] == "complete"
-    assert result["summary"] == {"objects": 16, "unavailable": 0, "findings": 0, "publishable": True}
+    assert result["summary"] == {"objects": 18, "unavailable": 0, "findings": 0, "publishable": True}
     assert "canonical_model" in result
 
 
@@ -685,7 +689,10 @@ def test_an_unassigned_surface_pair_across_building_segments_is_refused() -> Non
     first["assembly_id"] = second["assembly_id"] = None
     del second["assembly_reversed"]
     zones = document["sections"]["ph_composer.zones.export.zones"]["records"]
-    next(zone for zone in zones if zone["id"] == second["zone_id"])["building_segment"] = "Annex"
+    zone = next(zone for zone in zones if zone["id"] == second["zone_id"])
+    zone["building_segment"] = "Annex"
+    zone["building_segment_id"] = "bsg_BBBBBBBBBBBB"
+    zone["building_segment_export_identifier"] = "bseg_annex"
     result = cast(dict[str, Any], translate(document, SECTIONS).to_document())
 
     assert result["summary"]["publishable"] is False

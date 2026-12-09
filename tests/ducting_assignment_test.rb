@@ -102,9 +102,7 @@ class DuctingAssignmentTest < PhComposerTestCase
     assert_equal %w[refused target.changed], assign([stale], "quantity" => 2).values_at("status", "code")
     inner = ducting_group(641, "dcg_EEEEEEEEEEEE", [edge(642)])
     zone = Sketchup::Group.new(650, Sketchup::Entities.new([ducting_group(651, "dcg_FFFFFFFFFFFF", [edge(652)])]))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     definition = Sketchup::ComponentDefinition.new(
       Sketchup::Entities.new([ducting_group(671, "dcg_HHHHHHHHHHHH", [edge(672)])])
     )

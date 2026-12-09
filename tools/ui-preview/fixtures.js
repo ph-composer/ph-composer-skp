@@ -7,11 +7,22 @@
     { id: "exp_Dd44Ee55Ff66", label: "Head", length_mm: 1231.9 },
     { id: "exp_Gg77Hh88Ii99", label: "Jamb", length_mm: 2438.4 }
   ];
+  var AUTHORING_OPTIONS = {
+    building_segments: [{ id: "bsg_house", schema_version: 1, values: {
+      name: "House", colour: "#268589", export_identifier: "segment_house" }, usage: { live: 2, recoverable: 1 } },
+      { id: "bsg_annex", schema_version: 1, values: { name: "Annex", colour: "#5588BB",
+        export_identifier: "segment_annex" }, usage: { live: 0, recoverable: 0 } }],
+    levels: [{ id: "lvl_ground", schema_version: 1, values: { name: "Ground", colour: "#9977AA" },
+      usage: { live: 1, recoverable: 1 } },
+      { id: "lvl_upper", schema_version: 1, values: { name: "Upper", colour: "#CB7854" },
+        usage: { live: 1, recoverable: 0 } }],
+    default_segment_id: "bsg_house", adoption: { required: false, sources: [] }
+  };
   function zonePath(id) { return id === "zon_Aa11Bb22Cc33" ? [100] : [200]; }
-  function zone(id, name, level, faceCount) {
-    return { id: id, schema_version: 1, user_data: {}, extension_data: {},
+  function zone(id, name, levelId, faceCount) {
+    return { id: id, schema_version: 3, user_data: {}, extension_data: {},
       reference: { zone_id: id, zone_path: zonePath(id) }, state: "found", face_count: faceCount,
-      values: { name: name, building_segment: "House", level: level, ground_depth_mm: 0 } };
+      values: { name: name, building_segment_id: "bsg_house", level_id: levelId, ground_depth_mm: 0 } };
   }
   function face(zoneId, path, id, area, values, state) {
     return { reference: { zone_id: zoneId, zone_path: zonePath(zoneId), entity_path: [path], entity_id: id },
@@ -21,8 +32,8 @@
   // Two Zones, so the tree has something to be a tree of: one fully classified, one with an
   // incomplete Face and two the user has not reached yet.
   var AUTHORING = {
-    zones: [zone("zon_Aa11Bb22Cc33", "Living Zone", "Ground", 3),
-      zone("zon_Dd44Ee55Ff66", "Attic Zone", "Upper", 3)],
+    zones: [zone("zon_Aa11Bb22Cc33", "Living Zone", "lvl_ground", 3),
+      zone("zon_Dd44Ee55Ff66", "Attic Zone", "lvl_upper", 3)],
     faces: [
       face("zon_Aa11Bb22Cc33", 101, "fac_Aa11Bb22Cc33", 12,
         { id: "fac_Aa11Bb22Cc33", face_type: "Wall", boundary_condition: "Outdoors" }, "classified"),
@@ -172,6 +183,7 @@
     regional: { parts: PARTS, locale: "de-DE", decimal: "," },
     ip: { parts: PARTS, unitSystem: "IP" },
     authoring: { parts: [], zones: AUTHORING.zones, faces: AUTHORING.faces,
+      zoneOptions: JSON.parse(JSON.stringify(AUTHORING_OPTIONS)),
       attachedZones: [{ kind: "ph_composer.zones.faces.attached_zone", id: "atz_Aa11Bb22Cc33",
         values: { name: "Garage", kind: "garage", temperature_reduction_factor: 0.95 } }] }
   };
@@ -195,7 +207,8 @@
       entity_id: values ? "tbe_Aa11Bb22Cc3" + (id % 10) : null }, zone: Object.assign({ level: "Ground" }, LIVING),
       reason: null, values: values || {}, copied: false, record_problem: null, write_refusal: null };
   }
-  FIXTURES.thermalbridges = { parts: [], zones: AUTHORING.zones, faces: AUTHORING.faces, thermalBridges: {
+  FIXTURES.thermalbridges = { parts: [], zones: AUTHORING.zones, faces: AUTHORING.faces,
+    zoneOptions: JSON.parse(JSON.stringify(AUTHORING_OPTIONS)), thermalBridges: {
     types: [tbType("tbt_Aa11Bb22Cc33", "Parapet", 0.12, "15-Ambient", "#c8553d"),
       tbType("tbt_Dd44Ee55Ff66", "Slab edge", -0.02, "17-FS/BC", "#6a8eae"),
       tbType("tbt_Gg77Hh88Ii99", "Balcony", null, "15-Ambient", "#d9a23b")],
@@ -242,6 +255,7 @@
   FIXTURES.assignment = JSON.parse(JSON.stringify(FIXTURES.inventories));
   FIXTURES.assignment.zones = JSON.parse(JSON.stringify(AUTHORING.zones));
   FIXTURES.assignment.faces = JSON.parse(JSON.stringify(AUTHORING.faces));
+  FIXTURES.assignment.zoneOptions = JSON.parse(JSON.stringify(AUTHORING_OPTIONS));
   FIXTURES.assignment.faces.forEach(function (face, index) {
     if (face.values.face_type) face.values.assembly_id = index % 2 ? "asm_b" : "asm_a";
   });
@@ -799,6 +813,7 @@
 
   FIXTURES.windows.zones = JSON.parse(JSON.stringify(AUTHORING.zones));
   FIXTURES.windows.faces = JSON.parse(JSON.stringify(AUTHORING.faces));
+  FIXTURES.windows.zoneOptions = JSON.parse(JSON.stringify(AUTHORING_OPTIONS));
   FIXTURES.windows.windows.units = { units: [
     { id: "wun_a", reference: { unit_id: "wun_a", entity_path: [100, 300] }, name: "",
       values: { window_type_id: "wnt_a", anchor: "sill_center" },
@@ -836,19 +851,8 @@
       return { kind: kind, library_id: "synthetic.windows", library_name: "Synthetic Window products",
         record_id: kind + "_library", wire_schema_version: 1, snapshot: values };
     }) };
-  // Managed choices are separate from the supported legacy authoring fixture.
+  // Managed choices with the occupancy read layered onto the shared authoring fixture.
   FIXTURES.zoneoptions = JSON.parse(JSON.stringify(FIXTURES.authoring));
-  FIXTURES.zoneoptions.zoneOptions = {
-    building_segments: [{ id: "bsg_house", schema_version: 1, values: {
-      name: "House", colour: "#268589", export_identifier: "segment_house" }, usage: { live: 2, recoverable: 1 } },
-      { id: "bsg_annex", schema_version: 1, values: { name: "Annex", colour: "#5588BB",
-        export_identifier: "segment_annex" }, usage: { live: 0, recoverable: 0 } }],
-    levels: [{ id: "lvl_ground", schema_version: 1, values: { name: "Ground", colour: "#9977AA" },
-      usage: { live: 1, recoverable: 1 } },
-      { id: "lvl_upper", schema_version: 1, values: { name: "Upper", colour: "#CB7854" },
-        usage: { live: 1, recoverable: 0 } }],
-    default_segment_id: "bsg_house", adoption: { required: false, sources: [] }
-  };
   // The occupancy read: House a single dwelling with no bedrooms entered; Annex switched off, its Zone in an
   // Office Program, with the finding a residential Segment with no Dwelling gives.
   FIXTURES.zoneoptions.occupancy = {
@@ -874,11 +878,6 @@
       name: "Residential default devices" }], default_program_id: "pgm_PHCDEFAULT01",
       default_equipment_set_id: "eqs_PHCDEFAULT01" }
   };
-  FIXTURES.zoneoptions.zones.forEach(function (entry) {
-    entry.schema_version = 2;
-    entry.values = { name: entry.values.name, ground_depth_mm: entry.values.ground_depth_mm,
-      building_segment_id: "bsg_house", level_id: entry.values.level === "Ground" ? "lvl_ground" : "lvl_upper" };
-  });
   /* ------------------------------------------------------------ Spaces: the `spaces` section the host reads */
 
   // One Floor Segment, Volume or Space row as the Spaces read publishes it, with its metrics already summed.
@@ -1058,18 +1057,33 @@
       return record;
     });
     // Twelve Zones over three Levels, eight Faces each, a mix of states.
-    var LEVELS = ["Ground", "Level 2", "Level 3"];
+    var LEVELS = ["lvl_ground", "lvl_level2", "lvl_level3"];
     var FACE_STATES = [["Wall", "Outdoors"], ["Wall", "Outdoors"], ["Wall", "Surface"], ["Floor", "Ground"],
       ["RoofCeiling", "Outdoors"], ["Wall", null], [null, null], ["Wall", "Adiabatic"]];
+    dense.zoneOptions = {
+      building_segments: [
+        { id: "bsg_block_a", schema_version: 1, values: { name: "Block A", colour: "#268589",
+          export_identifier: "segment_block_a" }, usage: { live: 8, recoverable: 0 } },
+        { id: "bsg_block_b", schema_version: 1, values: { name: "Block B", colour: "#5588BB",
+          export_identifier: "segment_block_b" }, usage: { live: 4, recoverable: 0 } }],
+      levels: [
+        { id: "lvl_ground", schema_version: 1, values: { name: "Ground", colour: "#9977AA" },
+          usage: { live: 4, recoverable: 0 } },
+        { id: "lvl_level2", schema_version: 1, values: { name: "Level 2", colour: "#CB7854" },
+          usage: { live: 4, recoverable: 0 } },
+        { id: "lvl_level3", schema_version: 1, values: { name: "Level 3", colour: "#5B8C5A" },
+          usage: { live: 4, recoverable: 0 } }],
+      default_segment_id: "bsg_block_a", adoption: { required: false, sources: [] }
+    };
     dense.zones = []; dense.faces = [];
     for (var z = 0; z < 12; z += 1) {
       var zoneId = "zon_D" + String(z).padStart(2, "0") + "ense00000";
       var root = 1000 + z * 100;
-      dense.zones.push({ id: zoneId, schema_version: 1, user_data: {}, extension_data: {},
+      dense.zones.push({ id: zoneId, schema_version: 3, user_data: {}, extension_data: {},
         reference: { zone_id: zoneId, zone_path: [root] }, state: "found", face_count: 8,
         values: { name: "Unit " + (z + 1) + (z % 4 === 0 ? " (corner)" : ""),
-          building_segment: z < 8 ? "Block A" : "Block B",
-          level: LEVELS[z % 3], ground_depth_mm: z % 3 ? 0 : 450 } });
+          building_segment_id: z < 8 ? "bsg_block_a" : "bsg_block_b",
+          level_id: LEVELS[z % 3], ground_depth_mm: z % 3 ? 0 : 450 } });
       FACE_STATES.forEach(function (state, index) {
         var path = root + index + 1, classified = state[0] && state[1];
         var values = state[0] ? { id: "fac_D" + path, face_type: state[0] } : {};

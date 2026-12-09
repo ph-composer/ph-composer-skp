@@ -5,6 +5,7 @@ peak-load cases. Skipped without the group: `uv run --group phx pytest tests/pyt
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from typing import Any
@@ -63,6 +64,9 @@ def test_board_18_reads_back_in_wufi_xml_and_metr_json() -> None:
     for zone in value["sections"]["ph_composer.zones.export.zones"]["records"]:
         if zone["building_segment"] == "Annex":
             zone["building_segment"] = ANNEX
+            zone["building_segment_export_identifier"] = (
+                "bseg_" + hashlib.sha256(ANNEX.encode("utf-8")).hexdigest()[:16]
+            )
     xml, metr = convert(run(value))
 
     # The Segments keep their names, spaces and punctuation included, on each Variant and its Zone: before 1.59.4

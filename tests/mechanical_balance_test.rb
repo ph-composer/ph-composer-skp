@@ -191,8 +191,8 @@ class MechanicalBalanceTest < PhComposerTestCase
                         [volume_group(base + 20, volume_record(letter),
                                       [floor_face(base + 30, rectangle(0, 0, 5, 4), segment_record(letter))])])
     group = Sketchup::Group.new(base, Sketchup::Entities.new([space]), :name => name)
-    ZONES::ZONE_STORE.write(group, { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => name,
-                                     "building_segment" => "Apartments", "level" => "L1", "ground_depth_mm" => 0.0 })
+    write_managed_zone(group, :id => "zon_#{letter * 12}", :name => name,
+                              :building_segment => "Apartments", :level => "L1")
     host_children([space], "zon_#{letter * 12}")
     group
   end

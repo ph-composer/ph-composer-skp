@@ -23,10 +23,8 @@ class ZonesContainmentTest < PhComposerTestCase
 
   def zone(id, persistent_id, children, segment: "Building", **options)
     group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(children), **options)
-    Z::ZONE_STORE.write(group,
-                        "id" => id, "schema_version" => 1, "name" => "Zone #{persistent_id}",
-                        "building_segment" => segment, "level" => "L1", "ground_depth_mm" => 0.0,
-                        "user_data" => {}, "extension_data" => {})
+    write_managed_zone(group, :id => id, :name => "Zone #{persistent_id}",
+                              :building_segment => segment, :level => "L1")
     group
   end
 

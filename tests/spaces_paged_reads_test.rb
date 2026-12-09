@@ -38,7 +38,8 @@ class SpacesPagedReadsTest < PhComposerTestCase
     hall = read("list", { "ids" => ["spc_HHHHHHHHHHHH"] }).fetch("spaces").first
     projected = read("list", { "ids" => ["spc_HHHHHHHHHHHH"], "fields" => ["metrics"] }).fetch("spaces").first
 
-    assert_equal [2, 2, "Main Building"], hall.values_at("volume_count", "floor_segment_count", "building_segment")
+    expected_segment = PhComposer::Records::Identity.derived("bsg", "name" => "Main Building")
+    assert_equal [2, 2, expected_segment], hall.values_at("volume_count", "floor_segment_count", "building_segment")
     refute(%w[volumes findings user_data extension_data extension_status].any? { |key| hall.key?(key) })
     assert_equal %w[id metrics reference schema_version], projected.keys.sort
   end
@@ -201,10 +202,8 @@ class SpacesPagedReadsTest < PhComposerTestCase
     zones = Array.new(20) do |index|
       space = space_group(100 + index, space_record("S", :number => index.to_s), [])
       zone = zone_group(1000 + index, "Z", [space])
-      ZONES::ZONE_STORE.write(zone, { "id" => format("zon_%012d", index), "schema_version" => 1,
-                                      "name" => "Zone #{'Z' * 1500} #{index}",
-                                      "building_segment" => "Segment #{'B' * 1500} #{index}", "level" => "L1",
-                                      "ground_depth_mm" => 0.0 })
+      write_managed_zone(zone, :id => format("zon_%012d", index), :name => "Zone #{'Z' * 1500} #{index}",
+                               :building_segment => "Segment #{'B' * 1500} #{index}", :level => "L1")
       SPACES::SPACE_STORE.write(space, SPACES::SPACE_STORE.read(space).merge("zone_id" => format("zon_%012d", index)))
       zone
     end

@@ -12,11 +12,12 @@ class ExportPreflightTest < PhComposerTestCase
     @context = API.connect(:session_id => @session.id, :capabilities => ["read"])
   end
 
-  # The findings other than the warnings that the seeded Zone has no Spaces, no Ventilator and no Hot Water System,
-  # and that the Model has no climate, which never block the HBJSON.
+  # The findings other than the non-blocking defaults on a bare seeded Zone (no Spaces, Ventilator, Hot Water System,
+  # Climate or dwelling counts), which never block the HBJSON.
   def beside_spaces(outcome)
     findings = outcome.dig("value", "findings")
-    lacking = %w[space.zone_without_spaces mechanical.zone_unventilated mechanical.zone_no_hot_water climate.missing]
+    lacking = %w[space.zone_without_spaces mechanical.zone_unventilated mechanical.zone_no_hot_water
+                 climate.missing programs.counts_missing programs.no_floor_area]
     spaces, others = findings.partition { |finding| lacking.include?(finding["code"]) }
     assert(spaces.none? { |finding| finding.fetch("blocks_export") })
     others
@@ -136,11 +137,7 @@ class ExportPreflightTest < PhComposerTestCase
   def seed_zone
     group = Sketchup::Group.new(100, Sketchup::Entities.new([Sketchup::Face.new(101)]))
     @model.entities << group
-    PhComposer::Zones::ZONE_STORE.write(group, {
-      "id" => "zon_#{'A' * 12}", "schema_version" => 1, "name" => "Fixture",
-      "building_segment" => "Main", "level" => nil, "ground_depth_mm" => 0.0,
-      "user_data" => {}, "extension_data" => {}
-    })
+    write_managed_zone(group, :id => "zon_#{'A' * 12}", :name => "Fixture", :building_segment => "Main")
     group
   end
 end

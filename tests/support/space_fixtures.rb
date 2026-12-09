@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "managed_zone_fixtures"
+
 # Synthetic Spaces fixtures written straight to the entity stores, for tests of reads that need no
 # operation. Lengths are given in metres and stored in SketchUp inches.
 module SpaceFixtures
@@ -50,9 +52,10 @@ module SpaceFixtures
   def zone_group(persistent_id, letter, children, transformation: nil)
     group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(children), :transformation => transformation,
                                                                                  :name => "Zone #{letter}")
-    ZONES::ZONE_STORE.write(group, { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => "Zone #{letter}",
-                                     "building_segment" => "Main Building", "level" => "L1",
-                                     "ground_depth_mm" => 0.0 })
+    ManagedZoneFixtures.write_managed_zone(
+      group, :model => @model || Sketchup.active_model, :id => "zon_#{letter * 12}",
+             :name => "Zone #{letter}", :building_segment => "Main Building", :level => "L1"
+    )
     host_children(children, "zon_#{letter * 12}")
     group
   end

@@ -349,12 +349,10 @@ class ZoneSplitIdentityRepairTest < PhComposerTestCase
     member = face(face_id)
     zone = Sketchup::Group.new(group_id, Sketchup::Entities.new([member]))
     @model.entities << zone
-    ZONE_STORE.write(zone, "id" => zone_id, "schema_version" => 1, "name" => "Zone #{group_id}",
-                           "building_segment" => "Test", "level" => nil, "ground_depth_mm" => 0.0,
-                           "user_data" => {}, "extension_data" => {})
     FACE_STORE.write(member, "id" => assigned_id, "schema_version" => 1, "face_type" => "Wall",
                              "boundary_condition" => "Ground", "user_data" => {}, "extension_data" => {})
-    STAMP_STORE.write(member, PhComposer::Zones::Schema.stamp(ZONE_STORE.read(zone)))
+    write_managed_zone(zone, :faces => [member], :id => zone_id, :name => "Zone #{group_id}",
+                             :building_segment => "Test")
     [zone, member]
   end
 

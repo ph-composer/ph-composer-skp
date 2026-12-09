@@ -14,7 +14,6 @@ from ph_composer_translation.certification_sections import CERTIFICATION_SECTION
 from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.conformance import check
 from ph_composer_translation.coordinator import translate
-from ph_composer_translation.model_sections import _segment_identifier
 from test_site_sections import comparable, document
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "segments"
@@ -73,8 +72,8 @@ def test_each_segment_carries_its_values_and_the_site_the_site_section_set() -> 
     value["sections"][CERTIFICATION_SECTION_ID] = {
         "version": 1,
         "records": [
-            record("bsg_AAAAAAAAAAAA", _segment_identifier("Main Building"), defaults),
-            record("bsg_BBBBBBBBBBBB", _segment_identifier("Annex"), ANNEX),
+            record("bsg_AAAAAAAAAAAA", "bseg_main_building", defaults),
+            record("bsg_BBBBBBBBBBBB", "bseg_annex", ANNEX),
         ],
     }
 
@@ -89,8 +88,8 @@ def test_each_segment_carries_its_values_and_the_site_the_site_section_set() -> 
     assert first.location.latitude == second.location.latitude == 40.0
     assert comparable(first.to_dict()) == comparable(second.to_dict()), "the Site is kept on both"
     assert [row["export_identifier"] for row in result[CERTIFICATION_SECTION_ID]["building_segments"]] == [
-        _segment_identifier("Main Building"),
-        _segment_identifier("Annex"),
+        "bseg_main_building",
+        "bseg_annex",
     ]
 
 

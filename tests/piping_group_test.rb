@@ -187,9 +187,7 @@ class PipingGroupTest < PhComposerTestCase
   def test_a_group_inside_a_zone_or_another_piping_group_refuses
     in_zone = piping_group(510, "ppg_BBBBBBBBBBBB", @hws1)
     zone = Sketchup::Group.new(100, Sketchup::Entities.new([in_zone]))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     inner = piping_group(521, "ppg_DDDDDDDDDDDD", @hws1)
     outer = piping_group(520, "ppg_CCCCCCCCCCCC", @hws1, [inner])
     @model.entities << zone << outer
@@ -218,9 +216,7 @@ class PipingGroupTest < PhComposerTestCase
   def test_a_group_row_shows_the_placement_refusal_a_write_meets
     in_zone = piping_group(510, "ppg_BBBBBBBBBBBB", @hws1)
     zone = Sketchup::Group.new(100, Sketchup::Entities.new([in_zone]))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     @model.entities << zone << piping_group(520, "ppg_CCCCCCCCCCCC", @hws1,
                                             [piping_group(521, "ppg_DDDDDDDDDDDD", @hws1)])
     { [100, 510] => "piping.group_in_zone", [520, 521] => "piping.group_nested" }.each do |path, code|
@@ -280,9 +276,7 @@ class PipingGroupTest < PhComposerTestCase
 
   def zone_group(persistent_id, children)
     zone = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(children))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     zone
   end
 

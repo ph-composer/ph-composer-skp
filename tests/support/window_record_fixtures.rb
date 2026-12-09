@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "managed_zone_fixtures"
 require_relative "../../src/ph_composer/features/windows/install"
 
 module WindowRecordFixtures
@@ -27,11 +28,10 @@ module WindowRecordFixtures
   def zone_host(face, group, values = {})
     zone_id = "zon_#{group.persistent_id.to_s.rjust(12, '0')}"
     unless PhComposer::Zones::ZONE_STORE.read(group)
-      PhComposer::Zones::ZONE_STORE.write(group,
-                                          "id" => zone_id, "schema_version" => 1, "name" => "Zone",
-                                          "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
-                                          "user_data" => {},
-                                          "extension_data" => {})
+      ManagedZoneFixtures.write_managed_zone(
+        group, :model => Sketchup.active_model, :id => zone_id, :name => "Zone",
+               :building_segment => "Building", :level => nil
+      )
     end
     reference = { "zone_id" => zone_id, "zone_path" => [group.persistent_id], "entity_path" => [face.persistent_id],
                   "entity_id" => nil }

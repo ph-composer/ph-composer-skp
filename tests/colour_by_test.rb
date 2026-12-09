@@ -59,6 +59,10 @@ class ColourByTest < PhComposerTestCase
     zone_group(70, ["Wall"], :level => "L12")
     zone_group(700, ["Wall"], :level => "L21")
     zone_group(7000, ["Wall"], :level => "L12")
+    l21 = PhComposer::Zones::Options::LEVELS.store.ids(@model).map do |id|
+      PhComposer::Zones::Options::LEVELS.store.read(@model, id)
+    end.find { |row| row.fetch("name") == "L21" }
+    PhComposer::Zones::Options::LEVELS.store.write(@model, l21.merge("colour" => "#268589"))
     assert_equal 3, activate("ph_composer.zones.by_zone").rows.map(&:colour).uniq.length
     assert_equal 2, activate("ph_composer.zones.by_level").rows.map(&:colour).uniq.length
   end
@@ -1255,11 +1259,8 @@ class ColourByTest < PhComposerTestCase
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces))
     @model.entities << group
-    PhComposer::Zones::ZONE_STORE.write(group, {
-      "id" => format("zon_%<base>012d", :base => base), "schema_version" => 1, "name" => "#{name} #{base}",
-      "building_segment" => "Main Building", "level" => level, "ground_depth_mm" => 0.0,
-      "user_data" => {}, "extension_data" => {}
-    })
+    write_managed_zone(group, :id => format("zon_%<base>012d", :base => base), :name => "#{name} #{base}",
+                              :building_segment => "Main Building", :level => level)
     group
   end
 

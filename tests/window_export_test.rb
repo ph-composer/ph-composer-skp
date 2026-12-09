@@ -198,10 +198,8 @@ class WindowExportTest < PhComposerTestCase
       rows.each_value { |row| kind.store.write(@model, row.merge("schema_version" => 1)) }
     end
     W::Settings::SERVICE.store.write(@model, @settings)
-    PhComposer::Zones::ZONE_STORE.write(@group,
-                                        "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1,
-                                        "name" => "Room", "building_segment" => "Main", "level" => "Ground",
-                                        "ground_depth_mm" => 0)
+    write_managed_zone(@group, :id => "zon_AAAAAAAAAAAA", :name => "Room",
+                               :building_segment => "Main", :level => "Ground")
     PhComposer::Zones::Faces::FACE_STORE.write(@face, "id" => "fac_AAAAAAAAAAAA", "schema_version" => 1,
                                                       "face_type" => "Wall", "boundary_condition" => "Outdoors")
   end

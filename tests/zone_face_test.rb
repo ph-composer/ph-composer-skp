@@ -615,9 +615,6 @@ class ZoneFaceTest < PhComposerTestCase
   end
 
   def zone_record(id, name)
-    {
-      "id" => id, "schema_version" => 1, "name" => name, "building_segment" => "Building",
-      "level" => nil, "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {}
-    }
+    managed_zone_record(:id => id, :name => name)
   end
 end

@@ -48,7 +48,7 @@ class PhaseOneExportTest < PhComposerTestCase
     )
 
     assert_equal before + 1, @model.entities.each_count
-    assert_empty extraction.findings
+    assert_empty extraction.findings.reject { |finding| finding.fetch("code") == "programs.counts_missing" }
     assert_equal [6, 6], extraction.document.dig("sections", PhComposer::Zones::ExportProjection::SECTION, "records")
                                    .map { |zone| zone.fetch("face_ids").length }
     faces = extraction.document.dig("sections", PhComposer::Zones::Faces::ExportProjection::SECTION, "records")
@@ -59,16 +59,9 @@ class PhaseOneExportTest < PhComposerTestCase
 
   def test_managed_extraction_resolves_names_and_preserves_adopted_segment_export_identity_through_rename
     seed_two_boxes
-    sources = PhComposer::API.query(:context => @context, :name => "ph_composer.zones.options.adoption_preview")
-                             .dig("value", "sources")
-    original_segment = sources.find { |source| source.fetch("collection") == "building_segment" }
-    adopted = invoke("ph_composer.zones.options.adopt", "mappings" => sources.map { |source|
-      { "source" => source.fetch("key"), "target_id" => nil,
-        "name" => source.fetch("name"), "colour" => source.fetch("colour") }
-    })
-    assert_equal "completed", adopted.fetch("status"), adopted.inspect
     options = PhComposer::API.query(:context => @context, :name => "ph_composer.zones.options.all").fetch("value")
     segment = options.fetch("building_segments").first
+    original_export_id = segment.dig("values", "export_identifier")
     renamed = invoke("ph_composer.zones.options.update", {
       "collection" => "building_segment", "id" => segment.fetch("id"),
       "values" => { "name" => "Renamed", "colour" => "#123456" },
@@ -80,7 +73,7 @@ class PhaseOneExportTest < PhComposerTestCase
     assert_equal 2, section.fetch("version")
     records = section.fetch("records")
     assert_equal [segment.fetch("id")], records.map { |record| record.fetch("building_segment_id") }.uniq
-    assert_equal [original_segment.fetch("export_identifier")], records.map { |record|
+    assert_equal [original_export_id], records.map { |record|
       record.fetch("building_segment_export_identifier")
     }.uniq
     assert_equal ["Renamed"], records.map { |record| record.fetch("building_segment") }.uniq
@@ -128,8 +121,7 @@ class PhaseOneExportTest < PhComposerTestCase
     }
     PhComposer::Zones::Faces::FACE_STORE.write(face, record)
     PhComposer::Zones::STAMP_STORE.write(
-      face, "schema_version" => 1, "zone_id" => "zon_#{'A' * 12}",
-            "building_segment" => "Main Building", "level" => "L1"
+      face, managed_zone_stamp(:zone_id => "zon_#{'A' * 12}", :building_segment => "Main Building", :level => "L1")
     )
     @model.entities << face
 
@@ -222,14 +214,8 @@ class PhaseOneExportTest < PhComposerTestCase
       face
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces))
-    zone = {
-      "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => "Zone #{letter}",
-      "building_segment" => "Main Building", "level" => "L1", "ground_depth_mm" => 0.0,
-      "user_data" => {}, "extension_data" => {}
-    }
-    PhComposer::Zones::ZONE_STORE.write(group, zone)
-    stamp = PhComposer::Zones::Schema.stamp(zone)
-    faces.each { |face| PhComposer::Zones::STAMP_STORE.write(face, stamp) }
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => "Zone #{letter}",
+                              :building_segment => "Main Building", :level => "L1")
     group
   end
 
