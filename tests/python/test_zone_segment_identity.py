@@ -20,12 +20,11 @@ FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/phase_one/two_zones_ex
 ADOPTED_KEY = "bseg_adopted000001"
 
 
-def document(version: int = 2) -> dict[str, Any]:
+def document() -> dict[str, Any]:
     payload: dict[str, Any] = without_segments(json.loads(FIXTURE.read_text()))
     payload["sections"].update(
         {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
     )
-    payload["sections"][ZoneSection.id]["version"] = version
     return payload
 
 
