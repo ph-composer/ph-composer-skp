@@ -121,13 +121,18 @@ module PhComposer
 
       def display(engine, record)
         evidence = record.fetch("choice_evidence", {})
+        local = settings(engine)&.fetch("source_model_id") == evidence["source_model_id"]
         choices = [[SEGMENT_KIND, "building_segment"], [LEVEL_KIND, "level"]].to_h do |kind, field|
           id = record["#{field}_id"]
-          option = begin
-            id && engine.find(kind, id)
-          rescue CodedError
-            evidence[field]
-          end
+          option = if id && local
+                     begin
+                       engine.find(kind, id)
+                     rescue CodedError
+                       evidence[field]
+                     end
+                   else
+                     id && evidence[field]
+                   end
           [field, option]
         end
         segment_source = if record["building_segment_id"] && Adoption.needs_adoption?(engine, record)

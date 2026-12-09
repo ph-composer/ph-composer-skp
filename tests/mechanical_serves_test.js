@@ -54,3 +54,29 @@ test("grouped orders adopted Segments, copied unadopted Zones under adopt:, and 
     ["none", "No Building Segment", 2, ["Unassigned"]]
   ]);
 });
+
+test("grouped keeps adopted Segments in rank 0 when options read is refused", function () {
+  var serves = servesModule();
+  var state = {
+    sections: {
+      "ph_composer.zones.options": {
+        status: "refused",
+        code: "record.unreadable"
+      }
+    }
+  };
+  var rows = [
+    { name: "Apt 1", building_segment_id: "bsg_local", building_segment: "Apartments", building_segment_source: null,
+      reference: { zone_path: [100] } }
+  ];
+
+  var groups = serves.grouped(state, rows);
+  var actual = JSON.parse(JSON.stringify(
+    groups.map(function (group) {
+      return [group.key, group.label, group.rank, group.rows.map(function (row) { return row.name; })];
+    })
+  ));
+  assert.deepStrictEqual(actual, [
+    ["segment:bsg_local", "Apartments", 0, ["Apt 1"]]
+  ]);
+});

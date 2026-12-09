@@ -339,12 +339,13 @@ class MechanicalServesTest < PhComposerTestCase
 
   def test_copied_zones_before_and_after_segment_rename_carry_distinct_source_keys
     segment_id = "bsg_FOREIGN00001"
+    export_id = PhComposer::Zones::Options.export_identifier("Garage")
     [
       [1, 9100, "Before Rename", "Garage"],
       [2, 9200, "After Rename", "Workshop"]
     ].each do |suffix, base, zone_name, segment_name|
       segment = { "id" => segment_id, "schema_version" => 1, "name" => segment_name, "colour" => "#1F7478",
-                  "export_identifier" => PhComposer::Zones::Options.export_identifier(segment_name) }
+                  "export_identifier" => export_id }
       face = floor_face(base + 1, rectangle(0, 0, 2, 2))
       group = Sketchup::Group.new(base, Sketchup::Entities.new([face]), :name => zone_name)
       record = {

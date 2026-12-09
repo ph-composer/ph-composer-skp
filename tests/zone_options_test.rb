@@ -699,4 +699,26 @@ class ZoneOptionsTest < PhComposerTestCase
     assert_equal({ "firm" => { "floor" => 1 } }, option_map(O::LEVEL_KIND, adopted.fetch("level_id")))
     assert_equal({ "firm" => { "floor" => 1 } }, adopted.dig("choice_evidence", "level", "user_data"))
   end
+
+  def test_copied_zone_display_keeps_foreign_portable_name_when_segment_id_collides_with_local
+    local_group, = add_zone
+    adopt
+    local_id = Z::ZONE_STORE.read(local_group).fetch("building_segment_id")
+    foreign_segment = { "id" => local_id, "schema_version" => 1, "name" => "Foreign Workshop",
+                        "colour" => "#ABCDEF", "export_identifier" => O.export_identifier("Foreign Workshop") }
+    copied = {
+      "id" => "zon_BBBBBBBBBBBB", "schema_version" => Z::ZONE_SCHEMA_VERSION, "name" => "Copied",
+      "building_segment_id" => local_id, "level_id" => nil, "ground_depth_mm" => 0.0,
+      "user_data" => {}, "extension_data" => {},
+      "choice_evidence" => { "source_model_id" => "foreign_other", "building_segment" => foreign_segment,
+                             "level" => nil }
+    }
+    add_zone(200, copied)
+
+    rows = query("#{Z::FEATURE_ID}.all").fetch("zones")
+    copied_row = rows.find { |row| row.fetch("id") == "zon_BBBBBBBBBBBB" }
+    assert_equal "Foreign Workshop", copied_row.dig("display", "building_segment")
+    assert_equal "#ABCDEF", copied_row.dig("display", "building_segment_colour")
+    refute_nil copied_row.dig("display", "building_segment_source")
+  end
 end

@@ -754,8 +754,9 @@ module PhComposer
                     "that serves only Zones with no Spaces." },
       { "minor" => 124, "date" => "2026-12-09",
         "change" => "Zone schema 1 and string option inputs (building_segment and level) on ph_composer.zones.update " \
-                    "are gone. Zone records and membership stamps require schema 2 or 3, and zones.update uses " \
-                    "building_segment_id and level_id; zones.update_field continues to resolve existing option " \
+                    "are gone. Zone records and membership stamps require schema 2 or 3, and zones.update, " \
+                    "zones.update_field targets and zones.create_segment targets require building_segment_id and " \
+                    "level_id in expected_values; zones.update_field.value continues to resolve existing option " \
                     "names. zones.all display and mechanical.serves rows add building_segment_source for unadopted " \
                     "copies." }
     ].freeze

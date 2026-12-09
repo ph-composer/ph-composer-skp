@@ -301,9 +301,9 @@
       "sha256": "4b4938310f8ecd75accd3caa8763d100cd3bf0a7fd39d1ddb15baec3f133bc14"
     },
     "html/features/mechanical/serves.js": {
-      "bytes": 17068,
+      "bytes": 17190,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bc9a233353963eb7c19e0424cf1c65328ffcaabb57b125d3ecf9cc21734f5c71"
+      "sha256": "bf0ea1c317ffcc7e38045e08d6e26805c9fa27e6452c083178040b90f9236a31"
     },
     "html/features/mechanical/systems.js": {
       "bytes": 2025,

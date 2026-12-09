@@ -29,15 +29,19 @@ function (snapshot, ui, request) {
 
   /* The Zones under their headings, in the Zone views' order. */
   function grouped(state, rows) {
-    var options = snapshot.value(state, OPTIONS) || { building_segments: [] }, names = Object.create(null);
-    options.building_segments.forEach(function (segment) { names[segment.id] = segment.values.name; });
+    var options = snapshot.value(state, OPTIONS), names = Object.create(null);
+    (options && options.building_segments || []).forEach(function (segment) {
+      names[segment.id] = segment.values.name;
+    });
     var groups = Object.create(null);
     rows.forEach(function (row) {
-      var id = row.building_segment_id, unadopted = Boolean(row.building_segment_source || id && !names[id]);
+      var id = row.building_segment_id;
+      var unadopted = Boolean(row.building_segment_source ||
+        (row.building_segment_source === undefined && options && id && !names[id]));
       var sourceKey = row.building_segment_source || (id + ":" + (row.building_segment || ""));
       var groupKey = !id ? NONE : unadopted ? "adopt:" + sourceKey : "segment:" + id;
       var label = !id ? "No Building Segment" : unadopted ? (row.building_segment || "Building Segment") +
-        " (not adopted)" : names[id];
+        " (not adopted)" : names[id] || row.building_segment || "Building Segment";
       var rank = !id ? 2 : unadopted ? 1 : 0;
       (groups[groupKey] = groups[groupKey] || { key: groupKey, label: label, rank: rank, rows: [] }).rows.push(row);
     });
