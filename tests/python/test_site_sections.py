@@ -20,7 +20,7 @@ from ph_composer_translation import stack
 from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.conformance import check
 from ph_composer_translation.coordinator import translate
-from ph_composer_translation.model_sections import FaceSection, _segment_identifier
+from ph_composer_translation.model_sections import FaceSection
 from ph_composer_translation.shade_sections import SHADE_SECTION_ID
 from ph_composer_translation.site_sections import (
     CASES,
@@ -63,9 +63,10 @@ def document(record: dict[str, Any] | None = None, annex: bool = False) -> dict[
         without_segments(value)
         zones = value["sections"]["ph_composer.zones.export.zones"]["records"]
         zones[0]["building_segment_id"] = "bsg_AAAAAAAAAAAA"
+        zones[0]["building_segment_export_identifier"] = "bseg_main_building"
         zones[-1]["building_segment"] = "Annex"
         zones[-1]["building_segment_id"] = "bsg_BBBBBBBBBBBB"
-        zones[-1]["building_segment_export_identifier"] = _segment_identifier("Annex")
+        zones[-1]["building_segment_export_identifier"] = "bseg_annex"
     return value
 
 

@@ -18,7 +18,6 @@ from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.conformance import check
 from ph_composer_translation.coordinator import translate
 from ph_composer_translation.entry import export_json
-from ph_composer_translation.model_sections import _segment_identifier
 from ph_composer_translation.sections import Section
 from ph_composer_translation.thermal_bridge_sections import (
     THERMAL_BRIDGE_SECTION_ID,
@@ -144,7 +143,7 @@ def test_two_building_segments_each_carry_their_own_zones_runs() -> None:
     zone_b = next(zone for zone in zones if zone["id"] == "zon_BBBBBBBBBBBB")
     zone_b["building_segment"] = "Annex"
     zone_b["building_segment_id"] = "bsg_BBBBBBBBBBBB"
-    zone_b["building_segment_export_identifier"] = _segment_identifier("Annex")
+    zone_b["building_segment_export_identifier"] = "bseg_annex"
 
     result = run(value)
     check(result["canonical_model"], result, SECTIONS)

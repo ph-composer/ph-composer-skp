@@ -156,15 +156,9 @@ class SegmentCertificationTest < PhComposerTestCase
   end
 
   def test_legacy_zones_name_no_segment_record_so_the_section_writes_no_record
-    group = box(1000, "L", "Living", "House", [0, 5, 0, 4])
-    legacy = Z::ZONE_STORE.read(group)
-                          .reject { |key, _| %w[building_segment_id level_id choice_evidence].include?(key) }
-                          .merge("schema_version" => 1, "building_segment" => "House", "level" => "L1")
-    Z::ZONE_STORE.write(group, legacy)
-    stamp = Z::Schema.stamp(legacy)
-    group.entities.grep(Sketchup::Face).each { |face| Z::STAMP_STORE.write(face, stamp) }
-    @model.entities << group
+    @model.entities << legacy_box(1000, "L", "Living", "House", [0, 5, 0, 4])
 
+    refute(preflight.any? { |row| row.fetch("blocks_export") })
     extraction = extract
     assert_empty extraction.document.dig("sections", SECTION, "records")
     assert_nil extraction.document.dig("sections", ZONES, "records", 0)["building_segment_id"]
@@ -245,14 +239,34 @@ class SegmentCertificationTest < PhComposerTestCase
     create_zone_option("building_segment", "Spare")
   end
 
+  def legacy_box(base, letter, name, segment, (x0, x1, y0, y1))
+    faces = box_faces(base, letter, [x0, x1, y0, y1])
+    group = Sketchup::Group.new(base, Sketchup::Entities.new(faces), :name => name)
+    legacy = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => name,
+               "building_segment" => segment, "level" => "L1", "ground_depth_mm" => 0.0,
+               "user_data" => {}, "extension_data" => {} }
+    Z::ZONE_STORE.write(group, legacy)
+    stamp = Z::Schema.stamp(legacy)
+    faces.each { |face| Z::STAMP_STORE.write(face, stamp) }
+    group
+  end
+
   def box(base, letter, name, segment, (x0, x1, y0, y1))
+    faces = box_faces(base, letter, [x0, x1, y0, y1])
+    group = Sketchup::Group.new(base, Sketchup::Entities.new(faces), :name => name)
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
+                              :building_segment => segment, :level => "L1")
+    group
+  end
+
+  def box_faces(base, letter, (x0, x1, y0, y1))
     loops = [["Floor", [0, 0, -1], [[x0, y0, 0], [x0, y1, 0], [x1, y1, 0], [x1, y0, 0]]],
              ["RoofCeiling", [0, 0, 1], [[x0, y0, 3], [x1, y0, 3], [x1, y1, 3], [x0, y1, 3]]],
              ["Wall", [-1, 0, 0], [[x0, y0, 0], [x0, y0, 3], [x0, y1, 3], [x0, y1, 0]]],
              ["Wall", [1, 0, 0], [[x1, y0, 0], [x1, y1, 0], [x1, y1, 3], [x1, y0, 3]]],
              ["Wall", [0, -1, 0], [[x0, y0, 0], [x1, y0, 0], [x1, y0, 3], [x0, y0, 3]]],
              ["Wall", [0, 1, 0], [[x0, y1, 0], [x0, y1, 3], [x1, y1, 3], [x1, y1, 0]]]]
-    faces = loops.each_with_index.map do |(type, normal, loop), index|
+    loops.each_with_index.map do |(type, normal, loop), index|
       face = Sketchup::Face.new(base + index + 1, {}, :points => loop.map { |xyz| metres(xyz) },
                                                       :normal => Geom::Vector3d.new(*normal))
       Z::Faces::FACE_STORE.write(face, "id" => format("fac_%<letter>s%<number>011d", :letter => letter,
@@ -262,10 +276,6 @@ class SegmentCertificationTest < PhComposerTestCase
                                        "assembly_id" => @assembly_id, "user_data" => {}, "extension_data" => {})
       face
     end
-    group = Sketchup::Group.new(base, Sketchup::Entities.new(faces), :name => name)
-    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
-                              :building_segment => segment, :level => "L1")
-    group
   end
 
   def metres(xyz)

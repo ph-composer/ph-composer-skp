@@ -15,6 +15,13 @@ module ManagedZoneFixtures
     return existing if existing
 
     id = PhComposer::Records::Identity.derived(kind.id_prefix, "name" => name)
+    occupied = store.read(model, id)
+    if occupied
+      raise ArgumentError,
+            "#{kind.id_prefix} #{id.inspect} derived for #{name.inspect} is already occupied by " \
+            "#{occupied.fetch('name').inspect}"
+    end
+
     record = { "id" => id, "schema_version" => 1, "name" => name, "colour" => "#1F7478" }
     record["export_identifier"] = export_identifier if export_identifier
     store.write(model, record)

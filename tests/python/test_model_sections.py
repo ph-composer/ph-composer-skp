@@ -26,7 +26,7 @@ from ph_composer_translation.mechanical_sections import (
 )
 from ph_composer_translation.mechanical_segment_sections import MechanicalSegmentSection
 from ph_composer_translation.model_metadata import ModelMetadataSection
-from ph_composer_translation.model_sections import FaceSection, ZoneSection, _segment_identifier
+from ph_composer_translation.model_sections import FaceSection, ZoneSection
 from ph_composer_translation.piping_sections import PipingSection
 from ph_composer_translation.sections import Inputs
 from ph_composer_translation.shade_sections import ShadeSection
@@ -692,7 +692,7 @@ def test_an_unassigned_surface_pair_across_building_segments_is_refused() -> Non
     zone = next(zone for zone in zones if zone["id"] == second["zone_id"])
     zone["building_segment"] = "Annex"
     zone["building_segment_id"] = "bsg_BBBBBBBBBBBB"
-    zone["building_segment_export_identifier"] = _segment_identifier("Annex")
+    zone["building_segment_export_identifier"] = "bseg_annex"
     result = cast(dict[str, Any], translate(document, SECTIONS).to_document())
 
     assert result["summary"]["publishable"] is False
