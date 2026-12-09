@@ -36,11 +36,7 @@ module PhComposer
       def option_entries(read, field)
         Occurrences.zones(read.model).map do |zone|
           record = zone.record
-          if record.fetch("schema_version") == 1
-            value = record[field]
-            label = value
-            colour = nil
-          elsif field == "building_segment" && record["building_segment_id"].nil?
+          if field == "building_segment" && record["building_segment_id"].nil?
             value = NO_SEGMENT_VALUE
             label = NO_SEGMENT_LABEL
             colour = NO_SEGMENT_COLOUR

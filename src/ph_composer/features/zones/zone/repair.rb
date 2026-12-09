@@ -235,15 +235,14 @@ module PhComposer
 
       def orphan_group(zone_id, entries)
         contexts = entries.group_by { |entry| entry.fetch(:parent_path) }
-        stamps = entries.map { |entry|
-          entry.fetch(:stamp).slice("schema_version", "building_segment", "level",
-                                    "building_segment_id", "level_id", "choice_evidence")
-        }.uniq
+        stamps = entries.map do |entry|
+          entry.fetch(:stamp).slice("schema_version", "building_segment_id", "level_id", "choice_evidence")
+        end.uniq
         first = entries.first.fetch(:stamp)
-        offer = {
+        {
           "zone_id" => zone_id,
-          "building_segment" => first["building_segment"] || first.dig("choice_evidence", "building_segment", "name"),
-          "level" => first["level"] || first.dig("choice_evidence", "level", "name"),
+          "building_segment" => first.dig("choice_evidence", "building_segment", "name"),
+          "level" => first.dig("choice_evidence", "level", "name"),
           "parent_path" => entries.first.fetch(:parent_path),
           # Always every remembered member, so the count and the ids cannot disagree. A refused
           # offer never reaches a write, and a reader comparing the two should not be misled.
@@ -252,10 +251,9 @@ module PhComposer
           "refusal" => orphan_refusal(contexts, stamps, entries),
           # Restore recovers the id, Building-Segment and Level and nothing else. Everything the
           # Group itself carried went with it, and saying so is part of the offer.
-          "unrecoverable" => %w[name user_data extension_data ground_depth_mm]
+          "unrecoverable" => %w[name user_data extension_data ground_depth_mm],
+          "choice_record" => first
         }
-        offer["choice_record"] = first if Schema.managed?(first)
-        offer
       end
 
       def orphan_refusal(contexts, stamps, entries)
@@ -294,14 +292,9 @@ module PhComposer
         end
 
         record = {
-          "id" => zone_id, "schema_version" => 1, "name" => Zones.default_name(model),
-          "building_segment" => offer["building_segment"] || Occurrences::DEFAULT_SEGMENT,
-          "level" => offer["level"], "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {}
-        }
-        if offer["choice_record"]
-          record = record.reject { |key, _| %w[building_segment level].include?(key) }
-                         .merge(offer.fetch("choice_record").reject { |key, _| key == "zone_id" })
-        end
+          "id" => zone_id, "schema_version" => ZONE_SCHEMA_VERSION, "name" => Zones.default_name(model),
+          "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {}
+        }.merge(offer.fetch("choice_record").slice("building_segment_id", "level_id", "choice_evidence"))
         Schema.validate!(record)
         [record, offer]
       end

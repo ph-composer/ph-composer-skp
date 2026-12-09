@@ -66,7 +66,7 @@ class SelectionTest < PhComposerTestCase
 
   def test_batch_checks_every_expected_value_before_composing_any_writes
     rows = query("ph_composer.zones.selection").dig("value", "zones")
-    rows.last.fetch("values")["level"] = "stale"
+    rows.last.fetch("values")["level_id"] = "lvl_STALE0000000"
     result = update(rows, "level", "L2", @session.revision)
 
     assert_equal %w[refused target.changed none], result.values_at("status", "code", "effect")

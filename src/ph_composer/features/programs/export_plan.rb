@@ -152,7 +152,6 @@ module PhComposer
                            "#{Words.possessive(name)} heating set point, #{heating} °C, is above its cooling set " \
                            "point, #{cooling} °C.", zone_ids)
           end
-          # A legacy Zone names no Segment record, so it has no Dwelling to put it in: no note.
           alone = used.select { |row| row.dwelling.nil? && row.segment }
           if rule?(program) && !alone.empty?
             found << warn("programs.rule_without_dwelling", program_id,
@@ -564,8 +563,7 @@ module PhComposer
 
       # ---------------------------------------------------------------- Segments
 
-      # Each exported Segment's set points and, for the report, its Dwellings' counts. A legacy Zone names no Segment
-      # record, so its BldgSegment keeps honeybee-ph's set points.
+      # Each exported Segment's set points and, for the report, its Dwellings' counts.
       def segments(input, rows, groups, text)
         rows.group_by { |row| row.zone.segment_id }.reject { |_id, members| members.first.segment.nil? }
             .sort_by { |segment_id, _members| input.export_identifiers.fetch(segment_id) }.map do |segment_id, members|

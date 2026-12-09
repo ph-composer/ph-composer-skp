@@ -292,8 +292,11 @@ class ZoneRepairTest < PhComposerTestCase
     record = ZONE_STORE.read(restored)
 
     assert_equal zone_id, record.fetch("id")
-    assert_equal "Attic", record.fetch("building_segment")
-    assert_equal "L2", record.fetch("level")
+    assert_equal "Attic", record.dig("choice_evidence", "building_segment", "name")
+    assert_equal "L2", record.dig("choice_evidence", "level", "name")
+    assert_equal [record.dig("choice_evidence", "building_segment", "id"),
+                  record.dig("choice_evidence", "level", "id")],
+                 record.values_at("building_segment_id", "level_id")
     # The name went with the Group. Restore takes a fresh default rather than claiming recovery.
     assert_equal "Zone 1", record.fetch("name")
     assert_equal 3, restored.entities.to_a.length
@@ -321,7 +324,11 @@ class ZoneRepairTest < PhComposerTestCase
   def test_restore_refuses_conflicting_stamps_and_writes_nothing
     _group, zone_id = exploded_zone
     face = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
-    STAMP_STORE.write(face, STAMP_STORE.read(face).merge("level" => "L9"))
+    other_level = { "id" => "lvl_OTHER0000000", "schema_version" => 1, "name" => "L9", "colour" => "#1F7478" }
+    stamp = STAMP_STORE.read(face)
+    STAMP_STORE.write(face, stamp.merge("level_id" => other_level.fetch("id"),
+                                        "choice_evidence" => stamp.fetch("choice_evidence")
+                                                                  .merge("level" => other_level)))
 
     assert_equal "stamps_conflict", restorable.first.fetch("refusal")
 
@@ -988,13 +995,10 @@ class ZoneRepairTest < PhComposerTestCase
     group = box_group(600, 3)
     @model.entities << group
     make_zone(group)
-    # This fixture specifically proves the supported legacy Restore path. Managed Restore has its own cases.
-    record = ZONE_STORE.read(group)
-    legacy = record.reject { |key, _| %w[building_segment_id level_id choice_evidence].include?(key) }
-                   .merge("schema_version" => 1, "name" => "Loft", "building_segment" => "Attic", "level" => "L2")
-    ZONE_STORE.write(group, legacy)
-    classify_all
     zone_id = ZONE_STORE.read(group).fetch("id")
+    classify_all
+    write_managed_zone(group, :faces => group.entities.to_a, :id => zone_id, :name => "Loft",
+                              :building_segment => "Attic", :level => "L2")
     members = group.entities.to_a
     @model.entities.delete(group)
     members.each { |face| @model.entities << face }

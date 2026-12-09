@@ -251,18 +251,6 @@ class ProgramExportTest < PhComposerTestCase
     refute(extraction.findings.any? { |finding| PhComposer::Diagnostics.absolute_path?(finding.fetch("message")) })
   end
 
-  def test_legacy_zones_export_their_program_alone_and_no_set_points
-    living = legacy_box(1000, "L", "Living", "House", [0, 5, 0, 4])
-    kitchen = legacy_box(2000, "K", "Kitchen", "House", [6, 10, 0, 4])
-    @model.entities << living << kitchen
-    refute(preflight.any? { |row| row.fetch("blocks_export") })
-    sections = extract.document.fetch("sections")
-    rooms = sections.dig(E::ROOMS, "records")
-    assert_equal 2, rooms.map { |row| row.fetch("program_type_id") }.uniq.length, "each Zone a group of its own"
-    assert(rooms.all? { |row| row.fetch("dwelling").nil? })
-    assert_empty sections.dig(E::SET_POINTS, "records"), "no Segment record, so honeybee-ph's set points"
-  end
-
   def test_a_dwelling_with_no_floor_face_exports_its_rule_loads_at_zero_with_a_note
     house_only
     %w[Living Kitchen Bedroom].each do |name|
@@ -344,32 +332,6 @@ class ProgramExportTest < PhComposerTestCase
   end
 
   private
-
-  def legacy_box(base, letter, name, segment, (x0, x1, y0, y1))
-    faces = box_faces(x0, x1, y0, y1, false).each_with_index.map do |(type, normal, loop), index|
-      face = Sketchup::Face.new(base + index + 1, {}, :points => loop.map { |xyz| metres(xyz) },
-                                                      :normal => Geom::Vector3d.new(*normal))
-      Z::Faces::FACE_STORE.write(face, "id" => format("fac_%<letter>s%<number>011d", :letter => letter,
-                                                                                     :number => index + 1),
-                                       "schema_version" => 1, "face_type" => type,
-                                       "boundary_condition" => type == "Floor" ? "Ground" : "Outdoors",
-                                       "assembly_id" => @assembly_id, "user_data" => {}, "extension_data" => {})
-      face
-    end
-    floor = faces.first
-    SpaceFixtures::SPACES::FLOOR_SEGMENT_STORE.write(floor, segment_record(letter))
-    space = space_group(base + 50, space_record(letter, :number => "1", :name => name),
-                        [volume_group(base + 60, volume_record(letter), [floor], :locked => false)])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new(faces[1..] + [space]), :name => name)
-    legacy = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => name,
-               "building_segment" => segment, "level" => "L1", "ground_depth_mm" => 0.0,
-               "user_data" => {}, "extension_data" => {} }
-    Z::ZONE_STORE.write(group, legacy)
-    stamp = Z::Schema.stamp(legacy)
-    faces.each { |face| Z::STAMP_STORE.write(face, stamp) }
-    host_children([space], legacy.fetch("id"))
-    group
-  end
 
   def house_only
     @model.entities << box(1000, "L", "Living", "House", [0, 5, 0, 4]) <<

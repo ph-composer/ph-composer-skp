@@ -161,9 +161,11 @@ class OccurrenceDetailTest < PhComposerTestCase
     10.times do |index|
       component = Sketchup::ComponentInstance.new(9000 + index,
                                                   Sketchup::ComponentDefinition.new(Sketchup::Entities.new))
-      PhComposer::Zones::ZONE_STORE.write(component, "id" => format("zon_C%011d", index), "schema_version" => 1,
-                                                     "name" => "Component #{index}", "level" => "L1",
-                                                     "building_segment" => "Main Building", "ground_depth_mm" => 0.0)
+      record = ManagedZoneFixtures.managed_zone_record(
+        :model => @model, :id => format("zon_C%011d", index), :name => "Component #{index}",
+        :building_segment => "Main Building", :level => "L1"
+      )
+      PhComposer::Zones::ZONE_STORE.write(component, record)
       @model.entities << component
     end
     whole = API.query(:context => @context, :name => "#{P}.zones.list").fetch("value")
@@ -186,7 +188,8 @@ class OccurrenceDetailTest < PhComposerTestCase
 
       offers = rows_of("#{P}.zones.restorable.list", {}, "restorable", :pages => 2)
       expected = whole.fetch("restorable").sort_by { |offer| offer.fetch("zone_id") }
-      assert_equal expected.map { |offer| offer.reject { |key, _value| key == "entity_ids" } }, offers
+      assert_equal expected.map { |offer| offer.reject { |key, _| PhComposer::Zones::OFFER_DETAIL.include?(key) } },
+                   offers
       assert_equal expected.first.fetch("entity_ids"),
                    fragments_of("#{P}.zones.restorable.detail", "zone_id" => offers.first.fetch("zone_id"),
                                                                 "path" => ["entity_ids"])
@@ -566,11 +569,24 @@ class OccurrenceDetailTest < PhComposerTestCase
     [big, small, large]
   end
 
-  # A legacy membership stamp on a loose Face, as an exploded Zone leaves it.
+  # A copied membership stamp on a loose Face, as an exploded Zone leaves it.
   def stamp(id, zone_id, segment, level)
     face = floor_face(id, rectangle(0, 0, 3, 4))
-    PhComposer::Zones::STAMP_STORE.write(face, "schema_version" => 1, "zone_id" => zone_id,
-                                               "building_segment" => segment, "level" => level)
+    segment_record = segment && {
+      "id" => PhComposer::Records::Identity.derived("bsg", "name" => "foreign:#{segment}"),
+      "schema_version" => 1, "name" => segment, "colour" => "#1F7478",
+      "export_identifier" => PhComposer::Zones::Options.export_identifier(segment)
+    }
+    level_record = level && {
+      "id" => PhComposer::Records::Identity.derived("lvl", "name" => "foreign:#{level}"),
+      "schema_version" => 1, "name" => level, "colour" => "#1F7478"
+    }
+    PhComposer::Zones::STAMP_STORE.write(
+      face, "schema_version" => PhComposer::Zones::ZONE_SCHEMA_VERSION, "zone_id" => zone_id,
+            "building_segment_id" => segment_record&.fetch("id"), "level_id" => level_record&.fetch("id"),
+            "choice_evidence" => { "source_model_id" => "foreign", "building_segment" => segment_record,
+                                   "level" => level_record }
+    )
     @model.entities << face
   end
 

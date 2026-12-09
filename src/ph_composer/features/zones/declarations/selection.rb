@@ -3,8 +3,8 @@
 module PhComposer
   module Zones
     module SelectionRegistration
-      TARGET = Shapes.object({ "reference" => ZONE_REFERENCE, "expected_values" => INPUT_VALUES }).freeze
-      ROW = Shapes.object({ "reference" => ZONE_REFERENCE, "values" => INPUT_VALUES }).freeze
+      TARGET = Shapes.object({ "reference" => ZONE_REFERENCE, "expected_values" => MEMBERSHIP_VALUES }).freeze
+      ROW = Shapes.object({ "reference" => ZONE_REFERENCE, "values" => MEMBERSHIP_VALUES }).freeze
       UPDATE = Shapes.object({
         "targets" => Shapes.list(TARGET).merge("minItems" => 1, "description" => "Each Zone occurrence to change, " \
                                                                                  "with the values last read; a " \

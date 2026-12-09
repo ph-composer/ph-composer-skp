@@ -107,7 +107,7 @@ module PhComposer
                  expected_default_segment_id:, replacements:)
         inventory = Inventory.rows(request.model)
         if Adoption.preview(request, inventory).fetch("required")
-          refuse("zone.options_adoption_required", "Adopt legacy or copied choices before managing options")
+          refuse("zone.options_adoption_required", "Adopt copied choices before managing options")
         end
         before = choice_rows(request.engine, collection)
         unless before.sort_by { |row| row.fetch("id") } == expected_options.sort_by { |row| row.fetch("id") } &&
@@ -208,8 +208,8 @@ module PhComposer
 
       # The Level kind's metadata follow-up (RecordKind#metadata_follow_up): each Zone and member stamp keeps
       # a full copy of its Level as choice evidence, so a metadata write rebuilds that evidence from the staged
-      # records in the same step. A legacy or copied Zone awaiting adoption names no option of
-      # this Model and is left as it is; adoption builds its evidence later. An empty mapping moves no reference.
+      # records in the same step. A copied Zone awaiting adoption names no option of this Model and is left as
+      # it is; adoption builds its evidence later. An empty mapping moves no reference.
       def rewrite_evidence(request, proposal)
         adopted = Inventory.rows(request.model).reject do |row|
           Adoption.needs_adoption?(request.engine, row.fetch(:record))
@@ -223,7 +223,6 @@ module PhComposer
         entries = []
         inventory.each do |row|
           before = row.fetch(:record)
-          next unless Schema.managed?(before)
 
           after = DeepCopy.call(before)
           after[field] = mapping.fetch(before[field], before[field])
@@ -261,23 +260,6 @@ module PhComposer
 
         proposal.add_step(RewriteStep.new(writes),
                           :scopes => writes.map { |row, _| Operations::EntityScope.new(row.fetch(:path)[0...-1]) })
-      end
-
-      def adapt_values(engine, before, values)
-        return values if values.key?("building_segment_id")
-
-        if before.fetch("schema_version") == 1
-          unless values.values_at("building_segment", "level") == before.values_at("building_segment", "level")
-            refuse("zone.options_adoption_required", "Adopt this Model's Zone options before changing categories")
-          end
-          return values
-        end
-
-        segment_id = values["building_segment"] && existing_name(engine, "building_segment",
-                                                                 values.fetch("building_segment"))
-        level_id = values["level"] && existing_name(engine, "level", values.fetch("level"))
-        values.reject { |key, _| %w[building_segment level].include?(key) }
-              .merge("building_segment_id" => segment_id, "level_id" => level_id)
       end
 
       def existing_name(engine, collection, name)

@@ -14,11 +14,8 @@ PhComposerUI.define("features/zones/zone_options", ["snapshot", "workspace"], fu
   function find(options, field, id) {
     return list(options, field).filter(function (choice) { return choice.id === id; })[0];
   }
-  function managed(zone) { return zone.schema_version >= 2 || Object.prototype.hasOwnProperty.call(zone.values,
-    "building_segment_id"); }
-  function value(zone, field) { return zone.values[managed(zone) && COLLECTIONS[field] ? field + "_id" : field]; }
+  function value(zone, field) { return zone.values[COLLECTIONS[field] ? field + "_id" : field]; }
   function label(options, zone, field) {
-    if (!managed(zone)) return zone.values[field] || "Not set";
     var id = value(zone, field), choice = find(options, field, id);
     if (choice) return choice.values.name;
     if (!id) return field === "building_segment" ? "No Building Segment" : "Not set";
@@ -29,7 +26,7 @@ PhComposerUI.define("features/zones/zone_options", ["snapshot", "workspace"], fu
     return choice ? choice.values.colour : (zone.display || {})[field + "_colour"];
   }
   function key(name) { return name.trim().toLowerCase().replace(/[\s_-]+/g, " "); }
-  return { read: read, list: list, find: find, managed: managed, value: value, label: label, colour: colour,
+  return { read: read, list: list, find: find, value: value, label: label, colour: colour,
     paint: ui.paintChip, PALETTE: PALETTE, key: key, title: function (field) {
       return field === "building_segment" ? "Building Segments" : "Levels"; } };
 });

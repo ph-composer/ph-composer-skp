@@ -28,13 +28,20 @@ class ZoneOptionsTest < PhComposerTestCase
     API.invoke(:context => @context, :name => name, :params => params, :request => request)
   end
 
-  def legacy(id = "zon_AAAAAAAAAAAA", segment = "House", level = "Level 1")
-    { "id" => id, "schema_version" => 1, "name" => "Zone", "building_segment" => segment,
-      "level" => level, "ground_depth_mm" => 125.0, "user_data" => { "firm" => { "note" => "keep" } },
-      "extension_data" => {} }
+  def copied_zone(id = "zon_AAAAAAAAAAAA", segment = "House", level = "Level 1", source_model_id: "foreign")
+    segment_id = segment && PhComposer::Records::Identity.derived("bsg", "name" => "#{source_model_id}:#{segment}")
+    segment_record = segment && { "id" => segment_id, "schema_version" => 1, "name" => segment,
+                                  "colour" => "#1F7478", "export_identifier" => O.export_identifier(segment) }
+    level_id = level && PhComposer::Records::Identity.derived("lvl", "name" => "#{source_model_id}:#{level}")
+    level_record = level && { "id" => level_id, "schema_version" => 1, "name" => level, "colour" => "#1F7478" }
+    { "id" => id, "schema_version" => Z::ZONE_SCHEMA_VERSION, "name" => "Zone",
+      "building_segment_id" => segment_record&.fetch("id"), "level_id" => level_record&.fetch("id"),
+      "ground_depth_mm" => 125.0, "user_data" => { "firm" => { "note" => "keep" } }, "extension_data" => {},
+      "choice_evidence" => { "source_model_id" => source_model_id, "building_segment" => segment_record,
+                             "level" => level_record } }
   end
 
-  def add_zone(id = 100, record = legacy)
+  def add_zone(id = 100, record = copied_zone)
     face = Sketchup::Face.new(id + 1)
     group = Sketchup::Group.new(id, Sketchup::Entities.new([face]))
     @model.entities << group
@@ -76,12 +83,13 @@ class ZoneOptionsTest < PhComposerTestCase
     before.nil? ? assert_nil(@model.attribute_dictionaries) : assert_equal(before, @model.attribute_dictionaries.to_a)
   end
 
-  def test_managed_export_preflight_requires_adoption_for_pasted_legacy_zones
+  def test_export_preflight_requires_adoption_for_copied_zones
     add_zone
-    assert_empty query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    initial_findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
+    assert_equal ["zone.options_adoption_required"], initial_findings.map { |row| row.fetch("code") }
     adopt
-    pasted, = add_zone(200, legacy("zon_BBBBBBBBBBBB"))
-    other, = add_zone(300, legacy("zon_CCCCCCCCCCCC", "Annex", nil))
+    pasted, = add_zone(200, copied_zone("zon_BBBBBBBBBBBB", :source_model_id => "foreign-2"))
+    other, = add_zone(300, copied_zone("zon_CCCCCCCCCCCC", "Annex", nil, :source_model_id => "foreign-2"))
     before = [Z::ZONE_STORE.read(pasted), Z::ZONE_STORE.read(other)]
     revision = @session.revision
 
@@ -109,13 +117,13 @@ class ZoneOptionsTest < PhComposerTestCase
     assert_empty query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
   end
 
-  def test_fresh_managed_default_also_blocks_pasted_legacy_export
+  def test_fresh_managed_default_also_blocks_copied_zone_export
     group = Sketchup::Group.new(100)
     @model.entities << group
     result = invoke("#{Z::FEATURE_ID}.make", "parent_path" => [], "entity_ids" => [100])
     assert_equal "completed", result.fetch("status"), result.inspect
     segment = query.fetch("building_segments").first
-    add_zone(200, legacy("zon_BBBBBBBBBBBB", segment.dig("values", "name"), nil))
+    add_zone(200, copied_zone("zon_BBBBBBBBBBBB", segment.dig("values", "name"), nil))
 
     findings = query("#{Z::FEATURE_ID}.export_preflight").fetch("findings")
     assert_equal ["zone.options_adoption_required"], findings.map { |row| row.fetch("code") }
@@ -172,13 +180,17 @@ class ZoneOptionsTest < PhComposerTestCase
     assert_equal after, Z::ZONE_STORE.read(@model.entities.to_a.first)
   end
 
-  def test_equivalent_legacy_names_require_explicit_survivor_and_keep_its_export_key
-    add_zone(100, legacy("zon_AAAAAAAAAAAA", "House", "Level-1"))
-    add_zone(200, legacy("zon_BBBBBBBBBBBB", "House", "level 1"))
+  def test_equivalent_copied_names_require_explicit_survivor_and_keep_its_export_key
+    add_zone(100, copied_zone("zon_AAAAAAAAAAAA", "House", "Level-1", :source_model_id => "foreign-a"))
+    add_zone(200, copied_zone("zon_BBBBBBBBBBBB", "House", "level 1", :source_model_id => "foreign-b"))
     choices = mappings
     result = invoke("#{O::PREFIX}.adopt", "mappings" => choices)
     assert_equal ["refused", "zone.option_duplicate", "none"], result.values_at("status", "code", "effect")
+    segments = query.dig("adoption", "sources").select { |source| source.fetch("collection") == "building_segment" }
     levels = query.dig("adoption", "sources").select { |source| source.fetch("collection") == "level" }
+    choices.find { |choice|
+      choice.fetch("source") == segments.last.fetch("key")
+    }["target_source"] = segments.first.fetch("key")
     choices.find { |choice|
       choice.fetch("source") == levels.last.fetch("key")
     }["target_source"] = levels.first.fetch("key")
@@ -188,7 +200,7 @@ class ZoneOptionsTest < PhComposerTestCase
   end
 
   def test_non_ascii_names_and_null_level_are_preserved
-    group, = add_zone(100, legacy("zon_AAAAAAAAAAAA", "Bâtiment é", nil))
+    group, = add_zone(100, copied_zone("zon_AAAAAAAAAAAA", "Bâtiment é", nil))
     adopt
     assert_nil Z::ZONE_STORE.read(group).fetch("level_id")
     assert_equal "Bâtiment é", query.dig("building_segments", 0, "values", "name")
@@ -232,7 +244,7 @@ class ZoneOptionsTest < PhComposerTestCase
   end
 
   def test_orphan_only_usage_clear_and_undo
-    record = legacy
+    record = copied_zone
     face = Sketchup::Face.new(100)
     @model.entities << face
     Z::STAMP_STORE.write(face, Z::Schema.stamp(record))
@@ -267,7 +279,7 @@ class ZoneOptionsTest < PhComposerTestCase
 
   def test_conflicting_stamps_locked_targets_and_incomplete_mapping_refuse_without_changes
     group, face = add_zone
-    Z::STAMP_STORE.write(face, Z::Schema.stamp(legacy("zon_AAAAAAAAAAAA", "Other", "Level 1")))
+    Z::STAMP_STORE.write(face, Z::Schema.stamp(copied_zone("zon_AAAAAAAAAAAA", "Other", "Level 1")))
     before = Z::ZONE_STORE.read(group)
     result = invoke("#{O::PREFIX}.adopt", "mappings" => mappings)
     assert_equal "zone.options_conflict", result.fetch("code"), result.inspect
@@ -279,32 +291,40 @@ class ZoneOptionsTest < PhComposerTestCase
     assert_equal "target.changed", invoke("#{O::PREFIX}.adopt", "mappings" => []).fetch("code")
   end
 
-  def test_older_strings_can_resolve_existing_choices_but_cannot_create_categories
+  def test_zone_update_refuses_string_categories_while_update_field_resolves_existing_names
     group, = add_zone
     adopt
     zone = query("#{Z::FEATURE_ID}.all").fetch("zones").first
-    values = { "name" => "Changed", "building_segment" => "House", "level" => "level_1", "ground_depth_mm" => 5.0 }
-    expected = { "name" => "Zone", "building_segment" => "House", "level" => "Level 1", "ground_depth_mm" => 125.0 }
-    result = invoke("#{Z::FEATURE_ID}.update", "reference" => zone.fetch("reference"), "values" => values,
-                                               "expected_values" => expected)
+    before_values = zone.fetch("values")
+    string_edit = { "name" => "Changed", "building_segment" => "House", "level" => "level_1", "ground_depth_mm" => 5.0 }
+    refused_update = invoke("#{Z::FEATURE_ID}.update", "reference" => zone.fetch("reference"), "values" => string_edit,
+                                                       "expected_values" => before_values)
+    assert_equal "params.invalid", refused_update.fetch("code")
+
+    result = invoke("#{Z::FEATURE_ID}.update_field", "field" => "level", "value" => "level_1",
+                                                     "targets" => [{ "reference" => zone.fetch("reference"),
+                                                                     "expected_values" => before_values }])
     assert_equal "completed", result.fetch("status"), result.inspect
     before = Z::ZONE_STORE.read(group)
-    values["level"] = "Unknown"
-    result = invoke("#{Z::FEATURE_ID}.update", "reference" => zone.fetch("reference"), "values" => values,
-                                               "expected_values" => values.merge("level" => "Level 1"))
+    result = invoke("#{Z::FEATURE_ID}.update_field", "field" => "level", "value" => "Unknown",
+                                                     "targets" => [{ "reference" => zone.fetch("reference"),
+                                                                     "expected_values" => zone.fetch("values") }])
     assert_equal "reference.invalid", result.fetch("code")
     assert_equal before, Z::ZONE_STORE.read(group)
   end
 
-  def test_unadopted_category_edits_refuse_and_unknown_versions_stay_unreadable
+  def test_unadopted_category_edits_refuse_and_schema_one_and_unknown_versions_stay_unreadable
     group, = add_zone
     zone = query("#{Z::FEATURE_ID}.all").fetch("zones").first
-    params = { "reference" => zone.fetch("reference"), "values" => zone.fetch("values").merge("level" => "New"),
+    params = { "reference" => zone.fetch("reference"),
+               "values" => zone.fetch("values").merge("level_id" => nil),
                "expected_values" => zone.fetch("values") }
     assert_equal "zone.options_adoption_required", invoke("#{Z::FEATURE_ID}.update", params).fetch("code")
-    Z::ZONE_STORE.write(group, legacy.merge("schema_version" => 99))
-    result = API.query(:context => @context, :name => "#{O::PREFIX}.all")
-    assert_equal "record.unreadable", result.fetch("code")
+    [1, 99].each do |bad_version|
+      Z::ZONE_STORE.write(group, copied_zone.merge("schema_version" => bad_version))
+      result = API.query(:context => @context, :name => "#{O::PREFIX}.all")
+      assert_equal "record.unreadable", result.fetch("code")
+    end
   end
 
   def test_public_single_option_operations_and_paging_use_the_same_managed_authority
@@ -380,8 +400,8 @@ class ZoneOptionsTest < PhComposerTestCase
   end
 
   def test_adoption_merge_cycles_and_unknown_targets_refuse_atomically
-    add_zone(100, legacy("zon_AAAAAAAAAAAA", "House", "Lower"))
-    add_zone(200, legacy("zon_BBBBBBBBBBBB", "House", "Upper"))
+    add_zone(100, copied_zone("zon_AAAAAAAAAAAA", "House", "Lower"))
+    add_zone(200, copied_zone("zon_BBBBBBBBBBBB", "House", "Upper"))
     choices = mappings
     level_choices = choices.reject { |choice| choice.fetch("name") == "House" }
     level_choices.first["target_source"] = level_choices.last.fetch("source")
@@ -481,8 +501,8 @@ class ZoneOptionsTest < PhComposerTestCase
     created = invoke("#{O::PREFIX}.create", "collection" => "level",
                                             "values" => { "name" => "Existing", "colour" => "#123456" })
     target = created.dig("value", "id")
-    add_zone(100, legacy("zon_AAAAAAAAAAAA", "House", "Lower"))
-    add_zone(200, legacy("zon_BBBBBBBBBBBB", "House", "Upper"))
+    add_zone(100, copied_zone("zon_AAAAAAAAAAAA", "House", "Lower"))
+    add_zone(200, copied_zone("zon_BBBBBBBBBBBB", "House", "Upper"))
     choices = mappings
     levels = choices.reject { |choice| choice.fetch("name") == "House" }
     levels.first["target_source"] = levels.last.fetch("source")
@@ -517,7 +537,7 @@ class ZoneOptionsTest < PhComposerTestCase
 
   def test_option_maps_rewrite_every_zone_evidence_and_member_stamp_in_one_undo_step
     group, = add_zone
-    add_zone(200, legacy("zon_BBBBBBBBBBBB"))
+    add_zone(200, copied_zone("zon_BBBBBBBBBBBB"))
     adopt
     before = zones_and_stamps
     segment_id, level_id = Z::ZONE_STORE.read(group).values_at("building_segment_id", "level_id")
@@ -561,7 +581,7 @@ class ZoneOptionsTest < PhComposerTestCase
                "choice_evidence" => { "source_model_id" => "foreign", "building_segment" => segment,
                                       "level" => level } }
     pasted, pasted_face = add_zone(200, copied)
-    add_zone(300, legacy("zon_CCCCCCCCCCCC", "Barn", "Level 1"))
+    add_zone(300, copied_zone("zon_CCCCCCCCCCCC", "Barn", "Level 1"))
     pasted_records = [Z::ZONE_STORE.read(pasted), Z::STAMP_STORE.read(pasted_face)]
     result = write_metadata(metadata_entry(O::LEVEL_KIND, level_id, { "firm" => 1 }))
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
@@ -598,8 +618,8 @@ class ZoneOptionsTest < PhComposerTestCase
   end
 
   def test_merge_and_remove_keep_the_survivor_map_and_report_the_removed_maps
-    house, = add_zone(100, legacy("zon_AAAAAAAAAAAA", "House", "Lower"))
-    garage, = add_zone(200, legacy("zon_BBBBBBBBBBBB", "Garage", "Upper"))
+    house, = add_zone(100, copied_zone("zon_AAAAAAAAAAAA", "House", "Lower"))
+    garage, = add_zone(200, copied_zone("zon_BBBBBBBBBBBB", "Garage", "Upper"))
     adopt
     house_id, lower_id = Z::ZONE_STORE.read(house).values_at("building_segment_id", "level_id")
     garage_id, upper_id = Z::ZONE_STORE.read(garage).values_at("building_segment_id", "level_id")

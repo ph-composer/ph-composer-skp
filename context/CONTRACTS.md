@@ -813,7 +813,7 @@ loads' watts, so its devices would count twice. Every identifier is Ruby's, so t
 
 **Set points.** Each Segment's winter and summer set points are its Zones' Programs' heating and cooling, each a
 constant or its temperature Schedule's value. Where the Zones' Programs disagree, the Segment carries its first
-Zone's by id. A legacy Zone names no Segment record, so its BldgSegment keeps honeybee-ph's 20 and 25 °C.
+Zone's by id.
 
 **Findings** (`programs.export_preflight`, the same rows the export notes or stops on; each row's `locate` runs
 the view command `programs.locate`, which opens the Zones tab on the Zones / Programs view with the row's Zones
@@ -1871,9 +1871,9 @@ trimming and collapsing whitespace, hyphens and underscores. Model-owned option 
 
 Zone schema 3 stores a nullable `building_segment_id` and a nullable `level_id`: a Zone belongs to
 at most one Building Segment, and null is No Building Segment. Make Zone, adoption, and every edit
-or option rewrite that changes a managed Zone's values or evidence write schema 3, membership stamps
+or option rewrite that changes a Zone's values or evidence write schema 3, membership stamps
 included; a metadata-only write keeps the stored version. Schema 2, the same shape with a required
-`building_segment_id`, and version 1 remain readable. Unknown versions refuse. The `choice_evidence` capsule on Zones and membership stamps carries
+`building_segment_id`, remains readable. Schema 1 and unknown versions refuse. The `choice_evidence` capsule on Zones and membership stamps carries
 versioned option definitions and source identity for native clipboard recovery: the Level record
 whole, and of the Building Segment only its `id`, `schema_version`, `name`, `colour` and
 `export_identifier`, so its maps and other features' settings stay on the Segment and adopting a
@@ -1883,7 +1883,7 @@ Managed read rows expose resolved presentation names/colours separately as `disp
 choices require explicit destination adoption; a Zone naming neither a Segment nor a Level has
 nothing to adopt, and in a Model with no option settings yet its evidence keeps the source it names;
 the first option such a Zone is given creates the Model's settings and default Segment.
-Option rewrites validate every Zone and stamp they write. In a managed Model, export preflight also blocks legacy Zones pending adoption. A wholly legacy Model retains its compatible export path. Export
+Option rewrites validate every Zone and stamp they write. Export preflight blocks copied Zones pending adoption. Export
 leaves a Zone in no Building Segment out (see "Building Segments at export").
 
 The `ph_composer.zones.options.*` operations publish collection reads, usage, guarded definition
@@ -1903,21 +1903,20 @@ feature's settings on a Segment go with it in the same Undo step.
 accept null for the Segment, guarded by the values last read, as one Undo step. Stamps have a detached reference projection whose diagnostic
 `id` is `zone_id`, keyed by exact root-to-member path; synthetic IDs never enter stored stamps.
 
-Adoption inventories all stamps, including those hidden from Restore by a live Zone ID. Equivalent
-legacy names require explicit survivor mapping via `target_source` or an existing destination ID.
+Adoption inventories all stamps needing adoption, including those hidden from Restore by a live Zone ID. Equivalent
+copied names require explicit survivor mapping via `target_source` or an existing destination ID.
 It converts choices, Zones, stamps and defaults atomically, preserving geometry identities and
-metadata. Adopted Segment export identifiers keep the legacy `bseg_` + 16-character SHA-256 name
-hash; conflicting foreign export keys require a survivor and never silently re-key.
+metadata. Adopted Segment export identifiers keep their `bseg_` identifier; conflicting foreign export keys require a survivor and never silently re-key.
 
-Older string writers can resolve existing unambiguous choices on managed Zones; unknown names
-refuse. Before adoption, ordinary name/depth edits preserve legacy fields, but category edits and
-Make requiring new defaults request adoption. Make Zone puts the new Zone in the default Segment;
+`ph_composer.zones.update` accepts only `building_segment_id` and `level_id` (`Zones::MEMBERSHIP_VALUES`);
+`ph_composer.zones.update_field` resolves existing unambiguous choices by name and refuses unknown names.
+Make Zone puts the new Zone in the default Segment;
 Restore recovers a null Segment as null. Colour-by Building Segment shows Zones in no Segment as one
 neutral row, "No Building Segment". The published descriptor names current schema 3;
-owner validation handles every version without adding generic base-record migration machinery.
+owner validation handles schemas 2 and 3 without adding generic base-record migration machinery.
 
-Zone export section 2 emits resolved names plus managed Segment ID/export key. Python supports
-sections 1/2 and legacy records, groups managed Rooms by identity, and refuses conflicting exported
+Zone export section 2 emits resolved names plus Segment ID/export key. Python supports
+sections 1/2 and legacy records until section v1 removal, groups managed Rooms by identity, and refuses conflicting exported
 identifiers before attachment. Room `ph_composer` metadata retains the resolved names. Native-host
 and distribution acceptance remain separate from these implemented branch contracts.
 
@@ -2372,8 +2371,8 @@ action and refuses without that action's active proposal
 
 ## Building Segments at export
 
-Export writes only Zones in a Building Segment (`Zones::Schema.exported?`: every legacy Zone, and every
-managed Zone whose `building_segment_id` is set). A Segment's name with spaces and punctuation reaches
+Export writes only Zones in a Building Segment (`Zones::Schema.exported?`: every Zone whose
+`building_segment_id` is set). A Segment's name with spaces and punctuation reaches
 WUFI-Passive and METr as written: converted by PHX 1.59.4, each Variant and its Zone take it
 (`tests/python/test_site_phx_round_trip.py`). A name holding control characters is not covered.
 
@@ -2528,8 +2527,7 @@ Phius certification is the first section to attach at `SEGMENT`: `ph_composer.ce
 Building Segment record, `{id, export_identifier, category, program, use, status, type}`, from the
 Segment's `ph_composer.certification.segment` settings, which it claims on the Building Segment kind
 (`entity_projections`, "Exporting a payload on another feature's entity", above), or their defaults where
-it has none. The Zones section's projection names the exported Segments and their export identifiers; a
-legacy Zone names no Segment record, so its `BldgSegment` keeps honeybee-ph's defaults, the same values.
+it has none. The Zones section's projection names the exported Segments and their export identifiers.
 Python maps each value to honeybee-ph's `PhiusCertification` enum and sets it on the shared `BldgSegment`.
 It is required for export: a record with a value it does not map, or naming no exported Segment, withholds
 the model. Its result fields list each Segment's export identifier and the five honeybee-ph values, and its

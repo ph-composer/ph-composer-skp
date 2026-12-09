@@ -33,11 +33,11 @@ function (snapshot, ui, request) {
     options.building_segments.forEach(function (segment) { names[segment.id] = segment.values.name; });
     var groups = Object.create(null);
     rows.forEach(function (row) {
-      var id = row.building_segment_id, adopted = !id && row.building_segment;
-      var groupKey = id ? "segment:" + id : adopted ? "adopt:" + row.building_segment : NONE;
-      var label = id ? names[id] || row.building_segment || "Building Segment" :
-        adopted ? row.building_segment + " (not adopted)" : "No Building Segment";
-      var rank = id ? 0 : adopted ? 1 : 2;
+      var id = row.building_segment_id, unadopted = Boolean(id && !names[id]);
+      var groupKey = !id ? NONE : unadopted ? "adopt:" + id : "segment:" + id;
+      var label = !id ? "No Building Segment" : unadopted ? (row.building_segment || "Building Segment") +
+        " (not adopted)" : names[id];
+      var rank = !id ? 2 : unadopted ? 1 : 0;
       (groups[groupKey] = groups[groupKey] || { key: groupKey, label: label, rank: rank, rows: [] }).rows.push(row);
     });
     return Object.keys(groups).map(function (name) { return groups[name]; }).sort(function (a, b) {

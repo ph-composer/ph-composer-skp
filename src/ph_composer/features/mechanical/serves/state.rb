@@ -36,8 +36,8 @@ module PhComposer
             stored = row.fetch("values")
             zone = Zone.new(:id => row.fetch("id"), :reference => row.fetch("reference"), :name => stored["name"],
                             :segment_id => stored["building_segment_id"],
-                            :segment => row.dig("display", "building_segment") || stored["building_segment"],
-                            :left_out => stored["building_segment_id"].nil? && stored["building_segment"].nil?,
+                            :segment => row.dig("display", "building_segment"),
+                            :left_out => stored["building_segment_id"].nil?,
                             :values => values, :status => status)
             if (payload = payloads[zone.key])
               zone.values = DeepCopy.call(payload)

@@ -27,7 +27,7 @@ module PhComposer
     # A Zone's reference with its name and its Building-Segment and Level names, read as zones.all shows them.
     def containment_zone(engine, zone)
       record = zone.record
-      names = record.fetch("schema_version") == 1 ? record : Options.display(engine, record)
+      names = Options.display(engine, record)
       zone.reference.merge("name" => record.fetch("name"), "building_segment" => names["building_segment"],
                            "level" => names["level"])
     end
@@ -105,7 +105,7 @@ module PhComposer
 
     def restore(request, proposal, parent_path:, zone_id:)
       record, offer = Repair.restore_plan(request.model, parent_path, zone_id)
-      if Schema.managed?(record) && Options::Adoption.needs_adoption?(request.engine, record)
+      if Options::Adoption.needs_adoption?(request.engine, record)
         Options.refuse("zone.options_adoption_required", "Adopt the recoverable choices before Restore")
       end
       parent_path = Occurrences.integer_path(parent_path)
@@ -224,11 +224,10 @@ module PhComposer
       overview(request.model, rows).merge("building_segments" => segment_sums(rows))
     end
 
-    # Each Building Segment's Face area over its Zone occurrences, keyed as a Zone names its Segment: the id, a
-    # legacy Zone's Segment name, or "" for Zones in no Building Segment.
+    # Each Building Segment's Face area over its Zone occurrences, keyed by Building Segment id, or "" for
+    # Zones in no Building Segment.
     def segment_sums(rows)
-      rows.group_by { |row| row.fetch("values").fetch("building_segment_id") { row.dig("values", "building_segment") } }
-          .map do |key, members|
+      rows.group_by { |row| row.fetch("values").fetch("building_segment_id") }.map do |key, members|
         { "key" => key.to_s, "zone_count" => members.length,
           "face_area_m2" => members.sum(0.0) { |row| row.fetch("face_area_m2") },
           "unclassified_face_area_m2" => members.sum(0.0) { |row| row.fetch("unclassified_face_area_m2") } }
@@ -283,26 +282,22 @@ module PhComposer
     def update(request, proposal, reference:, values:, expected_values:)
       occurrence = Occurrences.resolve_editable_zone(request.model, reference)
       before = occurrence.record
-      if Schema.managed?(before) && Options::Adoption.needs_adoption?(request.engine, before)
+      if Options::Adoption.needs_adoption?(request.engine, before)
         Options.refuse("zone.options_adoption_required", "Adopt copied Zone choices before editing")
       end
-      expected = Options.adapt_values(request.engine, before, expected_values)
-      values = Options.adapt_values(request.engine, before, values)
-      changed = expected.keys.reject { |key| before[key] == expected[key] }
+      changed = expected_values.keys.reject { |key| before[key] == expected_values[key] }
       unless changed.empty?
         raise CodedError.new("target.changed", "The Zone changed since it was read (#{changed.join(', ')}).")
       end
 
       after = DeepCopy.call(before)
       values.each { |key, value| after[key] = DeepCopy.call(value) }
-      if Schema.managed?(after)
-        # The first option a Zone names in a Model without option settings gives the Model its settings and
-        # default Segment, so the Zone's evidence names this Model and needs no adoption.
-        if Options.settings(request.engine, proposal).nil? && after.values_at("building_segment_id", "level_id").any?
-          Options.ensure_default(request, proposal)
-        end
-        after["choice_evidence"] = Options.evidence(request.engine, after, proposal)
+      # The first option a Zone names in a Model without option settings gives the Model its settings and
+      # default Segment, so the Zone's evidence names this Model and needs no adoption.
+      if Options.settings(request.engine, proposal).nil? && after.values_at("building_segment_id", "level_id").any?
+        Options.ensure_default(request, proposal)
       end
+      after["choice_evidence"] = Options.evidence(request.engine, after, proposal)
       return { "zone_id" => before.fetch("id") } if before == after
 
       after = Schema.validate!(Schema.current(after))

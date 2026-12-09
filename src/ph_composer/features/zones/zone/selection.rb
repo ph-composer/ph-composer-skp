@@ -45,8 +45,8 @@ module PhComposer
 
       # Sets one `field` to one `value` on every target Zone, each guarded by its expected values.
       def update_field(request, proposal, field:, value:, targets:)
-        zone_ids = assign(request, proposal, targets) do |before, zone|
-          if %w[building_segment level].include?(field) && Schema.managed?(zone.record)
+        zone_ids = assign(request, proposal, targets) do |before|
+          if %w[building_segment level].include?(field)
             before.merge("#{field}_id" => (value && Options.existing_name(request.engine, field, value)))
           else
             before.merge(field => DeepCopy.call(value))
@@ -180,7 +180,7 @@ module PhComposer
 
         # What one selected Zone shows for `field`: its stored value, or the name of the option it names.
         def current_value(stored, field, options)
-          return stored[field] if stored[field] || options.nil?
+          return stored[field] if options.nil?
 
           chosen = option_rows(options, field).find { |choice| choice.fetch("id") == stored["#{field}_id"] }
           chosen&.dig("values", "name")

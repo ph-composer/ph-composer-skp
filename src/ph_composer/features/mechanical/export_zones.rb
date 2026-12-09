@@ -7,7 +7,7 @@ module PhComposer
     # and the second from the live Serves read, and get the same pairs and findings.
     module ExportZones
       # One Zone, once per Zone id: `segment` names its Building Segment (nil when it is in none) and `segment_id` is
-      # that Segment's record (nil for a legacy Zone, which names no record), `exported` says whether the export
+      # that Segment's record (nil when it is in no Building Segment), `exported` says whether the export
       # writes its Room, and `values` are its Serves slots.
       Zone = Struct.new(:id, :name, :segment, :segment_id, :exported, :values, keyword_init: true) do
         def label

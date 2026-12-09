@@ -8,7 +8,8 @@ ISSUE: [#724](https://github.com/ph-composer/ph-composer-skp/issues/724)
 ## Current state
 
 - Follow-up implementation to the compatibility audit in #690.
-- `Z1-01` is `Implemented on branch` (`refactor/remove-zone-schema-1-z1-01`) with zero `src/` changes.
+- `Z1-01` merged to `main` via [#725](https://github.com/ph-composer/ph-composer-skp/pull/725) with zero `src/` changes.
+- `Z1-02` is `Implemented on branch` (`refactor/remove-zone-schema-1-z1-02`).
 
 ## Kept vs. removed boundary
 
@@ -19,7 +20,7 @@ ISSUE: [#724](https://github.com/ph-composer/ph-composer-skp/issues/724)
 
 | Stage | State | PR / Issue | Notes |
 | --- | --- | --- | --- |
-| [`Z1-01`](phases/z1-01-migrate-test-fixtures.md) | Implemented on branch | [#725](https://github.com/ph-composer/ph-composer-skp/pull/725) | Branch `refactor/remove-zone-schema-1-z1-01`. Added `tests/support/managed_zone_fixtures.rb` (with occupied-ID collision guard); migrated `box_zone_fixtures.rb`, `space_fixtures.rb`, `window_record_fixtures.rb`, Ruby test suites including `zone_payload_references_test.rb`, 3 export golden owners, Python tests (`program_free.py` `without_segments` + 7 test modules using literal `bseg_` export IDs), `tools/ui-preview/fixtures.js`, `tools/ui-preview/column_filter_checks.cjs`, and `tools/examples/authoring/corrections_walkthrough.rb`. Regenerated `two_zones_extraction.json`, `shading/extraction.json`, `thermal_bridges/extraction.json` (`two_zones.hbjson` and all 16 other extraction goldens unchanged). `make ci` and browser checks (`zone_options_checks.cjs`, `segment_rows_checks.cjs`, `column_filter_checks.cjs`, `preview_checks.cjs`) passed. |
-| [`Z1-02`](phases/z1-02-remove-ruby-js-v1-compat.md) | Scoped | [#724](https://github.com/ph-composer/ph-composer-skp/issues/724) | Depends on `Z1-01` |
+| [`Z1-01`](phases/z1-01-migrate-test-fixtures.md) | Merged to main | [#725](https://github.com/ph-composer/ph-composer-skp/pull/725) | Branch `refactor/remove-zone-schema-1-z1-01`. Added `tests/support/managed_zone_fixtures.rb` (with occupied-ID collision guard); migrated `box_zone_fixtures.rb`, `space_fixtures.rb`, `window_record_fixtures.rb`, Ruby test suites including `zone_payload_references_test.rb`, 3 export golden owners, Python tests (`program_free.py` `without_segments` + 7 test modules using literal `bseg_` export IDs), `tools/ui-preview/fixtures.js`, `tools/ui-preview/column_filter_checks.cjs`, and `tools/examples/authoring/corrections_walkthrough.rb`. Regenerated `two_zones_extraction.json`, `shading/extraction.json`, `thermal_bridges/extraction.json` (`two_zones.hbjson` and all 16 other extraction goldens unchanged). `make ci` and browser checks (`zone_options_checks.cjs`, `segment_rows_checks.cjs`, `column_filter_checks.cjs`, `preview_checks.cjs`) passed. |
+| [`Z1-02`](phases/z1-02-remove-ruby-js-v1-compat.md) | Implemented on branch | [#724](https://github.com/ph-composer/ph-composer-skp/issues/724) | Branch `refactor/remove-zone-schema-1-z1-02`. Removed Zone schema 1 storage/stamps/`legacy:` adoption/wholly-legacy Model mode/`adapt_values`, cross-feature v1 guards, panel JS v1 branches, and `LegacyPublication` in `tools/hostkit/interaction_probe.rb`; fixed `serves.js` copied-Segment grouping with unit test `tests/mechanical_serves_test.js`; bumped `API::MINOR` to 124; updated `context/CONTRACTS.md`; refreshed `docs/API_REFERENCE.md` and `src/ph_composer/vendor/manifest.json`. `make ci` (Ruby 3803 runs / 53494 assertions / 1 skip, JS 199 pass, Python 548 passed / 1 skipped, hostkit 68 runs, RBZ 902 files) and Playwright checks (`zone_options`, `segment_rows`, `mechanical`, `column_filter`, `preview`) passed. |
 | [`Z1-03`](phases/z1-03-remove-python-v1-compat.md) | Scoped | [#724](https://github.com/ph-composer/ph-composer-skp/issues/724) | Depends on `Z1-02` |
 | [`Z1-04`](phases/z1-04-closeout-archive.md) | Scoped | [#724](https://github.com/ph-composer/ph-composer-skp/issues/724) | Depends on `Z1-03` |

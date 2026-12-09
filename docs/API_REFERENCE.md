@@ -8602,29 +8602,14 @@ Values:
   "additionalProperties": false,
   "required": [
     "name",
+    "building_segment_id",
+    "level_id",
     "ground_depth_mm"
   ],
   "properties": {
     "name": {
       "type": "string",
       "minLength": 1
-    },
-    "building_segment": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "minLength": 1
-    },
-    "level": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "ground_depth_mm": {
-      "type": "number",
-      "x-unit": "mm"
     },
     "building_segment_id": {
       "type": [
@@ -8638,6 +8623,10 @@ Values:
         "string",
         "null"
       ]
+    },
+    "ground_depth_mm": {
+      "type": "number",
+      "x-unit": "mm"
     }
   }
 }
@@ -31137,14 +31126,14 @@ Result:
               "string",
               "null"
             ],
-            "description": "Null in No Building Segment, and for a Zone not yet adopted, which names its Segment by text."
+            "description": "Null in No Building Segment."
           },
           "building_segment": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Its Building Segment's name, or the name a Zone not yet adopted carries; null in none."
+            "description": "Its Building Segment's name, or the name for a Zone copied from another Model; null in none."
           },
           "slots": {
             "type": "object",
@@ -31390,14 +31379,14 @@ Result:
               "string",
               "null"
             ],
-            "description": "Null in No Building Segment, and for a Zone not yet adopted, which names its Segment by text."
+            "description": "Null in No Building Segment."
           },
           "building_segment": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Its Building Segment's name, or the name a Zone not yet adopted carries; null in none."
+            "description": "Its Building Segment's name, or the name for a Zone copied from another Model; null in none."
           },
           "slots": {
             "type": "object",
@@ -59730,29 +59719,14 @@ Result:
             "additionalProperties": false,
             "required": [
               "name",
+              "building_segment_id",
+              "level_id",
               "ground_depth_mm"
             ],
             "properties": {
               "name": {
                 "type": "string",
                 "minLength": 1
-              },
-              "building_segment": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1
-              },
-              "level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "ground_depth_mm": {
-                "type": "number",
-                "x-unit": "mm"
               },
               "building_segment_id": {
                 "type": [
@@ -59766,6 +59740,10 @@ Result:
                   "string",
                   "null"
                 ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
               }
             }
           },
@@ -59941,6 +59919,7 @@ Result:
           "entity_ids",
           "member_count",
           "refusal",
+          "choice_record",
           "unrecoverable"
         ],
         "properties": {
@@ -60060,7 +60039,7 @@ Result:
         "properties": {
           "key": {
             "type": "string",
-            "description": "The Segment's id, a legacy Zone's Segment name, or an empty string for Zones in no Building Segment."
+            "description": "The Segment's id, or an empty string for Zones in no Building Segment."
           },
           "zone_count": {
             "type": "integer",
@@ -62482,29 +62461,14 @@ Result:
             "additionalProperties": false,
             "required": [
               "name",
+              "building_segment_id",
+              "level_id",
               "ground_depth_mm"
             ],
             "properties": {
               "name": {
                 "type": "string",
                 "minLength": 1
-              },
-              "building_segment": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1
-              },
-              "level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "ground_depth_mm": {
-                "type": "number",
-                "x-unit": "mm"
               },
               "building_segment_id": {
                 "type": [
@@ -62518,6 +62482,10 @@ Result:
                   "string",
                   "null"
                 ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
               }
             }
           },
@@ -62664,6 +62632,7 @@ Result:
           "entity_ids",
           "member_count",
           "refusal",
+          "choice_record",
           "unrecoverable"
         ],
         "properties": {
@@ -62783,7 +62752,7 @@ Result:
         "properties": {
           "key": {
             "type": "string",
-            "description": "The Segment's id, a legacy Zone's Segment name, or an empty string for Zones in no Building Segment."
+            "description": "The Segment's id, or an empty string for Zones in no Building Segment."
           },
           "zone_count": {
             "type": "integer",
@@ -62883,11 +62852,9 @@ Params:
         "type": "string",
         "enum": [
           "name",
-          "building_segment",
-          "level",
-          "ground_depth_mm",
           "building_segment_id",
-          "level_id"
+          "level_id",
+          "ground_depth_mm"
         ]
       },
       "description": "Project each row to these values; the whole row when absent."
@@ -62951,23 +62918,6 @@ Result:
                 "type": "string",
                 "minLength": 1
               },
-              "building_segment": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1
-              },
-              "level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "ground_depth_mm": {
-                "type": "number",
-                "x-unit": "mm"
-              },
               "building_segment_id": {
                 "type": [
                   "string",
@@ -62980,6 +62930,10 @@ Result:
                   "string",
                   "null"
                 ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
               }
             }
           },
@@ -63156,6 +63110,7 @@ Result:
           "entity_ids",
           "member_count",
           "refusal",
+          "choice_record",
           "unrecoverable"
         ],
         "properties": {
@@ -63606,29 +63561,14 @@ Result:
             "additionalProperties": false,
             "required": [
               "name",
+              "building_segment_id",
+              "level_id",
               "ground_depth_mm"
             ],
             "properties": {
               "name": {
                 "type": "string",
                 "minLength": 1
-              },
-              "building_segment": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1
-              },
-              "level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "ground_depth_mm": {
-                "type": "number",
-                "x-unit": "mm"
               },
               "building_segment_id": {
                 "type": [
@@ -63642,6 +63582,10 @@ Result:
                   "string",
                   "null"
                 ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
               }
             }
           },
@@ -63665,7 +63609,7 @@ Example params:
 
 ### `ph_composer.zones.options.adoption_preview`
 
-Read-only legacy/copied choice inventory. Owner: `ph_composer.zones`.
+Read-only copied choice inventory. Owner: `ph_composer.zones`.
 
 Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, `zone.option_duplicate`, `zone.option_export_conflict`, `zone.option_last_segment`, `zone.options_adoption_required`, `zone.options_conflict`, and the `query` common set.
 
@@ -63903,7 +63847,7 @@ Example params:
 
 ```json
 {
-  "key": "legacy:level:0a1b",
+  "key": "copied:level:0a1b",
   "path": [
     "name"
   ]
@@ -63912,7 +63856,7 @@ Example params:
 
 ### `ph_composer.zones.options.adoption_sources.list`
 
-One bounded page of the legacy and copied choices adoption_preview lists, by key, beside whether adoption is required and the suggested Segment. Owner: `ph_composer.zones`.
+One bounded page of the copied choices adoption_preview lists, by key, beside whether adoption is required and the suggested Segment. Owner: `ph_composer.zones`.
 
 Refuses: `copy.rule_missing`, `extension.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, `zone.option_duplicate`, `zone.option_export_conflict`, `zone.option_last_segment`, `zone.options_adoption_required`, `zone.options_conflict`, and the `query` common set.
 
@@ -64950,29 +64894,14 @@ Result:
             "additionalProperties": false,
             "required": [
               "name",
+              "building_segment_id",
+              "level_id",
               "ground_depth_mm"
             ],
             "properties": {
               "name": {
                 "type": "string",
                 "minLength": 1
-              },
-              "building_segment": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1
-              },
-              "level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "ground_depth_mm": {
-                "type": "number",
-                "x-unit": "mm"
               },
               "building_segment_id": {
                 "type": [
@@ -64986,6 +64915,10 @@ Result:
                   "string",
                   "null"
                 ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
               }
             }
           }
@@ -119849,29 +119782,14 @@ Params:
             "additionalProperties": false,
             "required": [
               "name",
+              "building_segment_id",
+              "level_id",
               "ground_depth_mm"
             ],
             "properties": {
               "name": {
                 "type": "string",
                 "minLength": 1
-              },
-              "building_segment": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1
-              },
-              "level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "ground_depth_mm": {
-                "type": "number",
-                "x-unit": "mm"
               },
               "building_segment_id": {
                 "type": [
@@ -119885,6 +119803,10 @@ Params:
                   "string",
                   "null"
                 ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
               }
             }
           }
@@ -121648,7 +121570,7 @@ Example params:
 
 ### `ph_composer.zones.options.adopt`
 
-Explicitly adopt legacy/copied Zone and stamp choices. Owner: `ph_composer.zones`.
+Explicitly adopt copied Zone and stamp choices. Owner: `ph_composer.zones`.
 
 Undo step: Adopt Zone Options. Converts choices and stamps atomically.
 
@@ -123354,29 +123276,14 @@ Params:
       "additionalProperties": false,
       "required": [
         "name",
+        "building_segment_id",
+        "level_id",
         "ground_depth_mm"
       ],
       "properties": {
         "name": {
           "type": "string",
           "minLength": 1
-        },
-        "building_segment": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1
-        },
-        "level": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "ground_depth_mm": {
-          "type": "number",
-          "x-unit": "mm"
         },
         "building_segment_id": {
           "type": [
@@ -123390,6 +123297,10 @@ Params:
             "string",
             "null"
           ]
+        },
+        "ground_depth_mm": {
+          "type": "number",
+          "x-unit": "mm"
         }
       },
       "description": "The Zone's complete new values."
@@ -123399,29 +123310,14 @@ Params:
       "additionalProperties": false,
       "required": [
         "name",
+        "building_segment_id",
+        "level_id",
         "ground_depth_mm"
       ],
       "properties": {
         "name": {
           "type": "string",
           "minLength": 1
-        },
-        "building_segment": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1
-        },
-        "level": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "ground_depth_mm": {
-          "type": "number",
-          "x-unit": "mm"
         },
         "building_segment_id": {
           "type": [
@@ -123435,6 +123331,10 @@ Params:
             "string",
             "null"
           ]
+        },
+        "ground_depth_mm": {
+          "type": "number",
+          "x-unit": "mm"
         }
       },
       "description": "The values last read; a change refuses."
@@ -123472,14 +123372,14 @@ Example params:
   },
   "values": {
     "name": "Zone 1",
-    "building_segment": "House",
-    "level": "L1",
+    "building_segment_id": "bsg_Ab12Cd34Ef56",
+    "level_id": "lvl_Ab12Cd34Ef56",
     "ground_depth_mm": 0.0
   },
   "expected_values": {
     "name": "Zone 1",
-    "building_segment": "House",
-    "level": null,
+    "building_segment_id": "bsg_Ab12Cd34Ef56",
+    "level_id": null,
     "ground_depth_mm": 0.0
   }
 }
@@ -123539,29 +123439,14 @@ Params:
             "additionalProperties": false,
             "required": [
               "name",
+              "building_segment_id",
+              "level_id",
               "ground_depth_mm"
             ],
             "properties": {
               "name": {
                 "type": "string",
                 "minLength": 1
-              },
-              "building_segment": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1
-              },
-              "level": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "ground_depth_mm": {
-                "type": "number",
-                "x-unit": "mm"
               },
               "building_segment_id": {
                 "type": [
@@ -123575,6 +123460,10 @@ Params:
                   "string",
                   "null"
                 ]
+              },
+              "ground_depth_mm": {
+                "type": "number",
+                "x-unit": "mm"
               }
             }
           }
@@ -123639,8 +123528,8 @@ Example params:
       },
       "expected_values": {
         "name": "Zone 1",
-        "building_segment": "House",
-        "level": null,
+        "building_segment_id": "bsg_Ab12Cd34Ef56",
+        "level_id": null,
         "ground_depth_mm": 0.0
       }
     }
@@ -132778,7 +132667,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `zone.option_duplicate` | An equivalent managed option name already exists. |
 | `zone.option_export_conflict` | Distinct Building Segments share one export identifier; map to a survivor. |
 | `zone.option_last_segment` | The Model keeps at least one Building Segment, so the last one cannot be deleted. |
-| `zone.options_adoption_required` | Adopt the legacy or copied choices before editing categories. |
+| `zone.options_adoption_required` | Adopt the copied choices before editing categories. |
 | `zone.options_conflict` | Recovery or shared-storage choice evidence conflicts; explicit repair is required. |
 | `zone.ownership_conflict` | A Zone record sits on, or inside, a Group another feature owns; deleting or removing that Group through its feature is refused while it is there. |
 | `zone.restore_is_limited` | Restore recovers the Zone id, Building-Segment and Level only. |
@@ -132912,3 +132801,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.121 | 2026-12-05 | ph_composer.zones.faces.locate takes zones, Zone occurrences, in place of faces, and outlines every Face of each, counting the Zone references found and missing. space.zone_without_spaces carries that locate over every occurrence of its Zone, at most 500. export_status adds part exporter, the failure of a run's exporter whole (stage, message, subject and detail), and a task with an exporter names it in exporter. |
 | 1.122 | 2026-12-06 | The hot water export writes a System's piping calculation method, so mechanical.method_not_exported is gone. Hot Water System rows and ph_composer.mechanical.preflight add mechanical.hot_water_method_mixed for Systems of one Building Segment that set different piping calculation methods. |
 | 1.123 | 2026-12-06 | mechanical.zone_without_spaces is gone: the pinned PHX reads a Room's Pumps, Fans and Electric Heaters whether or not it has Spaces. The Pump, Fan and Electric Heater export sections no longer require the Spaces export, and mechanical.fan_quantity_not_in_metr also names a Fan that serves only Zones with no Spaces. |
+| 1.124 | 2026-12-09 | Zone schema 1 and string option inputs (building_segment and level) on ph_composer.zones.update are gone. Zone records and membership stamps require schema 2 or 3, and zones.update uses building_segment_id and level_id; zones.update_field continues to resolve existing option names. |

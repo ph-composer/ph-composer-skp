@@ -1,0 +1,50 @@
+"use strict";
+
+var assert = require("assert");
+var test = require("node:test");
+var dom = require("./support/dom_stub");
+var panelSource = require("./support/panel_source");
+
+function servesModule() {
+  var context = {
+    document: dom.buildDocument(panelSource.markup("index.html")), Intl: Intl,
+    innerWidth: 1280, innerHeight: 800, setTimeout: setTimeout, clearTimeout: clearTimeout
+  };
+  context.window = context;
+  dom.attachEvents(context);
+  return panelSource.start(context, ["features/mechanical/serves"])["features/mechanical/serves"];
+}
+
+test("grouped orders adopted Segments, copied unadopted Zones under adopt:, and No Building Segment last", function () {
+  var serves = servesModule();
+  var state = {
+    sections: {
+      "ph_composer.zones.options": {
+        status: "completed",
+        value: {
+          building_segments: [
+            { id: "bsg_local", values: { name: "Main House" } }
+          ]
+        }
+      }
+    }
+  };
+  var rows = [
+    { name: "Unassigned", building_segment_id: null, building_segment: null, reference: { zone_path: [300] } },
+    { name: "Pasted", building_segment_id: "bsg_foreign", building_segment: "Garage", reference: { zone_path: [200] } },
+    { name: "Local", building_segment_id: "bsg_local", building_segment: "Main House", reference: { zone_path: [100] } }
+  ];
+
+  var groups = serves.grouped(state, rows);
+
+  var actual = JSON.parse(JSON.stringify(
+    groups.map(function (group) {
+      return [group.key, group.label, group.rank, group.rows.map(function (row) { return row.name; })];
+    })
+  ));
+  assert.deepStrictEqual(actual, [
+    ["segment:bsg_local", "Main House", 0, ["Local"]],
+    ["adopt:bsg_foreign", "Garage (not adopted)", 1, ["Pasted"]],
+    ["none", "No Building Segment", 2, ["Unassigned"]]
+  ]);
+});

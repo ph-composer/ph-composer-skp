@@ -301,9 +301,9 @@
       "sha256": "4b4938310f8ecd75accd3caa8763d100cd3bf0a7fd39d1ddb15baec3f133bc14"
     },
     "html/features/mechanical/serves.js": {
-      "bytes": 16965,
+      "bytes": 16934,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "85100418babdc6ec4d540855ebed575f03c2ea5610788334fcd13989d26d806d"
+      "sha256": "a72e6be9f46b30f8e61539c61eb7a213ba5191354072376bd06e557e5b703818"
     },
     "html/features/mechanical/systems.js": {
       "bytes": 2025,
@@ -616,9 +616,9 @@
       "sha256": "25d551dd1c2eac50a5b3c009871030e9f57fe8c9cac49319543354a98599a420"
     },
     "html/features/zones/segment_rows.js": {
-      "bytes": 31812,
+      "bytes": 31644,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "0e97ba7e311ca40a9dafe80a9c05da770a1d275b02784cfcf0cd9bee7f15a867"
+      "sha256": "399fda2c9089914ad3fa808a11eba45c3149920f0a4c83ecec7dc9f05faf4a49"
     },
     "html/features/zones/segment_settings.js": {
       "bytes": 11911,
@@ -631,14 +631,14 @@
       "sha256": "a9f33843f372696ccb00b00b12265eb743e1b634abc21d16acdce5fb4f74ca81"
     },
     "html/features/zones/zone_cells.js": {
-      "bytes": 12984,
+      "bytes": 12965,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "9baed8f07cf60fbd23d5db64f01c0c61f0059b62b0157b92a7a23171f47f5289"
+      "sha256": "63dc8eca7932dc341ca223a3005bdaf53680592464bc36d1e5015c41adc5fc69"
     },
     "html/features/zones/zone_options.js": {
-      "bytes": 2200,
+      "bytes": 1959,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "91042a74a09c81eca4633b3d4e122fe95a7dea7059d0ffb7bca21cabd4f5ac03"
+      "sha256": "06bb84df70602390156924a63c57e9e7ce45e0d1180517df9d357f144c066a52"
     },
     "html/features/zones/zone_settings.js": {
       "bytes": 5065,

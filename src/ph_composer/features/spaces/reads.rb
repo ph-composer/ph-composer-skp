@@ -84,8 +84,8 @@ module PhComposer
           { "zone_id" => zone.dig("reference", "zone_id"), "zone_path" => zone.dig("reference", "zone_path"),
             "name" => values["name"],
             :building_segment => BuildingSegment.new(
-              :key => values["building_segment_id"] || values["building_segment"],
-              :name => zone.dig("display", "building_segment") || values["building_segment"]
+              :key => values["building_segment_id"],
+              :name => zone.dig("display", "building_segment")
             ) }
         end
         ids = scan.spaces.map { |space| space.record.fetch("id") }.tally
