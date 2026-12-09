@@ -2,7 +2,7 @@
 
 module PhComposer
   module Zones
-    # Native Group names are current; schema-v1 records retain the compatibility name. Projection
+    # Native Group names are current; the stored record name is the fallback when blank. Projection
     # is pure. Only clearing a native name needs deferred host work, joined to the user's Undo step.
     module Names
       module_function

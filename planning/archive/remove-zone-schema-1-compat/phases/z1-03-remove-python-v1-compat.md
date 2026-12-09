@@ -1,7 +1,7 @@
 # Stage Z1-03: Remove Python ZoneSection v1 / legacy rows and FaceSection v1
 
 DATE: 2026-12-09
-STATUS: Scoped
+STATUS: Merged to main
 ISSUE: [#724](https://github.com/ph-composer/ph-composer-skp/issues/724)
 
 ## Objective

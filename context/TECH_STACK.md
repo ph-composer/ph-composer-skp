@@ -85,8 +85,8 @@ on a failure they write back what they wrote and the operation commits. The copy
 (`features/zones/zone/copy_watch.rb`, which makes a fresh native copy of a Zone independent) is its
 first user.
 
-Zone names read from the native Group name, including export's detached snapshot. The schema-v1
-stored name is a compatibility fallback. Native valid renames cause no mirror transaction. Clearing
+Zone names read from the native Group name, including export's detached snapshot. The stored
+record name is the fallback when blank. Native valid renames cause no mirror transaction. Clearing
 an observed Zone name restores its last valid name in deferred transparent work. The restoration
 must commit rather than abort on failure: aborting a transparent operation can also abort the user's
 source operation. Native clipboard copies are observed when their authored dictionary arrives;
