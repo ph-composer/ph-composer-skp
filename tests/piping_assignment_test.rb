@@ -95,9 +95,7 @@ class PipingAssignmentTest < PhComposerTestCase
       .values_at("status", "code")
     inner = piping_group(641, "ppg_EEEEEEEEEEEE", [edge(642)])
     zone = Sketchup::Group.new(650, Sketchup::Entities.new([piping_group(651, "ppg_FFFFFFFFFFFF", [edge(652)])]))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     @model.entities << piping_group(640, "ppg_DDDDDDDDDDDD", [inner]) << zone
     { [640, 641, 642] => "piping.group_nested", [650, 651, 652] => "piping.group_in_zone" }.each do |path, code|
       assert_equal ["refused", code], assign([reference(path)], @pex, "twig").values_at("status", "code")

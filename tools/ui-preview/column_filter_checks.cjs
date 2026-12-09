@@ -74,12 +74,16 @@ check({ name: "column_filter", output }, async ({ newPage, step }) => {
     await scope([[100, 101], [200, 202]]);
     await page.keyboard.press("Escape");
     await open("level");
-    assert.equal(await page.locator(".phc-column-filter-swatch:visible").count(), 0,
-      "other columns do not borrow the active mode's colours");
+    const levelSwatches = await page.locator(".phc-column-filter-swatch:visible")
+      .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+    assert.deepEqual(levelSwatches, ["rgb(153, 119, 170)", "rgb(203, 120, 84)"],
+      "managed Levels show their own colours and do not borrow Face type's");
     await choice("Upper").uncheck();
     await scope([[100, 101]]);
     await page.keyboard.press("Escape");
     await open("boundary_condition");
+    assert.equal(await page.locator(".phc-column-filter-swatch:visible").count(), 0,
+      "other columns do not borrow the active mode's colours");
     await choice("Outdoors").uncheck();
     await scope([]);
     await page.getByRole("button", { name: "Clear filter", exact: true }).click();

@@ -135,9 +135,7 @@ class PipingScheduleTest < PhComposerTestCase
 
     loop = line(%w[recirculation], @pt1, [[7, 7, 7], [8, 7, 7]], "water_temp_c" => 60.0, "daily_period" => 24)
     zone = Sketchup::Group.new(100, Sketchup::Entities.new([piping_group(520, "ppg_INZONE000001", loop)]))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     @model.entities << zone
     held = query("schedule").fetch("runs").select { |row| row.dig("group", "group_path") == [100, 520] }
     assert_equal [["piping.group_in_zone"]], held.map { |row|

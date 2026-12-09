@@ -65,9 +65,7 @@ class DuctingGroupTest < PhComposerTestCase
     face = Sketchup::Face.new(890)
     plain = Sketchup::Group.new(600, Sketchup::Entities.new([edge(601)]))
     zone = Sketchup::Group.new(100, Sketchup::Entities.new([edge(101)]))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_BBBBBBBBBBBB", "schema_version" => 1, "name" => "Zone B",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_BBBBBBBBBBBB", :name => "Zone B")
     ducting = ducting_group(520, "dcg_CCCCCCCCCCCC", @erv1, [edge(521)])
     piping = Sketchup::Group.new(530, Sketchup::Entities.new([edge(531)]))
     PhComposer::Piping::Group::STORE.write(piping, PhComposer::Piping::Group.new_record("ppg_AAAAAAAAAAAA", nil))
@@ -121,9 +119,7 @@ class DuctingGroupTest < PhComposerTestCase
   def test_a_group_inside_a_zone_or_another_ducting_group_refuses
     in_zone = ducting_group(510, "dcg_BBBBBBBBBBBB", @erv1)
     zone = Sketchup::Group.new(100, Sketchup::Entities.new([in_zone]))
-    PhComposer::Zones::ZONE_STORE.write(zone, "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A",
-                                              "building_segment" => "Building", "level" => nil,
-                                              "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
     inner = ducting_group(521, "dcg_DDDDDDDDDDDD", @erv1)
     @model.entities << zone << ducting_group(520, "dcg_CCCCCCCCCCCC", @erv1, [inner])
     { [100, 510] => ["dcg_BBBBBBBBBBBB", "ducting.group_in_zone"],
@@ -291,9 +287,7 @@ class DuctingGroupTest < PhComposerTestCase
                         [volume_group(120, volume_record("A"),
                                       [floor_face(130, rectangle(0, 0, 5, 5), segment_record("A"))])])
     group = Sketchup::Group.new(100, Sketchup::Entities.new([space]), :name => "Zone A")
-    PhComposer::Zones::ZONE_STORE.write(group, { "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1,
-                                                 "name" => "Zone A", "building_segment" => "Building",
-                                                 "level" => "L1", "ground_depth_mm" => 0.0 })
+    write_managed_zone(group, :id => "zon_AAAAAAAAAAAA", :name => "Zone A", :level => "L1")
     host_children([space], "zon_AAAAAAAAAAAA")
     group
   end

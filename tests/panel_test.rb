@@ -254,10 +254,7 @@ class PanelTest < PhComposerTestCase
     opened = Sketchup::Group.new(110, contents, :name => "Opened")
     sibling = Sketchup::Group.new(120, contents, :name => "Sibling")
     zone = Sketchup::Group.new(100, Sketchup::Entities.new([opened, sibling]), :name => "Zone 1")
-    record = { "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone 1",
-               "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
-               "user_data" => {}, "extension_data" => {} }
-    PhComposer::Zones::ZONE_STORE.write(zone, record)
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone 1")
     @model.entities << zone
     @model.active_path = [zone]
     UI.run_timers
@@ -299,10 +296,7 @@ class PanelTest < PhComposerTestCase
     opened = Sketchup::Group.new(110, contents, :name => "Opened")
     sibling = Sketchup::Group.new(120, contents, :name => "Sibling")
     @model.definitions.add("Unused").entities << sibling
-    record = { "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone 1",
-               "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
-               "user_data" => {}, "extension_data" => {} }
-    PhComposer::Zones::ZONE_STORE.write(opened, record)
+    write_managed_zone(opened, :id => "zon_AAAAAAAAAAAA", :name => "Zone 1")
     @model.entities << opened
     dialog = open_panel
     original_definition = opened.definition.persistent_id

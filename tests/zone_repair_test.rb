@@ -350,8 +350,7 @@ class ZoneRepairTest < PhComposerTestCase
     inner = Sketchup::Group.new(6210, Sketchup::Entities.new([Sketchup::Face.new(6211)]))
     wrapper = Sketchup::Group.new(6200, Sketchup::Entities.new([inner]))
     @model.entities << wrapper
-    record = { "id" => "zon_SSSSSSSSSSSS", "schema_version" => 1, "name" => "Late", "building_segment" => "B",
-               "level" => nil, "ground_depth_mm" => 0.0 }
+    record = managed_zone_record(:id => "zon_SSSSSSSSSSSS", :name => "Late", :building_segment => "B")
     step = PhComposer::Zones::MakeZoneStep.new(:parent_path => [], :entity_ids => [6200], :record => record)
     PhComposer::Spaces::SPACE_STORE.write(inner, "id" => "spc_SSSSSSSSSSSS")
 
@@ -912,8 +911,7 @@ class ZoneRepairTest < PhComposerTestCase
   end
 
   def zone_record(id)
-    { "id" => id, "schema_version" => 1, "name" => "Zone", "building_segment" => "Main Building", "level" => nil,
-      "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {} }
+    managed_zone_record(:id => id, :name => "Zone", :building_segment => "Main Building")
   end
 
   def zones_value

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "managed_zone_fixtures"
+
 # Box-shaped Zones for export tests: each a 3 m high box of classified Faces with a ground floor, optionally one
 # Space on that floor. The including test provides SpaceFixtures, `@model`, `@assembly_id` (an Assembly every Face
 # names), `query`, `invoke` and `completed`.
@@ -31,11 +33,10 @@ module BoxZoneFixtures
                               [volume_group(base + 60, volume_record(letter), [floor], :locked => false)])
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(children), :name => name)
-    zone = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => name, "building_segment" => segment,
-             "level" => "L1", "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {} }
-    Z::ZONE_STORE.write(group, zone)
-    stamp = Z::Schema.stamp(zone)
-    faces.each { |face| Z::STAMP_STORE.write(face, stamp) }
+    zone = ManagedZoneFixtures.write_managed_zone(
+      group, :model => @model || Sketchup.active_model, :faces => faces, :id => "zon_#{letter * 12}",
+             :name => name, :building_segment => segment, :level => "L1"
+    )
     host_children(children, zone.fetch("id"))
     group
   end

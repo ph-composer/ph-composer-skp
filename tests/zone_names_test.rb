@@ -334,11 +334,11 @@ class ZoneNamesTest < PhComposerTestCase
   def zone_group(id, stored_name, native_name)
     face = Sketchup::Face.new(id + 1)
     group = Sketchup::Group.new(id, Sketchup::Entities.new([face]), {}, :name => native_name)
-    record = { "id" => "zon_#{id.to_s.rjust(12, '0')}", "schema_version" => 1, "name" => stored_name,
-               "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
-               "user_data" => { "firm.note" => "keep" },
-               "extension_data" => { "test.opaque" => { "schema_version" => 1, "payload" => { "keep" => true } } } }
-    ZONES::ZONE_STORE.write(group, record)
+    write_managed_zone(
+      group, :id => "zon_#{id.to_s.rjust(12, '0')}", :name => stored_name,
+             :user_data => { "firm.note" => "keep" },
+             :extension_data => { "test.opaque" => { "schema_version" => 1, "payload" => { "keep" => true } } }
+    )
     ZONES::Faces::FACE_STORE.write(face, "id" => "fac_#{(id + 1).to_s.rjust(12, '0')}", "schema_version" => 1,
                                          "face_type" => "Wall", "boundary_condition" => "Outdoors")
     @model.entities << group

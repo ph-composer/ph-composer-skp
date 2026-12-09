@@ -24,7 +24,7 @@ from ph_composer_translation.window_sections import (
     ApertureSection,
     WindowConstructionSection,
 )
-from program_free import without_programs
+from program_free import without_programs, without_segments
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fixtures/windows/aperture_export_section.json"
@@ -36,7 +36,7 @@ def windows() -> dict[str, Any]:
 
 
 def document() -> dict[str, Any]:
-    value = without_programs(json.loads(LEGACY.read_text()))
+    value = without_segments(json.loads(LEGACY.read_text()))
     value["sections"].update(windows()["sections"])
     assembly = value["sections"]["ph_composer.assemblies.export.constructions"]["records"][0]["id"]
     value["sections"][FaceSection.id]["records"] = [

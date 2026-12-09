@@ -156,7 +156,14 @@ class SegmentCertificationTest < PhComposerTestCase
   end
 
   def test_legacy_zones_name_no_segment_record_so_the_section_writes_no_record
-    @model.entities << box(1000, "L", "Living", "House", [0, 5, 0, 4])
+    group = box(1000, "L", "Living", "House", [0, 5, 0, 4])
+    legacy = Z::ZONE_STORE.read(group)
+                          .reject { |key, _| %w[building_segment_id level_id choice_evidence].include?(key) }
+                          .merge("schema_version" => 1, "building_segment" => "House", "level" => "L1")
+    Z::ZONE_STORE.write(group, legacy)
+    stamp = Z::Schema.stamp(legacy)
+    group.entities.grep(Sketchup::Face).each { |face| Z::STAMP_STORE.write(face, stamp) }
+    @model.entities << group
 
     extraction = extract
     assert_empty extraction.document.dig("sections", SECTION, "records")
@@ -256,11 +263,8 @@ class SegmentCertificationTest < PhComposerTestCase
       face
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces), :name => name)
-    zone = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => name, "building_segment" => segment,
-             "level" => "L1", "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {} }
-    Z::ZONE_STORE.write(group, zone)
-    stamp = Z::Schema.stamp(zone)
-    faces.each { |face| Z::STAMP_STORE.write(face, stamp) }
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
+                              :building_segment => segment, :level => "L1")
     group
   end
 

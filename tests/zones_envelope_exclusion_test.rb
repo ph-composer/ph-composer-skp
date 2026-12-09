@@ -227,11 +227,15 @@ class ZonesEnvelopeExclusionTest < PhComposerTestCase
     members = Zones::Repair.send(:member_entries, zone).map { |entry| entry.fetch(:occurrence).path }
     assert_equal EXCLUDED.map { |path| path[1..-1] }, EXCLUDED.map { |path| path[1..-1] } & members
     before = Zones::ZONE_STORE.read(@zone_a)
-    Zones::UpdateZoneStep.new(:reference => zone_reference(@zone_a), :before => before,
-                              :after => before.merge("level" => "L2")).apply(@model, {})
-    assert_equal "L2", Zones::STAMP_STORE.read(face_at(@zone_a, 1001))["level"]
-    assert_equal "L2", Zones::STAMP_STORE.read(@overhang)["level"]
-    assert_equal "L2", Zones::STAMP_STORE.read(@fin_face)["level"]
+    after = managed_zone_record(:id => before.fetch("id"), :name => before.fetch("name"),
+                                :building_segment => "Main Building", :level => "L2")
+    Zones::UpdateZoneStep.new(:reference => zone_reference(@zone_a), :before => before, :after => after)
+                         .apply(@model, {})
+    [face_at(@zone_a, 1001), @overhang, @fin_face].each do |face|
+      stamp = Zones::STAMP_STORE.read(face)
+      assert_equal after.fetch("level_id"), stamp.fetch("level_id")
+      assert_equal "L2", stamp.dig("choice_evidence", "level", "name")
+    end
     assert_same @overhang, Zones::Occurrences.face_at(zone, [1010], :envelope => false).entity
   end
 
@@ -543,11 +547,8 @@ class ZonesEnvelopeExclusionTest < PhComposerTestCase
       face
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces))
-    zone = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => "Zone #{letter}",
-             "building_segment" => "Main Building", "level" => "L1", "ground_depth_mm" => 0.0,
-             "user_data" => {}, "extension_data" => {} }
-    Zones::ZONE_STORE.write(group, zone)
-    faces.each { |face| Zones::STAMP_STORE.write(face, Zones::Schema.stamp(zone)) }
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => "Zone #{letter}",
+                              :building_segment => "Main Building", :level => "L1")
     group
   end
 

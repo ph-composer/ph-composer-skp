@@ -15,14 +15,14 @@ from ph_composer_translation.contract import RecordError
 from ph_composer_translation.coordinator import translate
 from ph_composer_translation.model_sections import ZoneSection
 from ph_composer_translation.window_sections import ApertureSection, WindowConstructionSection
-from program_free import without_programs
+from program_free import without_segments
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/phase_one/two_zones_extraction.json"
 ADOPTED_KEY = "bseg_" + hashlib.sha256(b"Synthetic Building").hexdigest()[:16]
 
 
 def document(version: int = 2) -> dict[str, Any]:
-    payload: dict[str, Any] = without_programs(json.loads(FIXTURE.read_text()))
+    payload: dict[str, Any] = without_segments(json.loads(FIXTURE.read_text()))
     payload["sections"].update(
         {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
     )
@@ -96,6 +96,9 @@ def test_same_display_name_with_distinct_managed_ids_remains_two_segments() -> N
 def test_legacy_section_rows_retain_name_hash_and_shared_references(version: int) -> None:
     payload = document(version)
     first, second = rows(payload)
+    for row in (first, second):
+        row.pop("building_segment_id", None)
+        row.pop("building_segment_export_identifier", None)
     second["building_segment"] = first["building_segment"]
     serialized, model = reload_model(payload)
     expected = "bseg_" + hashlib.sha256(first["building_segment"].encode("utf-8")).hexdigest()[:16]
@@ -107,6 +110,8 @@ def test_legacy_section_rows_retain_name_hash_and_shared_references(version: int
 def test_v2_section_can_hold_legacy_and_managed_rows_without_adopting_legacy() -> None:
     payload = document()
     first, second = rows(payload)
+    second.pop("building_segment_id", None)
+    second.pop("building_segment_export_identifier", None)
     assign(first, export_key="bseg_managed")
     _, model = reload_model(payload)
     segments = [room.properties.ph.ph_bldg_segment for room in model.rooms]
@@ -131,6 +136,8 @@ def test_v2_section_can_hold_legacy_and_managed_rows_without_adopting_legacy() -
 )
 def test_incomplete_or_malformed_managed_identity_refuses_row(fields: dict[str, object]) -> None:
     row = rows(document())[0]
+    row.pop("building_segment_id", None)
+    row.pop("building_segment_export_identifier", None)
     row.update(fields)
     with pytest.raises(RecordError, match="building_segment"):
         ZoneSection().read(row)

@@ -626,15 +626,13 @@ class SpacesOperationsTest < PhComposerTestCase
     assert_equal [1131], plain.entities.to_a.map(&:persistent_id), "the plain Group stays, its Volume exploded"
   end
 
-  LEGACY_ZONE = { "id" => "zon_OOOOOOOOOOOO", "schema_version" => 1, "name" => "Overlap",
-                  "building_segment" => "Main Building", "level" => "L1", "ground_depth_mm" => 0.0 }.freeze
-
   # A Zone record on a Space Group, as Make Zone could leave it before it refused a claimed Group: the read names
   # the conflict without repairing it, and no Spaces erase or explode takes the Zone along
   # (context/EXTENSIBILITY.md, "Entity-owned reference targets").
   def test_a_zone_on_a_space_group_is_reported_and_blocks_erasing_or_exploding_the_space
     reference = space_at_root
-    PhComposer::Zones::ZONE_STORE.write(@space, LEGACY_ZONE)
+    zone = write_managed_zone(@space, :id => "zon_OOOOOOOOOOOO", :name => "Overlap",
+                                      :building_segment => "Main Building", :level => "L1")
     finding = query("ph_composer.zones.list").fetch("findings").find { |row| row["code"] == "zone.ownership_conflict" }
     assert_equal({ "zone_id" => "zon_OOOOOOOOOOOO", "entity_path" => [1100] }, finding.fetch("reference"))
     preflight = query("ph_composer.zones.export_preflight").fetch("findings")
@@ -651,7 +649,7 @@ class SpacesOperationsTest < PhComposerTestCase
       end
     end
     assert_equal before, @model.operations.length
-    assert_equal LEGACY_ZONE, PhComposer::Zones::ZONE_STORE.read(@space)
+    assert_equal zone, PhComposer::Zones::ZONE_STORE.read(@space)
     assert_equal [1100], @model.entities.to_a.map(&:persistent_id)
   end
 
@@ -660,7 +658,8 @@ class SpacesOperationsTest < PhComposerTestCase
   def test_a_zone_record_on_a_component_inside_a_space_blocks_its_removal
     definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([floor_face(1171, rectangle(9, 0, 1, 1))]))
     component = Sketchup::ComponentInstance.new(1170, definition)
-    PhComposer::Zones::ZONE_STORE.write(component, LEGACY_ZONE)
+    zone = write_managed_zone(component, :id => "zon_OOOOOOOOOOOO", :name => "Overlap",
+                                         :building_segment => "Main Building", :level => "L1")
     reference = space_at_root([component])
     before = @model.operations.length
 
@@ -672,7 +671,7 @@ class SpacesOperationsTest < PhComposerTestCase
       end
     end
     assert_equal before, @model.operations.length
-    assert_equal LEGACY_ZONE, PhComposer::Zones::ZONE_STORE.read(component)
+    assert_equal zone, PhComposer::Zones::ZONE_STORE.read(component)
   end
 
   # Another owner's record below a Volume, a classified envelope Face on its floor, blocks erasing or exploding

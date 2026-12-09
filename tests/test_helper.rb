@@ -11,6 +11,7 @@ require "tmpdir"
 require_relative "support/sketchup_stub"
 require_relative "support/fixture_files"
 require_relative "support/hosted_library_fixtures"
+require_relative "support/managed_zone_fixtures"
 
 # SketchUp 2023, the support floor, embeds Ruby 2.7.2; the current proving host embeds 3.2.2. A
 # loop running outside that span cannot see what either host will do, in either direction.
@@ -70,6 +71,8 @@ end
 PhComposer::AgentAccess::Listener.singleton_class.prepend(AssumeDefaultAgentPortFree)
 
 class PhComposerTestCase < Minitest::Test
+  include ManagedZoneFixtures
+
   def setup
     Sketchup.reset
     PhComposer.reset_for_test

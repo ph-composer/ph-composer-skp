@@ -107,12 +107,8 @@ class ShadingExportTest < PhComposerTestCase
       classified
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces + extra))
-    zone = { "id" => "zon_#{letter * 12}", "schema_version" => 1, "name" => "Zone #{letter}",
-             "building_segment" => "Main_Building", "level" => "L1", "ground_depth_mm" => 0.0,
-             "user_data" => {}, "extension_data" => {} }
-    PhComposer::Zones::ZONE_STORE.write(group, zone)
-    stamp = PhComposer::Zones::Schema.stamp(zone)
-    faces.each { |classified| PhComposer::Zones::STAMP_STORE.write(classified, stamp) }
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => "Zone #{letter}",
+                              :building_segment => "Main_Building", :level => "L1")
     group
   end
 
@@ -122,6 +118,10 @@ class ShadingExportTest < PhComposerTestCase
 
   def shades(extraction)
     extraction.document.dig("sections", X::SECTION, "records")
+  end
+
+  def shading_notes(extraction)
+    extraction.findings.reject { |finding| finding.fetch("code") == "programs.counts_missing" }
   end
 
   def query(name)
@@ -141,7 +141,7 @@ class ShadingExportTest < PhComposerTestCase
     extraction = extract
     records = shades(extraction)
 
-    assert_empty extraction.findings
+    assert_empty shading_notes(extraction)
     assert_equal EXPECTED, counts(records)
     assert_equal records.length, records.map { |record| record.fetch("id") }.uniq.length
     assert(records.all? { |record| record.keys.sort == %w[boundary display_name holes id] })
@@ -235,7 +235,7 @@ class ShadingExportTest < PhComposerTestCase
     refute_includes shades(extraction).map { |record| record.fetch("id") }, X.identifier([9001])
     assert_equal 18, shades(extraction).length
     assert_equal [["target.ambiguous", X.identifier([9001])]],
-                 extraction.findings.map { |row| row.values_at("code", "object_id") }.uniq
+                 shading_notes(extraction).map { |row| row.values_at("code", "object_id") }.uniq
     assert_equal [["target.ambiguous", X.identifier([9001]), false]],
                  preflight.map { |row| row.values_at("code", "object_id", "blocks_export") }
   end
@@ -276,7 +276,7 @@ class ShadingExportTest < PhComposerTestCase
     refute_includes ids, X.identifier([8001])
     assert_includes ids, X.identifier([8002])
     expected = [["record.unreadable", X.identifier([8002])], ["shading.geometry_invalid", X.identifier([8001])]]
-    assert_equal expected, extraction.findings.map { |row| row.values_at("code", "object_id") }.sort
+    assert_equal expected, shading_notes(extraction).map { |row| row.values_at("code", "object_id") }.sort
     assert_equal expected, preflight.map { |row| row.values_at("code", "object_id") }.sort
     assert(preflight.none? { |row| row.fetch("blocks_export") })
   end
@@ -290,7 +290,7 @@ class ShadingExportTest < PhComposerTestCase
     extraction = extract
 
     assert_equal [["export.metadata_omitted", X.identifier([2001])]],
-                 extraction.findings.map { |row| row.values_at("code", "object_id") }
+                 shading_notes(extraction).map { |row| row.values_at("code", "object_id") }
     refute_includes JSON.generate(extraction.document), "firm.note"
 
     mark(loose, "schema_version" => 1, "extension_data" => { "acme.shade" => { "schema_version" => 1 } })
@@ -311,7 +311,7 @@ class ShadingExportTest < PhComposerTestCase
     extraction = extract
 
     assert_equal [], shades(extraction)
-    assert_empty extraction.findings
+    assert_empty shading_notes(extraction)
     assert_empty preflight
   end
 

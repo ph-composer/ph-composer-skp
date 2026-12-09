@@ -564,8 +564,7 @@ class EntityReferencesTest < PhComposerTestCase
     group = Sketchup::Group.new(pid, Sketchup::Entities.new(members))
     @model.entities << group
     ids = record_ids || ["zon_#{format('%012d', pid)}", *face_pids.map { |id| "fac_#{format('%012d', id)}" }]
-    ZONES::ZONE_STORE.write(group, "id" => ids.first, "schema_version" => 1, "name" => "Zone #{pid}",
-                                   "building_segment" => "Test", "level" => nil, "ground_depth_mm" => 0.0)
+    write_managed_zone(group, :id => ids.first, :name => "Zone #{pid}", :building_segment => "Test")
     members.each_with_index do |face, index|
       FACE::FACE_STORE.write(face, "id" => ids[index + 1], "schema_version" => 1,
                                    "face_type" => "Wall", "boundary_condition" => "Ground")

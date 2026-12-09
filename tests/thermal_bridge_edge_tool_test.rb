@@ -422,10 +422,7 @@ class ThermalBridgeEdgeToolTest < PhComposerTestCase
 
   def zone(id, persistent_id, children)
     group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(children))
-    PhComposer::Zones::ZONE_STORE.write(group,
-                                        "id" => id, "schema_version" => 1, "name" => "Zone #{persistent_id}",
-                                        "building_segment" => "Building", "level" => nil, "ground_depth_mm" => 0.0,
-                                        "user_data" => {}, "extension_data" => {})
+    write_managed_zone(group, :id => id, :name => "Zone #{persistent_id}")
     group
   end
 end

@@ -173,10 +173,7 @@ class ShadingColourModeTest < PhComposerTestCase
 
   def zone(persistent_id, name, children)
     group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(children))
-    PhComposer::Zones::ZONE_STORE.write(group,
-                                        "id" => "zon_#{persistent_id.to_s.rjust(12, 'A')}", "schema_version" => 1,
-                                        "name" => name, "building_segment" => "Building", "level" => nil,
-                                        "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {})
+    write_managed_zone(group, :id => "zon_#{persistent_id.to_s.rjust(12, 'A')}", :name => name)
     group
   end
 

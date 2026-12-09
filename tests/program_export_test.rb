@@ -252,8 +252,17 @@ class ProgramExportTest < PhComposerTestCase
   end
 
   def test_legacy_zones_export_their_program_alone_and_no_set_points
-    @model.entities << box(1000, "L", "Living", "House", [0, 5, 0, 4]) << box(2000, "K", "Kitchen", "House",
-                                                                              [6, 10, 0, 4])
+    living = box(1000, "L", "Living", "House", [0, 5, 0, 4])
+    kitchen = box(2000, "K", "Kitchen", "House", [6, 10, 0, 4])
+    [living, kitchen].each do |group|
+      record = Z::ZONE_STORE.read(group)
+      legacy = record.reject { |key, _| %w[building_segment_id level_id choice_evidence].include?(key) }
+                     .merge("schema_version" => 1, "building_segment" => "House", "level" => "L1")
+      Z::ZONE_STORE.write(group, legacy)
+      stamp = Z::Schema.stamp(legacy)
+      group.entities.grep(Sketchup::Face).each { |face| Z::STAMP_STORE.write(face, stamp) }
+    end
+    @model.entities << living << kitchen
     refute(preflight.any? { |row| row.fetch("code").start_with?("programs.") && row.fetch("blocks_export") })
     sections = extract.document.fetch("sections")
     rooms = sections.dig(E::ROOMS, "records")

@@ -323,10 +323,8 @@ class ExportTest < PhComposerTestCase
                                                      "face_type" => "Wall", "boundary_condition" => "Adiabatic",
                                                      "extension_data" => extension_data)
     group = Sketchup::Group.new(100, Sketchup::Entities.new([face]))
-    zone = { "id" => "zon_AAAAAAAAAAAA", "schema_version" => 1, "name" => "Zone A", "building_segment" => "Main",
-             "level" => "L1", "ground_depth_mm" => 0.0 }
-    PhComposer::Zones::ZONE_STORE.write(group, zone)
-    PhComposer::Zones::STAMP_STORE.write(face, PhComposer::Zones::Schema.stamp(zone))
+    write_managed_zone(group, :faces => [face], :id => "zon_AAAAAAAAAAAA", :name => "Zone A",
+                              :building_segment => "Main", :level => "L1")
     @model.entities << group
     face
   end
