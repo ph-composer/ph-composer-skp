@@ -130,10 +130,14 @@ module PhComposer
           end
           [field, option]
         end
+        segment_source = if record["building_segment_id"] && Adoption.needs_adoption?(engine, record)
+                           Adoption.source(record, "building_segment")&.fetch("key")
+                         end
         { "building_segment" => choices["building_segment"]&.fetch("name", nil),
           "level" => choices["level"]&.fetch("name", nil),
           "building_segment_colour" => choices["building_segment"]&.fetch("colour", nil),
-          "level_colour" => choices["level"]&.fetch("colour", nil) }
+          "level_colour" => choices["level"]&.fetch("colour", nil),
+          "building_segment_source" => segment_source }
       end
     end
   end

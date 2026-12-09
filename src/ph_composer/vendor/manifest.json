@@ -301,9 +301,9 @@
       "sha256": "4b4938310f8ecd75accd3caa8763d100cd3bf0a7fd39d1ddb15baec3f133bc14"
     },
     "html/features/mechanical/serves.js": {
-      "bytes": 16934,
+      "bytes": 17068,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "a72e6be9f46b30f8e61539c61eb7a213ba5191354072376bd06e557e5b703818"
+      "sha256": "bc9a233353963eb7c19e0424cf1c65328ffcaabb57b125d3ecf9cc21734f5c71"
     },
     "html/features/mechanical/systems.js": {
       "bytes": 2025,
@@ -551,9 +551,9 @@
       "sha256": "ece530290c6c2c7ff7bef585a110d4999d59d0389ae0a4007484791c258cb9ac"
     },
     "html/features/windows/schedule.js": {
-      "bytes": 18723,
+      "bytes": 18756,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "29b1947907ec6bb7d57ed8bc18f428891acb534519848f4f2fd89949bc9c4c32"
+      "sha256": "87acb6e05fc9ad551478267c0efe08a493e026b075bf46f4408855011bfac083"
     },
     "html/features/windows/section.js": {
       "bytes": 1943,

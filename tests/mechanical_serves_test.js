@@ -30,9 +30,14 @@ test("grouped orders adopted Segments, copied unadopted Zones under adopt:, and 
     }
   };
   var rows = [
-    { name: "Unassigned", building_segment_id: null, building_segment: null, reference: { zone_path: [300] } },
-    { name: "Pasted", building_segment_id: "bsg_foreign", building_segment: "Garage", reference: { zone_path: [200] } },
-    { name: "Local", building_segment_id: "bsg_local", building_segment: "Main House", reference: { zone_path: [100] } }
+    { name: "Unassigned", building_segment_id: null, building_segment: null, building_segment_source: null,
+      reference: { zone_path: [400] } },
+    { name: "Renamed Copy", building_segment_id: "bsg_foreign", building_segment: "Workshop",
+      building_segment_source: "copied:building_segment:after", reference: { zone_path: [300] } },
+    { name: "Pasted", building_segment_id: "bsg_foreign", building_segment: "Garage",
+      building_segment_source: "copied:building_segment:before", reference: { zone_path: [200] } },
+    { name: "Local", building_segment_id: "bsg_local", building_segment: "Main House", building_segment_source: null,
+      reference: { zone_path: [100] } }
   ];
 
   var groups = serves.grouped(state, rows);
@@ -44,7 +49,8 @@ test("grouped orders adopted Segments, copied unadopted Zones under adopt:, and 
   ));
   assert.deepStrictEqual(actual, [
     ["segment:bsg_local", "Main House", 0, ["Local"]],
-    ["adopt:bsg_foreign", "Garage (not adopted)", 1, ["Pasted"]],
+    ["adopt:copied:building_segment:before", "Garage (not adopted)", 1, ["Pasted"]],
+    ["adopt:copied:building_segment:after", "Workshop (not adopted)", 1, ["Renamed Copy"]],
     ["none", "No Building Segment", 2, ["Unassigned"]]
   ]);
 });

@@ -452,6 +452,46 @@ class ZoneRepairTest < PhComposerTestCase
     assert_equal %w[refused zone.identity_in_use none], result.values_at("status", "code", "effect")
   end
 
+  def test_restore_from_schema_two_upgrades_stamps_so_reclassify_and_second_explode_restore
+    group = box_group(600, 3)
+    @model.entities << group
+    make_zone(group)
+    classify_all
+    zone_id = ZONE_STORE.read(group).fetch("id")
+    schema_two = ZONE_STORE.read(group).merge("schema_version" => 2)
+    ZONE_STORE.write(group, schema_two)
+    stamp_two = PhComposer::Zones::Schema.stamp(schema_two)
+    group.entities.to_a.each { |face| STAMP_STORE.write(face, stamp_two) }
+
+    members = group.entities.to_a
+    @model.entities.delete(group)
+    members.each { |face| @model.entities << face }
+
+    restored = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    assert_equal "completed", restored.fetch("status"), restored.inspect
+    regrouped = @model.entities.grep(Sketchup::Group).first
+    assert_equal 3, ZONE_STORE.read(regrouped).fetch("schema_version")
+    assert_equal [3], regrouped.entities.grep(Sketchup::Face).map { |face|
+      STAMP_STORE.read(face).fetch("schema_version")
+    }.uniq
+
+    face = API.query(:context => @context, :name => "ph_composer.zones.faces.list").dig("value", "faces", 0)
+    classified = invoke("ph_composer.zones.faces.classify", {
+      "faces" => [face.fetch("reference")], "expected_values" => face.fetch("values"),
+      "intent" => { "face_type" => { "mode" => "set", "value" => "RoofCeiling" } }
+    })
+    assert_equal "completed", classified.fetch("status"), classified.inspect
+
+    regrouped = @model.entities.grep(Sketchup::Group).first
+    members = regrouped.entities.to_a
+    @model.entities.delete(regrouped)
+    members.each { |entity| @model.entities << entity }
+
+    assert_nil restorable.first.fetch("refusal")
+    second = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    assert_equal "completed", second.fetch("status"), second.inspect
+  end
+
   # Make Zone independent: the copy gets its own Faces, then its own identity, in one operation.
   def test_make_independent_isolates_a_shared_copy_and_leaves_the_original_untouched
     original, copy = shared_copy(700)

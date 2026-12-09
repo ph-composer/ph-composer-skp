@@ -36,6 +36,12 @@ module PhComposer
         raise CodedError.new("target.changed", "The selected Group is already a Zone.") if ZONE_STORE.read(group)
 
         ZONE_STORE.write(group, @record)
+        if @regroup
+          stamp = Schema.stamp(@record)
+          group.entities.grep(Sketchup::Face).each do |face|
+            STAMP_STORE.write(face, stamp) if STAMP_STORE.read(face)
+          end
+        end
         group.name = @record.fetch("name") if group.respond_to?(:name=)
         Names.track(model, group)
         reference = { "zone_id" => @record.fetch("id"), "zone_path" => @parent_path + [group.persistent_id] }

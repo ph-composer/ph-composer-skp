@@ -33,8 +33,9 @@ module PhComposer
       }).freeze
       DISPLAY = Shapes.object({
         "building_segment" => { "type" => %w[string null] }, "level" => { "type" => %w[string null] },
-        "building_segment_colour" => { "type" => %w[string null] }, "level_colour" => { "type" => %w[string null] }
-      }, :optional => %w[building_segment level building_segment_colour level_colour])
+        "building_segment_colour" => { "type" => %w[string null] }, "level_colour" => { "type" => %w[string null] },
+        "building_segment_source" => { "type" => %w[string null] }
+      }, :optional => %w[building_segment level building_segment_colour level_colour building_segment_source])
       INDEPENDENCE = Shapes.object({
         "available" => { "type" => "boolean", "description" => "Whether make_independent can act on it." },
         "code" => { "type" => %w[string null], "description" => "The refusal make_independent would give." },

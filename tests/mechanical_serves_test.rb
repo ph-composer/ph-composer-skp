@@ -337,6 +337,39 @@ class MechanicalServesTest < PhComposerTestCase
     refute(codes.any? { |code| code.start_with?("extension.") || code == "export.blocked" }, codes.inspect)
   end
 
+  def test_copied_zones_before_and_after_segment_rename_carry_distinct_source_keys
+    segment_id = "bsg_FOREIGN00001"
+    [
+      [1, 9100, "Before Rename", "Garage"],
+      [2, 9200, "After Rename", "Workshop"]
+    ].each do |suffix, base, zone_name, segment_name|
+      segment = { "id" => segment_id, "schema_version" => 1, "name" => segment_name, "colour" => "#1F7478",
+                  "export_identifier" => PhComposer::Zones::Options.export_identifier(segment_name) }
+      face = floor_face(base + 1, rectangle(0, 0, 2, 2))
+      group = Sketchup::Group.new(base, Sketchup::Entities.new([face]), :name => zone_name)
+      record = {
+        "id" => "zon_COPY0000000#{suffix}", "schema_version" => PhComposer::Zones::ZONE_SCHEMA_VERSION,
+        "name" => zone_name, "building_segment_id" => segment_id, "level_id" => nil, "ground_depth_mm" => 0.0,
+        "user_data" => {}, "extension_data" => {},
+        "choice_evidence" => { "source_model_id" => "foreign_model", "building_segment" => segment, "level" => nil }
+      }
+      PhComposer::Zones::ZONE_STORE.write(group, record)
+      PhComposer::Zones::STAMP_STORE.write(face, PhComposer::Zones::Schema.stamp(record))
+      @model.entities << group
+    end
+
+    rows = serves_rows
+    before_row = rows.fetch("Before Rename")
+    after_row = rows.fetch("After Rename")
+    assert_equal [segment_id, segment_id],
+                 [before_row.fetch("building_segment_id"), after_row.fetch("building_segment_id")]
+    assert_equal %w[Garage Workshop], [before_row.fetch("building_segment"), after_row.fetch("building_segment")]
+    refute_nil before_row.fetch("building_segment_source")
+    refute_nil after_row.fetch("building_segment_source")
+    refute_equal before_row.fetch("building_segment_source"), after_row.fetch("building_segment_source")
+    assert_nil rows.fetch("Apt 1").fetch("building_segment_source")
+  end
+
   private
 
   def zone(base, letter, name, (x0, y0, width, depth))

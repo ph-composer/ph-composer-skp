@@ -52,6 +52,9 @@ module PhComposer
         "building_segment" => Shapes.described({ "type" => %w[string null] },
                                                "Its Building Segment's name, or the name for a Zone copied from " \
                                                "another Model; null in none."),
+        "building_segment_source" => Shapes.described({ "type" => %w[string null] },
+                                                      "Adoption source key when this Zone's Segment came from " \
+                                                      "another Model; null otherwise."),
         "slots" => Shapes.described(SLOTS, "What serves it, every slot empty when it stores none."),
         "payload_status" => Shapes.described({ "type" => %w[string null] },
                                              "The stored payload's status, null for none; any but understood reads " \

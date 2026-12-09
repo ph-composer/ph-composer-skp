@@ -33,8 +33,9 @@ function (snapshot, ui, request) {
     options.building_segments.forEach(function (segment) { names[segment.id] = segment.values.name; });
     var groups = Object.create(null);
     rows.forEach(function (row) {
-      var id = row.building_segment_id, unadopted = Boolean(id && !names[id]);
-      var groupKey = !id ? NONE : unadopted ? "adopt:" + id : "segment:" + id;
+      var id = row.building_segment_id, unadopted = Boolean(row.building_segment_source || id && !names[id]);
+      var sourceKey = row.building_segment_source || (id + ":" + (row.building_segment || ""));
+      var groupKey = !id ? NONE : unadopted ? "adopt:" + sourceKey : "segment:" + id;
       var label = !id ? "No Building Segment" : unadopted ? (row.building_segment || "Building Segment") +
         " (not adopted)" : names[id];
       var rank = !id ? 2 : unadopted ? 1 : 0;
