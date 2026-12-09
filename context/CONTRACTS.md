@@ -1915,10 +1915,11 @@ Restore recovers a null Segment as null. Colour-by Building Segment shows Zones 
 neutral row, "No Building Segment". The published descriptor names current schema 3;
 owner validation handles schemas 2 and 3 without adding generic base-record migration machinery.
 
-Zone export section 2 emits resolved names plus Segment ID/export key. Python supports
-sections 1/2 and legacy records until section v1 removal, groups managed Rooms by identity, and refuses conflicting exported
-identifiers before attachment. Room `ph_composer` metadata retains the resolved names. Native-host
-and distribution acceptance remain separate from these implemented branch contracts.
+Zone export section 2 emits resolved names plus Segment ID/export key. Python accepts
+Zone and Face section version 2 with managed Building Segment identity only (no legacy fallback),
+groups managed Rooms by `building_segment_id`, and refuses conflicting exported identifiers before
+attachment. Room `ph_composer` metadata retains the resolved names. Native-host and distribution
+acceptance remain separate from these implemented branch contracts.
 
 ## Zones geometry rules
 
@@ -2444,6 +2445,11 @@ withholds the canonical model, even when the section's per-object translation is
 `result_fields` are collected after assembly and sit under its id, `result[section_id][field]`; a
 section with none has no key. After the export reloads the canonical HBJSON, each section's
 `conformance(model, fields)` checks it against that section's own fields.
+
+The Zones and Faces sections (`ph_composer.zones.export.zones` and
+`ph_composer.zones.faces.export.faces`) accept extraction section version 2 only, with managed
+Building Segment identity (`building_segment_id` and `building_segment_export_identifier`)
+required on every Zone record and no legacy fallback.
 
 Spaces is the first section to attach to `ROOM`: `ph_composer.spaces.export.spaces` (Ruby
 `features/spaces/export.rb`, Python `space_sections.py`) keys each honeybee-ph `Space` on its Zone

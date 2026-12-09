@@ -690,7 +690,6 @@ def test_an_unassigned_surface_pair_across_building_segments_is_refused() -> Non
     del second["assembly_reversed"]
     zones = document["sections"]["ph_composer.zones.export.zones"]["records"]
     zone = next(zone for zone in zones if zone["id"] == second["zone_id"])
-    zone["building_segment"] = "Annex"
     zone["building_segment_id"] = "bsg_BBBBBBBBBBBB"
     zone["building_segment_export_identifier"] = "bseg_annex"
     result = cast(dict[str, Any], translate(document, SECTIONS).to_document())

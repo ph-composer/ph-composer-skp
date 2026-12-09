@@ -1,8 +1,7 @@
-"""Managed and legacy Segment identity through the real HBJSON serialization boundary."""
+"""Managed Segment identity through the real HBJSON serialization boundary."""
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any, cast
@@ -13,20 +12,19 @@ from ph_composer_translation import stack
 from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.contract import RecordError
 from ph_composer_translation.coordinator import translate
-from ph_composer_translation.model_sections import ZoneSection
+from ph_composer_translation.model_sections import FaceSection, ZoneSection
 from ph_composer_translation.window_sections import ApertureSection, WindowConstructionSection
 from program_free import without_segments
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/phase_one/two_zones_extraction.json"
-ADOPTED_KEY = "bseg_" + hashlib.sha256(b"Synthetic Building").hexdigest()[:16]
+ADOPTED_KEY = "bseg_adopted000001"
 
 
-def document(version: int = 2) -> dict[str, Any]:
+def document() -> dict[str, Any]:
     payload: dict[str, Any] = without_segments(json.loads(FIXTURE.read_text()))
     payload["sections"].update(
         {section.id: {"version": 1, "records": []} for section in (WindowConstructionSection(), ApertureSection())}
     )
-    payload["sections"][ZoneSection.id]["version"] = version
     return payload
 
 
@@ -92,37 +90,10 @@ def test_same_display_name_with_distinct_managed_ids_remains_two_segments() -> N
     assert merged_model.rooms[1].properties.ph.ph_bldg_segment.identifier == "bseg_000000000001"
 
 
-@pytest.mark.parametrize("version", [1, 2])
-def test_legacy_section_rows_retain_name_hash_and_shared_references(version: int) -> None:
-    payload = document(version)
-    first, second = rows(payload)
-    for row in (first, second):
-        row.pop("building_segment_id", None)
-        row.pop("building_segment_export_identifier", None)
-    second["building_segment"] = first["building_segment"]
-    serialized, model = reload_model(payload)
-    expected = "bseg_" + hashlib.sha256(first["building_segment"].encode("utf-8")).hexdigest()[:16]
-    assert len(serialized["properties"]["ph"]["bldg_segments"]) == 1
-    assert model.rooms[0].properties.ph.ph_bldg_segment.identifier == expected
-    assert model.rooms[0].properties.ph.ph_bldg_segment is model.rooms[1].properties.ph.ph_bldg_segment
-
-
-def test_v2_section_can_hold_legacy_and_managed_rows_without_adopting_legacy() -> None:
-    payload = document()
-    first, second = rows(payload)
-    second.pop("building_segment_id", None)
-    second.pop("building_segment_export_identifier", None)
-    assign(first, export_key="bseg_managed")
-    _, model = reload_model(payload)
-    segments = [room.properties.ph.ph_bldg_segment for room in model.rooms]
-    expected_legacy = "bseg_" + hashlib.sha256(second["building_segment"].encode("utf-8")).hexdigest()[:16]
-    assert [segment.identifier for segment in segments] == ["bseg_managed", expected_legacy]
-    assert segments[0] is not segments[1]
-
-
 @pytest.mark.parametrize(
     "fields",
     [
+        {},
         {"building_segment_id": "bsg_1"},
         {"building_segment_export_identifier": "bseg_1"},
         {"building_segment_id": None, "building_segment_export_identifier": None},
@@ -143,7 +114,7 @@ def test_incomplete_or_malformed_managed_identity_refuses_row(fields: dict[str, 
         ZoneSection().read(row)
 
 
-@pytest.mark.parametrize("conflict", ["distinct_ids", "same_id_different_key", "same_id_different_name", "legacy"])
+@pytest.mark.parametrize("conflict", ["distinct_ids", "same_id_different_key", "same_id_different_name"])
 def test_conflicting_segment_definitions_withhold_canonical_model(conflict: str) -> None:
     payload = document()
     first, second = rows(payload)
@@ -153,14 +124,8 @@ def test_conflicting_segment_definitions_withhold_canonical_model(conflict: str)
         second["building_segment_id"] = "bsg_000000000002"
     elif conflict == "same_id_different_key":
         second["building_segment_export_identifier"] = "bseg_other"
-    elif conflict == "same_id_different_name":
-        second["building_segment"] = "Conflicting name"
     else:
-        first["building_segment_export_identifier"] = (
-            "bseg_" + hashlib.sha256(second["building_segment"].encode("utf-8")).hexdigest()[:16]
-        )
-        second.pop("building_segment_id")
-        second.pop("building_segment_export_identifier")
+        second["building_segment"] = "Conflicting name"
     result = translation_result(payload)
     assert "canonical_model" not in result
     assert result["summary"]["publishable"] is False
@@ -168,7 +133,13 @@ def test_conflicting_segment_definitions_withhold_canonical_model(conflict: str)
     assert all("Building Segment" in finding["message"] for finding in result["findings"])
 
 
-def test_unknown_zone_section_version_refuses_before_translation() -> None:
-    result = translation_result(document(3))
+@pytest.mark.parametrize(
+    "section_id,version",
+    [(ZoneSection.id, 1), (ZoneSection.id, 3), (FaceSection.id, 1), (FaceSection.id, 3)],
+)
+def test_unsupported_zone_and_face_section_versions_refuse_before_translation(section_id: str, version: int) -> None:
+    payload = document()
+    payload["sections"][section_id]["version"] = version
+    result = translation_result(payload)
     assert result["failure"]["code"] == "section.version_unsupported"
     assert "canonical_model" not in result

@@ -8,7 +8,6 @@ The module imports no Ladybug Tools package until translation begins.
 
 from __future__ import annotations
 
-import hashlib
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -78,8 +77,8 @@ class ZoneRecord:
     building_segment: str
     level: str | None
     face_ids: tuple[str, ...]
-    building_segment_id: str | None = None
-    building_segment_export_identifier: str | None = None
+    building_segment_id: str
+    building_segment_export_identifier: str
     user_data: JSONObject = field(default_factory=dict)
 
 
@@ -96,8 +95,8 @@ FACES = Requirement(FACE_SECTION_ID, FaceSpec)
 
 class FaceSection(Section[FaceSpec, FaceSpec]):
     id = FACE_SECTION_ID
-    # Version 2 adds `attached_zone` on an AttachedZone Face.
-    versions = frozenset({1, 2})
+    # Version 2 carries `attached_zone` on an AttachedZone Face.
+    versions = frozenset({2})
     object_type = FaceSpec
 
     def read(self, raw: Mapping[str, object]) -> FaceSpec:
@@ -198,7 +197,7 @@ class FaceSection(Section[FaceSpec, FaceSpec]):
 
 class ZoneSection(Section[ZoneRecord, TranslatedZone]):
     id = ZONE_SECTION_ID
-    versions = frozenset({1, 2})
+    versions = frozenset({2})
     object_type = TranslatedZone
     requires = (FACES, CONSTRUCTIONS)
     attaches = Attachment(MODEL)
@@ -207,17 +206,12 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
         identifier = as_text(raw.get("id"), "zone id")
         name = as_text(raw.get("name"), f"zone {identifier} name")
         segment = as_text(raw.get("building_segment"), f"zone {identifier} building_segment")
-        segment_id = None
-        export_identifier = None
-        if "building_segment_id" in raw or "building_segment_export_identifier" in raw:
-            segment_id = as_text(raw.get("building_segment_id"), f"zone {identifier} building_segment_id")
-            export_identifier = as_text(
-                raw.get("building_segment_export_identifier"), f"zone {identifier} building_segment_export_identifier"
-            )
-            if len(export_identifier) > 100 or re.fullmatch(r"bseg_[A-Za-z0-9_]+", export_identifier) is None:
-                raise RecordError(
-                    f"zone {identifier} building_segment_export_identifier must be a valid bseg_ identifier"
-                )
+        segment_id = as_text(raw.get("building_segment_id"), f"zone {identifier} building_segment_id")
+        export_identifier = as_text(
+            raw.get("building_segment_export_identifier"), f"zone {identifier} building_segment_export_identifier"
+        )
+        if len(export_identifier) > 100 or re.fullmatch(r"bseg_[A-Za-z0-9_]+", export_identifier) is None:
+            raise RecordError(f"zone {identifier} building_segment_export_identifier must be a valid bseg_ identifier")
         level = raw.get("level")
         if level is not None and not isinstance(level, str):
             raise RecordError(f"zone {identifier} level must be text or null")
@@ -303,38 +297,27 @@ class ZoneSection(Section[ZoneRecord, TranslatedZone]):
         pairing each Surface Face with its counterpart."""
         # Validate the complete inventory before sharing any Segment: the PH stack serializes
         # model Segments by export identifier, so a collision would silently collapse categories.
-        identities: dict[tuple[str, str], tuple[str, str]] = {}
-        export_owners: dict[str, tuple[str, str]] = {}
+        identities: dict[str, tuple[str, str]] = {}
+        export_owners: dict[str, str] = {}
         for zone in objects:
             source = zone.source
-            identity = (
-                ("managed", source.building_segment_id)
-                if source.building_segment_id
-                else ("legacy", source.building_segment)
-            )
-            export_identifier = source.building_segment_export_identifier or _segment_identifier(
-                source.building_segment
-            )
+            identity = source.building_segment_id
+            export_identifier = source.building_segment_export_identifier
             definition = (export_identifier, source.building_segment)
             if identity in identities and identities[identity] != definition:
-                raise RecordError(f"Building Segment {identity[1]} has conflicting export identifiers or names")
+                raise RecordError(f"Building Segment {identity} has conflicting export identifiers or names")
             if export_identifier in export_owners and export_owners[export_identifier] != identity:
                 raise RecordError(
                     f"Building Segment export identifier {export_identifier} belongs to distinct categories"
                 )
             identities[identity] = definition
             export_owners[export_identifier] = identity
-        segments: dict[tuple[str, str], Any] = {}
+        segments: dict[str, Any] = {}
         for zone in objects:
             source = zone.source
-            identity = (
-                ("managed", source.building_segment_id)
-                if source.building_segment_id
-                else ("legacy", source.building_segment)
-            )
             ph = zone.room.properties.ph
-            segment = segments.setdefault(identity, ph.ph_bldg_segment)
-            segment.identifier, segment.display_name = identities[identity]
+            segment = segments.setdefault(source.building_segment_id, ph.ph_bldg_segment)
+            segment.identifier, segment.display_name = identities[source.building_segment_id]
             ph.ph_bldg_segment = segment
         emitted = {identifier: face for zone in objects for identifier, face in zone.faces.items()}
         specifications = {identifier: spec for zone in objects for identifier, spec in zone.specifications.items()}
@@ -538,9 +521,5 @@ def _unmatched_pairs(
     return refused
 
 
-def _segment_identity(zone: ZoneRecord) -> tuple[str, str]:
-    return ("managed", zone.building_segment_id) if zone.building_segment_id else ("legacy", zone.building_segment)
-
-
-def _segment_identifier(name: str) -> str:
-    return "bseg_" + hashlib.sha256(name.encode("utf-8")).hexdigest()[:16]
+def _segment_identity(zone: ZoneRecord) -> str:
+    return zone.building_segment_id
