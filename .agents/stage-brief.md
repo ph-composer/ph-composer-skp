@@ -33,9 +33,9 @@ where they differ.
 - Before running the full `make ci` gate, run the fast pre-checks (`make lint panel-manifest-check
   runtime-check`) so lint, citation or manifest issues fail in seconds instead of costing an extra full gate.
 - `make ci && git commit -s ... && git push --no-thin`, chained with `&&`, never `;`, never `--no-verify`.
-  `make ci` waits for any other gate on the machine to finish; do not start it while a Codex review runs.
-- Never `sleep`-poll a backgrounded `make ci` or Codex review command (`sleep 60; tail ...`). Run `make ci`
-  synchronously, and let backgrounded Codex reviews complete via task notification rather than polling loops.
+  `make ci` waits for any other gate on the machine to finish; do not start it while a PR review runs.
+- Never `sleep`-poll a backgrounded `make ci` or PR review command (`sleep 60; tail ...`). Run `make ci`
+  synchronously, and let backgrounded PR reviews complete via task notification rather than polling loops.
 - A commit that touches only prose or planning under `docs/`, `context/` or `planning/` (a ledger flip,
   evidence, a status row) gates with `make ci-docs` instead, chained the same way. If it edits
   `docs/AGENT_GUIDE.md` or `docs/API_REFERENCE.md`, run `make fixtures-check` too; edits to
@@ -61,13 +61,15 @@ where they differ.
 
 ## Review and merge
 
-- Run Codex through the conductor's review command using the model the brief names: gpt-6.2-sol by default,
-  gpt-6-astra where the plan asks for the stronger lane. Reserve a separate pre-gate Sonnet read-through for
-  large, multi-file or architecture-boundary stages; skip it on small, single-concern stages where Codex is
-  already reviewing the PR. On a usage-limit refusal, stop and report.
-- Re-run Codex review after follow-up fixes only when Round 1 reported a P0 or P1 finding (or when the fix
+- Run the conductor's review command (`codex_pr_review.py`) with the model the brief names: Gemini
+  `gemini-4-neon-high` by default, `gemini-4-neon-xhigh` where the plan asks for the stronger lane. If Gemini
+  is unavailable the script falls back to Codex `gpt-6.1-sol` on its own; report the fallback. Reserve a
+  separate pre-gate Sonnet read-through for large, multi-file or architecture-boundary stages; skip it on
+  small, single-concern stages where the PR review already covers them. On a usage-limit refusal, stop and
+  report.
+- Re-run the PR review after follow-up fixes only when Round 1 reported a P0 or P1 finding (or when the fix
   changes production control flow materially). When Round 1 reported only P2/P3 findings or docs/test edits,
-  verify the fixes with `make ci`, reply on every thread and proceed without a second Codex round.
+  verify the fixes with `make ci`, reply on every thread and proceed without a second review round.
 - If the stage owns a host case, stop after the last review fix and report "ready for host" with the
   recipe path and the PR head SHA. Do not arm the merge. The conductor runs the case on that head and
   resumes you with the evidence paths; commit the evidence and ledger rows (docs-only, no second review).
