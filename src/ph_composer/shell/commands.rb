@@ -166,7 +166,10 @@ module PhComposer
           add_menu_entries(menu, entries, session)
           [name, menu]
         end
-        menus[SETUP] = install_setup(menus[SETUP] || root.add_submenu(SETUP), setup, session) unless setup.empty?
+        unless setup.empty?
+          shared = menus.key?(SETUP)
+          menus[SETUP] = install_setup(shared ? menus[SETUP] : root.add_submenu(SETUP), setup, session, shared)
+        end
         menus
       end
 
@@ -186,9 +189,10 @@ module PhComposer
       end
 
       # A feature's own submenu named Setup is the same submenu: the `:setup` groups follow its items.
-      def install_setup(menu, groups, session)
+      # SketchUp's UI::Menu cannot be read back, so the caller says whether items are already there.
+      def install_setup(menu, groups, session, follows_items)
         groups.each_with_index do |(_name, entries), index|
-          menu.add_separator if index.positive? || !menu.entries.empty?
+          menu.add_separator if index.positive? || follows_items
           add_menu_entries(menu, entries, session)
         end
         menu

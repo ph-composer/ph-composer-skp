@@ -3,6 +3,9 @@
 # UI: menus, commands, toolbars, HtmlDialog and the module functions the shell calls.
 
 module UI
+  # Deviates from the host: SketchUp's UI::Menu only adds items and has none of these readers. They
+  # exist for tests to inspect what was built; shipped code must not call them (registry_test guards
+  # the Extensions menu build with them hidden).
   class Menu
     attr_reader :name, :entries, :validation_procs
 
