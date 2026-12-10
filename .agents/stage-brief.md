@@ -44,8 +44,8 @@ where they differ.
 - If the push fails twice with HTTP 400 "unexpected disconnect while reading sideband packet", push with
   `git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 push --no-thin ...`.
 - Commit messages end with the DCO sign-off and the agent attribution trailer the conductor names. The PR
-  body ends with the attribution line, and says `Closes #N` (or `Part of #N` for one stage of a multi-stage
-  issue).
+  body ends with the attribution line, includes `Risk: Low | Medium | High (<why>)` and
+  `Rollback: <how to undo>`, and says `Closes #N` (or `Part of #N` for one stage of a multi-stage issue).
 
 ## Contract and documentation duties
 
@@ -62,22 +62,27 @@ where they differ.
 ## Review and merge
 
 - Run the conductor's review command (`codex_pr_review.py`) with the model the brief names: Gemini
-  `gemini-4-neon-high` by default, `gemini-4-neon-xhigh` where the plan asks for the stronger lane. If Gemini
-  is unavailable the script falls back to Codex `gpt-6.1-sol` on its own; report the fallback. Reserve a
-  separate pre-gate Sonnet read-through for large, multi-file or architecture-boundary stages; skip it on
-  small, single-concern stages where the PR review already covers them. On a usage-limit refusal, stop and
-  report.
-- Re-run the PR review after follow-up fixes only when Round 1 reported a P0 or P1 finding (or when the fix
-  changes production control flow materially). When Round 1 reported only P2/P3 findings or docs/test edits,
-  verify the fixes with `make ci`, reply on every thread and proceed without a second review round.
+  `gemini-4-neon-high` by default, `gemini-4-neon-xhigh` with `--level deep` where the plan asks for the
+  stronger lane. The script auto-loads root `REVIEW.md` from the base branch and runs a cross-family Sonnet
+  verification pass before posting (with Nit cap). If Gemini is unavailable the script falls back to Claude
+  Sonnet on its own; report the fallback. Reserve a separate pre-gate Sonnet read-through for large,
+  multi-file or architecture-boundary stages; skip it on small, single-concern stages where the PR review
+  already covers them. On a usage-limit refusal, stop and report.
+- Re-run the PR review (incrementally, which skips no-op rebases and inspects prior threads) after follow-up
+  fixes when Round 1 reported a P0 or P1 finding or when the fix changes production control flow materially.
+  When Round 1 reported only P2/P3 findings or docs/test edits, verify the fixes with `make ci`, reply on
+  every thread and proceed without a second review round. Log `Pre-existing` findings as follow-ups rather
+  than widening stage scope. If Round 3 still raises P0/P1s, stop and escalate to Ed to reconsider the
+  approach. Check any `Scope drift note` emitted on Round 2+.
 - If the stage owns a host case, stop after the last review fix and report "ready for host" with the
   recipe path and the PR head SHA. Do not arm the merge. The conductor runs the case on that head and
   resumes you with the evidence paths; commit the evidence and ledger rows (docs-only, no second review).
   When the brief says a full sitting on the final head is scheduled, do not stop for the host case: record
   the stage's native rows as owed and arm the merge on the bridge-only checks.
-- Under `--merge`, once every thread is answered and any host case is recorded, run
-  `gh pr merge <N> --auto --squash --delete-branch` and stop. Never poll CI. The conductor starts the
-  next stage without waiting for this merge.
+- Under `--merge`, if the diff touches any path under `## Always require human merge` in `REVIEW.md`, do not
+  arm auto-merge; stop and hand over to Ed. Otherwise, once every thread is answered and any host case is
+  recorded, run `gh pr merge <N> --auto --squash --delete-branch` and stop. Never poll CI. The conductor
+  starts the next stage without waiting for this merge.
 
 ## Host and control
 
