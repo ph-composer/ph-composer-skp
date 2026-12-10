@@ -656,13 +656,21 @@ class RegistryTest < PhComposerTestCase
                   "Climate Data on This Computer…"], labels.call("Setup")
   end
 
+  # SketchUp's UI::Menu only adds items; the stub's `entries` reader exists for tests to inspect.
+  def test_the_extensions_menu_is_built_without_reading_a_menu_back
+    Registry.install([])
+    menus = without_menu_reader { PhComposer::Commands.install_feature_menus(UI::Menu.new("Extensions")) }
+
+    assert_includes menus.keys, "Setup"
+  end
+
   def test_a_feature_submenu_named_setup_is_the_setup_submenu
     Registry.install([feature do |registry|
       registry.feature("outside.probe", :contract_version => 1)
               .menu_item("outside.probe.go", :label => "Go", :menu => "Setup", :extensions_menu => true) { |_s| nil }
     end])
     root = UI::Menu.new("Extensions")
-    menus = PhComposer::Commands.install_feature_menus(root)
+    menus = without_menu_reader { PhComposer::Commands.install_feature_menus(root) }
 
     assert_equal 1, root.entries.count { |entry| entry.is_a?(UI::Menu) && entry.name == "Setup" }
     labels = menus.fetch("Setup").entries.first(3).map { |entry| entry.is_a?(Array) ? entry.first : entry }
@@ -935,5 +943,15 @@ class RegistryTest < PhComposerTestCase
     current = Registry.current
     [current.features.keys, current.queries.keys, current.record_kinds.keys, PhComposer::Dictionaries.names.dup,
      current.subscriptions.length]
+  end
+
+  # Hides the stub's `entries` reader, which SketchUp's UI::Menu does not have, while the menus are built.
+  def without_menu_reader
+    UI::Menu.send(:alias_method, :recorded_entries, :entries)
+    UI::Menu.send(:undef_method, :entries)
+    yield
+  ensure
+    UI::Menu.send(:alias_method, :entries, :recorded_entries)
+    UI::Menu.send(:remove_method, :recorded_entries)
   end
 end
