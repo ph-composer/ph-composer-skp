@@ -39,7 +39,9 @@ class LibrarySetupCommandsTest < PhComposerTestCase
     assert(menus.none? do |item|
       item.available.call(PhComposer::HandlerRequest.for(session, :owner => item.owner, :name => item.name))
     end)
-    assert PhComposer::Commands.install_feature_menus(UI.menu("Extensions")).key?("Setup")
+    extensions = PhComposer::Commands.install_feature_menus(UI.menu("Extensions"))
+    refute extensions.key?("Libraries")
+    assert_equal ["Add Library File…", "Add Library Folder…"], extensions.fetch("Setup").entries.first(2).map(&:first)
     refute PhComposer::Commands.install_feature_menus(UI.menu("Context"), :contextual => true).key?("Libraries")
   end
 

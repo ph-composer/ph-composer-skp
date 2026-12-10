@@ -166,7 +166,7 @@ module PhComposer
           add_menu_entries(menu, entries, session)
           [name, menu]
         end
-        menus[SETUP] = install_setup(root, setup, session) unless setup.empty?
+        menus[SETUP] = install_setup(menus[SETUP] || root.add_submenu(SETUP), setup, session) unless setup.empty?
         menus
       end
 
@@ -185,10 +185,10 @@ module PhComposer
         groups.partition { |name, _entries| name == EXTENSION_NAME }.flatten(1)
       end
 
-      def install_setup(root, groups, session)
-        menu = root.add_submenu(SETUP)
+      # A feature's own submenu named Setup is the same submenu: the `:setup` groups follow its items.
+      def install_setup(menu, groups, session)
         groups.each_with_index do |(_name, entries), index|
-          menu.add_separator if index.positive?
+          menu.add_separator if index.positive? || !menu.entries.empty?
           add_menu_entries(menu, entries, session)
         end
         menu

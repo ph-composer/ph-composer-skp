@@ -290,7 +290,7 @@ module PhComposer
           next if content && text?(item.menu) &&
                   (item.state.nil? || item.state.respond_to?(:call)) &&
                   (item.available.nil? || item.available.respond_to?(:call)) && setup_entry_valid?(item) &&
-                  EXTENSIONS_PLACEMENTS.include?(item.extensions_menu) && !(item.entries && item.extensions_menu)
+                  placement_valid?(item)
 
           add("registration.schema_invalid", item.owner, item.name,
               "#{item.name} needs static content or an entries provider, a submenu name; state and available " \
@@ -299,8 +299,12 @@ module PhComposer
         end
       end
 
-      # Where a static menu item may also appear besides a right-click (nil: an entries provider).
-      EXTENSIONS_PLACEMENTS = [nil, false, true, :setup].freeze
+      # Where a static menu item may also appear besides a right-click. An entries provider takes none.
+      EXTENSIONS_PLACEMENTS = [false, true, :setup].freeze
+
+      def placement_valid?(item)
+        item.entries ? item.extensions_menu.nil? : EXTENSIONS_PLACEMENTS.include?(item.extensions_menu)
+      end
 
       def setup_entry_valid?(item)
         return item.summary.nil? && [nil, false].include?(item.in_setup) unless item.in_setup
