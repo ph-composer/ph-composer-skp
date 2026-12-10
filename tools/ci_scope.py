@@ -11,7 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 # Help and the Agent Guide ship generated copies. The API reference and Contracts are test inputs.
 FULL_CI_DOCS = {"docs/HELP.md", "docs/AGENT_GUIDE.md", "docs/API_REFERENCE.md", "context/CONTRACTS.md"}
-PROSE = re.compile(r"(?:docs|context|planning)/.+\.md|README\.md|AGENTS\.md")
+PROSE = re.compile(r"(?:docs|context|planning)/.+\.md|README\.md|AGENTS\.md|REVIEW\.md")
 SKILL = re.compile(r"\.agents/skills/([a-z0-9-]+)/(?:SKILL\.md|agents/openai\.yaml)")
 MIRROR = re.compile(r"\.claude/skills/([a-z0-9-]+)")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")

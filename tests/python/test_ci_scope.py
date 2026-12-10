@@ -111,3 +111,21 @@ def test_broken_new_references_fail_docs_checks(repo: Path) -> None:
     assert "missing.md" not in result.stderr
     assert "missing skill entry point" in result.stderr
     assert "expected a link to the repository skill" in result.stderr
+
+
+def test_review_md_takes_the_fast_path_and_checks_links(repo: Path) -> None:
+    write(repo, "REVIEW.md", "# Review instructions\n\nSee [Notes](docs/Notes.md).\n")
+    commit(repo)
+
+    result = scope(repo)
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "docs"
+
+    write(repo, "REVIEW.md", "# Review instructions\n\nSee [Broken](docs/DoesNotExist.md).\n")
+    commit(repo)
+
+    bad = scope(repo)
+
+    assert bad.returncode == 1
+    assert "docs/DoesNotExist.md" in bad.stderr
