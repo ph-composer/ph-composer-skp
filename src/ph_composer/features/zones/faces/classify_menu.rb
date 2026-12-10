@@ -50,7 +50,7 @@ module PhComposer
           label = spec.fetch("labels").fetch(value, value)
           state = ->(session) { Selection.client(session).check(field, value) }
           feature.menu_item("#{PREFIX}.classify_#{field}_#{value.downcase}",
-                            :label => label, :menu => spec.fetch("menu"),
+                            :label => label, :menu => spec.fetch("menu"), :extensions_menu => true,
                             :available => classifiable, :state => state) do |session|
             Selection.client(session).classify(field, value)
           end

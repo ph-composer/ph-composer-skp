@@ -6,8 +6,8 @@ is opaque: there is nothing else to set.
 
 ## Tag and clear
 
-Select the Faces, Groups or components, then choose **Set as Shading** from the PH-Composer
-right-click menu or from Extensions > PH-Composer. **Clear Shading** removes the tag the same way.
+Select the Faces, Groups or components, then right-click and choose **PH-Composer > Set as
+Shading**. **Clear Shading** removes the tag the same way.
 
 - Each choice is one Undo step.
 - Edges and other entities in the selection are ignored, and the message says how many.

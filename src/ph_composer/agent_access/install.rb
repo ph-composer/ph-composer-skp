@@ -42,6 +42,7 @@ module PhComposer
       # the pointer. Also the panel's Setup entry for agent access, with whether agents can connect now.
       feature.menu_item("#{FEATURE_ID}.open", :label => "Agent Access…", :menu => MENU,
                                               :available => ->(_read) { false }, :in_setup => true,
+                                              :extensions_menu => :setup,
                                               :summary => ->(_session) { setup_summary }) { |_session| Dialog.show }
     end
 

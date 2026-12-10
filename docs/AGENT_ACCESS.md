@@ -6,7 +6,7 @@ If another program is using it, choose a free port in Agent Access before creati
 
 ## Issue a token
 
-1. Open **Extensions > PH-Composer > Agent Access**, or choose **Agent Access** from the panel's
+1. Open **Extensions > PH-Composer > Setup > Agent Access**, or choose **Agent Access** from the panel's
    Setup menu.
 2. Choose **New token** and give it a name. Read is included. Select the additional grants needed
    for the task.

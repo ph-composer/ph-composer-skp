@@ -591,7 +591,7 @@ class RegistryTest < PhComposerTestCase
     reached = []
     Registry.install([feature do |registry|
       registry.feature("outside.probe", :contract_version => 1)
-              .menu_item("outside.probe.go", :label => "Go", :menu => "Probe",
+              .menu_item("outside.probe.go", :label => "Go", :menu => "Probe", :extensions_menu => true,
                                              :state => ->(_session) { MF_CHECKED }) { |session| reached << session }
     end])
     PhComposer::Commands.install
@@ -601,6 +601,39 @@ class RegistryTest < PhComposerTestCase
 
     assert_equal [PhComposer::Sessions.current], reached
     assert_equal MF_CHECKED, menu.validation_procs.values.first.call
+  end
+
+  # The Extensions menu cannot ask `available`, so it carries only the items that ask for it, and the Setup
+  # items in one submenu of their own, a separated group per submenu name. A right-click offers every item.
+  def test_an_item_is_on_the_extensions_menu_only_when_it_asks
+    never = ->(_read) { false }
+    Registry.install([feature do |registry|
+      scope = registry.feature("outside.probe", :contract_version => 1)
+      scope.menu_item("outside.probe.here", :label => "Here", :menu => "Probe") { |_session| nil }
+      scope.menu_item("outside.probe.bar", :label => "Bar", :menu => "Probe", :extensions_menu => true) { |_s| nil }
+      scope.menu_item("outside.probe.first", :label => "First", :menu => "Probe setup", :available => never,
+                                             :extensions_menu => :setup) { |_session| nil }
+      scope.menu_item("outside.probe.second", :label => "Second", :menu => "Other setup", :available => never,
+                                              :extensions_menu => :setup) { |_session| nil }
+    end])
+    labels = ->(menu) { menu.entries.map { |entry| entry.is_a?(Array) ? entry.first : entry } }
+
+    menus = PhComposer::Commands.install_feature_menus(UI::Menu.new("Extensions"))
+    contextual = PhComposer::Commands.install_feature_menus(UI::Menu.new("Context"), :contextual => true)
+
+    assert_equal [%w[Probe Setup], ["Bar"], ["First", :separator, "Second"]],
+                 [menus.keys.last(2), labels.call(menus.fetch("Probe")), labels.call(menus.fetch("Setup")).last(3)]
+    assert_equal %w[Here Bar], labels.call(contextual.fetch("Probe"))
+  end
+
+  def test_a_menu_item_placement_is_false_true_or_setup
+    diagnostics = refused(feature do |registry|
+      registry.feature("outside.probe", :contract_version => 1)
+              .menu_item("outside.probe.go", :label => "Go", :menu => "Probe",
+                                             :extensions_menu => :toolbar) { |_session| nil }
+    end)
+
+    assert_equal [%w[registration.schema_invalid outside.probe.go]], diagnostics.map { |d| [d.code, d.subject] }
   end
 
   # A view command is registered, described and dispatched like a query, and an outside feature

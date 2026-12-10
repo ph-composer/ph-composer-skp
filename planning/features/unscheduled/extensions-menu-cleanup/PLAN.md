@@ -43,16 +43,16 @@ belong on right-click, where SketchUp users look for them.
 | Edit Floor Surface | `features/spaces/edit_floor_surface_menu.rb` | Right-click only |
 | Add New Volume to Space | `features/spaces/add_volume_menu.rb` | Right-click only |
 | Set as Shading, Clear Shading | `features/shading/declarations/menu.rb` | Right-click only |
-| Libraries ▸ (Add Library File…, Add Library Folder…) | `library/setup_commands.rb` | Setup ▸ |
+| Libraries ▸ (Add Library File…, Add Library Folder…, Approve Export Destination…, Approve Library File…, Approve Library Folder…) | `library/setup_commands.rb`, `shell/location_commands.rb` | Setup ▸ |
 | Agent Access ▸ | `agent_access/install.rb` | Setup ▸ |
 | Set Face Type ▸ | `features/zones/faces/classify_menu.rb` | Keep: with nothing selected, a choice starts the paint tool |
 | Set Face Boundary ▸ | `features/zones/faces/classify_menu.rb` | Keep the boundary values; New attached zone… goes right-click only |
 | Repair ▸ | `features/zones/zone/split_identity_menu.rb`, `independence_menu.rb` | Right-click only |
-| Place Windows ▸ (Place Window…, Stop Place) | `features/windows/declarations/viewport.rb` | Keep, subject to Q-EM-1 |
+| Place Windows ▸ (Place Window…, Stop Place) | `features/windows/declarations/viewport.rb` | Keep (D-EM-5) |
 | Space labels ▸ | `features/spaces/readouts.rb` | Right-click only; the panel's Spaces Labels menu also covers it |
 | Thermal bridge ▸ (arm, Stop) | `features/thermal_bridges/declarations/edge_tool.rb` | Keep |
 | Climate ▸ | `features/climate/declarations/folders.rb` | Setup ▸ |
-| Hot water piping ▸ (arm, Stop) | `features/piping/declarations/pipe_tool.rb` | Keep, subject to Q-EM-1 |
+| Hot water piping ▸ (arm, Stop) | `features/piping/declarations/pipe_tool.rb` | Right-click only (D-EM-5) |
 | Help and Diagnostics…, Send Feedback… | `shell/commands.rb` | Keep |
 
 Shading, Add New Volume to Space and Edit Floor Surface have no panel route. Right-click is their
@@ -68,8 +68,8 @@ Set Face Type ▸
 Set Face Boundary ▸
 Place Windows ▸
 Thermal bridge ▸
-Hot water piping ▸
-Setup ▸        Add Library File…, Add Library Folder…
+Setup ▸        Add Library File…, Add Library Folder…, Approve Export Destination…,
+               Approve Library File…, Approve Library Folder…
                ———
                Agent Access…
                ———
@@ -93,7 +93,7 @@ The right-click PH-Composer submenu is unchanged.
 
 `in_setup:` is unchanged and independent: it still lists an item in the panel's Setup view under
 its `menu` name. Agent Access and Climate declare both `extensions_menu: :setup` and `in_setup: true`.
-Libraries declares only `extensions_menu: :setup`, because the panel's Libraries page has its own
+Libraries and the three Approve items declare only `extensions_menu: :setup`, because the panel's Libraries page has its own
 setup (`html/library/setup.js`).
 
 `menu_entries` providers stay right-click only and take no placement. `Commands.install_feature_menus`
@@ -118,6 +118,8 @@ Documents to update in `EM-01`:
 - **D-EM-2:** The default placement is right-click only. A contributor opts into the menu bar. The
   menu then grows only by deliberate choice, including for third-party features.
 - **D-EM-3:** Machine setup gets one Setup ▸ submenu, matching the panel's gear Setup view.
+- **D-EM-5 (settles Q-EM-1, 2026-12-10):** Place Windows stays; Hot water piping is right-click only,
+  because neither of its items does anything from a menu that cannot see whether the bar armed the tool.
 - **D-EM-4:** No compatibility. The product is pre-release, and a user shortcut bound to a removed
   item is lost.
 

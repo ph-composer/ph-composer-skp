@@ -19,7 +19,7 @@ root (`extension.rb`) lists features explicitly; there is no dynamic loader.
 | Query, action, view command, setup command, FileExport | Namespaced id, description, input and result schemas, examples, refusal codes (`refuses`), handler |
 | Action additions | Side effects, confirmation policy (only `none` today), Undo name, `transitions:` (the transitions of its own feature it emits through `request.contribute_transition`) |
 | Optional terms | `preconditions:` on actions and commands, sentences a caller reads; `side_effects:` on a view command that can trigger a protection boundary; `response:` on a query that answers the whole Model, naming its bounded alternative |
-| Menu item | Label, menu, availability test supplied by the owning feature, handler; or a per-session entries provider. `in_setup:` and `summary:` also list it in the Setup view ([EXTENSIBILITY](EXTENSIBILITY.md#setup-entries)) |
+| Menu item | Label, menu, availability test supplied by the owning feature, handler; or a per-session entries provider. Right-click only unless `extensions_menu:` is `true` or `:setup` ([EXTENSIBILITY](EXTENSIBILITY.md#native-menu-items)). `in_setup:` and `summary:` also list it in the Setup view ([EXTENSIBILITY](EXTENSIBILITY.md#setup-entries)) |
 | Snapshot section | Owner id, query-backed projection |
 | Export contributor | Owner, section name and version, `contract` callback, optional `preflight` query, result fields, `report` callback, `user_data_keys`, `requires` (sections it reads), optional `projection`, `entity_projections` (claims on another feature's entity payloads) |
 | Proposal participant | Namespaced id, description, params and result schemas, examples, refusal codes, the participants it calls, handler; called only through `request.participate` by a declaration that lists it |
@@ -1703,8 +1703,8 @@ component or claimed entity, or anything inside one, is `unchanged`, since no ma
 assign leaves it unchanged and clear removes it. `shading.selection` answers the selected Faces, Groups and
 components under the active path with what each action would do, by the same rule. It is the read behind the
 Set as Shading and Clear Shading menu items (`features/shading/declarations/menu.rb`): Set as Shading is offered
-on a right-click when assign would mark a selected entity, Clear Shading when one carries the mark, and both
-always sit in Extensions > PH-Composer; their handler invokes assign or clear with the read's references and
+on a right-click when assign would mark a selected entity and Clear Shading when one carries the mark, and
+neither is in the Extensions menu; their handler invokes assign or clear with the read's references and
 revision and writes nothing itself. `shading.list` answers
 every marked entity and each shading component (`display_name`, `face_count`, world `area_m2`), from
 Zones' walk of its occurrences and one walk of the Model. A component is named by the nearest enclosing named Group or component (an instance's own name before its definition's), a Zone as

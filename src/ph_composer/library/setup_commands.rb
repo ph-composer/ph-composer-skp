@@ -47,7 +47,8 @@ module PhComposer
           end
           feature.menu_item("#{PREFIX}.#{verb}_menu", :label => verb == "add_file" ? "Add Library File…" :
                             "Add Library Folder…", :menu => "Libraries",
-                                                      :available => ->(_read) { false }) do |session|
+                                                      :available => ->(_read) { false },
+                                                      :extensions_menu => :setup) do |session|
             # The picker would only lead to the same refusal; say so before it opens.
             next session.notice(Setup::UNREADABLE, :tone => :warning) if Setup.state == "unreadable"
 

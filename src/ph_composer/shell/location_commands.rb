@@ -35,7 +35,7 @@ module PhComposer
     # Where the user approves each kind of location, in the words a refusal gives an agent to pass on. An
     # export destination is approved from the Export tab too; that one offers an HBJSON name.
     WHERE = MENU_LABELS.to_h do |verb, label|
-      [APPROVALS.fetch(verb).kind, "Extensions > PH-Composer > Libraries > #{label}"]
+      [APPROVALS.fetch(verb).kind, "Extensions > PH-Composer > Setup > #{label}"]
     end.freeze
     EXPORT_TAB = "the Export tab's Allow agents to export here, or "
 
@@ -71,11 +71,12 @@ module PhComposer
       end
     end
 
-    # The native route to an approval, beside the Libraries menu's own adds. Listing, renaming and
-    # revoking are in the Libraries dialog.
+    # The native route to an approval, beside the Libraries adds in the Extensions menu's Setup submenu.
+    # Listing, renaming and revoking are in the Libraries dialog.
     def install_menu(feature, verb)
       feature.menu_item("#{PREFIX}.#{verb}_menu", :label => MENU_LABELS.fetch(verb), :menu => "Libraries",
-                                                  :available => ->(_read) { false }) do |session|
+                                                  :available => ->(_read) { false },
+                                                  :extensions_menu => :setup) do |session|
         # The dialog would only lead to the same refusal; say so before it opens.
         next session.notice(ApprovedLocations::UNREADABLE, :tone => :warning) if ApprovedLocations.state == "unreadable"
 

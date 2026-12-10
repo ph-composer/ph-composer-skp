@@ -81,7 +81,7 @@ module PhComposer
       end
 
       def menus(feature)
-        feature.menu_item("#{PREFIX}.menu", :label => "Place Window…", :menu => MENU,
+        feature.menu_item("#{PREFIX}.menu", :label => "Place Window…", :menu => MENU, :extensions_menu => true,
                                             :available => ->(read) {
                                                             placeable?(read) && !type_rows(read.engine).empty?
                                                           }) { |session| choose_from_menu(session) }
@@ -97,7 +97,7 @@ module PhComposer
             })
           end
         end
-        feature.menu_item("#{PREFIX}.exit_menu", :label => "Stop Place", :menu => MENU,
+        feature.menu_item("#{PREFIX}.exit_menu", :label => "Stop Place", :menu => MENU, :extensions_menu => true,
                                                  :available => ->(read) {
                                                                  Windows.place_tool(read.session).active?
                                                                }) do |session|
