@@ -7,20 +7,19 @@ ISSUE: [#733](https://github.com/ph-composer/ph-composer-skp/issues/733)
 
 ## Current state
 
-Scoped 2026-12-10. Ed approved the target menu and the decision to keep Make Zone (D-EM-1).
-Implementation is not authorized yet.
+Scoped 2026-12-10. Ed approved the target menu and the decision to keep Make Zone (D-EM-1), and
+authorized `EM-01` the same day. Q-EM-1 is settled (D-EM-5): the Extensions menu has 10 entries.
 
 ## Stages
 
 | Stage | State | PR / Issue | Notes |
 | --- | --- | --- | --- |
-| `EM-01` Placement option, declarations, docs | Scoped | [#733](https://github.com/ph-composer/ph-composer-skp/issues/733) | Settle Q-EM-1 first |
+| `EM-01` Placement option, declarations, docs | In review | [PR #734](https://github.com/ph-composer/ph-composer-skp/pull/734) | Branch `refactor/extensions-menu-cleanup-em-01`. Gemini `gemini-4-neon-high` round 1: two P2 and one P3, all fixed in `0aa96e69` (nil placement refused, built-in inventory test, a feature Setup submenu merged); `make ci` passed again; no second round (no P0 or P1). `make ci` passed (JS 201 pass, Python 548 passed / 1 skipped, hostkit 68 runs, RBZ 902 files). New tests: `test_an_item_is_on_the_extensions_menu_only_when_it_asks`, `test_a_menu_item_placement_is_false_true_or_setup` |
 | `EM-02` Host check and closeout | Scoped | [#733](https://github.com/ph-composer/ph-composer-skp/issues/733) | Background control is enough (see PLAN) |
 
-## Open questions
+## Settled questions
 
-- **Q-EM-1:** Hot water piping's arm item re-arms the last pipe type, and does nothing until the
-  panel's bar has armed one. Place Window…'s availability depends on what is selected. `EM-01` checks
-  both from the Extensions menu with nothing selected. A submenu whose only useful item is Stop moves
-  to right-click only, and the target drops to 9 or 10 entries. Thermal bridge's arm item is settled:
-  `arm_from_menu` asks for a type and quantity in an input box and needs no selection.
+- **Q-EM-1 (settled 2026-12-10, D-EM-5):** Place Window… opens a Window Type picker with nothing
+  selected (`choose_from_menu`), so Place Windows stays. Hot water piping's arm item re-arms the last
+  type the panel's bar chose and refuses until then, and Stop applies only while the tool runs, so
+  Hot water piping is right-click only.

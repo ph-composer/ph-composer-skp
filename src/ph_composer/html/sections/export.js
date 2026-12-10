@@ -35,7 +35,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
   function approved(outcome) {
     if (!outcome || outcome.status === "cancelled") return;
     message = outcome.status === "completed" ? "Approved " + outcome.value.label + ". An agent with export " +
-      "access can now use it by its id, until you revoke it in Extensions > PH-Composer > Libraries." :
+      "access can now use it by its id, until you revoke it in the Libraries dialog." :
       outcome.message || "The destination was not approved.";
   }
   function request(operation, payload) {
@@ -468,7 +468,7 @@ PhComposerUI.define("sections/export", ["panel", "request", "workspace"], functi
     var block = element("section", "phc-export-agents"), busy = !approvals || approvals.busy();
     block.setAttribute("aria-label", "Exports by agents");
     block.appendChild(element("p", "muted", "An agent with export access writes only to a destination you " +
-      "approve. Approved destinations are listed, renamed and revoked in Extensions > PH-Composer > Libraries."));
+      "approve. Approved destinations are listed, renamed and revoked in the Libraries dialog."));
     block.appendChild(ui.button(busy && approvals ? "Waiting for approval…" : "Allow agents to export here…",
       allowAgents, busy));
     return block;

@@ -591,7 +591,7 @@ class RegistryTest < PhComposerTestCase
     reached = []
     Registry.install([feature do |registry|
       registry.feature("outside.probe", :contract_version => 1)
-              .menu_item("outside.probe.go", :label => "Go", :menu => "Probe",
+              .menu_item("outside.probe.go", :label => "Go", :menu => "Probe", :extensions_menu => true,
                                              :state => ->(_session) { MF_CHECKED }) { |session| reached << session }
     end])
     PhComposer::Commands.install
@@ -601,6 +601,72 @@ class RegistryTest < PhComposerTestCase
 
     assert_equal [PhComposer::Sessions.current], reached
     assert_equal MF_CHECKED, menu.validation_procs.values.first.call
+  end
+
+  # The Extensions menu cannot ask `available`, so it carries only the items that ask for it, and the Setup
+  # items in one submenu of their own, a separated group per submenu name. A right-click offers every item.
+  def test_an_item_is_on_the_extensions_menu_only_when_it_asks
+    never = ->(_read) { false }
+    Registry.install([feature do |registry|
+      scope = registry.feature("outside.probe", :contract_version => 1)
+      scope.menu_item("outside.probe.here", :label => "Here", :menu => "Probe") { |_session| nil }
+      scope.menu_item("outside.probe.bar", :label => "Bar", :menu => "Probe", :extensions_menu => true) { |_s| nil }
+      scope.menu_item("outside.probe.first", :label => "First", :menu => "Probe setup", :available => never,
+                                             :extensions_menu => :setup) { |_session| nil }
+      scope.menu_item("outside.probe.second", :label => "Second", :menu => "Other setup", :available => never,
+                                              :extensions_menu => :setup) { |_session| nil }
+    end])
+    labels = ->(menu) { menu.entries.map { |entry| entry.is_a?(Array) ? entry.first : entry } }
+
+    menus = PhComposer::Commands.install_feature_menus(UI::Menu.new("Extensions"))
+    contextual = PhComposer::Commands.install_feature_menus(UI::Menu.new("Context"), :contextual => true)
+
+    assert_equal [%w[Probe Setup], ["Bar"], ["First", :separator, "Second"]],
+                 [menus.keys.last(2), labels.call(menus.fetch("Probe")), labels.call(menus.fetch("Setup")).last(3)]
+    assert_equal %w[Here Bar], labels.call(contextual.fetch("Probe"))
+  end
+
+  def test_a_menu_item_placement_is_false_true_or_setup
+    [:toolbar, nil].each do |placement|
+      diagnostics = refused(feature do |registry|
+        registry.feature("outside.probe", :contract_version => 1)
+                .menu_item("outside.probe.go", :label => "Go", :menu => "Probe",
+                                               :extensions_menu => placement) { |_session| nil }
+      end)
+
+      assert_equal [%w[registration.schema_invalid outside.probe.go]], diagnostics.map { |d| [d.code, d.subject] }
+    end
+  end
+
+  # What a first-time user meets in Extensions > PH-Composer: entry points, palettes, tools and Setup.
+  def test_the_built_in_extensions_menu_holds_only_what_works_without_a_selection
+    Registry.install([])
+    menus = PhComposer::Commands.install_feature_menus(UI::Menu.new("Extensions"))
+    labels = lambda do |name|
+      items = menus.fetch(name).entries.reject { |entry| entry.is_a?(UI::Menu) }
+      items.map { |entry| entry.is_a?(Array) ? entry.first : entry }
+    end
+
+    assert_equal [PhComposer::EXTENSION_NAME, "Set Face Type", "Set Face Boundary", "Place Windows", "Thermal bridge",
+                  "Setup"], menus.keys
+    assert_equal ["Make Zone"], labels.call(PhComposer::EXTENSION_NAME)
+    assert_equal ["Place Window…", "Stop Place"], labels.call("Place Windows")
+    assert_equal ["Add Library File…", "Add Library Folder…", "Approve Export Destination…", "Approve Library File…",
+                  "Approve Library Folder…", :separator, "Agent Access…", :separator,
+                  "Climate Data on This Computer…"], labels.call("Setup")
+  end
+
+  def test_a_feature_submenu_named_setup_is_the_setup_submenu
+    Registry.install([feature do |registry|
+      registry.feature("outside.probe", :contract_version => 1)
+              .menu_item("outside.probe.go", :label => "Go", :menu => "Setup", :extensions_menu => true) { |_s| nil }
+    end])
+    root = UI::Menu.new("Extensions")
+    menus = PhComposer::Commands.install_feature_menus(root)
+
+    assert_equal 1, root.entries.count { |entry| entry.is_a?(UI::Menu) && entry.name == "Setup" }
+    labels = menus.fetch("Setup").entries.first(3).map { |entry| entry.is_a?(Array) ? entry.first : entry }
+    assert_equal ["Go", :separator, "Add Library File…"], labels
   end
 
   # A view command is registered, described and dispatched like a query, and an outside feature

@@ -71,12 +71,14 @@ module PhComposer
       # selection holding an Edge a write can reach, so it does not join every other right-click.
       def install_menus(feature)
         feature.menu_item("#{PREFIX}.arm_menu", :label => ARM_LABEL, :menu => MenuRegistration::MENU,
+                                                :extensions_menu => true,
                                                 :available => ->(read) {
                                                   !type_rows(read).empty? && !MenuRegistration.assignable(read).empty?
                                                 }) do |session|
           arm_from_menu(session)
         end
         feature.menu_item("#{PREFIX}.stop_menu", :label => STOP_LABEL, :menu => MenuRegistration::MENU,
+                                                 :extensions_menu => true,
                                                  :available => ->(read) {
                                                    ThermalBridges.edge_tool(read.session).active?
                                                  }) do |session|

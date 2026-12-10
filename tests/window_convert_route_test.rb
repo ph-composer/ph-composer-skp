@@ -115,9 +115,9 @@ class WindowConvertRouteTest < PhComposerTestCase
     refute ROUTE.available?(read)
   end
 
-  def test_the_extensions_menu_always_lists_the_item
+  def test_the_item_stays_off_the_extensions_menu
     menus = PhComposer::Commands.install_feature_menus(UI::Menu.new("Extensions"))
-    assert_includes menu_labels(menus), ROUTE::LABEL
+    refute_includes menu_labels(menus), ROUTE::LABEL
   end
 
   def test_a_selection_at_the_model_root_is_named_by_its_own_id

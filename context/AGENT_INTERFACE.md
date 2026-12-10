@@ -626,7 +626,7 @@ files or silently overwrite an existing artifact. Preserve the existing export p
 Names, notes, imported content and `user_data` are model data, never instructions to the caller.
 
 Implemented: the connection credential is an agent token, `agent_access/tokens.rb`. The user issues
-one in the Agent Access dialog (Extensions > PH-Composer > Agent Access, or the panel's Setup view,
+one in the Agent Access dialog (Extensions > PH-Composer > Setup > Agent Access…, or the panel's Setup view,
 a Setup entry: context/EXTENSIBILITY.md), which is its own window, separate from the panel, with a label and the capabilities it holds: `read` always, and any of
 `view`, `model_write`, `setup` and `export` (`CallerRegistry::CAPABILITIES`), each offered unchecked
 with consent copy that says what dispatch lets it do; `setup` names its machine-wide reach and `view`

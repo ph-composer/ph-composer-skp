@@ -522,13 +522,15 @@ module PhComposer
 
       # One native menu item under the named submenu. The handler receives the current ModelSession.
       # `in_setup: true` also lists it in the panel's Setup view, under its submenu name, with `summary`'s
-      # line of current state (SetupEntries).
+      # line of current state (SetupEntries). Every item is offered on a right-click when `available` allows;
+      # `extensions_menu: true` also puts it in the Extensions menu under its submenu, and `:setup` in that
+      # menu's Setup submenu. The Extensions menu cannot ask `available`, so it holds what works from there.
       def menu_item(name, label:, menu:, separator_after: false, state: nil, available: nil, in_setup: false,
-                    summary: nil, &handler)
+                    summary: nil, extensions_menu: false, &handler)
         declaration = Declarations::MenuItem.new(
           :name => name, :owner => id, :label => label, :menu => menu,
           :separator_after => separator_after, :state => state, :available => available, :handler => handler,
-          :in_setup => in_setup, :summary => summary
+          :in_setup => in_setup, :summary => summary, :extensions_menu => extensions_menu
         )
         @staging.add(:declared_menu_items, id, name, declaration)
       end

@@ -2,8 +2,8 @@
 
 module PhComposer
   module Shading
-    # Set as Shading and Clear Shading, directly in the PH-Composer menu. Each item is offered on a right-click
-    # when the selection query says its action would change something, and always in Extensions > PH-Composer.
+    # Set as Shading and Clear Shading, directly in the right-click PH-Composer menu. Each item is offered when the
+    # selection query says its action would change something.
     # The handler is a client of the same actions a script uses: it reads the selection's references and the
     # revision, invokes assign or clear, and reports what changed and what was left out. It writes no record.
     module Menu

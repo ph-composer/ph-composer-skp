@@ -81,8 +81,9 @@ module PhComposer
         state(request.session)
       end
 
-      # Under the extension's menu and the right-click "Hot water piping" submenu: arming again with the type, role
-      # and values the bar last armed it with, while it is stopped, and Stop while it runs.
+      # In the right-click "Hot water piping" submenu only: arming again with the type, role and values the bar
+      # last armed it with, while it is stopped, and Stop while it runs. Neither does anything before the bar
+      # has armed the tool, so the Extensions menu, which cannot ask, does not carry them.
       def install_menus(feature)
         feature.menu_item("#{PREFIX}.arm_menu", :label => ARM_LABEL, :menu => MENU,
                                                 :available => ->(read) { armed_stopped?(read.session) }) do |session|

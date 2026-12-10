@@ -8,6 +8,7 @@ module PhComposer
 
       def install(feature)
         feature.menu_item("#{FEATURE_ID}.make_menu", :label => "Make Zone", :menu => EXTENSION_NAME,
+                                                     :extensions_menu => true,
                                                      :available => ->(read) {
                                                                      !Zones.make_target(read.model).nil?
                                                                    }) do |session|

@@ -9,7 +9,7 @@ Extensions > PH-Composer lists 28 entries. Most are actions on the current selec
 Extensions menu cannot filter: `Commands.install` builds it once at startup from every registered
 `menu_item`, while the right-click menu asks each item's `available:` test and drops the ones that
 decline. This refactor makes the right-click menu the only home of selection actions and leaves the
-Extensions menu with 11 entries: entry points, viewport tools, setup, help and feedback.
+Extensions menu with 10 entries: entry points, viewport tools, setup, help and feedback.
 
 No action is removed. Each one keeps its right-click route, its panel route, or both.
 

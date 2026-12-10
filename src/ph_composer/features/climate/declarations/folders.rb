@@ -72,7 +72,7 @@ module PhComposer
         summary = ->(_session) { Folders::Operations.setup_summary }
         feature.menu_item("#{FEATURE_ID}.data.open", :label => "Climate Data on This Computer…", :menu => "Climate",
                                                      :available => ->(_read) { false }, :in_setup => true,
-                                                     :summary => summary) do |session|
+                                                     :extensions_menu => :setup, :summary => summary) do |session|
           session.open_in_panel(FEATURE_ID, OPEN_DIALOG)
         end
       end

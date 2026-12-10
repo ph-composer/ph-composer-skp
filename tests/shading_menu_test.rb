@@ -54,13 +54,13 @@ class ShadingMenuTest < PhComposerTestCase
     refute_includes labels, "Clear Shading"
   end
 
-  def test_both_items_sit_in_the_extensions_menu_whatever_is_selected
+  def test_neither_item_is_in_the_extensions_menu
     select(@edge)
     menus = PhComposer::Commands.install_feature_menus(UI::Menu.new("Extensions"))
     labels = menus.fetch(PhComposer::EXTENSION_NAME).entries.map { |entry| entry.is_a?(Array) ? entry.first : entry }
 
-    assert_includes labels, "Set as Shading"
-    assert_includes labels, "Clear Shading"
+    refute_includes labels, "Set as Shading"
+    refute_includes labels, "Clear Shading"
   end
 
   def test_a_marked_selection_offers_clear_shading_in_the_context_menu

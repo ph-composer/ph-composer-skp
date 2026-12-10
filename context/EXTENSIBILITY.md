@@ -1010,7 +1010,7 @@ something that changed nothing. A feature declares them as menu items instead:
 
 ```ruby
 feature.menu_item("ph_composer.zones.faces.classify_face_type_wall",
-                  label: "Wall", menu: "Set Face Type",
+                  label: "Wall", menu: "Set Face Type", extensions_menu: true,
                   state: ->(session) { ... MF_CHECKED or MF_UNCHECKED }) do |session|
   Zones::Faces.classify_tool(session).choose("face_type", "Wall")
 end
@@ -1023,7 +1023,14 @@ optional and is what makes an item show whether its choice is the current one.
 
 `shell/` builds the Extensions submenu and the viewport context menu from whatever is registered,
 so an outside feature reaches both without a line added to it. On a right-click everything sits under
-one PH-Composer submenu, which appears only when something in it applies. Nothing in `shell/` or `session/`
+one PH-Composer submenu, which appears only when something in it applies.
+
+The Extensions menu is built once and cannot ask `available`, so it shows an item whatever is selected.
+An item is therefore on the right-click menu only, unless it declares `extensions_menu`: `true` also
+places it in the Extensions menu under its `menu` name, and `:setup` places it in that menu's Setup
+submenu, one separated group per `menu` name. Opt in only for an item that does something useful with
+nothing selected: a viewport tool, a paint palette, an entry point or machine setup. A selection action
+stays on the right-click menu. `menu_entries` providers are right-click only and take no placement. Nothing in `shell/` or `session/`
 names a menu item, a mode or a feature, and no feature's words appear there: a label comes from the
 declaring feature, which is also where `context/UBIQUITOUS_LANGUAGE.md`'s glossary words live.
 
@@ -1108,7 +1115,7 @@ current state:
 
 ```ruby
 feature.menu_item("ph_composer.agent_access.open", label: "Agent Access…", menu: "Agent Access",
-                  available: ->(_read) { false }, in_setup: true,
+                  available: ->(_read) { false }, in_setup: true, extensions_menu: :setup,
                   summary: ->(_session) { AgentAccess.setup_summary }) { |_session| Dialog.show }
 ```
 
@@ -1129,7 +1136,7 @@ entry is the example:
 
 ```ruby
 feature.menu_item("ph_composer.climate.data.open", label: "Climate Data on This Computer…", menu: "Climate",
-                  available: ->(_read) { false }, in_setup: true,
+                  available: ->(_read) { false }, in_setup: true, extensions_menu: :setup,
                   summary: ->(_session) { Folders::Operations.setup_summary }) do |session|
   session.open_in_panel("ph_composer.climate", "open" => "climate_data")
 end

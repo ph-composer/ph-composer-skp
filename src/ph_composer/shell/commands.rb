@@ -5,8 +5,8 @@ module PhComposer
   # Colour by menu built from whatever modes are registered, and the feature submenus.
   #
   # Nothing here names a feature or carries a feature's words. A feature that wants a native menu
-  # declares `menu_item` in its own `install`, and it appears here and in the viewport context menu
-  # with no line added below (context/EXTENSIBILITY.md).
+  # declares `menu_item` in its own `install`, and it appears in the viewport context menu, and here when
+  # it asks for `extensions_menu`, with no line added below (context/EXTENSIBILITY.md).
   module Commands
     OPEN_PANEL = "Open PH-Composer"
     # SketchUp drops "&" (and "&&") from menu titles, so the menu spells the window's name out.
@@ -14,6 +14,7 @@ module PhComposer
     SEND_FEEDBACK = "Send Feedback…"
     COLOUR_BY = "Colour by"
     COLOUR_BY_OFF = "Off"
+    SETUP = "Setup"
     ICONS_DIR = File.expand_path("../icons", __dir__)
     OPEN_PANEL_ICON = "mark"
 
@@ -149,33 +150,48 @@ module PhComposer
 
       # One submenu per declared `menu` name, its items in registration order; a menu named EXTENSION_NAME
       # is no submenu, its items sit directly in the extension's own menu. The right-click menu holds all of
-      # it under one PH-Composer submenu, which appears only when something in it applies. The submenu name
-      # and every label come from the declaring feature; this groups them and knows nothing else.
+      # it under one PH-Composer submenu, which appears only when something in it applies. The Extensions
+      # menu, built once and blind to the selection, holds only the items that asked for it, then a Setup
+      # submenu of the `:setup` items, one separated group per submenu name. The submenu name and every
+      # label come from the declaring feature; this groups them and knows nothing else.
       def install_feature_menus(parent, contextual: false)
         session = Sessions.current
-        groups = feature_groups(session, contextual)
-        return {} if groups.empty?
+        groups = feature_groups(session, contextual) { |item| item.extensions_menu == true }
+        setup = contextual ? [] : feature_groups(session, false) { |item| item.extensions_menu == :setup }
+        return {} if groups.empty? && setup.empty?
 
         root = contextual ? parent.add_submenu(EXTENSION_NAME) : parent
-        groups.to_h do |name, entries|
+        menus = groups.to_h do |name, entries|
           menu = name == EXTENSION_NAME ? root : root.add_submenu(name)
           add_menu_entries(menu, entries, session)
           [name, menu]
         end
+        menus[SETUP] = install_setup(menus[SETUP] || root.add_submenu(SETUP), setup, session) unless setup.empty?
+        menus
       end
 
-      # Items in the extension's own menu first, then each named submenu, in registration order.
-      def feature_groups(session, contextual)
+      # Items in the extension's own menu first, then each named submenu, in registration order. A
+      # contextual build keeps what is available; a static one keeps what `placed` accepts.
+      def feature_groups(session, contextual, &placed)
         groups = Registry.current.menu_items.each_value.group_by(&:menu).filter_map do |name, declarations|
           declarations = if contextual
                            declarations.select { |item| available?(item, session) }
                          else
-                           declarations.reject(&:entries)
+                           declarations.select(&placed)
                          end
           entries = declarations.flat_map { |item| menu_entries(item, session) }
           [name, entries] unless entries.empty?
         end
         groups.partition { |name, _entries| name == EXTENSION_NAME }.flatten(1)
+      end
+
+      # A feature's own submenu named Setup is the same submenu: the `:setup` groups follow its items.
+      def install_setup(menu, groups, session)
+        groups.each_with_index do |(_name, entries), index|
+          menu.add_separator if index.positive? || !menu.entries.empty?
+          add_menu_entries(menu, entries, session)
+        end
+        menu
       end
 
       def add_menu_entries(menu, entries, session)

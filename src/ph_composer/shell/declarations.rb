@@ -220,9 +220,10 @@ module PhComposer
     # item. Contributors own catalog/selection reads; global menus do not capture dynamic catalogs.
     MenuEntry = Struct.new(:label, :handler, :state, :separator_after, keyword_init: true)
     # `in_setup` also lists the item in the panel's Setup view, with `summary` (session -> text or nil) as
-    # its one line of current state there.
+    # its one line of current state there. `extensions_menu` places a static item in the Extensions menu as
+    # well as on a right-click: false (right-click only), true (under its submenu) or :setup (in Setup).
     MenuItem = Struct.new(:name, :owner, :label, :menu, :separator_after, :handler, :state, :available, :entries,
-                          :in_setup, :summary, keyword_init: true)
+                          :in_setup, :summary, :extensions_menu, keyword_init: true)
 
     # One button on the PH-Composer SketchUp toolbar (context/EXTENSIBILITY.md, "Toolbar items").
     # `icon_mac` is a path to a macOS vector PDF icon; `icon_win` is a path to a Windows SVG icon.

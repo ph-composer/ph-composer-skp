@@ -86,7 +86,7 @@ class ExportDestinationApprovalTest < PhComposerTestCase
 
     assert_equal %w[refused access.user_required], outcome.values_at("status", "code")
     assert_includes outcome.fetch("message"), "Allow agents to export here"
-    assert_includes outcome.fetch("message"), "Extensions > PH-Composer > Libraries > Approve Export Destination"
+    assert_includes outcome.fetch("message"), "Extensions > PH-Composer > Setup > Approve Export Destination"
   end
 
   # A library export needs a .json destination, so its refusal points only at the Libraries menu and says
@@ -96,7 +96,7 @@ class ExportDestinationApprovalTest < PhComposerTestCase
                                           :name => "ph_composer.library.export_file", :params => {})
 
     assert_equal %w[refused access.user_required], outcome.values_at("status", "code")
-    assert_includes outcome.fetch("message"), "Extensions > PH-Composer > Libraries > Approve Export Destination"
+    assert_includes outcome.fetch("message"), "Extensions > PH-Composer > Setup > Approve Export Destination"
     assert_includes outcome.fetch("message"), ".json"
     refute_includes outcome.fetch("message"), "Allow agents to export here"
   end
