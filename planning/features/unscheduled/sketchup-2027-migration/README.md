@@ -3,7 +3,7 @@
 DATE: 2026-12-10
 STATUS: Scoped
 AUTHOR: Ed May, BLDGTYP, with Antigravity
-ISSUE: none (local planning draft)
+ISSUE: [#735](https://github.com/ph-composer/ph-composer-skp/issues/735)
 
 Refactor and host-verification packet for moving PH-Composer from the SketchUp 2026 (`26.1.188`) macOS proving host to SketchUp 2027 (`27.0.x`) on both macOS and Windows 11.
 

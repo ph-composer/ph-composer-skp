@@ -10,7 +10,7 @@ requests. A packet moves into a phase directory when it is scheduled.
 
 | Packet | Kind | State |
 | --- | --- | --- |
-| [sketchup-2027-migration](sketchup-2027-migration/README.md) | refactor | Scoped 2026-12-10 (Option B + complexity gate D-SU27-2; implementation not authorized) |
+| [sketchup-2027-migration](sketchup-2027-migration/README.md) | refactor | Scoped 2026-12-10 (Option B + complexity gate D-SU27-2; held pending SU 2027 purchase, #735) |
 | [extensions-menu-cleanup](extensions-menu-cleanup/README.md) | refactor | EM-01 in progress (#733) |
 | [library-skipped-rows](library-skipped-rows.md) | feature | Implemented on branch; host case pending (#379) |
 | [sketchup-2023-floor](sketchup-2023-floor/README.md) | host gate | Requested |

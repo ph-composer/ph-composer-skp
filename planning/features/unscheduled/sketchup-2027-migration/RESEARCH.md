@@ -3,7 +3,7 @@
 DATE: 2026-12-10
 STATUS: Requested
 AUTHOR: Ed May, BLDGTYP, with Antigravity
-ISSUE: none (local planning draft)
+ISSUE: [#735](https://github.com/ph-composer/ph-composer-skp/issues/735)
 
 Initial technical assessment of **SketchUp 2027 (`27.0.264`)** against PH-Composer's Ruby, JavaScript, Python/Pyodide, native host-behavior assumptions and development tooling.
 

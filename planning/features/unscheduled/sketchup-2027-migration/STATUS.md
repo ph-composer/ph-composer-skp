@@ -3,11 +3,11 @@
 DATE: 2026-12-10
 STATUS: Scoped
 AUTHOR: Ed May, BLDGTYP, with Antigravity
-ISSUE: none (local planning draft)
+ISSUE: [#735](https://github.com/ph-composer/ph-composer-skp/issues/735)
 
 ## Current state
 
-Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop SketchUp 2023–2025, keep SketchUp 2026 + 2027 compatibility in `src/ph_composer/`, move proving host and `tools/hostkit/` to SketchUp 2027 only) subject to a mandatory complexity checkpoint (`D-SU27-2`) before `SU27-03` to revisit Option A (SketchUp 2027-only) if thresholds trip.
+Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop SketchUp 2023–2025, keep SketchUp 2026 + 2027 compatibility in `src/ph_composer/`, move proving host and `tools/hostkit/` to SketchUp 2027 only) subject to a mandatory complexity checkpoint (`D-SU27-2`) before `SU27-03` to revisit Option A (SketchUp 2027-only) if thresholds trip. On 2026-12-10, Ed confirmed all stages and thresholds and asked to hold execution until he purchases the SketchUp 2027 upgrade.
 
 Implementation is not authorized.
 
@@ -35,4 +35,4 @@ Implementation is not authorized.
 
 ## Next step
 
-Ed reviews [PLAN.md](PLAN.md) (stages and `D-SU27-2` complexity thresholds), confirms GitHub issue intake, and authorizes `SU27-01`.
+Held pending Ed's SketchUp 2027 upgrade purchase and explicit stage authorization for `SU27-01`.
