@@ -1,0 +1,100 @@
+# SketchUp 2027 migration: plan
+
+DATE: 2026-12-10
+STATUS: Scoped
+AUTHOR: Ed May, BLDGTYP, with Antigravity
+ISSUE: none (local planning draft)
+
+This plan moves PH-Composer from the SketchUp 2026 (`26.1.188`) macOS proving host to **SketchUp 2027 (`27.0.x`)** on both **macOS** and **Windows 11**, while dropping SketchUp 2023–2025 support (`Ruby 2.7.2` and `Chromium 88`).
+
+Implementation is **not authorized**. Each stage requires separate go-ahead, and `SU27-03` is explicitly gated on the `D-SU27-2` complexity checkpoint after `SU27-02`.
+
+---
+
+## Decisions
+
+- **`D-SU27-1` (Ed, 2026-12-10):** Drop SketchUp 2023–2025 (`Ruby 2.7.2`, `Chromium 88`). Adopt **Option B** provisionally:
+  - Raise the extension compatibility floor in `src/ph_composer/` to **SketchUp 2026 (`Ruby 3.2.2`, `CEF 137`)** and retain SketchUp 2026 + 2027 compatibility.
+  - Move the proving host, CI primary verification and `tools/hostkit/` to **SketchUp 2027 (`Ruby 3.4.9`, `CEF 149`, Qt/MDI)** only.
+- **`D-SU27-2` (Ed, 2026-12-10 — Complexity gate):** Measure and log every 2026-only compatibility branch, workaround and duplicate asset throughout `SU27-01` and `SU27-02`. Hold a mandatory **Option B vs. Option A (SketchUp 2027-only)** checkpoint before `SU27-03` begins. Revisit `D-SU27-1` and consider shifting to **SketchUp 2027-only** if any of these thresholds trip:
+  1. **State-machine divergence:** Qt/MDI on SketchUp 2027 requires separate observer, edit-context, focus or `UI.savepanel` / `UI.inputbox` state machines from SketchUp 2026 Cocoa rather than thin one-line guards.
+  2. **Branch/code budget:** Retaining 2026 compatibility requires more than ~5 small version-branch sites or >~50 lines of 2026-only Ruby/JS code outside the icon/cursor extension selector.
+  3. **Toolchain/CI drag:** Keeping Ruby `3.2.2` alongside `3.4.9` forces pinning obsolete CI runners, Bundler or RuboCop versions that block `3.4.9` maintenance.
+  4. **Compound Qt/CEF 149 divergence:** The `SU27-02` probe shows multiple Cocoa/2026 workarounds conflicting with SketchUp 2027 Qt/CEF 149 behavior.
+
+---
+
+## Complexity ledger (updated through `SU27-01` and `SU27-02`)
+
+Baseline inventory from [RESEARCH.md](RESEARCH.md) to measure and settle at the `D-SU27-2` checkpoint:
+
+| Site | File | Why it exists for 2026 | Size / cost | Removable under Option A? |
+| --- | --- | --- | --- | --- |
+| Dual `.pdf` / `.svg` icons & cursors | [commands.rb](../../../../src/ph_composer/shell/commands.rb), [classify_tool.rb](../../../../src/ph_composer/features/zones/faces/classify_tool.rb) | macOS `< 27` requires `.pdf`; 2027 supports `.svg` on both OSes | ~4 lines + duplicate `.pdf` assets | Yes (`.svg` only) |
+| Model-close fallback | [panel_presence.rb](../../../../src/ph_composer/shell/panel_presence.rb) | `< 27` fires no callback on active Model close; 2027 adds `AppObserver#onCloseModel` | Existing module + fallback path | Yes (use `onCloseModel` only) |
+| `UI.inputbox` prompt padding | [host_prompt.rb](../../../../src/ph_composer/shell/host_prompt.rb) | Cocoa on macOS `< 27` clips last word without 16 trailing spaces | ~2 lines (`PADDING`) | Yes if Qt needs no padding |
+| `UI.savepanel` macOS skip | [native_approval.rb](../../../../src/ph_composer/shell/native_approval.rb), [workflow.rb](../../../../src/ph_composer/export/workflow.rb) | Cocoa save sheet already asks overwrite; verify Qt on 2027 | ~2 lines | Depends on `SU27-02` Qt check |
+| Measured `26.1.188` host gates | [panel_presentation.rb](../../../../src/ph_composer/shell/panel_presentation.rb), [model_session.rb](../../../../src/ph_composer/session/model_session.rb), [panel_generations.rb](../../../../src/ph_composer/session/panel_generations.rb) | Exact `Sketchup.version == "26.1.188"` checks | 3 one-line conditions | Simplifies to unversioned / `>= 27` if 2026 dropped |
+| Dual-Ruby CI leg | [ci.yml](../../../../.github/workflows/ci.yml), [test_helper.rb](../../../../tests/test_helper.rb) | Run offline checks on `3.2.2` alongside `3.4.9` | 2-version CI matrix | Yes (`3.4.9` only) |
+
+---
+
+## Stages
+
+### `SU27-01` — Offline Ruby `3.4.9` support and floor bump to SketchUp 2026
+
+Bring the offline test suite, linters and floor declarations up to Ruby `3.2.2`–`3.4.9` and Chromium 137+:
+
+1. Bump `SUPPORTED_RUBY` in [tests/test_helper.rb](../../../../tests/test_helper.rb) to `3.2...3.5` (covering `3.2.2` and `3.4.9`).
+2. Update [.github/workflows/ci.yml](../../../../.github/workflows/ci.yml) matrix to `["3.2.2", "3.4.9"]` and verify [Gemfile](../../../../Gemfile) (`rubocop` `1.91.0`) runs cleanly on `3.4.9`.
+3. Update [.rubocop.yml](../../../../.rubocop.yml) (`TargetRubyVersion: 3.2`), [Makefile](../../../../Makefile) (`RUBY_FLOOR` -> `3.2.2`), [eslint.config.mjs](../../../../eslint.config.mjs) (lift floor from Chromium 88 / `ecmaVersion: 2020` to Chromium 137 baseline), and [tools/runtime/browser_check.py](../../../../tools/runtime/browser_check.py) (move off Chromium 88).
+4. Replace `require "base64"` in [exporter_output.rb](../../../../src/ph_composer/export/exporter_output.rb) and [inline_image.rb](../../../../src/ph_composer/shell/inline_image.rb) with built-in `pack("m0")` / `unpack1("m0")`, preserving strict-decode `ArgumentError` validation on malformed base64 so shipping Ruby has zero dependency on the extracted `base64` gem.
+5. Supersede and archive [sketchup-2023-floor](../sketchup-2023-floor/README.md), carrying its Climate cross-version preference check into `SU27-02`.
+6. Update floor references in [AGENTS.md](../../../../AGENTS.md), [TECH_STACK.md](../../../../context/TECH_STACK.md), [CODING_STANDARDS.md](../../../../context/CODING_STANDARDS.md) and [DEVELOPMENT.md](../../../../docs/DEVELOPMENT.md).
+- **Gate:** `make ci` green on both Ruby `3.2.2` and Ruby `3.4.9`.
+
+### `SU27-02` — macOS SketchUp 2027 install, host probe and Complexity Checkpoint (`D-SU27-2`)
+
+Measure real SketchUp 2027 behavior on macOS before changing host logic or `tools/hostkit/`:
+
+1. Install the latest SketchUp 2027 (`27.0.x`, Apple Silicon) alongside SketchUp 2026 on macOS.
+2. Run a read-and-observe host probe covering:
+   - Ruby `3.4.9` stdlib (`fiddle`, `cgi`, `open3`, `Sketchup::Http::Request` + OpenSSL `3.5.6`).
+   - `.pdf` vs. `.svg` toolbar icons and cursors, plus toolbar visibility/position persistence across restarts under Qt.
+   - `UI.inputbox` padding, `UI.savepanel` overwrite prompt (confirming `SU-64319` is fixed), `UI::Notification`, menu `&` handling, and closing the last window quitting SketchUp.
+   - Tabbed MDI (`onActivateModel`, new `AppObserver#onCloseModel`, hidden-model commit routing, active-tool switches across tabs).
+   - CEF 149 (`Pyodide 0.24.1` loopback HTTP boot, HBJSON + METr export, `Cmd-Z` / `Escape` shortcuts, `document.visibilityState`).
+   - The three `26.1.188`-gated behaviors (`visibility_changed`, Line-tool quiet window, navigation-only commit ordering).
+   - Carried Climate cross-version check (`ComputerSettings` shared across SU 2026 and SU 2027; `Sketchup.write_default` scoping/migration across versions).
+3. Record all measured results in [SKETCHUP_HOST_BEHAVIOR.md](../../../../context/SKETCHUP_HOST_BEHAVIOR.md) and packet `evidence/`.
+4. Populate the complexity ledger above and hold the **`D-SU27-2` Option B vs. Option A checkpoint** with Ed before `SU27-03` starts.
+
+### `SU27-03` — Extension adaptations and `tools/hostkit/` migration to SketchUp 2027
+
+1. Implement host adaptations surfaced by `SU27-02` (add `AppObserver#onCloseModel` in [host_observers.rb](../../../../src/ph_composer/session/host_observers.rb), update icons/cursors/prompts/savepanel per measured Qt behavior, widen the three `26.1.188` host gates to verified `27.0.x` builds — or remove 2026-only guards if `D-SU27-2` pivots to Option A).
+2. Migrate `tools/hostkit/` ([host_bridge.py](../../../../tools/hostkit/host_bridge.py), [Makefile](../../../../Makefile) `SKETCHUP_VERSION ?= 2027`, [interaction_benchmark.py](../../../../tools/hostkit/interaction_benchmark.py) and `hostkit` tests) to target **SketchUp 2027 only**, replacing Cocoa separate-window `AXRaise` logic with Qt/MDI handling.
+3. Run the macOS SketchUp 2027 native acceptance pass.
+
+### `SU27-04` — Windows code preparation (offline)
+
+Prepare Windows platform support prior to Windows host testing (converging with [windows-support/PRD.md](../windows-support/PRD.md)):
+
+1. Implement Windows directory resolution, atomic replace and offline tests in [computer_settings.rb](../../../../src/ph_composer/shell/computer_settings.rb) (roaming application-data folder outside SketchUp's versioned folder, closing the Climate E3 carry-over).
+2. Audit and unit-test Windows filesystem and platform edge cases ([artifact_pair.rb](../../../../src/ph_composer/export/artifact_pair.rb) and [exporter_output.rb](../../../../src/ph_composer/export/exporter_output.rb) NTFS rename-over-existing and file-locking semantics, [preferences.rb](../../../../src/ph_composer/shell/preferences.rb) `apple_locale` Windows path, `agent_access` loopback and client paths).
+3. Settle `Q-SU27-2` (manual guided Windows pass vs. minimal cross-platform bridge transport).
+
+### `SU27-05` — Windows 11 + SketchUp 2027 host acceptance pass
+
+Verify PH-Composer on a Windows 11 + SketchUp 2027 host:
+
+- RBZ install, Help & Diagnostics, and clean uninstall/reinstall.
+- `ComputerSettings` persistence outside SketchUp's versioned folder + Climate folder cases (`CM03`, `CM04`, `CM08`).
+- `CredentialStore` Windows Credential Manager `Fiddle` write/read/delete (`Advapi32`).
+- CEF 149 + Pyodide `0.24.1` boot, HBJSON + METr export, and NTFS atomic pair commit/restart recovery.
+- Overlays, HUD, `.svg` toolbar icons/cursors, `Ctrl-Z`/`Shift`-click/`Escape`, `UI.savepanel` overwrite behavior, and MDI tab switching.
+- Fix any Windows defects and record measured host facts in [SKETCHUP_HOST_BEHAVIOR.md](../../../../context/SKETCHUP_HOST_BEHAVIOR.md).
+
+### `SU27-06` — Supported-host metadata, `docs-pass` and closeout
+
+1. Update supported-host declarations in [support_report.rb](../../../../src/ph_composer/shell/support_report.rb), [ph_composer.rb](../../../../src/ph_composer.rb), [help/index.html](../../../../src/ph_composer/help/index.html) (`make help`), [SECURITY.md](../../../../docs/SECURITY.md), [PRODUCT.md](../../../../docs/PRODUCT.md) and [planning/STATUS.md](../../../STATUS.md).
+2. Archive `windows-support` (once satisfied) and `sketchup-2027-migration` per `planning-conventions`.

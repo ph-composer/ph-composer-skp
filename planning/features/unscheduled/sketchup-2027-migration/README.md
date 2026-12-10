@@ -1,20 +1,23 @@
 # SketchUp 2027 migration (macOS and Windows)
 
 DATE: 2026-12-10
-STATUS: Requested
+STATUS: Scoped
 AUTHOR: Ed May, BLDGTYP, with Antigravity
 ISSUE: none (local planning draft)
 
-Refactor and host-verification packet for moving PH-Composer from the SketchUp 2026 (`26.1.188`) macOS proving host to SketchUp 2027 (`27.0.264`) on both macOS and Windows.
+Refactor and host-verification packet for moving PH-Composer from the SketchUp 2026 (`26.1.188`) macOS proving host to SketchUp 2027 (`27.0.x`) on both macOS and Windows 11.
 
-This packet is at the research and decision stage (`Q-SU27-1` open). No implementation or `PLAN.md` is authorized yet.
+Ed approved **Option B** provisionally (`D-SU27-1`): drop SketchUp 2023–2025 (`Ruby 2.7.2`, `Chromium 88`), raise the extension compatibility floor to SketchUp 2026 (`Ruby 3.2.2`, `CEF 137`), move the proving host and `tools/hostkit/` to SketchUp 2027 (`Ruby 3.4.9`, `CEF 149`, Qt/MDI) only, and hold a mandatory complexity checkpoint (`D-SU27-2`) after `SU27-02` to revisit Option A (SketchUp 2027-only) if 2026 compatibility crosses threshold.
+
+Implementation is not authorized yet.
 
 ## Read order
 
-1. [RESEARCH.md](RESEARCH.md): SketchUp 2027 developer release-note findings, codebase audit and compatibility-floor tradeoff analysis (Options A, B and C).
-2. [STATUS.md](STATUS.md): current state, open decisions (`Q-SU27-1`, `Q-SU27-2`) and next step.
+1. [PLAN.md](PLAN.md): confirmed decisions (`D-SU27-1`, `D-SU27-2`), complexity ledger, and stages `SU27-01` through `SU27-06`.
+2. [RESEARCH.md](RESEARCH.md): SketchUp 2027 developer release-note findings, codebase audit and compatibility-floor tradeoff analysis (Options A, B and C).
+3. [STATUS.md](STATUS.md): stage ledger and open questions.
 
 ## Related
 
-- [Windows support verification](../windows-support/README.md): pre-existing Windows gaps (`ComputerSettings`, NTFS atomic rename, Credential Manager Fiddle backend) that converge with the Windows 2027 gate.
-- [SketchUp 2023 floor verification](../sketchup-2023-floor/README.md): unrun 2023 floor gate affected by `Q-SU27-1`.
+- [Windows support verification](../windows-support/README.md): pre-existing Windows gaps (`ComputerSettings`, NTFS atomic rename, Credential Manager Fiddle backend) that converge with `SU27-04` and `SU27-05`.
+- [SketchUp 2023 floor verification](../sketchup-2023-floor/README.md): unrun 2023 floor gate to be superseded and archived in `SU27-01`.

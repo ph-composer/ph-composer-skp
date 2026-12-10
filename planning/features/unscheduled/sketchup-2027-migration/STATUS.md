@@ -1,21 +1,38 @@
 # SketchUp 2027 migration: status
 
 DATE: 2026-12-10
-STATUS: Requested
+STATUS: Scoped
 AUTHOR: Ed May, BLDGTYP, with Antigravity
 ISSUE: none (local planning draft)
 
 ## Current state
 
-Initial developer release-note review and codebase audit recorded in [RESEARCH.md](RESEARCH.md) on 2026-12-10. Awaiting decision on the target compatibility floor (`Q-SU27-1`) before authoring `PLAN.md`, opening a GitHub issue, and updating `context/` / CI.
+Scoped 2026-12-10. Ed confirmed **Option B** provisionally (`D-SU27-1`: drop SketchUp 2023–2025, keep SketchUp 2026 + 2027 compatibility in `src/ph_composer/`, move proving host and `tools/hostkit/` to SketchUp 2027 only) subject to a mandatory complexity checkpoint (`D-SU27-2`) before `SU27-03` to revisit Option A (SketchUp 2027-only) if thresholds trip.
+
+Implementation is not authorized.
+
+## Stages
+
+| Stage | Scope | State | Notes |
+| --- | --- | --- | --- |
+| `SU27-01` | Offline Ruby `3.4.9` support and floor bump to SU 2026 | Scoped | Removes `require "base64"`, lifts CI/tests/linters to Ruby `3.2.2` + `3.4.9` & Chromium 137+, supersedes `sketchup-2023-floor` |
+| `SU27-02` | macOS SU 2027 install, host probe and `D-SU27-2` checkpoint | Scoped | Measures Qt, MDI, CEF 149, Ruby `3.4.9`, and 2026-only complexity ledger before `SU27-03` |
+| `SU27-03` | Extension adaptations and `tools/hostkit/` migration to SU 2027 | Scoped | Gated on `D-SU27-2` checkpoint; `hostkit` moves to 2027 Qt/MDI only |
+| `SU27-04` | Windows code preparation (offline) | Scoped | Adds Windows path/replace for `ComputerSettings`, audits NTFS rename & `CredentialStore`; settles `Q-SU27-2` |
+| `SU27-05` | Windows 11 + SU 2027 host acceptance pass | Scoped | Verifies RBZ, `ComputerSettings`, `CredentialStore`, Pyodide/CEF 149, overlays, and MDI on Windows 11 |
+| `SU27-06` | Supported-host metadata, `docs-pass` and closeout | Scoped | Updates `support_report.rb`, `ph_composer.rb`, `help/`, `docs/`, and archives completed packets |
+
+## Settled decisions
+
+- **`D-SU27-1` (Ed, 2026-12-10):** Drop SketchUp 2023–2025 (`Ruby 2.7.2`, `Chromium 88`); target SU 2026–2027 in `src/` and SU 2027 only for proving host & `tools/hostkit/` (Option B).
+- **`D-SU27-2` (Ed, 2026-12-10):** Log all 2026-only compatibility code/workarounds during `SU27-01` and `SU27-02`, and hold an Option B vs. Option A checkpoint against the [PLAN.md](PLAN.md#decisions) thresholds before starting `SU27-03`.
 
 ## Open questions
 
 | # | Question | Options |
 | --- | --- | --- |
-| `Q-SU27-1` | Which SketchUp compatibility floor should PH-Composer target going forward? | **Option A:** SU 2027-only floor (Ruby `3.4.9`, CEF 149, Qt/MDI, Apple Silicon / Win 11); **Option B:** Proving host and `hostkit` on SU 2027 only while keeping SU 2026 compatibility in `src/` (drop SU 2023–2025); **Option C:** Keep full SU 2023–2027 span |
-| `Q-SU27-2` | How should the Windows SU 2027 acceptance pass be driven? | Manual guided host pass on Windows 11 + SU 2027 vs. adding a minimal cross-platform/Windows transport to `tools/hostkit/` |
+| `Q-SU27-2` | How should the Windows SU 2027 acceptance pass (`SU27-05`) be driven? | Manual guided host pass on Windows 11 + SU 2027 vs. adding a minimal cross-platform/Windows transport to `tools/hostkit/` (settle in `SU27-04`) |
 
 ## Next step
 
-Ed settles `Q-SU27-1` (and sequencing between macOS 2027 smoke probe, offline Ruby `3.4.9` CI prep, and Windows 2027 prep), after which we draft `PLAN.md` and open the tracking GitHub issue.
+Ed reviews [PLAN.md](PLAN.md) (stages and `D-SU27-2` complexity thresholds), confirms GitHub issue intake, and authorizes `SU27-01`.
