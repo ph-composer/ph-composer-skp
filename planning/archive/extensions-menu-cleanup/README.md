@@ -1,7 +1,7 @@
 # Extensions menu cleanup
 
 DATE: 2026-12-10
-STATUS: Scoped
+STATUS: Complete
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#733](https://github.com/ph-composer/ph-composer-skp/issues/733)
 
@@ -21,5 +21,5 @@ No action is removed. Each one keeps its right-click route, its panel route, or 
 
 ## Related
 
-- [zones-entry-points](../zones-entry-points/README.md) proposes a Make Zone toolbar button. Adding
+- [zones-entry-points](../../features/unscheduled/zones-entry-points/README.md) proposes a Make Zone toolbar button. Adding
   toolbar buttons is a separate question and is not part of this packet.

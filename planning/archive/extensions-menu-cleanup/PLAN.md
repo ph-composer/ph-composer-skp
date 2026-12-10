@@ -1,7 +1,7 @@
 # Extensions menu cleanup: plan
 
 DATE: 2026-12-10
-STATUS: Scoped
+STATUS: Complete
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#733](https://github.com/ph-composer/ph-composer-skp/issues/733)
 
@@ -18,8 +18,8 @@ the right-click menu shows it when it applies.
 The reasons to keep an entry in the menu bar:
 
 - **Keyboard shortcuts.** SketchUp's Preferences > Shortcuts lists menu-bar commands. Right-click
-  items are rebuilt on each click and, as far as we know, cannot take a shortcut. This is not measured
-  in this repo. `EM-02` records what the Shortcuts list shows.
+  items appear there only for the selection present when Preferences opens, so they cannot reliably
+  take a shortcut (measured in `EM-02`, 2026-12-10).
 - **Accessibility and search.** The menu bar can be reached by keyboard and VoiceOver, and macOS
   Help > Search finds its items.
 - **No selection, panel closed.** Help, Feedback and setup work with nothing selected.

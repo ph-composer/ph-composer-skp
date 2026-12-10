@@ -350,6 +350,15 @@ SketchUp's own Add Location was not run; item 2 is an API stand-in and is labell
 | Neither `ShadowInfo` nor the `GeoReference` dictionary holds an elevation. | Read from SketchUp Geolocation never fills elevation. |
 | `ShadowInfo` writes survived `abort_operation` (the latitude stayed as written and `modified?` read false); the `GeoReference` attribute write was undone. | A probe that writes `ShadowInfo` changes the open Model's location even when aborted: run it on a scratch copy only. |
 
+## Menus
+
+Measured on 26.1.188, 2026-12-10 ([EM-02 evidence](../planning/native-acceptance/evidence/extensions-menu-em02-2026-12-10.md)):
+
+| Fact | Consequence | Pinned by |
+| --- | --- | --- |
+| `UI::Menu` only adds items (`add_item`, `add_separator`, `add_submenu`, `set_validation_proc`); it has no reader for what it holds. | Menu building tracks what it added itself. The test stub's readers are for inspection only. | `test_the_extensions_menu_is_built_without_reading_a_menu_back` |
+| Preferences > Shortcuts lists every menu-bar item, submenus included, and lists context-menu items only as `Edit/Context Menu Flyout/<selection>/...` rows for the selection present when Preferences opens. | An item a user may want on a key belongs in the Extensions menu; right-click items cannot reliably take a shortcut. | EM-02 evidence |
+
 ## Toolbar vector icons
 
 Per the SketchUp Ruby API (`UI::Command#small_icon=` and `UI::Command#large_icon=`, SketchUp 2016+
