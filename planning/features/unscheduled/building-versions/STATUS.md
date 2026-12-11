@@ -30,11 +30,11 @@ empty.
 | Document | What must be redone |
 | --- | --- |
 | [PRD.md](PRD.md) | Drop Use versions and "a file with no versions"; move equipment, Dwellings, Levels and Attached zones to the per-version column; records on the Building Group (BV-18); ids unique within a version (BV-19), which changes the Duplicate command, the "reads that see every version" table and what an extension reads |
-| [PLAN.md](PLAN.md) | Records on the Building Group (BV-18) and a home per record kind; identity and reference lookup scoped to a version (BV-19), with Duplicate as a plain copy; BV-S2 and BV-S3 for a file that always has a Building Group; how today's files gain one |
+| [PLAN.md](PLAN.md) | Records on the Building Group (BV-18) and a home per record kind; identity and reference lookup scoped to a version (BV-19); Duplicate with no id repair but a make-unique pass at every level and a rewrite of stored paths; BV-S2 and BV-S3 for a file that always has a Building Group; how today's files gain one |
 | [The mockup](mockups/README.md) | Redrawn 2026-12-11: first Zone, at the root, equipment in a version, exploded. Owed: Ed's click-through; Building Segment settings in a version; journey 7 against SP-2 |
-| [MEASUREMENT.md](MEASUREMENT.md) | The baseline file with its building inside a Group |
+| [MEASUREMENT.md](MEASUREMENT.md) | The baseline file with its building inside a Group; Duplicate timed as make-unique at every level plus the path rewrite, in place of the id repair it assumed |
 | [DECISIONS.md](DECISIONS.md) | Ed's answers to BV-P5, BV-P9 and BV-Q7 to BV-Q10 |
-| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer; fold the proposed rows into `context/SKETCHUP_HOST_BEHAVIOR.md`, two of which correct rows already there; put the spike script on a branch |
+| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer; fold the proposed rows into `context/SKETCHUP_HOST_BEHAVIOR.md`: one refines the re-placing row (write the name after the erase; the shipping Spaces step already does), and the re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first; the spike script is on a branch for review |
 
 ## Next step
 
