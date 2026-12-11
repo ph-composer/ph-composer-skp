@@ -10,7 +10,7 @@ var JOURNEYS = [
   { title: "Switch", hint: "<em>Open the version name</em> and pick another. Watch the Version row, the table and the drawing. Then try it from Assemblies, which is shared." },
   { title: "At the root", hint: "The user pressed Escape and is at the Model root. <em>Make Zone</em> still lands in the version." },
   { title: "Shared type", hint: "Wall-01 is used by three versions, and Existing is Locked, so it is read-only. <em>Make a copy for v1-big-glazing</em>, or unlock Existing in Manage versions and come back." },
-  { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
+  { title: "Equipment", hint: "Equipment belongs to the version; heat pump models are shared. <em>Open the version name</em> and pick Existing, then try the other sub-tabs." },
   { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
   { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back. <em>Other versions</em> leaves it unrecovered." },
   { title: "Segment settings", hint: "A Building Segment belongs to its version. <em>Open House's settings</em>, then pick Existing and open them again." },
@@ -29,9 +29,9 @@ var SUBS = { Zones: ["Geometry", "Spaces", "Programs"], Programs: ["Programs", "
   "Window Types": ["Types", "U-Values", "Schedule"], "Thermal Bridges": ["Types", "Schedule"],
   Mechanical: ["Ventilation", "Heat Pumps", "Hot Water", "Pumps", "Fans", "Electric Heating"] };
 var PER_VERSION = { "Window Types": "Schedule", "Thermal Bridges": "Schedule" };
-var MECH = { Ventilation: ["Ventilator", "Ventilators"], "Heat Pumps": ["Heat pump indoor unit", "heat pump units"],
-  "Hot Water": ["Hot Water Heater", "Hot Water Heaters"], Pumps: ["Pump", "pumps"], Fans: ["Fan", "fans"],
-  "Electric Heating": ["Electric heater", "electric heaters"] };
+var MECH = { Ventilation: ["Ventilator", "Ventilators", "Ventilator"], "Heat Pumps": ["Heat pump indoor unit", "heat pump units", "Indoor Unit"],
+  "Hot Water": ["Hot Water Heater", "Hot Water Heaters", "Hot Water Heater"], Pumps: ["Pump", "pumps", "Pump"], Fans: ["Fan", "fans", "Fan"],
+  "Electric Heating": ["Electric heater", "electric heaters", "Electric Heater"] };
 var FEEDBACK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
 var S;
@@ -234,13 +234,13 @@ function assembliesTab() {
 function mechanicalTab() {
   var v = current(), system = sub("Mechanical"), kind = MECH[system], rows = live() ? v.plant.filter(function (e) { return e[1] === kind[0]; }) : [];
   return '<div class="mk-head"><div class="phc-heading"><h1>Mechanical</h1></div>' +
-    (live() ? btn("+ New " + kind[0], "noop", { cls: "primary", disabled: !!v.locked }) : "") + "</div>" + subtabs("Mechanical") +
+    (live() ? btn("+ New " + kind[2], "noop", { cls: "primary", disabled: !!v.locked }) : "") + "</div>" + subtabs("Mechanical") +
     (!live() ? '<p class="mk-muted">' + (v ? "No version is active." : "Equipment belongs to a building. Make the first Zone to begin.") + "</p>" :
     !rows.length ? '<p class="mk-muted">No ' + kind[1] + " in <b>" + esc(v.name) + "</b>.</p>" :
     '<p class="mk-muted">Equipment of <b>' + esc(v.name) + "</b>. Every version has its own.</p>" +
     '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Tag</th><th>Kind</th><th>Serves</th></tr></thead><tbody>' +
     rows.map(function (e) {
-      return '<tr class="tier-0"><td class="mk-name">' + e[0] + "</td><td>" + e[1] + "</td><td>" + e[2] + "</td></tr>";
+      return '<tr class="tier-0"><td class="mk-name">' + e[0] + "</td><td>" + (system === "Heat Pumps" ? "Indoor unit, model HP wall unit" : e[1]) + "</td><td>" + e[2] + "</td></tr>";
     }).join("") + "</tbody></table></div>") + (system === "Heat Pumps" ? modelsTable() : "");
 }
 /* A shared tab with one sub-tab that lists the active version's objects: placed windows, thermal-bridge Edges. */
