@@ -146,7 +146,10 @@ function assembliesTab() {
 
 function mechanicalTab() {
   var v = current(), others = S.versions.filter(function (o) { return o.id !== S.active; }).map(function (o) { return esc(o.name); });
-  if (!v) return '<div class="phc-heading"><h1>Mechanical</h1></div><p class="mk-muted">Equipment belongs to a building. Make the first Zone to begin.</p>';
+  if (!v || S.exploded) {
+    return '<div class="phc-heading"><h1>Mechanical</h1></div><p class="mk-muted">' +
+      (v ? "No version is active." : "Equipment belongs to a building. Make the first Zone to begin.") + "</p>" + modelsTable();
+  }
   return '<div class="mk-head"><div class="phc-heading"><h1>Mechanical</h1></div>' + btn("+ New Ventilator", "noop", { cls: "primary", disabled: !!v.locked }) + "</div>" +
     '<p class="mk-muted">Equipment of <b>' + esc(v.name) + "</b>." + (others.length ? " " + others.join(" and ") + (others.length > 1 ? " have" : " has") + " their own." : "") + "</p>" +
     '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Tag</th><th>Kind</th><th>Serves</th></tr></thead><tbody>' +
@@ -156,7 +159,7 @@ function mechanicalTab() {
 }
 /* Heat pump equipment models are shared Types (BV-34): the same list in every version. */
 function modelsTable() {
-  var n = S.versions.filter(function (o) { return o.plant.some(function (e) { return e[1].indexOf("Heat pump") === 0; }); }).length;
+  var n = S.versions.filter(function (o) { return !(S.exploded && o.id === S.active) && o.plant.some(function (e) { return e[1].indexOf("Heat pump") === 0; }); }).length;
   var used = n === 0 ? "Not used" : n === 1 ? "1 version" : n + " versions";
   return '<div class="mk-head mk-sub"><h2>Heat pump models</h2><span class="mk-badge">Shared by every version</span></div>' +
     '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Model</th><th>Kind</th><th>Used in</th></tr></thead><tbody>' +
@@ -167,7 +170,7 @@ function modelsTable() {
 
 function exportTab() {
   var v = current();
-  if (!v) return '<div class="phc-heading"><h1>Export</h1></div><p class="mk-muted">Nothing to export yet.</p>';
+  if (!v || S.exploded) return '<div class="phc-heading"><h1>Export</h1></div><p class="mk-muted">' + (v ? "No version is active." : "Nothing to export yet.") + "</p>";
   return '<div class="phc-heading"><h1>Export</h1></div><p>Exports <b>' + esc(v.name) + "</b> only" +
     (S.versions.length > 1 ? ". Nothing from the other versions is included" : "") + '.</p><p class="mk-muted">File: house-' + esc(v.name) + ".hbjson</p>" +
     btn("Export HBJSON…", "noop", { cls: "primary" });
@@ -377,5 +380,6 @@ var STEPS = {
   doleave: function () { ACTS["do-leave"](); },
   adopt: function () { ACTS.adopt(); },
   old: function () { S.versions = []; S.active = null; S.loose = [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]]; },
-  nativecopy: function () { ACTS.nativecopy(); }
+  nativecopy: function () { ACTS.nativecopy(); },
+  mech: function () { S.tab = "Mechanical"; }
 };

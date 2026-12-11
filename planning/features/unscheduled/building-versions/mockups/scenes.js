@@ -2,7 +2,7 @@
 /* exported SCENES */
 var SCENES = [
   { group: "1. First Zone", try: "Make Zone, then open the version name",
-    shots: [{ png: "first-empty", journey: 1 }, { png: "first-zone", journey: 1, do: "first" }] },
+    shots: [{ png: "first-empty", journey: 1 }, { png: "first-zone", journey: 1, do: "first" }, { png: "first-mechanical", journey: 1, do: "mech" }] },
   { group: "2. Switch", try: "Open the version name and pick another",
     shots: [{ png: "active", journey: 2 }, { png: "switcher", journey: 2, do: "menu" },
       { png: "existing-locked", journey: 2, do: "existing" }, { png: "duplicate", journey: 2, do: "dup" },
@@ -18,7 +18,7 @@ var SCENES = [
   { group: "7. Exploded", try: "Undo Explode. Or open Other versions, pick one and confirm",
     shots: [{ png: "exploded", journey: 7 }, { png: "exploded-undone", journey: 7, do: "undo" },
       { png: "lost-others", journey: 7, do: "menu" }, { png: "lost-leave", journey: 7, do: "leave" },
-      { png: "lost-left", journey: 7, do: "leave,doleave" }] },
+      { png: "lost-left", journey: 7, do: "leave,doleave" }, { png: "lost-mechanical", journey: 7, do: "mech" }] },
   { group: "8. Segment settings", try: "Open House's settings, then pick Existing and open them again",
     shots: [{ png: "segment", journey: 8, do: "seg" }, { png: "segment-existing", journey: 8, do: "existing,seg" },
       { png: "segment-narrow", journey: 8, do: "seg", size: "420x732" }] },

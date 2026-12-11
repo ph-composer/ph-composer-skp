@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-37 the same day. No decision row is open. The mockup click-through is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-37 the same day. One row is open (BV-Q15). The mockup click-through is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -41,10 +41,10 @@ describes one building belongs to its version.
 | Zones, Faces and their adjacency pairs | Assemblies, Materials, Window Types and their parts |
 | Spaces | Thermal Bridge, Pipe and Duct Types |
 | Window Units | Programs, Schedules and Equipment Sets |
-| Thermal-bridge Edges | Site shading placed outside every version (BV-08) |
-| Piping and Ducting groups | Site, climate, true north and Model settings (BV-09) |
-| Shading placed in the version (BV-08) | Which version is active, and the order of the versions |
-| Building Segments, every setting on them, and which Segment new Zones join (BV-09) | |
+| Thermal-bridge Edges | Heat pump equipment models (BV-34) |
+| Piping and Ducting groups | Site shading placed outside every version (BV-08) |
+| Shading placed in the version (BV-08) | Site, climate, true north and Model settings (BV-09) |
+| Building Segments, every setting on them, and which Segment new Zones join (BV-09) | Which version is active, and the order of the versions |
 | Levels and Attached zones (BV-16) | |
 | Dwellings (BV-15) | |
 | Ventilators, Hot Water Systems, Heaters and Tanks, heat pump units, electric heaters, fans and pumps (BV-15) | |
@@ -72,7 +72,8 @@ Group (BV-37).
 
 - **Before the first Zone.** The shared tabs work: Climate, Programs, Assemblies and Window Types. The
   Zones tab says there are no Zones yet. Mechanical says equipment belongs to a building and asks for the
-  first Zone. The version bar is not shown.
+  first Zone, and still lists the shared heat pump models (BV-34). The version bar is not shown, unless
+  Zones are already at the root, when it carries their notice alone (BV-35).
 - **Make Zone.** The first Make Zone creates the Building Group around the new Zone, as the first
   version, and says so in one line. It is one Undo step. The user stays at the Model root, so the bar
   shows the root state and offers **Open**.

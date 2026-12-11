@@ -19,8 +19,9 @@ sitting. The other checks in
 | SP-3 | A lock disables native Explode, Delete, Cut, Copy, Hide and Edit Group. Ruby writes and edits pass through it. Lock-while-closed opens and closes, but its Undo entries differ from the host record's |
 | SP-4 | An emptied Group goes at commit, or at close if emptied while open. Both guide placeholders die to Edit > Delete Guides. Grouping root Zones and adopting a root Zone both keep ids, records and glue. A Scene shows a hidden version again |
 
-Owed, each needing a held drag, a double-click or the clipboard: a native copy of the Building Group; a
-native Move of a locked Group; a double-click into the Group and Escape out; a click on a Scene tab.
+Owed, each needing a held drag, a double-click or the clipboard: a native copy of the Building Group,
+read also as an array copy and with a distance typed after the move, since BV-37 finishes the copy as a
+version right after the gesture; a native Move of a locked Group; a double-click into the Group and Escape out; a click on a Scene tab.
 
 ## What is known before running
 

@@ -1,7 +1,7 @@
 # Building versions: decisions
 
 DATE: 2026-12-11
-STATUS: Decided rows are Ed's. Every proposed and open row up to BV-Q10 was decided or answered on 2026-12-11; each names the decision that settled it. The review (BV-13 to BV-33) and the host spikes of 2026-12-11 changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1. BV-Q11 to BV-Q14 were found while the PRD and PLAN were rewritten; Ed answered them the same day as BV-34 to BV-37, each as recommended. No row is open.
+STATUS: Decided rows are Ed's. Every proposed and open row up to BV-Q10 was decided or answered on 2026-12-11; each names the decision that settled it. The review (BV-13 to BV-33) and the host spikes of 2026-12-11 changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1. BV-Q11 to BV-Q14 were found while the PRD and PLAN were rewritten; Ed answered them the same day as BV-34 to BV-37, each as recommended. BV-Q15 is open: BV-36 raised it.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -50,7 +50,7 @@ utilization patterns. `PhxVariant` owns the building, its site, its certificatio
 | BV-29 | No start year per version in the first release; versions have an order only. An extension can store a year on the version. Answers BV-Q2 |
 | BV-30 | Carrying a fix to the other versions comes later, with comparison. Under BV-19 the counterpart of an object is the one with the same id. Answers BV-Q3 |
 | BV-31 | Size and speed limits are set from BV-S0's numbers. Answers BV-Q4 |
-| BV-32 | There is no empty version. A version comes from the first Zone in a new file, or from Duplicate. Answers BV-Q5 |
+| BV-32 | There is no empty version. A version comes from the first Zone in a new file, or from Duplicate. Answers BV-Q5. Two more origins were added later, neither of them empty: grouping Zones already at the root (BV-35) and a native copy of a Building Group (BV-37) |
 | BV-33 | An agent may read and export a named version. It may not switch the active version, which stays with the user. Answers BV-Q6 |
 
 ## Decided by Ed in the walk-through, 2026-12-11
@@ -96,3 +96,4 @@ BV-Q11 to BV-Q14, asked one at a time after the documents were rewritten.
 | BV-Q12 | **Answered by BV-37: it becomes an inactive version.** What happens to a native copy of a Building Group (Option-Move, or Copy and Paste)? No decision covers it. The host record says a native copy arrives with its instance dictionaries, so the copy would carry the version record and every Building Segment and equipment record, under the same version id. That reading is one of the owed gestures | It becomes a version named as a copy, finished the way Duplicate finishes one, then hidden and locked as an inactive version, with a line saying so. If the owed reading shows the dictionaries do not arrive, the copy is undone with a notice instead |
 | BV-Q13 | **Answered by BV-35: a notice and one command.** How do Zones at the Model root, outside every version, get into one? They arrive by a paste at the root, by an explode that was not undone, and in every file made before this feature. BV-17 covers only a Zone made at the root. A read may not repair or move anything | The version bar says how many Zones are outside the building and offers one command: move them into the active version, or, in a file with no version, group them as the first one. One Undo step. Nothing moves when the file opens. Until then the tables do not list them, which the notice says |
 | BV-Q14 | **Answered by BV-36: none until the user picks.** Which version is active after the active one is lost and not recovered? BV-22 gives the notice with Undo and Rebuild, and says nothing about a user who takes neither | The notice stays, and the panel shows no building, until the user takes Undo or Rebuild or picks another version from the bar. A file left with no version is back to the state before its first Zone |
+| BV-Q15 | What does Make Zone do when the file has versions and none is active (BV-36)? BV-17 places a Zone made at the root in the active version, and there is none. The same goes for a pipe or duct linked at the root, and for any write to a record a version owns | Refused, with the reason beside the button: take Undo or Rebuild, or pick a version. A Zone made then would be loose at the root, or would start a version from nothing (BV-32) |

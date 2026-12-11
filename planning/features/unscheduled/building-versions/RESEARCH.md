@@ -94,5 +94,6 @@ The rest are BV-S1's.
 | 12 | Whether the open version can be copied in place, or must be closed first | Open |
 | 13 | Duplicate's time at 30 and 200 Zones | Open ([MEASUREMENT](MEASUREMENT.md#timing-duplicate)) |
 | 14 | Make Zone and the Building Group around the new Zone in one operation, for the first Zone in a file | Open. Measured only for Zones made in an earlier operation |
+| 15 | A native copy of the Building Group can be recognised and finished as a version in deferred work (BV-37): whether its instance dictionaries arrive, and what an array copy or a typed distance does once the copy is hidden and locked | Open. It follows the owed native-copy gesture in [SPIKES.md](SPIKES.md#outcome) |
 
 The four native gestures and the Scene-change check are listed in [SPIKES.md](SPIKES.md#outcome).
