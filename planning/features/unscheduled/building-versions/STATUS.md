@@ -8,7 +8,7 @@ ISSUE: none (local planning draft)
 ## Current state
 
 PRD and mockup drafted 2026-12-11 after an interview that settled the name and five more scope decisions
-(BV-01 to BV-12 in [DECISIONS.md](DECISIONS.md)). Ed's review began the same day (BV-13 to BV-20) and is still open. The four host spikes in [SPIKES.md](SPIKES.md) ran on 2026-12-11 with no crash ([results](evidence/host-spikes.md)): records on the Group work, and Undo recovers an exploded version in full. Nothing is
+(BV-01 to BV-12 in [DECISIONS.md](DECISIONS.md)). Ed's review began the same day (BV-13 to BV-25); the open rows left are BV-Q2 to BV-Q6. The four host spikes in [SPIKES.md](SPIKES.md) ran on 2026-12-11 with no crash ([results](evidence/host-spikes.md)): records on the Group work, and Undo recovers an exploded version in full. Nothing is
 implemented, and nothing has been measured or run in SketchUp.
 
 | Stage | Scope | State |
@@ -24,7 +24,7 @@ implemented, and nothing has been measured or run in SketchUp.
 
 ## Owed after the review
 
-The review on 2026-12-11 has settled BV-13 to BV-20 so far. No stage is authorized until this table is
+The review on 2026-12-11 settled BV-13 to BV-25. No stage is authorized until this table is
 empty.
 
 | Document | What must be redone |
@@ -33,10 +33,10 @@ empty.
 | [PLAN.md](PLAN.md) | Records on the Building Group (BV-18) and a home per record kind; identity and reference lookup scoped to a version (BV-19); Duplicate with no id repair but a make-unique pass at every level and a rewrite of stored paths; BV-S2 and BV-S3 for a file that always has a Building Group; how today's files gain one |
 | [The mockup](mockups/README.md) | Redrawn 2026-12-11: first Zone, at the root, equipment in a version, exploded. Owed: Ed's click-through; Building Segment settings in a version; journey 7 against SP-2 |
 | [MEASUREMENT.md](MEASUREMENT.md) | The baseline file with its building inside a Group; Duplicate timed as make-unique at every level plus the path rewrite, in place of the id repair it assumed |
-| [DECISIONS.md](DECISIONS.md) | Ed's answers to BV-P5, BV-P9 and BV-Q7 to BV-Q10 |
-| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer; fold the proposed rows into `context/SKETCHUP_HOST_BEHAVIOR.md`: one refines the re-placing row (write the name after the erase; the shipping Spaces step already does), and the re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first; the spike script is on a branch for review |
+| [DECISIONS.md](DECISIONS.md) | BV-Q2 to BV-Q6, and the proposals BV-P1, BV-P6 and BV-P8, still wait for Ed |
+| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer, and the Scene-change check BV-24 needs; fold the proposed rows into `context/SKETCHUP_HOST_BEHAVIOR.md`: one refines the re-placing row (write the name after the erase; the shipping Spaces step already does), and the re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first; the spike script is on a branch for review |
 
 ## Next step
 
-Ed answers the open rows in DECISIONS.md and clicks through the mockup. PRD and PLAN are then rewritten from them. BV-S0
+Ed clicks through the mockup. PRD and PLAN are then rewritten from the decisions and the mockup. BV-S0
 and BV-S1 run in SketchUp, so each needs its own yes.

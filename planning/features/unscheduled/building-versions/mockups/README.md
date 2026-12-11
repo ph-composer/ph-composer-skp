@@ -1,7 +1,7 @@
 # Versions mockup
 
 DATE: 2026-12-11
-STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-19; Ed has not clicked through it. Journey 7 (Exploded) shows BV-P9 and waits on SP-2
+STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-19; Ed has not clicked through it. Journey 7 (Exploded) shows BV-22
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 

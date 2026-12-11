@@ -12,7 +12,7 @@ var JOURNEYS = [
   { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for this version</em>." },
   { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
   { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
-  { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> brings it back." }
+  { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back." }
 ];
 var TABS = ["Climate", "Zones", "Programs", "Assemblies", "Window Types", "Mechanical", "Export"];
 
@@ -51,7 +51,7 @@ function bar() {
   if (S.exploded) {
     return '<div class="vb is-lost">' + svg("alert", 16) + '<span class="vb-where"><b>' + esc(v.name) + "</b> was exploded in SketchUp. Its Building Segment, " +
       "2 Levels and " + v.plant.length + " equipment records went with its Group. Its Zones are loose at the Model root.</span>" +
-      btn("Undo Explode", "undo-explode", { cls: "primary" }) + "</div>";
+      btn("Undo Explode", "undo-explode", { cls: "primary" }) + btn("Rebuild", "rebuild", { tip: "Group its Zones again and put its records back, without Undo" }) + "</div>";
   }
   var where = S.outside ? "At the Model root. A new Zone joins this version; shading marked here is shared by every version." :
     v.locked ? "Locked. You can look and export, not edit." : "Drawing in this version";
@@ -207,6 +207,7 @@ var ACTS = {
     current().zones.push([taken ? "Zone " + (current().zones.length + 1) : "Level 3", 58.0]);
     Mockup.notice("Zone “" + current().zones[current().zones.length - 1][0] + "” added to " + esc(current().name) + ".");
   },
+  rebuild: function () { S.exploded = false; Mockup.notice("Rebuilt " + esc(current().name) + " from its records. One Undo."); },
   "undo-explode": function () { S.exploded = false; Mockup.notice("Restored " + esc(current().name) + " with its records."); },
   dup: function (v) { S.dialog = { kind: "dup", v: v }; },
   rename: function (v) { S.dialog = { kind: "rename", v: v }; },
