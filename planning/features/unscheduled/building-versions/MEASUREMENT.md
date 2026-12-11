@@ -68,7 +68,11 @@ Report medians with the spread. Record the build, SketchUp version, machine and 
 ## First run: today's build
 
 It needs no product change. Build each size inside a Building Group, then copy the Group in the file
-until there are 2, 5 and 10, and hide all but one.
+until there are 2, 5 and 10, and hide all but one. Each copy is made unique at every level first. A Ruby
+copy leaves the nested Groups shared with the original
+([host spikes](evidence/host-spikes.md#sp-1-records-on-the-group)), and a file with shared definitions
+would understate a full copy. Before any number is taken the script checks that no Group definition has
+more than one instance.
 
 It answers file size, save, open, memory and navigation for good, because those depend on geometry. It
 also gives the **worst case** for reads: today's build has no filter, so every set is read. The gap

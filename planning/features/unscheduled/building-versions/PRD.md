@@ -71,7 +71,8 @@ create ahead of time, and there is no empty version (BV-13, BV-32).
   Zones tab says there are no Zones yet. Mechanical says equipment belongs to a building and asks for the
   first Zone. The version bar is not shown.
 - **Make Zone.** The first Make Zone creates the Building Group around the new Zone, as the first
-  version, and says so in one line. It is one Undo step.
+  version, and says so in one line. It is one Undo step. The user stays at the Model root, so the bar
+  shows the root state and offers **Open**.
 - **From then on** the version bar shows, in a one-version file too (BV-20). It is where Duplicate lives
   and where the panel says the user is at the Model root.
 

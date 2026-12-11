@@ -93,5 +93,6 @@ The rest are BV-S1's.
 | 11 | Undo after an explode of the Building Group on SketchUp 2023, the compatibility floor | Open. No crash on 26.1.188; the forum reports one on 2023 and 2024 |
 | 12 | Whether the open version can be copied in place, or must be closed first | Open |
 | 13 | Duplicate's time at 30 and 200 Zones | Open ([MEASUREMENT](MEASUREMENT.md#timing-duplicate)) |
+| 14 | Make Zone and the Building Group around the new Zone in one operation, for the first Zone in a file | Open. Measured only for Zones made in an earlier operation |
 
 The four native gestures and the Scene-change check are listed in [SPIKES.md](SPIKES.md#outcome).

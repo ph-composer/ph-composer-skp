@@ -241,7 +241,7 @@ var ACTS = {
   makezone: function () {
     if (!current()) {
       S.versions = [{ id: "b1", name: "Building", zones: [["Level 1", 82.0]], win: .5, plant: [] }];
-      S.next = 2; activate("b1");
+      S.next = 2; activate("b1"); S.outside = true;
       return Mockup.notice("Zone “Level 1” made. Your building is the Group “Building”, the first version.");
     }
     var taken = current().zones.some(function (z) { return z[0] === "Level 3"; });
