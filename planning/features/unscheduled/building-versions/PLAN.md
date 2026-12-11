@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-40 the same day. No stage is authorized. No decision row is open
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-43 the same day. No stage is authorized. No decision row is open
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -280,7 +280,7 @@ each runs in SketchUp, so each needs Ed's yes.
 | **BV-S1** Host checks | The checks still open in [RESEARCH](RESEARCH.md#to-check-in-sketchup): the Duplicate recipe end to end with its timing, a native copy of the Building Group finished as a version (BV-37), a first Zone grouped in its own operation, a line group re-placed into a Group, and Undo after an explode on the compatibility floor, with a throwaway prototype in `tools/spikes/`. The four owed gestures and the Scene check run in the same sitting if Ed is at the Mac | Each has an answer in `context/SKETCHUP_HOST_BEHAVIOR.md`. If Duplicate breaks glue or Volumes, or takes minutes on the large file, its route returns to Ed |
 | **BV-S2** Scope and homes | The versions index and scope in core; `home:` on record kinds and the engine's holder; the walk filter and its guard test; identity narrowed to a version; the version-home kinds moved. No commands and no screens | With a script-built two-version file, every table, check and export reads one version, and the other version's ids raise no finding. A one-version file exports the HBJSON its building gave at the root |
 | **BV-S3** The Building Group | First Zone, adoption at the root, the root-Zones command (BV-35), Duplicate, a native copy finished as a version (BV-37), Switch, Delete, Locked, the Scene correction and the lost-version watch with Undo, Rebuild and the no-active-version state (BV-36), as operations | Duplicating a version and exporting the copy gives the original's HBJSON. Grouping a root-level file leaves its HBJSON unchanged. One Undo reverses each change to the Model |
-| **BV-S4** Screens | The two-row tab bar with the Version row and its change animation (BV-39), the version name on the Schedule sub-tabs (BV-40), switcher, Manage versions, the root state, the lost-version notice, the Zones-outside notice, Building Segment settings and Mechanical naming the version, the export name | The mockup's ten journeys work in SketchUp |
+| **BV-S4** Screens | The two-row tab bar with the Version row and its change animation (BV-39), the version name on the Schedule sub-tabs (BV-40), the corner-tick overlay at the root (BV-43), switcher, Manage versions, the root state, the lost-version notice, the Zones-outside notice, Building Segment settings and Mechanical naming the version, the export name | The mockup's ten journeys work in SketchUp |
 | **BV-S5** Shared Types | The "Used in" warning, Make a copy for this version, Replace Assembly, the Locked refusal of a file-wide edit | Editing a copied Assembly in one version leaves the other's export unchanged |
 | **BV-S6** Extensions | Version reads, reads and export of a named version, agent operations | A test extension exports two versions without changing the user's view, and an agent cannot switch |
 | **BV-S7** Comparison | Later, after its own interview (BV-28) | |

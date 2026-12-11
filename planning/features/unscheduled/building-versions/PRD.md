@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-40 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-43 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -238,7 +238,7 @@ this edit change?*
 | What belongs to the version? | The tab bar holds the shared tabs: Climate, Programs, Assemblies, Window Types, Thermal Bridges, Library. The Version row holds Zones, Mechanical and Export. An info icon beside the label says what a version is |
 | What changed when I switched? | The Version row pulses and its tabs tick. A page that shows the version's content fades in; a shared page stays still (BV-39) |
 | How do I change it? | The name in the Version row opens the list, with Duplicate and Manage versions below it |
-| Am I drawing in the right place? | The row says "Drawing in this version". At the Model root it says so, says that a new Zone still joins this version, and offers **Open** on the version |
+| Am I drawing in the right place? | The row says "Drawing in this version". At the Model root it says so, says that a new Zone still joins this version, and offers **Open** on the version. In the SketchUp window, corner ticks and the version's name mark the closed building (BV-43) |
 | Is this the existing building? | The Existing badge and a lock icon sit beside the name |
 | Whose windows and Edges are these? | The Schedule sub-tabs of Window Types and Thermal Bridges carry the active version's name (BV-40) |
 | Will this edit change another version? | A shared Type says how many versions use it, and offers a copy |
@@ -248,7 +248,11 @@ this edit change?*
 | Why is this Zone not in my table? | A notice under the Version row counts the Zones outside the building and offers to move them in (BV-35) |
 | Where did my copy go? | A native copy of the Building Group is listed as a new version, hidden, and a line says so (BV-37) |
 
-The root state matters most. SketchUp leaves a Group on Escape, so users will end up at the root often.
+The root state matters most. SketchUp leaves a Group on Escape, so users will end up at the root often,
+and a closed Group looks the same as loose geometry. So the cue is drawn where the user is looking: an
+overlay puts tick marks at the corners of a box just outside the building, with the version's name
+(BV-43). It is not geometry, so it cannot be edited and is never out of date. Inside an open version
+SketchUp's own dotted edit box does that job.
 
 ## What an extension can read
 

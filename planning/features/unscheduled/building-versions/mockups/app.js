@@ -139,6 +139,25 @@ function menu() {
     btn(svg("settings", 16) + "Manage versions", "manage")) + "</div>";
 }
 
+/* The building's bounding box in the stand-in drawing, set a little outside it: four front corners, four back.
+   At the root (and for a Locked version, which is never opened) PH-Composer's overlay marks the corners with
+   ticks and names the version (BV-43). Inside the version SketchUp draws its own dotted edit box. */
+function container(v, open) {
+  var x0 = 250, x1 = (v.add ? 540 : 440) + 10, y0 = 80, y1 = 220, d = 32, t = 13, k = 9;
+  var front = [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]];
+  if (open) {
+    return '<g fill="none" stroke="#5b6168" stroke-width=".9" stroke-dasharray="2 3"><path d="M' + x0 + " " + y0 + "H" + x1 + "V" + y1 + "H" + x0 + "Z M" +
+      (x0 + d) + " " + (y0 - d) + "H" + (x1 + d) + "V" + (y1 - d) + "H" + (x0 + d) + "Z" +
+      front.map(function (c) { return " M" + c[0] + " " + c[1] + "l" + d + " -" + d; }).join("") + '"/></g>';
+  }
+  function tick(x, y, sx, sy, back) {
+    return "M" + (x + sx * t) + " " + y + "H" + x + "V" + (y + sy * t) + " M" + x + " " + y + "l" + (back ? -k : k) + " " + (back ? k : -k);
+  }
+  return '<g class="mk-ticks"><path fill="none" stroke="#2a211b" stroke-width="1.8" stroke-linecap="round" d="' +
+    front.map(function (c) { return tick(c[0], c[1], c[2], c[3], false) + " " + tick(c[0] + d, c[1] - d, c[2], c[3], true); }).join(" ") + '"/>' +
+    '<text x="' + (x0 + d + 4) + '" y="' + (y0 - d - 7) + '" font-size="12" font-weight="600" fill="#2a211b">' + esc(v.name) + (v.locked ? " · Locked" : "") + "</text></g>";
+}
+
 /* A stand-in for the SketchUp window: the neighbour is shared by every version, the house is the active one. */
 function drawing() {
   var blank = !current(), v = current() || { win: .5, name: "" }, w = 26 * v.win, h = 30 * v.win;
@@ -152,16 +171,17 @@ function drawing() {
   var cap = blank && S.loose.length ? "SketchUp window: " + S.loose.length + " Zones at the Model root, in no building" :
     blank ? "SketchUp window: loose geometry, no building yet" :
     S.exploded ? "SketchUp window: the Zones of " + esc(v.name) + ", loose at the Model root" :
-    S.outside ? "SketchUp window: at the Model root. " + esc(v.name) + " is shown, closed" :
+    S.outside ? "SketchUp window: at the Model root. Corner ticks and the name mark " + esc(v.name) + ", which is closed" :
     "SketchUp window: " + esc(v.name) + (v.locked ? " (locked)" : " open for editing") +
       (S.versions.length > 1 ? ". Other versions are hidden and locked" : "");
   if (stray) cap += ". " + S.loose.length + " Zones are outside it";
   return '<figure class="mk-view"><figcaption>' + cap + '</figcaption><svg viewBox="0 0 640 240" role="img" aria-label="' + cap + '">' +
     '<g opacity=".3">' + block(40, 100, 110, 110, 24, "#c7cbd0") + '<text x="95" y="160" text-anchor="middle" font-size="13">Neighbor</text></g>' +
-    (S.outside || blank || S.exploded ? '<g opacity=".5">' : "<g>") +
+    (blank || S.exploded ? '<g opacity=".5">' : "<g>") +
     (v.add ? block(440, 150, 100, 60, 24, "#f7f3ea") + pane(490, 182) : "") + block(260, 90, 180, 120, 24, "#f1eee8") +
     [305, 350, 395].map(function (x) { return pane(x, 125) + pane(x, 180); }).join("") + "</g>" +
-    (stray ? '<g stroke-dasharray="4 3">' + block(578, 160, 34, 50, 14, "#fff") + '</g><text x="602" y="228" text-anchor="middle" font-size="12">outside</text>' : "") +
+    (live() ? container(v, !S.outside && !v.locked) : "") +
+    (stray ? '<g stroke-dasharray="4 3">' + block(590, 160, 34, 50, 14, "#fff") + '</g><text x="614" y="228" text-anchor="middle" font-size="12">outside</text>' : "") +
     "</svg></figure>";
 }
 
