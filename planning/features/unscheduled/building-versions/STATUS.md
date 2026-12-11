@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Requested
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 ## Current state
 
@@ -31,7 +31,7 @@ Nothing is implemented. The only SketchUp runs are the four spikes; nothing has 
 
 | Stage | Scope | State |
 | --- | --- | --- |
-| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Requested |
+| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Authorized 2026-12-11; in progress |
 | BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Requested |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
@@ -58,6 +58,7 @@ An empty table authorizes nothing by itself: each stage still needs Ed's yes.
 
 ## Next step
 
-BV-S0, the baseline measurement on today's build, once Ed says go. It needs a GitHub issue first, a small
-change to the performance fixture, and a run in SketchUp. Ed then sets the limits from its numbers (BV-31).
+BV-S0, the baseline measurement on today's build. Ed said go on 2026-12-11, and issue
+[#740](https://github.com/ph-composer/ph-composer-skp/issues/740) is filed. It needs a small change to the
+performance fixture and a run in SketchUp. Ed then sets the limits from its numbers (BV-31).
 BV-S1 follows with its own yes and a sitting at the Mac.

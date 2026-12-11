@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. No decision row is open
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 ## Storage options
 

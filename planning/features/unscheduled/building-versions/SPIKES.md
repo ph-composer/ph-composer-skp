@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Run 2026-12-11 on SketchUp 26.1.188 with no crash. Results are in [evidence/host-spikes.md](evidence/host-spikes.md). Four native gestures are owed to a sitting with a held pointer
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 BV-18 stores a version's records on its Building Group. It is final when SP-1 and SP-2 pass. SP-3 and
 SP-4 settle the lock, the explode protection and the open part of BV-13. All four run first, in one

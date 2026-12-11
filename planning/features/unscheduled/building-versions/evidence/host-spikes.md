@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Measured in SketchUp 26.1.188; not yet folded into the host record
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 Results for [SPIKES.md](../SPIKES.md) SP-1 to SP-4. Raw event logs (`events-*.jsonl`), snapshots
 (`snap-*.json`) and fixture files are in gitignored `_private/host/building-versions/`, cited below by file

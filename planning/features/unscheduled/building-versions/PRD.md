@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-53 the same day. No decision row is open, and Ed's click-through of the mockup is complete
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 Decision ids (BV-) are in [DECISIONS.md](DECISIONS.md). What the code does today is in
 [RESEARCH.md](RESEARCH.md).

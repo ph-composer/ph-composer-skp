@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Plan, brought up to date with BV-13 to BV-33 on 2026-12-11. Nothing has been measured beyond the host spikes. Every SketchUp run needs Ed's yes first
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 ## The question
 

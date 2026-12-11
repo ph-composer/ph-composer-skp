@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Decided rows are Ed's. Every proposed and open row up to BV-Q10 was decided or answered on 2026-12-11; each names the decision that settled it. The review (BV-13 to BV-33) and the host spikes of 2026-12-11 changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1. BV-Q11 to BV-Q14 were found while the PRD and PLAN were rewritten; Ed answered them the same day as BV-34 to BV-37, each as recommended. BV-36 raised BV-Q15, answered as BV-38. Ed's click-through of the mockup is complete: BV-39 to BV-53. No row is open.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 ## Decided by Ed, 2026-12-11
 

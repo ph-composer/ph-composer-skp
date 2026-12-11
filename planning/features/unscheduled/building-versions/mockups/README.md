@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Reviewed. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-33; Ed clicked through all ten journeys the same day (BV-39 to BV-53). Journey 7 (Exploded) shows BV-22 and was checked against SP-2. Journey 8 (Segment settings) was added the same day. BV-34 to BV-38 then added the shared heat pump models to journey 5, the list of other versions to journey 7, and journeys 9 (Zones outside) and 10 (Native copy). The shell was then redrawn on the real panel (nine tabs, sub-tabs, units, footer) with three tab-bar layouts to compare. Ed chose the Version row under the tab bar (BV-39), and the other two were removed
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 Built on the mockup kit (`tools/ui-preview/.index.md`, "Mockup kit"). Open it through the UI preview
 server; the strip at the top picks a journey, `?journey=N&do=a,b` replays a state.

@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Requested. PRD, plan and mockup follow BV-01 to BV-54 (2026-12-11); no decision row is open; Ed's click-through of the mockup is complete; nothing is owed before BV-S0 but Ed's yes; no implementation authorized.
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 Several versions of the building in one SketchUp file: an existing building and its retrofit, design
 options, or the phases of a project. Each version is a full copy of the building. One is active at a

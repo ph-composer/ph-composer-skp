@@ -3,7 +3,7 @@
 DATE: 2026-12-11
 STATUS: Read from source at `86638993`, and again at `ceda71cc` on 2026-12-11 for the rewritten plan. The host checks that have run are in [evidence/host-spikes.md](evidence/host-spikes.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none (local planning draft)
+ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
 Paths under `src/ph_composer/` unless they say otherwise.
 
