@@ -6,24 +6,29 @@
 var svg = Mockup.svg, esc = Mockup.esc;
 
 var JOURNEYS = [
-  { title: "Start", hint: "A file with no versions looks as it does today. <em>Use versions…</em> begins." },
+  { title: "First Zone", hint: "A new file has no building yet. <em>Make Zone</em> creates it, as the first version." },
   { title: "Switch", hint: "<em>Open the version name</em> under the tabs. Watch the drawing and the table change." },
-  { title: "Outside", hint: "The user pressed Escape and left the version's Group. <em>Return to v1</em>." },
-  { title: "Shared edit", hint: "Wall-01 is used by three versions. <em>Make a copy for this version</em>." },
-  { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." }
+  { title: "At the root", hint: "The user pressed Escape and is at the Model root. <em>Make Zone</em> still lands in the version." },
+  { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for this version</em>." },
+  { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
+  { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
+  { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> brings it back." }
 ];
 var TABS = ["Climate", "Zones", "Programs", "Assemblies", "Window Types", "Mechanical", "Export"];
 
 var S;
 function init(journey) {
   var none = journey === 1;
+  var old = [["Boiler", "Hot Water Heater", "Level 1, Level 2"], ["Bath fan", "Fan", "Level 2"]];
+  var plant = [["ERV-1", "Ventilator", "Level 1, Level 2, Addition"], ["HPWH-1", "Hot Water Heater", "Level 1, Level 2, Addition"],
+    ["HP-1", "Heat pump indoor unit", "Level 1"]];
   S = {
-    tab: journey === 4 ? "Assemblies" : "Zones", view: journey === 5 ? "manage" : "tab",
-    active: none ? null : "v1", outside: journey === 3, menu: false, dialog: null, copied: false, next: 3,
+    tab: journey === 4 ? "Assemblies" : journey === 5 ? "Mechanical" : "Zones", view: journey === 6 ? "manage" : "tab",
+    active: none ? null : "v1", outside: journey === 3, exploded: journey === 7, menu: false, dialog: null, copied: false, next: 3,
     versions: none ? [] : [
-      { id: "ex", name: "Existing", existing: true, locked: true, zones: [["Level 1", 82.0], ["Level 2", 64.5]], win: .5 },
-      { id: "v1", name: "v1-big-glazing", zones: [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]], win: 1, add: 1 },
-      { id: "v2", name: "v2-small-glazing", zones: [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]], win: .6, add: 1 }
+      { id: "ex", name: "Existing", existing: true, locked: true, zones: [["Level 1", 82.0], ["Level 2", 64.5]], win: .5, plant: old },
+      { id: "v1", name: "v1-big-glazing", zones: [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]], win: 1, add: 1, plant: plant, from: "Existing" },
+      { id: "v2", name: "v2-small-glazing", zones: [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]], win: .6, add: 1, plant: plant, from: "v1-big-glazing" }
     ]
   };
 }
@@ -43,12 +48,17 @@ function marks(v) {
 function bar() {
   var v = current();
   if (!v) return "";
-  var where = S.outside ? "You are outside this version. What you draw now belongs to every version." :
+  if (S.exploded) {
+    return '<div class="vb is-lost">' + svg("alert", 16) + '<span class="vb-where"><b>' + esc(v.name) + "</b> was exploded in SketchUp. Its Building Segment, " +
+      "2 Levels and " + v.plant.length + " equipment records went with its Group. Its Zones are loose at the Model root.</span>" +
+      btn("Undo Explode", "undo-explode", { cls: "primary" }) + "</div>";
+  }
+  var where = S.outside ? "At the Model root. A new Zone joins this version; shading marked here is shared by every version." :
     v.locked ? "Locked. You can look and export, not edit." : "Drawing in this version";
-  return '<div class="vb' + (S.outside ? " is-outside" : "") + '"><span class="vb-label">Version</span>' +
+  return '<div class="vb' + (S.outside ? " is-root" : "") + '"><span class="vb-label">Version</span>' +
     btn(esc(v.name) + " " + svg("chev", 12), "menu", { cls: "vb-switch" }) + marks(v) +
     '<span class="vb-where">' + where + "</span>" +
-    (S.outside ? btn("Return to " + esc(v.name), "return", { cls: "primary" }) : "") + "</div>";
+    (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>";
 }
 
 function menu() {
@@ -64,31 +74,35 @@ function menu() {
 
 /* A stand-in for the SketchUp window: the neighbour is shared by every version, the house is the active one. */
 function drawing() {
-  var v = current() || { win: .5, name: "" }, w = 26 * v.win, h = 30 * v.win;
+  var blank = !current(), v = current() || { win: .5, name: "" }, w = 26 * v.win, h = 30 * v.win;
   function pane(x, y) { return '<rect x="' + (x - w / 2) + '" y="' + (y - h / 2) + '" width="' + w + '" height="' + h + '" fill="#b8d2df" stroke="#2a211b"/>'; }
   function block(x, y, bw, bh, d, fill) {
     return '<g stroke="#2a211b" stroke-width="1.2"><path d="M' + x + " " + y + "h" + bw + "v" + bh + "h-" + bw + 'z" fill="' + fill + '"/>' +
       '<path d="M' + x + " " + y + "l" + d + " -" + d + "h" + bw + "l-" + d + " " + d + 'z" fill="#fff"/>' +
       '<path d="M' + (x + bw) + " " + y + "l" + d + " -" + d + "v" + bh + "l-" + d + " " + d + 'z" fill="#d5d8dc"/></g>';
   }
-  var cap = S.outside ? "SketchUp window: at the Model root, outside every version" :
-    v.name ? "SketchUp window: " + esc(v.name) + (v.locked ? " (locked)" : " open for editing") + ". Other versions are hidden" : "SketchUp window";
+  var cap = blank ? "SketchUp window: loose geometry, no building yet" :
+    S.exploded ? "SketchUp window: the Zones of " + esc(v.name) + ", loose at the Model root" :
+    S.outside ? "SketchUp window: at the Model root. " + esc(v.name) + " is shown, closed" :
+    "SketchUp window: " + esc(v.name) + (v.locked ? " (locked)" : " open for editing") +
+      (S.versions.length > 1 ? ". Other versions are hidden and locked" : "");
   return '<figure class="mk-view"><figcaption>' + cap + '</figcaption><svg viewBox="0 0 640 240" role="img" aria-label="' + cap + '">' +
     '<g opacity=".3">' + block(40, 100, 110, 110, 24, "#c7cbd0") + '<text x="95" y="160" text-anchor="middle" font-size="13">Neighbor</text></g>' +
-    (S.outside ? '<g opacity=".5">' : "<g>") +
+    (S.outside || blank || S.exploded ? '<g opacity=".5">' : "<g>") +
     (v.add ? block(440, 150, 100, 60, 24, "#f7f3ea") + pane(490, 182) : "") + block(260, 90, 180, 120, 24, "#f1eee8") +
     [305, 350, 395].map(function (x) { return pane(x, 125) + pane(x, 180); }).join("") + "</g></svg></figure>";
 }
 
 function zonesTab() {
-  var v = current(), zones = v ? v.zones : [["Level 1", 82.0], ["Level 2", 64.5]];
+  var v = current(), zones = v && !S.exploded ? v.zones : [];
   return '<div class="mk-head"><div class="phc-heading"><h1>Zones</h1></div>' +
-    (v ? "" : btn("Use versions…", "setup")) + "</div>" +
-    '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th>' +
+    (!v || S.outside ? btn("Make Zone", "makezone", { tip: "Stands in for Make Zone on the selected Faces" }) : "") + "</div>" +
+    (zones.length ? '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th>' +
     "<th>Building Segment</th><th>Floor area [m²]</th></tr></thead><tbody>" +
     zones.map(function (z) {
       return '<tr class="tier-0"><td class="mk-name">' + z[0] + "</td><td>House</td><td>" + z[1].toFixed(1) + "</td></tr>";
-    }).join("") + "</tbody></table></div>" + drawing();
+    }).join("") + "</tbody></table></div>" :
+    '<p class="mk-muted">' + (S.exploded ? "No Zones are in a version." : "No Zones yet. Select Faces in SketchUp, then Make Zone.") + "</p>") + drawing();
 }
 
 function assembliesTab() {
@@ -102,10 +116,23 @@ function assembliesTab() {
     }).join("") + "</tbody></table></div>";
 }
 
+function mechanicalTab() {
+  var v = current(), others = S.versions.filter(function (o) { return o.id !== S.active; }).map(function (o) { return esc(o.name); });
+  if (!v) return '<div class="phc-heading"><h1>Mechanical</h1></div><p class="mk-muted">Equipment belongs to a building. Make the first Zone to begin.</p>';
+  return '<div class="mk-head"><div class="phc-heading"><h1>Mechanical</h1></div>' + btn("+ New Ventilator", "noop", { cls: "primary", disabled: !!v.locked }) + "</div>" +
+    '<p class="mk-muted">Equipment of <b>' + esc(v.name) + "</b>." + (others.length ? " " + others.join(" and ") + (others.length > 1 ? " have" : " has") + " their own." : "") + "</p>" +
+    '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Tag</th><th>Kind</th><th>Serves</th></tr></thead><tbody>' +
+    v.plant.map(function (e) {
+      return '<tr class="tier-0"><td class="mk-name">' + e[0] + "</td><td>" + e[1] + "</td><td>" + e[2] + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+}
+
 function exportTab() {
   var v = current();
-  return '<div class="phc-heading"><h1>Export</h1></div><p>' + (v ? "Exports <b>" + esc(v.name) + "</b> only. Nothing from the other versions is included." :
-    "Exports the building.") + "</p>" + btn("Export HBJSON…", "noop", { cls: "primary" });
+  if (!v) return '<div class="phc-heading"><h1>Export</h1></div><p class="mk-muted">Nothing to export yet.</p>';
+  return '<div class="phc-heading"><h1>Export</h1></div><p>Exports <b>' + esc(v.name) + "</b> only" +
+    (S.versions.length > 1 ? ". Nothing from the other versions is included" : "") + '.</p><p class="mk-muted">File: house-' + esc(v.name) + ".hbjson</p>" +
+    btn("Export HBJSON…", "noop", { cls: "primary" });
 }
 
 function managePage() {
@@ -114,7 +141,7 @@ function managePage() {
     S.versions.map(function (v, i) {
       return '<tr class="tier-0' + (v.id === S.active ? " is-current" : "") + '"><td class="mk-name">' + esc(v.name) + " " +
         (v.id === S.active ? '<span class="mk-badge is-active">Active</span> ' : "") + (v.existing ? '<span class="mk-badge">Existing</span>' : "") +
-        "</td><td>" + v.zones.length + "</td><td>" + (v.from || (v.id === "ex" ? "—" : v.id === "v1" ? "Existing" : "v1-big-glazing")) +
+        "</td><td>" + v.zones.length + "</td><td>" + (v.from || "—") +
         '</td><td class="mk-cell-tools">' +
         btn("↑", "up", { v: v.id, tip: "Move up", disabled: i === 0 }) + " " +
         btn(svg("lock", 14), "lock", { v: v.id, pressed: !!v.locked, tip: v.locked ? "Unlock" : "Lock" }) + " " +
@@ -130,19 +157,15 @@ function dialog() {
   function actions(label, act, cls) {
     return '<div class="phc-dialog-actions">' + btn("Cancel", "cancel") + btn(label, act, { cls: cls || "primary" }) + "</div>";
   }
-  if (d.kind === "setup") {
-    body = "<h2>Use versions</h2><p>Your building becomes the first version. You can then duplicate it to try another design.</p>" +
-      field("Name of this version", "Existing") + '<label class="mk-check"><input type="checkbox" id="mark-existing" checked> This is the existing building</label>' +
-      '<p>Goes into the version:</p><ul class="mk-list"><li>2 Zones, 5 Spaces and their windows</li><li>1 ducting group</li></ul>' +
-      '<p>Stays outside, shared by every version:</p><ul class="mk-list"><li>Neighbor (shading)</li></ul>' + actions("Create version", "do-setup");
-  } else if (d.kind === "dup") {
+  if (d.kind === "dup") {
     body = "<h2>Duplicate " + esc(v.name) + "</h2>" + field("Name", "v" + S.next + "-") +
-      '<p class="mk-muted">Copies its Zones, Spaces, windows, pipes, ducts, shading and Building Segments. Assemblies, Window Types, Programs and equipment stay shared.</p>' +
+      '<p class="mk-muted">Copies the whole building: its Zones, Spaces, windows, pipes, ducts and shading, with its Building Segments, Levels, Dwellings and equipment. ' +
+      "Assemblies, Window Types and Programs stay shared.</p>" +
       actions("Duplicate", "do-dup");
   } else if (d.kind === "rename") {
     body = "<h2>Rename version</h2>" + field("Name", v.name) + actions("Rename", "do-rename");
   } else if (d.kind === "del") {
-    body = "<h2>Delete " + esc(v.name) + "?</h2><p>Its " + v.zones.length + " Zones and everything in them go, along with its Building Segments. Shared Assemblies, Window Types, Programs and equipment stay. Undo brings it back.</p>" +
+    body = "<h2>Delete " + esc(v.name) + "?</h2><p>Its " + v.zones.length + " Zones and everything in them go, along with its Building Segments, Levels, Dwellings and " + v.plant.length + " equipment records. Shared Assemblies, Window Types and Programs stay. Undo brings it back.</p>" +
       actions("Delete version", "do-del", "phc-action-delete");
   } else {
     body = "<h2>Lock " + esc(v.name) + "?</h2><p>Locking stops accidental edits to the existing building. You can unlock it at any time.</p>" +
@@ -158,14 +181,14 @@ function render() {
     return '<button type="button" data-act="tab" data-v="' + t + '" class="' + (on ? "is-active" : "") + '" aria-pressed="' + on + '">' + t + "</button>";
   }).join("");
   document.getElementById("version-bar").innerHTML = bar();
-  var pages = { Zones: zonesTab, Assemblies: assembliesTab, Export: exportTab };
+  var pages = { Zones: zonesTab, Assemblies: assembliesTab, Mechanical: mechanicalTab, Export: exportTab };
   document.getElementById("pane").innerHTML = S.view === "manage" ? managePage() :
     (pages[S.tab] || function () { return '<div class="phc-heading"><h1>' + S.tab + '</h1></div><p class="mk-muted">Not drawn in this mockup.</p>'; })();
-  document.getElementById("editing").textContent = "Editing: " + (!current() || S.outside || current().locked ? "Model" : current().name);
+  document.getElementById("editing").textContent = "Editing: " + (!current() || S.outside || S.exploded || current().locked ? "Model" : current().name);
   document.getElementById("layer").innerHTML = menu() + dialog();
 }
 
-function activate(id) { S.active = id; S.outside = false; S.copied = false; }
+function activate(id) { S.active = id; S.outside = false; S.exploded = false; S.copied = false; }
 var ACTS = {
   noop: function () {},
   tab: function (v) { S.tab = v; S.view = "tab"; },
@@ -174,7 +197,17 @@ var ACTS = {
   "return": function () { S.outside = false; },
   manage: function () { S.view = "manage"; },
   back: function () { S.view = "tab"; S.tab = "Zones"; },
-  setup: function () { S.dialog = { kind: "setup" }; },
+  makezone: function () {
+    if (!current()) {
+      S.versions = [{ id: "b1", name: "Building", zones: [["Level 1", 82.0]], win: .5, plant: [] }];
+      S.next = 2; activate("b1");
+      return Mockup.notice("Zone “Level 1” made. Your building is the Group “Building”, the first version.");
+    }
+    var taken = current().zones.some(function (z) { return z[0] === "Level 3"; });
+    current().zones.push([taken ? "Zone " + (current().zones.length + 1) : "Level 3", 58.0]);
+    Mockup.notice("Zone “" + current().zones[current().zones.length - 1][0] + "” added to " + esc(current().name) + ".");
+  },
+  "undo-explode": function () { S.exploded = false; Mockup.notice("Restored " + esc(current().name) + " with its records."); },
   dup: function (v) { S.dialog = { kind: "dup", v: v }; },
   rename: function (v) { S.dialog = { kind: "rename", v: v }; },
   del: function (v) {
@@ -195,15 +228,10 @@ var ACTS = {
     S.versions.splice(i - 1, 0, S.versions.splice(i, 1)[0]);
   },
   "do-lock": function () { version(S.dialog.v).locked = true; S.dialog = null; },
-  "do-setup": function () {
-    var ex = document.getElementById("mark-existing").checked;
-    S.versions = [{ id: "ex", name: document.getElementById("dlg").value.trim() || "Existing", existing: ex, zones: [["Level 1", 82.0], ["Level 2", 64.5]], win: .5 }];
-    S.next = 1; S.dialog = null; activate("ex");
-  },
   "do-dup": function () {
     var src = version(S.dialog.v), id = "n" + S.next, name = document.getElementById("dlg").value.trim();
     if (!name || S.versions.some(function (o) { return o.name === name; })) return Mockup.notice("Enter a name no other version has.");
-    S.versions.push({ id: id, name: name, zones: src.zones.slice(), win: src.win, add: src.add, from: src.name });
+    S.versions.push({ id: id, name: name, zones: src.zones.slice(), win: src.win, add: src.add, plant: src.plant.slice(), from: src.name });
     S.next += 1; S.dialog = null; activate(id); Mockup.notice("Duplicated. Now in " + esc(name) + ".");
   },
   "do-rename": function () { version(S.dialog.v).name = document.getElementById("dlg").value.trim() || version(S.dialog.v).name; S.dialog = null; },
@@ -231,7 +259,9 @@ document.addEventListener("keydown", function (e) {
 
 var STEPS = {
   menu: function () { S.menu = true; },
-  setup: function () { ACTS.setup(); },
+  first: function () { ACTS.makezone(); },
+  zone: function () { ACTS.makezone(); },
+  undo: function () { ACTS["undo-explode"](); },
   existing: function () { activate("ex"); },
   v2: function () { activate("v2"); },
   dup: function () { ACTS.dup("v1"); },

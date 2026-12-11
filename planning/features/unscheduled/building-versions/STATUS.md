@@ -8,7 +8,7 @@ ISSUE: none (local planning draft)
 ## Current state
 
 PRD and mockup drafted 2026-12-11 after an interview that settled the name and five more scope decisions
-(BV-01 to BV-12 in [DECISIONS.md](DECISIONS.md)). Ed's review began the same day (BV-13 to BV-18) and is still open. [SPIKES.md](SPIKES.md) briefs four host spikes. BV-18 is final when SP-1 and SP-2 pass; none has run. Nothing is
+(BV-01 to BV-12 in [DECISIONS.md](DECISIONS.md)). Ed's review began the same day (BV-13 to BV-19) and is still open. [SPIKES.md](SPIKES.md) briefs four host spikes. BV-18 is final when SP-1 and SP-2 pass; none has run. Nothing is
 implemented, and nothing has been measured or run in SketchUp.
 
 | Stage | Scope | State |
@@ -24,16 +24,16 @@ implemented, and nothing has been measured or run in SketchUp.
 
 ## Owed after the review
 
-The review on 2026-12-11 has settled BV-13 to BV-18 so far. No stage is authorized until this table is
+The review on 2026-12-11 has settled BV-13 to BV-19 so far. No stage is authorized until this table is
 empty.
 
 | Document | What must be redone |
 | --- | --- |
-| [PRD.md](PRD.md) | Drop Use versions and "a file with no versions"; move equipment and Dwellings to the per-version column; state where a version's own records live |
-| [PLAN.md](PLAN.md) | Records on the Building Group (BV-18) and a home per record kind; BV-S2 and BV-S3 for a file that always has a Building Group; how today's files gain one |
-| [The mockup](mockups/README.md) | Journey 1 without Use versions; the single-version file; Make Zone adopted at the root (BV-17) in place of the refusal; Mechanical and Building Segment settings in a version |
+| [PRD.md](PRD.md) | Drop Use versions and "a file with no versions"; move equipment, Dwellings, Levels and Attached zones to the per-version column; records on the Building Group (BV-18); ids unique within a version (BV-19), which changes the Duplicate command, the "reads that see every version" table and what an extension reads |
+| [PLAN.md](PLAN.md) | Records on the Building Group (BV-18) and a home per record kind; identity and reference lookup scoped to a version (BV-19), with Duplicate as a plain copy; BV-S2 and BV-S3 for a file that always has a Building Group; how today's files gain one |
+| [The mockup](mockups/README.md) | Redrawn 2026-12-11: first Zone, at the root, equipment in a version, exploded. Owed: Ed's click-through; Building Segment settings in a version; whether a one-version file shows the bar; journey 7 against SP-2 |
 | [MEASUREMENT.md](MEASUREMENT.md) | The baseline file with its building inside a Group |
-| [DECISIONS.md](DECISIONS.md) | Identity scope; BV-P9 (explode); BV-Q7 against BV-13; whether settings outlive the last Zone |
+| [DECISIONS.md](DECISIONS.md) | BV-P9 (explode); BV-Q7 against BV-13; whether settings outlive the last Zone |
 | [SPIKES.md](SPIKES.md) | Run SP-1 to SP-4 and record the results; BV-18 is final when SP-1 and SP-2 pass |
 
 ## Next step

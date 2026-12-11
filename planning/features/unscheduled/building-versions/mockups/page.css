@@ -1,10 +1,11 @@
 /* Versions mockup: the version bar, switcher, dialogs and a stand-in for the SketchUp window. */
 #pane { padding: 0 var(--page-gutter) 20px; overflow-y: auto; }
 .vb { display: flex; align-items: center; gap: 10px; padding: 7px var(--page-gutter); border-bottom: 1px solid var(--line); background: var(--surface-alt); }
-.vb.is-outside { background: var(--warning-surface); color: var(--warning-ink); }
+.vb.is-root { background: #fff; }
+.vb.is-lost { background: var(--warning-surface); color: var(--warning-ink); }
 .vb-label { color: var(--muted-strong); font-size: var(--text-sm); }
 .vb-where { min-width: 0; color: var(--muted-strong); font-size: var(--text-sm); }
-.vb.is-outside .vb-where { color: var(--warning-ink); }
+.vb.is-lost .vb-where { flex: 1; color: var(--warning-ink); }
 .phc-workspace .vb button { width: auto; flex: none; }
 .phc-workspace .vb .vb-switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .mk-badge { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: #fff; color: var(--muted-strong); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
@@ -18,7 +19,6 @@
 .mk-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(42, 33, 27, .18); }
 .mk-backdrop .phc-dialog { position: static; display: block; width: min(460px, calc(100vw - 40px)); }
 .mk-field { display: flex; flex-direction: column; gap: 5px; margin: 0 0 12px; }
-.mk-list { margin: 0 0 12px; padding-left: 20px; }
 .mk-muted { color: var(--muted); }
 .mk-used { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--warning-surface); color: var(--warning-ink); }
 .mk-used span { flex: 1; min-width: 180px; }
@@ -32,6 +32,5 @@
 .mk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .phc-workspace .mk-head button { width: auto; }
 .vb { flex-wrap: wrap; }
-.mk-check { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
 .phc-workspace .mk-cell-tools button[aria-pressed="true"] { border-color: var(--interaction-highlight); background: var(--interaction-highlight-tint); }
 @media (max-width: 600px) { .vb .vb-where { flex: 1 1 100%; order: 3; } .vb > button.primary { order: 4; } }
