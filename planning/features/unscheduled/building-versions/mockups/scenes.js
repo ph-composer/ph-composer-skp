@@ -18,7 +18,7 @@ var SCENES = [
   { group: "5. Equipment", try: "Open the version name and pick Existing",
     shots: [{ png: "equipment", journey: 5 }, { png: "equipment-existing", journey: 5, do: "existing" }] },
   { group: "6. Manage", try: "Lock, mark as existing, reorder, delete",
-    shots: [{ png: "manage", journey: 6 }, { png: "delete", journey: 6, do: "del" }] },
+    shots: [{ png: "manage", journey: 6 }, { png: "delete", journey: 6, do: "del" }, { png: "manage-rename", journey: 6, do: "rename" }] },
   { group: "7. Exploded", try: "Undo Explode. Or open Other versions, pick one and confirm",
     shots: [{ png: "exploded", journey: 7 }, { png: "exploded-undone", journey: 7, do: "undo" },
       { png: "lost-others", journey: 7, do: "menu" }, { png: "lost-leave", journey: 7, do: "leave" },

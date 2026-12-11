@@ -11,7 +11,7 @@ var JOURNEYS = [
   { title: "At the root", hint: "The user pressed Escape and is at the Model root. <em>Make Zone</em> still lands in the version." },
   { title: "Shared type", hint: "Wall-01 is used by three versions, and Existing is Locked, so it is read-only. <em>Make a copy for v1-big-glazing</em>, or unlock Existing in Manage versions and come back." },
   { title: "Equipment", hint: "Equipment belongs to the version; heat pump models are shared. <em>Open the version name</em> and pick Existing, then try the other sub-tabs." },
-  { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
+  { title: "Manage", hint: "<em>Manage versions</em>: rename in the row, reorder, lock, mark as existing, delete. Try to delete Existing while it is Locked." },
   { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back. <em>Other versions</em> leaves it unrecovered." },
   { title: "Segment settings", hint: "A Building Segment belongs to its version. <em>Open House's settings</em>, then pick Existing and open them again." },
   { title: "Zones outside", hint: "Two Zones were pasted at the Model root. Nothing moves by itself: <em>Move into v1-big-glazing</em>." },
@@ -291,13 +291,15 @@ function exportTab() {
 
 function managePage() {
   return '<div class="mk-head"><div class="phc-heading"><h1>Versions</h1></div>' + btn("Duplicate " + esc(current().name) + "…", "dup", { v: S.active, cls: "primary" }) + "</div>" +
-    '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th><th>Zones</th><th>Copied from</th><th></th></tr></thead><tbody>' +
+    '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th><th>Zones</th><th>Size [MB]</th><th>Copied from</th><th class="mk-tools"></th></tr></thead><tbody>' +
     S.versions.map(function (v, i) {
-      return '<tr class="tier-0' + (v.id === S.active ? " is-current" : "") + '"><td class="mk-name">' + esc(v.name) + " " +
-        (v.id === S.active ? '<span class="mk-badge is-active">Active</span> ' : "") + (v.existing ? '<span class="mk-badge">Existing</span>' : "") +
-        "</td><td>" + v.zones.length + "</td><td>" + (v.from || "—") +
+      var name = S.renaming === v.id ? '<span class="mk-rename"><input id="rn" type="text" aria-label="Version name" value="' + esc(v.name) + '">' +
+        btn(svg("check", 14), "do-rename", { tip: "Apply" }) + btn(svg("clear", 14), "cancel-rename", { tip: "Cancel" }) + "</span>" :
+        esc(v.name) + " " + (v.id === S.active ? '<span class="mk-badge is-active">Active</span> ' : "") + marks(v);
+      return '<tr class="tier-0' + (v.id === S.active ? " is-current" : "") + '"><td class="mk-name">' + name +
+        "</td><td>" + v.zones.length + "</td><td>" + (v.zones.length * 1.4).toFixed(1) + "</td><td>" + (v.from || "—") +
         '</td><td class="mk-cell-tools">' +
-        btn("↑", "up", { v: v.id, tip: "Move up", disabled: i === 0 }) + " " +
+        btn("↑", "up", { v: v.id, tip: "Move up", disabled: i === 0 }) + " " + btn("↓", "down", { v: v.id, tip: "Move down", disabled: i === S.versions.length - 1 }) + " " +
         btn(svg("lock", 14), "lock", { v: v.id, pressed: !!v.locked, tip: v.locked ? "Unlock" : "Lock" }) + " " +
         btn(svg("home", 14), "existing", { v: v.id, pressed: !!v.existing, tip: v.existing ? "Remove the existing mark" : "Mark as the existing building" }) + " " +
         btn(svg("pencil", 14), "rename", { v: v.id, tip: "Rename" }) + " " + btn(svg("del", 14), "del", { v: v.id, tip: "Delete" }) + "</td></tr>";
@@ -355,8 +357,6 @@ function dialog() {
     body = "<h2>Leave " + esc(lost.name) + " unrecovered?</h2><p>Switching to " + esc(v.name) + " ends the Undo Explode and Rebuild offer. The Building Segment, Levels and " +
       lost.plant.length + " equipment records of " + esc(lost.name) + " are not put back. Its " + lost.zones.length + " Zones stay at the Model root, outside the building.</p>" +
       actions("Switch to " + esc(v.name), "do-leave");
-  } else if (d.kind === "rename") {
-    body = "<h2>Rename version</h2>" + field("Name", v.name) + actions("Rename", "do-rename");
   } else if (d.kind === "del") {
     body = "<h2>Delete " + esc(v.name) + "?</h2><p>Its " + v.zones.length + " Zones and everything in them go, along with its Building Segments, Levels, Dwellings and " + v.plant.length + " equipment records. Shared Assemblies, Window Types and Programs stay. Undo brings it back.</p>" +
       actions("Delete version", "do-del", "phc-action-delete");
@@ -438,9 +438,11 @@ var ACTS = {
   rebuild: function () { S.exploded = false; Mockup.notice("Rebuilt " + esc(current().name) + " from its records. One Undo."); },
   "undo-explode": function () { S.exploded = false; Mockup.notice("Restored " + esc(current().name) + " with its records."); },
   dup: function (v) { S.dialog = { kind: "dup", v: v }; },
-  rename: function (v) { S.dialog = { kind: "rename", v: v }; },
+  rename: function (v) { S.renaming = v; },
+  "cancel-rename": function () { S.renaming = null; },
   del: function (v) {
     if (S.versions.length === 1) return Mockup.notice("The last version cannot be deleted.");
+    if (version(v).locked) return Mockup.notice(esc(version(v).name) + " is Locked. Unlock it to delete it.");
     S.dialog = { kind: "del", v: v };
   },
   cancel: function () { S.dialog = null; },
@@ -465,7 +467,15 @@ var ACTS = {
     S.versions.push({ id: id, name: name, zones: src.zones.slice(), win: src.win, add: src.add, plant: src.plant.slice(), from: src.name });
     S.next += 1; S.dialog = null; activate(id); Mockup.notice("Duplicated. Now in " + esc(name) + ".");
   },
-  "do-rename": function () { version(S.dialog.v).name = document.getElementById("dlg").value.trim() || version(S.dialog.v).name; S.dialog = null; },
+  "do-rename": function () {
+    var row = version(S.renaming), name = document.getElementById("rn").value.trim();
+    if (!name || S.versions.some(function (o) { return o !== row && o.name === name; })) return Mockup.notice("Enter a name no other version has.");
+    row.name = name; S.renaming = null;
+  },
+  down: function (v) {
+    var i = S.versions.findIndex(function (o) { return o.id === v; });
+    S.versions.splice(i + 1, 0, S.versions.splice(i, 1)[0]);
+  },
   "do-del": function () {
     var id = S.dialog.v;
     S.versions = S.versions.filter(function (o) { return o.id !== id; });
@@ -479,13 +489,17 @@ document.addEventListener("click", function (e) {
   if (!el) { if (S.menu && !e.target.closest(".mk-menu")) { S.menu = false; render(); } return; }
   var act = el.getAttribute("data-act"), before = S.active;
   if (act !== "menu") S.menu = false;
+  if (act !== "do-rename") S.renaming = null;
   ACTS[act](el.getAttribute("data-v"));
   render();
+  var rn = document.getElementById("rn");
+  if (rn) { rn.focus(); rn.select(); }
   if (S.active && S.active !== before) flash();
 });
 document.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && S.renaming) { ACTS["do-rename"](); return render(); }
   if (e.key !== "Escape") return;
-  if (S.dialog) S.dialog = null; else S.menu = false;
+  if (S.renaming) S.renaming = null; else if (S.dialog) S.dialog = null; else S.menu = false;
   render();
 });
 
@@ -507,6 +521,7 @@ var STEPS = {
   adopt: function () { ACTS.adopt(); },
   old: function () { S.versions = []; S.active = null; S.loose = [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]]; },
   nativecopy: function () { ACTS.nativecopy(); },
+  rename: function () { S.renaming = "v2"; },
   mech: function () { S.tab = "Mechanical"; S.sub.Mechanical = "Heat Pumps"; },
   windows: function () { S.tab = "Window Types"; S.sub["Window Types"] = "Schedule"; }
 };

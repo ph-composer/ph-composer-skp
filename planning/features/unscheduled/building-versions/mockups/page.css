@@ -75,3 +75,8 @@
 /* A Type a Locked version uses is read-only: a quiet notice with a lock, and the table greyed. */
 .mk-used.is-locked { border: 1px solid var(--line-strong); background: var(--surface-alt); color: var(--ink); }
 .phc-table-mount.is-readonly td { color: var(--muted-strong); background: var(--surface-alt); }
+.mk-rename { display: inline-flex; align-items: center; gap: 4px; }
+.mk-rename input { width: 190px; }
+.phc-workspace .mk-rename button { width: auto; }
+.phc-table th.mk-tools { width: 216px; }
+.phc-table td.mk-cell-tools { white-space: nowrap; overflow: visible; text-overflow: clip; }
