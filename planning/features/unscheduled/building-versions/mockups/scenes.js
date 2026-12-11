@@ -1,6 +1,13 @@
 "use strict";
 /* exported SCENES */
 var SCENES = [
+  { group: "Tab bar layouts", try: "Pick A, B or C in the Tab bar strip, then switch version from Zones and from Assemblies",
+    shots: [{ png: "bar-a", journey: 2, do: "barA" }, { png: "bar-b", journey: 2, do: "barB" }, { png: "bar-c", journey: 2, do: "barC" },
+      { png: "bar-a-1170", journey: 2, do: "barA", size: "1170x760" }, { png: "bar-b-1170", journey: 2, do: "barB", size: "1170x760" },
+      { png: "bar-a-narrow", journey: 2, do: "barA", size: "420x732" }, { png: "bar-b-narrow", journey: 2, do: "barB", size: "420x732" },
+      { png: "bar-a-root", journey: 3, do: "barA" }, { png: "bar-b-root", journey: 3, do: "barB" },
+      { png: "bar-a-lost", journey: 7, do: "barA" }, { png: "bar-b-lost", journey: 7, do: "barB" },
+      { png: "bar-b-windows", journey: 2, do: "barB,windows" }] },
   { group: "1. First Zone", try: "Make Zone, then open the version name",
     shots: [{ png: "first-empty", journey: 1 }, { png: "first-zone", journey: 1, do: "first" }, { png: "first-mechanical", journey: 1, do: "mech" }] },
   { group: "2. Switch", try: "Open the version name and pick another",

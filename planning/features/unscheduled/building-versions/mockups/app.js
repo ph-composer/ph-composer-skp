@@ -7,7 +7,7 @@ var svg = Mockup.svg, esc = Mockup.esc;
 
 var JOURNEYS = [
   { title: "First Zone", hint: "A new file has no building yet. <em>Make Zone</em> creates it, as the first version." },
-  { title: "Switch", hint: "<em>Open the version name</em> under the tabs. Watch the drawing and the table change." },
+  { title: "Switch", hint: "<em>Open the version name</em> and pick another. Watch the Version container, the table and the drawing. Then try it from Assemblies, which is shared." },
   { title: "At the root", hint: "The user pressed Escape and is at the Model root. <em>Make Zone</em> still lands in the version." },
   { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for this version</em>." },
   { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
@@ -17,7 +17,22 @@ var JOURNEYS = [
   { title: "Zones outside", hint: "Two Zones were pasted at the Model root. Nothing moves by itself: <em>Move into v1-big-glazing</em>." },
   { title: "Native copy", hint: "At the Model root the user Option-Moves the Building Group. <em>Copy the Building Group</em> stands in for it, then open the version name." }
 ];
-var TABS = ["Climate", "Zones", "Programs", "Assemblies", "Window Types", "Mechanical", "Export"];
+/* The real panel's nine tabs. PROJECT tabs hold what every version shares; VERSION tabs hold one version's
+   building. FLAT is today's order. LAYOUT picks how the header draws them: a, b or c. */
+var PROJECT = ["Climate", "Programs", "Assemblies", "Window Types", "Thermal Bridges", "Library"];
+var VERSION = ["Zones", "Mechanical", "Export"];
+var FLAT = ["Climate", "Zones", "Programs", "Assemblies", "Window Types", "Thermal Bridges", "Mechanical", "Library", "Export"];
+var LAYOUTS = [["a", "A · Version container in the tab bar"], ["b", "B · Version row under the tab bar"], ["c", "C · Today: flat tabs, version bar"]];
+var LAYOUT = (location.search.match(/[?&]bar=([abc])/) || [])[1] || "a", UNITS = "SI";
+/* The real sub-tabs. PER_VERSION names the sub-tab of a shared tab that lists one version's objects. */
+var SUBS = { Zones: ["Geometry", "Spaces", "Programs"], Programs: ["Programs", "Schedules", "Equipment Sets"],
+  "Window Types": ["Types", "U-Values", "Schedule"], "Thermal Bridges": ["Types", "Schedule"],
+  Mechanical: ["Ventilation", "Heat Pumps", "Hot Water", "Pumps", "Fans", "Electric Heating"] };
+var PER_VERSION = { "Window Types": "Schedule", "Thermal Bridges": "Schedule" };
+var MECH = { Ventilation: ["Ventilator", "Ventilators"], "Heat Pumps": ["Heat pump indoor unit", "heat pump units"],
+  "Hot Water": ["Hot Water Heater", "Hot Water Heaters"], Pumps: ["Pump", "pumps"], Fans: ["Fan", "fans"],
+  "Electric Heating": ["Electric heater", "electric heaters"] };
+var FEEDBACK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
 var S;
 function init(journey) {
@@ -27,6 +42,7 @@ function init(journey) {
     ["HP-1", "Heat pump indoor unit", "Level 1"]];
   S = {
     tab: journey === 4 ? "Assemblies" : journey === 5 ? "Mechanical" : "Zones", view: journey === 6 ? "manage" : "tab",
+    sub: journey === 5 ? { Mechanical: "Heat Pumps" } : {},
     journey: journey, active: none ? null : "v1", outside: journey === 3 || journey === 10, exploded: journey === 7,
     loose: journey === 9 ? [["Garage", 38.0], ["Porch", 12.4]] : [], menu: false, dialog: null, copied: false, next: 3,
     versions: none ? [] : [
@@ -48,6 +64,15 @@ function btn(label, act, opts) {
     (opts.tip ? ' data-tip="' + esc(opts.tip) + '" aria-label="' + esc(opts.tip) + '"' : "") +
     (opts.disabled ? " disabled" : "") + ">" + label + "</button>";
 }
+function sub(tab) { return S.sub[tab] || (SUBS[tab] || [])[0]; }
+function live() { return current() && !S.exploded; }
+function subtabs(tab) {
+  return '<div class="phc-subtabs" role="tablist" aria-label="' + tab + '">' + SUBS[tab].map(function (name) {
+    return '<button type="button" role="tab" data-act="sub" data-v="' + name + '" aria-selected="' + (name === sub(tab)) + '">' + name +
+      (PER_VERSION[tab] === name && live() ? ' <span class="mk-badge mk-vchip">' + esc(current().name) + "</span>" : "") + "</button>";
+  }).join("") + "</div>";
+}
+function none() { return current() ? "No version is active." : "No building yet. Make the first Zone to begin."; }
 function marks(v) {
   return (v.existing ? '<span class="mk-badge">Existing</span>' : "") + (v.locked ? svg("lock", 14) : "");
 }
@@ -62,21 +87,48 @@ function looseRow() {
     (!v ? btn("Group them as the building", "adopt", { cls: "primary" }) : v.locked ? "" : btn("Move into " + esc(v.name), "adopt", { cls: "primary" })) + "</div>";
 }
 
-function bar() {
+function tabBtn(t) {
+  return '<button type="button" data-act="tab" data-v="' + t + '" aria-pressed="' + (S.view === "tab" && t === S.tab) + '">' + t + "</button>";
+}
+/* The version's name, as the control that opens the list. A lost version has no list here: the notice has it. */
+function versionSwitch() {
   var v = current();
-  if (!v) return looseRow();
-  if (S.exploded) {
-    return '<div class="vb is-lost">' + svg("alert", 16) + '<span class="vb-where"><b>' + esc(v.name) + "</b> was exploded in SketchUp. Its Building Segment, " +
-      "2 Levels and " + v.plant.length + " equipment records went with its Group. Its Zones are loose at the Model root.</span>" +
-      btn("Undo Explode", "undo-explode", { cls: "primary" }) + btn("Rebuild", "rebuild", { tip: "Group its Zones again and put its records back, without Undo" }) +
-      (S.versions.length > 1 ? btn("Other versions " + svg("chev", 12), "menu", { cls: "vb-switch" }) : "") + "</div>";
-  }
+  if (!v) return '<span class="vg-none">No building yet</span>';
+  if (S.exploded) return '<span class="vg-lost">' + svg("alert", 14) + esc(v.name) + "</span>";
+  return btn(esc(v.name) + " " + svg("chev", 12), "menu", { cls: "vb-switch" }) + marks(v);
+}
+/* The Version container: the name, then the tabs that belong to the version. Layouts a and b. */
+function versionGroup() {
+  return '<div class="vg' + (S.exploded ? " is-lost" : "") + '" id="vg"><span class="vb-label">Version</span>' + versionSwitch() +
+    '<span class="vg-tabs' + (LAYOUT === "b" ? " phc-tabs" : "") + '">' + VERSION.map(tabBtn).join("") + "</span></div>";
+}
+function header() {
+  return '<span class="phc-app-mark" aria-hidden="true"></span><nav class="phc-tabs" aria-label="Sections">' +
+    (LAYOUT === "c" ? FLAT : PROJECT).map(tabBtn).join("") + (LAYOUT === "a" ? versionGroup() : "") + "</nav>" +
+    '<div class="phc-app-tools"><div class="phc-unit-toggle" role="group" aria-label="Display units">' +
+    ["IP", "SI"].map(function (u) { return '<button type="button" data-act="units" data-v="' + u + '" aria-pressed="' + (UNITS === u) + '">' + u + "</button>"; }).join("") +
+    '</div><button type="button" class="phc-icon-button" data-act="noop" data-tip="Send feedback" aria-label="Send feedback">' + FEEDBACK + "</button>" +
+    '<button type="button" class="phc-icon-button" data-act="noop" data-tip="Setup" aria-label="Setup">' + svg("settings", 18) + "</button></div>";
+}
+function lostRow(v) {
+  return '<div class="vb is-lost">' + svg("alert", 16) + '<span class="vb-where"><b>' + esc(v.name) + "</b> was exploded in SketchUp. Its Building Segment, " +
+    "2 Levels and " + v.plant.length + " equipment records went with its Group. Its Zones are loose at the Model root.</span>" +
+    btn("Undo Explode", "undo-explode", { cls: "primary" }) + btn("Rebuild", "rebuild", { tip: "Group its Zones again and put its records back, without Undo" }) +
+    (S.versions.length > 1 ? btn("Other versions " + svg("chev", 12), "menu", { cls: "vb-switch" }) : "") + "</div>";
+}
+/* What sits under the tab bar. Layout c: the version bar, always. Layout b: the Version row with its tabs.
+   Layout a: nothing while the user is drawing in the version; a row only when there is something to say. */
+function bar() {
+  var v = current(), row = LAYOUT === "b" ? '<div class="vb vrow">' + versionGroup() : "";
+  if (!v) return (row ? row + "</div>" : "") + looseRow();
+  if (S.exploded) return (row ? row + "</div>" : "") + lostRow(v);
   var where = S.outside ? "At the Model root. A new Zone joins this version; shading marked here is shared by every version." :
     v.locked ? "Locked. You can look and export, not edit." : "Drawing in this version";
-  return '<div class="vb' + (S.outside ? " is-root" : "") + '"><span class="vb-label">Version</span>' +
-    btn(esc(v.name) + " " + svg("chev", 12), "menu", { cls: "vb-switch" }) + marks(v) +
-    '<span class="vb-where">' + where + "</span>" +
-    (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>" + looseRow();
+  var tail = '<span class="vb-where">' + where + "</span>" + (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>";
+  var root = S.outside ? " is-root" : "";
+  if (LAYOUT === "c") return '<div class="vb' + root + '"><span class="vb-label">Version</span>' + versionSwitch() + tail + looseRow();
+  if (LAYOUT === "b") return '<div class="vb vrow' + root + '">' + versionGroup() + tail + looseRow();
+  return (S.outside || v.locked ? '<div class="vb' + root + '">' + tail : "") + looseRow();
 }
 
 function menu() {
@@ -122,8 +174,8 @@ function zonesTab() {
   return '<div class="mk-head"><div class="phc-heading"><h1>Zones</h1></div>' +
     "<span>" + (S.journey === 10 && S.outside ? btn("Copy the Building Group", "nativecopy", { tip: "Stands in for Option-Move, or Copy and Paste, of the Building Group in SketchUp" }) + " " : "") +
     (S.exploded ? '<span class="mk-muted mk-reason">Take Undo or Rebuild, or pick a version, before making a Zone.</span> ' + btn("Make Zone", "noop", { disabled: true }) : "") +
-    (!v || S.outside ? btn("Make Zone", "makezone", { tip: "Stands in for Make Zone on the selected Faces" }) : "") + "</span></div>" +
-    (zones.length ? '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th>' +
+    (!v || S.outside ? btn("Make Zone", "makezone", { tip: "Stands in for Make Zone on the selected Faces" }) : "") + "</span></div>" + subtabs("Zones") +
+    (sub("Zones") !== "Geometry" ? '<p class="mk-muted">Not drawn in this mockup.</p>' : zones.length ? '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th>' +
     "<th>Floor area [m²]</th></tr></thead><tbody>" +
     '<tr class="mk-seg"><td class="mk-name"><div class="phc-segment-line"><span class="phc-segment-name">House</span>' +
     btn(svg("settings", 14), "seg", { tip: "Building Segment settings" }) + "</div></td><td>" +
@@ -146,17 +198,43 @@ function assembliesTab() {
 }
 
 function mechanicalTab() {
-  var v = current(), others = S.versions.filter(function (o) { return o.id !== S.active; }).map(function (o) { return esc(o.name); });
-  if (!v || S.exploded) {
-    return '<div class="phc-heading"><h1>Mechanical</h1></div><p class="mk-muted">' +
-      (v ? "No version is active." : "Equipment belongs to a building. Make the first Zone to begin.") + "</p>" + modelsTable();
-  }
-  return '<div class="mk-head"><div class="phc-heading"><h1>Mechanical</h1></div>' + btn("+ New Ventilator", "noop", { cls: "primary", disabled: !!v.locked }) + "</div>" +
-    '<p class="mk-muted">Equipment of <b>' + esc(v.name) + "</b>." + (others.length ? " " + others.join(" and ") + (others.length > 1 ? " have" : " has") + " their own." : "") + "</p>" +
+  var v = current(), system = sub("Mechanical"), kind = MECH[system], rows = live() ? v.plant.filter(function (e) { return e[1] === kind[0]; }) : [];
+  return '<div class="mk-head"><div class="phc-heading"><h1>Mechanical</h1></div>' +
+    (live() ? btn("+ New " + kind[0], "noop", { cls: "primary", disabled: !!v.locked }) : "") + "</div>" + subtabs("Mechanical") +
+    (!live() ? '<p class="mk-muted">' + (v ? "No version is active." : "Equipment belongs to a building. Make the first Zone to begin.") + "</p>" :
+    !rows.length ? '<p class="mk-muted">No ' + kind[1] + " in <b>" + esc(v.name) + "</b>.</p>" :
+    '<p class="mk-muted">Equipment of <b>' + esc(v.name) + "</b>. Every version has its own.</p>" +
     '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Tag</th><th>Kind</th><th>Serves</th></tr></thead><tbody>' +
-    v.plant.map(function (e) {
+    rows.map(function (e) {
       return '<tr class="tier-0"><td class="mk-name">' + e[0] + "</td><td>" + e[1] + "</td><td>" + e[2] + "</td></tr>";
-    }).join("") + "</tbody></table></div>" + modelsTable();
+    }).join("") + "</tbody></table></div>") + (system === "Heat Pumps" ? modelsTable() : "");
+}
+/* A shared tab with one sub-tab that lists the active version's objects: placed windows, thermal-bridge Edges. */
+function scheduleTab(tab, cols, rowsOf) {
+  var v = current(), mine = PER_VERSION[tab] === sub(tab);
+  return '<div class="phc-heading"><h1>' + tab + "</h1></div>" + subtabs(tab) +
+    (!mine ? '<p class="mk-muted">Not drawn in this mockup. ' + tab + " are shared by every version.</p>" :
+    !live() ? '<p class="mk-muted">' + none() + "</p>" :
+    '<p class="mk-muted">In <b>' + esc(v.name) + "</b>. Every version has its own.</p>" +
+    '<div class="phc-table-mount"><table class="phc-table"><thead><tr>' + cols.map(function (c, i) { return "<th" + (i ? "" : ' class="mk-name"') + ">" + c + "</th>"; }).join("") +
+    "</tr></thead><tbody>" + rowsOf(v).map(function (r) {
+      return '<tr class="tier-0">' + r.map(function (c, i) { return "<td" + (i ? "" : ' class="mk-name"') + ">" + c + "</td>"; }).join("") + "</tr>";
+    }).join("") + "</tbody></table></div>");
+}
+function windowsTab() {
+  return scheduleTab("Window Types", ["Window", "Window Type", "Zone"], function (v) {
+    var type = v.existing ? "Double-hung, existing" : v.win >= 1 ? "Tilt-turn 1500 × 1800" : "Tilt-turn 900 × 1200";
+    return v.zones.map(function (z, i) { return ["W-0" + (i + 1), type, z[0]]; });
+  });
+}
+function bridgesTab() {
+  return scheduleTab("Thermal Bridges", ["Edge", "Thermal Bridge Type", "Length [m]"], function (v) {
+    return [["Slab edge", "TB-01 Slab edge", (36.2 + (v.add ? 14.8 : 0)).toFixed(1)], ["Window install", "TB-02 Install", (v.zones.length * 22.4 * v.win).toFixed(1)]];
+  });
+}
+function sharedTab() {
+  return '<div class="phc-heading"><h1>' + S.tab + "</h1></div>" + (SUBS[S.tab] ? subtabs(S.tab) : "") +
+    '<p class="mk-muted">Not drawn in this mockup. ' + S.tab + (S.tab === "Climate" || S.tab === "Library" ? " is" : " are") + " shared by every version.</p>";
 }
 /* Heat pump equipment models are shared Types (BV-34): the same list in every version. */
 function modelsTable() {
@@ -257,22 +335,37 @@ function dialog() {
 
 function render() {
   Mockup.strip();
-  document.getElementById("app-tabs").innerHTML = TABS.map(function (t) {
-    var on = S.view === "tab" && t === S.tab;
-    return '<button type="button" data-act="tab" data-v="' + t + '" class="' + (on ? "is-active" : "") + '" aria-pressed="' + on + '">' + t + "</button>";
+  document.getElementById("bar-pick").innerHTML = "<b>Tab bar</b>" + LAYOUTS.map(function (l) {
+    return '<button type="button" data-act="bar" data-v="' + l[0] + '" aria-pressed="' + (LAYOUT === l[0]) + '">' + l[1] + "</button>";
   }).join("");
+  document.getElementById("app-header").innerHTML = header();
   document.getElementById("version-bar").innerHTML = bar();
-  var pages = { Zones: zonesTab, Assemblies: assembliesTab, Mechanical: mechanicalTab, Export: exportTab };
-  document.getElementById("pane").innerHTML = S.view === "manage" ? managePage() :
-    (pages[S.tab] || function () { return '<div class="phc-heading"><h1>' + S.tab + '</h1></div><p class="mk-muted">Not drawn in this mockup.</p>'; })();
-  document.getElementById("editing").textContent = "Editing: " + (!current() || S.outside || S.exploded || current().locked ? "Model" : current().name);
+  var pages = { Zones: zonesTab, Assemblies: assembliesTab, Mechanical: mechanicalTab, Export: exportTab, "Window Types": windowsTab, "Thermal Bridges": bridgesTab };
+  document.getElementById("pane").classList.remove("is-changed");
+  document.getElementById("pane").innerHTML = S.view === "manage" ? managePage() : (pages[S.tab] || sharedTab)();
+  document.getElementById("footer").innerHTML = '<span class="phc-footer-build"><span class="phc-footer-product">PH-Composer </span>mockup · Versions</span>' +
+    "<span>Editing: " + (!current() || S.outside || S.exploded || current().locked ? "Model" : esc(current().name)) + "</span>" +
+    '<button type="button" class="phc-footer-link" data-act="noop">Help &amp; Diagnostics</button>';
   document.getElementById("layer").innerHTML = menu() + dialog();
+}
+/* The version changed: pulse the Version container, and the page too when it shows that version's content. */
+function flash() {
+  var shows = S.view === "tab" && (VERSION.indexOf(S.tab) >= 0 || (!!PER_VERSION[S.tab] && PER_VERSION[S.tab] === sub(S.tab)));
+  var marks = [document.getElementById("vg") || document.querySelector(".vb"), shows ? document.getElementById("pane") : null]
+    .concat([].slice.call(document.querySelectorAll(".mk-vchip")));
+  marks.forEach(function (el) {
+    if (!el) return;
+    el.classList.remove("is-changed"); void el.offsetWidth; el.classList.add("is-changed");
+  });
 }
 
 function activate(id) { S.active = id; S.outside = false; S.exploded = false; S.copied = false; }
 var ACTS = {
   noop: function () {},
   tab: function (v) { S.tab = v; S.view = "tab"; },
+  sub: function (v) { S.sub[S.tab] = v; },
+  bar: function (v) { LAYOUT = v; },
+  units: function (v) { UNITS = v; },
   menu: function () { S.menu = !S.menu; },
   "switch": function (v) { activate(v); Mockup.notice("Now in " + esc(current().name) + "."); },
   "return": function () { S.outside = false; },
@@ -354,10 +447,11 @@ document.addEventListener("click", function (e) {
   var el = e.target.closest("[data-act]");
   if (e.target.closest("[data-mk]")) return;
   if (!el) { if (S.menu && !e.target.closest(".mk-menu")) { S.menu = false; render(); } return; }
-  var act = el.getAttribute("data-act");
+  var act = el.getAttribute("data-act"), before = S.active;
   if (act !== "menu") S.menu = false;
   ACTS[act](el.getAttribute("data-v"));
   render();
+  if (S.active && S.active !== before) flash();
 });
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
@@ -382,5 +476,9 @@ var STEPS = {
   adopt: function () { ACTS.adopt(); },
   old: function () { S.versions = []; S.active = null; S.loose = [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]]; },
   nativecopy: function () { ACTS.nativecopy(); },
-  mech: function () { S.tab = "Mechanical"; }
+  mech: function () { S.tab = "Mechanical"; S.sub.Mechanical = "Heat Pumps"; },
+  barA: function () { LAYOUT = "a"; },
+  barB: function () { LAYOUT = "b"; },
+  barC: function () { LAYOUT = "c"; },
+  windows: function () { S.tab = "Window Types"; S.sub["Window Types"] = "Schedule"; }
 };
