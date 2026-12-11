@@ -5,9 +5,10 @@ require_relative "versions_check"
 require_relative "../examples/authoring/client"
 
 # Times one open building-versions measurement file: its identity, each table read, the export walk and
-# preflight, the viewport, Solve on the visible set, and the panel refresh after an edit. Every call reads
-# the active Model and answers JSON-ready values; only `solve` and the panel trial write, so run them last
-# and close the file without saving. See tools/hostkit/INTERACTION_PERFORMANCE.md, "Building versions".
+# preflight, the viewport, Solve on the visible set, and the panel refresh after an edit. `identity` refuses
+# a file whose Group definitions are shared, so call it first. Every call answers JSON-ready values; only
+# `solve` and the panel trial write to the Model, so run them last and close the file without saving.
+# See tools/hostkit/INTERACTION_PERFORMANCE.md, "Building versions".
 #
 #   uv run tools/hostkit/host_bridge.py eval \
 #     "require \"$PWD/tools/hostkit/versions_measure.rb\"; PhComposerVersionsMeasure.identity"
@@ -33,14 +34,15 @@ module PhComposerVersionsMeasure
     raise "Open a saved measurement file first." if path.empty?
 
     shared = PhComposerVersionsCheck.shared_group_definitions(model.definitions)
+    raise "Group definitions are shared, so this file understates a full copy: #{shared.first(5)}" if shared.any?
+
     {
       "file" => File.basename(path), "bytes" => File.size(path), "sha256" => Digest::SHA256.file(path).hexdigest,
       "sketchup" => Sketchup.version, "extension" => PhComposer::VERSION,
-      "build" => (PhComposer::BUILD if defined?(PhComposer::BUILD)),
+      "build" => PhComposer::BuildIdentity.recorded,
       "versions" => buildings.map do |group|
         { "name" => group.name, "hidden" => group.hidden?, "locked" => group.locked? }
       end,
-      "shared_group_definitions" => shared.length,
       "definitions" => { "groups" => model.definitions.count(&:group?),
                          "components" => model.definitions.count { |definition| !definition.group? } },
       "faces" => face_count(model),
@@ -134,7 +136,8 @@ module PhComposerVersionsMeasure
     faces = client.query("ph_composer.zones.faces.all").dig("value", "faces").select do |row|
       paths.include?(row.dig("reference", "zone_path")) && row.dig("values", "boundary_condition") == "Surface"
     end
-    limit = PhComposer::Zones::Faces.gesture_face_limit
+    # A gesture's ceiling counts the counterparts it retires, so half a gesture of Faces at a time.
+    limit = [PhComposer::Zones::Faces.gesture_face_limit / 2, 1].max
     faces.each_slice(limit) do |slice|
       params = { "faces" => slice.map { |row| row.fetch("reference") },
                  "intent" => { "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } },
@@ -208,14 +211,20 @@ module PhComposerVersionsMeasure
     nil
   end
 
+  # Locks the hidden versions inside an operation that is aborted afterwards, so the lock is undone and
+  # leaves no Undo step and no version's own lock changed.
   def with_locked_versions
     hidden = buildings.select(&:hidden?)
     return { "skipped" => "no hidden version" } if hidden.empty?
 
-    hidden.each { |group| group.locked = true }
-    yield
-  ensure
-    hidden&.each { |group| group.locked = false }
+    model = Sketchup.active_model
+    model.start_operation("Versions measure lock", true)
+    begin
+      hidden.each { |group| group.locked = true }
+      yield
+    ensure
+      model.abort_operation
+    end
   end
 
   # Opens the panel with the interaction probe attached. Load interaction_probe.rb first, with the panel closed.
@@ -228,18 +237,22 @@ module PhComposerVersionsMeasure
   # Starts a capture and moves the edit target 1 mm in its own operation, as a native Move would, outside the
   # building. Stop it with panel_stop in a later call, once the session has settled.
   def panel_start
-    started = PhComposerInteractionProbe.start
-    raise "Reopen the panel: its page is not attached." if started[:web_needs_reopen]
-
     model = Sketchup.active_model
     target = model.entities.grep(Sketchup::Group).find { |group| group.name == EDIT_GROUP }
     raise "The edit target is absent." unless target
 
-    @edit_ms = Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_millisecond)
-    model.start_operation("Versions measure edit", true)
-    target.transform!(Geom::Transformation.translation([0, 0, 1.mm]))
-    raise "The edit did not commit." unless model.commit_operation
+    started = PhComposerInteractionProbe.start
+    begin
+      raise "Reopen the panel: its page is not attached." if started[:web_needs_reopen]
 
+      @edit_ms = Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_millisecond)
+      model.start_operation("Versions measure edit", true)
+      target.transform!(Geom::Transformation.translation([0, 0, 1.mm]))
+      raise "The edit did not commit." unless model.commit_operation
+    rescue StandardError
+      PhComposerInteractionProbe.stop
+      raise
+    end
     { "capture" => started[:capture] }
   end
 
@@ -252,7 +265,8 @@ module PhComposerVersionsMeasure
     after = events.select { |event| event[:at_ms] >= @edit_ms }
     frames = after.select { |event| event[:name] == "web.frame" }
     sum = ->(name) { after.select { |event| event[:name] == name }.sum { |event| event[:ms] }.round(1) }
-    last_frame = frames.map { |event| event[:at_ms] + event[:ms] }.max
+    # A frame's at_ms is when its report reached Ruby, after the frame; ms is the page time before it.
+    last_frame = frames.map { |event| event[:at_ms] }.max
     {
       "edit_to_last_frame_ms" => last_frame && (last_frame - @edit_ms).round(1),
       "frames" => frames.length, "ruby_turns_ms" => sum.call("panel.snapshot.turn"),

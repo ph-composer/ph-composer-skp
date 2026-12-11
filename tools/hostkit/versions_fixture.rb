@@ -45,8 +45,9 @@ module PhComposerVersionsFixture
   EDIT_GROUP = PhComposerInteractionFixture::EDIT_GROUP
   # Record kinds a version owns, by dictionary name: Building Segments and their settings, Levels,
   # Attached zones, Dwellings and equipment. Types, Programs, Schedules and site stay on the Model.
-  VERSION_KINDS = /\Aph_composer\.records\.(ph_composer\.zones\.(building_segment|level|attached_zone)|
-                    ph_composer\.programs\.dwelling|ph_composer\.mechanical\.)/x.freeze
+  VERSION_KINDS = /\Aph_composer\.records\.(ph_composer\.zones\.(building_segment|level|option_settings)|
+                    ph_composer\.face_assignment\.attached_zone|ph_composer\.programs\.dwelling|
+                    ph_composer\.mechanical\.)/x.freeze
   REPAIRS = { "zones" => "PhComposer::Zones::CopyWatch::State", "spaces" => "PhComposer::Spaces::CopyWatch::State",
               "windows" => "PhComposer::Windows::Units::HostWatch::State" }.freeze
 
@@ -184,14 +185,13 @@ module PhComposerVersionsFixture
 
   # The Face references of one Zone, by Face persistent id.
   def zone_faces(zone)
-    rows = Client.new.query("ph_composer.zones.faces.all", "zone_path" => [zone.persistent_id])
-    rows = Client.new.query("ph_composer.zones.faces.all") unless rows["status"] == "completed"
-    rows.dig("value", "faces").filter_map do |row|
-      reference = row.fetch("reference")
-      next unless reference["zone_path"] == [zone.persistent_id]
+    rows = checked(Client.new, "ph_composer.zones.faces.list", "zone_paths" => [[zone.persistent_id]])
+    raise "Zone #{zone.name} has more Faces than one page." if rows["next_cursor"]
 
+    rows.fetch("faces").to_h do |row|
+      reference = row.fetch("reference")
       [reference.fetch("entity_path").last, reference]
-    end.to_h
+    end
   end
 
   def wall(zone, y)
@@ -433,12 +433,14 @@ module PhComposerVersionsFixture
   end
 
   # What today's reads find: every set, since nothing filters by version yet. Ids repeated across the file
-  # and findings by code are counted too, so a copy today's build has not finished repairing shows.
+  # and findings by code are counted too, so a copy today's build has not finished repairing shows. Window
+  # Units are counted from their records, not the Windows read, whose findings compare every Unit with
+  # every other one in the file and take minutes once a file holds a few thousand.
   def counts
     client = Client.new
     zones = checked(client, "ph_composer.zones.all")
     faces = checked(client, "ph_composer.zones.faces.all").fetch("faces")
-    units = checked(client, "ph_composer.windows.units.all").fetch("units")
+    units = unit_ids(Sketchup.active_model.entities)
     spaces = checked(client, "ph_composer.spaces.all")
     {
       "zones" => zones.fetch("zones").length, "faces" => faces.length,
@@ -451,11 +453,24 @@ module PhComposerVersionsFixture
       "piping_groups" => checked(client, "ph_composer.piping.groups.all").fetch("groups").length,
       "repeated_ids" => {
         "zones" => repeated(zones.fetch("zones").map { |row| row.dig("reference", "zone_id") }),
-        "window_units" => repeated(units.map { |row| row.dig("reference", "unit_id") }),
+        "window_units" => repeated(units),
         "spaces" => repeated(spaces.fetch("spaces").map { |row| row["id"] })
       },
-      "findings" => finding_codes([zones, spaces] + zones.fetch("zones") + faces + units + spaces.fetch("spaces"))
+      "findings" => finding_codes([zones, spaces] + zones.fetch("zones") + faces + spaces.fetch("spaces"))
     }
+  end
+
+  # The record id of every placed Window Unit under `entities`, one per placement.
+  def unit_ids(entities)
+    entities.flat_map do |entity|
+      if entity.is_a?(Sketchup::Group)
+        unit_ids(entity.entities)
+      elsif entity.is_a?(Sketchup::ComponentInstance) && PhComposer::Windows::Units::STORE.marks?(entity)
+        [PhComposer::Windows::Units::STORE.read(entity).fetch("id")]
+      else
+        []
+      end
+    end
   end
 
   def repeated(ids)
@@ -493,7 +508,7 @@ module PhComposerVersionsFixture
   end
 
   def space_group?(group)
-    Array(group.attribute_dictionaries).any? { |dictionary| dictionary.name.start_with?("ph_composer.spaces") }
+    PhComposer::Spaces::SPACE_STORE.marks?(group)
   end
 
   def checked(client, name, params = {})

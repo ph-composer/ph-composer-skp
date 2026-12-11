@@ -90,10 +90,13 @@ copy. It stands beside the last copy, because co-located Window Units read `wind
 which blocks export. Today's build then repairs each copy's ids after the commit, and
 `repair_timings` reports the Zones, Spaces and Window Unit passes. `save` refuses while any
 Group definition has more than one placement; Window Types share their definition by design and
-are not counted.
+are not counted. `counts` reports repeated Zone, Space and Window Unit ids and findings by code.
+It counts Window Units from their records: the Windows read checks every Unit against every
+other Unit in the file, which takes minutes once a file holds a few thousand.
 
 Measure each file in a fresh process. Load the script, then make one bridge call per step:
-`identity` (bytes, SHA-256, versions, shared definitions, resident memory), `read(table, 3)` for
+`identity` (bytes, SHA-256, versions and resident memory; it refuses a file with a shared Group
+definition, so call it first), `read(table, 3)` for
 each of `READS` (one table's whole-Model read per call), `export_walk(3)` (the export walk without
 the translation, or the time to its refusal), `preflight(3)` (every preflight, findings by code),
 and `orbit(36)` (forced redraws round the visible building, with the other versions hidden, then
