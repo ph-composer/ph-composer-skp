@@ -25,7 +25,7 @@ shell, and he chose the Version row under the tab bar (BV-39) and kept the Sched
 are (BV-40). Journeys 1 to 3 are accepted (BV-41, BV-42, BV-44). On journey 3 he asked for a cue in the SketchUp
 window at the Model root, decided as a corner-tick overlay (BV-43). On journey 4 he made a Type that a Locked version uses read-only (BV-45) and accepted it (BV-46).
 Journeys 5 and 6 are accepted (BV-47, BV-48). On journey 7 the leave confirmation gained a choice for the
-loose Zones (BV-49), and he accepted it (BV-50). Journeys 8 and 9 are accepted (BV-51, BV-52). Journey 10 is still to accept.
+loose Zones (BV-49), and he accepted it (BV-50). Journeys 8 to 10 are accepted (BV-51 to BV-53), which completes the click-through.
 
 Nothing is implemented. The only SketchUp runs are the four spikes; nothing has been timed.
 
@@ -43,15 +43,14 @@ Nothing is implemented. The only SketchUp runs are the four spikes; nothing has 
 ## Owed after the review
 
 The review on 2026-12-11 settled BV-13 to BV-33. PRD.md, PLAN.md, MEASUREMENT.md and RESEARCH.md were
-brought up to date the same day and have left this table. No stage is authorized until it is empty.
+brought up to date the same day and have left this table. The mockup left it when Ed finished the
+click-through (BV-39 to BV-53). No stage is authorized until it is empty.
 
 | Document | What must be redone |
 | --- | --- |
-| [The mockup](mockups/README.md) | Ed's click-through of the ten journeys, begun: the tab bar is settled (BV-39, BV-40), journeys 1 to 9 are accepted, and journey 10 is open. PRD and PLAN are reconciled with each pick as it lands |
 | [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer, and the Scene-change check BV-24 needs. BV-37 rests on the first of them, the native copy of the Building Group, read with an array copy and a typed distance. These need Ed at the Mac |
 | `context/SKETCHUP_HOST_BEHAVIOR.md` | Fold in the rows [the spikes propose](evidence/host-spikes.md#proposed-rows-for-the-host-record). One refines the re-placing row (write the name after the erase; the shipping Spaces step already does). The re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first. The spike script is on a branch for review ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)) |
 
 ## Next step
 
-Ed clicks through the mockup. The host rows above stay owed until a sitting
-at the Mac. BV-S0 and BV-S1 run in SketchUp, so each needs its own yes.
+The two host rows above stay owed until a sitting at the Mac. BV-S0 and BV-S1 run in SketchUp, so each needs its own yes.

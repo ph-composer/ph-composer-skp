@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-49 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-53 the same day. No decision row is open, and Ed's click-through of the mockup is complete
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -210,7 +210,8 @@ notice says so. Nothing moves when a file opens or after a paste.
 **A native copy of a Building Group** (BV-37). At the Model root the user can Option-Move or Copy and
 Paste the active version's Group. The copy becomes a version: PH-Composer finishes it as Duplicate
 finishes one, names it as a copy, then hides and locks it as an inactive version, with a line saying so.
-The active version does not change, and the copy stays where it was dropped. A hidden or Locked version
+The active version does not change, and the copy stays where it was dropped. The line stays under the
+Version row until the next action and offers a switch to the copy (BV-53). A hidden or Locked version
 cannot be copied this way, because SketchUp disables Copy on a locked Group. This rests on a SketchUp
 reading that is still owed ([SPIKES](SPIKES.md)); if the copy cannot be recognised, it is removed with a
 notice that offers Duplicate.

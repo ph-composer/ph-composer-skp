@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-49 the same day. No stage is authorized. No decision row is open
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-53 the same day. No stage is authorized. No decision row is open
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 

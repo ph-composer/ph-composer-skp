@@ -1,7 +1,7 @@
 # Building versions: decisions
 
 DATE: 2026-12-11
-STATUS: Decided rows are Ed's. Every proposed and open row up to BV-Q10 was decided or answered on 2026-12-11; each names the decision that settled it. The review (BV-13 to BV-33) and the host spikes of 2026-12-11 changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1. BV-Q11 to BV-Q14 were found while the PRD and PLAN were rewritten; Ed answered them the same day as BV-34 to BV-37, each as recommended. BV-36 raised BV-Q15, answered as BV-38. The mockup click-through has begun: BV-39 and BV-40 settle the tab bar. No row is open.
+STATUS: Decided rows are Ed's. Every proposed and open row up to BV-Q10 was decided or answered on 2026-12-11; each names the decision that settled it. The review (BV-13 to BV-33) and the host spikes of 2026-12-11 changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1. BV-Q11 to BV-Q14 were found while the PRD and PLAN were rewritten; Ed answered them the same day as BV-34 to BV-37, each as recommended. BV-36 raised BV-Q15, answered as BV-38. Ed's click-through of the mockup is complete: BV-39 to BV-53. No row is open.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -87,6 +87,7 @@ tabs with a version bar.
 | BV-50 | Journey 7, an exploded version, is accepted as drawn, with BV-49's choice. The Version row keeps the lost version's name with an alert. The notice under it says what went with the Group and offers **Undo Explode** as the solid button, then **Rebuild**, then **Other versions**. Zones, Mechanical and Export each say no version is active, and the shared heat pump models stay listed |
 | BV-51 | Journey 8, Building Segment settings, is accepted as drawn. The dialog is today's, with one new line under its title that names the version and says the other versions have a Segment of their own. Under a Locked version it opens with every field read-only, the reason in its status line, and Close as its only button |
 | BV-52 | Journey 9, Zones outside the building, is accepted as drawn. The notice sits under the Version row in the caution tone, counts the Zones without naming them, and its command names its target: **Move into** the active version, or **Group them as the building** in a file with none. Make Zone stays available in a file with loose Zones and no building; it makes the first version around the new Zone only |
+| BV-53 | Journey 10, a native copy, is accepted as drawn, and with it the click-through of all ten journeys is complete. The copy is named after its source with "copy", then "copy 2", and goes to the end of the list. The line that says so stays under the Version row until the next action, in the plain tone, with **Switch to it**. BV-37's host reading is still owed; its fallback, the copy removed with a notice that offers Duplicate, is not drawn |
 
 | Id | Proposal | Why |
 | --- | --- | --- |
