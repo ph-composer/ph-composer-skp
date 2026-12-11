@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-45 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-48 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -25,7 +25,8 @@ building and its retrofit from one file.
 ## What a version is
 
 A version is one complete building, held in one SketchUp Group: its Building Group (BV-11). It has a
-stable id, a name unique in the file, a place in the order, and optional Existing and Locked marks. At
+stable id, a name unique in the file, a place in the order, and optional Existing and Locked marks. A
+version made by Duplicate or by a native copy also records which version it was copied from (BV-48). At
 most one version is marked Existing. Renaming changes nothing else, so results that name a version by id
 survive it.
 
@@ -131,8 +132,10 @@ unsaved panel form is partway through.
 them, and its Building Segments, Levels, Attached zones, Dwellings and equipment. Shared Types stay. Undo
 restores it. The command refuses the last version.
 
-**Rename, reorder, mark as existing, lock.** On the Manage versions page. Marking a version as existing
-labels it and offers to lock it (BV-12).
+**Rename, reorder, mark as existing, lock.** On the Manage versions page, which lists each version's Zone
+count, size and the version it was copied from (BV-48). Rename is in the row. Marking a version as
+existing labels it and offers to lock it (BV-12). A Locked version can be renamed and reordered, and
+cannot be deleted until it is unlocked.
 
 **Make a copy for this version.** On any Type another version uses (BV-10). It duplicates the Type and
 points the active version's uses of it at the copy, as one Undo step. When a Locked version uses the Type
@@ -263,7 +266,8 @@ SketchUp's own dotted edit box does that job.
 
 ## What an extension can read
 
-- The versions in order: id, name, whether it is Existing, Locked or active.
+- The versions in order: id, name, whether it is Existing, Locked or active, and the version it was copied
+  from.
 - One version's content by id, without switching the user's view.
 - An export of one version by id.
 - The counterpart of an object in another version: the object with the same id there (BV-19).

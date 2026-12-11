@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-45 the same day. No stage is authorized. No decision row is open
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-48 the same day. No stage is authorized. No decision row is open
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -27,7 +27,7 @@ gets one home.
 | Home | Record kinds |
 | --- | --- |
 | The Model (the Project) | Assemblies and Materials; Window Types, Frames, Glazings and Psi-Install Types; Thermal Bridge Types; Pipe Types and Duct Types; Programs, Schedules and Equipment Sets; the climate record; every Model settings dictionary (site, true north, design temperatures, and the Programs, Windows, Zones and Spaces settings); the Window definition index; Model metadata. New: one versions record holding the active version's id and the order. Heat pump equipment models (`hpo_`, `hpi_`) stay here as shared Types (BV-34) |
-| The version's Building Group | New: the version record (id, name, Existing, Locked). Moved from the Model: Building Segments with the settings other features keep on them, Levels, the Zone option settings record that names the default Segment, Attached zones, Dwellings, Ventilators, Hot Water Systems, Heaters and Tanks, heat pump outdoor and indoor units (`hou_`, `hiu_`), electric heaters, fans and pumps |
+| The version's Building Group | New: the version record (id, name, Existing, Locked, and the id of the version it was copied from, BV-48). Moved from the Model: Building Segments with the settings other features keep on them, Levels, the Zone option settings record that names the default Segment, Attached zones, Dwellings, Ventilators, Hot Water Systems, Heaters and Tanks, heat pump outdoor and indoor units (`hou_`, `hiu_`), electric heaters, fans and pumps |
 | An entity inside the version | Unchanged: Zone, Face, Space, Volume, Floor Segment, Window Unit, thermal-bridge Edge, Piping and Ducting groups and their Edges, the shading mark |
 
 **What the code does today.** A catalog kind is a `Records::RecordKind` whose `store` defaults to a
