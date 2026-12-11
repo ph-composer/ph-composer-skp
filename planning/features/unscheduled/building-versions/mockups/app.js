@@ -9,7 +9,7 @@ var JOURNEYS = [
   { title: "First Zone", hint: "A new file has no building yet. <em>Make Zone</em> creates it, as the first version." },
   { title: "Switch", hint: "<em>Open the version name</em> and pick another. Watch the Version row, the table and the drawing. Then try it from Assemblies, which is shared." },
   { title: "At the root", hint: "The user pressed Escape and is at the Model root. <em>Make Zone</em> still lands in the version." },
-  { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for v1-big-glazing</em>. Then switch to Existing, which is Locked." },
+  { title: "Shared type", hint: "Wall-01 is used by three versions, and Existing is Locked, so it is read-only. <em>Make a copy for v1-big-glazing</em>, or unlock Existing in Manage versions and come back." },
   { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
   { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
   { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back. <em>Other versions</em> leaves it unrecovered." },
@@ -202,15 +202,30 @@ function zonesTab() {
     '<p class="mk-muted">' + (S.exploded ? "No version is active." : S.loose.length ? "No Zones are in a building yet." : "No Zones yet. Select Faces in SketchUp, then Make Zone.") + "</p>") + drawing();
 }
 
+function names(list) {
+  var n = list.map(function (o) { return "<b>" + esc(o.name) + "</b>"; });
+  return n.length < 3 ? n.join(" and ") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+}
+/* A shared Type's page. A Type that a Locked version uses is read-only (BV-45): the page names the version that
+   holds it and offers a copy for the active version, or the way to unlock. Sharing with nothing Locked is a
+   plain caution with the same copy. In this mockup every version uses Wall-01 until a copy is made. */
 function assembliesTab() {
-  var v = current(), mine = live() && S.copied, n = S.versions.length;
-  var used = "Used in " + (n === 1 ? "1 version" : n + " versions") + (S.versions.some(function (o) { return o.existing; }) ? ", the existing building included" : "") + ".";
-  return '<div class="phc-heading"><h1>' + (mine ? "Wall-01 (" + esc(v.name) + ")" : "Wall-01") + "</h1></div>" +
-    (mine ? '<p class="mk-muted">Used in ' + esc(v.name) + ", on 6 Faces. A copy of Wall-01, with the same layers until you change one.</p>" :
-      '<div class="mk-used">' + svg("alert", 16) + "<span>" + used + " An edit here changes all of them." +
-      (live() && v.locked ? " " + esc(v.name) + " is Locked, so no copy can be made for it." : "") + "</span>" +
-      (live() && !v.locked ? btn("Make a copy for " + esc(v.name), "copy") : "") + "</div>") +
-    '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Layer</th><th>Thickness [mm]</th></tr></thead><tbody>' +
+  var v = live() ? current() : null, mine = v && S.copied;
+  var users = S.versions.filter(function (o) { return !(S.exploded && o.id === S.active); });
+  var locked = mine ? [] : users.filter(function (o) { return o.locked; });
+  var others = users.filter(function (o) { return !v || o.id !== v.id; });
+  var copy = v && !v.locked ? btn("Make a copy for " + esc(v.name), "copy", { cls: "primary" }) : "";
+  var unlock = locked.length ? btn("Unlock in Manage versions", "manage") : "";
+  var note = mine ? '<p class="mk-muted">Used only in ' + esc(v.name) + ", on 6 Faces. A copy of Wall-01, with the same layers until you change one.</p>" :
+    locked.length ? '<div class="mk-used is-locked">' + svg("lock", 16) + "<span>" +
+      (v && v.locked ? names([v]) + " is Locked, so the Assemblies it uses cannot be changed." :
+        names(locked) + (locked.length > 1 ? " use" : " uses") + " this Assembly and " + (locked.length > 1 ? "are" : "is") + " Locked, so it cannot be changed here." +
+        (copy ? " To change it in " + esc(v.name) + " only, make a copy." : "")) + "</span>" + copy + unlock + "</div>" :
+    others.length ? '<div class="mk-used">' + svg("alert", 16) + "<span>Also used in " + names(others) + ". An edit here changes " +
+      (others.length === 1 ? "both" : "all " + (others.length + 1)) + " versions.</span>" + copy + "</div>" : "";
+  return '<div class="mk-head"><div class="phc-heading"><h1>' + (mine ? "Wall-01 (" + esc(v.name) + ")" : "Wall-01") + "</h1></div>" +
+    (locked.length ? '<span class="mk-badge">' + "Read-only</span>" : "") + "</div>" + note +
+    '<div class="phc-table-mount' + (locked.length ? " is-readonly" : "") + '"><table class="phc-table"><thead><tr><th class="mk-name">Layer</th><th>Thickness [mm]</th></tr></thead><tbody>' +
     [["Cedar siding", 19], ["Wood fiber", 60], ["Cellulose", 140], ["Gypsum board", 13]].map(function (l) {
       return '<tr class="tier-0"><td class="mk-name">' + l[0] + "</td><td>" + l[1] + "</td></tr>";
     }).join("") + "</tbody></table></div>";
@@ -286,7 +301,7 @@ function managePage() {
         btn(svg("lock", 14), "lock", { v: v.id, pressed: !!v.locked, tip: v.locked ? "Unlock" : "Lock" }) + " " +
         btn(svg("home", 14), "existing", { v: v.id, pressed: !!v.existing, tip: v.existing ? "Remove the existing mark" : "Mark as the existing building" }) + " " +
         btn(svg("pencil", 14), "rename", { v: v.id, tip: "Rename" }) + " " + btn(svg("del", 14), "del", { v: v.id, tip: "Delete" }) + "</td></tr>";
-    }).join("") + "</tbody></table></div><p>" + btn("Back to Zones", "back") + "</p>";
+    }).join("") + "</tbody></table></div><p>" + btn("Back to " + S.tab, "back") + "</p>";
 }
 
 /* The Building Segment settings dialog, with the sections the panel has today. It edits the Segment of the
@@ -385,7 +400,7 @@ var ACTS = {
   "switch": function (v) { activate(v); Mockup.notice("Now in " + esc(current().name) + "."); },
   "return": function () { S.outside = false; },
   manage: function () { S.view = "manage"; },
-  back: function () { S.view = "tab"; S.tab = "Zones"; },
+  back: function () { S.view = "tab"; },
   makezone: function () {
     if (!current()) {
       S.versions = [{ id: "b1", name: "Building", zones: [["Level 1", 82.0]], win: .5, plant: [] }];
@@ -485,6 +500,7 @@ var STEPS = {
   dup: function () { ACTS.dup("v1"); },
   del: function () { ACTS.del("v2"); },
   copy: function () { S.copied = true; },
+  unlocked: function () { version("ex").locked = false; },
   "export": function () { S.tab = "Export"; },
   leave: function () { ACTS.leave("v2"); },
   doleave: function () { ACTS["do-leave"](); },

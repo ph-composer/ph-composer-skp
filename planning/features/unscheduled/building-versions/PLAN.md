@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-43 the same day. No stage is authorized. No decision row is open
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-45 the same day. No stage is authorized. No decision row is open
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -211,7 +211,11 @@ a proposal that would write a record or an entity in a Locked version refuses, n
 scope applies it in one place. An inactive version carries the same SketchUp lock without the mark
 (BV-22), and a file-wide edit writes through it. Today a locked Group above a Zone refuses the write
 (`target.locked`, `features/zones/zone/occurrences.rb`), so that test learns to tell the Building
-Group's own lock from one the user set. A version is never locked while it is open: SketchUp does not
+Group's own lock from one the user set. BV-45 extends the rule to Model records: a write to a
+shared record refuses when a Locked version refers to it, directly or through another Model record. The
+check is the file-scope `incoming_references` scan the delete refusal already runs, followed up the
+chain of Model records that name the one being written, so it adds no new index; its cost on each edit
+is unmeasured ([MEASUREMENT](MEASUREMENT.md#what-to-measure)). A version is never locked while it is open: SketchUp does not
 restore a context with a locked Group on its path after a save (host record, same section), so locking
 the active version closes it first.
 
@@ -281,7 +285,7 @@ each runs in SketchUp, so each needs Ed's yes.
 | **BV-S2** Scope and homes | The versions index and scope in core; `home:` on record kinds and the engine's holder; the walk filter and its guard test; identity narrowed to a version; the version-home kinds moved. No commands and no screens | With a script-built two-version file, every table, check and export reads one version, and the other version's ids raise no finding. A one-version file exports the HBJSON its building gave at the root |
 | **BV-S3** The Building Group | First Zone, adoption at the root, the root-Zones command (BV-35), Duplicate, a native copy finished as a version (BV-37), Switch, Delete, Locked, the Scene correction and the lost-version watch with Undo, Rebuild and the no-active-version state (BV-36), as operations | Duplicating a version and exporting the copy gives the original's HBJSON. Grouping a root-level file leaves its HBJSON unchanged. One Undo reverses each change to the Model |
 | **BV-S4** Screens | The two-row tab bar with the Version row and its change animation (BV-39), the version name on the Schedule sub-tabs (BV-40), the corner-tick overlay at the root (BV-43), switcher, Manage versions, the root state, the lost-version notice, the Zones-outside notice, Building Segment settings and Mechanical naming the version, the export name | The mockup's ten journeys work in SketchUp |
-| **BV-S5** Shared Types | The "Used in" warning, Make a copy for this version, Replace Assembly, the Locked refusal of a file-wide edit | Editing a copied Assembly in one version leaves the other's export unchanged |
+| **BV-S5** Shared Types | The caution that names the other versions, Make a copy for this version, Replace Assembly, the Locked refusal of a file-wide edit, and read-only pages for records a Locked version uses (BV-45) | Editing a copied Assembly in one version leaves the other's export unchanged |
 | **BV-S6** Extensions | Version reads, reads and export of a named version, agent operations | A test extension exports two versions without changing the user's view, and an agent cannot switch |
 | **BV-S7** Comparison | Later, after its own interview (BV-28) | |
 
@@ -298,7 +302,7 @@ Delete and a named-version export carry its records with no code of its own.
 | --- | --- |
 | Users lose track of which version they are in | The bar is on every tab, and BV-S4 is tested with a real project before release |
 | Users draw outside the version | The bar's root state, and Make Zone at the root lands in the version (BV-17) |
-| A catalog edit silently changes the existing building | BV-10's warning. BV-S3 is not released without BV-S5 |
+| A catalog edit silently changes the existing building | A record a Locked version uses is read-only (BV-45); between unlocked versions, BV-10's caution. BV-S3 is not released without BV-S5 |
 | Ten large versions make the panel slow | BV-S0 first; the walk filter skips whole Groups |
 | A feature forgets the filter and double-counts | `active` is the default scope, and the guard test |
 | Duplicate is slow, or make-unique breaks glue or Volumes | BV-S1 runs and times the recipe before BV-S3 is planned in detail |

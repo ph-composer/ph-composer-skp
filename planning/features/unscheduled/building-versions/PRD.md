@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-43 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-45 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -99,6 +99,7 @@ Identity is checked inside one version (BV-19). A few reads still cover the whol
 | --- | --- |
 | "Used by" counts on a Type, and the refusal to delete one in use | Deleting an Assembly only the existing building uses would break that version. The list names each version that uses it |
 | A file-wide edit that would rewrite a Locked version | It is refused and names the Locked version (BV-23) |
+| Whether a Locked version uses a shared record, before any edit to it | The record is read-only if one does (BV-45) |
 | A change to a Window Type's drawn window | Every placed window of that Type changes, in every version |
 | Version size and Zone counts in Manage versions | That is the screen's purpose |
 | Finding the versions themselves | A Building Group may sit inside plain Groups (BV-25) |
@@ -134,7 +135,9 @@ restores it. The command refuses the last version.
 labels it and offers to lock it (BV-12).
 
 **Make a copy for this version.** On any Type another version uses (BV-10). It duplicates the Type and
-points the active version's uses of it at the copy, as one Undo step.
+points the active version's uses of it at the copy, as one Undo step. When a Locked version uses the Type
+it is the only way to change it without unlocking (BV-45). It is not offered while the active version is
+itself Locked.
 
 **Replace Assembly.** In the active version, replaces one Assembly with another on every Face. It is
 the same reassignment the copy command does, with a target the user picks.
@@ -150,8 +153,12 @@ SketchUp lock added on the Group to stop native edits (BV-23).
 - Nothing stored in a Locked version changes. Its tables and settings dialogs open read-only.
 - A file-wide edit that would rewrite it, such as deleting a Type with a replacement, is refused and names
   the Locked version that blocks it.
-- Editing a shared Type's values is not blocked by a lock. It changes what the Locked version exports, so
-  the "used in" warning and **Make a copy for this version** cover it (BV-10).
+- A shared record that a Locked version uses is read-only too, directly or through another record: an
+  Assembly and its Materials, a Window Type and its parts, a Program (BV-45). Otherwise an edit to a shared
+  Assembly would change what the Locked version exports. Its page names the Locked version and offers a
+  copy for the active version, or the way to unlock.
+- The lock does not reach climate, site, true north or Model settings. They belong to the Project, so a
+  Locked version's results still follow them.
 - A Locked version can be made active, viewed, exported and duplicated.
 - An inactive version is locked in SketchUp while it is hidden, whether or not it is marked Locked
   (BV-22). That lock is PH-Composer's own and is not shown as the Locked mark.
@@ -241,7 +248,7 @@ this edit change?*
 | Am I drawing in the right place? | The row says "Drawing in this version". At the Model root it says so, says that a new Zone still joins this version, and offers **Open** on the version. In the SketchUp window, corner ticks and the version's name mark the closed building (BV-43) |
 | Is this the existing building? | The Existing badge and a lock icon sit beside the name |
 | Whose windows and Edges are these? | The Schedule sub-tabs of Window Types and Thermal Bridges carry the active version's name (BV-40) |
-| Will this edit change another version? | A shared Type says how many versions use it, and offers a copy |
+| Will this edit change another version? | A shared Type names the other versions that use it and offers a copy for this one. If a Locked version uses it, the page is read-only and says which version holds it (BV-45) |
 | Whose equipment and Segments are these? | The Mechanical tab and the Building Segment settings dialog name the version |
 | What will export write? | The Export tab names the version beside the button |
 | What happened to my building? | A lost version puts a notice under the Version row with **Undo**, and **Rebuild** after an explode. No version is active until the user takes one or picks another version (BV-36) |

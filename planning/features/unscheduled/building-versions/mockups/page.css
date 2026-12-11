@@ -72,3 +72,6 @@
 .vrow.is-changed .vg-tabs button:nth-child(3) { animation-delay: .24s; }
 #pane.is-changed > * { animation: pane-in .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .is-changed, .is-changed * { animation: none !important; } }
+/* A Type a Locked version uses is read-only: a quiet notice with a lock, and the table greyed. */
+.mk-used.is-locked { border: 1px solid var(--line-strong); background: var(--surface-alt); color: var(--ink); }
+.phc-table-mount.is-readonly td { color: var(--muted-strong); background: var(--surface-alt); }

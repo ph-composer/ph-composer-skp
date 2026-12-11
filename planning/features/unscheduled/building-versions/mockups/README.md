@@ -17,7 +17,7 @@ server; the strip at the top picks a journey, `?journey=N&do=a,b` replays a stat
 | 1. First Zone | Make Zone, then open the version name | `first-empty` (`journey=1`), `first-zone` (`journey=1&do=first`), `first-mechanical` (`journey=1&do=mech`) |
 | 2. Switch | Open the version name and pick another | `active` (`journey=2`), `switcher` (`journey=2&do=menu`), `existing-locked` (`journey=2&do=existing`), `duplicate` (`journey=2&do=dup`), `export` (`journey=2&do=export`), `switcher-narrow` (`journey=2&do=menu`, 420x732) |
 | 3. At the root | Make Zone, then Open v1-big-glazing | `root` (`journey=3`), `root-zone` (`journey=3&do=zone`), `root-narrow` (`journey=3`, 420x732) |
-| 4. Shared type | Make a copy for v1-big-glazing, then switch to Existing | `shared` (`journey=4`), `shared-copied` (`journey=4&do=copy`), `shared-locked` (`journey=4&do=existing`) |
+| 4. Shared type | Make a copy for v1-big-glazing. Or unlock Existing in Manage versions and come back | `shared` (`journey=4`), `shared-copied` (`journey=4&do=copy`), `shared-locked` (`journey=4&do=existing`), `shared-unlocked` (`journey=4&do=unlocked`) |
 | 5. Equipment | Open the version name and pick Existing | `equipment` (`journey=5`), `equipment-existing` (`journey=5&do=existing`) |
 | 6. Manage | Lock, mark as existing, reorder, delete | `manage` (`journey=6`), `delete` (`journey=6&do=del`) |
 | 7. Exploded | Undo Explode. Or open Other versions, pick one and confirm | `exploded` (`journey=7`), `exploded-undone` (`journey=7&do=undo`), `lost-others` (`journey=7&do=menu`), `lost-leave` (`journey=7&do=leave`), `lost-left` (`journey=7&do=leave,doleave`), `lost-mechanical` (`journey=7&do=mech`) |

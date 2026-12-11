@@ -59,6 +59,7 @@ Groups of depth and a versions count. That is a small tools change, part of BV-S
 | Solve adjacencies | Preview and apply, in one version | Must not grow with the number of versions |
 | Duplicate | Each step of the recipe below, and the commit, with counts of Groups made unique and paths rewritten | BV-19 leaves its cost unmeasured |
 | Switch and Delete | From click to a current panel (BV-S3 on) | New waits this feature adds |
+| Edit of a shared Type | The lookup of which versions use it, direct and through other records, on each write and on opening its page (BV-S5 on) | BV-45 makes a Type read-only when a Locked version uses it, so every edit asks |
 | Orbit and selection | Frame times with inactive versions hidden and locked | Hidden geometry may still slow the view |
 | Memory | SketchUp's resident memory after open, and after ten switches | Large files, and leaks. The copy of a version's records kept for Rebuild (BV-22) is part of it |
 
