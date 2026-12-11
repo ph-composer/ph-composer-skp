@@ -56,7 +56,9 @@
 .phc-workspace .vg .vb-info:hover { color: var(--ink); }
 .phc-workspace .vg .vb-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; padding: 2px 8px;
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; color: var(--ink); font-weight: 600; }
-.vb.vrow .vb-where { margin-left: auto; text-align: right; }
+/* The status and its button stay together at the row's end; the words wrap before the button drops. */
+.vb.vrow .vb-status { display: flex; flex: 1 1 280px; min-width: 0; align-items: center; justify-content: flex-end; gap: 10px; }
+.vb.vrow .vb-where { flex: 0 1 auto; order: 0; text-align: right; }
 /* The version changed: the Version row pulses, its tabs tick one after another, and a page that shows the
    version's content fades in. A page of shared content stays still. */
 @keyframes row-pulse { 0% { background: var(--interaction-highlight-tint); } 100% { background: #fff; } }

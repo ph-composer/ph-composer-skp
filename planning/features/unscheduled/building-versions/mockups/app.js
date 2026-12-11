@@ -124,7 +124,7 @@ function bar() {
   if (S.exploded) return row + "</div>" + lostRow(v);
   var where = S.outside ? "At the Model root. A new Zone joins this version; shading marked here is shared by every version." :
     v.locked ? "Locked. You can look and export, not edit." : "Drawing in this version";
-  return row + '<span class="vb-where">' + where + "</span>" + (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>" + looseRow();
+  return row + '<span class="vb-status"><span class="vb-where">' + where + "</span>" + (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</span></div>" + looseRow();
 }
 
 function menu() {
