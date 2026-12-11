@@ -23,5 +23,5 @@ server; the strip at the top picks a journey, `?journey=N&do=a,b` replays a stat
 | 7. Exploded | Undo Explode. Or open Other versions, pick one, choose what happens to the loose Zones and confirm | `exploded` (`journey=7`), `exploded-undone` (`journey=7&do=undo`), `lost-others` (`journey=7&do=menu`), `lost-leave` (`journey=7&do=leave`), `lost-left` (`journey=7&do=leave,doleave`), `lost-kept` (`journey=7&do=leave,keep,doleave`), `lost-mechanical` (`journey=7&do=mech`) |
 | 8. Segment settings | Open House's settings, then pick Existing and open them again | `segment` (`journey=8&do=seg`), `segment-existing` (`journey=8&do=existing,seg`), `segment-narrow` (`journey=8&do=seg`, 420x732) |
 | 9. Zones outside | Move into v1-big-glazing | `outside` (`journey=9`), `outside-moved` (`journey=9&do=adopt`), `outside-none` (`journey=9&do=old`), `outside-grouped` (`journey=9&do=old,adopt`), `outside-narrow` (`journey=9`, 420x732) |
-| 10. Native copy | Copy the Building Group, then open the version name | `native-copy` (`journey=10`), `native-copied` (`journey=10&do=nativecopy,menu`) |
+| 10. Native copy | Copy the Building Group, then open the version name | `native-copy` (`journey=10`), `native-line` (`journey=10&do=nativecopy`), `native-copied` (`journey=10&do=nativecopy,menu`) |
 <!-- /mockup-scenes -->

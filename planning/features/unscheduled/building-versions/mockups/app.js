@@ -15,7 +15,7 @@ var JOURNEYS = [
   { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back. <em>Other versions</em> leaves it unrecovered." },
   { title: "Segment settings", hint: "A Building Segment belongs to its version. <em>Open House's settings</em>, then pick Existing and open them again." },
   { title: "Zones outside", hint: "Two Zones were pasted at the Model root. Nothing moves by itself: <em>Move into v1-big-glazing</em>. Then see <a href=\"?journey=9&do=old\" style=\"color:#ffd66b\">a file made before versions</a>, with no building yet." },
-  { title: "Native copy", hint: "At the Model root the user Option-Moves the Building Group. <em>Copy the Building Group</em> stands in for it, then open the version name." }
+  { title: "Native copy", hint: "At the Model root the user Option-Moves the Building Group. <em>Copy the Building Group</em> stands in for it. Read the line, then open the version name." }
 ];
 /* The real panel's nine tabs in two rows (BV-39). PROJECT tabs hold what every version shares and sit in the
    tab bar; VERSION tabs hold one version's building and sit in the Version row under it. */
@@ -117,6 +117,11 @@ function lostRow(v) {
     btn("Undo Explode", "undo-explode", { cls: "primary" }) + btn("Rebuild", "rebuild", { tip: "Group its Zones again and put its records back, without Undo" }) +
     (S.versions.length > 1 ? btn("Other versions " + svg("chev", 12), "menu", { cls: "vb-switch" }) : "") + "</div>";
 }
+/* Something PH-Composer did by itself, said in a line that stays until the next action (BV-37's native copy). */
+function noteRow() {
+  return S.note ? '<div class="vb is-note">' + svg("info", 16) + '<span class="vb-where">' + S.note.text + "</span>" +
+    btn("Switch to it", "switch", { v: S.note.to }) + "</div>" : "";
+}
 /* The Version row, on every tab, then any notice: a lost version, or Zones outside the building. */
 function bar() {
   var v = current(), row = '<div class="vb vrow' + (v && S.outside && !S.exploded ? " is-root" : "") + '" id="vrow">' + versionGroup();
@@ -124,7 +129,7 @@ function bar() {
   if (S.exploded) return row + "</div>" + lostRow(v);
   var where = S.outside ? "At the Model root. A new Zone joins this version; shading marked here is shared by every version." :
     v.locked ? "Locked. You can look and export, not edit." : "Drawing in this version";
-  return row + '<span class="vb-status"><span class="vb-where">' + where + "</span>" + (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</span></div>" + looseRow();
+  return row + '<span class="vb-status"><span class="vb-where">' + where + "</span>" + (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</span></div>" + noteRow() + looseRow();
 }
 
 function menu() {
@@ -440,8 +445,8 @@ var ACTS = {
     var src = current(), name = src.name + " copy", n = 2;
     while (S.versions.some(function (o) { return o.name === name; })) { name = src.name + " copy " + n; n += 1; }
     S.versions.push({ id: "c" + S.next, name: name, zones: src.zones.slice(), win: src.win, add: src.add, plant: src.plant.slice(), from: src.name });
+    S.note = { to: "c" + S.next, text: "The copy you made in SketchUp is a new version, <b>" + esc(name) + "</b>. It is hidden, and you are still in " + esc(src.name) + "." };
     S.next += 1;
-    Mockup.notice("The copy is a new version, “" + esc(name) + "”. It is hidden. Pick it from the version list.");
   },
   rebuild: function () { S.exploded = false; Mockup.notice("Rebuilt " + esc(current().name) + " from its records. One Undo."); },
   "undo-explode": function () { S.exploded = false; Mockup.notice("Restored " + esc(current().name) + " with its records."); },
@@ -498,6 +503,7 @@ document.addEventListener("click", function (e) {
   var act = el.getAttribute("data-act"), before = S.active;
   if (act !== "menu") S.menu = false;
   if (act !== "do-rename") S.renaming = null;
+  if (act !== "menu") S.note = null;
   ACTS[act](el.getAttribute("data-v"));
   render();
   var rn = document.getElementById("rn");

@@ -31,5 +31,5 @@ var SCENES = [
       { png: "outside-none", journey: 9, do: "old" }, { png: "outside-grouped", journey: 9, do: "old,adopt" },
       { png: "outside-narrow", journey: 9, size: "420x732" }] },
   { group: "10. Native copy", try: "Copy the Building Group, then open the version name",
-    shots: [{ png: "native-copy", journey: 10 }, { png: "native-copied", journey: 10, do: "nativecopy,menu" }] }
+    shots: [{ png: "native-copy", journey: 10 }, { png: "native-line", journey: 10, do: "nativecopy" }, { png: "native-copied", journey: 10, do: "nativecopy,menu" }] }
 ];
