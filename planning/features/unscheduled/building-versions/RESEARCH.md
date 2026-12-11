@@ -70,4 +70,4 @@ From [the host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md), on 26.1.1
 8. A locked version can be duplicated, with the copy unlocked before its ids are repaired.
 9. A Scene that saves hidden objects does not show an inactive version again.
 
-Checks 1, 8 and 9 are in [SPIKES.md](SPIKES.md), with the checks BV-18 added. They run first.
+Checks 1, 8 and 9 were run on 2026-12-11 with the checks BV-18 added ([results](evidence/host-spikes.md)). Check 1 holds, though every adjacency pair's stored path must be rewritten. Check 8 was read for a Ruby copy only: it comes out unlocked. Check 9 fails: a Scene shows the version again.

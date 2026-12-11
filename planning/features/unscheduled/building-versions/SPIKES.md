@@ -1,7 +1,7 @@
 # Building versions: host spikes
 
 DATE: 2026-12-11
-STATUS: Briefs for Ed's review. Nothing has been run. Each SketchUp run needs Ed's yes first.
+STATUS: Run 2026-12-11 on SketchUp 26.1.188 with no crash. Results are in [evidence/host-spikes.md](evidence/host-spikes.md). Four native gestures are owed to a sitting with a held pointer
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -9,6 +9,18 @@ BV-18 stores a version's records on its Building Group. It is final when SP-1 an
 SP-4 settle the lock, the explode protection and the open part of BV-13. All four run first, in one
 sitting. The other checks in
 [RESEARCH.md](RESEARCH.md#to-check-in-sketchup) stay in BV-S1.
+
+## Outcome
+
+| Spike | Answer |
+| --- | --- |
+| SP-1 | The record store works on a Group through Undo, Redo, save and reopen. Make Unique keeps the records; Make Component moves them to the new ComponentInstance. Ruby `Group#copy` carries none. A record write on a root Group raises no entity callback and costs the same as one on the Model |
+| SP-2 | `onExplode` fires for a Group, last, and a delete raises none. The Group is unreadable in every callback. Child Groups, Faces, records below the Group and glue survive an explode; stored paths through it do not. Undo restores everything after a native or Ruby explode. A rebuild from a kept copy works |
+| SP-3 | A lock disables native Explode, Delete, Cut, Copy, Hide and Edit Group. Ruby writes and edits pass through it. Lock-while-closed opens and closes, but its Undo entries differ from the host record's |
+| SP-4 | An emptied Group goes at commit, or at close if emptied while open. Both guide placeholders die to Edit > Delete Guides. Grouping root Zones and adopting a root Zone both keep ids, records and glue. A Scene shows a hidden version again |
+
+Owed, each needing a held drag, a double-click or the clipboard: a native copy of the Building Group; a
+native Move of a locked Group; a double-click into the Group and Escape out; a click on a Scene tab.
 
 ## What is known before running
 

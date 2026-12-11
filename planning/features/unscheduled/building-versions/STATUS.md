@@ -8,7 +8,7 @@ ISSUE: none (local planning draft)
 ## Current state
 
 PRD and mockup drafted 2026-12-11 after an interview that settled the name and five more scope decisions
-(BV-01 to BV-12 in [DECISIONS.md](DECISIONS.md)). Ed's review began the same day (BV-13 to BV-20) and is still open. [SPIKES.md](SPIKES.md) briefs four host spikes. BV-18 is final when SP-1 and SP-2 pass; none has run. Nothing is
+(BV-01 to BV-12 in [DECISIONS.md](DECISIONS.md)). Ed's review began the same day (BV-13 to BV-20) and is still open. The four host spikes in [SPIKES.md](SPIKES.md) ran on 2026-12-11 with no crash ([results](evidence/host-spikes.md)): records on the Group work, and Undo recovers an exploded version in full. Nothing is
 implemented, and nothing has been measured or run in SketchUp.
 
 | Stage | Scope | State |
@@ -33,10 +33,10 @@ empty.
 | [PLAN.md](PLAN.md) | Records on the Building Group (BV-18) and a home per record kind; identity and reference lookup scoped to a version (BV-19), with Duplicate as a plain copy; BV-S2 and BV-S3 for a file that always has a Building Group; how today's files gain one |
 | [The mockup](mockups/README.md) | Redrawn 2026-12-11: first Zone, at the root, equipment in a version, exploded. Owed: Ed's click-through; Building Segment settings in a version; journey 7 against SP-2 |
 | [MEASUREMENT.md](MEASUREMENT.md) | The baseline file with its building inside a Group |
-| [DECISIONS.md](DECISIONS.md) | BV-P9 (explode); BV-Q7 against BV-13; whether settings outlive the last Zone |
-| [SPIKES.md](SPIKES.md) | Run SP-1 to SP-4 and record the results; BV-18 is final when SP-1 and SP-2 pass |
+| [DECISIONS.md](DECISIONS.md) | Ed's answers to BV-P5, BV-P9 and BV-Q7 to BV-Q10 |
+| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer; fold the proposed rows into `context/SKETCHUP_HOST_BEHAVIOR.md`, two of which correct rows already there; put the spike script on a branch |
 
 ## Next step
 
-Ed reads [SPIKES.md](SPIKES.md) and says go for the host run, or redirects. The review interview continues with identity scope, then the owed documents are redone. BV-S0
+Ed answers the open rows in DECISIONS.md and clicks through the mockup. PRD and PLAN are then rewritten from them. BV-S0
 and BV-S1 run in SketchUp, so each needs its own yes.
