@@ -1,0 +1,26 @@
+# Building versions
+
+DATE: 2026-12-11
+STATUS: Requested. PRD drafted for review; no implementation authorized.
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: none (local planning draft)
+
+Several versions of the building in one SketchUp file: an existing building and its retrofit, design
+options, or the phases of a project. Each version is a full copy of the building. One is active at a
+time, and the panel, the checks and the export read only that one.
+
+## Read order
+
+1. [PRD.md](PRD.md): who it is for, what a version is, what each feature must do, the screens.
+2. [The mockup](mockups/README.md): the screens, clickable.
+3. [DECISIONS.md](DECISIONS.md): what Ed has decided, what is proposed and what is open.
+4. [PLAN.md](PLAN.md): storage options and stages.
+5. [MEASUREMENT.md](MEASUREMENT.md): file size and speed.
+6. [RESEARCH.md](RESEARCH.md): what the code does today that this feature must account for.
+7. [SPIKES.md](SPIKES.md): the SketchUp checks the storage decision waits on.
+8. [STATUS.md](STATUS.md): where the packet stands.
+
+## Related
+
+- [Zones outside a Building Segment as shading](../zone-shading.md): an inactive version must never
+  become shading, whatever that packet settles for a Zone in no Segment.
