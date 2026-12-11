@@ -1,7 +1,7 @@
 # Versions mockup
 
 DATE: 2026-12-11
-STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-33; Ed has not clicked through it. Journey 7 (Exploded) shows BV-22 and was checked against SP-2. Journey 8 (Segment settings) was added the same day
+STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-33; Ed has not clicked through it. Journey 7 (Exploded) shows BV-22 and was checked against SP-2. Journey 8 (Segment settings) was added the same day. BV-34 to BV-37 then added the shared heat pump models to journey 5, the list of other versions to journey 7, and journeys 9 (Zones outside) and 10 (Native copy)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -19,6 +19,8 @@ server; the strip at the top picks a journey, `?journey=N&do=a,b` replays a stat
 | 4. Shared type | Make a copy for this version | `shared` (`journey=4`), `shared-copied` (`journey=4&do=copy`) |
 | 5. Equipment | Open the version name and pick Existing | `equipment` (`journey=5`), `equipment-existing` (`journey=5&do=existing`) |
 | 6. Manage | Lock, mark as existing, reorder, delete | `manage` (`journey=6`), `delete` (`journey=6&do=del`) |
-| 7. Exploded | Undo Explode | `exploded` (`journey=7`), `exploded-undone` (`journey=7&do=undo`) |
+| 7. Exploded | Undo Explode. Or open Other versions, pick one and confirm | `exploded` (`journey=7`), `exploded-undone` (`journey=7&do=undo`), `lost-others` (`journey=7&do=menu`), `lost-leave` (`journey=7&do=leave`), `lost-left` (`journey=7&do=leave,doleave`) |
 | 8. Segment settings | Open House's settings, then pick Existing and open them again | `segment` (`journey=8&do=seg`), `segment-existing` (`journey=8&do=existing,seg`), `segment-narrow` (`journey=8&do=seg`, 420x732) |
+| 9. Zones outside | Move into v1-big-glazing | `outside` (`journey=9`), `outside-moved` (`journey=9&do=adopt`), `outside-none` (`journey=9&do=old`), `outside-grouped` (`journey=9&do=old,adopt`), `outside-narrow` (`journey=9`, 420x732) |
+| 10. Native copy | Copy the Building Group, then open the version name | `native-copy` (`journey=10`), `native-copied` (`journey=10&do=nativecopy,menu`) |
 <!-- /mockup-scenes -->

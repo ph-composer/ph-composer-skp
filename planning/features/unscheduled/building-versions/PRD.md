@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33. Four rows are open (BV-Q11 to BV-Q14) and the mockup click-through is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-37 the same day. No decision row is open. The mockup click-through is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -49,7 +49,8 @@ describes one building belongs to its version.
 | Dwellings (BV-15) | |
 | Ventilators, Hot Water Systems, Heaters and Tanks, heat pump units, electric heaters, fans and pumps (BV-15) | |
 
-Heat pump equipment models are open (BV-Q11). This draft treats them as shared Types.
+Heat pump equipment models are shared Types (BV-34). The heat pump units installed from them belong to
+the version, and each names a shared model.
 
 A version's records are stored on its Building Group, beside its geometry (BV-18). Deleting the Group
 removes the building's settings with it, and Undo brings both back.
@@ -65,7 +66,9 @@ Program is also stored on the Zone, and names a shared Program.
 ## The first Zone
 
 A new file has no Building Group and no version. SketchUp deletes an empty Group, so there is nothing to
-create ahead of time, and there is no empty version (BV-13, BV-32).
+create ahead of time, and there is no empty version (BV-13, BV-32). A version comes from the first Zone,
+from Duplicate, from grouping Zones already at the root (BV-35), or from a native copy of a Building
+Group (BV-37).
 
 - **Before the first Zone.** The shared tabs work: Climate, Programs, Assemblies and Window Types. The
   Zones tab says there are no Zones yet. Mechanical says equipment belongs to a building and asks for the
@@ -169,8 +172,11 @@ A version's settings do not outlive its last Zone (BV-21). Deleting the last Zon
 Group, and its settings go with it. That is a lost version: the same notice, with Undo. No placeholder is
 kept in the Group to prevent it.
 
-What becomes active when a lost version is not recovered is open (BV-Q14). This draft keeps the notice
-until the user takes Undo or Rebuild or picks another version.
+A loss never changes the active version by itself (BV-36). Until the user takes Undo or Rebuild, no
+version is active: the notice stays and the panel shows no building. The bar keeps the list of the other
+versions. Picking one asks for confirmation, because it ends the Undo and Rebuild offer, and the Zones
+left loose are then Zones outside the building (below). A one-version file is back to the state before
+its first Zone.
 
 ## Groups around a version
 
@@ -178,13 +184,20 @@ A version's Building Group may sit inside plain Groups, as a Zone may, and PH-Co
 to find it (BV-25). A version whose Group has become a component is listed, but it cannot be edited
 until it is a Group again; the list says so.
 
-Zones found at the Model root, outside every version, are open (BV-Q13): a pasted Zone, the Zones left
-by an explode that was not undone, or a file made before this feature. This draft shows a notice in the
-version bar with one command that moves them into the active version, or groups them as the first
-version when the file has none. Nothing is moved when the file opens.
+**Zones outside the building** (BV-35). Zones can be found at the Model root, outside every version: a
+pasted Zone, the Zones left by an explode that was not undone, or a file made before this feature.
+PH-Composer never moves them without being asked. The version bar says how many there are and that they
+are not listed or exported, and offers one command, as one Undo step: move them into the active version,
+or group them as the first version when the file has none. A Locked active version takes none, and the
+notice says so. Nothing moves when a file opens or after a paste.
 
-A native copy of a Building Group is also open (BV-Q12). This draft makes the copy a version with a name
-that says it is a copy.
+**A native copy of a Building Group** (BV-37). At the Model root the user can Option-Move or Copy and
+Paste the active version's Group. The copy becomes a version: PH-Composer finishes it as Duplicate
+finishes one, names it as a copy, then hides and locks it as an inactive version, with a line saying so.
+The active version does not change, and the copy stays where it was dropped. A hidden or Locked version
+cannot be copied this way, because SketchUp disables Copy on a locked Group. This rests on a SketchUp
+reading that is still owed ([SPIKES](SPIKES.md)); if the copy cannot be recognised, it is removed with a
+notice that offers Duplicate.
 
 ## What each feature must do
 
@@ -198,7 +211,7 @@ that says it is a copy.
 | Thermal bridges | Schedule active Edges. Duplicate keeps each Edge's id |
 | Piping and ducting | Schedule active groups, each linked to equipment of the same version. Duplicate keeps group and line ids |
 | Shading | Read the active version's shading and the shared site's. An inactive version never shades |
-| Mechanical | List the active version's equipment. Serves, airflow balance and the per-Segment blend count only its Zones |
+| Mechanical | List the active version's equipment. Heat pump models are shared and list the same in every version (BV-34). Serves, airflow balance and the per-Segment blend count only its Zones |
 | Programs | Programs, Schedules and Equipment Sets are shared. Dwellings are the active version's. Occupancy and Dwelling counts sum only its Zones |
 | Certification and airtightness | Read the active version's Segments |
 | Colour by and Locate | Draw and frame only the active version |
@@ -211,7 +224,7 @@ The filter is one shared rule that each read asks, not a test written in each fe
 
 ## Screens
 
-The [mockup](mockups/README.md) draws these as eight journeys. Managing versions can get confusing
+The [mockup](mockups/README.md) draws these as ten journeys. Managing versions can get confusing
 quickly, so the design answers two questions on every screen: *which version am I in?* and *what will
 this edit change?*
 
@@ -224,7 +237,9 @@ this edit change?*
 | Will this edit change another version? | A shared Type says how many versions use it, and offers a copy |
 | Whose equipment and Segments are these? | The Mechanical tab and the Building Segment settings dialog name the version |
 | What will export write? | The Export tab names the version beside the button |
-| What happened to my building? | A lost version turns the bar into a notice with **Undo**, and **Rebuild** after an explode |
+| What happened to my building? | A lost version turns the bar into a notice with **Undo**, and **Rebuild** after an explode. No version is active until the user takes one or picks another version (BV-36) |
+| Why is this Zone not in my table? | The bar counts the Zones outside the building and offers to move them in (BV-35) |
+| Where did my copy go? | A native copy of the Building Group is listed as a new version, hidden, and a line says so (BV-37) |
 
 The root state matters most. SketchUp leaves a Group on Escape, so users will end up at the root often.
 

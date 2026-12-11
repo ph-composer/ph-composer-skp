@@ -15,9 +15,17 @@ var SCENES = [
     shots: [{ png: "equipment", journey: 5 }, { png: "equipment-existing", journey: 5, do: "existing" }] },
   { group: "6. Manage", try: "Lock, mark as existing, reorder, delete",
     shots: [{ png: "manage", journey: 6 }, { png: "delete", journey: 6, do: "del" }] },
-  { group: "7. Exploded", try: "Undo Explode",
-    shots: [{ png: "exploded", journey: 7 }, { png: "exploded-undone", journey: 7, do: "undo" }] },
+  { group: "7. Exploded", try: "Undo Explode. Or open Other versions, pick one and confirm",
+    shots: [{ png: "exploded", journey: 7 }, { png: "exploded-undone", journey: 7, do: "undo" },
+      { png: "lost-others", journey: 7, do: "menu" }, { png: "lost-leave", journey: 7, do: "leave" },
+      { png: "lost-left", journey: 7, do: "leave,doleave" }] },
   { group: "8. Segment settings", try: "Open House's settings, then pick Existing and open them again",
     shots: [{ png: "segment", journey: 8, do: "seg" }, { png: "segment-existing", journey: 8, do: "existing,seg" },
-      { png: "segment-narrow", journey: 8, do: "seg", size: "420x732" }] }
+      { png: "segment-narrow", journey: 8, do: "seg", size: "420x732" }] },
+  { group: "9. Zones outside", try: "Move into v1-big-glazing",
+    shots: [{ png: "outside", journey: 9 }, { png: "outside-moved", journey: 9, do: "adopt" },
+      { png: "outside-none", journey: 9, do: "old" }, { png: "outside-grouped", journey: 9, do: "old,adopt" },
+      { png: "outside-narrow", journey: 9, size: "420x732" }] },
+  { group: "10. Native copy", try: "Copy the Building Group, then open the version name",
+    shots: [{ png: "native-copy", journey: 10 }, { png: "native-copied", journey: 10, do: "nativecopy,menu" }] }
 ];

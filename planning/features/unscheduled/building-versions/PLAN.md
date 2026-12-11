@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33. No stage is authorized. BV-Q11 to BV-Q14 are open and are written here as their recommendations
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-37 the same day. No stage is authorized. No decision row is open
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -26,7 +26,7 @@ gets one home.
 
 | Home | Record kinds |
 | --- | --- |
-| The Model (the Project) | Assemblies and Materials; Window Types, Frames, Glazings and Psi-Install Types; Thermal Bridge Types; Pipe Types and Duct Types; Programs, Schedules and Equipment Sets; the climate record; every Model settings dictionary (site, true north, design temperatures, and the Programs, Windows, Zones and Spaces settings); the Window definition index; Model metadata. New: one versions record holding the active version's id and the order. Proposed under BV-Q11: heat pump equipment models (`hpo_`, `hpi_`) |
+| The Model (the Project) | Assemblies and Materials; Window Types, Frames, Glazings and Psi-Install Types; Thermal Bridge Types; Pipe Types and Duct Types; Programs, Schedules and Equipment Sets; the climate record; every Model settings dictionary (site, true north, design temperatures, and the Programs, Windows, Zones and Spaces settings); the Window definition index; Model metadata. New: one versions record holding the active version's id and the order. Heat pump equipment models (`hpo_`, `hpi_`) stay here as shared Types (BV-34) |
 | The version's Building Group | New: the version record (id, name, Existing, Locked). Moved from the Model: Building Segments with the settings other features keep on them, Levels, the Zone option settings record that names the default Segment, Attached zones, Dwellings, Ventilators, Hot Water Systems, Heaters and Tanks, heat pump outdoor and indoor units (`hou_`, `hiu_`), electric heaters, fans and pumps |
 | An entity inside the version | Unchanged: Zone, Face, Space, Volume, Floor Segment, Window Unit, thermal-bridge Edge, Piping and Ducting groups and their Edges, the shading mark |
 
@@ -134,13 +134,24 @@ never matches by geometry.
 | The first Zone in a file (BV-13) | Make Zone groups the Faces as today, then groups the new Zone as the Building Group and writes the version record and the default Segment, in the same operation. Nothing is opened, so the user stays at the root | `add_group` over Zone Groups made earlier keeps every id, record and glue as one Undo step ([SP-4](evidence/host-spikes.md#sp-4-an-emptied-group-the-first-group-and-adoption)). Grouping a Zone in the operation that makes it is a BV-S1 check; if it fails, the grouping is a second operation joined to the first. An empty Group cannot be made ahead: it is deleted at commit ([host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#making-a-line-group)) |
 | Make Zone at the root with a version present (BV-17) | Make the Zone, place its definition in the active version's Group, write its instance dictionaries, erase the original, then write its name | The order matters: writing the name before the erase gives every Face a new id (SP-4; [host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#re-placing-a-groups-definition)). One Undo step |
 | Pipes and ducts linked at the root (BV-17) | The same re-placing, for the new line group | Measured for a Zone with a glued Unit, not yet for a line group: a BV-S1 check |
-| Zones already at the root (BV-Q13) | One command. With a version present it re-places each root Zone, Space and line group into the active version. With none it groups them as the first version, and moves every version-home record from the Model's dictionaries onto the new Group. Either way it rewrites the pairs' paths | Grouping root Zones, a Space and a Piping group kept every id, record and glue as one Undo step; the pairs read unresolved until rewritten (SP-4) |
+| Zones already at the root (BV-35) | One command, run only when the user asks. With a version present it re-places each root Zone, Space and line group into the active version. With none it groups them as the first version, and moves every version-home record from the Model's dictionaries onto the new Group. Either way it rewrites the pairs' paths | Grouping root Zones, a Space and a Piping group kept every id, record and glue as one Undo step; the pairs read unresolved until rewritten (SP-4) |
 
 The last row is also how a file made before this feature gains its Building Group. It needs no
 migration of its own: the command loops over the kinds declared `home: :version`. PH-Composer has no
 released files to protect, so no second route is planned.
 
 Shading marked at the root is never moved. It is site shading (BV-08, BV-17).
+
+**A native copy of a Building Group** (BV-37) is the fourth way a version comes to exist. The index finds
+two Groups with one version id; the one remembered from before the commit is the original. Deferred work
+then runs Duplicate's steps 2 to 4 on the copy (make every level unique, write a new version record named
+as a copy, rewrite the pairs' paths), hides and locks it, and leaves the active id alone. Unlike
+Duplicate it does not make the copy active. Unmeasured, and part of the owed native-copy reading: whether
+the instance dictionaries arrive with the copy, what an array copy and a typed distance after the move do
+to a copy that deferred work has already hidden and locked, and the cost of finishing a large copy right
+after a native gesture. If the copy cannot be recognised as that version's copy, it is erased with a
+notice that offers Duplicate. A locked Group cannot be copied natively ([SP-3](evidence/host-spikes.md#sp-3-lock)),
+so only the unlocked active version can be the source.
 
 ## Duplicate
 
@@ -230,8 +241,13 @@ taken again after each commit that changes them. Reading 150 records took 0.6 ms
 - **Rebuild**, after an explode, is one operation: group the remembered children that are still at the
   root, write the name and the dictionaries back from the copy, and rewrite the pairs' paths. The
   rebuilt Group has a new persistent id and the same version id (SP-2).
+- **Not recovered** (BV-36). A loss writes nothing: the active id keeps naming the lost version, so no
+  version is active and every `active` read is empty. The versions feature reports that state, and the
+  bar offers the other versions. Picking one is an ordinary Switch after a confirmation; it drops the
+  copy kept in memory, and the Zones left at the root are then BV-35's. A dangling active id after a
+  reopen reads the same way: no version is active until the user picks one.
 - **After a reopen** the copy is gone. A version lost and then saved that way is Zones at the root
-  (BV-Q13).
+  (BV-35).
 
 ## Extensions, agents and export
 
@@ -259,10 +275,10 @@ each runs in SketchUp, so each needs Ed's yes.
 | Stage | Delivers | Done when |
 | --- | --- | --- |
 | **BV-S0** Baseline | [The first measurement](MEASUREMENT.md#first-run-todays-build), with the building inside a Group and a root-level control. No product change | The table is filled, Ed sets limits (BV-31), and anything already too slow is named |
-| **BV-S1** Host checks | The checks still open in [RESEARCH](RESEARCH.md#to-check-in-sketchup): the Duplicate recipe end to end with its timing, a first Zone grouped in its own operation, a line group re-placed into a Group, and Undo after an explode on the compatibility floor, with a throwaway prototype in `tools/spikes/`. The four owed gestures and the Scene check run in the same sitting if Ed is at the Mac | Each has an answer in `context/SKETCHUP_HOST_BEHAVIOR.md`. If Duplicate breaks glue or Volumes, or takes minutes on the large file, its route returns to Ed |
+| **BV-S1** Host checks | The checks still open in [RESEARCH](RESEARCH.md#to-check-in-sketchup): the Duplicate recipe end to end with its timing, a native copy of the Building Group finished as a version (BV-37), a first Zone grouped in its own operation, a line group re-placed into a Group, and Undo after an explode on the compatibility floor, with a throwaway prototype in `tools/spikes/`. The four owed gestures and the Scene check run in the same sitting if Ed is at the Mac | Each has an answer in `context/SKETCHUP_HOST_BEHAVIOR.md`. If Duplicate breaks glue or Volumes, or takes minutes on the large file, its route returns to Ed |
 | **BV-S2** Scope and homes | The versions index and scope in core; `home:` on record kinds and the engine's holder; the walk filter and its guard test; identity narrowed to a version; the version-home kinds moved. No commands and no screens | With a script-built two-version file, every table, check and export reads one version, and the other version's ids raise no finding. A one-version file exports the HBJSON its building gave at the root |
-| **BV-S3** The Building Group | First Zone, adoption at the root, the root-Zones command, Duplicate, Switch, Delete, Locked, the Scene correction and the lost-version watch with Undo and Rebuild, as operations | Duplicating a version and exporting the copy gives the original's HBJSON. Grouping a root-level file leaves its HBJSON unchanged. One Undo reverses each change to the Model |
-| **BV-S4** Screens | Version bar, switcher, Manage versions, the root state, the lost-version notice, Building Segment settings and Mechanical naming the version, the export name | The mockup's eight journeys work in SketchUp |
+| **BV-S3** The Building Group | First Zone, adoption at the root, the root-Zones command (BV-35), Duplicate, a native copy finished as a version (BV-37), Switch, Delete, Locked, the Scene correction and the lost-version watch with Undo, Rebuild and the no-active-version state (BV-36), as operations | Duplicating a version and exporting the copy gives the original's HBJSON. Grouping a root-level file leaves its HBJSON unchanged. One Undo reverses each change to the Model |
+| **BV-S4** Screens | Version bar, switcher, Manage versions, the root state, the lost-version notice, the Zones-outside notice, Building Segment settings and Mechanical naming the version, the export name | The mockup's ten journeys work in SketchUp |
 | **BV-S5** Shared Types | The "Used in" warning, Make a copy for this version, Replace Assembly, the Locked refusal of a file-wide edit | Editing a copied Assembly in one version leaves the other's export unchanged |
 | **BV-S6** Extensions | Version reads, reads and export of a named version, agent operations | A test extension exports two versions without changing the user's view, and an agent cannot switch |
 | **BV-S7** Comparison | Later, after its own interview (BV-28) | |

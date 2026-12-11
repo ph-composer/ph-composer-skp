@@ -14,8 +14,10 @@ four host spikes in [SPIKES.md](SPIKES.md) ran on 2026-12-11 with no crash
 full. PRD, PLAN, MEASUREMENT and RESEARCH were then rewritten from the decisions, and the mockup gained
 its eighth journey, Building Segment settings in a version.
 
-Writing them turned up four questions no decision covers (BV-Q11 to BV-Q14). Each document is written
-around the recommendation and says so where it does.
+Writing them turned up four questions no decision covered (BV-Q11 to BV-Q14). Ed answered them the same
+day, each as recommended (BV-34 to BV-37), and PRD and PLAN were reconciled. The mockup grew to ten
+journeys: the lost bar keeps a list of the other versions, and Zones outside the building and a native
+copy each have a journey. No decision row is open.
 
 Nothing is implemented. The only SketchUp runs are the four spikes; nothing has been timed.
 
@@ -37,11 +39,11 @@ brought up to date the same day and have left this table. No stage is authorized
 
 | Document | What must be redone |
 | --- | --- |
-| [The mockup](mockups/README.md) | Ed's click-through of the eight journeys, with BV-Q11 to BV-Q14 asked in the same sitting. PRD and PLAN are then reconciled with his picks and answers |
-| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer, and the Scene-change check BV-24 needs. These need Ed at the Mac |
+| [The mockup](mockups/README.md) | Ed's click-through of the ten journeys. PRD and PLAN are then reconciled with his picks |
+| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer, and the Scene-change check BV-24 needs. BV-37 rests on the first of them, the native copy of the Building Group, read with an array copy and a typed distance. These need Ed at the Mac |
 | `context/SKETCHUP_HOST_BEHAVIOR.md` | Fold in the rows [the spikes propose](evidence/host-spikes.md#proposed-rows-for-the-host-record). One refines the re-placing row (write the name after the erase; the shipping Spaces step already does). The re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first. The spike script is on a branch for review ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)) |
 
 ## Next step
 
-Ed clicks through the mockup and answers BV-Q11 to BV-Q14. The host rows above stay owed until a sitting
+Ed clicks through the mockup. The host rows above stay owed until a sitting
 at the Mac. BV-S0 and BV-S1 run in SketchUp, so each needs its own yes.

@@ -12,8 +12,10 @@ var JOURNEYS = [
   { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for this version</em>." },
   { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
   { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
-  { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back." },
-  { title: "Segment settings", hint: "A Building Segment belongs to its version. <em>Open House's settings</em>, then pick Existing and open them again." }
+  { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back. <em>Other versions</em> leaves it unrecovered." },
+  { title: "Segment settings", hint: "A Building Segment belongs to its version. <em>Open House's settings</em>, then pick Existing and open them again." },
+  { title: "Zones outside", hint: "Two Zones were pasted at the Model root. Nothing moves by itself: <em>Move into v1-big-glazing</em>." },
+  { title: "Native copy", hint: "At the Model root the user Option-Moves the Building Group. <em>Copy the Building Group</em> stands in for it, then open the version name." }
 ];
 var TABS = ["Climate", "Zones", "Programs", "Assemblies", "Window Types", "Mechanical", "Export"];
 
@@ -25,7 +27,8 @@ function init(journey) {
     ["HP-1", "Heat pump indoor unit", "Level 1"]];
   S = {
     tab: journey === 4 ? "Assemblies" : journey === 5 ? "Mechanical" : "Zones", view: journey === 6 ? "manage" : "tab",
-    active: none ? null : "v1", outside: journey === 3, exploded: journey === 7, menu: false, dialog: null, copied: false, next: 3,
+    journey: journey, active: none ? null : "v1", outside: journey === 3 || journey === 10, exploded: journey === 7,
+    loose: journey === 9 ? [["Garage", 38.0], ["Porch", 12.4]] : [], menu: false, dialog: null, copied: false, next: 3,
     versions: none ? [] : [
       { id: "ex", name: "Existing", existing: true, locked: true, zones: [["Level 1", 82.0], ["Level 2", 64.5]], win: .5, plant: old,
         seg: { status: "Complete", n50: "9.5", cooling: false, bedrooms: 3 } },
@@ -49,20 +52,31 @@ function marks(v) {
   return (v.existing ? '<span class="mk-badge">Existing</span>' : "") + (v.locked ? svg("lock", 14) : "");
 }
 
+/* Zones at the Model root, outside every version (BV-35). Nothing moves until the user asks. */
+function looseRow() {
+  var v = current(), n = S.loose.length;
+  if (!n || S.exploded) return "";
+  return '<div class="vb is-lost">' + svg("alert", 16) + '<span class="vb-where">' + (n === 1 ? "1 Zone is" : n + " Zones are") +
+    (v ? " outside the building" : " outside a building") + " and " + (n === 1 ? "is" : "are") + " not listed or exported." +
+    (v && v.locked ? " " + esc(v.name) + " is Locked, so nothing can be moved into it." : "") + "</span>" +
+    (!v ? btn("Group them as the building", "adopt", { cls: "primary" }) : v.locked ? "" : btn("Move into " + esc(v.name), "adopt", { cls: "primary" })) + "</div>";
+}
+
 function bar() {
   var v = current();
-  if (!v) return "";
+  if (!v) return looseRow();
   if (S.exploded) {
     return '<div class="vb is-lost">' + svg("alert", 16) + '<span class="vb-where"><b>' + esc(v.name) + "</b> was exploded in SketchUp. Its Building Segment, " +
       "2 Levels and " + v.plant.length + " equipment records went with its Group. Its Zones are loose at the Model root.</span>" +
-      btn("Undo Explode", "undo-explode", { cls: "primary" }) + btn("Rebuild", "rebuild", { tip: "Group its Zones again and put its records back, without Undo" }) + "</div>";
+      btn("Undo Explode", "undo-explode", { cls: "primary" }) + btn("Rebuild", "rebuild", { tip: "Group its Zones again and put its records back, without Undo" }) +
+      (S.versions.length > 1 ? btn("Other versions " + svg("chev", 12), "menu", { cls: "vb-switch" }) : "") + "</div>";
   }
   var where = S.outside ? "At the Model root. A new Zone joins this version; shading marked here is shared by every version." :
     v.locked ? "Locked. You can look and export, not edit." : "Drawing in this version";
   return '<div class="vb' + (S.outside ? " is-root" : "") + '"><span class="vb-label">Version</span>' +
     btn(esc(v.name) + " " + svg("chev", 12), "menu", { cls: "vb-switch" }) + marks(v) +
     '<span class="vb-where">' + where + "</span>" +
-    (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>";
+    (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>" + looseRow();
 }
 
 function menu() {
@@ -70,10 +84,11 @@ function menu() {
   var anchor = document.querySelector(".vb-switch"), box = anchor.getBoundingClientRect();
   return '<div class="mk-menu" role="group" aria-label="Versions" style="left:' + Math.max(12, Math.min(box.left, window.innerWidth - 336)) +
     "px;top:" + (box.bottom + window.scrollY + 6) + 'px">' +
-    S.versions.map(function (v) {
-      return btn('<span class="mk-grow">' + esc(v.name) + "</span>" + marks(v), "switch", { v: v.id, pressed: v.id === S.active });
-    }).join("") + "<hr>" + btn(svg("duplicate", 16) + "Duplicate " + esc(current().name) + "…", "dup", { v: S.active }) +
-    btn(svg("settings", 16) + "Manage versions", "manage") + "</div>";
+    S.versions.filter(function (v) { return !S.exploded || v.id !== S.active; }).map(function (v) {
+      return btn('<span class="mk-grow">' + esc(v.name) + "</span>" + marks(v), S.exploded ? "leave" : "switch",
+        { v: v.id, pressed: S.exploded ? undefined : v.id === S.active });
+    }).join("") + (S.exploded ? "" : "<hr>" + btn(svg("duplicate", 16) + "Duplicate " + esc(current().name) + "…", "dup", { v: S.active }) +
+    btn(svg("settings", 16) + "Manage versions", "manage")) + "</div>";
 }
 
 /* A stand-in for the SketchUp window: the neighbour is shared by every version, the house is the active one. */
@@ -85,22 +100,28 @@ function drawing() {
       '<path d="M' + x + " " + y + "l" + d + " -" + d + "h" + bw + "l-" + d + " " + d + 'z" fill="#fff"/>' +
       '<path d="M' + (x + bw) + " " + y + "l" + d + " -" + d + "v" + bh + "l-" + d + " " + d + 'z" fill="#d5d8dc"/></g>';
   }
-  var cap = blank ? "SketchUp window: loose geometry, no building yet" :
+  var stray = S.journey === 9 && !blank && S.loose.length;
+  var cap = blank && S.loose.length ? "SketchUp window: " + S.loose.length + " Zones at the Model root, in no building" :
+    blank ? "SketchUp window: loose geometry, no building yet" :
     S.exploded ? "SketchUp window: the Zones of " + esc(v.name) + ", loose at the Model root" :
     S.outside ? "SketchUp window: at the Model root. " + esc(v.name) + " is shown, closed" :
     "SketchUp window: " + esc(v.name) + (v.locked ? " (locked)" : " open for editing") +
       (S.versions.length > 1 ? ". Other versions are hidden and locked" : "");
+  if (stray) cap += ". " + S.loose.length + " Zones are outside it";
   return '<figure class="mk-view"><figcaption>' + cap + '</figcaption><svg viewBox="0 0 640 240" role="img" aria-label="' + cap + '">' +
     '<g opacity=".3">' + block(40, 100, 110, 110, 24, "#c7cbd0") + '<text x="95" y="160" text-anchor="middle" font-size="13">Neighbor</text></g>' +
     (S.outside || blank || S.exploded ? '<g opacity=".5">' : "<g>") +
     (v.add ? block(440, 150, 100, 60, 24, "#f7f3ea") + pane(490, 182) : "") + block(260, 90, 180, 120, 24, "#f1eee8") +
-    [305, 350, 395].map(function (x) { return pane(x, 125) + pane(x, 180); }).join("") + "</g></svg></figure>";
+    [305, 350, 395].map(function (x) { return pane(x, 125) + pane(x, 180); }).join("") + "</g>" +
+    (stray ? '<g stroke-dasharray="4 3">' + block(578, 160, 34, 50, 14, "#fff") + '</g><text x="602" y="228" text-anchor="middle" font-size="12">outside</text>' : "") +
+    "</svg></figure>";
 }
 
 function zonesTab() {
   var v = current(), zones = v && !S.exploded ? v.zones : [];
   return '<div class="mk-head"><div class="phc-heading"><h1>Zones</h1></div>' +
-    (!v || S.outside ? btn("Make Zone", "makezone", { tip: "Stands in for Make Zone on the selected Faces" }) : "") + "</div>" +
+    "<span>" + (S.journey === 10 && S.outside ? btn("Copy the Building Group", "nativecopy", { tip: "Stands in for Option-Move, or Copy and Paste, of the Building Group in SketchUp" }) + " " : "") +
+    (!v || S.outside ? btn("Make Zone", "makezone", { tip: "Stands in for Make Zone on the selected Faces" }) : "") + "</span></div>" +
     (zones.length ? '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th>' +
     "<th>Floor area [m²]</th></tr></thead><tbody>" +
     '<tr class="mk-seg"><td class="mk-name"><div class="phc-segment-line"><span class="phc-segment-name">House</span>' +
@@ -109,7 +130,7 @@ function zonesTab() {
     zones.map(function (z) {
       return '<tr class="tier-1"><td class="mk-name">' + z[0] + "</td><td>" + z[1].toFixed(1) + "</td></tr>";
     }).join("") + "</tbody></table></div>" :
-    '<p class="mk-muted">' + (S.exploded ? "No Zones are in a version." : "No Zones yet. Select Faces in SketchUp, then Make Zone.") + "</p>") + drawing();
+    '<p class="mk-muted">' + (S.exploded ? "No version is active." : S.loose.length ? "No Zones are in a building yet." : "No Zones yet. Select Faces in SketchUp, then Make Zone.") + "</p>") + drawing();
 }
 
 function assembliesTab() {
@@ -131,6 +152,16 @@ function mechanicalTab() {
     '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Tag</th><th>Kind</th><th>Serves</th></tr></thead><tbody>' +
     v.plant.map(function (e) {
       return '<tr class="tier-0"><td class="mk-name">' + e[0] + "</td><td>" + e[1] + "</td><td>" + e[2] + "</td></tr>";
+    }).join("") + "</tbody></table></div>" + modelsTable();
+}
+/* Heat pump equipment models are shared Types (BV-34): the same list in every version. */
+function modelsTable() {
+  var n = S.versions.filter(function (o) { return o.plant.some(function (e) { return e[1].indexOf("Heat pump") === 0; }); }).length;
+  var used = n === 0 ? "Not used" : n === 1 ? "1 version" : n + " versions";
+  return '<div class="mk-head mk-sub"><h2>Heat pump models</h2><span class="mk-badge">Shared by every version</span></div>' +
+    '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Model</th><th>Kind</th><th>Used in</th></tr></thead><tbody>' +
+    [["HP-18 outdoor", "Outdoor model"], ["HP wall unit", "Indoor model"]].map(function (m) {
+      return '<tr class="tier-0"><td class="mk-name">' + m[0] + "</td><td>" + m[1] + "</td><td>" + used + "</td></tr>";
     }).join("") + "</tbody></table></div>";
 }
 
@@ -203,6 +234,11 @@ function dialog() {
       '<p class="mk-muted">Copies the whole building: its Zones, Spaces, windows, pipes, ducts and shading, with its Building Segments, Levels, Dwellings and equipment. ' +
       "Assemblies, Window Types and Programs stay shared.</p>" +
       actions("Duplicate", "do-dup");
+  } else if (d.kind === "leave") {
+    var lost = current();
+    body = "<h2>Leave " + esc(lost.name) + " unrecovered?</h2><p>Switching to " + esc(v.name) + " ends the Undo Explode and Rebuild offer. The Building Segment, Levels and " +
+      lost.plant.length + " equipment records of " + esc(lost.name) + " are not put back. Its " + lost.zones.length + " Zones stay at the Model root, outside the building.</p>" +
+      actions("Switch to " + esc(v.name), "do-leave");
   } else if (d.kind === "rename") {
     body = "<h2>Rename version</h2>" + field("Name", v.name) + actions("Rename", "do-rename");
   } else if (d.kind === "del") {
@@ -247,6 +283,30 @@ var ACTS = {
     var taken = current().zones.some(function (z) { return z[0] === "Level 3"; });
     current().zones.push([taken ? "Zone " + (current().zones.length + 1) : "Level 3", 58.0]);
     Mockup.notice("Zone “" + current().zones[current().zones.length - 1][0] + "” added to " + esc(current().name) + ".");
+  },
+  leave: function (v) { S.dialog = { kind: "leave", v: v }; },
+  "do-leave": function () {
+    var lost = current(), to = S.dialog.v;
+    S.versions = S.versions.filter(function (o) { return o.id !== lost.id; });
+    S.loose = lost.zones.slice(); S.dialog = null; activate(to);
+    Mockup.notice("Now in " + esc(current().name) + ".");
+  },
+  adopt: function () {
+    var n = S.loose.length, words = n === 1 ? "1 Zone" : n + " Zones";
+    if (!current()) {
+      S.versions = [{ id: "b1", name: "Building", zones: S.loose, win: .5, plant: [] }];
+      S.loose = []; S.next = 2; activate("b1"); S.outside = true;
+      return Mockup.notice(words + " grouped as “Building”, the first version. One Undo.");
+    }
+    current().zones = current().zones.concat(S.loose); S.loose = [];
+    Mockup.notice(words + " moved into " + esc(current().name) + ". One Undo.");
+  },
+  nativecopy: function () {
+    var src = current(), name = src.name + " copy", n = 2;
+    while (S.versions.some(function (o) { return o.name === name; })) { name = src.name + " copy " + n; n += 1; }
+    S.versions.push({ id: "c" + S.next, name: name, zones: src.zones.slice(), win: src.win, add: src.add, plant: src.plant.slice(), from: src.name });
+    S.next += 1;
+    Mockup.notice("The copy is a new version, “" + esc(name) + "”. It is hidden. Pick it from the version list.");
   },
   rebuild: function () { S.exploded = false; Mockup.notice("Rebuilt " + esc(current().name) + " from its records. One Undo."); },
   "undo-explode": function () { S.exploded = false; Mockup.notice("Restored " + esc(current().name) + " with its records."); },
@@ -312,5 +372,10 @@ var STEPS = {
   dup: function () { ACTS.dup("v1"); },
   del: function () { ACTS.del("v2"); },
   copy: function () { S.copied = true; },
-  "export": function () { S.tab = "Export"; }
+  "export": function () { S.tab = "Export"; },
+  leave: function () { ACTS.leave("v2"); },
+  doleave: function () { ACTS["do-leave"](); },
+  adopt: function () { ACTS.adopt(); },
+  old: function () { S.versions = []; S.active = null; S.loose = [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]]; },
+  nativecopy: function () { ACTS.nativecopy(); }
 };

@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Requested. PRD, plan and mockup rewritten 2026-12-11 for Ed's review decisions; four rows are open; no implementation authorized.
+STATUS: Requested. PRD, plan and mockup follow BV-01 to BV-37 (2026-12-11); no decision row is open; Ed's click-through of the mockup is owed; no implementation authorized.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -13,7 +13,7 @@ time, and the panel, the checks and the export read only that one.
 
 1. [PRD.md](PRD.md): who it is for, what a version is, what each feature must do, the screens.
 2. [The mockup](mockups/README.md): the screens, clickable.
-3. [DECISIONS.md](DECISIONS.md): what Ed has decided, and the four rows still open.
+3. [DECISIONS.md](DECISIONS.md): what Ed has decided.
 4. [PLAN.md](PLAN.md): where records live, what is read, Duplicate, and the stages.
 5. [MEASUREMENT.md](MEASUREMENT.md): file size and speed.
 6. [RESEARCH.md](RESEARCH.md): what the code does today that this feature must account for.
