@@ -14,7 +14,7 @@ var JOURNEYS = [
   { title: "Manage", hint: "<em>Manage versions</em>: rename in the row, reorder, lock, mark as existing, delete. Try to delete Existing while it is Locked." },
   { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back. <em>Other versions</em> leaves it unrecovered." },
   { title: "Segment settings", hint: "A Building Segment belongs to its version. <em>Open House's settings</em>, then pick Existing and open them again." },
-  { title: "Zones outside", hint: "Two Zones were pasted at the Model root. Nothing moves by itself: <em>Move into v1-big-glazing</em>." },
+  { title: "Zones outside", hint: "Two Zones were pasted at the Model root. Nothing moves by itself: <em>Move into v1-big-glazing</em>. Then see <a href=\"?journey=9&do=old\" style=\"color:#ffd66b\">a file made before versions</a>, with no building yet." },
   { title: "Native copy", hint: "At the Model root the user Option-Moves the Building Group. <em>Copy the Building Group</em> stands in for it, then open the version name." }
 ];
 /* The real panel's nine tabs in two rows (BV-39). PROJECT tabs hold what every version shares and sit in the
@@ -160,7 +160,7 @@ function container(v, open) {
 
 /* A stand-in for the SketchUp window: the neighbour is shared by every version, the house is the active one. */
 function drawing() {
-  var blank = !current(), v = current() || { win: .5, name: "" }, w = 26 * v.win, h = 30 * v.win;
+  var blank = !current(), v = current() || { win: .5, name: "", add: S.loose.length > 2 ? 1 : 0 }, w = 26 * v.win, h = 30 * v.win;
   function pane(x, y) { return '<rect x="' + (x - w / 2) + '" y="' + (y - h / 2) + '" width="' + w + '" height="' + h + '" fill="#b8d2df" stroke="#2a211b"/>'; }
   function block(x, y, bw, bh, d, fill) {
     return '<g stroke="#2a211b" stroke-width="1.2"><path d="M' + x + " " + y + "h" + bw + "v" + bh + "h-" + bw + 'z" fill="' + fill + '"/>' +
@@ -429,7 +429,7 @@ var ACTS = {
   adopt: function () {
     var n = S.loose.length, words = n === 1 ? "1 Zone" : n + " Zones";
     if (!current()) {
-      S.versions = [{ id: "b1", name: "Building", zones: S.loose, win: .5, plant: [] }];
+      S.versions = [{ id: "b1", name: "Building", zones: S.loose, win: .5, add: n > 2 ? 1 : 0, plant: [] }];
       S.loose = []; S.next = 2; activate("b1"); S.outside = true;
       return Mockup.notice(words + " grouped as “Building”, the first version. One Undo.");
     }

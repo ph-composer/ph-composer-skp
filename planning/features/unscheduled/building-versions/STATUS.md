@@ -25,7 +25,7 @@ shell, and he chose the Version row under the tab bar (BV-39) and kept the Sched
 are (BV-40). Journeys 1 to 3 are accepted (BV-41, BV-42, BV-44). On journey 3 he asked for a cue in the SketchUp
 window at the Model root, decided as a corner-tick overlay (BV-43). On journey 4 he made a Type that a Locked version uses read-only (BV-45) and accepted it (BV-46).
 Journeys 5 and 6 are accepted (BV-47, BV-48). On journey 7 the leave confirmation gained a choice for the
-loose Zones (BV-49), and he accepted it (BV-50). Journeys 8 to 10 are still to accept.
+loose Zones (BV-49), and he accepted it (BV-50). Journey 8 is accepted (BV-51). Journeys 9 and 10 are still to accept.
 
 Nothing is implemented. The only SketchUp runs are the four spikes; nothing has been timed.
 
@@ -47,7 +47,7 @@ brought up to date the same day and have left this table. No stage is authorized
 
 | Document | What must be redone |
 | --- | --- |
-| [The mockup](mockups/README.md) | Ed's click-through of the ten journeys, begun: the tab bar is settled (BV-39, BV-40), journeys 1 to 7 are accepted, and journey 8 is open. PRD and PLAN are reconciled with each pick as it lands |
+| [The mockup](mockups/README.md) | Ed's click-through of the ten journeys, begun: the tab bar is settled (BV-39, BV-40), journeys 1 to 8 are accepted, and journey 9 is open. PRD and PLAN are reconciled with each pick as it lands |
 | [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer, and the Scene-change check BV-24 needs. BV-37 rests on the first of them, the native copy of the Building Group, read with an array copy and a typed distance. These need Ed at the Mac |
 | `context/SKETCHUP_HOST_BEHAVIOR.md` | Fold in the rows [the spikes propose](evidence/host-spikes.md#proposed-rows-for-the-host-record). One refines the re-placing row (write the name after the erase; the shipping Spaces step already does). The re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first. The spike script is on a branch for review ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)) |
 
