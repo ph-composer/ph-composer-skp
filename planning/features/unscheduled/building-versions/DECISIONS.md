@@ -1,7 +1,7 @@
 # Building versions: decisions
 
 DATE: 2026-12-11
-STATUS: Decided rows are Ed's. Proposed rows wait for his review. The review (BV-13 to BV-19) changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1.
+STATUS: Decided rows are Ed's. Proposed rows wait for his review. The review (BV-13 to BV-20) changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -38,6 +38,7 @@ utilization patterns. `PhxVariant` owns the building, its site, its certificatio
 | BV-17 | Make Zone at the Model root works, and the new Zone is placed in the active version with a line saying so. Pipes and ducts linked at the root are adopted the same way; shading marked at the root stays site shading. This replaces BV-P4. It needs a host check that moving a new Zone into the Group keeps its ids and glued windows |
 | BV-18 | A version's records are stored on its Building Group: the version record, Building Segments and their settings, the default Segment, Levels, Attached zones, Dwellings and equipment, beside its geometry, pipes, ducts and own shading. The Model keeps the Types, Programs, Schedules, Equipment Sets, site and climate, and which version is active and their order. Final once [SP-1 and SP-2](SPIKES.md) pass; the fallback is records keyed by version in the Model. A blank file used as a template is set aside: templates get a library route later |
 | BV-19 | An id is unique within a version, not within the file. Duplicate keeps every id: Zones, Faces, Spaces, Window Units, Edges, line groups, Building Segments, Levels, Attached zones, Dwellings and equipment. An object and its counterpart in another version are the ones with the same id, so comparison and carrying a fix across need no stored source, and the HBJSON identifiers of two versions line up. A repeated id inside one version is still a copy and is repaired as today. Every check that assumes file-wide uniqueness is narrowed to one version: copy watchers, reference lookup, export refusals and agent targets. This replaces BV-P3 and reduces BV-P2 to rewriting the stored paths of each pair |
+| BV-20 | The version bar shows in every file that has a building, a one-version file included. It is where Duplicate lives and where the panel says the user is at the Model root |
 
 ## Proposed, for Ed's review
 
