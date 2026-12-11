@@ -353,13 +353,20 @@ function dialog() {
       "Assemblies, Window Types and Programs stay shared.</p>" +
       actions("Duplicate", "do-dup");
   } else if (d.kind === "leave") {
-    var lost = current();
+    var lost = current(), n = lost.zones.length;
+    function choice(keep, words) {
+      return '<label class="mk-choice"><input type="radio" name="loose" data-act="loose-pick" data-v="' + (keep ? "keep" : "delete") + '"' +
+        (!!d.keep === keep ? " checked" : "") + "><span>" + words + "</span></label>";
+    }
     body = "<h2>Leave " + esc(lost.name) + " unrecovered?</h2><p>Switching to " + esc(v.name) + " ends the Undo Explode and Rebuild offer. The Building Segment, Levels and " +
-      lost.plant.length + " equipment records of " + esc(lost.name) + " are not put back. Its " + lost.zones.length + " Zones stay at the Model root, outside the building.</p>" +
-      actions("Switch to " + esc(v.name), "do-leave");
+      lost.plant.length + " equipment records of " + esc(lost.name) + " are not put back.</p>" +
+      '<fieldset class="mk-choices"><legend>Its ' + n + " Zones are loose at the Model root</legend>" +
+      choice(false, "Delete them. They sit where " + esc(v.name) + " has its own Zones.") +
+      choice(true, "Keep them at the Model root, outside the building.") + "</fieldset>" +
+      (d.keep ? actions("Switch to " + esc(v.name), "do-leave") : actions("Delete Zones and switch", "do-leave", "primary phc-action-delete"));
   } else if (d.kind === "del") {
     body = "<h2>Delete " + esc(v.name) + "?</h2><p>Its " + v.zones.length + " Zones and everything in them go, along with its Building Segments, Levels, Dwellings and " + v.plant.length + " equipment records. Shared Assemblies, Window Types and Programs stay. Undo brings it back.</p>" +
-      actions("Delete version", "do-del", "phc-action-delete");
+      actions("Delete version", "do-del", "primary phc-action-delete");
   } else {
     body = "<h2>Lock " + esc(v.name) + "?</h2><p>Locking stops accidental edits to the existing building. You can unlock it at any time.</p>" +
       '<div class="phc-dialog-actions">' + btn("Not now", "cancel") + btn("Lock", "do-lock", { cls: "primary" }) + "</div>";
@@ -411,12 +418,13 @@ var ACTS = {
     current().zones.push([taken ? "Zone " + (current().zones.length + 1) : "Level 3", 58.0]);
     Mockup.notice("Zone “" + current().zones[current().zones.length - 1][0] + "” added to " + esc(current().name) + ".");
   },
-  leave: function (v) { S.dialog = { kind: "leave", v: v }; },
+  leave: function (v) { S.dialog = { kind: "leave", v: v, keep: false }; },
+  "loose-pick": function (v) { S.dialog.keep = v === "keep"; },
   "do-leave": function () {
     var lost = current(), to = S.dialog.v;
     S.versions = S.versions.filter(function (o) { return o.id !== lost.id; });
-    S.loose = lost.zones.slice(); S.dialog = null; activate(to);
-    Mockup.notice("Now in " + esc(current().name) + ".");
+    S.loose = S.dialog.keep ? lost.zones.slice() : []; S.dialog = null; activate(to);
+    Mockup.notice("Now in " + esc(current().name) + "." + (S.loose.length ? "" : " The " + lost.zones.length + " loose Zones of " + esc(lost.name) + " were deleted."));
   },
   adopt: function () {
     var n = S.loose.length, words = n === 1 ? "1 Zone" : n + " Zones";
@@ -518,6 +526,7 @@ var STEPS = {
   "export": function () { S.tab = "Export"; },
   leave: function () { ACTS.leave("v2"); },
   doleave: function () { ACTS["do-leave"](); },
+  keep: function () { S.dialog.keep = true; },
   adopt: function () { ACTS.adopt(); },
   old: function () { S.versions = []; S.active = null; S.loose = [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]]; },
   nativecopy: function () { ACTS.nativecopy(); },

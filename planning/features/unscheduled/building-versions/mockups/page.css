@@ -80,3 +80,7 @@
 .phc-workspace .mk-rename button { width: auto; }
 .phc-table th.mk-tools { width: 216px; }
 .phc-table td.mk-cell-tools { white-space: nowrap; overflow: visible; text-overflow: clip; }
+.mk-choices { margin: 0 0 14px; padding: 0; border: 0; }
+.mk-choices legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.mk-choice { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 6px; color: var(--ink); font-size: var(--text-md); font-weight: 400; }
+.mk-choice input { flex: none; width: auto; min-height: 0; height: auto; margin: 3px 0 0; }

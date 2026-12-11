@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-48 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-49 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -185,8 +185,10 @@ kept in the Group to prevent it.
 
 A loss never changes the active version by itself (BV-36). Until the user takes Undo or Rebuild, no
 version is active: the notice stays and the panel shows no building. The bar keeps the list of the other
-versions. Picking one asks for confirmation, because it ends the Undo and Rebuild offer, and the Zones
-left loose are then Zones outside the building (below). A one-version file is back to the state before
+versions. Picking one asks for confirmation, because it ends the Undo and Rebuild offer. After an explode the
+confirmation also asks what happens to the loose Zones: delete them, the default, or keep them at the
+Model root as Zones outside the building (below). They sit where the other version has its own Zones, so
+moving them into it would double the building (BV-49). A one-version file is back to the state before
 its first Zone.
 
 While no version is active, Make Zone is refused and says why beside the button: take Undo or Rebuild, or
