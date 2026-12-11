@@ -50,6 +50,60 @@ pointer coordinate against those occurrence paths. Select the same Face and the 
 number of Edges in both lanes. Use actual Face counts in evidence because native
 reconciliation can change the pre-reconciliation totals of 252 and 1,002.
 
+### Building versions
+
+`versions_fixture.rb` builds the file-size and speed files for several copies of one building
+in a file, and `versions_measure.rb` times one of them. Three sizes, each Zone a 12 m by 6 m by
+3 m box, ten to a row and flush along it, with classified Faces, solved pairs, 12 Window Units
+and 6 Spaces:
+
+| Size | Zones | Ventilators, Ducting groups and Piping groups |
+| --- | ---: | ---: |
+| `small` | 3 | 0 |
+| `medium` | 30 | 10 each |
+| `large` | 200 | 60 each |
+
+Every product record is written by a shipping operation. Start from a fresh copy of the blank
+template with its scale figure erased and the panel closed. The build is a queue of steps, so no
+bridge call outlives its timeout. Repeat `advance` until it answers `"done": true`:
+
+```sh
+uv run tools/hostkit/host_bridge.py eval \
+  "require \"$PWD/tools/hostkit/versions_fixture.rb\"; PhComposerVersionsFixture.start(\"medium\")"
+uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.advance(90)'
+uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.save("<abs>/medium-root.skp")'
+uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.wrap'
+uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.save("<abs>/medium-v1.skp")'
+uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.add_versions(2)'
+uv run tools/hostkit/host_bridge.py wait-for session_settled --param session=<uuid> --deadline 1800
+uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.repair_timings'
+uv run tools/hostkit/host_bridge.py eval 'PhComposerVersionsFixture.save("<abs>/medium-v2.skp")'
+```
+
+The root file is the control: the building as today's files have it. `wrap` puts the Zones and
+Spaces in a storey Group, and the storey, Ducting and Piping groups in the Building Group. It
+solves again, since every pair's stored path changes, and copies the version-owned records onto
+the Building Group through the record store. It refuses if any table reads a different count
+afterwards. `add_versions(n)` adds Ruby copies of the Building Group until there are `n`. Each
+copy is made unique at every nested level, given the records and hidden, in one operation per
+copy. It stands beside the last copy, because co-located Window Units read `window.overlap`,
+which blocks export. Today's build then repairs each copy's ids after the commit, and
+`repair_timings` reports the Zones, Spaces and Window Unit passes. `save` refuses while any
+Group definition has more than one placement; Window Types share their definition by design and
+are not counted.
+
+Measure each file in a fresh process. Load the script, then make one bridge call per step:
+`identity` (bytes, SHA-256, versions, shared definitions, resident memory), `read(table, 3)` for
+each of `READS` (one table's whole-Model read per call), `export_walk(3)` (the export walk without
+the translation, or the time to its refusal), `preflight(3)` (every preflight, findings by code),
+and `orbit(36)` (forced redraws round the visible building, with the other versions hidden, then
+hidden and locked, then framing every version, and selection). `panel_open`, then `panel_start`
+and `panel_stop` per trial, after loading `interaction_probe.rb` with the panel closed, time a
+Ruby edit to the edit target until the panel's last frame; this is not a pointer-up time.
+`solve(3)` times Solve on the visible building's Zones, retiring their pairs before each run so
+each apply does the work. It and the panel trial write to the Model, so run them last and close
+without saving.
+
 ## Capture a manual gesture
 
 Start with the panel closed so the probe can register its separate callback before the
