@@ -9,7 +9,7 @@ var JOURNEYS = [
   { title: "First Zone", hint: "A new file has no building yet. <em>Make Zone</em> creates it, as the first version." },
   { title: "Switch", hint: "<em>Open the version name</em> and pick another. Watch the Version row, the table and the drawing. Then try it from Assemblies, which is shared." },
   { title: "At the root", hint: "The user pressed Escape and is at the Model root. <em>Make Zone</em> still lands in the version." },
-  { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for this version</em>." },
+  { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for v1-big-glazing</em>. Then switch to Existing, which is Locked." },
   { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
   { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
   { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back. <em>Other versions</em> leaves it unrecovered." },
@@ -203,12 +203,15 @@ function zonesTab() {
 }
 
 function assembliesTab() {
-  return '<div class="phc-heading"><h1>' + (S.copied ? "Wall-01 (v1-big-glazing)" : "Wall-01") + "</h1></div>" +
-    (S.copied ? '<p class="mk-muted">Used in v1-big-glazing, on 6 Faces.</p>' :
-      '<div class="mk-used">' + svg("alert", 16) + "<span>Used in 3 versions, the existing building included. An edit here changes all of them.</span>" +
-      btn("Make a copy for this version", "copy") + "</div>") +
+  var v = current(), mine = live() && S.copied, n = S.versions.length;
+  var used = "Used in " + (n === 1 ? "1 version" : n + " versions") + (S.versions.some(function (o) { return o.existing; }) ? ", the existing building included" : "") + ".";
+  return '<div class="phc-heading"><h1>' + (mine ? "Wall-01 (" + esc(v.name) + ")" : "Wall-01") + "</h1></div>" +
+    (mine ? '<p class="mk-muted">Used in ' + esc(v.name) + ", on 6 Faces. A copy of Wall-01, with the same layers until you change one.</p>" :
+      '<div class="mk-used">' + svg("alert", 16) + "<span>" + used + " An edit here changes all of them." +
+      (live() && v.locked ? " " + esc(v.name) + " is Locked, so no copy can be made for it." : "") + "</span>" +
+      (live() && !v.locked ? btn("Make a copy for " + esc(v.name), "copy") : "") + "</div>") +
     '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Layer</th><th>Thickness [mm]</th></tr></thead><tbody>' +
-    [["Cedar siding", 19], ["Wood fiber", S.copied ? 120 : 60], ["Cellulose", 140], ["Gypsum board", 13]].map(function (l) {
+    [["Cedar siding", 19], ["Wood fiber", 60], ["Cellulose", 140], ["Gypsum board", 13]].map(function (l) {
       return '<tr class="tier-0"><td class="mk-name">' + l[0] + "</td><td>" + l[1] + "</td></tr>";
     }).join("") + "</tbody></table></div>";
 }
@@ -428,7 +431,7 @@ var ACTS = {
   cancel: function () { S.dialog = null; },
   seg: function () { S.dialog = { kind: "seg" }; },
   "save-seg": function () { S.dialog = null; Mockup.notice("House settings saved in " + esc(current().name) + "."); },
-  copy: function () { S.copied = true; Mockup.notice("Copied. 6 Faces in v1-big-glazing now use it. One Undo."); },
+  copy: function () { S.copied = true; Mockup.notice("Copied. 6 Faces in " + esc(current().name) + " now use it. One Undo."); },
   lock: function (v) { version(v).locked = !version(v).locked; },
   existing: function (v) {
     var row = version(v), on = !row.existing;
