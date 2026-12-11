@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-38 the same day. No decision row is open. The mockup click-through is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-40 the same day. No decision row is open. The mockup click-through has begun (the tab bar is settled) and the rest is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -72,13 +72,13 @@ Group (BV-37).
 
 - **Before the first Zone.** The shared tabs work: Climate, Programs, Assemblies and Window Types. The
   Zones tab says there are no Zones yet. Mechanical says equipment belongs to a building and asks for the
-  first Zone, and still lists the shared heat pump models (BV-34). The version bar is not shown, unless
-  Zones are already at the root, when it carries their notice alone (BV-35).
+  first Zone, and still lists the shared heat pump models (BV-34). The Version row reads "No building yet"; if
+  Zones are already at the root, their notice sits under it (BV-35).
 - **Make Zone.** The first Make Zone creates the Building Group around the new Zone, as the first
   version, and says so in one line. It is one Undo step. The user stays at the Model root, so the bar
   shows the root state and offers **Open**.
-- **From then on** the version bar shows, in a one-version file too (BV-20). It is where Duplicate lives
-  and where the panel says the user is at the Model root.
+- **From then on** the Version row names the version, in a one-version file too (BV-20, BV-39). It is
+  where Duplicate lives and where the panel says the user is at the Model root.
 
 ## The active version
 
@@ -164,7 +164,7 @@ SketchUp cannot be asked to refuse or warn before an Explode or a Delete, so the
 - **Inactive versions** stay locked while hidden. With a locked Group selected, SketchUp disables
   Explode, Delete, Cut, Copy, Hide and Edit Group.
 - **The active version** is open for editing, so its Group can be exploded or deleted, or emptied of its
-  last Zone. PH-Composer notices that the Group has gone. The version bar then says which version was
+  last Zone. PH-Composer notices that the Group has gone. A notice under the Version row then says which version was
   lost and what went with it (its Building Segments, Levels, Dwellings and equipment), and offers **Undo**.
   After an explode it also offers **Rebuild**, which groups the released Zones again and writes the
   records back from a copy kept in memory, as one Undo step.
@@ -190,7 +190,7 @@ until it is a Group again; the list says so.
 
 **Zones outside the building** (BV-35). Zones can be found at the Model root, outside every version: a
 pasted Zone, the Zones left by an explode that was not undone, or a file made before this feature.
-PH-Composer never moves them without being asked. The version bar says how many there are and that they
+PH-Composer never moves them without being asked. A notice under the Version row says how many there are and that they
 are not listed or exported, and offers one command, as one Undo step: move them into the active version,
 or group them as the first version when the file has none. A Locked active version takes none, and the
 notice says so. Nothing moves when a file opens or after a paste.
@@ -234,15 +234,18 @@ this edit change?*
 
 | Question | Answer on screen |
 | --- | --- |
-| Which version am I in? | A bar under the tabs, on every tab, names it. It shows in every file that has a building (BV-20) |
-| How do I change it? | The name in that bar opens the list, with Duplicate and Manage versions below it |
-| Am I drawing in the right place? | The bar says "Drawing in this version". At the Model root it says so, says that a new Zone still joins this version, and offers **Open** on the version |
+| Which version am I in? | The Version row under the tab bar, on every tab, names it (BV-39) |
+| What belongs to the version? | The tab bar holds the shared tabs: Climate, Programs, Assemblies, Window Types, Thermal Bridges, Library. The Version row holds Zones, Mechanical and Export. An info icon beside the label says what a version is |
+| What changed when I switched? | The Version row pulses and its tabs tick. A page that shows the version's content fades in; a shared page stays still (BV-39) |
+| How do I change it? | The name in the Version row opens the list, with Duplicate and Manage versions below it |
+| Am I drawing in the right place? | The row says "Drawing in this version". At the Model root it says so, says that a new Zone still joins this version, and offers **Open** on the version |
 | Is this the existing building? | The Existing badge and a lock icon sit beside the name |
+| Whose windows and Edges are these? | The Schedule sub-tabs of Window Types and Thermal Bridges carry the active version's name (BV-40) |
 | Will this edit change another version? | A shared Type says how many versions use it, and offers a copy |
 | Whose equipment and Segments are these? | The Mechanical tab and the Building Segment settings dialog name the version |
 | What will export write? | The Export tab names the version beside the button |
-| What happened to my building? | A lost version turns the bar into a notice with **Undo**, and **Rebuild** after an explode. No version is active until the user takes one or picks another version (BV-36) |
-| Why is this Zone not in my table? | The bar counts the Zones outside the building and offers to move them in (BV-35) |
+| What happened to my building? | A lost version puts a notice under the Version row with **Undo**, and **Rebuild** after an explode. No version is active until the user takes one or picks another version (BV-36) |
+| Why is this Zone not in my table? | A notice under the Version row counts the Zones outside the building and offers to move them in (BV-35) |
 | Where did my copy go? | A native copy of the Building Group is listed as a new version, hidden, and a line says so (BV-37) |
 
 The root state matters most. SketchUp leaves a Group on Escape, so users will end up at the root often.

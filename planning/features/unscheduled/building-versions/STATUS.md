@@ -20,6 +20,10 @@ journeys: the lost bar keeps a list of the other versions, and Zones outside the
 copy each have a journey. BV-36 raised one more question, BV-Q15, answered as BV-38: Make Zone is refused
 while no version is active. No decision row is open.
 
+Ed's click-through began the same day with the tab bar. The mockup was redrawn on the shipping panel's
+shell, and he chose the Version row under the tab bar (BV-39) and kept the Schedule sub-tabs where they
+are (BV-40). Journeys 1 to 10 are still to click through on that shell.
+
 Nothing is implemented. The only SketchUp runs are the four spikes; nothing has been timed.
 
 | Stage | Scope | State |
@@ -28,7 +32,7 @@ Nothing is implemented. The only SketchUp runs are the four spikes; nothing has 
 | BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype | Requested |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
-| BV-S4 | Version bar, switcher, Manage versions and the other screens | Requested |
+| BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
 | BV-S5 | Shared-Type warning, copy for this version, Replace Assembly | Requested |
 | BV-S6 | Extension and agent reads, export of a named version | Requested |
 | BV-S7 | Comparison of two versions | Deferred |
@@ -40,7 +44,7 @@ brought up to date the same day and have left this table. No stage is authorized
 
 | Document | What must be redone |
 | --- | --- |
-| [The mockup](mockups/README.md) | Ed's click-through of the ten journeys. PRD and PLAN are then reconciled with his picks |
+| [The mockup](mockups/README.md) | Ed's click-through of the ten journeys, begun: the tab bar is settled (BV-39, BV-40). PRD and PLAN are reconciled with each pick as it lands |
 | [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer, and the Scene-change check BV-24 needs. BV-37 rests on the first of them, the native copy of the Building Group, read with an array copy and a typed distance. These need Ed at the Mac |
 | `context/SKETCHUP_HOST_BEHAVIOR.md` | Fold in the rows [the spikes propose](evidence/host-spikes.md#proposed-rows-for-the-host-record). One refines the re-placing row (write the name after the erase; the shipping Spaces step already does). The re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first. The spike script is on a branch for review ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)) |
 

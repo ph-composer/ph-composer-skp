@@ -7,7 +7,7 @@ var svg = Mockup.svg, esc = Mockup.esc;
 
 var JOURNEYS = [
   { title: "First Zone", hint: "A new file has no building yet. <em>Make Zone</em> creates it, as the first version." },
-  { title: "Switch", hint: "<em>Open the version name</em> and pick another. Watch the Version container, the table and the drawing. Then try it from Assemblies, which is shared." },
+  { title: "Switch", hint: "<em>Open the version name</em> and pick another. Watch the Version row, the table and the drawing. Then try it from Assemblies, which is shared." },
   { title: "At the root", hint: "The user pressed Escape and is at the Model root. <em>Make Zone</em> still lands in the version." },
   { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for this version</em>." },
   { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
@@ -17,13 +17,13 @@ var JOURNEYS = [
   { title: "Zones outside", hint: "Two Zones were pasted at the Model root. Nothing moves by itself: <em>Move into v1-big-glazing</em>." },
   { title: "Native copy", hint: "At the Model root the user Option-Moves the Building Group. <em>Copy the Building Group</em> stands in for it, then open the version name." }
 ];
-/* The real panel's nine tabs. PROJECT tabs hold what every version shares; VERSION tabs hold one version's
-   building. FLAT is today's order. LAYOUT picks how the header draws them: a, b or c. */
+/* The real panel's nine tabs in two rows (BV-39). PROJECT tabs hold what every version shares and sit in the
+   tab bar; VERSION tabs hold one version's building and sit in the Version row under it. */
 var PROJECT = ["Climate", "Programs", "Assemblies", "Window Types", "Thermal Bridges", "Library"];
 var VERSION = ["Zones", "Mechanical", "Export"];
-var FLAT = ["Climate", "Zones", "Programs", "Assemblies", "Window Types", "Thermal Bridges", "Mechanical", "Library", "Export"];
-var LAYOUTS = [["a", "A · Version container in the tab bar"], ["b", "B · Version row under the tab bar"], ["c", "C · Today: flat tabs, version bar"]];
-var LAYOUT = (location.search.match(/[?&]bar=([abc])/) || [])[1] || "a", UNITS = "SI";
+var UNITS = "SI";
+var ABOUT = "A version is one complete building in this file: the existing building and its retrofit, or design options. " +
+  "One version is active at a time. Zones, Mechanical and Export show the active version. The tabs in the row above are shared by every version.";
 /* The real sub-tabs. PER_VERSION names the sub-tab of a shared tab that lists one version's objects. */
 var SUBS = { Zones: ["Geometry", "Spaces", "Programs"], Programs: ["Programs", "Schedules", "Equipment Sets"],
   "Window Types": ["Types", "U-Values", "Schedule"], "Thermal Bridges": ["Types", "Schedule"],
@@ -97,14 +97,15 @@ function versionSwitch() {
   if (S.exploded) return '<span class="vg-lost">' + svg("alert", 14) + esc(v.name) + "</span>";
   return btn(esc(v.name) + " " + svg("chev", 12), "menu", { cls: "vb-switch" }) + marks(v);
 }
-/* The Version container: the name, then the tabs that belong to the version. Layouts a and b. */
+/* The Version row's lead: the label and its hint, the name, then the tabs that belong to the version. */
 function versionGroup() {
-  return '<div class="vg' + (S.exploded ? " is-lost" : "") + '" id="vg"><span class="vb-label">Version</span>' + versionSwitch() +
-    '<span class="vg-tabs' + (LAYOUT === "b" ? " phc-tabs" : "") + '">' + VERSION.map(tabBtn).join("") + "</span></div>";
+  return '<div class="vg' + (S.exploded ? " is-lost" : "") + '"><span class="vb-label">Version</span>' +
+    btn(svg("info", 14), "noop", { cls: "phc-icon-button vb-info", tip: ABOUT }) + versionSwitch() +
+    '<span class="vg-tabs phc-tabs">' + VERSION.map(tabBtn).join("") + "</span></div>";
 }
 function header() {
   return '<span class="phc-app-mark" aria-hidden="true"></span><nav class="phc-tabs" aria-label="Sections">' +
-    (LAYOUT === "c" ? FLAT : PROJECT).map(tabBtn).join("") + (LAYOUT === "a" ? versionGroup() : "") + "</nav>" +
+    PROJECT.map(tabBtn).join("") + "</nav>" +
     '<div class="phc-app-tools"><div class="phc-unit-toggle" role="group" aria-label="Display units">' +
     ["IP", "SI"].map(function (u) { return '<button type="button" data-act="units" data-v="' + u + '" aria-pressed="' + (UNITS === u) + '">' + u + "</button>"; }).join("") +
     '</div><button type="button" class="phc-icon-button" data-act="noop" data-tip="Send feedback" aria-label="Send feedback">' + FEEDBACK + "</button>" +
@@ -116,19 +117,14 @@ function lostRow(v) {
     btn("Undo Explode", "undo-explode", { cls: "primary" }) + btn("Rebuild", "rebuild", { tip: "Group its Zones again and put its records back, without Undo" }) +
     (S.versions.length > 1 ? btn("Other versions " + svg("chev", 12), "menu", { cls: "vb-switch" }) : "") + "</div>";
 }
-/* What sits under the tab bar. Layout c: the version bar, always. Layout b: the Version row with its tabs.
-   Layout a: nothing while the user is drawing in the version; a row only when there is something to say. */
+/* The Version row, on every tab, then any notice: a lost version, or Zones outside the building. */
 function bar() {
-  var v = current(), row = LAYOUT === "b" ? '<div class="vb vrow">' + versionGroup() : "";
-  if (!v) return (row ? row + "</div>" : "") + looseRow();
-  if (S.exploded) return (row ? row + "</div>" : "") + lostRow(v);
+  var v = current(), row = '<div class="vb vrow' + (v && S.outside && !S.exploded ? " is-root" : "") + '" id="vrow">' + versionGroup();
+  if (!v) return row + "</div>" + looseRow();
+  if (S.exploded) return row + "</div>" + lostRow(v);
   var where = S.outside ? "At the Model root. A new Zone joins this version; shading marked here is shared by every version." :
     v.locked ? "Locked. You can look and export, not edit." : "Drawing in this version";
-  var tail = '<span class="vb-where">' + where + "</span>" + (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>";
-  var root = S.outside ? " is-root" : "";
-  if (LAYOUT === "c") return '<div class="vb' + root + '"><span class="vb-label">Version</span>' + versionSwitch() + tail + looseRow();
-  if (LAYOUT === "b") return '<div class="vb vrow' + root + '">' + versionGroup() + tail + looseRow();
-  return (S.outside || v.locked ? '<div class="vb' + root + '">' + tail : "") + looseRow();
+  return row + '<span class="vb-where">' + where + "</span>" + (S.outside ? btn("Open " + esc(v.name), "return") : "") + "</div>" + looseRow();
 }
 
 function menu() {
@@ -335,9 +331,6 @@ function dialog() {
 
 function render() {
   Mockup.strip();
-  document.getElementById("bar-pick").innerHTML = "<b>Tab bar</b>" + LAYOUTS.map(function (l) {
-    return '<button type="button" data-act="bar" data-v="' + l[0] + '" aria-pressed="' + (LAYOUT === l[0]) + '">' + l[1] + "</button>";
-  }).join("");
   document.getElementById("app-header").innerHTML = header();
   document.getElementById("version-bar").innerHTML = bar();
   var pages = { Zones: zonesTab, Assemblies: assembliesTab, Mechanical: mechanicalTab, Export: exportTab, "Window Types": windowsTab, "Thermal Bridges": bridgesTab };
@@ -348,10 +341,10 @@ function render() {
     '<button type="button" class="phc-footer-link" data-act="noop">Help &amp; Diagnostics</button>';
   document.getElementById("layer").innerHTML = menu() + dialog();
 }
-/* The version changed: pulse the Version container, and the page too when it shows that version's content. */
+/* The version changed: pulse the Version row, and fade the page in too when it shows that version's content. */
 function flash() {
   var shows = S.view === "tab" && (VERSION.indexOf(S.tab) >= 0 || (!!PER_VERSION[S.tab] && PER_VERSION[S.tab] === sub(S.tab)));
-  var marks = [document.getElementById("vg") || document.querySelector(".vb"), shows ? document.getElementById("pane") : null]
+  var marks = [document.getElementById("vrow"), shows ? document.getElementById("pane") : null]
     .concat([].slice.call(document.querySelectorAll(".mk-vchip")));
   marks.forEach(function (el) {
     if (!el) return;
@@ -364,7 +357,6 @@ var ACTS = {
   noop: function () {},
   tab: function (v) { S.tab = v; S.view = "tab"; },
   sub: function (v) { S.sub[S.tab] = v; },
-  bar: function (v) { LAYOUT = v; },
   units: function (v) { UNITS = v; },
   menu: function () { S.menu = !S.menu; },
   "switch": function (v) { activate(v); Mockup.notice("Now in " + esc(current().name) + "."); },
@@ -477,8 +469,5 @@ var STEPS = {
   old: function () { S.versions = []; S.active = null; S.loose = [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]]; },
   nativecopy: function () { ACTS.nativecopy(); },
   mech: function () { S.tab = "Mechanical"; S.sub.Mechanical = "Heat Pumps"; },
-  barA: function () { LAYOUT = "a"; },
-  barB: function () { LAYOUT = "b"; },
-  barC: function () { LAYOUT = "c"; },
   windows: function () { S.tab = "Window Types"; S.sub["Window Types"] = "Schedule"; }
 };

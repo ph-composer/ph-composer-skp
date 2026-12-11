@@ -1,7 +1,7 @@
 # Building versions: decisions
 
 DATE: 2026-12-11
-STATUS: Decided rows are Ed's. Every proposed and open row up to BV-Q10 was decided or answered on 2026-12-11; each names the decision that settled it. The review (BV-13 to BV-33) and the host spikes of 2026-12-11 changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1. BV-Q11 to BV-Q14 were found while the PRD and PLAN were rewritten; Ed answered them the same day as BV-34 to BV-37, each as recommended. BV-36 raised BV-Q15, answered as BV-38. No row is open.
+STATUS: Decided rows are Ed's. Every proposed and open row up to BV-Q10 was decided or answered on 2026-12-11; each names the decision that settled it. The review (BV-13 to BV-33) and the host spikes of 2026-12-11 changed BV-11, BV-P2, BV-P3, BV-P4, BV-P7 and BV-Q1. BV-Q11 to BV-Q14 were found while the PRD and PLAN were rewritten; Ed answered them the same day as BV-34 to BV-37, each as recommended. BV-36 raised BV-Q15, answered as BV-38. The mockup click-through has begun: BV-39 and BV-40 settle the tab bar. No row is open.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -65,7 +65,16 @@ BV-Q11 to BV-Q14, asked one at a time after the documents were rewritten, and BV
 | BV-37 | A native copy of the active version's Building Group (Option-Move, or Copy and Paste at the Model root) becomes a version. PH-Composer finishes it the way Duplicate finishes one, names it as a copy, then hides and locks it as an inactive version, with a line saying so. The active version does not change, and the copy stays where it was dropped. A hidden or Locked version cannot be copied natively: SketchUp disables Copy on a locked Group. Needs the owed host reading of a native copy (BV-18): whether the instance dictionaries arrive, and how an array copy and a typed distance after the move behave. If the copy cannot be recognised as that version's copy, it is removed with a notice that offers Duplicate. This adds an origin to BV-32. Answers BV-Q12 |
 | BV-38 | While a version is lost and none is active (BV-36), Make Zone is refused, with the reason beside the button: take Undo or Rebuild, or pick a version. The same refusal covers a pipe or duct linked at the root and any write to a record a version owns. No Zone is made that belongs nowhere, and a version is never started from nothing (BV-32). Answers BV-Q15 |
 
-## Proposed, for Ed's review
+## Decided by Ed in the mockup click-through, 2026-12-11
+
+The click-through began on journey 1 and went to the tab bar first. Three layouts were mocked on the
+shipping panel's shell: a Version container inside the tab bar, a Version row under it, and today's flat
+tabs with a version bar.
+
+| Id | Decision |
+| --- | --- |
+| BV-39 | The tabs sit in two rows. The tab bar holds what every version shares: Climate, Programs, Assemblies, Window Types, Thermal Bridges, Library. Under it the Version row holds the label **Version** with an info icon whose hint says what a version is, the active version's name, which opens the list, then Zones, Mechanical and Export, then the status ("Drawing in this version", the root state). The row is on every tab and in every file; before the first Zone it reads "No building yet". It is the version bar of BV-20 and of every earlier row, with the version's tabs moved into it. Ed chose it over the container in the tab bar: it takes a second row, but it is the clearest, and the tab bar is already full (the container wrapped to a second line below about 1250 px). When the version changes, the row pulses, its three tabs tick one after another, and a page that shows the version's content fades in; a page of shared content stays still. No motion under the reduced-motion setting |
+| BV-40 | Window Types and Thermal Bridges stay shared tabs and keep their Schedule sub-tabs, which report the active version's placed windows and Edges. Each Schedule sub-tab carries the active version's name, and that is enough: the Schedules are not moved to the Version row |
 
 | Id | Proposal | Why |
 | --- | --- | --- |
