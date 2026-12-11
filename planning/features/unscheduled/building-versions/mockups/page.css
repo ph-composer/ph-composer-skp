@@ -34,3 +34,7 @@
 .vb { flex-wrap: wrap; }
 .phc-workspace .mk-cell-tools button[aria-pressed="true"] { border-color: var(--interaction-highlight); background: var(--interaction-highlight-tint); }
 @media (max-width: 600px) { .vb .vb-where { flex: 1 1 100%; order: 3; } .vb > button.primary { order: 4; } }
+.phc-table tr.mk-seg td { background: var(--surface-alt); font-weight: 600; }
+.phc-workspace .phc-table tr.mk-seg button { width: auto; }
+.mk-backdrop .phc-segment-settings-dialog { width: min(560px, calc(100vw - 40px)); }
+.mk-backdrop .phc-segment-settings-body { max-height: 56vh; overflow: auto; }

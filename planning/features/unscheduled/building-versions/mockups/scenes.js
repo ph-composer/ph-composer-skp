@@ -16,5 +16,8 @@ var SCENES = [
   { group: "6. Manage", try: "Lock, mark as existing, reorder, delete",
     shots: [{ png: "manage", journey: 6 }, { png: "delete", journey: 6, do: "del" }] },
   { group: "7. Exploded", try: "Undo Explode",
-    shots: [{ png: "exploded", journey: 7 }, { png: "exploded-undone", journey: 7, do: "undo" }] }
+    shots: [{ png: "exploded", journey: 7 }, { png: "exploded-undone", journey: 7, do: "undo" }] },
+  { group: "8. Segment settings", try: "Open House's settings, then pick Existing and open them again",
+    shots: [{ png: "segment", journey: 8, do: "seg" }, { png: "segment-existing", journey: 8, do: "existing,seg" },
+      { png: "segment-narrow", journey: 8, do: "seg", size: "420x732" }] }
 ];

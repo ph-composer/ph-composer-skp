@@ -1,7 +1,7 @@
 # Versions mockup
 
 DATE: 2026-12-11
-STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-19; Ed has not clicked through it. Journey 7 (Exploded) shows BV-22
+STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-33; Ed has not clicked through it. Journey 7 (Exploded) shows BV-22 and was checked against SP-2. Journey 8 (Segment settings) was added the same day
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -20,4 +20,5 @@ server; the strip at the top picks a journey, `?journey=N&do=a,b` replays a stat
 | 5. Equipment | Open the version name and pick Existing | `equipment` (`journey=5`), `equipment-existing` (`journey=5&do=existing`) |
 | 6. Manage | Lock, mark as existing, reorder, delete | `manage` (`journey=6`), `delete` (`journey=6&do=del`) |
 | 7. Exploded | Undo Explode | `exploded` (`journey=7`), `exploded-undone` (`journey=7&do=undo`) |
+| 8. Segment settings | Open House's settings, then pick Existing and open them again | `segment` (`journey=8&do=seg`), `segment-existing` (`journey=8&do=existing,seg`), `segment-narrow` (`journey=8&do=seg`, 420x732) |
 <!-- /mockup-scenes -->

@@ -12,7 +12,8 @@ var JOURNEYS = [
   { title: "Shared type", hint: "Wall-01 is a Type, used by three versions. <em>Make a copy for this version</em>." },
   { title: "Equipment", hint: "Equipment belongs to the version. <em>Open the version name</em> and pick Existing." },
   { title: "Manage", hint: "<em>Manage versions</em>: rename, reorder, lock, mark as existing, delete." },
-  { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back." }
+  { title: "Exploded", hint: "The version's Group was exploded in SketchUp. <em>Undo Explode</em> or <em>Rebuild</em> brings it back." },
+  { title: "Segment settings", hint: "A Building Segment belongs to its version. <em>Open House's settings</em>, then pick Existing and open them again." }
 ];
 var TABS = ["Climate", "Zones", "Programs", "Assemblies", "Window Types", "Mechanical", "Export"];
 
@@ -26,12 +27,15 @@ function init(journey) {
     tab: journey === 4 ? "Assemblies" : journey === 5 ? "Mechanical" : "Zones", view: journey === 6 ? "manage" : "tab",
     active: none ? null : "v1", outside: journey === 3, exploded: journey === 7, menu: false, dialog: null, copied: false, next: 3,
     versions: none ? [] : [
-      { id: "ex", name: "Existing", existing: true, locked: true, zones: [["Level 1", 82.0], ["Level 2", 64.5]], win: .5, plant: old },
+      { id: "ex", name: "Existing", existing: true, locked: true, zones: [["Level 1", 82.0], ["Level 2", 64.5]], win: .5, plant: old,
+        seg: { status: "Complete", n50: "9.5", cooling: false, bedrooms: 3 } },
       { id: "v1", name: "v1-big-glazing", zones: [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]], win: 1, add: 1, plant: plant, from: "Existing" },
       { id: "v2", name: "v2-small-glazing", zones: [["Level 1", 82.0], ["Level 2", 64.5], ["Addition", 31.2]], win: .6, add: 1, plant: plant, from: "v1-big-glazing" }
     ]
   };
 }
+/* One Building Segment per version in this mockup. A copy keeps its source's settings until one is edited. */
+var SEG = { status: "In planning", n50: "1.0", cooling: true, bedrooms: 4 };
 function current() { return S.versions.find(function (v) { return v.id === S.active; }); }
 function version(id) { return S.versions.find(function (v) { return v.id === id; }); }
 function btn(label, act, opts) {
@@ -98,9 +102,12 @@ function zonesTab() {
   return '<div class="mk-head"><div class="phc-heading"><h1>Zones</h1></div>' +
     (!v || S.outside ? btn("Make Zone", "makezone", { tip: "Stands in for Make Zone on the selected Faces" }) : "") + "</div>" +
     (zones.length ? '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th>' +
-    "<th>Building Segment</th><th>Floor area [m²]</th></tr></thead><tbody>" +
+    "<th>Floor area [m²]</th></tr></thead><tbody>" +
+    '<tr class="mk-seg"><td class="mk-name"><div class="phc-segment-line"><span class="phc-segment-name">House</span>' +
+    btn(svg("settings", 14), "seg", { tip: "Building Segment settings" }) + "</div></td><td>" +
+    zones.reduce(function (sum, z) { return sum + z[1]; }, 0).toFixed(1) + "</td></tr>" +
     zones.map(function (z) {
-      return '<tr class="tier-0"><td class="mk-name">' + z[0] + "</td><td>House</td><td>" + z[1].toFixed(1) + "</td></tr>";
+      return '<tr class="tier-1"><td class="mk-name">' + z[0] + "</td><td>" + z[1].toFixed(1) + "</td></tr>";
     }).join("") + "</tbody></table></div>" :
     '<p class="mk-muted">' + (S.exploded ? "No Zones are in a version." : "No Zones yet. Select Faces in SketchUp, then Make Zone.") + "</p>") + drawing();
 }
@@ -150,9 +157,43 @@ function managePage() {
     }).join("") + "</tbody></table></div><p>" + btn("Back to Zones", "back") + "</p>";
 }
 
+/* The Building Segment settings dialog, with the sections the panel has today. It edits the Segment of the
+   active version only; a Locked version shows it read-only. */
+function segmentDialog() {
+  var v = current(), seg = v.seg || SEG, off = v.locked ? " disabled" : "";
+  var others = S.versions.filter(function (o) { return o.id !== v.id; }).map(function (o) { return esc(o.name); });
+  function row(label, control) {
+    return '<div class="phc-segment-settings-row"><span class="phc-segment-settings-label">' + label + "</span>" + control + "</div>";
+  }
+  function part(title, rows) { return '<div class="phc-segment-settings-section"><h3>' + title + "</h3>" + rows + "</div>"; }
+  function text(label, value) { return row(label, '<input type="text" aria-label="' + label + '" value="' + esc(value) + '"' + off + ">"); }
+  function pick(label, value) { return row(label, '<select aria-label="' + label + '"' + off + "><option>" + value + "</option></select>"); }
+  function check(label, on, words) {
+    return row(label, '<label class="phc-segment-joins"><input type="checkbox" aria-label="' + label + '"' + (on ? " checked" : "") + off + "><span>" + words + "</span></label>");
+  }
+  return '<div class="mk-backdrop"><div class="phc-dialog phc-form-dialog phc-segment-settings-dialog" role="dialog" aria-modal="true">' +
+    "<h2>Building Segment settings</h2>" +
+    '<p class="mk-muted">House in <b>' + esc(v.name) + "</b>." + (others.length ? " " + others.join(" and ") +
+      (others.length > 1 ? " each have" : " has") + " a House of " + (others.length > 1 ? "their" : "its") + " own, with its own settings." : "") + "</p>" +
+    '<div class="phc-segment-settings-body"><fieldset class="phc-segment-settings-fields">' +
+    part("General", text("Name", "House") + text("Colour", "#C8500E") +
+      check("New Zones join this Segment", true, "To change it, make another Segment the default.") + row("Zones", "<span>" + v.zones.length + "</span>")) +
+    part("Occupancy", check("Single dwelling", true, "One household lives in this Segment.") + text("Bedrooms in House", String(seg.bedrooms)) +
+      pick("Equipment Set", "Model default") + row("Dwelling units", "<span>1</span>")) +
+    part("Phius certification", pick("Certification program", "Phius 2021 CORE") + pick("Building status", seg.status) + pick("Building type", "Retrofit")) +
+    part("Airtightness", row("Test result", '<span><select aria-label="Test result basis"' + off + '><option>n50</option></select> ' +
+      '<input type="text" size="6" aria-label="Test result" value="' + seg.n50 + '"' + off + "> 1/h</span>")) +
+    part("Comfort", row("Heating set point", "<span>20 °C</span>") + row("Cooling set point", "<span>25 °C</span>")) +
+    part("Mechanical", check("Mechanical cooling", seg.cooling, "The building has mechanical cooling.") + pick("Summer bypass", "Always")) +
+    "</fieldset></div>" +
+    '<div class="phc-form-status" role="alert">' + (v.locked ? esc(v.name) + " is Locked. Unlock it in Manage versions to change these settings." : "") + "</div>" +
+    '<div class="phc-dialog-actions">' + (v.locked ? btn("Close", "cancel") : btn("Cancel", "cancel") + btn("Save", "save-seg", { cls: "primary" })) + "</div></div></div>";
+}
+
 function dialog() {
   var d = S.dialog, body = "", v = d && version(d.v);
   if (!d) return "";
+  if (d.kind === "seg") return segmentDialog();
   function field(label, value) { return '<label class="mk-field">' + label + '<input id="dlg" type="text" value="' + esc(value) + '"></label>'; }
   function actions(label, act, cls) {
     return '<div class="phc-dialog-actions">' + btn("Cancel", "cancel") + btn(label, act, { cls: cls || "primary" }) + "</div>";
@@ -216,6 +257,8 @@ var ACTS = {
     S.dialog = { kind: "del", v: v };
   },
   cancel: function () { S.dialog = null; },
+  seg: function () { S.dialog = { kind: "seg" }; },
+  "save-seg": function () { S.dialog = null; Mockup.notice("House settings saved in " + esc(current().name) + "."); },
   copy: function () { S.copied = true; Mockup.notice("Copied. 6 Faces in v1-big-glazing now use it. One Undo."); },
   lock: function (v) { version(v).locked = !version(v).locked; },
   existing: function (v) {
@@ -261,6 +304,7 @@ document.addEventListener("keydown", function (e) {
 var STEPS = {
   menu: function () { S.menu = true; },
   first: function () { ACTS.makezone(); },
+  seg: function () { ACTS.seg(); },
   zone: function () { ACTS.makezone(); },
   undo: function () { ACTS["undo-explode"](); },
   existing: function () { activate("ex"); },
