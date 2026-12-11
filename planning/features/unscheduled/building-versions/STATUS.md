@@ -32,7 +32,7 @@ Nothing is implemented. The only SketchUp runs are the four spikes; nothing has 
 | Stage | Scope | State |
 | --- | --- | --- |
 | BV-S0 | Baseline measurements on today's build, with the building inside a Group | Requested |
-| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype | Requested |
+| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Requested |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
 | BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
@@ -42,15 +42,22 @@ Nothing is implemented. The only SketchUp runs are the four spikes; nothing has 
 
 ## Owed after the review
 
-The review on 2026-12-11 settled BV-13 to BV-33. PRD.md, PLAN.md, MEASUREMENT.md and RESEARCH.md were
-brought up to date the same day and have left this table. The mockup left it when Ed finished the
-click-through (BV-39 to BV-53). No stage is authorized until it is empty.
+Empty since 2026-12-11. The review settled BV-13 to BV-33; PRD, PLAN, MEASUREMENT and RESEARCH were
+brought up to date the same day, and the mockup left the table when Ed finished the click-through
+(BV-39 to BV-53). The two host rows that remained were moved into BV-S1 by BV-54, since BV-S0 depends
+on neither:
 
-| Document | What must be redone |
-| --- | --- |
-| [SPIKES.md](SPIKES.md) | Four native gestures in one sitting with a held pointer, and the Scene-change check BV-24 needs. BV-37 rests on the first of them, the native copy of the Building Group, read with an array copy and a typed distance. These need Ed at the Mac |
-| `context/SKETCHUP_HOST_BEHAVIOR.md` | Fold in the rows [the spikes propose](evidence/host-spikes.md#proposed-rows-for-the-host-record). One refines the re-placing row (write the name after the erase; the shipping Spaces step already does). The re-lock reading disagrees with its row but was confounded by a save and needs a clean rerun first. The spike script is on a branch for review ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)) |
+- The four native gestures and the Scene-change check ([SPIKES.md](SPIKES.md#outcome)). BV-37 rests on the
+  first, the native copy of the Building Group, read with an array copy and a typed distance. They need
+  Ed at the Mac.
+- Folding [the spikes' rows](evidence/host-spikes.md#proposed-rows-for-the-host-record) into
+  `context/SKETCHUP_HOST_BEHAVIOR.md`, after a clean rerun of the re-lock reading, and the review of the
+  spike script ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)).
+
+An empty table authorizes nothing by itself: each stage still needs Ed's yes.
 
 ## Next step
 
-The two host rows above stay owed until a sitting at the Mac. BV-S0 and BV-S1 run in SketchUp, so each needs its own yes.
+BV-S0, the baseline measurement on today's build, once Ed says go. It needs a GitHub issue first, a small
+change to the performance fixture, and a run in SketchUp. Ed then sets the limits from its numbers (BV-31).
+BV-S1 follows with its own yes and a sitting at the Mac.

@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Requested. PRD, plan and mockup follow BV-01 to BV-53 (2026-12-11); no decision row is open; Ed's click-through of the mockup is complete; two host rows are owed; no implementation authorized.
+STATUS: Requested. PRD, plan and mockup follow BV-01 to BV-54 (2026-12-11); no decision row is open; Ed's click-through of the mockup is complete; nothing is owed before BV-S0 but Ed's yes; no implementation authorized.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
