@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-37 the same day. No stage is authorized. One row is open (BV-Q15)
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-38 the same day. No stage is authorized. No decision row is open
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -245,7 +245,9 @@ taken again after each commit that changes them. Reading 150 records took 0.6 ms
   version is active and every `active` read is empty. The versions feature reports that state, and the
   bar offers the other versions. Picking one is an ordinary Switch after a confirmation; it drops the
   copy kept in memory, and the Zones left at the root are then BV-35's. A dangling active id after a
-  reopen reads the same way: no version is active until the user picks one.
+  reopen reads the same way: no version is active until the user picks one. In that state a write to a
+  version-home kind, Make Zone and a line-group link refuse with one reason, which the scope raises in one
+  place (BV-38). It is a different reason from the no-building refusal above, which names the first Zone.
 - **After a reopen** the copy is gone. A version lost and then saved that way is Zones at the root
   (BV-35).
 

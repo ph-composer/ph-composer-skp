@@ -121,6 +121,7 @@ function zonesTab() {
   var v = current(), zones = v && !S.exploded ? v.zones : [];
   return '<div class="mk-head"><div class="phc-heading"><h1>Zones</h1></div>' +
     "<span>" + (S.journey === 10 && S.outside ? btn("Copy the Building Group", "nativecopy", { tip: "Stands in for Option-Move, or Copy and Paste, of the Building Group in SketchUp" }) + " " : "") +
+    (S.exploded ? '<span class="mk-muted mk-reason">Take Undo or Rebuild, or pick a version, before making a Zone.</span> ' + btn("Make Zone", "noop", { disabled: true }) : "") +
     (!v || S.outside ? btn("Make Zone", "makezone", { tip: "Stands in for Make Zone on the selected Faces" }) : "") + "</span></div>" +
     (zones.length ? '<div class="phc-table-mount"><table class="phc-table"><thead><tr><th class="mk-name">Name</th>' +
     "<th>Floor area [m²]</th></tr></thead><tbody>" +

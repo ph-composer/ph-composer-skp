@@ -17,8 +17,8 @@ its eighth journey, Building Segment settings in a version.
 Writing them turned up four questions no decision covered (BV-Q11 to BV-Q14). Ed answered them the same
 day, each as recommended (BV-34 to BV-37), and PRD and PLAN were reconciled. The mockup grew to ten
 journeys: the lost bar keeps a list of the other versions, and Zones outside the building and a native
-copy each have a journey. BV-36 left one new question, BV-Q15: what Make Zone does while no version is
-active.
+copy each have a journey. BV-36 raised one more question, BV-Q15, answered as BV-38: Make Zone is refused
+while no version is active. No decision row is open.
 
 Nothing is implemented. The only SketchUp runs are the four spikes; nothing has been timed.
 

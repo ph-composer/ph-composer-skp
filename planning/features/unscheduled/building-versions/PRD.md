@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-37 the same day. One row is open (BV-Q15). The mockup click-through is owed
+STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-38 the same day. No decision row is open. The mockup click-through is owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
@@ -178,6 +178,9 @@ version is active: the notice stays and the panel shows no building. The bar kee
 versions. Picking one asks for confirmation, because it ends the Undo and Rebuild offer, and the Zones
 left loose are then Zones outside the building (below). A one-version file is back to the state before
 its first Zone.
+
+While no version is active, Make Zone is refused and says why beside the button: take Undo or Rebuild, or
+pick a version (BV-38). So is a pipe or duct link at the root, and any edit to a record a version owns.
 
 ## Groups around a version
 

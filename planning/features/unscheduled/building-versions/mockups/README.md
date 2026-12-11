@@ -1,7 +1,7 @@
 # Versions mockup
 
 DATE: 2026-12-11
-STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-33; Ed has not clicked through it. Journey 7 (Exploded) shows BV-22 and was checked against SP-2. Journey 8 (Segment settings) was added the same day. BV-34 to BV-37 then added the shared heat pump models to journey 5, the list of other versions to journey 7, and journeys 9 (Zones outside) and 10 (Native copy)
+STATUS: Draft for review. Clickable mockup, not a screen; no panel code. Redrawn 2026-12-11 for BV-13 to BV-33; Ed has not clicked through it. Journey 7 (Exploded) shows BV-22 and was checked against SP-2. Journey 8 (Segment settings) was added the same day. BV-34 to BV-38 then added the shared heat pump models to journey 5, the list of other versions to journey 7, and journeys 9 (Zones outside) and 10 (Native copy)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: none (local planning draft)
 
