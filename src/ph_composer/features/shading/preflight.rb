@@ -22,12 +22,14 @@ module PhComposer
       module_function
 
       def call(request)
-        zones = Targets.zone_names(request.model)
+        scope = request.scope
+        zones = Targets.zone_names(scope)
         findings = []
         faces = Hash.new { |hash, path| hash[path] = [] }
         marks = []
-        Inventory.walk(request.model.entities, [], [], Geom::Transformation.new,
-                       zones) do |entity, path, containers, transform, cut|
+        root = scope.site_root.first
+        Inventory.walk(root.entities, root.path, [], root.transform, zones, false,
+                       :scope => scope) do |entity, path, containers, transform, cut|
           # The snapshot keeps a Group or component inside a cutting component, and its mark, but no Face there.
           marks << [entity, path] if Mark.marked?(entity) && !(cut && entity.is_a?(Sketchup::Face))
           next if cut

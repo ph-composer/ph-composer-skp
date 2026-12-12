@@ -45,7 +45,7 @@ module PhComposer
         updates = []
         stranded = []
         index = request.locate_index(spec.edge_kind)
-        EdgeTarget.entries(spec, request.model).each do |entry|
+        EdgeTarget.entries(spec, Scope.file(request.model)).each do |entry|
           next unless entry.record[spec.type_key] == from
 
           reference = { "group_path" => entry.key[0...-1], "entity_path" => entry.key,
@@ -123,7 +123,7 @@ module PhComposer
 
         removed = updates.map { |row| row.merge("before" => LineGroups.scannable(row.fetch("before"))) }
         gone = removed.map { |row| row.dig("reference", "entity_path") }
-        kept = EdgeTarget.entries(spec, request.model).reject { |entry| gone.include?(entry.key) }
+        kept = EdgeTarget.entries(spec, request.scope).reject { |entry| gone.include?(entry.key) }
                          .map { |entry| entry.record["id"] }
         checked = plan(spec, removed.select { |row| spec.edge_record_kind.problems(row.fetch("before")).empty? })
         (removed.filter_map { |row| spec.edge_identity(row.fetch("before")) }.uniq - kept).each do |id|

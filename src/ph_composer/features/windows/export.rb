@@ -107,7 +107,7 @@ module PhComposer
       # out when the metadata rows already name it.
       def preflight(request)
         metadata = metadata_findings(request)
-        snapshot = Export::GeometrySnapshot.capture(request.model, :revision => request.session.revision)
+        snapshot = Export::GeometrySnapshot.capture(request.scope, :revision => request.session.revision)
         records = Export::RecordReader.new(request.engine, request.registry.catalog,
                                            :claims => Export::Collection.claims(request.registry),
                                            :reserved => Export::Collection.reserved(request.registry))
@@ -130,7 +130,7 @@ module PhComposer
       # `{code, object_id, message}`.
       # The Zone Groups in no Building Segment, live: nothing inside them is read.
       def left_out_entities(request)
-        Zones::ExportProjection.left_out_zones(request.model).map(&:entity)
+        Zones::ExportProjection.left_out_zones(request.scope).map(&:entity)
       end
 
       def left_out_rows(left_out)
@@ -150,7 +150,7 @@ module PhComposer
         kinds = [TYPE_KIND] + Products::KINDS.values.map(&:id)
         kinds.flat_map { |kind| check.findings(request, check.definitions(request, kind), :section => APERTURES) } +
           check.findings(request,
-                         check.entity_records(request.model, Units::STORE, :skip => left_out_entities(request)),
+                         check.entity_records(request.scope, Units::STORE, :skip => left_out_entities(request)),
                          :section => APERTURES, :user_data => true, :target_kind => Units::REFERENCE_KIND)
       end
 

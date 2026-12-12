@@ -43,14 +43,14 @@ module PhComposer
 
       # Every readable pipe occurrence as a Runs::Fact, and the group and pipe records that cannot be read, each as
       # `{ path, code, message }` (LineGroups::Scan.edges, which says what `zones` and `walked` do).
-      def call(request, zones: true, walked: walk(request.model))
+      def call(request, zones: true, walked: walk(request.scope))
         edges, unreadable = LineGroups::Scan.edges(LINE_GROUP, request, :zones => zones, :walked => walked)
         [edges.map { |edge| fact(edge) }, unreadable]
       end
 
       # Every readable Piping group occurrence, and the groups that cannot be read (LineGroups::Scan.walk).
-      def walk(model)
-        LineGroups::Scan.walk(LINE_GROUP, model)
+      def walk(scope_or_model)
+        LineGroups::Scan.walk(LINE_GROUP, scope_or_model)
       end
 
       # One detached Edge from the Model walk or export snapshot as a pipe-run input.

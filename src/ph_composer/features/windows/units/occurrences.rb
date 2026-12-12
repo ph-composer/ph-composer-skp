@@ -21,14 +21,20 @@ module PhComposer
       module Occurrences
         module_function
 
-        def all(model)
-          walk(model.entities, [], Geom::Transformation.new, false, false, [])
+        def all(scope_or_model)
+          scope = Scope.coerce(scope_or_model)
+          found = []
+          scope.building_roots.each do |root|
+            walk(root.entities, root.path, root.transform, root.shared, root.locked, found,
+                 :descend_versions => scope.file?)
+          end
+          found
         end
 
         # The occurrences inside the container at `path` only, with the transform, sharing and lock
         # carried down to it as `all` would; nothing outside it is read. Empty when `path` is gone.
         def under(model, path)
-          entities = model.entities
+          entities = OccurrencePath.root_entities(model)
           transform = Geom::Transformation.new
           shared = locked = false
           path.each do |id|
@@ -38,22 +44,24 @@ module PhComposer
             return [] unless entity
 
             transform *= entity.transformation
-            locked ||= entity.locked?
+            locked ||= !BuildingVersions.version_entity?(entity) && entity.locked?
             shared ||= entity.is_a?(Sketchup::ComponentInstance) || entity.definition.instances.length > 1
             entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
           end
           walk(entities, path.dup, transform, shared, locked, [])
         end
 
-        # Every Unit record id anywhere outside `path`, read leniently: an unreadable record elsewhere
-        # is skipped, since only whether an id is held matters here.
-        def held_ids(model, except:)
+        # Every Unit record id anywhere outside `path` within the scoped Building Version, read leniently:
+        # an unreadable record elsewhere is skipped, since only whether an id is held matters here.
+        def held_ids(scope_or_model, except:)
+          scope = Scope.coerce(scope_or_model)
           ids = []
-          pending = [[model.entities, []]]
+          pending = scope.building_roots.map { |root| [root.entities, root.path] }
           until pending.empty?
             entities, path = pending.shift
             entities.to_a.each do |entity|
               next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+              next if !scope.file? && BuildingVersions.version_entity?(entity)
 
               current = path + [entity.persistent_id]
               next if current[0, except.length] == except
@@ -95,13 +103,14 @@ module PhComposer
 
         # Every occurrence keyed by path, from one walk. Pass it to `resolve` as `index:` to resolve many
         # references against one Model state without a walk each.
-        def index(model)
-          all(model).group_by(&:path)
+        def index(scope_or_model)
+          all(scope_or_model).group_by(&:path)
         end
 
-        def resolve(model, reference, mutable: false, index: nil)
+        def resolve(scope_or_model, reference, mutable: false, index: nil)
           path = reference.fetch("entity_path")
-          found = index ? index.fetch(path, []) : all(model).select { |item| item.path == path }
+          scope = scope_or_model.is_a?(Scope) ? scope_or_model : Scope.for_path(scope_or_model, path)
+          found = index ? index.fetch(path, []) : all(scope).select { |item| item.path == path }
           raise CodedError.new("target.not_found", "The Window unit occurrence no longer exists.") if found.empty?
           raise CodedError.new("target.ambiguous", "The Window occurrence path is ambiguous.") unless found.length == 1
 
@@ -125,13 +134,16 @@ module PhComposer
           raise CodedError.new("target.locked", "The Window unit or its parent is locked. Nothing was written.")
         end
 
-        def walk(entities, path, transform, shared, locked, found)
+        def walk(entities, path, transform, shared, locked, found, descend_versions: false)
           entities.each do |entity|
             next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
+            version_container = BuildingVersions.version_entity?(entity)
+            next if version_container && !descend_versions
+
             current = path + [entity.persistent_id]
             carried = transform * entity.transformation
-            child_locked = locked || entity.locked?
+            child_locked = locked || (!version_container && entity.locked?)
             record = Units.read(entity)
             if record
               unless entity.is_a?(Sketchup::ComponentInstance)
@@ -145,7 +157,8 @@ module PhComposer
             definition_shared = entity.is_a?(Sketchup::ComponentInstance) ||
                                 (entity.respond_to?(:definition) && entity.definition.instances.length > 1)
             children = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
-            walk(children, current, carried, shared || definition_shared, child_locked, found)
+            walk(children, current, carried, shared || definition_shared, child_locked, found,
+                 :descend_versions => descend_versions)
           end
           found
         end
@@ -157,7 +170,7 @@ module PhComposer
         :occurrence => Shapes.object({ "unit_id" => Shapes::TEXT,
                                        "entity_path" => { "type" => "array", "minItems" => 1,
                                                           "items" => { "type" => "integer" } } }),
-        :records => ->(model) { Occurrences.all(model).map(&:entry) },
+        :records => ->(scope) { Occurrences.all(scope).map(&:entry) },
         :validate => ->(record) { RECORD_KIND.problems(record) }, :references => RECORD_KIND.references
       )
     end

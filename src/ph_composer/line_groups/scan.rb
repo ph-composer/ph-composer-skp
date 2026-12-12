@@ -46,16 +46,20 @@ module PhComposer
 
       # Returns [readable occurrences, unreadable rows, invalid group records]. Transforms compose from the root
       # regardless of the active edit path (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts").
-      def walk(spec, model, edge_ids: nil)
+      def walk(spec, scope_or_model, edge_ids: nil)
+        scope = Scope.coerce(scope_or_model)
         found = Walk.new(:groups => [], :unreadable => [], :invalid_groups => [])
-        pending = [Container.new(:entities => model.entities, :path => [],
-                                 :world_transform => Geom::Transformation.new, :shared => false)]
+        pending = scope.building_roots.map do |root|
+          Container.new(:entities => root.entities, :path => root.path,
+                        :world_transform => root.transform, :shared => root.shared)
+        end
         until pending.empty?
           container = pending.shift
           container.entities.each do |entity|
             count_edge_id(spec, entity, edge_ids) if edge_ids
             contents = LineGroups.contents(entity)
             next unless contents
+            next if !scope.file? && BuildingVersions.version_entity?(entity)
 
             child = Container.new(:entities => contents, :path => container.path + [entity.persistent_id],
                                   :world_transform => container.world_transform * entity.transformation,
@@ -71,10 +75,10 @@ module PhComposer
       # on stranded Edges or in an invalid group: they still participate in the copy check.
       def walk_for_type_inventory(spec, request)
         counts = PanelOccurrenceCounts.for(request, spec.edge_kind)
-        return walk(spec, request.model) unless counts
+        return walk(spec, request.scope) unless counts
 
         edge_ids = Hash.new(0)
-        result = walk(spec, request.model, :edge_ids => edge_ids)
+        result = walk(spec, request.scope, :edge_ids => edge_ids)
         counts.remember(request.snapshot_reads.model_generation, edge_ids)
         result
       end

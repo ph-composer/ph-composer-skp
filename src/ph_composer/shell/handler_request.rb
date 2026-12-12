@@ -37,6 +37,7 @@ module PhComposer
 
     def initialize(**fields)
       super
+      self.scope ||= (engine.respond_to?(:scope) && engine.scope) || (model && Scope.active(model))
       self.params = DeepCopy.frozen(params || {})
       self.selection = DeepCopy.frozen(selection) if selection
       self.query_stack ||= []

@@ -56,10 +56,12 @@ module PhComposer
         end
 
         def storage_transform(model, scope)
-          collection = model.entities
+          collection = OccurrencePath.root_entities(model)
           scope.path.reduce(Geom::Transformation.new) do |transform, id|
             group = scope.find(collection, id)
-            raise CodedError.new("target.locked", "The Group holding that Face is locked.") if group.locked?
+            if !BuildingVersions.version_entity?(group) && group.locked?
+              raise CodedError.new("target.locked", "The Group holding that Face is locked.")
+            end
             if group.definition.instances.length > 1
               raise CodedError.new("target.shared_definition", "The Group holding that Face is shared with a copy.")
             end

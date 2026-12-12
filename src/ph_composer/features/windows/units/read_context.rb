@@ -20,7 +20,7 @@ module PhComposer
 
         def initialize(request)
           @request = request
-          @occurrences = Occurrences.all(request.model)
+          @occurrences = Occurrences.all(request.respond_to?(:scope) ? request.scope : request.model)
           @types = request.engine.ids(TYPE_KIND).to_h { |id| [id, request.engine.find(TYPE_KIND, id)] }
           @hosts = {}
           @primary_definitions = {}

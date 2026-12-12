@@ -156,7 +156,9 @@ module PhComposer
 
         def discover
           found = []
-          scan(@session.model.entities, found, [])
+          Scope.all_version_scopes(@session.model).each do |version_scope|
+            version_scope.building_roots.each { |root| scan(root.entities, found, []) }
+          end
           live = found.map(&:persistent_id)
           (@groups.keys - live).each do |id|
             unobserve(@groups.delete(id))

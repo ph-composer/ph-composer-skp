@@ -122,17 +122,25 @@ module PhComposer
         end
 
         def occurrences
-          Occurrences.scan(@session.model).spaces
+          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
+            Occurrences.scan(version_scope).spaces
+          end
         rescue CodedError => error
           Diagnostics.log("space_copy_watch", "code" => error.code)
           []
         end
 
         def copies(added)
-          occurrences.group_by { |space| space.record.fetch("id") }.flat_map do |_id, group|
-            fresh = group.select { |space| (space.path & added).any? }
-            group.length - fresh.length == 1 ? fresh : []
+          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
+            groups = Occurrences.scan(version_scope).spaces.group_by { |space| space.record.fetch("id") }
+            groups.flat_map do |_id, group|
+              fresh = group.select { |space| (space.path & added).any? }
+              group.length - fresh.length == 1 ? fresh : []
+            end
           end
+        rescue CodedError => error
+          Diagnostics.log("space_copy_watch", "code" => error.code)
+          []
         end
 
         def run(added)
@@ -165,7 +173,9 @@ module PhComposer
         end
 
         def zone_paths
-          Zones::Occurrences.zones(@session.model).map(&:path)
+          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
+            Zones::Occurrences.zones(version_scope).map(&:path)
+          end
         rescue CodedError => error
           Diagnostics.log("space_copy_watch", "code" => error.code)
           []

@@ -135,7 +135,7 @@ module PhComposer
           return unless stored.readable? && RECORD_KIND.problems(stored.record).empty?
 
           id = stored.record.fetch("id")
-          return if Target.readable_ids(request.model).count(id) > 1
+          return if Target.readable_ids(request.scope).count(id) > 1
 
           removal = { "reference" => { "zone_id" => nil, "zone_path" => [], "entity_path" => path, "entity_id" => id },
                       "before" => stored.record, "after" => nil, "change" => "removed" }

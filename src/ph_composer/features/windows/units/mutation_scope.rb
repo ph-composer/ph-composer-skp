@@ -136,7 +136,7 @@ module PhComposer
         end
 
         def unit_values(model, expected_records)
-          occurrences = Occurrences.all(model)
+          occurrences = Occurrences.all(Scope.file(model))
           unless expected_records.is_a?(Hash) && (expected_records.keys - occurrences.map(&:path)).empty?
             raise CodedError.new("target.not_found", "A projected Window occurrence does not exist.")
           end

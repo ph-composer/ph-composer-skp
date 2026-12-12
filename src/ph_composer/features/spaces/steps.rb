@@ -47,7 +47,7 @@ module PhComposer
       # The write contract holds at apply as at planning: a copied identity, shared storage or a lock set
       # since refuses. A new Floor Segment answers to its Volume.
       def writable_entity(model)
-        scan = Occurrences.scan(model)
+        scan = Occurrences.scan(Scope.for_path(model, @path))
         if @before
           key = Resolve::TARGETS.fetch(@kind).id_key
           return Resolve.occurrence(scan, { key => @before.fetch("id"), "entity_path" => @path },
@@ -95,7 +95,9 @@ module PhComposer
 
       # Ownership holds at apply as at planning: a Space below shared storage or locked is not written.
       def apply(model, _slots)
-        space = Occurrences.scan(model, :strict => @path).spaces.find { |candidate| candidate.path == @path }
+        space = Occurrences.scan(Scope.for_path(model, @path), :strict => @path).spaces.find do |candidate|
+          candidate.path == @path
+        end
         unless space && space.record == @before
           raise CodedError.new("target.changed", "The copied Space changed after it was previewed.")
         end
@@ -313,7 +315,7 @@ module PhComposer
 
         Steps.leave_open_group(model, volume)
         volume.locked = false
-        parent = @path.length == 1 ? model.entities : Occurrences.entity_at(model, @path[0...-1]).entities
+        parent = OccurrencePath.collection_at(model, @path[0...-1])
         parent.erase_entities(volume)
       end
     end
@@ -384,7 +386,7 @@ module PhComposer
         end
 
         Steps.leave_open_group(model, space)
-        parent = @path.length == 1 ? model.entities : Occurrences.entity_at(model, @path[0...-1]).entities
+        parent = OccurrencePath.collection_at(model, @path[0...-1])
         parent.erase_entities(space)
       end
     end

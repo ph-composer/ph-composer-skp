@@ -21,7 +21,7 @@ module PhComposer
       def install(feature)
         feature.colour_mode(BY_ZONE, :label => "Zone", :entity_kind => "zone",
                                      :colours => ColourBy::Palette.ramp) do |read|
-          ColourBy::Palette.spread_entries(entries(read.model) { |record| [record.fetch("id"), record.fetch("name")] })
+          ColourBy::Palette.spread_entries(entries(read.scope) { |record| [record.fetch("id"), record.fetch("name")] })
         end
         feature.colour_mode(BY_BUILDING_SEGMENT, :label => "Building-Segment", :entity_kind => "zone",
                                                  :colours => ColourBy::Palette.ramp) do |read|
@@ -34,7 +34,7 @@ module PhComposer
       end
 
       def option_entries(read, field)
-        Occurrences.zones(read.model).map do |zone|
+        Occurrences.zones(read.scope).map do |zone|
           record = zone.record
           if field == "building_segment" && record["building_segment_id"].nil?
             value = NO_SEGMENT_VALUE

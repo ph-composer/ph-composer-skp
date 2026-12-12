@@ -77,7 +77,7 @@ module PhComposer
       # Every Space row in path order, each Zone's row with its sums, and the findings of records outside
       # the hierarchy that should hold them. One scan and one metric calculation every Spaces read shares.
       def assemble(request)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         catalog = request.registry.catalog
         zones = request.query(ZONES_READ).fetch("zones").map do |zone|
           values = zone.fetch("values")
@@ -103,7 +103,7 @@ module PhComposer
       # reference. Built only when asked: `all` reports such a Volume as a stray finding and never
       # measures it.
       def orphan_rows(request, path)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         counts = occurrence_counts(scan)
         scan.orphan_volumes.select { |volume| volume.path == path }.map do |volume|
           volume_row(volume, request.registry.catalog, request.model, counts, false)
@@ -114,7 +114,7 @@ module PhComposer
       # the model-wide findings read. `all` reports such a Volume by its stray finding alone and never measures
       # it; a Volume that cannot be measured is left to that stray finding here too, never refusing the read.
       def orphan_findings(request)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         counts = occurrence_counts(scan)
         scan.orphan_volumes.sort_by(&:path).flat_map do |volume|
           row = volume_row(volume, request.registry.catalog, request.model, counts, false)

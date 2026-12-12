@@ -18,12 +18,12 @@ module PhComposer
           kind = KINDS.fetch(collection)
           rows = Options.records(request.engine, kind.id)
           page, cursor = Pages.slice(request, "#{PREFIX}.list", rows, :key => ->(row) { row.fetch("id") })
-          inventory = Inventory.rows(request.model)
+          inventory = Inventory.rows(request.scope)
           { "options" => page.map { |row| detail(request, collection, row.fetch("id"), inventory) },
             "next_cursor" => cursor, "total" => rows.length }
         end
 
-        def detail(request, collection, id, inventory = Inventory.rows(request.model))
+        def detail(request, collection, id, inventory = Inventory.rows(request.scope))
           kind = KINDS.fetch(collection)
           record = request.engine.find(kind.id, id)
           request.engine.view(kind.id, record).slice("id", "schema_version", "values", "user_data", "extension_data")

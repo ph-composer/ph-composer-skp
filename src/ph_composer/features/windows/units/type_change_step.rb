@@ -29,7 +29,8 @@ module PhComposer
 
           definition = DefinitionIndex.resolve(model, @before.fetch("id"))
           @definition_id = definition&.persistent_id
-          occurrences = Occurrences.all(model)
+          @version_prefixes = BuildingVersions.state(model).nil? ? [] : BuildingVersions.index(model).map(&:path)
+          occurrences = Occurrences.all(Scope.file(model))
           @unit_count = occurrences.count { |item| item.entity.definition.persistent_id == @definition_id }
           # A Type with no primary definition has no placed Units, so nothing native changes.
           if definition
@@ -46,23 +47,25 @@ module PhComposer
           definition_ids = @definition_id ? [@definition_id] : []
           definition_ids += occurrences.map { |item| item.entity.definition.persistent_id } if @geometry_changed
           @scope = MutationScope.new(:definition_ids => definition_ids)
-          if needed?
-            check_edit_context!(model)
-            @rows = prepare_rows(model, occurrences, expected_records, hosts, outsider_outlines_m)
-            @outsiders = outsiders_of(outsider_outlines_m)
-            if @geometry_changed && !DefinitionGeometry.matches?(definition,
-                                                                 :type_id => @before.fetch("id"), :plan => @before_plan)
-              @findings << { "code" => "window.edited_geometry_replaced",
-                             "message" => "This Type edit replaces the edited primary Window geometry.",
-                             "references" => @rows.map { |row| DeepCopy.call(row.fetch("reference")) } }
-            end
-            check_fit!
-            @affected = @rows.map do |row|
-              { "kind" => REFERENCE_KIND, "id" => row.fetch("record").fetch("id"),
-                "change" => "geometry_updated", "reference" => row.fetch("reference") }
-            end if @geometry_changed
-          end
+          prepare_needed!(model, definition, occurrences, expected_records, hosts, outsider_outlines_m) if needed?
           @guard = scope.capture(model, :expected_records => expected_records)
+        end
+
+        def prepare_needed!(model, definition, occurrences, expected_records, hosts, outsider_outlines_m)
+          check_edit_context!(model)
+          @rows = prepare_rows(model, occurrences, expected_records, hosts, outsider_outlines_m)
+          @outsiders = outsiders_of(outsider_outlines_m)
+          if @geometry_changed && !DefinitionGeometry.matches?(definition,
+                                                               :type_id => @before.fetch("id"), :plan => @before_plan)
+            @findings << { "code" => "window.edited_geometry_replaced",
+                           "message" => "This Type edit replaces the edited primary Window geometry.",
+                           "references" => @rows.map { |row| DeepCopy.call(row.fetch("reference")) } }
+          end
+          check_fit!
+          @affected = @rows.map do |row|
+            { "kind" => REFERENCE_KIND, "id" => row.fetch("record").fetch("id"),
+              "change" => "geometry_updated", "reference" => row.fetch("reference") }
+          end if @geometry_changed
         end
 
         def needed?
@@ -85,7 +88,7 @@ module PhComposer
           end
 
           definition = DefinitionIndex.resolve(model, @before.fetch("id"))
-          current = Occurrences.all(model)
+          current = Occurrences.all(Scope.file(model))
           resolved = @rows.map do |row|
             NativeUnit.unchanged!(current, row.fetch("reference").fetch("entity_path"), row.fetch("record"))
           end
@@ -111,7 +114,11 @@ module PhComposer
 
         def prepare_rows(model, occurrences, expected, hosts, outsiders)
           canonical = occurrences.select { |item| item.entity.definition.persistent_id == @definition_id }
-          native = canonical_parents(model.entities)
+          file_scope = Scope.file(model)
+          native = file_scope.building_roots.each_with_object({}) do |root, found|
+            found.merge!(canonical_parents(root.entities, root.path, root.transform,
+                                           :descend_versions => file_scope.file?))
+          end
           unless canonical.map(&:path).sort == native.keys.sort
             raise CodedError.new("record.unreadable", "Every primary Window instance needs a valid Unit record.")
           end
@@ -178,26 +185,36 @@ module PhComposer
         def check_fit!
           return if @rows.none? { |row| row["host_geometry"] }
 
-          planned = @rows.to_h { |row| [row.fetch("reference").fetch("entity_path"), outline(row)] }
-          index = HostGuard.batch_index(@outsiders, planned)
           blocked = []
-          @rows.each do |row|
-            next unless row["host_geometry"]
+          glued_rows = @rows.group_by { |row| version_key(row.fetch("reference").fetch("entity_path")) }
+          outsiders_by_version = @outsiders.group_by { |path, _| version_key(path) }.transform_values(&:to_h)
+          glued_rows.each do |vkey, vrows|
+            next if vrows.none? { |row| row["host_geometry"] }
 
-            path = row.fetch("reference").fetch("entity_path")
-            begin
-              HostGuard.fit!(row.fetch("host_geometry"), planned.fetch(path),
-                             index.near(planned.fetch(path), :except => path))
-            rescue CodedError => error
-              raise unless %w[window.overhang window.overlap].include?(error.code)
+            planned = vrows.to_h { |row| [row.fetch("reference").fetch("entity_path"), outline(row)] }
+            index = HostGuard.batch_index(outsiders_by_version.fetch(vkey, {}), planned)
+            vrows.each do |row|
+              next unless row["host_geometry"]
 
-              blocked << { "reference" => row.fetch("reference"), "code" => error.code, "message" => error.message }
+              path = row.fetch("reference").fetch("entity_path")
+              begin
+                HostGuard.fit!(row.fetch("host_geometry"), planned.fetch(path),
+                               index.near(planned.fetch(path), :except => path))
+              rescue CodedError => error
+                raise unless %w[window.overhang window.overlap].include?(error.code)
+
+                blocked << { "reference" => row.fetch("reference"), "code" => error.code, "message" => error.message }
+              end
             end
           end
           return if blocked.empty?
 
           raise CodedError.new(blocked.first.fetch("code"), "The Type edit does not fit every Window host.",
                                "unit_count" => @unit_count, "blocked_units" => blocked)
+        end
+
+        def version_key(path)
+          @version_prefixes.find { |prefix| path.length >= prefix.length && path[0, prefix.length] == prefix }
         end
 
         def outline(row)
@@ -214,9 +231,11 @@ module PhComposer
 
         # Capture parent bases directly; world * local.inverse introduces cancellation drift in
         # otherwise valid mirrored/scaled host transforms. Also includes unstamped instances.
-        def canonical_parents(entities, path = [], transform = Geom::Transformation.new, ancestors = [])
+        def canonical_parents(entities, path = [], transform = Geom::Transformation.new, ancestors = [],
+                              descend_versions: false)
           entities.each_with_object({}) do |entity, found|
             next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
 
             definition = entity.definition
             if ancestors.include?(definition.persistent_id)
@@ -227,7 +246,8 @@ module PhComposer
             found[current] = transform if entity.is_a?(Sketchup::ComponentInstance) &&
                                           definition.persistent_id == @definition_id
             found.merge!(canonical_parents(definition.entities, current, transform * entity.transformation,
-                                           ancestors + [definition.persistent_id]))
+                                           ancestors + [definition.persistent_id],
+                                           :descend_versions => descend_versions))
           end
         end
       end

@@ -20,7 +20,7 @@ module PhComposer
       # persistent id. It never searches by name or geometry: a step that is missing, repeated or not a
       # container refuses the path.
       def resolve!(model, path)
-        entities = model.entities
+        entities = OccurrencePath.root_entities(model)
         path.each_with_index.map do |persistent_id, index|
           matches = entities.to_a.select { |entity| entity.persistent_id == persistent_id }
           raise CodedError.new("target.not_found", "Entity #{persistent_id} no longer exists.") if matches.empty?
@@ -43,7 +43,7 @@ module PhComposer
       def facts(request, paths)
         model = request.model
         resolved = paths.map { |path| resolve!(model, path) }
-        zones = zone_names(model)
+        zones = zone_names(request.scope)
         in_zone = paths.zip(resolved).select do |path, entities|
           entities.last.is_a?(Sketchup::Face) && zones.keys.any? { |zone| path[0, zone.length] == zone }
         end
@@ -56,8 +56,8 @@ module PhComposer
 
       # Every Zone occurrence's root path and name: the Group's native name, else its record's, as Zones shows
       # it. Zones does not walk into a cutting component, so a Zone record there names no Zone.
-      def zone_names(model)
-        Zones::Occurrences.zones(model).to_h do |zone|
+      def zone_names(scope_or_model)
+        Zones::Occurrences.zones(scope_or_model).to_h do |zone|
           native = zone.entity.name
           [zone.path, Reads.named?(native) ? native : zone.record.fetch("name")]
         end
@@ -132,7 +132,7 @@ module PhComposer
       end
 
       def locked?(entity)
-        entity.respond_to?(:locked?) && entity.locked?
+        !BuildingVersions.version_entity?(entity) && entity.respond_to?(:locked?) && entity.locked?
       end
 
       # Storage more than one placement draws: a component definition placed more than once, or a Group copied

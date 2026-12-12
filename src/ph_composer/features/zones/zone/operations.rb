@@ -128,7 +128,7 @@ module PhComposer
     # small and whole on every page.
     def list(request)
       params = request.params
-      zones = Occurrences.zones(request.model)
+      zones = Occurrences.zones(request.scope)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       zones = zones.select { |zone| params["ids"].include?(zone.record.fetch("id")) } if params.key?("ids")
@@ -139,7 +139,7 @@ module PhComposer
         row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
         params.key?("fields") ? project_row(row, params["fields"]) : row
       end
-      whole = overview(request.model, rows).merge("make_zone" => make_target(request.model))
+      whole = overview(request.scope, rows).merge("make_zone" => make_target(request.model))
       if params["overview"] == "summary"
         target = whole.fetch("make_zone")
         whole = whole.reject { |key, _value| %w[make_zone restorable findings].include?(key) }
@@ -161,7 +161,7 @@ module PhComposer
     # One bounded page of the restore offers, by Zone id, without their member ids or choice record:
     # zones.restore needs only `parent_path` and `zone_id`. Labels are cut as every name in a row is.
     def restorable(request)
-      offers = Repair.orphans(request.model).sort_by { |offer| offer.fetch("zone_id") }
+      offers = Repair.orphans(request.scope).sort_by { |offer| offer.fetch("zone_id") }
       rows = offers.map do |offer|
         offer.reject { |key, _value| OFFER_DETAIL.include?(key) }
              .merge(OccurrencePath.bounded_names(offer.slice("building_segment", "level")))
@@ -173,7 +173,7 @@ module PhComposer
     # One part of one restore offer, exactly, in fragments (shell/fragments.rb).
     def restorable_detail(request)
       zone_id = request.params.fetch("zone_id")
-      offer = Repair.orphans(request.model).find { |row| row.fetch("zone_id") == zone_id }
+      offer = Repair.orphans(request.scope).find { |row| row.fetch("zone_id") == zone_id }
       raise CodedError.new("target.not_found", "No exploded Zone #{zone_id} can be restored.") unless offer
 
       { "zone_id" => zone_id }
@@ -183,7 +183,7 @@ module PhComposer
 
     # One bounded page of the Zone findings list and all carry, in their order.
     def findings(request)
-      found = Occurrences.component_findings(request.model) + Occurrences.ownership_findings(request.model)
+      found = Occurrences.component_findings(request.scope) + Occurrences.ownership_findings(request.scope)
       # A message quotes a Zone's name, which can be of any length; the row is cut so it never crowds the page.
       rows = found.each_with_index.map do |finding, index|
         [index, finding.merge("message" => finding.fetch("message")[0, RecordQueries::MAX_MESSAGE])]
@@ -196,7 +196,7 @@ module PhComposer
     # needs to colour or assign Zones, which an unreadable Face record elsewhere does not refuse (`all` validates
     # each Face for its area totals).
     def occurrences(request)
-      zones = Occurrences.zones(request.model)
+      zones = Occurrences.zones(request.scope)
       duplicates = duplicate_ids(zones)
       rows = zones.map do |zone|
         ambiguous = duplicates.include?(zone.record.fetch("id"))
@@ -213,7 +213,7 @@ module PhComposer
 
     # Every Zone occurrence, without native selection. Scripts page `list` instead.
     def inventory(request)
-      zones = Occurrences.zones(request.model)
+      zones = Occurrences.zones(request.scope)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       rows = zones.map do |zone|
@@ -221,7 +221,7 @@ module PhComposer
         zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
       end
       request.snapshot_reads&.checkpoint
-      overview(request.model, rows).merge("building_segments" => segment_sums(rows))
+      overview(request.scope, rows).merge("building_segments" => segment_sums(rows))
     end
 
     # Each Building Segment's Face area over its Zone occurrences, keyed by Building Segment id, or "" for
@@ -234,9 +234,9 @@ module PhComposer
       end
     end
 
-    def overview(model, rows)
-      { "zones" => rows, "restorable" => Repair.orphans(model),
-        "findings" => Occurrences.component_findings(model) + Occurrences.ownership_findings(model),
+    def overview(scope_or_model, rows)
+      { "zones" => rows, "restorable" => Repair.orphans(scope_or_model),
+        "findings" => Occurrences.component_findings(scope_or_model) + Occurrences.ownership_findings(scope_or_model),
         "units" => { "ground_depth_mm" => "mm", "face_area_m2" => "m2", "unclassified_face_area_m2" => "m2" } }
     end
 
@@ -255,11 +255,11 @@ module PhComposer
       validate_make_target!(request.model, parent_path, entity_ids)
       zone_id = Records::Identity.derived("zon", "model" => request.model.guid, "revision" => request.revision,
                                                  "parent_path" => parent_path, "entity_ids" => entity_ids.sort)
-      if Occurrences.zones(request.model).any? { |zone| zone.record.fetch("id") == zone_id }
+      if Occurrences.zones(request.scope).any? { |zone| zone.record.fetch("id") == zone_id }
         raise CodedError.new("target.ambiguous", "The proposed Zone identity is already present.")
       end
 
-      name ||= default_name(request.model)
+      name ||= default_name(request.scope)
       segment = Options.ensure_default(request, proposal)
       record = {
         "id" => zone_id, "schema_version" => ZONE_SCHEMA_VERSION, "name" => name,
@@ -448,8 +448,8 @@ module PhComposer
         selected.all? { |entity| entity.is_a?(Sketchup::Face) || entity.is_a?(Sketchup::Edge) }
     end
 
-    def default_name(model)
-      Records::Names.numbered("Zone", Occurrences.zones(model).map { |zone| zone.record.fetch("name") },
+    def default_name(scope_or_model)
+      Records::Names.numbered("Zone", Occurrences.zones(scope_or_model).map { |zone| zone.record.fetch("name") },
                               :compare => :itself.to_proc)
     end
 

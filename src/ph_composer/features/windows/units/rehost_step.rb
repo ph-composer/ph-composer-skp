@@ -24,7 +24,8 @@ module PhComposer
             raise CodedError.new("validation.failed", "Choose the authored Type referenced by this Window unit.")
           end
 
-          item = NativeUnit.resolve!(Occurrences.all(model), @reference, :expected_record => @expected_record)
+          scope = Scope.for_path(model, @reference.fetch("entity_path"))
+          item = NativeUnit.resolve!(Occurrences.all(scope), @reference, :expected_record => @expected_record)
           @reference["unit_id"] = @expected_record.fetch("id")
           @plan = DefinitionPlan.build(@type)
           @native_before = NativeUnit.preimage(item)

@@ -57,7 +57,7 @@ module PhComposer
         end
 
         zone_id = zone && host_zone_id(request, zone)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         allocate = Records::Identity.allocator(request, request.params)
         height = Settings.default_height_m(request.model)
         space = { "id" => allocate.call("spc"), "schema_version" => 1, "name" => name.to_s,
@@ -77,7 +77,7 @@ module PhComposer
       # Loose Faces at a Space's root become its next Volumes, one per set of Faces joined by shared Edges, each
       # with the Space's default height.
       def create_volume(request, proposal, space:, faces:, weighting_factor: 1.0)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         occurrence = Resolve.occurrence(scan, space, :mutable => false)
         Eligibility.new_volume!(scan, occurrence)
         context_open!(request.model, occurrence.path, "Open the Space's edit context to add a Volume to it.")
@@ -116,14 +116,14 @@ module PhComposer
       # One record's editable values, guarded by what the caller last read. A null removes an
       # optional value, which for an airflow means unset again.
       def update(request, proposal, reference:, values:, expected_values:)
-        edits = [plan_edit(Occurrences.scan(request.model), reference, values, expected_values)]
+        edits = [plan_edit(Occurrences.scan(request.scope), reference, values, expected_values)]
         propose_edits(request, proposal, edits)
       end
 
       # Many Spaces, Volumes and Floor Segments in one all-or-nothing step: every target is checked
       # before anything is proposed.
       def batch_update(request, proposal, edits:)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         keys = edits.map { |edit| CanonicalJson.generate(edit.fetch("reference")) }
         raise CodedError.new("params.invalid", "A batch names one target twice.") unless keys.uniq.length == keys.length
 
@@ -134,7 +134,7 @@ module PhComposer
       end
 
       def remove_volume(request, proposal, volume:)
-        occurrence = Resolve.occurrence(Occurrences.scan(request.model), volume, :mutable => true)
+        occurrence = Resolve.occurrence(Occurrences.scan(request.scope), volume, :mutable => true)
         check_subtree!(occurrence)
         check_removals!(request, proposal, [[VOLUME_KIND, occurrence]] +
                                            occurrence.segments.map { |segment| [FLOOR_SEGMENT_KIND, segment] })
@@ -147,7 +147,7 @@ module PhComposer
       # Erases one Volume with its floor Faces, as SketchUp's Delete would; remove_volume keeps the Faces. Every
       # record at or below it goes with it, whatever the hierarchy holds it as, so each is checked for references.
       def delete_volume(request, proposal, volume:)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         occurrence = Resolve.occurrence(scan, volume, :mutable => true)
         check_subtree!(occurrence)
         removed = inside(scan, occurrence.path)
@@ -182,7 +182,7 @@ module PhComposer
       end
 
       def delete(request, proposal, space:)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         occurrence = Resolve.occurrence(scan, space, :mutable => true)
         check_subtree!(occurrence)
         check_removals!(request, proposal, inside(scan, occurrence.path))
@@ -194,7 +194,7 @@ module PhComposer
       # The Space stops being one and its Faces stay: every record at or below it goes, whatever the hierarchy
       # holds it as, and no record may be one a copy or shared storage would also lose.
       def remove(request, proposal, space:)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         occurrence = Resolve.occurrence(scan, space, :mutable => true)
         check_subtree!(occurrence)
         removed = inside(scan, occurrence.path)
@@ -212,7 +212,7 @@ module PhComposer
       # The explicit repair of a copy: the named occurrence and everything inside it take new ids, in one
       # step. A Space takes the next free number in its Zone.
       def make_independent(request, proposal, reference:)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         kind = Resolve.kind_of(reference)
         target = Resolve.occurrence(scan, reference, :mutable => false)
         zone = target.record["zone_id"]
@@ -230,7 +230,7 @@ module PhComposer
 
       # Hosts a Space in another Zone: its record names the Zone, and its Group stays where it stands.
       def move_to_zone(request, proposal, space:, zone:)
-        source = Resolve.occurrence(Occurrences.scan(request.model), space, :mutable => true)
+        source = Resolve.occurrence(Occurrences.scan(request.scope), space, :mutable => true)
         zone = zone_reference(zone)
         request.locate(ZONE_KIND, zone, :mutable => false)
         if source.record["zone_id"] == zone.fetch("zone_id")
@@ -245,7 +245,7 @@ module PhComposer
       # Takes a Space out of its Zone, the repair for one whose Zone is gone: the record names no Zone
       # and the Group stays where it stands. A Space already in no Zone adds no step.
       def unhost(request, proposal, space:)
-        occurrence = Resolve.occurrence(Occurrences.scan(request.model), space, :mutable => true)
+        occurrence = Resolve.occurrence(Occurrences.scan(request.scope), space, :mutable => true)
         before = occurrence.record
         record_step(proposal, SPACE_KIND, occurrence.path, before, before.reject { |key, _value| key == "zone_id" }) if
           before.key?("zone_id")
@@ -257,7 +257,7 @@ module PhComposer
       # detailed. A Zone already By Program writes nothing.
       def clear_zone_airflows(request, proposal, zones:)
         ids = zones.map { |zone| host_zone_id(request, zone) }.uniq
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         rated = scan.spaces.select { |space| ids.include?(space.record["zone_id"]) && Metrics.rated?(space.record) }
         rated.each { |space| Resolve.writable!(space, scan.spaces, "Space") }
         rated.each do |space|
@@ -278,7 +278,7 @@ module PhComposer
                                "One Mark floor gesture marks at most #{limit} Faces; this one names #{count}.")
         end
 
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         allocate = Records::Identity.allocator(request, request.params)
         ids = faces.map { |path| Resolve.integer_path(path) }.uniq.map do |path|
           before = marked_floor_segment(request.model, scan, path)
@@ -315,7 +315,7 @@ module PhComposer
 
       # The Floor Segment records go; the Faces stay.
       def unmark_floors(request, proposal, floor_segments:)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         occurrences = floor_segments.uniq.map { |reference| Resolve.occurrence(scan, reference, :mutable => true) }
         check_removals!(request, proposal, occurrences.map { |occurrence| [FLOOR_SEGMENT_KIND, occurrence] })
         occurrences.each do |occurrence|
@@ -358,7 +358,7 @@ module PhComposer
       # `floor_user_data`, in one step; a batch that writes what is stored adds none. A Volume and its Floor
       # named in one batch stage as one write of the Volume record, each checked against what was read.
       def update_metadata(request, proposal, updates:)
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
         catalog = request.registry.catalog
         staged = {}
         rows = Records::Metadata.distinct_updates(updates).map do |update|

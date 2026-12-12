@@ -45,7 +45,7 @@ module PhComposer
       # as a blocking row, each locating its Edges with runs.locate.
       def preflight(request)
         facts, unreadable = Scan.call(request)
-        names = Zones::Occurrences.zones(request.model).reject { |zone| Zones::Schema.exported?(zone.record) }
+        names = Zones::Occurrences.zones(request.scope).reject { |zone| Zones::Schema.exported?(zone.record) }
                                   .to_h { |zone| [zone.record.fetch("id"), zone.record.fetch("name")] }
         facts, gone = split_left_out(facts, names.keys)
         outlines, skipped = facts.empty? ? [[], nil] : outlines(request)
@@ -84,13 +84,13 @@ module PhComposer
         check = Export::MetadataCheck
         check.findings(request, check.definitions(request, TYPE_KIND), :section => SECTION) +
           check.findings(request,
-                         check.entity_records(request.model, Assignment::STORE, :skip => left_out_entities(request)),
+                         check.entity_records(request.scope, Assignment::STORE, :skip => left_out_entities(request)),
                          :section => SECTION, :target_kind => EDGE_KIND)
       end
 
       # The Zone Groups in no Building Segment, live: nothing inside them is read.
       def left_out_entities(request)
-        Zones::ExportProjection.left_out_zones(request.model).map(&:entity)
+        Zones::ExportProjection.left_out_zones(request.scope).map(&:entity)
       end
 
       # A METr warning for a run whose quantity is not 1: the pinned PHX writes METr each run's length once, with

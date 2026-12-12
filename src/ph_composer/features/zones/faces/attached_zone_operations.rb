@@ -56,8 +56,8 @@ module PhComposer
       # the Zones on the other sides; and how many of its Faces already name an Attached zone, which moving it
       # back into a Segment leaves so until Solve adjacencies pairs them again. Reads only.
       def attached_zone_offer(request, zone:)
-        index = Zones::Index.new(request.model)
-        occurrence = Zones::Occurrences.resolve_zone(request.model, zone, :index => index)
+        index = Zones::Index.new(request.scope)
+        occurrence = Zones::Occurrences.resolve_zone(request.scope, zone, :index => index)
         name = occurrence.record.fetch("name")
         pairs = []
         attached = 0
@@ -78,7 +78,7 @@ module PhComposer
       def shared_pair(request, face, record, index)
         return nil unless Zones::Adjacency.state(request.model, face, record, :index => index) == "current"
 
-        other = Zones::Occurrences.resolve_face(request.model, record.dig("adjacency", "counterpart"), :index => index)
+        other = Zones::Occurrences.resolve_face(request.scope, record.dig("adjacency", "counterpart"), :index => index)
         return nil unless Zones::Schema.exported?(other.zone.record)
 
         theirs = FACE_STORE.read(other.entity)
@@ -111,7 +111,7 @@ module PhComposer
         request.engine.find(AttachedZone::KIND_ID, id)
         validate_replacement!(request, replacement, id)
 
-        updates = reassignable_faces(request.model, id).map do |occurrence, record|
+        updates = reassignable_faces(request.scope, id).map do |occurrence, record|
           after = DeepCopy.call(record)
           if replacement.fetch("mode") == "attached_zone"
             after["attached_zone_id"] = replacement.fetch("attached_zone_id")
@@ -151,24 +151,26 @@ module PhComposer
       # normal Classify could rewrite: inside a Zone and resolvable for mutation. A Face exploded or
       # moved out of every Zone, or held in storage another placement shares, is never rewritten from
       # here; the delete refuses and names it.
-      def reassignable_faces(model, attached_zone_id)
+      def reassignable_faces(scope_or_model, attached_zone_id)
+        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
         reasons = {}
-        reachable = referencing_faces(model, attached_zone_id).select do |occurrence, record|
+        reachable = referencing_faces(scope_or_model, attached_zone_id).select do |occurrence, record|
           Zones::Occurrences.resolve_face(model, occurrence.reference(record.fetch("id")), :mutable => true)
         rescue CodedError => error
           reasons[occurrence.zone.path + occurrence.path] = error.code
           false
         end
         keys = reachable.map { |occurrence, _record| occurrence.zone.path + occurrence.path }
-        stranded = ReferenceTargets.entries(model).select do |entry|
+        stranded = ReferenceTargets.entries(scope_or_model).select do |entry|
           entry.record["attached_zone_id"] == attached_zone_id && !keys.include?(entry.key)
         end
         refuse_stranded!(model, attached_zone_id, stranded, reasons) unless stranded.empty?
         reachable
       end
 
-      def referencing_faces(model, attached_zone_id)
-        Zones::Occurrences.zones(model).flat_map { |zone| Zones::Occurrences.faces(zone) }.filter_map do |occurrence|
+      def referencing_faces(scope_or_model, attached_zone_id)
+        Zones::Occurrences.zones(scope_or_model).flat_map { |zone| Zones::Occurrences.faces(zone) }
+                          .filter_map do |occurrence|
           record = FACE_STORE.read(occurrence.entity)
           [occurrence, record] if record && record["attached_zone_id"] == attached_zone_id
         end

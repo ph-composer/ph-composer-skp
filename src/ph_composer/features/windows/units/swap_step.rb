@@ -32,9 +32,10 @@ module PhComposer
           @index.each_key { |id| DefinitionIndex.resolve(model, id) }
           target = DefinitionIndex.resolve(model, @target.fetch("id"))
           @target_definition_id = target&.persistent_id
+          @model = model
           check_target!(target)
           check_edit_context!(model)
-          occurrences = Occurrences.all(model)
+          occurrences = Occurrences.all(Scope.file(model))
           @rows = items.map { |item| prepare_item(model, occurrences, item, expected_records) }
           keys = @rows.map { |row| row.fetch("reference").fetch("entity_path") }
           raise CodedError.new("params.invalid", "A Window swap repeats an occurrence.") unless keys.uniq == keys
@@ -81,7 +82,7 @@ module PhComposer
           verify_types!(model)
           check_edit_context!(model)
           NativeUnit.changed!("Window native state changed after preview.") unless scope.capture(model) == @guard
-          occurrences = Occurrences.all(model)
+          occurrences = Occurrences.all(Scope.file(model))
           resolved = @rows.map do |row|
             NativeUnit.unchanged!(occurrences, row.fetch("reference").fetch("entity_path"), row.fetch("before"))
           end
@@ -175,16 +176,25 @@ module PhComposer
             "after_world_matrix" => (item.parent_transform * Geom::Transformation.new(changed)).to_a }
         end
 
-        # Each row's planned outline against the outsiders and the other rows' planned outlines beside it.
+        # Each row's planned outline against same-version outsiders and other same-version rows.
         def check_fit!
-          planned = @rows.to_h do |row|
-            [row.fetch("reference").fetch("entity_path"),
-             WorldGeometry.map(@target_plan, row.fetch("after_world_matrix")).outer_polygon_m]
+          outsiders_by_version = @outsiders.each_with_object(
+            Hash.new { |h, k| h[k] = {} }
+          ) do |(path, polygon), grouped|
+            grouped[Scope.for_path(@model, path).version_id][path] = polygon
           end
-          index = HostGuard.batch_index(@outsiders, planned)
-          @rows.each do |row|
-            path = row.fetch("reference").fetch("entity_path")
-            HostGuard.fit!(row["host_geometry"], planned.fetch(path), index.near(planned.fetch(path), :except => path))
+          @rows.group_by { |row| Scope.for_path(@model, row.fetch("reference").fetch("entity_path")).version_id }
+               .each do |version_id, rows|
+            planned = rows.to_h do |row|
+              [row.fetch("reference").fetch("entity_path"),
+               WorldGeometry.map(@target_plan, row.fetch("after_world_matrix")).outer_polygon_m]
+            end
+            index = HostGuard.batch_index(outsiders_by_version[version_id], planned)
+            rows.each do |row|
+              path = row.fetch("reference").fetch("entity_path")
+              HostGuard.fit!(row["host_geometry"], planned.fetch(path),
+                             index.near(planned.fetch(path), :except => path))
+            end
           end
         end
 

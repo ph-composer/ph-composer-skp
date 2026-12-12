@@ -68,7 +68,7 @@ module PhComposer
         return {} if ids.empty?
 
         PanelOccurrenceCounts.for(request, spec.edge_kind)&.current(ids) ||
-          EdgeTarget.entries(spec, request.model).map { |entry| entry.record["id"] }.tally
+          EdgeTarget.entries(spec, request.scope).map { |entry| entry.record["id"] }.tally
       end
 
       def row(spec, parent, edge, (record, problem), zone:, counts:)

@@ -58,15 +58,18 @@ module PhComposer
           reset
           return if @running || @repaired.empty?
 
-          live = occurrences.to_h
-          # Every repair is kept until the session detaches, because Redo can bring back a copy that left
-          # through Undo and an unreadable Model is no evidence that one left. A copy not in the Model now is
-          # skipped, not dropped, so a later Undo of an earlier batch, or another Undo after a Redo, still warns.
-          # Reverted: the copy lost the id it was given and shares one again. A copy the row's command
-          # made independent since holds an id of its own and is not read only.
-          held = live.values.tally
-          reverted = @repaired.select do |path, id|
-            live.key?(path) && live.fetch(path) != id && held.fetch(live.fetch(path)) > 1
+          reverted = []
+          Scope.all_version_scopes(@session.model).each do |version_scope|
+            live = Occurrences.zones(version_scope).to_h { |zone| [zone.path, zone.record.fetch("id")] }
+            # Every repair is kept until the session detaches, because Redo can bring back a copy that left
+            # through Undo and an unreadable Model is no evidence that one left. A copy not in the Model now is
+            # skipped, not dropped, so a later Undo of an earlier batch, or another Undo after a Redo, still warns.
+            # Reverted: the copy lost the id it was given and shares one again. A copy the row's command
+            # made independent since holds an id of its own and is not read only.
+            held = live.values.tally
+            @repaired.each do |path, id|
+              reverted << path if live.key?(path) && live.fetch(path) != id && held.fetch(live.fetch(path)) > 1
+            end
           end
           return if reverted.empty?
 
@@ -88,7 +91,10 @@ module PhComposer
 
           ids = zone_ids(entity)
           return if ids.empty?
-          return unless occurrences.map(&:last).tally.any? { |id, count| count > 1 && ids.include?(id) }
+
+          scope = Scope.for_entity(@session.model, entity)
+          counts = Occurrences.zones(scope).map { |zone| zone.record.fetch("id") }.tally
+          return unless counts.any? { |id, count| count > 1 && ids.include?(id) }
 
           queue(entity)
         rescue StandardError => error
@@ -125,14 +131,6 @@ module PhComposer
           found
         end
 
-        def occurrences
-          Occurrences.zones(@session.model).map { |zone| [zone.path, zone.record.fetch("id")] }
-        rescue CodedError => error
-          # An unreadable Zone record is the Zones read's to report; the watcher waits for the next change.
-          Diagnostics.log("zone_copy_watch", "code" => error.code)
-          []
-        end
-
         def stored_record(entity)
           ZONE_STORE.read(entity)
         rescue CodedError
@@ -140,22 +138,21 @@ module PhComposer
         end
 
         def copies(added)
-          occurrences.group_by(&:last).flat_map do |_id, group|
-            fresh = group.select { |path, _| (path & added).any? }
-            group.length - fresh.length == 1 ? fresh : []
-          end.map(&:first).reject { |path| through_component?(path) }
+          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
+            Occurrences.zones(version_scope).group_by { |zone| zone.record.fetch("id") }.flat_map do |_id, group|
+              fresh = group.select { |zone| (zone.path & added).any? }
+              group.length - fresh.length == 1 ? fresh.map(&:path) : []
+            end
+          end.reject { |path| through_component?(path) }
+        rescue CodedError => error
+          # An unreadable Zone record is the Zones read's to report; the watcher waits for the next change.
+          Diagnostics.log("zone_copy_watch", "code" => error.code)
+          []
         end
 
         def through_component?(path)
-          entities = @session.model.entities
-          path[0...-1].each do |persistent_id|
-            entity = entities.find { |candidate| candidate.persistent_id == persistent_id }
-            return false unless entity
-            return true if entity.is_a?(Sketchup::ComponentInstance)
-
-            entities = entity.entities
-          end
-          false
+          entities = OccurrencePath.along(@session.model, path[0...-1])
+          entities ? entities.any? { |entity| entity.is_a?(Sketchup::ComponentInstance) } : false
         end
 
         def run(added)
@@ -227,7 +224,7 @@ module PhComposer
         end
 
         def own_storage?(path)
-          zone = Occurrences.zones(@session.model).find { |occurrence| occurrence.path == path }
+          zone = Occurrences.zones(Scope.for_path(@session.model, path)).find { |occurrence| occurrence.path == path }
           zone && !zone.shared_definition
         rescue CodedError
           false

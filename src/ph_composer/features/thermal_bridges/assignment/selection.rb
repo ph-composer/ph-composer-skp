@@ -52,7 +52,7 @@ module PhComposer
           paths = edges.map { |edge| (parent + [edge]).map(&:persistent_id) }
           reads = edges.map { |edge| Target.read(edge) }
           counts = PanelOccurrenceCounts.for(request, EDGE_KIND)
-          copied = copied_ids(model, reads.map(&:first), :counts => counts)
+          copied = copied_ids(request.scope, reads.map(&:first), :counts => counts)
           catalog = request.registry.catalog
           found = Operations.contained(request, paths).zip(reads).map do |containment, read|
             row(containment, read, copied, :catalog => catalog)
@@ -86,11 +86,11 @@ module PhComposer
 
         # The ids among `records` that more than one Edge in the Model carries. A walk of every tagged Edge,
         # so it is skipped when no selected Edge has an assignment.
-        def copied_ids(model, records, counts: nil)
+        def copied_ids(scope_or_model, records, counts: nil)
           ids = records.compact.map { |record| record["id"] }.compact
           return [] if ids.empty?
 
-          occurrences = counts&.current(ids) || Target.readable_ids(model).tally
+          occurrences = counts&.current(ids) || Target.readable_ids(scope_or_model).tally
           ids.select { |id| occurrences.fetch(id, 0) > 1 }
         end
         private_class_method :rows, :ignored

@@ -115,7 +115,10 @@ module PhComposer
           # back the others.
           def run(ids)
             @running = true
-            references = Occurrences.all(@session.model).select { |item| ids.include?(item.path.last) }.map(&:reference)
+            references = Scope.all_version_scopes(@session.model)
+                              .flat_map { |scope| Occurrences.all(scope) }
+                              .select { |item| ids.include?(item.path.last) }
+                              .map(&:reference)
             outcomes = references.map { |unit| return_unit(unit) }
             @session.changed(:windows, :host_watch) if outcomes.any? { |outcome| outcome.fetch("status") != "refused" }
             announce(outcomes)

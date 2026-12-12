@@ -22,7 +22,7 @@ module PhComposer
         # Types::Operations.delete has already prepared identity repairs. Reference removals retain
         # the original inventory preimages; native steps consume the projected post-repair records.
         def retarget(request, proposal, from:, to:)
-          occurrences = Occurrences.all(request.model)
+          occurrences = Occurrences.all(Scope.file(request.model))
           items = occurrences.select { |item| item.record.fetch("window_type_id") == from }
           expected = occurrences.to_h { |item| [item.path, Mutation.record(proposal, item)] }
           target = to && request.engine.find(TYPE_KIND, to)
@@ -43,14 +43,21 @@ module PhComposer
         end
 
         def swap(request, proposal, items, expected, target)
-          reads = ReadContext.new(request)
-          outsiders = reads.outsider_outlines(:except => items.map(&:path))
+          outsiders = {}
+          hosts = {}
+          Scope.all_version_scopes(request.model).each do |version_scope|
+            reads = ReadContext.new(request.with(:scope => version_scope))
+            version_paths = reads.occurrences.map(&:path)
+            version_items = items.select { |item| version_paths.include?(item.path) }
+            outsiders.merge!(reads.outsider_outlines(:except => version_items.map(&:path)))
+            version_items.each { |item| hosts[item.path] = reads.host(item) }
+          end
           source = request.engine.find(TYPE_KIND, items.first.record.fetch("window_type_id"))
           step = SwapStep.new(:model => request.model, :target_type => target, :expected_records => expected,
                               :outsider_outlines_m => outsiders,
                               :items => items.map do |item|
                                           { :reference => item.reference, :expected_record => expected.fetch(item.path),
-                                            :from_type => source, :host => reads.host(item) }
+                                            :from_type => source, :host => hosts.fetch(item.path) }
                                         end)
           proposal.add_step(step, :scopes => [step.scope]) if step.needed?
           step.reference_plan

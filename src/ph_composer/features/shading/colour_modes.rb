@@ -17,12 +17,12 @@ module PhComposer
 
       def install(feature)
         feature.colour_mode(BY_COMPONENT, :label => "Shading", :entity_kind => "face",
-                                          :colours => ColourBy::Palette.ramp) { |read| entries(read.model) }
+                                          :colours => ColourBy::Palette.ramp) { |read| entries(read.scope) }
       end
 
-      def entries(model)
+      def entries(scope_or_model)
         built = []
-        Inventory.shading_faces(model) do |face, path, transform, name|
+        Inventory.shading_faces(scope_or_model) do |face, path, transform, name|
           area = area_m2(face, transform)
           built << ColourBy::Entry.new(:entity => face, :transform => transform, :path => path, :value => name,
                                        :label => name, :state => area ? nil : :incomplete,

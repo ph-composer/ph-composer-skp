@@ -55,7 +55,7 @@ module PhComposer
                                        :examples => [{}]) do |request|
           counts = PanelOccurrenceCounts.for(request, EDGE_KIND)
           counts&.remember(request.snapshot_reads.model_generation,
-                           Assignment::Target.readable_ids(request.model).tally)
+                           Assignment::Target.readable_ids(request.scope).tally)
           Type::Reads.all(request)
         end
         feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])

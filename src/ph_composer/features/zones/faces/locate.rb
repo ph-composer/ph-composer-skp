@@ -30,9 +30,10 @@ module PhComposer
         # caller asks, so a caller naming a whole Zone carries two ids, not its Faces. Answers the Zone
         # references that matched an occurrence and those that did not, as counts.
         def zones(session, zones)
-          index = Zones::Index.new(session.model)
+          scope = Scope.file(session.model)
+          index = Zones::Index.new(scope)
           wanted = Array(zones).map { |zone| [zone["zone_id"], zone["zone_path"]] }
-          matched = Zones::Occurrences.zones(session.model, :index => index).select do |zone|
+          matched = Zones::Occurrences.zones(scope, :index => index).select do |zone|
             wanted.include?([zone.record.fetch("id"), zone.path])
           end
           found = matched.flat_map { |zone| Zones::Occurrences.faces(zone, :index => index) }
@@ -62,9 +63,10 @@ module PhComposer
         end
 
         def resolve(model, references)
-          index = Zones::Index.new(model)
+          scope = Scope.file(model)
+          index = Zones::Index.new(scope)
           Array(references).filter_map do |reference|
-            Zones::Occurrences.resolve_face(model, reference, :allow_unassigned => true, :index => index)
+            Zones::Occurrences.resolve_face(scope, reference, :allow_unassigned => true, :index => index)
           rescue CodedError
             nil
           end

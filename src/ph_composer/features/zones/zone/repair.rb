@@ -15,7 +15,7 @@ module PhComposer
       # whole point, so the path is the identity and the id is the thing being changed.
       def occurrence_at(model, path)
         wanted = Occurrences.integer_path(path)
-        found = Occurrences.zones(model).select { |zone| zone.path == wanted }
+        found = Occurrences.zones(Scope.for_path(model, wanted)).select { |zone| zone.path == wanted }
         raise CodedError.new("target.not_found", "No Zone occurrence is at that path.") if found.empty?
         # Two Zones cannot share a path; if they do the Model is not something to write to.
         raise CodedError.new("target.ambiguous", "That path resolves to more than one Zone.") if found.length > 1
@@ -39,7 +39,7 @@ module PhComposer
         old_id = zone.record.fetch("id")
         new_id = Records::Identity.derived("zon", "model" => model.guid, "revision" => revision,
                                                   "zone_path" => zone.path, "repaired" => old_id)
-        if Occurrences.zones(model).any? { |other| other.record.fetch("id") == new_id }
+        if Occurrences.zones(Scope.for_path(model, zone.path)).any? { |other| other.record.fetch("id") == new_id }
           raise CodedError.new("target.ambiguous", "The repaired Zone identity is already present.")
         end
 
@@ -111,7 +111,9 @@ module PhComposer
         refusal = lock_refusal(zone)
         raise refusal if refusal
 
-        copies = Occurrences.zones(model).count { |other| other.record.fetch("id") == zone.record.fetch("id") }
+        copies = Occurrences.zones(Scope.for_path(model, zone.path)).count do |other|
+          other.record.fetch("id") == zone.record.fetch("id")
+        end
         return if copies > 1
 
         raise CodedError.new("zone.identity_unique",
@@ -127,7 +129,9 @@ module PhComposer
       OPEN_GROUP = "Open that Group with Edit Group, or double-click it, then close it"
 
       def independence_refusal(model, zone, id_count: nil)
-        ids = id_count || Occurrences.zones(model).count { |other| other.record.fetch("id") == zone.record.fetch("id") }
+        ids = id_count || Occurrences.zones(Scope.for_path(model, zone.path)).count do |other|
+          other.record.fetch("id") == zone.record.fetch("id")
+        end
         ancestors = path_entities(model, zone.path)[0...-1]
         if zone.nested
           CodedError.new("target.wrong_hierarchy",
@@ -176,7 +180,7 @@ module PhComposer
 
       # The entities on a root-to-Zone path, through Groups and ComponentInstances alike.
       def path_entities(model, path)
-        entities = model.entities
+        entities = OccurrencePath.root_entities(model)
         path.map do |persistent_id|
           entity = Occurrences.unique_entity(entities, persistent_id)
           entities = entity.is_a?(Sketchup::ComponentInstance) ? entity.definition.entities : entity.entities
@@ -226,10 +230,13 @@ module PhComposer
       # Faces carrying a Zone stamp whose Zone is gone, grouped by the id
       # they remember and the one parent context they sit in. This is the only membership evidence
       # Restore accepts.
-      def orphans(model)
-        live = Occurrences.zones(model).map { |zone| zone.record.fetch("id") }
+      def orphans(scope_or_model)
+        scope = Scope.coerce(scope_or_model)
+        live = Occurrences.zones(scope).map { |zone| zone.record.fetch("id") }
         found = []
-        walk_orphans(model.entities, [], live, found)
+        scope.building_roots.each do |root|
+          walk_orphans(root.entities, root.path, live, found, :descend_versions => scope.file?)
+        end
         found.group_by { |entry| entry.fetch(:zone_id) }.map { |zone_id, entries| orphan_group(zone_id, entries) }
       end
 
@@ -276,11 +283,12 @@ module PhComposer
 
       def restore_plan(model, parent_path, zone_id)
         wanted = Occurrences.integer_path(parent_path)
-        if Occurrences.zones(model).any? { |zone| zone.record.fetch("id") == zone_id }
+        scope = Scope.for_path(model, wanted)
+        if Occurrences.zones(scope).any? { |zone| zone.record.fetch("id") == zone_id }
           raise CodedError.new("zone.identity_in_use", "Zone #{zone_id} is already in the Model.")
         end
 
-        offer = orphans(model).find { |entry| entry.fetch("zone_id") == zone_id }
+        offer = orphans(scope).find { |entry| entry.fetch("zone_id") == zone_id }
         raise CodedError.new("target.not_found", "No stamped members remember Zone #{zone_id}.") unless offer
         unless offer.fetch("parent_path") == wanted
           raise CodedError.new("target.changed", "Those stamped members are not in that parent context.")
@@ -292,7 +300,7 @@ module PhComposer
         end
 
         record = {
-          "id" => zone_id, "schema_version" => ZONE_SCHEMA_VERSION, "name" => Zones.default_name(model),
+          "id" => zone_id, "schema_version" => ZONE_SCHEMA_VERSION, "name" => Zones.default_name(scope),
           "ground_depth_mm" => 0.0, "user_data" => {}, "extension_data" => {}
         }.merge(offer.fetch("choice_record").slice("building_segment_id", "level_id", "choice_evidence"))
         Schema.validate!(record)
@@ -301,12 +309,14 @@ module PhComposer
 
       # A stamped Face is a member; a Group is walked for the Faces inside it, but a live Zone's Faces are
       # that Zone's, and offering them would build a Zone inside it.
-      def walk_orphans(entities, path, live, found)
+      def walk_orphans(entities, path, live, found, descend_versions: false)
         entities.each do |entity|
           if entity.is_a?(Sketchup::Group)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
             next unless entity.get_attribute(ZONE_STORE.dictionary, ZONE_STORE.key).nil?
 
-            walk_orphans(entity.entities, path + [entity.persistent_id], live, found)
+            walk_orphans(entity.entities, path + [entity.persistent_id], live, found,
+                         :descend_versions => descend_versions)
             next
           end
           next unless entity.is_a?(Sketchup::Face)

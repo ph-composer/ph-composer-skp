@@ -19,8 +19,9 @@ module PhComposer
         found
       end
 
-      def each_tagged(spec, model)
-        pending = [[model.entities, []]]
+      def each_tagged(spec, scope_or_model)
+        scope = Scope.coerce(scope_or_model)
+        pending = scope.building_roots.map { |root| [root.entities, root.path] }
         until pending.empty?
           entities, path = pending.shift
           entities.each do |entity|
@@ -28,6 +29,8 @@ module PhComposer
             if entity.is_a?(Sketchup::Edge)
               yield entity, current if spec.edge_store.marks?(entity)
             elsif (contents = LineGroups.contents(entity))
+              next if !scope.file? && BuildingVersions.version_entity?(entity)
+
               pending << [contents, current]
             end
           end
@@ -36,7 +39,8 @@ module PhComposer
 
       # The strict resolver: every step, an Edge directly in the named group with a readable record, no line group
       # above it, the Edge's record the one the reference read and, when `mutable`, no locked or shared step.
-      def locate(spec, model, reference, mutable:, index: nil)
+      def locate(spec, scope_or_model, reference, mutable:, index: nil)
+        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
         path = reference.fetch("entity_path")
         entities = GroupTarget.along!(model, path, index)
         edge = entities.last

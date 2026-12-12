@@ -7,34 +7,44 @@ module PhComposer
       module Inventory
         module_function
 
-        def rows(model, &checkpoint)
-          walk(model.entities, [], [], :shared => false, :locked => false, :checkpoint => checkpoint)
+        def rows(scope_or_model, &checkpoint)
+          scope = Scope.coerce(scope_or_model)
+          found = []
+          scope.building_roots.each do |root|
+            walk(root.entities, root.path, found, :shared => root.shared, :locked => root.locked,
+                                                  :checkpoint => checkpoint, :descend_versions => scope.file?)
+          end
+          found
         end
 
         # `shared` and `locked` are what the containers above `entities` pass down.
-        def walk(entities, path, found, shared:, locked:, checkpoint:)
+        def walk(entities, path, found, shared:, locked:, checkpoint:, descend_versions: false)
           # Finish each native enumeration before a background read can yield to the host.
           children_to_read = checkpoint ? entities.to_a : entities
           children_to_read.each do |entity|
             checkpoint&.call
             current = path + [entity.persistent_id]
             container = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+            version_container = container && BuildingVersions.version_entity?(entity)
+            next if version_container && !descend_versions
+
             zone = container && ZONE_STORE.read(entity)
             stamp = STAMP_STORE.read(entity)
+            entity_locked = container && !version_container && entity.locked?
             [[ZONE_STORE, zone, true], [STAMP_STORE, stamp, false]].each do |store, record, is_zone|
               next unless record
 
               valid = is_zone ? Schema.problems(record).empty? : Schema.stamp?(record)
               Options.refuse("record.unreadable", "Zone or membership stamp at #{current} is unreadable") unless valid
               found << { :entity => entity, :path => current, :store => store, :record => record,
-                         :zone => is_zone, :shared => shared, :locked => locked || (container && entity.locked?) }
+                         :zone => is_zone, :shared => shared, :locked => locked || entity_locked }
             end
             next unless container
 
             child_shared = shared || Occurrences.shared_storage?(entity)
             children = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
-            walk(children, current, found, :shared => child_shared, :locked => locked || entity.locked?,
-                                           :checkpoint => checkpoint)
+            walk(children, current, found, :shared => child_shared, :locked => locked || entity_locked,
+                                           :checkpoint => checkpoint, :descend_versions => descend_versions)
           end
           found
         end

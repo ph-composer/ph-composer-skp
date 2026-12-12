@@ -26,7 +26,7 @@ module PhComposer
           table[[id, definition]] = Units::DefinitionGeometry.matches?(definition, :type_id => id,
                                                                                    :plan => marks[id].plan)
         end
-        Units::Occurrences.all(read.model).map do |unit|
+        Units::Occurrences.all(read.scope).map do |unit|
           type = types[unit.record.fetch("window_type_id")]
           id = type && type.fetch("id")
           drawn = id && marks[id].segments.any? && current[[id, unit.entity.definition]]

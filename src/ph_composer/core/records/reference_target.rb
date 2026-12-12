@@ -46,8 +46,7 @@ module PhComposer
       end
 
       def entries(scope_or_model)
-        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
-        provider.call(model).map do |entry|
+        provider.call(target_argument(scope_or_model)).map do |entry|
           unless entry.is_a?(ReferenceEntry) && entry.kind == id && entry.key && entry.record.is_a?(Hash)
             raise InternalError, "#{id} returned an invalid reference occurrence."
           end
@@ -63,21 +62,28 @@ module PhComposer
 
       # The owner's read-phase index for `scope_or_model`, or nil when the owner declares none.
       def locate_index(scope_or_model)
-        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
-        @index_builder&.call(model)
+        @index_builder&.call(target_argument(scope_or_model))
       end
 
       def locate(scope_or_model, reference, mutable:, index: nil)
         raise InternalError, "#{id} declares no locate." unless locatable?
 
-        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
-        located = @resolver.call(model, DeepCopy.call(reference), :mutable => mutable, :index => index)
+        located = @resolver.call(target_argument(scope_or_model), DeepCopy.call(reference),
+                                 :mutable => mutable, :index => index)
         unless located.is_a?(LocatedEntity) && located.kind == id && located.entity && located.entities &&
                located.transform && located.parent_path.is_a?(Array)
           raise InternalError, "#{id} returned an invalid located entity."
         end
 
         located
+      end
+
+      private
+
+      def target_argument(scope_or_model)
+        return scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model if @home == :model
+
+        Scope.coerce(scope_or_model)
       end
     end
 

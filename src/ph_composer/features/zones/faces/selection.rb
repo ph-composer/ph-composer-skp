@@ -144,14 +144,14 @@ module PhComposer
           end
 
           references = faces
-          index = Zones::Index.new(request.model)
+          index = Zones::Index.new(request.scope)
           if references.length > Faces.gesture_face_limit
             raise CodedError.new("gesture.too_large", "Choose at most #{Faces.gesture_face_limit} Faces.")
           end
 
           references.each do |reference|
-            face = Zones::Occurrences.resolve_face(request.model, reference, :mutable => true, :index => index)
-            Zones::Selection.resolve(request.model, face.zone.reference, index)
+            face = Zones::Occurrences.resolve_face(request.scope, reference, :mutable => true, :index => index)
+            Zones::Selection.resolve(request.scope, face.zone.reference, index)
           end
           state = handoff(request.session)
           if state.snapshot.fetch("token")

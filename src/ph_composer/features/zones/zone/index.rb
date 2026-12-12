@@ -21,24 +21,29 @@ module PhComposer
     # What does not qualify is a step that mutates and then has to see what it did, which is why
     # the adjacency cut and every other geometry step keeps walking the live Model.
     class Index
-      attr_reader :model
+      attr_reader :model, :scope
 
-      def initialize(model)
-        @model = model
+      def initialize(scope_or_model)
+        @scope = Scope.coerce(scope_or_model)
+        @model = @scope.model
       end
 
-      # An index answers for the Model it walked and no other. Reads take a Model and an optional
-      # index, and one open Model's index handed to another's read would answer about the wrong
-      # document while the write landed on this one. Nothing does that today; this is what stops it
+      # An index answers for the Model and Scope it walked and no other. Reads take a Scope or Model and an
+      # optional index, and one open Model's (or version's) index handed to another's read would answer about
+      # the wrong document while the write landed on this one. Nothing does that today; this is what stops it
       # being silent if something ever does.
-      def check!(model)
-        return self if model.equal?(@model)
+      def check!(scope_or_model)
+        if scope_or_model.is_a?(Scope)
+          return self if scope_or_model == @scope
+        elsif scope_or_model.equal?(@model) && @scope == Scope.active(@model)
+          return self
+        end
 
-        raise InternalError, "This occurrence index was built for another Model."
+        raise InternalError, "This occurrence index was built for another Scope or Model."
       end
 
       def zones
-        @zones ||= Occurrences.scan_zones(@model)
+        @zones ||= Occurrences.scan_zones(@scope)
       end
 
       # The Faces of one Zone occurrence, walked once per Zone however often they are asked for.

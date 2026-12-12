@@ -14,14 +14,10 @@ module PhComposer
       module_function
 
       def entities_for(model, ids)
-        entities = model.entities
-        ids.map do |persistent_id|
-          entity = entities.to_a.find { |candidate| candidate.persistent_id == persistent_id }
-          raise CodedError.new("target.not_found", "That occurrence no longer exists.") unless entity
+        found = OccurrencePath.along(model, ids)
+        raise CodedError.new("target.not_found", "That occurrence no longer exists.") unless found
 
-          entities = entity.is_a?(Sketchup::ComponentInstance) ? entity.definition.entities : entity.entities
-          entity
-        end
+        found
       end
 
       # Opens a Space, or a Volume already unprotected, as the edit context; a Volume being left is
@@ -33,7 +29,7 @@ module PhComposer
           raise CodedError.new("params.invalid", "Open takes a Space or a Volume; locate a Floor Segment instead.")
         end
 
-        occurrence = Resolve.occurrence(Occurrences.scan(model), reference, :mutable => false)
+        occurrence = Resolve.occurrence(Occurrences.scan(request.scope), reference, :mutable => false)
         EditContext.shown!(model) unless EditContext.current_ids(model) == occurrence.path
         raise CodedError.new("target.locked", "That occurrence or a Group above it is locked.") if occurrence.locked
         if occurrence.entity.locked?
@@ -57,7 +53,7 @@ module PhComposer
       # Unlocks a protected Volume so it can be opened, as its own Undo step. A Volume the user locked
       # from above refuses. The edit context does not move: `context.open` opens it.
       def unprotect(request, proposal, volume:)
-        occurrence = Resolve.occurrence(Occurrences.scan(request.model), volume, :mutable => true)
+        occurrence = Resolve.occurrence(Occurrences.scan(request.scope), volume, :mutable => true)
         locked = occurrence.entity.locked?
         if locked
           proposal.add_step(UnprotectStep.new(:path => occurrence.path, :before => occurrence.record),
@@ -73,9 +69,11 @@ module PhComposer
       def locate(request, reference:)
         model = request.model
         EditContext.shown!(model)
-        occurrence = Resolve.occurrence(Occurrences.scan(model), reference, :mutable => false)
+        occurrence = Resolve.occurrence(Occurrences.scan(request.scope), reference, :mutable => false)
         entities = entities_for(model, occurrence.path[0...-1]) + [occurrence.entity]
-        stop = entities[0...-1].index { |entity| entity.respond_to?(:locked?) && entity.locked? }
+        stop = entities[0...-1].index do |entity|
+          !BuildingVersions.version_entity?(entity) && entity.respond_to?(:locked?) && entity.locked?
+        end
         EditContext.enter(model, stop ? entities[0...stop] : entities[0...-1])
         model.selection.clear
         model.selection.add(stop ? entities[stop] : occurrence.entity)

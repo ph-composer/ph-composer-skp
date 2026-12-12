@@ -80,7 +80,7 @@ module PhComposer
       def retarget(spec, request, proposal, from:, to:)
         updates = []
         stranded = []
-        GroupTarget.each_group(spec, request.model) do |group, path, _along|
+        GroupTarget.each_group(spec, request.scope) do |group, path, _along|
           record, = LineGroups.read(group, spec.group_store)
           next unless record && record[spec.link_key] == from
 
@@ -192,7 +192,7 @@ module PhComposer
       # copied, its placement findings and the refusal a write to it meets.
       def rows(spec, request)
         found = []
-        GroupTarget.each_group(spec, request.model) { |group, path, along| found << [group, path, along] }
+        GroupTarget.each_group(spec, request.scope) { |group, path, along| found << [group, path, along] }
         reads = found.map { |group, _path, _along| LineGroups.read(group, spec.group_store) }
         counts = reads.filter_map { |record, _problem| record && record["id"] }.tally
         zones = contained(spec, request, found.map { |_group, path, _along| path })

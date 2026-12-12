@@ -48,7 +48,9 @@ module PhComposer
           @host_geometry = HostGuard.capture(item, host) if item.entity.glued_to
           verify_geometry!(model, item.entity.definition)
           check_fit!
-          definition_ids = Occurrences.all(model).map { |row| row.entity.definition.persistent_id }
+          definition_ids = Occurrences.all(Scope.for_path(model, item.path)).map do |row|
+            row.entity.definition.persistent_id
+          end
           @scope = MutationScope.new(:definition_ids => definition_ids)
           @guard = scope.capture(model, :expected_records => projected_records(expected_records, item.path))
           @affected = [{ "kind" => REFERENCE_KIND, "id" => @after.fetch("id"), "change" => "flipped_type_created",

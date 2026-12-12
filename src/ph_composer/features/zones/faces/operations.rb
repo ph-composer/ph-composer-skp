@@ -54,8 +54,8 @@ module PhComposer
       # `fields` a row is its reference and the named values, with no geometry or derived state.
       def list(request)
         params = request.params
-        index = Zones::Index.new(request.model)
-        occurrences = Zones::Occurrences.zones(request.model, :index => index).flat_map do |zone|
+        index = Zones::Index.new(request.scope)
+        occurrences = Zones::Occurrences.zones(request.scope, :index => index).flat_map do |zone|
           next [] if params.key?("zone_ids") && !params["zone_ids"].include?(zone.record.fetch("id"))
           next [] if params.key?("zone_paths") && !params["zone_paths"].include?(zone.path)
 
@@ -84,10 +84,10 @@ module PhComposer
       # read: without the index this resolved every Surface Face's counterpart separately, which walked
       # the Model again for each one and made the read quadratic in Faces.
       def all(request)
-        index = Zones::Index.new(request.model)
+        index = Zones::Index.new(request.scope)
         load_catalog = AssemblyAssignment.catalog_reader(request)
         load_settings = settings_reader(request.model)
-        zones = Zones::Occurrences.zones(request.model, :index => index)
+        zones = Zones::Occurrences.zones(request.scope, :index => index)
         rows = zones.flat_map do |zone|
           Zones::Occurrences.faces(zone, :index => index).map do |face|
             request.snapshot_reads&.checkpoint
@@ -166,9 +166,9 @@ module PhComposer
 
         # One walk for the whole gesture. Nothing here changes the Model: the proposal is applied
         # afterwards, by steps that resolve against the live Model themselves.
-        index = Zones::Index.new(request.model)
+        index = Zones::Index.new(request.scope)
         targets = references.map do |reference|
-          occurrence = Zones::Occurrences.resolve_face(request.model, reference, :mutable => true, :index => index)
+          occurrence = Zones::Occurrences.resolve_face(request.scope, reference, :mutable => true, :index => index)
           record = FACE_STORE.read(occurrence.entity)
           check_expected!(record, expected)
           [occurrence, record]
@@ -202,8 +202,8 @@ module PhComposer
       def auto_classify(request, proposal, zone:, skip_unwritable: false)
         # One walk for the whole batch, so the Zone it resolves is the Zone the index walked and the
         # Faces come back from that same walk.
-        index = Zones::Index.new(request.model)
-        zone = Zones::Occurrences.resolve_zone(request.model, zone, :mutable => true, :index => index)
+        index = Zones::Index.new(request.scope)
+        zone = Zones::Occurrences.resolve_zone(request.scope, zone, :mutable => true, :index => index)
         stamp = Zones::Schema.stamp(zone.record)
         # No gesture ceiling here: Auto-classify is a separate named batch over one Zone the user
         # already owns, not a pointer gesture whose target set the user cannot see.
@@ -212,7 +212,7 @@ module PhComposer
         # Each target resolves for mutation now, so a Face in a shared or locked Group refuses here,
         # with its instruction, rather than failing when the step applies.
         unrecorded = unrecorded.select do |occurrence|
-          Zones::Occurrences.resolve_face(request.model, occurrence.reference, :mutable => true, :index => index)
+          Zones::Occurrences.resolve_face(request.scope, occurrence.reference, :mutable => true, :index => index)
           true
         rescue CodedError => error
           raise unless skip_unwritable && UNWRITABLE_CODES.include?(error.code)
@@ -250,9 +250,9 @@ module PhComposer
       def clear_classification(request, proposal, faces:)
         references = deduplicate(faces)
         check_limit!(references.length)
-        index = Zones::Index.new(request.model)
+        index = Zones::Index.new(request.scope)
         updates = references.map do |reference|
-          occurrence = Zones::Occurrences.resolve_face(request.model, reference, :mutable => true, :index => index)
+          occurrence = Zones::Occurrences.resolve_face(request.scope, reference, :mutable => true, :index => index)
           record = FACE_STORE.read(occurrence.entity)
           check_clearable!(request, occurrence, record)
           { "reference" => reference, "before" => record }

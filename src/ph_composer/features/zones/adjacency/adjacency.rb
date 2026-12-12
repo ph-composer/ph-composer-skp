@@ -117,13 +117,14 @@ module PhComposer
         raise CodedError.new("target.ambiguous", "The Surface Zone id occurs more than once.") if zones.length > 1
 
         face_id = reference.fetch("entity_id")
-        authored_face_counts[:all] ||= face_id_occurrence_counts(model.entities)
+        scope = Scope.for_path(model, reference.fetch("zone_path"))
+        authored_face_counts[:all] ||= scoped_face_id_counts(scope)
         face_count = authored_face_counts.fetch(:all).fetch(face_id, 0)
         raise CodedError.new("target.ambiguous", "The Surface Face id occurs more than once.") if face_count > 1
 
         candidates = index.faces_with_id(face_id)
         if zones.empty? || candidates.empty?
-          if endpoint_survives?(model.entities, reference)
+          if scoped_endpoint_survives?(scope, reference)
             raise CodedError.new("adjacency.unresolved", "The Surface endpoint survives outside its stored path.")
           end
 
@@ -133,43 +134,66 @@ module PhComposer
           raise CodedError.new("adjacency.unresolved", "The Surface endpoint is not in its authored Zone.")
         end
 
-        Occurrences.resolve_face(model, candidates.first.reference(face_id), :mutable => true, :index => index)
+        Occurrences.resolve_face(scope, candidates.first.reference(face_id), :mutable => true, :index => index)
       end
 
-      # Count even orphan Faces and repeated component occurrences; build this only on the first
-      # path-recovery attempt and reuse it for the rest of the Solve plan.
-      def face_id_occurrence_counts(entities, counts = Hash.new(0))
+      # Count even orphan Faces and repeated component occurrences within the Zone's version; build this
+      # only on the first path-recovery attempt and reuse it for the rest of the Solve plan.
+      def scoped_face_id_counts(scope)
+        counts = Hash.new(0)
+        scope.building_roots.each do |root|
+          face_id_occurrence_counts(root.entities, counts, :descend_versions => scope.file?)
+        end
+        counts
+      end
+
+      def face_id_occurrence_counts(entities, counts = Hash.new(0), descend_versions: false)
         entities.each do |entity|
           if entity.is_a?(Sketchup::Face)
             face_id = Faces::FACE_STORE.read(entity)&.fetch("id", nil)
             counts[face_id] += 1 if face_id
           elsif entity.is_a?(Sketchup::Group)
-            face_id_occurrence_counts(entity.entities, counts)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            face_id_occurrence_counts(entity.entities, counts, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            face_id_occurrence_counts(entity.definition.entities, counts)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            face_id_occurrence_counts(entity.definition.entities, counts, :descend_versions => descend_versions)
           end
         end
         counts
       end
 
+      def scoped_endpoint_survives?(scope, reference)
+        scope.building_roots.any? do |root|
+          endpoint_survives?(root.entities, reference, :descend_versions => scope.file?)
+        end
+      end
+
       # A missing path may mean cut/paste or an exploded Zone, not deletion. Only the absence of
-      # both the native Face id and its authored id throughout live geometry confirms deletion.
-      def endpoint_survives?(entities, reference)
+      # both the native Face id and its authored id throughout the version's geometry confirms deletion.
+      def endpoint_survives?(entities, reference, descend_versions: false)
         entities.any? do |entity|
           if entity.is_a?(Sketchup::Face)
             entity.persistent_id == reference.fetch("entity_path").last ||
               Faces::FACE_STORE.read(entity)&.fetch("id", nil) == reference.fetch("entity_id")
           elsif entity.is_a?(Sketchup::Group)
-            endpoint_survives?(entity.entities, reference)
+            next false if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            endpoint_survives?(entity.entities, reference, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            endpoint_survives?(entity.definition.entities, reference)
+            next false if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            endpoint_survives?(entity.definition.entities, reference, :descend_versions => descend_versions)
           else
             false
           end
         end
       end
       private_class_method :retirement_updates, :check_retirement_pair!, :retirement_endpoint,
-                           :face_id_occurrence_counts, :endpoint_survives?
+                           :scoped_face_id_counts, :face_id_occurrence_counts, :scoped_endpoint_survives?,
+                           :endpoint_survives?
 
       # Every cross-Zone Face pairing, classified. All Zones are read; the scope only limits writing.
       def examine(sides, in_scope)

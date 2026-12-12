@@ -21,13 +21,15 @@ module PhComposer
 
       # Each Group carrying the line group record, readable or not, with its root-to-Group path and the entities
       # along it, root first.
-      def each_group(spec, model)
-        pending = [[model.entities, [], []]]
+      def each_group(spec, scope_or_model)
+        scope = Scope.coerce(scope_or_model)
+        pending = scope.building_roots.map { |root| [root.entities, root.path, []] }
         until pending.empty?
           entities, path, along = pending.shift
           entities.each do |entity|
             contents = LineGroups.contents(entity)
             next unless contents
+            next if !scope.file? && BuildingVersions.version_entity?(entity)
 
             current = path + [entity.persistent_id]
             yield entity, current, along + [entity] if spec.group?(entity)
@@ -39,7 +41,7 @@ module PhComposer
       # The entities a root-to-entity path names, root first, each the one child of the one before. `index`
       # (`matching(entities, persistent_id)`) lets a command resolving many paths read each collection once.
       def along!(model, path, index = nil)
-        entities = model.entities
+        entities = OccurrencePath.root_entities(model)
         path.each_with_index.map do |persistent_id, step|
           matches = if entities.nil? then []
                     elsif index then index.matching(entities, persistent_id)
@@ -68,7 +70,7 @@ module PhComposer
           return { "code" => "target.wrong_hierarchy",
                    "message" => "A #{spec.label} sits at the Model root or in plain Groups, not in a component." }
         end
-        if containers.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+        if containers.any? { |e| !BuildingVersions.version_entity?(e) && e.respond_to?(:locked?) && e.locked? }
           return { "code" => "target.locked", "message" => "A Group on the path is locked; unlock it first." }
         end
         return nil unless containers.any? { |entity| entity.definition.instances.length > 1 }
@@ -92,7 +94,8 @@ module PhComposer
 
       # The strict resolver. Refuses a path that no longer resolves, a leaf that is no line group or whose record is
       # not the one named, a line group inside another and, when `mutable`, a locked or shared step.
-      def locate(spec, model, reference, mutable:, index: nil)
+      def locate(spec, scope_or_model, reference, mutable:, index: nil)
+        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
         path = reference.fetch("group_path")
         entities = along!(model, path, index)
         group = entities.last
@@ -113,7 +116,7 @@ module PhComposer
         above = entities[0...-1]
         Records::LocatedEntity.new(
           :kind => kind, :reference => DeepCopy.call(reference), :entity => entities.last,
-          :entities => above.empty? ? model.entities : LineGroups.contents(above.last),
+          :entities => above.empty? ? OccurrencePath.root_entities(model) : LineGroups.contents(above.last),
           :transform => above.reduce(Geom::Transformation.new) { |carried, entity| carried * entity.transformation },
           :parent_path => above.map(&:persistent_id)
         )

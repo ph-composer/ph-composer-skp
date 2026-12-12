@@ -25,7 +25,9 @@ module PhComposer
           verify_type!(model)
           @plan = DefinitionPlan.build(@type)
           definition = read_primary_definition(model)
-          occurrences = Occurrences.all(model)
+          reset_scope = Scope.for_path(model, items.first.fetch(:reference).fetch("entity_path"))
+          @version_prefixes = BuildingVersions.state(model).nil? ? [] : BuildingVersions.index(model).map(&:path)
+          occurrences = Occurrences.all(@rewrite ? Scope.file(model) : reset_scope)
           selected = selected_items(occurrences, items, expected_records)
           @projected = DeepCopy.call(expected_records).merge(selected.to_h { |item, record| [item.path, record] })
           selected_paths = selected.map { |item, _record| item.path }
@@ -69,7 +71,10 @@ module PhComposer
           verify_type!(model)
           check_edit_context!(model)
           NativeUnit.changed!("Window native state changed after reset preview.") unless scope.capture(model) == @guard
-          current = Occurrences.all(model)
+          target_scope = @rewrite ? Scope.file(model) : Scope.for_path(model,
+                                                                       @rows.first.fetch("reference")
+                                                                            .fetch("entity_path"))
+          current = Occurrences.all(target_scope)
           canonical_items(model, current) if @rewrite
           resolved = @rows.map do |row|
             NativeUnit.unchanged!(current, row.fetch("reference").fetch("entity_path"), row.fetch("record"))
@@ -147,7 +152,11 @@ module PhComposer
         end
 
         def canonical_items(model, occurrences)
-          primary_paths = native_parents(model.entities)
+          file_scope = Scope.file(model)
+          primary_paths = file_scope.building_roots.each_with_object({}) do |root, found|
+            found.merge!(native_parents(root.entities, root.path, root.transform,
+                                        :descend_versions => file_scope.file?))
+          end
           canonical = occurrences.select { |item| item.entity.definition.persistent_id == @definition_id }
           definition = model.definitions.to_a.find { |entry| entry.persistent_id == @definition_id }
           managed_ids = canonical.map { |item| item.entity.persistent_id }.uniq.sort
@@ -277,9 +286,11 @@ module PhComposer
         end
 
         # Every instance of the primary definition in the Model, by root path, with its parent transform.
-        def native_parents(entities, path = [], transform = Geom::Transformation.new, ancestors = [])
+        def native_parents(entities, path = [], transform = Geom::Transformation.new, ancestors = [],
+                           descend_versions: false)
           entities.each_with_object({}) do |entity, found|
             next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
 
             id = entity.definition.persistent_id
             raise CodedError.new("record.unreadable", "Window native storage is recursive.") if ancestors.include?(id)
@@ -287,7 +298,7 @@ module PhComposer
             current = path + [entity.persistent_id]
             found[current] = transform if entity.is_a?(Sketchup::ComponentInstance) && id == @definition_id
             found.merge!(native_parents(entity.definition.entities, current, transform * entity.transformation,
-                                        ancestors + [id]))
+                                        ancestors + [id], :descend_versions => descend_versions))
           end
         end
       end

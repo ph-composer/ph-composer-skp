@@ -55,7 +55,8 @@ module PhComposer
           raise CodedError.new("face.identity_unique", "Face #{old_id} does not have split copies to repair.")
         end
 
-        counts = live_identity_counts(model.entities, old_id)
+        scope = Scope.for_path(model, zone.path)
+        counts = live_identity_counts(scope, old_id)
         unless counts.fetch(:ids) == pieces.length && pieces.all? { |piece| piece.zone.path == zone.path }
           raise CodedError.new("target.ambiguous", "The copied Face identity also occurs outside this Zone.")
         end
@@ -87,7 +88,8 @@ module PhComposer
             "model" => model.guid, "revision" => request.revision, "old_id" => old_id,
             "zone_path" => zone.path, "entity_path" => path, "repair" => "native_split"
           })
-          if id != old_id && (occupied.include?(id) || live_identity_counts(model.entities, id).fetch(:ids) > 0)
+          if id != old_id &&
+             (occupied.include?(id) || live_identity_counts(Scope.for_path(model, zone.path), id).fetch(:ids) > 0)
             raise CodedError.new("target.ambiguous", "The proposed Face identity already exists.")
           end
 
@@ -152,18 +154,31 @@ module PhComposer
         raise CodedError.new("target.wrong_zone", "The split Face stamp names another Zone.")
       end
 
-      # Count every stored occurrence, including orphan Faces and repeated component placements.
-      # The Zone index alone cannot establish that the duplicate set is complete.
-      def live_identity_counts(entities, id, original_pid = nil, counts = nil)
-        counts ||= { :ids => 0, :original_pid => 0 }
+      # Count every stored occurrence within one version, including orphan Faces and repeated component
+      # placements. The Zone index alone cannot establish that the duplicate set is complete.
+      def live_identity_counts(scope_or_model, id, original_pid = nil)
+        scope = Scope.coerce(scope_or_model)
+        counts = { :ids => 0, :original_pid => 0 }
+        scope.building_roots.each do |root|
+          walk_identity_counts(root.entities, id, original_pid, counts, :descend_versions => scope.file?)
+        end
+        counts
+      end
+
+      def walk_identity_counts(entities, id, original_pid, counts, descend_versions: false)
         entities.each do |entity|
           if entity.is_a?(Sketchup::Face)
             counts[:ids] += 1 if Faces::FACE_STORE.read(entity)&.fetch("id", nil) == id
             counts[:original_pid] += 1 if original_pid && entity.persistent_id == original_pid
           elsif entity.is_a?(Sketchup::Group)
-            live_identity_counts(entity.entities, id, original_pid, counts)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            walk_identity_counts(entity.entities, id, original_pid, counts, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            live_identity_counts(entity.definition.entities, id, original_pid, counts)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            walk_identity_counts(entity.definition.entities, id, original_pid, counts,
+                                 :descend_versions => descend_versions)
           end
         end
         counts
@@ -224,7 +239,8 @@ module PhComposer
           raise CodedError.new("adjacency.unresolved", "The Surface counterpart must be in another Zone.")
         end
 
-        global = live_identity_counts(model.entities, other_id, stored.fetch("entity_path").last)
+        global = live_identity_counts(Scope.for_path(model, stored.fetch("zone_path")), other_id,
+                                      stored.fetch("entity_path").last)
         if global.fetch(:ids).zero?
           return nil if global.fetch(:original_pid).zero?
 
@@ -292,7 +308,7 @@ module PhComposer
           present = Occurrences.faces(zone).select do |piece|
             Faces::FACE_STORE.read(piece.entity)&.fetch("id", nil) == @old_id
           end.map(&:path).sort
-          global = SplitIdentityRepair.live_identity_counts(model.entities, @old_id)
+          global = SplitIdentityRepair.live_identity_counts(Scope.for_path(model, @zone.fetch("zone_path")), @old_id)
           unless present == @piece_paths.sort && global.fetch(:ids) == @piece_paths.length
             raise CodedError.new("target.changed", "The split Face set changed after preview.")
           end

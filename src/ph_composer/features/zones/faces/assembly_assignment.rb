@@ -253,7 +253,7 @@ module PhComposer
           end
 
           Faces.check_limit!(unique.length)
-          index = Zones::Index.new(request.model)
+          index = Zones::Index.new(request.scope)
           named = []
           updates = unique.values.filter_map do |group|
             target = group.first
@@ -268,9 +268,9 @@ module PhComposer
           { "face_ids" => updates.map { |row| row.fetch("after").fetch("id") } }
         end
 
-        def target_record(request, reference, index)
-          occurrence = Occurrences.resolve_face(request.model, reference, :mutable => true, :index => index)
-          Zones::Selection.resolve(request.model, occurrence.zone.reference, index)
+        def target_record(request, reference, index, scope = request.scope)
+          occurrence = Occurrences.resolve_face(scope, reference, :mutable => true, :index => index)
+          Zones::Selection.resolve(scope, occurrence.zone.reference, index)
           before = FACE_STORE.read(occurrence.entity)
           Schema.validate!(before) if before
           [occurrence, before]
@@ -303,12 +303,13 @@ module PhComposer
         # Catalog replacement is not a pointer gesture: every reachable use moves, without the
         # gesture ceiling. Orphan/shared/locked uses refuse before any step or catalog write applies.
         def retarget(request, proposal, from:, to:)
-          index = Zones::Index.new(request.model)
+          scope = Scope.file(request.model)
+          index = Zones::Index.new(scope)
           reachable = index.all_faces.to_h do |face|
             record = FACE_STORE.read(face.entity)
             [face.zone.path + face.path, face.reference(record && record["id"])]
           end
-          entries = ReferenceTargets.entries(request.model).select { |entry| entry.record["assembly_id"] == from }
+          entries = ReferenceTargets.entries(scope).select { |entry| entry.record["assembly_id"] == from }
           updates = []
           stranded = []
           entries.each do |entry|
@@ -320,7 +321,7 @@ module PhComposer
               next
             end
             begin
-              occurrence, before = target_record(request, reference, index)
+              occurrence, before = target_record(request, reference, index, scope)
               updates << update(request, occurrence, before, to)
             rescue CodedError => error
               stranded << { "id" => entry.record.fetch("id"), "path" => entry.key, "reason" => error.code }

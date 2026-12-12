@@ -22,15 +22,17 @@ module PhComposer
 
           return [] if references.empty?
 
-          index = Occurrences.index(model)
-          references.map { |reference| Occurrences.resolve(model, reference, :mutable => true, :index => index) }
+          scope = Scope.for_path(model, references.first.fetch("entity_path"))
+          index = Occurrences.index(scope)
+          references.map { |reference| Occurrences.resolve(scope, reference, :mutable => true, :index => index) }
         end
 
         # New identities for the copies sharing each chosen Unit's identity, and nothing else; the
         # automatic repair every other Windows action makes is the same plan over every copy.
         def copied_identities(request, proposal, units:)
           items = targets(request.model, units)
-          occurrences = Occurrences.all(request.model)
+          scope = items.empty? ? request.scope : Scope.for_path(request.model, items.first.path)
+          occurrences = Occurrences.all(scope)
           counts = occurrences.map { |item| item.record.fetch("id") }.tally
           unless items.all? { |item| counts.fetch(item.record.fetch("id")) > 1 }
             raise CodedError.new("params.invalid", "Choose Windows whose identity is shared with a copy.")
@@ -46,8 +48,8 @@ module PhComposer
           end }
         end
 
-        def projected_records(request, proposal)
-          Occurrences.all(request.model).to_h { |item| [item.path, Mutation.record(proposal, item)] }
+        def projected_records(request, proposal, scope = request.scope)
+          Occurrences.all(scope).to_h { |item| [item.path, Mutation.record(proposal, item)] }
         end
 
         # `pane_paths` are the orphaned panes the new Unit adopts on `host`.
@@ -70,7 +72,7 @@ module PhComposer
         def new_flipped_type(request, proposal, unit:, name: nil)
           item = Occurrences.resolve(request.model, unit, :mutable => true)
           Mutation.prepare(request, proposal)
-          expected = projected_records(request, proposal)
+          expected = projected_records(request, proposal, Scope.for_path(request.model, item.path))
           reads = ReadContext.new(request)
           source = request.engine.find(TYPE_KIND, item.record.fetch("window_type_id"))
           target = flipped_type(request, proposal, source, :name => name, :seed => { "unit" => unit, "name" => name })
@@ -145,13 +147,14 @@ module PhComposer
         def remove(request, proposal, units:)
           items = targets(request.model, units)
           Mutation.prepare(request, proposal)
-          expected = projected_records(request, proposal)
+          scope = items.empty? ? request.scope : Scope.for_path(request.model, items.first.path)
+          expected = projected_records(request, proposal, scope)
           steps = items.map do |item|
             RemoveStep.new(:model => request.model, :reference => item.reference,
                            :expected_record => expected.fetch(item.path))
           end
           removed_paths = items.map(&:path)
-          remaining = Occurrences.all(request.model).reject { |item| removed_paths.include?(item.path) }
+          remaining = Occurrences.all(scope).reject { |item| removed_paths.include?(item.path) }
           plan = Records::ReferencePlan.new(:entries => remaining.map do |item|
             Records::ReferenceEntry.new(:kind => REFERENCE_KIND, :key => item.path,
                                         :record => expected.fetch(item.path))
@@ -174,7 +177,7 @@ module PhComposer
         def rehost(request, proposal, unit:, host:)
           item = Occurrences.resolve(request.model, unit, :mutable => true)
           Mutation.prepare(request, proposal)
-          expected = projected_records(request, proposal)
+          expected = projected_records(request, proposal, Scope.for_path(request.model, item.path))
           reads = ReadContext.new(request)
           host = reads.host_reference(host)
           type = request.engine.find(TYPE_KIND, item.record.fetch("window_type_id"))

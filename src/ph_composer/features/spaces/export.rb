@@ -135,7 +135,7 @@ module PhComposer
         findings = []
         repairs = []
         # A Space in a Zone export leaves out goes with it, and nothing about it is checked.
-        zones = Zones::ExportProjection.left_out_zones(request.model)
+        zones = Zones::ExportProjection.left_out_zones(request.scope)
         left_out = zones.to_h { |zone| [zone.record.fetch("id"), zone.record.fetch("name")] }
         owners = read.fetch("spaces").to_h do |space|
           [space, left_out_owner(space.dig("zone", "zone_id"), Array(space.dig("reference", "entity_path")), zones)]
@@ -215,11 +215,11 @@ module PhComposer
       # inside a Zone in no Building Segment is read: it never leaves.
       def metadata_findings(request)
         check = Export::MetadataCheck
-        skip = Zones::ExportProjection.left_out_zones(request.model).map(&:entity)
-        floors = check.entity_records(request.model, VOLUME_STORE, :skip => skip).map { |volume| floor_part(volume) }
+        skip = Zones::ExportProjection.left_out_zones(request.scope).map(&:entity)
+        floors = check.entity_records(request.scope, VOLUME_STORE, :skip => skip).map { |volume| floor_part(volume) }
         { SPACE_STORE => SPACE_KIND, VOLUME_STORE => VOLUME_KIND, FLOOR_SEGMENT_STORE => FLOOR_SEGMENT_KIND }
           .flat_map do |store, kind|
-            check.findings(request, check.entity_records(request.model, store, :skip => skip),
+            check.findings(request, check.entity_records(request.scope, store, :skip => skip),
                            :section => SECTION, :user_data => true, :target_kind => kind)
           end + check.findings(request, floors, :section => SECTION, :user_data => true)
       end
@@ -255,12 +255,13 @@ module PhComposer
 
       # A Space drawn off to the side of its Zone exports as drawn; the preflight says so, without blocking. A
       # Space that names or sits inside one of the left-out Zone occurrences `left_out_zones` does not export.
-      def offset_findings(model, left_out_zones = [])
+      def offset_findings(scope_or_model, left_out_zones = [])
+        scope = Scope.coerce(scope_or_model)
         left_out_ids = left_out_zones.to_set { |zone| zone.record.fetch("id") }
-        zones = Zones::Occurrences.zones(model).reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
+        zones = Zones::Occurrences.zones(scope).reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
         zones_by_id = zones.group_by { |zone| zone.record.fetch("id") }
                            .transform_values { |candidates| candidates.min_by(&:path) }
-        spaces = Occurrences.scan(model, :strict => false).spaces
+        spaces = Occurrences.scan(scope, :strict => false).spaces
         space_paths = spaces.to_set(&:path)
         zone_points_by_path = {}
         spaces.filter_map do |space|

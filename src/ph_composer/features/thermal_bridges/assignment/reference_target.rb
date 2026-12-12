@@ -28,9 +28,9 @@ module PhComposer
         # text that is not a JSON object names no id, so it can name no type and nothing can name it: it is no
         # entry, and the engine's reference check, clear and a type delete pass over it rather than refusing
         # (`unreadable_paths` lists it for the outcome that passed it). A write that names it refuses (`locate`).
-        def entries(model)
+        def entries(scope_or_model)
           found = []
-          each_tagged(model) do |edge, path|
+          each_tagged(scope_or_model) do |edge, path|
             record = readable(edge)
             found << Records::ReferenceEntry.new(:kind => EDGE_KIND, :key => path, :record => record) if record
           end
@@ -39,16 +39,16 @@ module PhComposer
 
         # The assignment id of every tagged Edge occurrence whose record can be read, one per occurrence; a
         # record that is not a JSON object names no id, so a read counting copies skips it rather than refusing.
-        def readable_ids(model)
+        def readable_ids(scope_or_model)
           ids = []
-          each_tagged(model) { |edge, _path| ids << readable(edge)&.fetch("id", nil) }
+          each_tagged(scope_or_model) { |edge, _path| ids << readable(edge)&.fetch("id", nil) }
           ids
         end
 
         # The root-to-Edge path of every tagged Edge whose stored text is not a JSON object.
-        def unreadable_paths(model)
+        def unreadable_paths(scope_or_model)
           paths = []
-          each_tagged(model) { |edge, path| paths << path unless readable(edge) }
+          each_tagged(scope_or_model) { |edge, path| paths << path unless readable(edge) }
           paths
         end
 
@@ -76,18 +76,20 @@ module PhComposer
 
         # Every Edge carrying an assignment record, readable or not, with its root-to-Edge path, through Groups
         # and components, once per placement.
-        def each_tagged(model)
-          pending = [[model.entities, []]]
+        def each_tagged(scope_or_model)
+          scope = Scope.coerce(scope_or_model)
+          pending = scope.building_roots.map { |root| [root.entities, root.path] }
           until pending.empty?
             entities, path = pending.shift
             entities.each do |entity|
               current = path + [entity.persistent_id]
               if entity.is_a?(Sketchup::Edge)
                 yield entity, current if STORE.marks?(entity)
-              elsif entity.is_a?(Sketchup::Group)
-                pending << [entity.entities, current]
-              elsif entity.is_a?(Sketchup::ComponentInstance)
-                pending << [entity.definition.entities, current]
+              elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+                next if !scope.file? && BuildingVersions.version_entity?(entity)
+
+                contents = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
+                pending << [contents, current]
               end
             end
           end
@@ -112,9 +114,9 @@ module PhComposer
                                      :parent_path => occurrence.zone.path + occurrence.path[0...-1])
         end
 
-        # A read-phase index: Zones' walk of the Model, which resolving each target's Zone reuses.
-        def index(model)
-          Zones::Index.new(model)
+        # A read-phase index: Zones' walk of the scoped building, which resolving each target's Zone reuses.
+        def index(scope_or_model)
+          Zones::Index.new(scope_or_model)
         end
 
         # The Edge's stored record, or nil when it has none. Text that is not a JSON object, `null` and a value

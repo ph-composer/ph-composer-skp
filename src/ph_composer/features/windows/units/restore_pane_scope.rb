@@ -27,7 +27,7 @@ module PhComposer
             RestoreGeometry.refuse! unless found.length == 1 && found.first.is_a?(Sketchup::Face)
             found.first
           end
-          collection = model.entities
+          collection = OccurrencePath.root_entities(model)
           transform = Geom::Transformation.new
           @parent_scope.path.each do |id|
             group = @parent_scope.find(collection, id)

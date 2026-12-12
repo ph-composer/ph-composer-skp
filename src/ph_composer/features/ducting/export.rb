@@ -79,7 +79,7 @@ module PhComposer
       # blocking; and each metadata problem the export refuses. A read that refuses answers one blocking row, as the
       # export would stop on the same cause.
       def preflight(request)
-        walked = LineGroups::Scan.walk(LINE_GROUP, request.model)
+        walked = LineGroups::Scan.walk(LINE_GROUP, request.scope)
         groups = walked.first
         facts, unreadable = Scan.call(request, :walked => walked)
         findings = LineGroups::ExportScan.unreadable_findings(LINE_GROUP, unreadable, groups)
