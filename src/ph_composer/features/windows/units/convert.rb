@@ -44,7 +44,7 @@ module PhComposer
             raise CodedError.new("params.invalid", "A conversion takes at most #{Pages::MAXIMUM_LIMIT} rectangles.")
           end
 
-          sources, unread = ConvertSources.read(request.model, paths)
+          sources, unread = ConvertSources.read(request.scope, paths)
           unread.each { |row| raise_unread(row) }
           expected = listed.to_h { |row| row.values_at("path", "digest") }
           sources.each do |source|

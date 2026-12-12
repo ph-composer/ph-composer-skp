@@ -26,7 +26,8 @@ module PhComposer
         def contribute(request, proposal, description)
           zone_path = description.fetch("zone_path")
           inside = Occurrences.under(request.model, zone_path).sort_by(&:path)
-          updates = updates(request, inside, Occurrences.held_ids(request.model, :except => zone_path), description)
+          scope = Scope.for_path(request.model, zone_path)
+          updates = updates(request, inside, Occurrences.held_ids(scope, :except => zone_path), description)
           return [] if updates.empty?
 
           step = ZoneCopyStep.new(:zone_path => zone_path, :inside => inside, :updates => updates)

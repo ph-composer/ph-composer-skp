@@ -18,10 +18,11 @@ module PhComposer
         module_function
 
         # [sources, left-out rows] for the paths, which the caller gives once each.
-        def read(model, paths)
+        def read(scope_or_model, paths)
+          scope = Scope.coerce(scope_or_model)
           left_out = []
           sources = paths.filter_map do |path|
-            source(model, path)
+            source(scope, path)
           rescue CodedError => error
             left_out << ConvertReview.left_out([path], error)
             nil
@@ -29,12 +30,15 @@ module PhComposer
           [sources, left_out]
         end
 
-        def source(model, path)
+        def source(scope, path)
+          scope.check_building_path!(path)
           parent_path = path[0...-1]
-          scope = PhComposer::Operations::EntityScope.new(parent_path)
-          entities = scope.resolve(model)
+          entity_scope = PhComposer::Operations::EntityScope.new(parent_path)
+          entities = entity_scope.resolve(scope.model)
           face = leaf(entities, path.last)
-          transform = storage_transform(model, scope)
+          ancestors = parent_path.empty? ? [] : (OccurrencePath.along(scope.model, parent_path) || [])
+          scope.check_building_entities!(ancestors + [face], :mutable => true)
+          transform = storage_transform(scope.model, entity_scope)
           geometry = FaceCapture.call(face, transform)
           corners = geometry.holes.empty? ? ConvertRectangles.corners(geometry.outer_loop) : nil
           unless corners
@@ -56,10 +60,12 @@ module PhComposer
         end
 
         def storage_transform(model, scope)
-          collection = model.entities
+          collection = OccurrencePath.root_entities(model)
           scope.path.reduce(Geom::Transformation.new) do |transform, id|
             group = scope.find(collection, id)
-            raise CodedError.new("target.locked", "The Group holding that Face is locked.") if group.locked?
+            if group.locked?
+              raise CodedError.new("target.locked", "The Group holding that Face is locked.")
+            end
             if group.definition.instances.length > 1
               raise CodedError.new("target.shared_definition", "The Group holding that Face is shared with a copy.")
             end

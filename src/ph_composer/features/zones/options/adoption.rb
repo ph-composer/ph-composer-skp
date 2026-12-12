@@ -73,7 +73,7 @@ module PhComposer
         end
 
         def apply(request, proposal, mappings:)
-          inventory = Inventory.rows(request.model)
+          inventory = Inventory.rows(request.scope)
           entries = sources(request, inventory)
           expected = entries.map { |entry| entry.fetch("key") }
           supplied = mappings.map { |mapping| mapping.fetch("source") }

@@ -22,7 +22,7 @@ module PhComposer
 
         # Answers whether the Window was out of place. One that still sits on its Face writes nothing.
         def call(request, proposal, unit:)
-          item = Occurrences.resolve(request.model, unit)
+          item = Occurrences.resolve(request.scope, unit)
           reads = ReadContext.new(request)
           type = reads.type(item)
           id = item.record.fetch("id")
@@ -103,7 +103,7 @@ module PhComposer
         end
 
         def apply(model, _slots)
-          item = Occurrences.resolve(model, @reference, :mutable => true)
+          item = Occurrences.resolve(Scope.active(model), @reference, :mutable => true)
           unless item.record == @record && NativeUnit.preimage(item) == @native_before
             NativeUnit.changed!("The Window moved before it could return to its Face.")
           end

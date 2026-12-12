@@ -32,8 +32,9 @@ module PhComposer
         end
 
         def apply(model, _slots)
+          scope = Scope.active(model)
           resolved = updates.map do |row|
-            item = Occurrences.resolve(model, row.fetch("reference"), :mutable => true)
+            item = Occurrences.resolve(scope, row.fetch("reference"), :mutable => true)
             unless item.record == row.fetch("before")
               raise CodedError.new("target.changed", "A copied Window record changed after preview.")
             end
@@ -61,7 +62,7 @@ module PhComposer
           # A constant seed: the repair depends on the Model, not on the action that triggers it. Ids
           # stay unique because a proposal holds one IdentityStep and each commit moves the revision.
           allocator = identity || Records::Identity.allocator(request, "repair" => "unit_identity")
-          changes = IdentityPlan.build(Occurrences.all(request.model),
+          changes = IdentityPlan.build(Occurrences.all(request.scope),
                                        :identity => allocator,
                                        :catalog => request.registry.catalog, :engine => request.engine)
           return nil if changes.empty?

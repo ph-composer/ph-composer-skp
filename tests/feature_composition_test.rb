@@ -199,11 +199,13 @@ class FeatureCompositionTest < PhComposerTestCase
     reference = R::Reference.new(:key => "definition_id", :target_kind => KIND, :cardinality => "one")
     R::ReferenceTarget.new(
       :id => "test.consumer.entity", :label => "Entity", :validate => ->(_record) { [] },
-      :references => [reference], :records => lambda do |model|
-        model.entities.to_a.filter_map do |entity|
-          text = entity.get_attribute("ph_composer.test_retarget", "record")
-          R::ReferenceEntry.new(:kind => "test.consumer.entity", :key => [entity.persistent_id],
-                                :record => JSON.parse(text)) if text
+      :scoped => true, :references => [reference], :records => lambda do |scope_or_model|
+        PhComposer::Scope.coerce(scope_or_model).building_roots.flat_map do |root|
+          root.entities.to_a.filter_map do |entity|
+            text = entity.get_attribute("ph_composer.test_retarget", "record")
+            R::ReferenceEntry.new(:kind => "test.consumer.entity", :key => root.path + [entity.persistent_id],
+                                  :record => JSON.parse(text)) if text
+          end
         end
       end
     )

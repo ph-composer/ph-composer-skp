@@ -17,9 +17,11 @@ module PhComposer
         components = Hash.new do |hash, name|
           hash[name] = { "display_name" => name, "face_count" => 0, "area_m2" => 0.0 }
         end
-        zones = Targets.zone_names(request.model)
-        walk(request.model.entities, [], [], Geom::Transformation.new,
-             zones) do |entity, path, containers, transform, cut|
+        scope = request.scope
+        zones = Targets.zone_names(scope)
+        root = scope.site_root.first
+        walk(root.entities, root.path, [], root.transform, zones, false,
+             :scope => scope) do |entity, path, containers, transform, cut|
           marked << { "entity_path" => path, "kind" => Mark.kind(entity), "readable" => Mark.readable?(entity) } if
             Mark.marked?(entity)
           next unless shading_face?(entity, containers, cut)
@@ -46,9 +48,12 @@ module PhComposer
 
       # Yields each Shading Face occurrence, once per placement: the Face, its root path, the transform from its
       # collection to world and the component name it exports under.
-      def shading_faces(model)
-        zones = Targets.zone_names(model)
-        walk(model.entities, [], [], Geom::Transformation.new, zones) do |entity, path, containers, transform, cut|
+      def shading_faces(scope_or_model)
+        scope = Scope.coerce(scope_or_model)
+        zones = Targets.zone_names(scope)
+        root = scope.site_root.first
+        walk(root.entities, root.path, [], root.transform, zones, false,
+             :scope => scope) do |entity, path, containers, transform, cut|
           yield entity, path, transform, Reads.component_name(containers) if shading_face?(entity, containers, cut)
         end
       end
@@ -66,8 +71,9 @@ module PhComposer
       # Yields each Face, Group and component with its root path, the Reads::Container rows above it, the
       # transform from its collection to world and whether a cutting component holds it, once per placement.
       # `zones` maps Zone paths to names.
-      def walk(entities, path, containers, transform, zones, cut = false, &block)
+      def walk(entities, path, containers, transform, zones, cut = false, scope: nil, &block)
         entities.each do |entity|
+          next if scope && !scope.enter_site_container?(entity)
           next unless Mark.kind(entity)
 
           current = path + [entity.persistent_id]
@@ -75,7 +81,7 @@ module PhComposer
           next if entity.is_a?(Sketchup::Face)
 
           walk(Targets.contents(entity), current, containers + [Targets.container(entity, current, zones)],
-               transform * entity.transformation, zones, cut || Targets.cutting?(entity), &block)
+               transform * entity.transformation, zones, cut || Targets.cutting?(entity), :scope => scope, &block)
         end
       end
     end

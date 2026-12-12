@@ -20,7 +20,8 @@ module PhComposer
           :id => REFERENCE_KIND, :label => "Face", :records => ReferenceTargets.method(:entries),
           :validate => Schema.method(:problems), :schema_version => 1, :values => FACE_VALUES,
           :occurrence => FACE_REFERENCE, :references => [ATTACHED_ZONE_REFERENCE, ASSEMBLY_REFERENCE],
-          :locate => Zones::Occurrences.method(:locate_face), :locate_index => Zones::Index.method(:new)
+          :locate => Zones::Occurrences.method(:locate_face), :locate_index => Zones::Index.method(:new),
+          :scoped => true
         )
         ATTACHED_ZONE = AttachedZone::RECORD_KIND.descriptor
         EXAMPLE_FACE = { "zone_id" => "zon_Ab12Cd34Ef56", "zone_path" => [1201], "entity_path" => [1202],

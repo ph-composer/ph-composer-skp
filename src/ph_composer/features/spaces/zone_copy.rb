@@ -36,7 +36,7 @@ module PhComposer
                    end }
         # Records outside the copied Zone only say which ids are held there; one that does not read is
         # not this repair's to refuse.
-        scan = Occurrences.scan(request.model, :strict => zone_path)
+        scan = Occurrences.scan(Scope.for_path(request.model, zone_path), :strict => zone_path)
         plan = IdentityPlan.build(scan, nil, :number => nil, :allocate => allocate,
                                              :catalog => request.registry.catalog, :engine => request.engine,
                                              :scope => zone_path, :parent => parent)
@@ -59,7 +59,7 @@ module PhComposer
         root = (description.fetch("zone_path") & description.fetch("copy_added")).first
         return [] unless root
 
-        zones = Zones::Occurrences.zones(model).map(&:path)
+        zones = Zones::Occurrences.zones(Scope.for_path(model, description.fetch("zone_path"))).map(&:path)
         scan.spaces.select do |space|
           (space.path & description.fetch("copy_added")).first == root && !space.shared_above && !space.locked &&
             space.record["zone_id"] == description.fetch("old_zone_id") &&

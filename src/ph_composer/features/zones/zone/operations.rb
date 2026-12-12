@@ -18,7 +18,7 @@ module PhComposer
     def containment(request, paths:)
       children = OccurrencePath::Lookup.new(request.model)
       { "paths" => paths.map do |path|
-        found = Occurrences.containment(request.model, path, :children => children)
+        found = Occurrences.containment(request.scope, path, :children => children)
         { "path" => path, "zone" => found.zone && containment_zone(request.engine, found.zone),
           "entity_path" => found.entity_path, "reason" => found.reason, "write_refusal" => found.write_refusal }
       end }
@@ -41,8 +41,8 @@ module PhComposer
     end
 
     def repair_identity(request, proposal, zone_path:)
-      zone = Repair.occurrence_at(request.model, zone_path)
-      plan = Repair.identity_plan(request.model, zone, request.revision, request.registry.catalog, request.engine)
+      zone = Repair.occurrence_at(request.scope, zone_path)
+      plan = Repair.identity_plan(request.scope, zone, request.revision, request.registry.catalog, request.engine)
       proposal.add_step(RepairIdentityStep.new(:reference => zone.reference, :plan => plan),
                         :scopes => [Operations::EntityScope.new(zone.path[0...-1])])
       { "zone_id" => plan.fetch(:record).fetch("id"), "retired_pairs" => retired_pairs(plan) }
@@ -51,12 +51,12 @@ module PhComposer
     # The explicit route out of a copied Zone: storage of its own, then a new identity, as one step.
     # The original keeps its id, Faces and pairs; the copy's Surface pairs are retired.
     def make_independent(request, proposal, zone_path:, copy_added: [])
-      zone = Repair.occurrence_at(request.model, zone_path)
-      refusal = Repair.independence_refusal(request.model, zone)
+      zone = Repair.occurrence_at(request.scope, zone_path)
+      refusal = Repair.independence_refusal(request.scope, zone)
       raise refusal if refusal
 
       catalog = request.registry.catalog
-      plan = Repair.identity_plan(request.model, zone, request.revision, catalog, request.engine, :isolating => true)
+      plan = Repair.identity_plan(request.scope, zone, request.revision, catalog, request.engine, :isolating => true)
       proposal.add_step(MakeIndependentStep.new(:reference => zone.reference, :plan => plan, :catalog => catalog),
                         :scopes => [Operations::EntityScope.new(zone.path[0...-1])])
       # Features owning records inside the occurrence add their steps after this one, so they apply
@@ -78,6 +78,7 @@ module PhComposer
     def isolate_copied_group(request, proposal, group_path:)
       path = Occurrences.integer_path(group_path)
       entities = Repair.path_entities(request.model, path)
+      request.scope.check_building_entities!(entities, :mutable => true)
       group = entities.last
       raise CodedError.new("target.wrong_kind", "That is not a Group.") unless group.is_a?(Sketchup::Group)
       if entities[0...-1].any? { |entity| Occurrences.shared_storage?(entity) }
@@ -92,7 +93,7 @@ module PhComposer
     end
 
     def plan_refusal(request, zone)
-      Repair.identity_plan(request.model, zone, request.revision, request.registry.catalog, request.engine,
+      Repair.identity_plan(request.scope, zone, request.revision, request.registry.catalog, request.engine,
                            :isolating => true)
       nil
     rescue CodedError => error
@@ -104,7 +105,7 @@ module PhComposer
     end
 
     def restore(request, proposal, parent_path:, zone_id:)
-      record, offer = Repair.restore_plan(request.model, parent_path, zone_id)
+      record, offer = Repair.restore_plan(request.scope, parent_path, zone_id)
       if Options::Adoption.needs_adoption?(request.engine, record)
         Options.refuse("zone.options_adoption_required", "Adopt the recoverable choices before Restore")
       end
@@ -128,7 +129,7 @@ module PhComposer
     # small and whole on every page.
     def list(request)
       params = request.params
-      zones = Occurrences.zones(request.model)
+      zones = Occurrences.zones(request.scope)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       zones = zones.select { |zone| params["ids"].include?(zone.record.fetch("id")) } if params.key?("ids")
@@ -139,7 +140,7 @@ module PhComposer
         row = zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
         params.key?("fields") ? project_row(row, params["fields"]) : row
       end
-      whole = overview(request.model, rows).merge("make_zone" => make_target(request.model))
+      whole = overview(request.scope, rows).merge("make_zone" => make_target(request.model))
       if params["overview"] == "summary"
         target = whole.fetch("make_zone")
         whole = whole.reject { |key, _value| %w[make_zone restorable findings].include?(key) }
@@ -161,7 +162,7 @@ module PhComposer
     # One bounded page of the restore offers, by Zone id, without their member ids or choice record:
     # zones.restore needs only `parent_path` and `zone_id`. Labels are cut as every name in a row is.
     def restorable(request)
-      offers = Repair.orphans(request.model).sort_by { |offer| offer.fetch("zone_id") }
+      offers = Repair.orphans(request.scope).sort_by { |offer| offer.fetch("zone_id") }
       rows = offers.map do |offer|
         offer.reject { |key, _value| OFFER_DETAIL.include?(key) }
              .merge(OccurrencePath.bounded_names(offer.slice("building_segment", "level")))
@@ -173,7 +174,7 @@ module PhComposer
     # One part of one restore offer, exactly, in fragments (shell/fragments.rb).
     def restorable_detail(request)
       zone_id = request.params.fetch("zone_id")
-      offer = Repair.orphans(request.model).find { |row| row.fetch("zone_id") == zone_id }
+      offer = Repair.orphans(request.scope).find { |row| row.fetch("zone_id") == zone_id }
       raise CodedError.new("target.not_found", "No exploded Zone #{zone_id} can be restored.") unless offer
 
       { "zone_id" => zone_id }
@@ -183,7 +184,7 @@ module PhComposer
 
     # One bounded page of the Zone findings list and all carry, in their order.
     def findings(request)
-      found = Occurrences.component_findings(request.model) + Occurrences.ownership_findings(request.model)
+      found = Occurrences.component_findings(request.scope) + Occurrences.ownership_findings(request.scope)
       # A message quotes a Zone's name, which can be of any length; the row is cut so it never crowds the page.
       rows = found.each_with_index.map do |finding, index|
         [index, finding.merge("message" => finding.fetch("message")[0, RecordQueries::MAX_MESSAGE])]
@@ -196,7 +197,7 @@ module PhComposer
     # needs to colour or assign Zones, which an unreadable Face record elsewhere does not refuse (`all` validates
     # each Face for its area totals).
     def occurrences(request)
-      zones = Occurrences.zones(request.model)
+      zones = Occurrences.zones(request.scope)
       duplicates = duplicate_ids(zones)
       rows = zones.map do |zone|
         ambiguous = duplicates.include?(zone.record.fetch("id"))
@@ -213,7 +214,7 @@ module PhComposer
 
     # Every Zone occurrence, without native selection. Scripts page `list` instead.
     def inventory(request)
-      zones = Occurrences.zones(request.model)
+      zones = Occurrences.zones(request.scope)
       duplicates = duplicate_ids(zones)
       counts = zones.map { |zone| zone.record.fetch("id") }.tally
       rows = zones.map do |zone|
@@ -221,7 +222,7 @@ module PhComposer
         zone_view(zone, duplicates.include?(zone.record.fetch("id")), request, counts)
       end
       request.snapshot_reads&.checkpoint
-      overview(request.model, rows).merge("building_segments" => segment_sums(rows))
+      overview(request.scope, rows).merge("building_segments" => segment_sums(rows))
     end
 
     # Each Building Segment's Face area over its Zone occurrences, keyed by Building Segment id, or "" for
@@ -234,9 +235,9 @@ module PhComposer
       end
     end
 
-    def overview(model, rows)
-      { "zones" => rows, "restorable" => Repair.orphans(model),
-        "findings" => Occurrences.component_findings(model) + Occurrences.ownership_findings(model),
+    def overview(scope_or_model, rows)
+      { "zones" => rows, "restorable" => Repair.orphans(scope_or_model),
+        "findings" => Occurrences.component_findings(scope_or_model) + Occurrences.ownership_findings(scope_or_model),
         "units" => { "ground_depth_mm" => "mm", "face_area_m2" => "m2", "unclassified_face_area_m2" => "m2" } }
     end
 
@@ -255,11 +256,11 @@ module PhComposer
       validate_make_target!(request.model, parent_path, entity_ids)
       zone_id = Records::Identity.derived("zon", "model" => request.model.guid, "revision" => request.revision,
                                                  "parent_path" => parent_path, "entity_ids" => entity_ids.sort)
-      if Occurrences.zones(request.model).any? { |zone| zone.record.fetch("id") == zone_id }
+      if Occurrences.zones(request.scope).any? { |zone| zone.record.fetch("id") == zone_id }
         raise CodedError.new("target.ambiguous", "The proposed Zone identity is already present.")
       end
 
-      name ||= default_name(request.model)
+      name ||= default_name(request.scope)
       segment = Options.ensure_default(request, proposal)
       record = {
         "id" => zone_id, "schema_version" => ZONE_SCHEMA_VERSION, "name" => name,
@@ -360,7 +361,7 @@ module PhComposer
     # the panel shows. Availability runs the same plan the action does, so a copy rule or a duplicated
     # Face id that would refuse is never offered. `retired_pairs` is what acting would cost.
     def independence(request, zone, id_count)
-      refusal = Repair.independence_refusal(request.model, zone, :id_count => id_count) || plan_refusal(request, zone)
+      refusal = Repair.independence_refusal(request.scope, zone, :id_count => id_count) || plan_refusal(request, zone)
       surface = Occurrences.faces(zone).count do |face|
         Faces::FACE_STORE.read(face.entity)&.fetch("boundary_condition", nil) == "Surface"
       end
@@ -448,8 +449,8 @@ module PhComposer
         selected.all? { |entity| entity.is_a?(Sketchup::Face) || entity.is_a?(Sketchup::Edge) }
     end
 
-    def default_name(model)
-      Records::Names.numbered("Zone", Occurrences.zones(model).map { |zone| zone.record.fetch("name") },
+    def default_name(scope_or_model)
+      Records::Names.numbered("Zone", Occurrences.zones(scope_or_model).map { |zone| zone.record.fetch("name") },
                               :compare => :itself.to_proc)
     end
 

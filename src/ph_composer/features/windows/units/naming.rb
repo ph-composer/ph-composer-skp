@@ -25,7 +25,7 @@ module PhComposer
         end
 
         def apply(model, _slots)
-          item = Occurrences.resolve(model, reference, :mutable => true)
+          item = Occurrences.resolve(Scope.active(model), reference, :mutable => true)
           raise CodedError.new("target.changed", "A Window's name changed after it was previewed.") \
             unless item.entity.name == before
 
@@ -39,7 +39,7 @@ module PhComposer
         module_function
 
         def rename(request, proposal, unit:, name:, expected_name:)
-          item = Occurrences.resolve(request.model, unit, :mutable => true)
+          item = Occurrences.resolve(request.scope, unit, :mutable => true)
           unless item.entity.name == expected_name
             raise CodedError.new("target.changed", "This Window's name changed in the Model. Nothing was written.")
           end

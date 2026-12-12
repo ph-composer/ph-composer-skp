@@ -25,8 +25,9 @@ module PhComposer
         end
 
         def apply(model, _slots)
+          scope = Scope.active(model)
           resolved = updates.map do |row|
-            item = Occurrences.resolve(model, row.fetch("reference"), :mutable => true)
+            item = Occurrences.resolve(scope, row.fetch("reference"), :mutable => true)
             raise CodedError.new("target.changed", "A Window changed after its metadata was previewed.") \
               unless item.record == row.fetch("before")
 
@@ -47,7 +48,7 @@ module PhComposer
           catalog = request.registry.catalog
           plan = Mutation.reference_plan(proposal)
           rows = Records::Metadata.distinct_updates(updates).map do |update|
-            item = Occurrences.resolve(request.model, update.fetch("reference"), :mutable => true)
+            item = Occurrences.resolve(request.scope, update.fetch("reference"), :mutable => true)
             before = Mutation.record(proposal, item)
             after = Records::Metadata.planned(request.engine, catalog, before, update, "Window",
                                               :stored => item.record, :reference_plan => plan)

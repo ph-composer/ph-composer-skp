@@ -33,7 +33,7 @@ module PhComposer
             [container.path + [face.persistent_id], corners, OccurrencePath.hidden?(face)] if corners
           end.sort_by(&:first)
           build = lambda do |rows|
-            _sources, left_out = ConvertSources.read(model, rows.map(&:first))
+            _sources, left_out = ConvertSources.read(request.scope, rows.map(&:first))
             refusals = left_out.to_h { |row| [row.fetch("paths").first, row.slice("code", "message")] }
             rows.map do |path, corners, hidden|
               outline = corners.map { |point| point.map { |value| value.round(OUTLINE_DIGITS) } }

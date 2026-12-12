@@ -44,7 +44,7 @@ module PhComposer
         # planning passes the Face target's read-phase `index` (`request.locate_index`).
         def writable(request, reference, row: nil, index: nil)
           locator = request.locator(FACE_KIND)
-          located = locator.call(request.model, reference, :mutable => true, :index => index)
+          located = locator.call(request.scope, reference, :mutable => true, :index => index)
           row ||= context(request, [located.parent_path + [located.entity.persistent_id]]).values.first
           unless row && row.fetch("reference") == reference
             raise CodedError.new("target.changed", "The host Face reference no longer matches the Zone read.")

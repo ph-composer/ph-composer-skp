@@ -35,7 +35,7 @@ module PhComposer
         :id => PIPE_KIND, :label => "Pipe", :schema_version => 1, :values => RECORD_KIND.values_schema,
         :occurrence => Target::REFERENCE, :records => Target.method(:entries),
         :validate => ->(record) { RECORD_KIND.problems(record) }, :references => RECORD_KIND.references,
-        :locate => Target.method(:locate), :locate_index => ->(_model) { Zones::ChildLookup.new }
+        :locate => Target.method(:locate), :locate_index => ->(_scope) { Zones::ChildLookup.new }, :scoped => true
       )
     end
   end

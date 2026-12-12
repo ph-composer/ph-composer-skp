@@ -65,7 +65,7 @@ module PhComposer
           feature.reference_target(Records::ReferenceTarget.new(
             :id => STAMP_KIND, :label => "Zone membership stamp",
             :records => Inventory.method(:stamp_entries), :validate => Inventory.method(:stamp_problems),
-            :references => CHOICE_REFERENCES
+            :references => CHOICE_REFERENCES, :scoped => true
           ))
           feature.query("#{PREFIX}.all", :description => "Model-owned Segment/Level choices and adoption preview.",
                                          :response => { "bounded" => false, "prefer" => "#{PREFIX}.list" },
@@ -75,7 +75,7 @@ module PhComposer
                                                       :params => Shapes::NONE, :result => ADOPTION,
                                                       :refuses => REFUSALS,
                                                       :examples => [{}]) do |request|
-            Adoption.preview(request, Inventory.rows(request.model))
+            Adoption.preview(request, Inventory.rows(request.scope))
           end
           install_sources_page(feature)
           install_sources_detail(feature)
@@ -128,7 +128,7 @@ module PhComposer
                                                    "next_cursor" => Pages::NEXT_CURSOR }),
                         :examples => [{ "key" => "copied:level:0a1b", "path" => ["name"] }]) do |request|
             key = request.params.fetch("key")
-            source = Adoption.preview(request, Inventory.rows(request.model)).fetch("sources")
+            source = Adoption.preview(request, Inventory.rows(request.scope)).fetch("sources")
                              .find { |row| row.fetch("key") == key }
             raise CodedError.new("target.not_found", "No adoption source is #{key}.") unless source
 
@@ -140,7 +140,7 @@ module PhComposer
         def sources_page(request)
           Pages.limit(request.params)
           Pages.position(request, SOURCES_LIST)
-          preview = Adoption.preview(request, Inventory.rows(request.model))
+          preview = Adoption.preview(request, Inventory.rows(request.scope))
           clusters = preview.fetch("collision_clusters").each_with_object({}) do |keys, found|
             keys.each { |key| found[key] = keys.first }
           end

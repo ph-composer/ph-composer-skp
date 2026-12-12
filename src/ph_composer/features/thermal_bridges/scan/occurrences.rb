@@ -182,7 +182,7 @@ module PhComposer
       # `{ path, code, message }`. A record that is not valid JSON or fails its schema is reported, never
       # repaired and never counted.
       def call(request)
-        tagged, unreadable = walk(request.model)
+        tagged, unreadable = walk(request.scope)
         rows = paged(request, CONTAINMENT, "paths", tagged.map(&:path))
         faces = faces(request, tagged.zip(rows))
         facts = tagged.zip(rows).map do |edge, row|
@@ -198,10 +198,11 @@ module PhComposer
       # Every Edge carrying an assignment, inside every Group and ComponentInstance, one per occurrence,
       # with its world endpoints. Transforms compose from the root, which gives world positions whether or
       # not a context is open (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts").
-      def walk(model)
+      def walk(scope_or_model)
+        scope = Scope.coerce(scope_or_model)
         tagged = []
         unreadable = []
-        pending = [[model.entities, [], Geom::Transformation.new, false]]
+        pending = scope.building_roots.map { |root| [root.entities, root.path, root.transform, root.shared] }
         until pending.empty?
           entities, path, transform, shared = pending.shift
           entities.each do |entity|
@@ -209,6 +210,8 @@ module PhComposer
             if entity.is_a?(Sketchup::Edge)
               read(entity, current, transform, shared, tagged, unreadable)
             elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+              next if !scope.file? && BuildingVersions.version_entity?(entity)
+
               contents = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
               pending << [contents, current, transform * entity.transformation, shared || shared?(entity)]
             end

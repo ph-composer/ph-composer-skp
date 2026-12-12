@@ -38,7 +38,8 @@ module PhComposer
       class ClassifyStep
         attr_reader :affected
 
-        def initialize(updates:)
+        def initialize(updates:, allow_version_lock: false)
+          @allow_version_lock = allow_version_lock == true
           @updates = updates.map { |update| DeepCopy.call(update).freeze }.freeze
           @affected = @updates.map do |update|
             { "kind" => "face", "id" => update.fetch("after").fetch("id"),
@@ -63,10 +64,14 @@ module PhComposer
         # occurrences it already holds rather than resolving again. A step that mutates as it goes,
         # as the adjacency cut does, must not be given one.
         def apply(model, _slots)
-          index = Zones::Index.new(model)
+          active_scope = @allow_version_lock ? nil : Scope.active(model)
+          resolver = @allow_version_lock ? Scope.path_resolver(model) : nil
+          indexes = {}
           resolved = @updates.map do |update|
             reference = update.fetch("reference")
-            occurrence = Zones::Occurrences.resolve_face(model, reference, :mutable => true, :index => index)
+            scope = active_scope || resolver.call(reference.fetch("zone_path")).allowing_version_lock
+            index = (indexes[scope.cache_key] ||= Zones::Index.new(scope))
+            occurrence = Zones::Occurrences.resolve_face(scope, reference, :mutable => true, :index => index)
             current = FACE_STORE.read(occurrence.entity)
             unless current == update.fetch("before")
               raise CodedError.new("target.changed", "A Face changed after the gesture was previewed.")
@@ -101,9 +106,10 @@ module PhComposer
         end
 
         def apply(model, _slots)
-          index = Zones::Index.new(model)
+          scope = Scope.active(model)
+          index = Zones::Index.new(scope)
           resolved = @updates.map do |update|
-            occurrence = Zones::Occurrences.resolve_face(model, update.fetch("reference"), :mutable => true,
+            occurrence = Zones::Occurrences.resolve_face(scope, update.fetch("reference"), :mutable => true,
                                                                                            :index => index)
             unless FACE_STORE.read(occurrence.entity) == update.fetch("before")
               raise CodedError.new("target.changed", "A Face changed after Clear classification was previewed.")

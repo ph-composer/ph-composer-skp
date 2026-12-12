@@ -32,8 +32,9 @@ module PhComposer
       end
 
       def preflight(request)
-        index = Index.new(request.model)
-        zones = Occurrences.zones(request.model, :index => index)
+        scope = request.scope
+        index = Index.new(scope)
+        zones = Occurrences.zones(scope, :index => index)
         findings = []
         if zones.empty?
           findings << { "code" => "zone.none", "section" => SECTION, "object_id" => nil,
@@ -49,18 +50,19 @@ module PhComposer
             next unless Schema.exported?(zone.record)
 
             check_choices!(request, zone.record)
-            Occurrences.resolve_zone(request.model, zone.reference, :mutable => true, :index => index)
+            resolved = Occurrences.resolve_zone(scope, zone.reference, :index => index)
+            Occurrences.exportable_zone!(resolved)
           rescue CodedError => error
             findings << { "code" => error.code, "section" => SECTION, "object_id" => zone.record["id"],
                           "message" => error.message, "blocks_export" => true }
           end
         end
-        Occurrences.component_findings(request.model).each do |finding|
+        Occurrences.component_findings(scope).each do |finding|
           findings << { "code" => finding.fetch("code"), "section" => SECTION,
                         "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
                         "blocks_export" => true }
         end
-        Occurrences.ownership_findings(request.model, :index => index).each do |finding|
+        Occurrences.ownership_findings(scope, :index => index).each do |finding|
           findings << { "code" => finding.fetch("code"), "section" => SECTION,
                         "object_id" => finding.dig("reference", "zone_id"), "message" => finding.fetch("message"),
                         "blocks_export" => false }

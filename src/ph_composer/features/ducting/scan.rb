@@ -34,7 +34,7 @@ module PhComposer
       # unlinked unless a replacement takes them; and the groups whose record fails its schema but still names it,
       # which refuse its delete until they are repaired. One walk reads all three.
       def ventilators(request)
-        walked = LineGroups::Scan.walk(LINE_GROUP, request.model)
+        walked = LineGroups::Scan.walk(LINE_GROUP, request.scope)
         facts, = call(request, :zones => false, :walked => walked)
         rows = Schedule.ventilator_rows(Runs.call(facts), records(request.engine, Mechanical::VENTILATOR_KIND))
         linked = LineGroups::GroupOperations.names_by_link(LINE_GROUP, walked)
@@ -53,9 +53,17 @@ module PhComposer
 
       # Each Duct Type id's used length, quantity applied, as the schedule's types rows give it.
       def used_lengths(request)
-        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
-        facts, = call(request, :zones => false, :walked => walked)
-        Schedule.used_lengths(Runs.call(facts))
+        totals = Hash.new(0.0)
+        Scope.all_version_scopes(request.model).each do |version_scope|
+          walked = if version_scope.same_version?(request.scope)
+                     LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
+                   else
+                     LineGroups::Scan.walk(LINE_GROUP, version_scope)
+                   end
+          facts, = call(request, :zones => false, :walked => walked)
+          Schedule.used_lengths(Runs.call(facts)).each { |id, length_m| totals[id] += length_m }
+        end
+        totals.to_h
       end
 
       # Every record of `kind` by id. One that cannot be read refuses the read, as it refuses its own.
@@ -65,7 +73,7 @@ module PhComposer
 
       # Every readable duct occurrence as a Runs::Fact, and the group and duct records that cannot be read
       # (LineGroups::Scan.edges, which says what `zones` and `walked` do).
-      def call(request, zones: true, walked: LineGroups::Scan.walk(LINE_GROUP, request.model))
+      def call(request, zones: true, walked: LineGroups::Scan.walk(LINE_GROUP, request.scope))
         edges, unreadable = LineGroups::Scan.edges(LINE_GROUP, request, :zones => zones, :walked => walked)
         [edges.map { |edge| fact(edge) }, unreadable]
       end

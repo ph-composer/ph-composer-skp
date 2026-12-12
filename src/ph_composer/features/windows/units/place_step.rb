@@ -122,7 +122,8 @@ module PhComposer
           unless NativeUnit.type_engine(model).raw_read(Types::KIND.id, @type.fetch("id")) == @type
             NativeUnit.changed!("The authored Window Type changed after preview.")
           end
-          if Occurrences.all(model).any? { |item| item.record.fetch("id") == @record.fetch("id") }
+          existing = Occurrences.all(Scope.for_path(model, @host_path))
+          if existing.any? { |item| item.record.fetch("id") == @record.fetch("id") }
             NativeUnit.changed!("The new Window unit identity is already in use.")
           end
         end

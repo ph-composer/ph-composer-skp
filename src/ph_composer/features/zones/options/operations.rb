@@ -11,7 +11,7 @@ module PhComposer
       end
 
       def all(request)
-        inventory = Inventory.rows(request.model, &request.snapshot_reads&.method(:checkpoint))
+        inventory = Inventory.rows(request.scope, &request.snapshot_reads&.method(:checkpoint))
         lists = KINDS.to_h do |collection, kind|
           rows = records(request.engine, kind.id).map do |record|
             request.engine.view(kind.id, record).slice("id", "schema_version", "values", "user_data", "extension_data")
@@ -56,7 +56,7 @@ module PhComposer
         current = settings(request.engine)
         return request.engine.find(SEGMENT_KIND, current.fetch("default_segment_id")) if current
 
-        if Adoption.preview(request, Inventory.rows(request.model)).fetch("required")
+        if Adoption.preview(request, Inventory.rows(request.scope)).fetch("required")
           refuse("zone.options_adoption_required", "Adopt existing Zone choices before making another Zone")
         end
 
@@ -105,7 +105,7 @@ module PhComposer
       # is removed moves the default to that Segment's destination, else to the first remaining Segment.
       def manage(request, proposal, collection:, options:, expected_options:, default_segment_id:,
                  expected_default_segment_id:, replacements:)
-        inventory = Inventory.rows(request.model)
+        inventory = Inventory.rows(request.scope)
         if Adoption.preview(request, inventory).fetch("required")
           refuse("zone.options_adoption_required", "Adopt copied choices before managing options")
         end
@@ -211,13 +211,13 @@ module PhComposer
       # records in the same step. A copied Zone awaiting adoption names no option of this Model and is left as
       # it is; adoption builds its evidence later. An empty mapping moves no reference.
       def rewrite_evidence(request, proposal)
-        adopted = Inventory.rows(request.model).reject do |row|
+        adopted = Inventory.rows(request.scope).reject do |row|
           Adoption.needs_adoption?(request.engine, row.fetch(:record))
         end
         rewrite(request, proposal, "building_segment", {}, adopted)
       end
 
-      def rewrite(request, proposal, collection, mapping, inventory = Inventory.rows(request.model))
+      def rewrite(request, proposal, collection, mapping, inventory = Inventory.rows(request.scope))
         field = zone_field(collection)
         writes = []
         entries = []

@@ -63,7 +63,8 @@ module PhComposer
       # a path, those at or below it, so a repair scoped to one occurrence does not depend on every other
       # record in the Model reading; false, none, for an inventory that only answers which ids exist. A
       # record that need not read and does not is left out, as though it were not there.
-      def scan(model, strict: true)
+      def scan(scope_or_model, strict: true)
+        scope = Scope.coerce(scope_or_model)
         found = Scan.new(:spaces => [], :orphan_volumes => [], :misplaced_segments => [], :unmarked_faces => [])
         reader = lambda do |store, kind, entity, path|
           read(store, kind, entity)
@@ -72,7 +73,11 @@ module PhComposer
 
           nil
         end
-        walk(model.entities, [], Geom::Transformation.new, :found => found, :reader => reader)
+        scope.building_roots.each do |root|
+          walk(root.entities, root.path, root.transform,
+               :found => found, :reader => reader, :shared => root.shared, :locked => root.locked,
+               :descend_versions => scope.file?)
+        end
         found
       end
 
@@ -82,7 +87,7 @@ module PhComposer
       end
 
       def walk(entities, path, transform, found:, reader:, shared: false, locked: false, space: nil, volume: nil,
-               direct: false)
+               direct: false, descend_versions: false)
         entities.each do |entity|
           child_path = path + [entity.persistent_id]
           if entity.is_a?(Sketchup::Face)
@@ -90,7 +95,8 @@ module PhComposer
                                                                        :reader => reader, :space => space)
           elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
             container(entity, child_path, transform, found, :shared => shared, :locked => locked, :space => space,
-                                                            :volume => volume, :direct => direct, :reader => reader)
+                                                            :volume => volume, :direct => direct, :reader => reader,
+                                                            :descend_versions => descend_versions)
           end
         end
       end
@@ -111,14 +117,19 @@ module PhComposer
         volume && direct ? volume.segments << occurrence : found.misplaced_segments << occurrence
       end
 
-      def container(entity, path, transform, found, shared:, locked:, space:, volume:, direct:, reader:)
+      def container(entity, path, transform, found, shared:, locked:, space:, volume:, direct:, reader:,
+                    descend_versions: false)
+        version_container = BuildingVersions.version_entity?(entity)
+        return if version_container && !descend_versions
+
         carried = transform * entity.transformation
         child_shared = shared || shared_storage?(entity)
         space_record = reader.call(SPACE_STORE, SPACE, entity, path)
         volume_record = reader.call(VOLUME_STORE, VOLUME, entity, path)
         # A Volume's own lock is its protection, which Spaces writes; any other lock is the user's.
         child_locked = locked || (entity.locked? && volume_record.nil?)
-        context = { :found => found, :shared => child_shared, :locked => child_locked, :reader => reader }
+        context = { :found => found, :shared => child_shared, :locked => child_locked, :reader => reader,
+                    :descend_versions => descend_versions }
         if space_record
           inner = SpaceOccurrence.new(:entity => entity, :path => path, :transform => carried, :record => space_record,
                                       :volumes => [], :shared => child_shared, :shared_above => shared,
@@ -153,22 +164,7 @@ module PhComposer
       # The entity a root-to-entity path names, through Groups and ComponentInstances; nil when the path
       # no longer resolves to exactly one entity at each step.
       def entity_at(model, path, lookup: nil)
-        entities = model.entities
-        entity = nil
-        path.each do |persistent_id|
-          return nil unless entities
-
-          matches = if lookup
-                      lookup.matching(entities, persistent_id)
-                    else
-                      entities.to_a.select { |candidate| candidate.persistent_id == persistent_id }
-                    end
-          return nil unless matches.length == 1
-
-          entity = matches.first
-          entities = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance) ? contents(entity) : nil
-        end
-        entity
+        OccurrencePath.entity_at(model, path, :lookup => lookup)
       end
 
       private_class_method :walk, :face, :container, :contents

@@ -60842,7 +60842,7 @@ Example params:
 
 ### `ph_composer.zones.faces.assembly_usage`
 
-Face counts and gross areas by Assembly. Owner: `ph_composer.zones`.
+Face counts and gross areas by Assembly across every version. Owner: `ph_composer.zones`.
 
 Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -60927,6 +60927,12 @@ Result:
             }
           }
         }
+      }
+    },
+    "incomplete_versions": {
+      "type": "array",
+      "items": {
+        "type": "string"
       }
     }
   }

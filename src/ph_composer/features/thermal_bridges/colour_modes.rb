@@ -54,7 +54,7 @@ module PhComposer
       def assigned(read)
         types = DefinitionLists.read(read.engine, TYPE_KIND, read.engine.ids(TYPE_KIND)).first
                                .to_h { |record| [record.fetch("id"), Type::Reads.row(read.engine, record)] }
-        tagged, _unreadable = Scan.walk(read.model)
+        tagged, _unreadable = Scan.walk(read.scope)
         tagged.map do |edge|
           id = edge.record.fetch("thermal_bridge_type_id")
           yield edge, id, types[id]

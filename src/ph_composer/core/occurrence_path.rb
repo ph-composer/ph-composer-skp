@@ -39,9 +39,9 @@ module PhComposer
 
     module_function
 
-    def resolve(model, path)
+    def resolve(scope_or_model, path)
       ids = integer_path(path)
-      entities = model.entities
+      entities = root_entities(scope_or_model)
       instances = ids.map do |id|
         matches = entities.to_a.select { |entity| entity.persistent_id == id }
         raise CodedError.new("target.not_found", "No single entity #{id} is at that step.") unless matches.length == 1
@@ -55,9 +55,48 @@ module PhComposer
         entity
       end
       transform = instances.reduce(Geom::Transformation.new) { |carried, entity| carried * entity.transformation }
+      locked = instances.any?(&:locked?)
       Resolved.new(:path => ids, :instances => instances, :entities => entities, :transform => transform,
-                   :locked => instances.any?(&:locked?), :hidden => instances.any? { |entity| hidden?(entity) },
+                   :locked => locked, :hidden => instances.any? { |entity| hidden?(entity) },
                    :shared => instances.any? { |entity| shared?(entity) })
+    end
+
+    def root_entities(scope_or_model)
+      model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
+      model.entities
+    end
+
+    # Resolves a root-to-entity persistent-id path without raising, returning `[entity, ...]` or nil when any
+    # step is missing or repeated.
+    def along(scope_or_model, path, lookup: nil)
+      entities = root_entities(scope_or_model)
+      entity = nil
+      integer_path(path).map do |persistent_id|
+        return nil unless entities
+
+        matches = if lookup
+                    lookup.matching(entities, persistent_id)
+                  else
+                    entities.to_a.select { |candidate| candidate.persistent_id == persistent_id }
+                  end
+        return nil unless matches.length == 1
+
+        entity = matches.first
+        entities = contents(entity)
+        entity
+      end
+    end
+
+    def entity_at(scope_or_model, path, lookup: nil)
+      along(scope_or_model, path, :lookup => lookup)&.last
+    end
+
+    def collection_at(scope_or_model, path, lookup: nil)
+      ids = integer_path(path)
+      return root_entities(scope_or_model) if ids.empty?
+
+      entity = entity_at(scope_or_model, ids, :lookup => lookup)
+      entity ? contents(entity) : nil
     end
 
     def integer_path(value)

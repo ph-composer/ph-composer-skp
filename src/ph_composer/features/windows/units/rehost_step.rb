@@ -24,7 +24,8 @@ module PhComposer
             raise CodedError.new("validation.failed", "Choose the authored Type referenced by this Window unit.")
           end
 
-          item = NativeUnit.resolve!(Occurrences.all(model), @reference, :expected_record => @expected_record)
+          scope = Scope.for_path(model, @reference.fetch("entity_path"))
+          item = NativeUnit.resolve!(Occurrences.all(scope), @reference, :expected_record => @expected_record)
           @reference["unit_id"] = @expected_record.fetch("id")
           @plan = DefinitionPlan.build(@type)
           @native_before = NativeUnit.preimage(item)
@@ -60,7 +61,7 @@ module PhComposer
         end
 
         def apply(model, _slots)
-          item = Occurrences.resolve(model, @reference, :mutable => true)
+          item = Occurrences.resolve(Scope.active(model), @reference, :mutable => true)
           unless item.record == @expected_record && NativeUnit.preimage(item) == @native_before
             NativeUnit.changed!("The Window record or native state changed after re-host preview.")
           end

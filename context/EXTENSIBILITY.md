@@ -1381,10 +1381,16 @@ and actual references. Arbitrary metadata is not a substitute for a typed core d
 
 A feature registers read-only entity identities through `feature.reference_target` rather than
 exposing its entity store as catalog CRUD. The declaration is a `Records::ReferenceTarget` with
-an `id`, `label`, `records:` provider and pure `validate:` callback. The provider returns detached
-`Records::ReferenceEntry` values with `kind`, an occurrence `key`, and the stored `record`.
-The key identifies the storage occurrence, not the UUID. Repeated placements and orphan records
-must be included when they could make a UUID ambiguous. The callback returns validation findings.
+an `id`, `label`, `records:` provider and pure `validate:` callback. `home:` (`:version` by default,
+or `:model` for Model-level targets such as settings) declares where the entity lives; `scoped:`
+(`false` by default) selects the argument contract for `records:`, `locate:` and `locate_index:`.
+Existing providers omitting `scoped:` (and any `home: :model` target) continue to receive a
+`Sketchup::Model`; a `home: :version` provider passing `scoped: true` receives a `PhComposer::Scope`
+matching the requested version or file scope instead of walking `model.entities` directly. The
+provider returns detached `Records::ReferenceEntry` values with `kind`, an occurrence `key`, and the
+stored `record`. The key identifies the storage occurrence, not the UUID. Repeated placements and
+orphan records must be included when they could make a UUID ambiguous. The callback returns
+validation findings.
 
 A reference target also describes its kind: `schema_version:`, `values:` (the values JSON Schema),
 `occurrence:` (the schema of the reference naming one occurrence) and `references:` (its outgoing
@@ -1404,13 +1410,15 @@ missing or ambiguous identities refuse without repairing storage. The owning fea
 to control all writes through its normal public actions.
 
 A target may also declare `locate:`, the owner's resolver from an occurrence reference to the live
-entity: `->(model, reference, mutable:, index:) { Records::LocatedEntity }`, raising the owner's
+entity: `->(scope_or_model, reference, mutable:, index:) { Records::LocatedEntity }`, raising the owner's
 `target.*` refusals. A feature that requires the owner reaches it through
 `request.locate(kind, reference)`, or keeps `request.locator(kind)` for a step to call at apply.
-A target may also declare `locate_index:`, `->(model) { index }`, the owner's read-phase index. A
+A target may also declare `locate_index:`, `->(scope_or_model) { index }`, the owner's read-phase index. A
 caller that locates many references while planning, before anything is written, builds it once
 with `request.locate_index(kind)` and passes it as `index:` to each `locate`, so the owner walks
-the Model once for the batch rather than once per reference. The index is opaque to the caller
+its scoped storage once for the batch rather than once per reference. When `scoped: true`,
+`records:`, `locate:` and `locate_index:` all receive the same `Scope` contract; otherwise they receive
+`Sketchup::Model`. The index is opaque to the caller
 and valid only until the next write: a step never keeps it for apply, where it locates on the
 live Model. `index:` is nil when the caller has none or the owner declares no index. The owner stays the one authority on
 what a valid target is, so a rule it adds reaches every caller. The permitted use is to read the

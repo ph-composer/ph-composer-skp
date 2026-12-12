@@ -39,11 +39,11 @@ module PhComposer
         def install(feature)
           feature.colour_mode(BY_FACE_TYPE, :label => "Face type", :entity_kind => "face",
                                             :colours => ColourBy::Palette.fixed(FACE_TYPE_COLOURS)) do |read|
-            entries(read.model, "face_type", FACE_TYPE_LABELS)
+            entries(read.scope, "face_type", FACE_TYPE_LABELS)
           end
           feature.colour_mode(BY_BOUNDARY_CONDITION, :label => "Boundary", :entity_kind => "face",
                                                      :colours => ColourBy::Palette.fixed(BOUNDARY_COLOURS)) do |read|
-            entries(read.model, "boundary_condition", BOUNDARY_LABELS)
+            entries(read.scope, "boundary_condition", BOUNDARY_LABELS)
           end
           feature.colour_mode(BY_ASSEMBLY, :label => "Assembly", :entity_kind => "face", :group => "construction",
                                            :colours => method(:no_value_colour)) { |read| assembly_entries(read) }
@@ -54,7 +54,7 @@ module PhComposer
         # access or cached Index to colour it.
         def assembly_entries(read)
           rows = read.query("#{PREFIX}.assembly_choices").fetch("assemblies").to_h { |row| [row.fetch("id"), row] }
-          Zones::Index.new(read.model).all_faces.map do |face|
+          Zones::Index.new(read.scope).all_faces.map do |face|
             record = FACE_STORE.read(face.entity)
             id = record && record["assembly_id"]
             assembly = rows[id]
@@ -78,8 +78,8 @@ module PhComposer
 
         # One entry per Face of every Zone, whether or not it carries a record. A Face with no record is
         # the legend's unclassified count, which is how a modeler finds what is left to classify.
-        def entries(model, field, labels)
-          Zones::Occurrences.zones(model).flat_map do |zone|
+        def entries(scope_or_model, field, labels)
+          Zones::Occurrences.zones(scope_or_model).flat_map do |zone|
             Zones::Occurrences.faces(zone).map do |face|
               record = FACE_STORE.read(face.entity)
               value = record && record[field]

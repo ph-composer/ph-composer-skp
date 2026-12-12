@@ -85,7 +85,7 @@ module PhComposer
         def rows(request, items)
           edges = items.select(&:edge)
           reads = edges.map { |item| Target.read(item.edge) }
-          copied = Selection.copied_ids(request.model, reads.map(&:first))
+          copied = Selection.copied_ids(request.scope, reads.map(&:first))
           catalog = request.registry.catalog
           contained = Operations.contained(request, edges.map(&:path)).zip(reads, edges)
           by_path = contained.to_h do |containment, read, item|

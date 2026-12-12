@@ -72,7 +72,9 @@ module PhComposer
                                   else
                                     @model_dictionaries
                                   end
-          @walk = GeometrySnapshot.enum_for(:walk, model.entities, [], Geom::Transformation.new, {})
+          root = scope.site_root.first
+          @walk = GeometrySnapshot.enum_for(:walk, root.entities, root.path, root.transform, {},
+                                            :scope => scope, :in_version => !scope.versioned? || scope.file?)
           @entries = []
           @count = 0
           @done = false
@@ -108,9 +110,19 @@ module PhComposer
       # (native_facts). Cursor#count therefore measures traversal work, not entities. Faces and Edges inside
       # a cutting component are walked but not captured (`capture_geometry` false): the component's own
       # definition facts describe them.
-      def self.walk(entities, path, transform, definitions = {}, capture_geometry: true, &block)
+      def self.walk(entities, path, transform, definitions = {}, capture_geometry: true, scope: nil,
+                    in_version: true, &block)
         entities.each do |entity|
           child_path = path + [entity.persistent_id]
+          container = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+          if container && scope
+            if in_version
+              next if scope.versioned? && !scope.file? && BuildingVersions.version_entity?(entity)
+            elsif scope.skip_outside_version?(entity)
+              next
+            end
+          end
+
           dictionaries = read_dictionaries(entity)
           if entity.is_a?(Sketchup::Face)
             entry = if capture_geometry
@@ -124,7 +136,7 @@ module PhComposer
                                 :dictionaries => dictionaries, :geometry => EdgeGeometry.capture(entity, transform))
                     end
             block.call(entry)
-          elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+          elsif container
             child_transform = transform * entity.transformation
             kind = entity.is_a?(Sketchup::Group) ? "group" : "component_instance"
             block.call(Entry.new(:kind => kind, :path => child_path.freeze, :transform => child_transform.to_a.freeze,
@@ -132,10 +144,12 @@ module PhComposer
                                  :native_name => entity.name.to_s.dup.freeze,
                                  :native => native_facts(entity, definitions, &block)))
             cuts = entity.is_a?(Sketchup::ComponentInstance) && entity.definition.behavior.cuts_opening?
+            inside_version = in_version || (!scope&.entry.nil? && entity.equal?(scope.entry.entity))
 
             child_entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
             walk(child_entities, child_path, child_transform, definitions,
-                 :capture_geometry => capture_geometry && !cuts, &block)
+                 :capture_geometry => capture_geometry && !cuts, :scope => scope,
+                 :in_version => inside_version, &block)
           else
             block.call(nil)
           end

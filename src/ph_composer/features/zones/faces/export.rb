@@ -72,9 +72,9 @@ module PhComposer
         end
 
         def preflight(request)
-          index = Zones::Index.new(request.model)
+          index = Zones::Index.new(request.scope)
           # A Zone in no Building Segment is left out with its Faces, so none of them is checked.
-          exported = Zones::Occurrences.zones(request.model, :index => index).select do |zone|
+          exported = Zones::Occurrences.zones(request.scope, :index => index).select do |zone|
             Zones::Schema.exported?(zone.record)
           end
           findings = exported.flat_map do |zone|
@@ -136,7 +136,7 @@ module PhComposer
           unless record["boundary_condition"]
             issues << issue("face.boundary_unassigned", "Face has no boundary condition and will be omitted.", false)
           end
-          state = Zones::Adjacency.state(request.model, occurrence, record, :index => index)
+          state = Zones::Adjacency.state(index.scope, occurrence, record, :index => index)
           if state && state != "current"
             issues << issue(ADJACENCY_CODES.fetch(state), "Surface adjacency is #{state}; this Face will be omitted.",
                             false)
@@ -184,7 +184,7 @@ module PhComposer
         def interior_within_segment?(request, occurrence, record, index)
           return false unless record["boundary_condition"] == "Surface"
 
-          other = Zones::Occurrences.resolve_face(request.model, record.fetch("adjacency").fetch("counterpart"),
+          other = Zones::Occurrences.resolve_face(request.scope, record.fetch("adjacency").fetch("counterpart"),
                                                   :index => index)
           mine = segment(occurrence.zone.record)
           !mine.nil? && mine == segment(other.zone.record)
@@ -207,7 +207,7 @@ module PhComposer
         # A current Surface pair whose other side is in a Zone in no Building Segment: export leaves that Zone out,
         # so the pair has no other side and refuses.
         def partner_issues(request, record, index)
-          other = Zones::Occurrences.resolve_face(request.model, record.fetch("adjacency").fetch("counterpart"),
+          other = Zones::Occurrences.resolve_face(request.scope, record.fetch("adjacency").fetch("counterpart"),
                                                   :index => index)
           return [] if Zones::Schema.exported?(other.zone.record)
 

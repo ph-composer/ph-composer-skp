@@ -31,9 +31,19 @@ module PhComposer
 
       # Each Pipe Type id's used length, the drawn length of its runs, as the schedule's types rows add it.
       def used_lengths(request)
-        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
-        facts, = call(request, :zones => false, :walked => walked)
-        Runs::Tree.call(facts).group_by(&:pipe_type_id).transform_values { |runs| runs.sum(0.0, &:length_m) }
+        totals = Hash.new(0.0)
+        Scope.all_version_scopes(request.model).each do |version_scope|
+          walked = if version_scope.same_version?(request.scope)
+                     LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
+                   else
+                     LineGroups::Scan.walk(LINE_GROUP, version_scope)
+                   end
+          facts, = call(request, :zones => false, :walked => walked)
+          Runs::Tree.call(facts).group_by(&:pipe_type_id).each do |id, runs|
+            totals[id] += runs.sum(0.0, &:length_m)
+          end
+        end
+        totals.to_h
       end
 
       # Every record of `kind` by id. One that cannot be read refuses the read, as it refuses its own.
@@ -43,14 +53,14 @@ module PhComposer
 
       # Every readable pipe occurrence as a Runs::Fact, and the group and pipe records that cannot be read, each as
       # `{ path, code, message }` (LineGroups::Scan.edges, which says what `zones` and `walked` do).
-      def call(request, zones: true, walked: walk(request.model))
+      def call(request, zones: true, walked: walk(request.scope))
         edges, unreadable = LineGroups::Scan.edges(LINE_GROUP, request, :zones => zones, :walked => walked)
         [edges.map { |edge| fact(edge) }, unreadable]
       end
 
       # Every readable Piping group occurrence, and the groups that cannot be read (LineGroups::Scan.walk).
-      def walk(model)
-        LineGroups::Scan.walk(LINE_GROUP, model)
+      def walk(scope_or_model)
+        LineGroups::Scan.walk(LINE_GROUP, scope_or_model)
       end
 
       # One detached Edge from the Model walk or export snapshot as a pipe-run input.

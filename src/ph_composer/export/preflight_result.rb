@@ -71,12 +71,12 @@ module PhComposer
     # preflight showed and a run with an exporter stops on what blocks it. Starting it was granted, so the read
     # asks for no grant of its own, as a menu item's availability read does (Commands); a result outside
     # PREFLIGHT_RESULT is an internal error.
-    def self.preflight_findings(session, registry = Registry.current)
+    def self.preflight_findings(session, registry = Registry.current, scope: nil)
       SnapshotReads.shared do |reads|
         registry.export_contributors.values.sort_by(&:name).filter_map(&:preflight).flat_map do |name|
           declaration = registry.queries.fetch(name)
           request = HandlerRequest.for(session, :owner => declaration.owner, :name => name,
-                                                :registry => registry, :snapshot_reads => reads)
+                                                :registry => registry, :snapshot_reads => reads, :scope => scope)
           value = declaration.handler.call(request)
           unless JsonSchema.validate(value, PREFLIGHT_RESULT).empty?
             raise InternalError, "#{name} returned a preflight outside its schema."

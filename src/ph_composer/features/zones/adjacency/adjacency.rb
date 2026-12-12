@@ -16,10 +16,11 @@ module PhComposer
       # operation rather than quietly widening what the user selected.
       Plan = Struct.new(:matches, :findings, :retirements, :partitions, keyword_init: true)
 
-      def plan(model, references)
-        index = Index.new(model)
+      def plan(scope_or_model, references)
+        index = Index.new(scope_or_model)
+        scoped = index.scope
         scope = references.map do |reference|
-          Occurrences.resolve_zone(model, reference, :mutable => true, :index => index)
+          Occurrences.resolve_zone(scoped, reference, :mutable => true, :index => index)
         end
         if scope.map(&:path).uniq.length != scope.length
           raise CodedError.new("target.same_zone", "Solve needs distinct Zone occurrences.")
@@ -32,7 +33,7 @@ module PhComposer
         kept = components(matches).select { |group| group.length == 1 }.flatten.select do |match|
           match.fetch(:overlap).kind == :full && current_pair?(match.fetch(:left), match.fetch(:right))
         end.flat_map { |match| [:left, :right].map { |name| face_key(match.fetch(name)) } }
-        updates = retirement_updates(model, scope, kept, index)
+        updates = retirement_updates(scoped, scope, kept, index)
         matches.each do |match|
           [:left, :right].each do |name|
             side = match.fetch(name)
@@ -46,7 +47,8 @@ module PhComposer
 
       # Retire every old pair not retained by this solve, even when its geometry no longer meets
       # any candidate. The detached after-records also become the input to any replacement pair.
-      def retirement_updates(model, scope, kept, index)
+      def retirement_updates(scope_or_model, scope, kept, index)
+        target_scope = index.scope
         updates = {}
         authored_face_counts = {}
         scope.each do |zone|
@@ -58,16 +60,16 @@ module PhComposer
             key = Occurrences.key(reference)
             next if kept.include?(key) || updates.key?(key)
 
-            Occurrences.resolve_face(model, reference, :mutable => true, :index => index)
+            Occurrences.resolve_face(target_scope, reference, :mutable => true, :index => index)
             Faces::Schema.validate!(record)
             envelope = record.fetch("adjacency")
-            stored_self = retirement_endpoint(model, envelope.fetch("self"), index, authored_face_counts)
+            stored_self = retirement_endpoint(target_scope, envelope.fetch("self"), index, authored_face_counts)
             unless stored_self && stored_self.zone.path == occurrence.zone.path &&
                    stored_self.path == occurrence.path && stored_self.entity.equal?(occurrence.entity)
               raise CodedError.new("adjacency.unresolved", "The Surface endpoint no longer matches its stored path.")
             end
 
-            counterpart = retirement_endpoint(model, envelope.fetch("counterpart"), index, authored_face_counts)
+            counterpart = retirement_endpoint(target_scope, envelope.fetch("counterpart"), index, authored_face_counts)
             counts = authored_face_counts[:all]
             if counts && counts.fetch(record.fetch("id"), 0) != 1
               raise CodedError.new("target.ambiguous", "The Surface Face id occurs more than once.")
@@ -105,11 +107,12 @@ module PhComposer
       # must each identify one live occurrence, and the normal mutable resolver checks its actual
       # path before the proposal uses it. Geometry never selects a candidate.
       def retirement_endpoint(model, reference, index, authored_face_counts)
+        target_scope = index.scope
         # An endpoint that has left its Zone's envelope is no Zone Face, whatever locks it: the other side
         # retires alone.
-        return nil if Occurrences.outside_envelope?(model, reference, :index => index)
+        return nil if Occurrences.outside_envelope?(target_scope, reference, :index => index)
 
-        Occurrences.resolve_face(model, reference, :mutable => true, :index => index)
+        Occurrences.resolve_face(target_scope, reference, :mutable => true, :index => index)
       rescue CodedError => error
         raise unless %w[target.changed target.not_found target.wrong_kind].include?(error.code)
 
@@ -117,13 +120,13 @@ module PhComposer
         raise CodedError.new("target.ambiguous", "The Surface Zone id occurs more than once.") if zones.length > 1
 
         face_id = reference.fetch("entity_id")
-        authored_face_counts[:all] ||= face_id_occurrence_counts(model.entities)
+        authored_face_counts[:all] ||= scoped_face_id_counts(target_scope)
         face_count = authored_face_counts.fetch(:all).fetch(face_id, 0)
         raise CodedError.new("target.ambiguous", "The Surface Face id occurs more than once.") if face_count > 1
 
         candidates = index.faces_with_id(face_id)
         if zones.empty? || candidates.empty?
-          if endpoint_survives?(model.entities, reference)
+          if scoped_endpoint_survives?(target_scope, reference)
             raise CodedError.new("adjacency.unresolved", "The Surface endpoint survives outside its stored path.")
           end
 
@@ -133,43 +136,66 @@ module PhComposer
           raise CodedError.new("adjacency.unresolved", "The Surface endpoint is not in its authored Zone.")
         end
 
-        Occurrences.resolve_face(model, candidates.first.reference(face_id), :mutable => true, :index => index)
+        Occurrences.resolve_face(target_scope, candidates.first.reference(face_id), :mutable => true, :index => index)
       end
 
-      # Count even orphan Faces and repeated component occurrences; build this only on the first
-      # path-recovery attempt and reuse it for the rest of the Solve plan.
-      def face_id_occurrence_counts(entities, counts = Hash.new(0))
+      # Count even orphan Faces and repeated component occurrences within the Zone's version; build this
+      # only on the first path-recovery attempt and reuse it for the rest of the Solve plan.
+      def scoped_face_id_counts(scope)
+        counts = Hash.new(0)
+        scope.building_roots.each do |root|
+          face_id_occurrence_counts(root.entities, counts, :descend_versions => scope.file?)
+        end
+        counts
+      end
+
+      def face_id_occurrence_counts(entities, counts = Hash.new(0), descend_versions: false)
         entities.each do |entity|
           if entity.is_a?(Sketchup::Face)
             face_id = Faces::FACE_STORE.read(entity)&.fetch("id", nil)
             counts[face_id] += 1 if face_id
           elsif entity.is_a?(Sketchup::Group)
-            face_id_occurrence_counts(entity.entities, counts)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            face_id_occurrence_counts(entity.entities, counts, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            face_id_occurrence_counts(entity.definition.entities, counts)
+            next if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            face_id_occurrence_counts(entity.definition.entities, counts, :descend_versions => descend_versions)
           end
         end
         counts
       end
 
+      def scoped_endpoint_survives?(scope, reference)
+        scope.building_roots.any? do |root|
+          endpoint_survives?(root.entities, reference, :descend_versions => scope.file?)
+        end
+      end
+
       # A missing path may mean cut/paste or an exploded Zone, not deletion. Only the absence of
-      # both the native Face id and its authored id throughout live geometry confirms deletion.
-      def endpoint_survives?(entities, reference)
+      # both the native Face id and its authored id throughout the version's geometry confirms deletion.
+      def endpoint_survives?(entities, reference, descend_versions: false)
         entities.any? do |entity|
           if entity.is_a?(Sketchup::Face)
             entity.persistent_id == reference.fetch("entity_path").last ||
               Faces::FACE_STORE.read(entity)&.fetch("id", nil) == reference.fetch("entity_id")
           elsif entity.is_a?(Sketchup::Group)
-            endpoint_survives?(entity.entities, reference)
+            next false if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            endpoint_survives?(entity.entities, reference, :descend_versions => descend_versions)
           elsif entity.is_a?(Sketchup::ComponentInstance)
-            endpoint_survives?(entity.definition.entities, reference)
+            next false if !descend_versions && BuildingVersions.version_entity?(entity)
+
+            endpoint_survives?(entity.definition.entities, reference, :descend_versions => descend_versions)
           else
             false
           end
         end
       end
       private_class_method :retirement_updates, :check_retirement_pair!, :retirement_endpoint,
-                           :face_id_occurrence_counts, :endpoint_survives?
+                           :scoped_face_id_counts, :face_id_occurrence_counts, :scoped_endpoint_survives?,
+                           :endpoint_survives?
 
       # Every cross-Zone Face pairing, classified. All Zones are read; the scope only limits writing.
       def examine(sides, in_scope)
@@ -329,19 +355,20 @@ module PhComposer
         Records::Identity.derived("adj", "faces" => [left, right].map { |side| side.fetch(:record).fetch("id") }.sort)
       end
 
-      def state(model, occurrence, record, index: nil)
+      def state(scope_or_model, occurrence, record, index: nil)
         return nil unless record && record["boundary_condition"] == "Surface"
 
         envelope = record["adjacency"]
         return "invalid" unless envelope.is_a?(Hash)
 
+        scope = index ? index.scope : scope_or_model
         self_reference = envelope.fetch("self")
         counterpart_reference = envelope.fetch("counterpart")
-        self_occurrence = Occurrences.resolve_face(model, self_reference, :index => index)
+        self_occurrence = Occurrences.resolve_face(scope, self_reference, :index => index)
         return "unresolved" unless self_occurrence.entity.equal?(occurrence.entity) &&
                                    self_reference == occurrence.reference(record.fetch("id"))
 
-        counterpart = Occurrences.resolve_face(model, counterpart_reference, :index => index)
+        counterpart = Occurrences.resolve_face(scope, counterpart_reference, :index => index)
         other_record = Faces::FACE_STORE.read(counterpart.entity)
         return "unresolved" unless other_record && reciprocal?(record, Faces::Schema.validate!(other_record))
 
@@ -406,10 +433,11 @@ module PhComposer
       end
 
       # The counterpart occurrence for writing, or nil when it has left its Zone's envelope.
-      def envelope_counterpart(model, reference, index)
-        return nil if Occurrences.outside_envelope?(model, reference, :index => index)
+      def envelope_counterpart(scope_or_model, reference, index)
+        scope = index ? index.scope : scope_or_model
+        return nil if Occurrences.outside_envelope?(scope, reference, :index => index)
 
-        Occurrences.resolve_face(model, reference, :mutable => true, :index => index)
+        Occurrences.resolve_face(scope, reference, :mutable => true, :index => index)
       end
       private_class_method :envelope_counterpart
 

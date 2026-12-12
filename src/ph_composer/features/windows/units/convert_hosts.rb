@@ -130,7 +130,7 @@ module PhComposer
 
         # A Zone may sit in a Component instance; its write refusal then comes from `host_context`.
         def storage(path)
-          collection = @request.model.entities
+          collection = OccurrencePath.root_entities(@request.model)
           transform = path.reduce(Geom::Transformation.new) do |carried, id|
             container = collection.to_a.find { |entity| entity.persistent_id == id }
             collection = container.respond_to?(:definition) ? container.definition.entities : container.entities

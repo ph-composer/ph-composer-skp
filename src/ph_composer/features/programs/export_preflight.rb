@@ -107,7 +107,7 @@ module PhComposer
 
       # `state` less the Zones export leaves out with no Building Segment, and their Segments.
       def exported(request, state)
-        left_out = Zones::ExportProjection.left_out_zones(request.model).to_set(&:path)
+        left_out = Zones::ExportProjection.left_out_zones(request.scope).to_set(&:path)
         zones = state.zones.reject { |zone| left_out.include?(zone.reference.fetch("zone_path")) }
         ids = zones.filter_map(&:segment_id).to_set
         OccupancyState::State.new(:zones => zones, :segments => state.segments.select { |row| ids.include?(row.id) },

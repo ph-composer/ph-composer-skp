@@ -115,12 +115,15 @@ module PhComposer
           # back the others.
           def run(ids)
             @running = true
-            references = Occurrences.all(@session.model).select { |item| ids.include?(item.path.last) }.map(&:reference)
+            references = Scope.all_version_scopes(@session.model).flat_map do |scope|
+              Occurrences.all(scope)
+            rescue CodedError => error
+              Diagnostics.log("window_host_watch", "code" => error.code)
+              []
+            end.select { |item| ids.include?(item.path.last) }.map(&:reference)
             outcomes = references.map { |unit| return_unit(unit) }
             @session.changed(:windows, :host_watch) if outcomes.any? { |outcome| outcome.fetch("status") != "refused" }
             announce(outcomes)
-          rescue CodedError => error
-            Diagnostics.log("window_host_watch", "code" => error.code)
           rescue StandardError => error
             Diagnostics.exception("window_host_watch", error)
             HostNotice.show(@session, "PH-Composer could not check a moved Window. See its row in the Schedule.")

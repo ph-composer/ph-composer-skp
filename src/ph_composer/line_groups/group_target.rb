@@ -21,13 +21,18 @@ module PhComposer
 
       # Each Group carrying the line group record, readable or not, with its root-to-Group path and the entities
       # along it, root first.
-      def each_group(spec, model)
-        pending = [[model.entities, [], []]]
+      def each_group(spec, scope_or_model)
+        scope = Scope.coerce(scope_or_model)
+        pending = scope.building_roots.map do |root|
+          base = root.path.empty? ? [] : (OccurrencePath.along(scope.model, root.path) || [])
+          [root.entities, root.path, base]
+        end
         until pending.empty?
           entities, path, along = pending.shift
           entities.each do |entity|
             contents = LineGroups.contents(entity)
             next unless contents
+            next if !scope.file? && BuildingVersions.version_entity?(entity)
 
             current = path + [entity.persistent_id]
             yield entity, current, along + [entity] if spec.group?(entity)
@@ -39,7 +44,7 @@ module PhComposer
       # The entities a root-to-entity path names, root first, each the one child of the one before. `index`
       # (`matching(entities, persistent_id)`) lets a command resolving many paths read each collection once.
       def along!(model, path, index = nil)
-        entities = model.entities
+        entities = OccurrencePath.root_entities(model)
         path.each_with_index.map do |persistent_id, step|
           matches = if entities.nil? then []
                     elsif index then index.matching(entities, persistent_id)
@@ -63,12 +68,16 @@ module PhComposer
       # What a write through these containers meets, as `{ code, message }`, or nil: a component on the path (a line
       # group sits at the root or in plain Groups, and a write's scope is a Group path), a locked step, or storage
       # another placement draws (a pasted Group not yet made unique).
-      def write_refusal(spec, containers)
+      def write_refusal(spec, containers, scope: nil)
         unless containers.all? { |entity| entity.is_a?(Sketchup::Group) }
           return { "code" => "target.wrong_hierarchy",
                    "message" => "A #{spec.label} sits at the Model root or in plain Groups, not in a component." }
         end
-        if containers.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+        locked = containers.any? do |entity|
+          (entity.respond_to?(:locked?) && entity.locked? && !scope&.exempt_version_entity?(entity)) ||
+            BuildingVersions.locked_entity?(entity)
+        end
+        if locked
           return { "code" => "target.locked", "message" => "A Group on the path is locked; unlock it first." }
         end
         return nil unless containers.any? { |entity| entity.definition.instances.length > 1 }
@@ -92,9 +101,12 @@ module PhComposer
 
       # The strict resolver. Refuses a path that no longer resolves, a leaf that is no line group or whose record is
       # not the one named, a line group inside another and, when `mutable`, a locked or shared step.
-      def locate(spec, model, reference, mutable:, index: nil)
+      def locate(spec, scope_or_model, reference, mutable:, index: nil)
+        scope = Scope.coerce(scope_or_model)
         path = reference.fetch("group_path")
-        entities = along!(model, path, index)
+        scope.check_building_path!(path) if mutable && !scope.file?
+        entities = along!(scope.model, path, index)
+        scope.check_building_entities!(entities, :mutable => mutable) unless scope.file?
         group = entities.last
         raise CodedError.new("target.wrong_kind", "The path does not name a #{spec.label}.") unless spec.group?(group)
 
@@ -104,8 +116,8 @@ module PhComposer
           record["id"] == reference.fetch("group_id")
 
         raise_refusal(nested_refusal(spec, entities[0...-1]))
-        raise_refusal(write_refusal(spec, entities)) if mutable
-        located(spec.group_kind, reference, model, entities)
+        raise_refusal(write_refusal(spec, entities, :scope => scope)) if mutable
+        located(spec.group_kind, reference, scope.model, entities)
       end
 
       # A LocatedEntity for the last of `entities`, with the collection holding it and its parent-to-world transform.
@@ -113,7 +125,7 @@ module PhComposer
         above = entities[0...-1]
         Records::LocatedEntity.new(
           :kind => kind, :reference => DeepCopy.call(reference), :entity => entities.last,
-          :entities => above.empty? ? model.entities : LineGroups.contents(above.last),
+          :entities => above.empty? ? OccurrencePath.root_entities(model) : LineGroups.contents(above.last),
           :transform => above.reduce(Geom::Transformation.new) { |carried, entity| carried * entity.transformation },
           :parent_path => above.map(&:persistent_id)
         )

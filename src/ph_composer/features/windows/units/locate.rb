@@ -13,7 +13,7 @@ module PhComposer
         module_function
 
         def call(model, references)
-          items = Occurrences.all(model).group_by(&:path)
+          items = Occurrences.all(Scope.active(model)).group_by(&:path)
           found = references.filter_map do |reference|
             matches = items.fetch(reference.fetch("entity_path"), []).select do |item|
               item.record.fetch("id") == reference.fetch("unit_id")
@@ -35,7 +35,7 @@ module PhComposer
         def selection_entity(model, path, active_path)
           in_context = path.take(active_path.length) == active_path && path.length > active_path.length
           selected_index = in_context ? active_path.length : 0
-          collection = model.entities
+          collection = OccurrencePath.root_entities(model)
           entity = nil
           path.take(selected_index + 1).each do |id|
             matches = collection.to_a.select { |candidate| candidate.persistent_id == id }

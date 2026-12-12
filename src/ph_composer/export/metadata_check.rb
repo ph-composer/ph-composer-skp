@@ -109,15 +109,17 @@ module PhComposer
       # cutting component is not captured, so its record is not read. An unreadable record is the owner's own
       # preflight finding already. Nothing inside the containers `skip` names is read, so a contributor that
       # leaves out what a container holds checks none of it.
-      def entity_records(model, store, skip: [])
+      def entity_records(scope_or_model, store, skip: [])
+        scope = Scope.coerce(scope_or_model)
         found = []
         seen = {}
-        pending = [[model.entities, true]]
+        pending = scope.building_roots.map { |root| [root.entities, true] }
         until pending.empty?
           entities, captured = pending.shift
           entities.each do |entity|
             geometry = entity.is_a?(Sketchup::Face) || entity.is_a?(Sketchup::Edge)
             next if seen[[entity.object_id, captured]] || (geometry && !captured)
+            next if !scope.file? && BuildingVersions.version_entity?(entity)
             next if skip.any? { |container| container == entity }
 
             seen[[entity.object_id, captured]] = true

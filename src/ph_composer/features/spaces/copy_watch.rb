@@ -53,8 +53,9 @@ module PhComposer
                 end
           return if ids.empty?
 
-          held = occurrences.map { |space| space.record.fetch("id") }.tally
-          return unless ids.any? { |id| held.fetch(id, 0) > 1 }
+          version_key = Scope.for_entity(@session.model, entity).cache_key
+          held = scoped_occurrences.map { |vkey, space| [vkey, space.record.fetch("id")] }.tally
+          return unless ids.any? { |id| held.fetch([version_key, id], 0) > 1 }
 
           @work.queue(:added, [entity.persistent_id]) { |queued, more| queued | more }
         end
@@ -69,7 +70,7 @@ module PhComposer
           reset
           return if @repaired.empty?
 
-          live = occurrences.to_h { |space| [space.path, space.record.fetch("id")] }
+          live = scoped_occurrences.to_h { |vkey, space| [space.path, [vkey, space.record.fetch("id")]] }
           # Every repair is kept until the session detaches, because Redo can bring back a copy that left
           # through Undo and an unreadable Model is no evidence that one left. A copy not in the Model now is
           # skipped, not dropped, so a later Undo of an earlier batch, or another Undo after a Redo, still warns.
@@ -77,7 +78,7 @@ module PhComposer
           # made independent since holds an id of its own and is not a copy.
           held = live.values.tally
           reverted = @repaired.select do |path, id|
-            live.key?(path) && live.fetch(path) != id && held.fetch(live.fetch(path)) > 1
+            live.key?(path) && live.fetch(path).last != id && held.fetch(live.fetch(path)) > 1
           end
           return if reverted.empty?
 
@@ -121,17 +122,26 @@ module PhComposer
           found
         end
 
-        def occurrences
-          Occurrences.scan(@session.model).spaces
-        rescue CodedError => error
-          Diagnostics.log("space_copy_watch", "code" => error.code)
-          []
+        def scoped_occurrences
+          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
+            vkey = version_scope.cache_key
+            Occurrences.scan(version_scope).spaces.map { |space| [vkey, space] }
+          rescue CodedError => error
+            Diagnostics.log("space_copy_watch", "code" => error.code)
+            []
+          end
         end
 
         def copies(added)
-          occurrences.group_by { |space| space.record.fetch("id") }.flat_map do |_id, group|
-            fresh = group.select { |space| (space.path & added).any? }
-            group.length - fresh.length == 1 ? fresh : []
+          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
+            groups = Occurrences.scan(version_scope).spaces.group_by { |space| space.record.fetch("id") }
+            groups.flat_map do |_id, group|
+              fresh = group.select { |space| (space.path & added).any? }
+              group.length - fresh.length == 1 ? fresh : []
+            end
+          rescue CodedError => error
+            Diagnostics.log("space_copy_watch", "code" => error.code)
+            []
           end
         end
 
@@ -165,10 +175,12 @@ module PhComposer
         end
 
         def zone_paths
-          Zones::Occurrences.zones(@session.model).map(&:path)
-        rescue CodedError => error
-          Diagnostics.log("space_copy_watch", "code" => error.code)
-          []
+          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
+            Zones::Occurrences.zones(version_scope).map(&:path)
+          rescue CodedError => error
+            Diagnostics.log("space_copy_watch", "code" => error.code)
+            []
+          end
         end
 
         # Each repaired copy's path and the id it took, to tell on Undo whether the copy outlived its repair.

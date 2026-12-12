@@ -102,7 +102,7 @@ module PhComposer
         end
         return context_candidates(request) if params.key?("context")
 
-        scan = Occurrences.scan(request.model)
+        scan = Occurrences.scan(request.scope)
 
         faces = if params.key?("space")
                   space = Resolve.occurrence(scan, params["space"], :mutable => false)

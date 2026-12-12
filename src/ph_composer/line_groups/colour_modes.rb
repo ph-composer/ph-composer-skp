@@ -19,7 +19,7 @@ module PhComposer
       def edges(spec, read)
         types = DefinitionLists.read(read.engine, spec.type_kind, read.engine.ids(spec.type_kind)).first
                                .to_h { |record| [record.fetch("id"), record] }
-        groups, = Scan.walk(spec, read.model)
+        groups, = Scan.walk(spec, read.scope)
         rebased = Array(read.model.active_path).any? { |entity| repeated?(entity) }
         groups.reject { |occurrence| rebased && occurrence.shared }.flat_map do |occurrence|
           occurrence.edges.filter_map do |edge|

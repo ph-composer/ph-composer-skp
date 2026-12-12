@@ -89,7 +89,7 @@ module PhComposer
       # locates; each pipe or Piping group record that cannot be read, blocking; and each metadata problem the export
       # refuses. A read that refuses answers one blocking row, as the export would stop on the same cause.
       def preflight(request)
-        walked = Scan.walk(request.model)
+        walked = Scan.walk(request.scope)
         groups = walked.first
         facts, unreadable = Scan.call(request, :walked => walked)
         findings = LineGroups::ExportScan.unreadable_findings(LINE_GROUP, unreadable, groups)

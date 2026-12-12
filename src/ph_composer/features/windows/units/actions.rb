@@ -60,7 +60,7 @@ module PhComposer
         # answering another occurrence's data.
         def detail(request)
           reference = request.params.fetch("unit")
-          item = Occurrences.resolve(request.model, reference)
+          item = Occurrences.resolve(request.scope, reference)
           reads = ReadContext.new(request)
           id_counts = reads.occurrences.count { |other| other.record.fetch("id") == item.record.fetch("id") }
           reads.outline_index

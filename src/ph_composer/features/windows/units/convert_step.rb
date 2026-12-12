@@ -216,7 +216,9 @@ module PhComposer
 
         # Each rectangle again from the Model, then erased with every Edge only rectangles and hosts use.
         def verify_and_erase_rectangles!(model)
-          sources, unread = ConvertSources.read(model, @rectangles.map { |rectangle| rectangle.fetch("path") })
+          sources, unread = ConvertSources.read(
+            Scope.active(model), @rectangles.map { |rectangle| rectangle.fetch("path") }
+          )
           NativeUnit.changed!("A drawn rectangle changed after preview.") unless unread.empty?
           expected = @rectangles.to_h { |rectangle| rectangle.values_at("path", "digest") }
           unless sources.all? { |source| source.geometry.digest == expected.fetch(source.path) }

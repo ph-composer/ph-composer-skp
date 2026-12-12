@@ -12,15 +12,18 @@ module ReferrerProbe
 
   def install(target_kind, key)
     reference = PhComposer::Records::Reference.new(:key => key, :target_kind => target_kind, :cardinality => "one")
-    entries = lambda do |model|
-      model.entities.to_a.filter_map do |entity|
-        text = entity.get_attribute(DICTIONARY, "record")
-        text && PhComposer::Records::ReferenceEntry.new(:kind => KIND, :key => [entity.persistent_id],
-                                                        :record => JSON.parse(text))
+    entries = lambda do |scope_or_model|
+      PhComposer::Scope.coerce(scope_or_model).building_roots.flat_map do |root|
+        root.entities.to_a.filter_map do |entity|
+          text = entity.get_attribute(DICTIONARY, "record")
+          text && PhComposer::Records::ReferenceEntry.new(:kind => KIND, :key => root.path + [entity.persistent_id],
+                                                          :record => JSON.parse(text))
+        end
       end
     end
     target = PhComposer::Records::ReferenceTarget.new(:id => KIND, :label => "Referrer", :records => entries,
-                                                      :validate => ->(_record) { [] }, :references => [reference])
+                                                      :validate => ->(_record) { [] }, :references => [reference],
+                                                      :scoped => true)
     probe = Module.new
     probe.define_singleton_method(:name) { "ReferrerProbe" }
     probe.define_singleton_method(:install) do |registry|

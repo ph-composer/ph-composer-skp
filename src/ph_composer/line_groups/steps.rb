@@ -80,8 +80,9 @@ module PhComposer
     class GroupWriteStep
       attr_reader :affected
 
-      def initialize(spec:, updates:)
+      def initialize(spec:, updates:, allow_version_lock: false)
         @spec = spec
+        @allow_version_lock = allow_version_lock == true
         @updates = updates.map { |update| DeepCopy.frozen(update) }.freeze
         @affected = @updates.map do |update|
           { "kind" => spec.group_noun, "id" => update.fetch("after").fetch("id"), "change" => "updated",
@@ -95,8 +96,9 @@ module PhComposer
 
       def apply(model, _slots)
         index = @spec.child_lookup.call
+        scope = Scope.active(model)
         resolved = @updates.map do |update|
-          group = GroupTarget.locate(@spec, model, update.fetch("reference"), :mutable => true, :index => index).entity
+          group = GroupTarget.locate(@spec, scope, update.fetch("reference"), :mutable => true, :index => index).entity
           unless @spec.group_store.read(group) == update.fetch("before")
             raise CodedError.new("target.changed", "A #{@spec.label} changed after the command was planned.")
           end
@@ -112,8 +114,9 @@ module PhComposer
     class EdgeWriteStep
       attr_reader :affected
 
-      def initialize(spec:, updates:)
+      def initialize(spec:, updates:, allow_version_lock: false)
         @spec = spec
+        @allow_version_lock = allow_version_lock == true
         @updates = updates.map { |update| DeepCopy.frozen(update) }.freeze
         @affected = @updates.map do |update|
           record = update["after"] || update.fetch("before")
@@ -134,8 +137,12 @@ module PhComposer
       def apply(model, _slots)
         index = @spec.child_lookup.call
         store = @spec.edge_store
+        active_scope = @allow_version_lock ? nil : Scope.active(model)
+        resolver = @allow_version_lock ? Scope.path_resolver(model) : nil
         resolved = @updates.map do |update|
-          edge = EdgeTarget.locate(@spec, model, update.fetch("reference"), :mutable => true, :index => index).entity
+          reference = update.fetch("reference")
+          scope = active_scope || resolver.call(reference.fetch("entity_path")).allowing_version_lock
+          edge = EdgeTarget.locate(@spec, scope, reference, :mutable => true, :index => index).entity
           unless store.read(edge) == update.fetch("before")
             raise CodedError.new("target.changed", "An Edge changed after the command was planned.")
           end

@@ -36,7 +36,7 @@ module PhComposer
       # The entities a root-to-Edge path names, each the unique child of the one before. One lookup serves
       # every path of the call, so a run of many Edges scans their container once.
       def along(model, path, children)
-        entities = model.entities
+        entities = OccurrencePath.root_entities(model)
         chain = path.each_with_index.map do |id, index|
           matches = children.matching(entities, id)
           raise CodedError.new("target.not_found", "No single entity #{id} is at that step.") unless matches.length == 1

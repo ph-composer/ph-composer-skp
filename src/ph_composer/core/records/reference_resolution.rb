@@ -148,8 +148,9 @@ module PhComposer
       end
 
       def version_target_entries
+        file_scope = Scope.file(@model)
         @catalog.reference_targets.select { |target| target.home == :version }.flat_map do |target|
-          target.entries(@model)
+          target.entries(file_scope)
         end
       end
 

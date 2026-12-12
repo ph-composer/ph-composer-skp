@@ -21,12 +21,12 @@ module PhComposer
 
       TARGET = Records::ReferenceTarget.new(
         :id => DUCT_KIND, :label => "Duct", :schema_version => 1, :values => RECORD_KIND.values_schema,
-        :occurrence => REFERENCE, :records => ->(model) { LineGroups::EdgeTarget.entries(LINE_GROUP, model) },
+        :occurrence => REFERENCE, :records => ->(scope) { LineGroups::EdgeTarget.entries(LINE_GROUP, scope) },
         :validate => ->(record) { RECORD_KIND.problems(record) }, :references => RECORD_KIND.references,
-        :locate => lambda { |model, reference, mutable:, index: nil|
-          LineGroups::EdgeTarget.locate(LINE_GROUP, model, reference, :mutable => mutable, :index => index)
+        :locate => lambda { |scope, reference, mutable:, index: nil|
+          LineGroups::EdgeTarget.locate(LINE_GROUP, scope, reference, :mutable => mutable, :index => index)
         },
-        :locate_index => ->(_model) { Zones::ChildLookup.new }
+        :locate_index => ->(_scope) { Zones::ChildLookup.new }, :scoped => true
       )
     end
   end

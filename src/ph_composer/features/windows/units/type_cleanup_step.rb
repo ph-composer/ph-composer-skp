@@ -18,7 +18,8 @@ module PhComposer
           @index = DeepCopy.call(DefinitionIndex.read(model))
           @target = DeepCopy.call(target_type)
           @definition_id = @index[type_id]
-          @scope = MutationScope.new(:definition_ids => @definition_id ? [@definition_id] : [])
+          @scope = MutationScope.new(:definition_ids => @definition_id ? [@definition_id] : [],
+                                     :all_versions => true)
           definition = DefinitionIndex.resolve(model, type_id)
           @native_before = definition && DefinitionGeometry.capture(definition)
           @remaining_ids = definition ? definition.instances.map(&:persistent_id).sort - moved_ids : []
