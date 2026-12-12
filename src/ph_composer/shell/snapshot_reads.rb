@@ -11,9 +11,9 @@ module PhComposer
 
     attr_reader :model_generation
 
-    def self.for_session(session)
-      generation = session.respond_to?(:panel_generations) ? session.panel_generations&.model_generation : nil
-      reads = new(generation)
+    # Shares read results within one non-panel pass without touching panel-snapshot caches.
+    def self.shared
+      reads = new(nil)
       yield reads
     ensure
       reads&.close

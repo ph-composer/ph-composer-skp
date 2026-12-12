@@ -92,7 +92,7 @@ module PhComposer
         end
 
         def read(request)
-          identities = if request.snapshot_reads
+          identities = if request.snapshot_reads&.model_generation
                          self.identities(request.session).current(request.session.panel_generations.model_generation)
                        end
           selected = targets(request.model, :identities => identities)

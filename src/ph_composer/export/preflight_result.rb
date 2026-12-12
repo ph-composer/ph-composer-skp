@@ -72,7 +72,7 @@ module PhComposer
     # asks for no grant of its own, as a menu item's availability read does (Commands); a result outside
     # PREFLIGHT_RESULT is an internal error.
     def self.preflight_findings(session, registry = Registry.current)
-      SnapshotReads.for_session(session) do |reads|
+      SnapshotReads.shared do |reads|
         registry.export_contributors.values.sort_by(&:name).filter_map(&:preflight).flat_map do |name|
           declaration = registry.queries.fetch(name)
           request = HandlerRequest.for(session, :owner => declaration.owner, :name => name,

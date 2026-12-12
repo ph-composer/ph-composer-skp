@@ -371,6 +371,22 @@ class SpacesContextTest < PhComposerTestCase
     assert_equal ["space.volume_moved"], sibling.fetch("findings").map { |finding| finding.fetch("code") }
   end
 
+  def test_export_preflight_does_not_clobber_volume_context_baseline_after_leaving_volume
+    @second.transformation = Geom::Transformation.translation([10, 0, 0])
+    @model.active_path = [@zone, @space, @first]
+    PhComposer::Snapshot.build(@context)
+    @model.instance_variable_set(:@active_path, nil)
+
+    assert_equal "completed", API.export_preflight(:context => @context).fetch("status")
+    PhComposer::Export.preflight_findings(@session)
+
+    section = PhComposer::Registry.current.snapshot_sections.fetch("ph_composer.spaces.volume_context")
+    status = PhComposer::Snapshot.build(@context, :sections => [section]).dig("sections", section.name, "value")
+    sibling = status.fetch("volumes").find { |row| row.fetch("reference") == reference(@second) }
+    assert_equal [false, true], sibling.values_at("open", "moved")
+    assert_equal ["space.volume_moved"], sibling.fetch("findings").map { |finding| finding.fetch("code") }
+  end
+
   def test_the_direct_context_read_includes_an_unlocked_orphan_volume_open_at_the_root
     orphan = volume_group(300, volume_record("O"), [floor_face(301, rectangle(0, 0, 2, 2), segment_record("O"))])
     orphan.locked = false

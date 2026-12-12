@@ -16,7 +16,7 @@ module PhComposer
       def self.read(request)
         active = EditContext.current(request.model)
         ids = active.map(&:persistent_id)
-        paths = if request.snapshot_reads
+        paths = if request.snapshot_reads&.model_generation
                   self.for(request.session).paths(request.session.panel_generations.model_generation, ids)
                 else
                   active_volumes(active)
