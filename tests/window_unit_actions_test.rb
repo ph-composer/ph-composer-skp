@@ -535,6 +535,18 @@ class WindowUnitActionsTest < PhComposerTestCase
     assert_equal walks.first, walks.last, "resolving the chosen Units walks the Model once, not once each"
   end
 
+  def test_batch_targets_refuse_a_missing_and_an_ambiguous_path_from_one_walk
+    place(2.0)
+    item = U::Occurrences.all(@model).first
+    missing = item.reference.merge("entity_path" => [999_999])
+    error = assert_raises(PhComposer::CodedError) { U::Repairs.targets(@model, [item.reference, missing]) }
+    assert_equal "target.not_found", error.code
+    U::Occurrences.stub(:all, [item, item.dup]) do
+      error = assert_raises(PhComposer::CodedError) { U::Repairs.targets(@model, [item.reference]) }
+      assert_equal "target.ambiguous", error.code
+    end
+  end
+
   def test_public_reset_reports_shared_definition_and_restores_geometry_in_one_undo
     place(2.0)
     place(7.0)
