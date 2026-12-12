@@ -13,7 +13,7 @@ module PhComposer
         module_function
 
         def call(model, references)
-          items = Occurrences.all(Scope.file(model)).group_by(&:path)
+          items = Occurrences.all(Scope.active(model)).group_by(&:path)
           found = references.filter_map do |reference|
             matches = items.fetch(reference.fetch("entity_path"), []).select do |item|
               item.record.fetch("id") == reference.fetch("unit_id")

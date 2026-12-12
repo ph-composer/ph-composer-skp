@@ -119,23 +119,34 @@ module PhComposer
         # returned plan is what the type's delete hands the engine, so its reference check reads the Edges
         # as they will stand. An assigned Edge the rewrite cannot reach refuses the whole delete.
         def replace_type(request, proposal, from:, to:)
-          entries = Target.entries(request.model).select { |entry| entry.record["thermal_bridge_type_id"] == from }
-          entries.each { |entry| Assignment.validate!(entry.record) }
-          rows = contained(request, entries.map(&:key))
-          index = request.locate_index(EDGE_KIND)
+          entries_by_scope = Target.entries(Scope.file(request.model))
+                                   .select { |entry| entry.record["thermal_bridge_type_id"] == from }
+                                   .group_by { |entry| Scope.for_path(request.model, entry.key) }
           updates = []
           stranded = []
-          entries.zip(rows).each do |entry, row|
-            located, reason = reachable(request, row, entry.record, index)
-            if located
-              updates << replacement(located, entry.record, to)
-            else
-              stranded << { "id" => entry.record.fetch("id"), "path" => entry.key, "reason" => reason }
+          removals_by_scope = []
+          entries_by_scope.each do |version_scope, entries|
+            scoped_request = request.with(:scope => version_scope.allowing_version_lock)
+            entries.each { |entry| Assignment.validate!(entry.record) }
+            rows = contained(scoped_request, entries.map(&:key))
+            index = scoped_request.locate_index(EDGE_KIND)
+            version_updates = []
+            entries.zip(rows).each do |entry, row|
+              located, reason = reachable(scoped_request, row, entry.record, index)
+              if located
+                version_updates << replacement(located, entry.record, to)
+              else
+                stranded << { "id" => entry.record.fetch("id"), "path" => entry.key, "reason" => reason }
+              end
             end
+            removals_by_scope << [scoped_request, version_updates]
+            updates.concat(version_updates)
           end
           refuse_stranded(from, stranded) unless stranded.empty?
-          check_removals!(request, proposal, updates)
-          propose(proposal, updates)
+          removals_by_scope.each do |scoped_request, version_updates|
+            check_removals!(scoped_request, proposal, version_updates)
+          end
+          propose(proposal, updates, :allow_version_lock => true)
           plan(updates)
         end
 
@@ -207,7 +218,7 @@ module PhComposer
           return if removed.empty?
 
           gone = removed.map { |row| key(row.fetch("reference")) }
-          kept = Target.entries(request.model).reject { |entry| gone.include?(entry.key) }
+          kept = Target.entries(request.scope).reject { |entry| gone.include?(entry.key) }
                        .map { |entry| entry.record["id"] }
           checked = plan(removed)
           (removed.map { |row| row.fetch("before").fetch("id") }.uniq - kept).each do |id|
@@ -236,13 +247,14 @@ module PhComposer
             "entity_path" => row.fetch("entity_path"), "entity_id" => record.fetch("id") }
         end
 
-        def propose(proposal, updates)
+        def propose(proposal, updates, allow_version_lock: false)
           return if updates.empty?
 
           scopes = updates.map { |row| row.fetch("reference").fetch("zone_path")[0...-1] }.uniq.map do |path|
             PhComposer::Operations::EntityScope.new(path)
           end
-          proposal.add_step(WriteStep.new(:updates => updates), :scopes => scopes)
+          proposal.add_step(WriteStep.new(:updates => updates, :allow_version_lock => allow_version_lock),
+                            :scopes => scopes)
         end
 
         def plan(updates)

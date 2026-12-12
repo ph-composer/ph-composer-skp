@@ -23,16 +23,19 @@ module PhComposer
     # (descriptor.rb). `references` are the record's outgoing core references, which the engine's
     # incoming-reference scan enforces as it does a catalog kind's reference fields.
     #
-    # The optional `locate:` is the owner's resolver, `->(model, reference, mutable:, index:)`, returning a
+    # The optional `locate:` is the owner's resolver, `->(scope_or_model, reference, mutable:, index:)`, returning a
     # LocatedEntity or raising the owner's `target.*` refusals. Other features reach it through
-    # `request.locate`. The optional `locate_index:`, `->(model) { index }`, builds the owner's read-phase
+    # `request.locate`. The optional `locate_index:`, `->(scope_or_model) { index }`, builds the owner's read-phase
     # index: an opaque value that a caller locating many references in a phase with no write in it builds
-    # once and passes as `index:`, so the owner walks the Model once rather than once per reference.
+    # once and passes as `index:`, so the owner walks once rather than once per reference. When `scoped:` is
+    # true (only permitted for `home: :version`), `records:`, `locate:` and `locate_index:` receive `Scope`;
+    # otherwise (`scoped: false`, the default) they receive `Sketchup::Model` for extension compatibility.
     class ReferenceTarget
-      attr_reader :id, :label, :provider, :validator, :descriptor, :home
+      attr_reader :id, :label, :provider, :validator, :descriptor, :home, :scoped
 
       def initialize(id:, label:, records:, validate:, schema_version: nil, values: Descriptor::ANY_OBJECT,
-                     occurrence: nil, references: [], locate: nil, locate_index: nil, home: :version)
+                     occurrence: nil, references: [], locate: nil, locate_index: nil, home: :version,
+                     scoped: false)
         @id = DeepCopy.frozen(id)
         @label = DeepCopy.frozen(label)
         @provider = records
@@ -40,6 +43,7 @@ module PhComposer
         @resolver = locate
         @index_builder = locate_index
         @home = home
+        @scoped = scoped == true
         @descriptor = Descriptor.new(:kind => id, :label => label, :schema_version => schema_version,
                                      :values_schema => values, :occurrence_schema => occurrence,
                                      :references => references)
@@ -58,6 +62,10 @@ module PhComposer
 
       def locatable?
         !@resolver.nil?
+      end
+
+      def declaration_problems
+        @home == :model && @scoped ? ["cannot declare scoped: true with home: :model"] : []
       end
 
       # The owner's read-phase index for `scope_or_model`, or nil when the owner declares none.
@@ -81,9 +89,9 @@ module PhComposer
       private
 
       def target_argument(scope_or_model)
-        return scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model if @home == :model
+        return Scope.coerce(scope_or_model) if @scoped && @home != :model
 
-        Scope.coerce(scope_or_model)
+        scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
       end
     end
 

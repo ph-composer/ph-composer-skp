@@ -110,7 +110,8 @@ module PhComposer
       BuildingVersions.index(model).map { |entry| for_entry(model, entry) }
     end
 
-    def initialize(model, kind:, state:, versioned:, entry: nil, version_id: nil, version_name: nil)
+    def initialize(model, kind:, state:, versioned:, entry: nil, version_id: nil, version_name: nil,
+                   allow_version_lock: false)
       @model = model
       @kind = kind
       @state = state
@@ -118,6 +119,7 @@ module PhComposer
       @entry = entry
       @version_id = version_id
       @version_name = version_name
+      @allow_version_lock = allow_version_lock == true
       freeze
     end
 
@@ -131,6 +133,23 @@ module PhComposer
 
     def writable?
       @state == :root || @state == :group || @state == :file
+    end
+
+    def allow_version_lock?
+      @allow_version_lock
+    end
+
+    # Authorizes bypassing a valid, unlocked-above Building Group's own native SketchUp lock only for
+    # explicit file-wide `:model`-home Type updates; never for component, unreadable or locked-flagged versions.
+    def allowing_version_lock
+      return self if @allow_version_lock || !writable_unlocked_version_group?
+
+      self.class.new(@model, :kind => @kind, :state => @state, :versioned => @versioned, :entry => @entry,
+                             :version_id => @version_id, :version_name => @version_name, :allow_version_lock => true)
+    end
+
+    def exempt_version_entity?(entity)
+      @allow_version_lock && @state == :group && !@entry.nil? && entity.equal?(@entry.entity)
     end
 
     def group
@@ -163,22 +182,48 @@ module PhComposer
       return @model if record_kind.home == :model
       raise InternalError, "File scope cannot write a version-owned record kind." if file?
 
-      case @state
-      when :root then @model
-      when :group then @entry.entity
-      when :component
-        label = version_name ? "\"#{version_name}\"" : version_id
+      require_writable!
+      @state == :root ? @model : @entry.entity
+    end
+
+    def require_writable!
+      raise InternalError, "File scope cannot write a single Building Version." if file?
+      return self if @state == :root || @state == :group
+
+      refuse_unwritable!
+    end
+
+    # Refuses explicit-path building mutations that land outside the active writable Building Version.
+    def check_building_path!(path)
+      require_writable!
+      return self unless @versioned
+
+      prefix = @entry.path
+      return self if path.is_a?(Array) && path.length > prefix.length && path[0, prefix.length] == prefix
+
+      raise CodedError.new("target.not_found", "That occurrence is not in the active Building Version.")
+    end
+
+    # Validates a resolved entity chain for site-wide operations such as Shading: allows shared site-root
+    # entities outside every version or entities inside this writable version, while refusing inactive,
+    # component or unreadable versions.
+    def check_site_path!(entities)
+      version_entity = entities.find { |entity| BuildingVersions.version_entity?(entity) }
+      return self unless version_entity
+      if version_entity.is_a?(Sketchup::ComponentInstance)
         raise CodedError.new("target.wrong_kind",
-                             "Building Version #{label} is a component and is read-only. Nothing was written.")
-      when :unreadable
-        raise CodedError.new("record.unreadable",
-                             "The active Building Version record cannot be read. Nothing was written.")
-      when :ambiguous
-        raise CodedError.new("target.ambiguous",
-                             "Building Version #{version_id} occurs more than once. Nothing was written.")
-      else
-        raise CodedError.new("target.not_found", "No Building Version is active. Nothing was written.")
+                             "That Building Version is a component and is read-only. Nothing was written.")
       end
+
+      entry = BuildingVersions.index(@model).find { |item| item.entity.equal?(version_entity) }
+      if entry.nil? || entry.unreadable?
+        raise CodedError.new("record.unreadable",
+                             "That Building Version record cannot be read. Nothing was written.")
+      end
+      return self if @state == :group && @entry && version_entity.equal?(@entry.entity)
+
+      refuse_unwritable! unless @state == :root || @state == :group || @state == :file
+      raise CodedError.new("target.not_found", "That entity belongs to an inactive Building Version.")
     end
 
     # The container roots building-scoped geometry walks start from, keeping root-to-leaf paths intact.
@@ -188,10 +233,11 @@ module PhComposer
         [Root.new(:entities => @model.entities, :path => [], :transform => Geom::Transformation.new,
                   :shared => false, :locked => false)]
       when :group, :component
+        locked = @entry.locked_above || (@entry.locked_flag? == true)
         [Root.new(:entities => OccurrencePath.contents(@entry.entity), :path => @entry.path.dup,
                   :transform => @entry.transform,
                   :shared => @entry.shared_above || @entry.component? || OccurrencePath.shared?(@entry.entity),
-                  :locked => @entry.locked_above)]
+                  :locked => locked)]
       else
         []
       end
@@ -220,7 +266,7 @@ module PhComposer
     end
 
     def cache_key
-      [@kind, @state, version_id, @entry&.entity&.persistent_id]
+      [@kind, @state, version_id, @entry&.entity&.persistent_id, @allow_version_lock]
     end
 
     def ==(other)
@@ -230,6 +276,29 @@ module PhComposer
 
     def hash
       [@model.object_id, cache_key].hash
+    end
+
+    private
+
+    def writable_unlocked_version_group?
+      @state == :group && !@entry.nil? && !@entry.locked_above && !@entry.locked_flag?
+    end
+
+    def refuse_unwritable!
+      case @state
+      when :component
+        label = version_name ? "\"#{version_name}\"" : version_id
+        raise CodedError.new("target.wrong_kind",
+                             "Building Version #{label} is a component and is read-only. Nothing was written.")
+      when :unreadable
+        raise CodedError.new("record.unreadable",
+                             "The active Building Version record cannot be read. Nothing was written.")
+      when :ambiguous
+        raise CodedError.new("target.ambiguous",
+                             "Building Version #{version_id} occurs more than once. Nothing was written.")
+      else
+        raise CodedError.new("target.not_found", "No Building Version is active. Nothing was written.")
+      end
     end
   end
 end

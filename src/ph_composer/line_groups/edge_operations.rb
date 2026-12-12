@@ -44,24 +44,28 @@ module PhComposer
       def replace_type(spec, request, proposal, from:, to:)
         updates = []
         stranded = []
-        index = request.locate_index(spec.edge_kind)
-        EdgeTarget.entries(spec, Scope.file(request.model)).each do |entry|
-          next unless entry.record[spec.type_key] == from
-
-          reference = { "group_path" => entry.key[0...-1], "entity_path" => entry.key,
-                        "entity_id" => entry.record["id"] }
-          begin
-            # The scan found it; the rewrite starts from the record as stored, which must be valid.
-            edge = request.locate(spec.edge_kind, reference, :index => index).entity
-            before = spec.validate_edge!(spec.edge_store.read(edge))
-            updates << update(spec, reference, before, spec.validate_edge!(before.merge(spec.type_key => to)))
-          rescue CodedError => error
-            stranded << { "path" => entry.key, "reason" => error.code }
+        matching = EdgeTarget.entries(spec, Scope.file(request.model)).select do |entry|
+          entry.record[spec.type_key] == from
+        end
+        matching.group_by { |entry| Scope.for_path(request.model, entry.key) }.each do |version_scope, entries|
+          scoped_request = request.with(:scope => version_scope.allowing_version_lock)
+          index = scoped_request.locate_index(spec.edge_kind)
+          entries.each do |entry|
+            reference = { "group_path" => entry.key[0...-1], "entity_path" => entry.key,
+                          "entity_id" => entry.record["id"] }
+            begin
+              # The scan found it; the rewrite starts from the record as stored, which must be valid.
+              edge = scoped_request.locate(spec.edge_kind, reference, :index => index).entity
+              before = spec.validate_edge!(spec.edge_store.read(edge))
+              updates << update(spec, reference, before, spec.validate_edge!(before.merge(spec.type_key => to)))
+            rescue CodedError => error
+              stranded << { "path" => entry.key, "reason" => error.code }
+            end
           end
         end
         refuse_stranded(spec, from, stranded) unless stranded.empty?
 
-        propose(spec, proposal, updates)
+        propose(spec, proposal, updates, :allow_version_lock => true)
         plan(spec, updates)
       end
 
@@ -132,13 +136,15 @@ module PhComposer
         end
       end
 
-      def propose(spec, proposal, updates)
+      def propose(spec, proposal, updates, allow_version_lock: false)
         return if updates.empty?
 
         scopes = updates.map { |row| row.dig("reference", "group_path")[0...-1] }.uniq.map do |path|
           PhComposer::Operations::EntityScope.new(path)
         end
-        proposal.add_step(EdgeWriteStep.new(:spec => spec, :updates => updates), :scopes => scopes)
+        proposal.add_step(EdgeWriteStep.new(:spec => spec, :updates => updates,
+                                            :allow_version_lock => allow_version_lock),
+                          :scopes => scopes)
       end
 
       def plan(spec, updates)

@@ -30,7 +30,7 @@ module PhComposer
 
             zone = container && ZONE_STORE.read(entity)
             stamp = STAMP_STORE.read(entity)
-            entity_locked = container && !version_container && entity.locked?
+            entity_locked = container && entity.locked?
             [[ZONE_STORE, zone, true], [STAMP_STORE, stamp, false]].each do |store, record, is_zone|
               next unless record
 

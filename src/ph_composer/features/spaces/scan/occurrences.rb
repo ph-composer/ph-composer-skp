@@ -127,8 +127,7 @@ module PhComposer
         space_record = reader.call(SPACE_STORE, SPACE, entity, path)
         volume_record = reader.call(VOLUME_STORE, VOLUME, entity, path)
         # A Volume's own lock is its protection, which Spaces writes; any other lock is the user's.
-        # A Building Group's lock is skipped so edits and Type changes can reach inactive versions.
-        child_locked = locked || (!version_container && entity.locked? && volume_record.nil?)
+        child_locked = locked || (entity.locked? && volume_record.nil?)
         context = { :found => found, :shared => child_shared, :locked => child_locked, :reader => reader,
                     :descend_versions => descend_versions }
         if space_record

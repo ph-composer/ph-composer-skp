@@ -76,9 +76,9 @@ module PhComposer
       # `[this side, other side, other Zone's name]` for a Face in a current Surface pair with a Zone export
       # includes, or nil.
       def shared_pair(request, face, record, index)
-        return nil unless Zones::Adjacency.state(request.model, face, record, :index => index) == "current"
+        return nil unless Zones::Adjacency.state(index.scope, face, record, :index => index) == "current"
 
-        other = Zones::Occurrences.resolve_face(request.scope, record.dig("adjacency", "counterpart"), :index => index)
+        other = Zones::Occurrences.resolve_face(index.scope, record.dig("adjacency", "counterpart"), :index => index)
         return nil unless Zones::Schema.exported?(other.zone.record)
 
         theirs = FACE_STORE.read(other.entity)
@@ -152,24 +152,27 @@ module PhComposer
       # moved out of every Zone, or held in storage another placement shares, is never rewritten from
       # here; the delete refuses and names it.
       def reassignable_faces(scope_or_model, attached_zone_id)
-        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
+        index = Zones::Index.new(scope_or_model)
+        scope = index.scope
         reasons = {}
-        reachable = referencing_faces(scope_or_model, attached_zone_id).select do |occurrence, record|
-          Zones::Occurrences.resolve_face(model, occurrence.reference(record.fetch("id")), :mutable => true)
+        reachable = referencing_faces(scope, attached_zone_id, :index => index).select do |occurrence, record|
+          Zones::Occurrences.resolve_face(scope, occurrence.reference(record.fetch("id")),
+                                          :mutable => true, :index => index)
         rescue CodedError => error
           reasons[occurrence.zone.path + occurrence.path] = error.code
           false
         end
-        keys = reachable.map { |occurrence, _record| occurrence.zone.path + occurrence.path }
-        stranded = ReferenceTargets.entries(scope_or_model).select do |entry|
+        keys = reachable.to_set { |occurrence, _record| occurrence.zone.path + occurrence.path }
+        stranded = ReferenceTargets.entries(scope).select do |entry|
           entry.record["attached_zone_id"] == attached_zone_id && !keys.include?(entry.key)
         end
-        refuse_stranded!(model, attached_zone_id, stranded, reasons) unless stranded.empty?
+        refuse_stranded!(scope.model, attached_zone_id, stranded, reasons) unless stranded.empty?
         reachable
       end
 
-      def referencing_faces(scope_or_model, attached_zone_id)
-        Zones::Occurrences.zones(scope_or_model).flat_map { |zone| Zones::Occurrences.faces(zone) }
+      def referencing_faces(scope_or_model, attached_zone_id, index: nil)
+        Zones::Occurrences.zones(scope_or_model, :index => index)
+                          .flat_map { |zone| Zones::Occurrences.faces(zone, :index => index) }
                           .filter_map do |occurrence|
           record = FACE_STORE.read(occurrence.entity)
           [occurrence, record] if record && record["attached_zone_id"] == attached_zone_id

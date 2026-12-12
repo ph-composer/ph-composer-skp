@@ -65,7 +65,7 @@ module PhComposer
           feature.reference_target(Records::ReferenceTarget.new(
             :id => STAMP_KIND, :label => "Zone membership stamp",
             :records => Inventory.method(:stamp_entries), :validate => Inventory.method(:stamp_problems),
-            :references => CHOICE_REFERENCES
+            :references => CHOICE_REFERENCES, :scoped => true
           ))
           feature.query("#{PREFIX}.all", :description => "Model-owned Segment/Level choices and adoption preview.",
                                          :response => { "bounded" => false, "prefer" => "#{PREFIX}.list" },

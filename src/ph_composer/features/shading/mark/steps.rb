@@ -24,8 +24,15 @@ module PhComposer
         # Resolve every entity and check it is as planned before writing any, so a change since planning aborts
         # the command rather than leaving half of it written.
         def apply(model, _slots)
+          scope = Scope.active(model)
           resolved = @updates.map do |update|
-            entity = Targets.resolve!(model, update.fetch("entity_path")).last
+            entities = Targets.resolve!(model, update.fetch("entity_path"))
+            scope.check_site_path!(entities)
+            if entities.any? { |item| Targets.locked?(item) }
+              raise CodedError.new("target.locked", "That entity or a Group above it is locked.")
+            end
+
+            entity = entities.last
             unless Mark.marked?(entity) == update.fetch("marked")
               raise CodedError.new("target.changed", "An entity's shading mark changed after the command was planned.")
             end

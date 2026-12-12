@@ -72,7 +72,309 @@ class BuildingVersionsParityTest < PhComposerTestCase
     assert_equal canonicalize_hbjson(root_hbjson), canonicalize_hbjson(ver_hbjson)
   end
 
+  def test_cross_version_zone_adoption_refusal_and_single_version_adoption
+    fixture = seed_two_version_identical_building
+    v2_only_level = seed_pasted_zone_needing_adoption(fixture)
+
+    options = query_value("ph_composer.zones.options.all")
+    adoption = options.fetch("adoption")
+    assert adoption.fetch("required"), options.inspect
+    assert_includes adoption.fetch("sources").map { |row| row.fetch("name") }, "V2 Penthouse"
+
+    zone_vals = { "name" => "Pasted From V2", "building_segment_id" => fixture.fetch(:seg_id),
+                  "level_id" => v2_only_level, "ground_depth_mm" => 0.0 }
+    edit_res = invoke("ph_composer.zones.update",
+                      "reference" => { "zone_id" => "zon_BBBBBBBBBBBB",
+                                       "zone_path" => [fixture.fetch(:v1_group).persistent_id, 19_900] },
+                      "values" => zone_vals.merge("name" => "Denied"), "expected_values" => zone_vals)
+    assert_equal %w[refused zone.options_adoption_required], edit_res.values_at("status", "code")
+    assert(PhComposer::Export.preflight_findings(@session).any? do |row|
+      row["blocks_export"] && row.fetch("code") == "zone.options_adoption_required"
+    end)
+
+    v2_engine = PhComposer::Records::Engine.new(Scope.version(@model, fixture.fetch(:v2_id)),
+                                                PhComposer::Registry.current.catalog)
+    v1_levels_before = options.fetch("levels").length
+    v2_levels_before = v2_engine.ids(PhComposer::Zones::Options::LEVEL_KIND).sort
+    mappings = adoption.fetch("sources").map do |source|
+      target = source.fetch("collection") == "building_segment" ? fixture.fetch(:seg_id) : nil
+      { "source" => source.fetch("key"), "target_id" => target,
+        "name" => source.fetch("name"), "colour" => source.fetch("colour") }
+    end
+    assert_equal "completed", invoke("ph_composer.zones.options.adopt", "mappings" => mappings).fetch("status")
+    refute query_value("ph_composer.zones.options.all").dig("adoption", "required")
+    assert_equal v1_levels_before + 1, query_value("ph_composer.zones.options.all").fetch("levels").length
+    assert_equal v2_levels_before, v2_engine.ids(PhComposer::Zones::Options::LEVEL_KIND).sort
+  end
+
+  def test_face_classify_and_window_operations_reach_both_versions
+    fixture = seed_two_version_identical_building
+    face = fixture.fetch(:v1_zone).entities.to_a.grep(Sketchup::Face).first
+    face_rec = PhComposer::Zones::Faces::FACE_STORE.read(face)
+    face_ref = { "zone_id" => "zon_AAAAAAAAAAAA",
+                 "zone_path" => [fixture.fetch(:v1_group).persistent_id, fixture.fetch(:v1_zone).persistent_id],
+                 "entity_path" => [face.persistent_id], "entity_id" => face_rec.fetch("id") }
+
+    classify = invoke("ph_composer.zones.faces.classify",
+                      "faces" => [face_ref], "expected_values" => {},
+                      "intent" => { "face_type" => { "mode" => "set", "value" => "Wall" },
+                                    "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } })
+    assert_equal "completed", classify.fetch("status"), classify.inspect
+    clear = invoke("ph_composer.zones.faces.clear_classification",
+                   "faces" => [face_ref.merge("entity_id" => classify.dig("value", "face_ids", 0))])
+    assert_equal "completed", clear.fetch("status"), clear.inspect
+
+    resize = invoke("ph_composer.windows.types.update",
+                    "id" => fixture.fetch(:wnt_id), "values" => { "rows_m" => [1.2] },
+                    "expected_values" => { "rows_m" => fixture.fetch(:wnt_record).fetch("rows_m") })
+    assert_equal "completed", resize.fetch("status"), resize.inspect
+
+    v1_unit = PhComposer::Windows::Units::Occurrences.all(Scope.active(@model)).first
+    v1_unit.entity.definition.name = "Edited Primary"
+    assert_equal "completed",
+                 invoke("ph_composer.windows.units.reset_to_type", "units" => [v1_unit.reference]).fetch("status")
+
+    wnt_del = invoke("ph_composer.windows.types.delete",
+                     "id" => fixture.fetch(:wnt_id), "replacement_id" => nil, "expected_values" => {})
+    assert_equal "completed", wnt_del.fetch("status"), wnt_del.inspect
+    assert_empty PhComposer::Windows::Units::Occurrences.all(Scope.file(@model))
+  end
+
+  def test_shared_type_deletes_reach_both_versions
+    fixture = seed_two_version_identical_building
+    assert_equal "completed",
+                 invoke("ph_composer.thermal_bridges.types.delete",
+                        "id" => fixture.fetch(:tbt_id), "replacement_id" => nil,
+                        "expected_values" => {}).fetch("status")
+
+    asm2_res = invoke("ph_composer.assemblies.assemblies.create",
+                      "values" => { "name" => "Wall Replacement", "type" => "Wall",
+                                    "exterior_condition" => "Outdoors", "orientation" => "first_layer_outside",
+                                    "layers" => [{ "id" => "lyr_RRRRRRRRRRRR", "thickness_mm" => 100.0,
+                                                   "segments" => [{ "id" => "seg_RRRRRRRRRRRR", "width_mm" => 1000.0,
+                                                                    "material_id" => "mat_Wool00000001",
+                                                                    "is_continuous_insulation" => false,
+                                                                    "steel_stud_spacing_mm" => nil }] }] })
+    assert_equal "completed", asm2_res.fetch("status"), asm2_res.inspect
+    unlock_fixture_volumes!(fixture)
+    asm_del = invoke("ph_composer.assemblies.assemblies.delete",
+                     "id" => fixture.fetch(:asm_id), "replacement_id" => asm2_res.dig("value", "id"),
+                     "expected_values" => {})
+    assert_equal "completed", asm_del.fetch("status"), asm_del.inspect
+    assert_equal "completed",
+                 invoke("ph_composer.piping.pipe_types.delete",
+                        "id" => fixture.fetch(:ppt_id), "replacement_id" => nil,
+                        "expected_values" => {}).fetch("status")
+    assert_equal "completed",
+                 invoke("ph_composer.ducting.duct_types.delete",
+                        "id" => fixture.fetch(:dct_id), "replacement_id" => nil,
+                        "expected_values" => {}).fetch("status")
+  end
+
+  def test_explicit_paths_refuse_inactive_versions_and_read_only_targets
+    fixture = seed_two_version_identical_building
+    v2_rect = add_v2_convert_rectangle(fixture.fetch(:v2_group))
+    rev_before = @session.revision
+    v2_scope = Scope.version(@model, fixture.fetch(:v2_id))
+    v2_units_before = PhComposer::Windows::Units::Occurrences.all(v2_scope).length
+    v1_units_before = PhComposer::Windows::Units::Occurrences.all(Scope.active(@model)).length
+
+    review = PhComposer::API.query(:context => @context, :name => "ph_composer.windows.units.convert_review",
+                                   :params => { "paths" => [[20_000, 99_890]] })
+    assert_empty review.dig("value", "groups")
+    assert_equal 1, review.dig("value", "left_out").length
+
+    convert = invoke("ph_composer.windows.units.convert",
+                     "groups" => [{ "sources" => [{ "path" => [20_000, 99_890], "digest" => "sha256:bad" }] }])
+    assert_equal "refused", convert.fetch("status")
+    assert_includes fixture.fetch(:v2_group).entities.to_a, v2_rect
+    assert_equal [v1_units_before, v2_units_before, rev_before],
+                 [PhComposer::Windows::Units::Occurrences.all(Scope.active(@model)).length,
+                  PhComposer::Windows::Units::Occurrences.all(v2_scope).length, @session.revision]
+
+    unlink = invoke("ph_composer.piping.groups.unlink",
+                    "group" => { "group_id" => "ppg_AAAAAAAAAAAA", "group_path" => [20_000, 20_200] })
+    assert_equal "refused", unlink.fetch("status")
+    assert_equal rev_before, @session.revision
+    assert_shading_clear_refusals(fixture, rev_before)
+  end
+
+  def test_locked_active_space_nav_root_window_exclusion_and_locate
+    fixture = seed_two_version_identical_building
+    fixture.fetch(:v1_group).locked = true
+    space_ref = { "space_id" => "spc_AAAAAAAAAAAA", "entity_path" => [10_000, 10_100, 10_043] }
+    open_res = PhComposer::API.view(:context => @context, :name => "ph_composer.spaces.context.open",
+                                    :params => { "reference" => space_ref })
+    assert_equal %w[refused target.locked], open_res.values_at("status", "code")
+
+    locate_res = PhComposer::API.view(:context => @context, :name => "ph_composer.spaces.locate",
+                                      :params => { "reference" => space_ref })
+    assert_equal "completed", locate_res.fetch("status"), locate_res.inspect
+    assert_empty locate_res.dig("value", "path")
+    assert_equal [fixture.fetch(:v1_group)], @model.selection.to_a
+    fixture.fetch(:v1_group).locked = false
+
+    v2_win_locate = PhComposer::API.view(
+      :context => @context, :name => "ph_composer.windows.units.locate",
+      :params => { "units" => [{ "unit_id" => "wun_AAAAAAAAAAAA", "entity_path" => [20_000, 20_100, 20_020] }] }
+    )
+    assert_equal "completed", v2_win_locate.fetch("status"), v2_win_locate.inspect
+    assert_empty v2_win_locate.dig("value", "units")
+    face_ref = { "zone_id" => "zon_AAAAAAAAAAAA", "zone_path" => [20_000, 20_100],
+                 "entity_path" => [20_001], "entity_id" => "fac_000000000001" }
+    v2_face_locate = PhComposer::API.view(:context => @context, :name => "ph_composer.zones.faces.locate",
+                                          :params => { "faces" => [face_ref] })
+    assert_equal({ "found" => 0, "missing" => 1 }, v2_face_locate.fetch("value"))
+  end
+
+  def test_loose_root_window_exclusion_and_watcher_isolation
+    fixture = seed_two_version_identical_building
+    bad_v2_unit = Sketchup::ComponentInstance.new(
+      29_920, fixture.fetch(:wnt_defn), { PhComposer::Windows::Units::STORE.dictionary => { "record" => "{broken" } }
+    )
+    fixture.fetch(:v2_group).entities << bad_v2_unit
+    v1_unit = PhComposer::Windows::Units::Occurrences.all(Scope.active(@model)).first
+    rename_v1 = invoke("ph_composer.windows.units.rename",
+                       "unit" => v1_unit.reference, "name" => "North Win", "expected_name" => v1_unit.entity.name)
+    assert_equal "completed", rename_v1.fetch("status"), rename_v1.inspect
+
+    loose_win = Sketchup::ComponentInstance.new(88_020, fixture.fetch(:wnt_defn), {})
+    PhComposer::Windows::Units::STORE.write(
+      loose_win, "id" => "wun_AAAAAAAAAAAA", "schema_version" => 1,
+                 "window_type_id" => fixture.fetch(:wnt_id), "anchor" => "sill_center", "user_data" => {}
+    )
+    @model.entities << loose_win
+    findings = PhComposer::Export.preflight_findings(@session).select do |row|
+      row.fetch("blocks_export") && row.fetch("section") != "ph_composer.certification"
+    end
+    assert_empty findings, findings.inspect
+    @model.entities.delete(loose_win)
+
+    space_watch = @session.feature_state(:spaces_copy_watch)
+    space_watch.added(fixture.fetch(:v1_space))
+    refute space_watch.pending?
+    assert_unreadable_v2_zone_does_not_suppress_v1_copies(fixture)
+  end
+
+  def test_file_wide_usage_and_locked_wrapper_line_group_refusals
+    fixture = seed_two_version_identical_building
+
+    faces_all = query_value("ph_composer.zones.faces.all")
+    assert_equal 6, faces_all.fetch("faces").length
+    usage_row = faces_all.fetch("assembly_usage").find { |row| row.fetch("assembly_id") == fixture.fetch(:asm_id) }
+    assert_equal 12, usage_row.fetch("face_count")
+
+    pipe_types = query_value("ph_composer.piping.pipe_types.all").fetch("records")
+    pipe_row = pipe_types.find { |row| row.fetch("id") == fixture.fetch(:ppt_id) }
+    assert pipe_row.fetch("used_length_m").positive?
+    single_len = pipe_row.fetch("used_length_m") / 2.0
+    assert_in_delta 3.0, single_len, 1e-6
+
+    duct_types = query_value("ph_composer.ducting.duct_types.all").fetch("records")
+    duct_row = duct_types.find { |row| row.fetch("id") == fixture.fetch(:dct_id) }
+    assert_in_delta 6.0, duct_row.fetch("used_length_m"), 1e-6
+
+    pipe_list = query_value("ph_composer.piping.groups.list")
+    refute(pipe_list.fetch("groups").any? { |row| row.fetch("copied") })
+
+    wrapper = Sketchup::Group.new(95_001, Sketchup::Entities.new([fixture.fetch(:v1_group)]), {},
+                                  :name => "LockedWrapper", :locked => true)
+    @model.entities.delete(fixture.fetch(:v1_group))
+    @model.entities << wrapper
+
+    wrapped_pipes = query_value("ph_composer.piping.groups.list").fetch("groups")
+    assert_equal "target.locked", wrapped_pipes.first.dig("write_refusal", "code")
+    wrapped_ducts = query_value("ph_composer.ducting.groups.list").fetch("groups")
+    assert_equal "target.locked", wrapped_ducts.first.dig("write_refusal", "code")
+  end
+
   private
+
+  def seed_pasted_zone_needing_adoption(fixture)
+    v2_engine = PhComposer::Records::Engine.new(Scope.version(@model, fixture.fetch(:v2_id)),
+                                                PhComposer::Registry.current.catalog)
+    changes = PhComposer::Records::ChangeSet.new
+    level_id = v2_engine.propose_create(PhComposer::Zones::Options::LEVEL_KIND, changes,
+                                        :values => { "name" => "V2 Penthouse", "colour" => "#336699" })
+    v2_engine.apply(changes)
+    pasted_face = Sketchup::Face.new(19_901, {})
+    pasted_zone = Sketchup::Group.new(19_900, Sketchup::Entities.new([pasted_face]), {}, :name => "Pasted")
+    pasted_rec = {
+      "id" => "zon_BBBBBBBBBBBB", "schema_version" => PhComposer::Zones::ZONE_SCHEMA_VERSION,
+      "name" => "Pasted From V2", "building_segment_id" => fixture.fetch(:seg_id),
+      "level_id" => level_id, "ground_depth_mm" => 0.0,
+      "choice_evidence" => {
+        "source_model_id" => "zmo_AAAAAAAAAAAA",
+        "building_segment" => { "id" => fixture.fetch(:seg_id), "schema_version" => 1, "name" => "SegA",
+                                "colour" => "#1F7478", "export_identifier" => "bseg_parity_shared_001" },
+        "level" => { "id" => level_id, "schema_version" => 1, "name" => "V2 Penthouse", "colour" => "#336699" }
+      },
+      "user_data" => {}, "extension_data" => {}
+    }
+    PhComposer::Zones::ZONE_STORE.write(pasted_zone, pasted_rec)
+    PhComposer::Zones::STAMP_STORE.write(pasted_face, PhComposer::Zones::Schema.stamp(pasted_rec))
+    fixture.fetch(:v1_group).entities << pasted_zone
+    level_id
+  end
+
+  def unlock_fixture_volumes!(fixture)
+    [fixture.fetch(:v1_group), fixture.fetch(:v2_group)].each do |ver_group|
+      ver_group.entities.to_a.grep(Sketchup::Group).each do |zone|
+        zone.entities.to_a.grep(Sketchup::Group).each do |sub|
+          sub.entities.to_a.grep(Sketchup::Group).each { |vol| vol.locked = false }
+        end
+      end
+    end
+  end
+
+  def add_v2_convert_rectangle(v2_group)
+    south_pts = [[1 * INCHES, 0, 1 * INCHES], [2 * INCHES, 0, 1 * INCHES],
+                 [2 * INCHES, 0, 2 * INCHES], [1 * INCHES, 0, 2 * INCHES]]
+    rect = Sketchup::Face.new(99_890, {}, :points => south_pts.map { |p| Geom::Point3d.new(*p) },
+                                          :normal => Geom::Vector3d.new(0, -1, 0))
+    v2_group.entities << rect
+    rect
+  end
+
+  def assert_shading_clear_refusals(fixture, rev_before)
+    clear_v2 = invoke("ph_composer.shading.mark.clear", "targets" => [{ "entity_path" => [20_000, 20_400] }])
+    assert_equal "refused", clear_v2.fetch("status")
+    v2_shade = fixture.fetch(:v2_group).entities.to_a.find { |e| e.persistent_id == 20_400 }
+    assert PhComposer::Shading::Mark.marked?(v2_shade)
+    assert_equal rev_before, @session.revision
+
+    comp_shade = build_shade_group(96_400, "CompShade", -4.0, -3.0)
+    comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([comp_shade]), :name => "CompV")
+    comp_ver = Sketchup::ComponentInstance.new(96_000, comp_def, version_dicts("bvr_333333333333", "CompV"))
+    bad_shade = build_shade_group(97_400, "BadShade", -6.0, -5.0)
+    bad_ver = Sketchup::Group.new(97_000, Sketchup::Entities.new([bad_shade]),
+                                  { BV::VERSION_DICTIONARY => { "record" => "{broken" } },
+                                  :name => "BadV", :locked => true)
+    @model.entities << comp_ver << bad_ver
+    write_model_state(fixture.fetch(:v1_id), [fixture.fetch(:v1_id), fixture.fetch(:v2_id), "bvr_333333333333"])
+
+    [[96_000, 96_400, comp_shade], [97_000, 97_400, bad_shade]].each do |ver_pid, shade_pid, shade|
+      res = invoke("ph_composer.shading.mark.clear", "targets" => [{ "entity_path" => [ver_pid, shade_pid] }])
+      assert_equal "refused", res.fetch("status")
+      assert PhComposer::Shading::Mark.marked?(shade)
+    end
+  end
+
+  def assert_unreadable_v2_zone_does_not_suppress_v1_copies(fixture)
+    bad_v2_zone = Sketchup::Group.new(29_900, Sketchup::Entities.new,
+                                      { PhComposer::Zones::ZONE_STORE.dictionary => { "record" => "{broken" } },
+                                      :name => "BadV2Zone")
+    fixture.fetch(:v2_group).entities << bad_v2_zone
+    v1_zone_rec = PhComposer::Zones::ZONE_STORE.read(fixture.fetch(:v1_zone))
+    v1_copy = Sketchup::Group.new(
+      19_800, Sketchup::Entities.new,
+      { PhComposer::Zones::ZONE_STORE.dictionary => { "record" => JSON.generate(v1_zone_rec) } },
+      :name => "Zone v1 Copy"
+    )
+    fixture.fetch(:v1_group).entities << v1_copy
+    zone_watch = @session.feature_state(:zones_copy_watch)
+    assert_equal [[10_000, 19_800]], zone_watch.send(:copies, [19_800])
+  end
 
   def assert_active_tables_isolated
     v1_queries = query_all_tables

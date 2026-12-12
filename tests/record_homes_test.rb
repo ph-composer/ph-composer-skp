@@ -125,6 +125,61 @@ class RecordHomesTest < PhComposerTestCase
     assert v1_group.attribute_dictionary(PhComposer::Zones::Options::SEGMENTS.store.dictionary)
   end
 
+  def test_legacy_unscoped_reference_target_receives_model
+    received = []
+    @model.entities << Sketchup::Group.new(77, Sketchup::Entities.new)
+    target = R::ReferenceTarget.new(
+      :id => "outside.legacy.object", :label => "Legacy object",
+      :occurrence => { "type" => "object", "properties" => { "path" => { "type" => "array" } } },
+      :records => lambda do |model|
+        received << [:records, model.class]
+        [R::ReferenceEntry.new(
+          :kind => "outside.legacy.object", :key => [77],
+          :record => { "id" => "leg_77", "count" => model.entities.to_a.length }
+        )]
+      end,
+      :locate_index => ->(model) { received << [:locate_index, model.class] and model.entities.to_a.length },
+      :locate => lambda do |model, reference, mutable:, index:|
+        received << [:locate, model.class, mutable, index]
+        R::LocatedEntity.new(:kind => "outside.legacy.object", :reference => reference,
+                             :entity => model.entities.to_a.first, :entities => model.entities,
+                             :transform => Geom::Transformation.new, :parent_path => [])
+      end,
+      :validate => ->(_record) { [] }
+    )
+    feature = Module.new do
+      define_singleton_method(:install) do |reg|
+        reg.feature("outside.legacy", :contract_version => 1).reference_target(target)
+      end
+    end
+    PhComposer::Registry.install([feature])
+
+    installed = PhComposer::Registry.current.catalog.reference_target("outside.legacy.object")
+    refute installed.scoped
+    [Scope.active(@model), @model].each do |arg|
+      assert_equal 1, installed.entries(arg).length
+      idx = installed.locate_index(arg)
+      assert_equal 77, installed.locate(arg, { "path" => [77] }, :mutable => false, :index => idx).entity.persistent_id
+    end
+    assert_equal [[:records, Sketchup::Model], [:locate_index, Sketchup::Model], [:locate, Sketchup::Model, false, 1],
+                  [:records, Sketchup::Model], [:locate_index, Sketchup::Model], [:locate, Sketchup::Model, false, 1]],
+                 received
+  end
+
+  def test_registration_refuses_scoped_model_home_reference_target
+    bad_scoped = R::ReferenceTarget.new(
+      :id => "outside.bad_scoped.object", :label => "Bad scoped model target", :home => :model, :scoped => true,
+      :records => ->(_arg) { [] }, :validate => ->(_record) { [] }
+    )
+    bad_feature = Module.new do
+      define_singleton_method(:install) do |registry|
+        registry.feature("outside.bad_scoped", :contract_version => 1).reference_target(bad_scoped)
+      end
+    end
+    error = assert_raises(PhComposer::RegistrationError) { PhComposer::Registry.install([bad_feature]) }
+    assert_equal "registration.schema_invalid", error.diagnostics.first.code
+  end
+
   def test_version_kinds_live_on_building_group_while_equipment_models_stay_on_model
     v1_group, v2_group = setup_two_versions
     catalog = PhComposer::Registry.current.catalog

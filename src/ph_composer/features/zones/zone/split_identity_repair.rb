@@ -10,20 +10,20 @@ module PhComposer
       # `zones` is the repair's declared scope, which must name `zone` once; `retaining_entity_path`
       # names the piece that keeps the old identity when geometry cannot prove it.
       def plan(request, zone:, face_id:, zones:, retaining_entity_path: nil)
-        model = request.model
-        index = Index.new(model)
-        zone = Occurrences.resolve_zone(model, zone, :mutable => true, :index => index)
+        scope = request.scope
+        index = Index.new(scope)
+        zone = Occurrences.resolve_zone(scope, zone, :mutable => true, :index => index)
         refuse_locked!(zone)
-        scope_paths = mutation_scope(model, zones, zone, index)
+        scope_paths = mutation_scope(scope, zones, zone, index)
         old_id = face_id
         unless Faces::ID_PATTERN.match?(old_id)
           raise CodedError.new("params.invalid", "face_id is not a Face identity.")
         end
 
-        originals = split_entries(model, index, zone, old_id)
+        originals = split_entries(request.model, index, zone, old_id)
         envelope = copied_surface_envelope!(originals)
         keeper, basis = keeper_path(originals, envelope, zone, old_id, retaining_entity_path)
-        counterpart = reciprocal(model, index, envelope, old_id, scope_paths)
+        counterpart = reciprocal(index, envelope, old_id, scope_paths)
         changes = changed_pieces(request, index, zone, old_id, originals, keeper, envelope)
         if counterpart
           before = counterpart.fetch(:before)
@@ -37,9 +37,9 @@ module PhComposer
           :scope_zones => zones, :choice_path => retaining_entity_path, :value => result }
       end
 
-      def mutation_scope(model, zones, zone, index)
+      def mutation_scope(scope_or_model, zones, zone, index)
         scope = zones.map do |reference|
-          Occurrences.resolve_zone(model, reference, :mutable => true, :index => index)
+          Occurrences.resolve_zone(scope_or_model, reference, :mutable => true, :index => index)
         end
         paths = scope.map(&:path)
         if paths.uniq.length != paths.length || !paths.include?(zone.path)
@@ -230,7 +230,7 @@ module PhComposer
         matches.length == 1 ? matches.first : nil
       end
 
-      def reciprocal(model, index, envelope, old_id, scope_paths)
+      def reciprocal(index, envelope, old_id, scope_paths)
         return nil unless envelope
 
         stored = envelope.fetch("counterpart")
@@ -239,8 +239,7 @@ module PhComposer
           raise CodedError.new("adjacency.unresolved", "The Surface counterpart must be in another Zone.")
         end
 
-        global = live_identity_counts(Scope.for_path(model, stored.fetch("zone_path")), other_id,
-                                      stored.fetch("entity_path").last)
+        global = live_identity_counts(index.scope, other_id, stored.fetch("entity_path").last)
         if global.fetch(:ids).zero?
           return nil if global.fetch(:original_pid).zero?
 
@@ -257,7 +256,7 @@ module PhComposer
         end
 
         actual = candidate.reference(other_id)
-        occurrence = Occurrences.resolve_face(model, actual, :mutable => true, :index => index)
+        occurrence = Occurrences.resolve_face(index.scope, actual, :mutable => true, :index => index)
         unless scope_paths.include?(occurrence.zone.path)
           raise CodedError.new("scope.incomplete", "The Surface counterpart's Zone is outside the repair scope.",
                                "zones" => [occurrence.zone.reference])

@@ -156,7 +156,7 @@ module PhComposer
         :id => EDGE_KIND, :label => "Thermal bridge Edge", :schema_version => 1, :values => RECORD_KIND.values_schema,
         :occurrence => Target::REFERENCE, :records => Target.method(:entries),
         :validate => ->(record) { RECORD_KIND.problems(record) }, :references => RECORD_KIND.references,
-        :locate => Target.method(:locate), :locate_index => Target.method(:index)
+        :locate => Target.method(:locate), :locate_index => Target.method(:index), :scoped => true
       )
     end
   end

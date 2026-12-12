@@ -26,7 +26,7 @@ module PhComposer
         PARTS = %w[groups left_out].freeze
 
         def read(request, paths)
-          sources, left_out = ConvertSources.read(request.model, paths)
+          sources, left_out = ConvertSources.read(request.scope, paths)
           built, unbuilt = assess(request, sources)
           { "groups" => rows(built, types(request)),
             "left_out" => (left_out + unbuilt).sort_by { |row| row.fetch("paths").first } }

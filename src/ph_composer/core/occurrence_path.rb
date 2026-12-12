@@ -55,7 +55,7 @@ module PhComposer
         entity
       end
       transform = instances.reduce(Geom::Transformation.new) { |carried, entity| carried * entity.transformation }
-      locked = instances.any? { |entity| !BuildingVersions.version_entity?(entity) && entity.locked? }
+      locked = instances.any?(&:locked?)
       Resolved.new(:path => ids, :instances => instances, :entities => entities, :transform => transform,
                    :locked => locked, :hidden => instances.any? { |entity| hidden?(entity) },
                    :shared => instances.any? { |entity| shared?(entity) })

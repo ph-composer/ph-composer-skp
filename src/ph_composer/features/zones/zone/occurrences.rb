@@ -310,9 +310,11 @@ module PhComposer
 
       # The Face occurrence a root-to-Face persistent-id path names, or nil when the path no longer
       # resolves uniquely or names no Zone Face. A read, under the same rule as `occurrence_for_path`.
-      def occurrence_at(model, path, children: nil)
+      def occurrence_at(scope_or_model, path, children: nil)
+        scope = scope_or_model.is_a?(Scope) ? scope_or_model : nil
+        model = scope ? scope.model : scope_or_model
         found = entities_along(model, path, :children => children)
-        found && occurrence_for_path(found)
+        found && occurrence_for_path(found, :allow_lock_for => scope&.allow_version_lock? ? scope : nil)
       end
 
       # Which Zone occurrence holds the entity a root-to-entity persistent-id path names, read along that
@@ -322,11 +324,14 @@ module PhComposer
       # `cutting_instance` (a cutting component above it), `outside_zone` or `outside_envelope` (a Face inside a
       # Zone that has left its envelope, `envelope_excluded?`). Like `occurrence_for_path` it
       # proves no identity; a write still resolves strictly.
-      def containment(model, path, children: nil)
+      def containment(scope_or_model, path, children: nil)
+        scope = scope_or_model.is_a?(Scope) ? scope_or_model : nil
+        model = scope ? scope.model : scope_or_model
         entities = entities_along(model, path, :children => children)
         return Containment.new(:reason => "not_found") unless entities
 
-        zone, inside, reason = holding(entities)
+        allow_lock_for = scope&.allow_version_lock? ? scope : nil
+        zone, inside, reason = holding(entities, :allow_lock_for => allow_lock_for)
         return Containment.new(:reason => reason) unless zone
 
         entity_path = inside.map(&:persistent_id)
@@ -356,12 +361,12 @@ module PhComposer
       # identity, ambiguity or whether the Zone can be written to. A gesture built from these
       # references still resolves each one through `resolve_face` before anything is written, which
       # is where a duplicated id or a changed path is caught.
-      def occurrence_for_path(path)
+      def occurrence_for_path(path, allow_lock_for: nil)
         entities = Array(path)
         face = entities.last
         return nil unless face.is_a?(Sketchup::Face)
 
-        zone, inside, = holding(entities)
+        zone, inside, = holding(entities, :allow_lock_for => allow_lock_for)
         return nil unless zone
 
         transform = inside[0...-1].reduce(zone.transform) { |carried, entity| carried * entity.transformation }
@@ -371,7 +376,7 @@ module PhComposer
 
       # The Zone occurrence holding the last of a root-to-entity list and the entities from inside it to
       # the leaf, as `[zone, inside, nil]`, or `[nil, nil, reason]` (see `containment`).
-      def holding(entities)
+      def holding(entities, allow_lock_for: nil)
         return [nil, nil, "not_a_drawing_element"] unless entities.last.is_a?(Sketchup::Drawingelement)
         return [nil, nil, "cutting_instance"] if entities[0...-1].any? { |entity| cutting_component?(entity) }
 
@@ -387,17 +392,19 @@ module PhComposer
         return [nil, nil, "outside_envelope"] if envelope_excluded?(inside)
 
         zone = zone_for_path(entities[0..zone_index],
-                             entities[0...zone_index].any? { |entity| ZONE_STORE.read(entity) })
+                             entities[0...zone_index].any? { |entity| ZONE_STORE.read(entity) },
+                             :allow_lock_for => allow_lock_for)
         [zone, inside, nil]
       end
 
       # The Zone occurrence for a root-to-Zone entity path, composed exactly as `walk_zones` does.
-      def zone_for_path(entities, nested)
+      def zone_for_path(entities, nested, allow_lock_for: nil)
         transform = entities.reduce(identity) { |carried, entity| carried * entity.transformation }
+        locked = entities[0...-1].any? { |entity| entity.locked? && !allow_lock_for&.exempt_version_entity?(entity) }
         ZoneOccurrence.new(:entity => entities.last, :path => entities.map(&:persistent_id),
                            :transform => transform, :record => Schema.validate!(Names.read(entities.last)),
                            :shared_definition => entities.any? { |entity| shared_storage?(entity) },
-                           :nested => nested, :locked_parent => entities[0...-1].any?(&:locked?))
+                           :nested => nested, :locked_parent => locked)
       end
 
       # One Face inside an already-resolved Zone occurrence, by path alone. Identity repair needs
@@ -551,7 +558,7 @@ module PhComposer
           child_entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
           # A stray record is no Zone, so a Zone Group inside it is not nested.
           zone = !record.nil? && entity.is_a?(Sketchup::Group)
-          child_locked = locked || (!version_container && entity.locked?)
+          child_locked = locked || entity.locked?
           walk_zones(child_entities, child_path, child_transform, found,
                      :shared => child_shared, :inside_zone => inside_zone || zone,
                      :locked => child_locked, :strays => strays, :descend_versions => descend_versions)

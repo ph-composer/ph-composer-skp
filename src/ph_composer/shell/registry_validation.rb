@@ -238,6 +238,7 @@ module PhComposer
 
       def check_reference_targets
         @staging.declared_reference_targets.each do |target|
+          check_shape(owner(target.id), target.id, target.declaration_problems)
           target.descriptor.references.each do |reference|
             require_kind(owner(target.id), target.id, reference.target_kind)
             check_shape(owner(target.id), target.id, reference.declaration_problems(target.descriptor.values_schema))

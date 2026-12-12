@@ -215,7 +215,7 @@ module PhComposer
           Records::ReferenceTarget.new(
             :id => kind.id, :label => kind.label, :schema_version => kind.schema_version,
             :values => Spaces.values_schema(kind), :occurrence => reference, :references => kind.references,
-            :validate => ->(record) { kind.problems(record) },
+            :validate => ->(record) { kind.problems(record) }, :scoped => true,
             # The inventory answers which ids exist. A record that does not read cannot be a reference's
             # target or a holder of one, so it is left out rather than refusing every resolution in the
             # Model; a reference to it still refuses as naming nothing.

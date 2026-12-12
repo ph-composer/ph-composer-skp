@@ -42,7 +42,11 @@ module PhComposer
       # that no longer resolves refuses the whole read.
       def facts(request, paths)
         model = request.model
-        resolved = paths.map { |path| resolve!(model, path) }
+        resolved = paths.map do |path|
+          entities = resolve!(model, path)
+          request.scope.check_site_path!(entities)
+          entities
+        end
         zones = zone_names(request.scope)
         in_zone = paths.zip(resolved).select do |path, entities|
           entities.last.is_a?(Sketchup::Face) && zones.keys.any? { |zone| path[0, zone.length] == zone }
@@ -132,7 +136,7 @@ module PhComposer
       end
 
       def locked?(entity)
-        !BuildingVersions.version_entity?(entity) && entity.respond_to?(:locked?) && entity.locked?
+        entity.respond_to?(:locked?) && entity.locked?
       end
 
       # Storage more than one placement draws: a component definition placed more than once, or a Group copied

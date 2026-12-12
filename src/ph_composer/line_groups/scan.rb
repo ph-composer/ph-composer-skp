@@ -30,7 +30,7 @@ module PhComposer
       # included, is unreadable; an Edge whose group cannot be read is not read. With `zones`, the spec's containment
       # query says which groups a Zone holds, which only findings read; without it no group is held, so a read that
       # reports no finding does not refuse for an unreadable Zone record. `walked` is a `walk` the caller already made.
-      def edges(spec, request, zones: true, walked: walk(spec, request.model))
+      def edges(spec, request, zones: true, walked: walk(spec, request.scope))
         groups, unreadable = walked
         unreadable = unreadable.dup
         held = GroupOperations.contained(spec, request, zones ? groups.map(&:path) : [])

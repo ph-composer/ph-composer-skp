@@ -39,7 +39,7 @@ module PhComposer
         module_function
 
         def rename(request, proposal, unit:, name:, expected_name:)
-          item = Occurrences.resolve(request.model, unit, :mutable => true)
+          item = Occurrences.resolve(request.scope, unit, :mutable => true)
           unless item.entity.name == expected_name
             raise CodedError.new("target.changed", "This Window's name changed in the Model. Nothing was written.")
           end

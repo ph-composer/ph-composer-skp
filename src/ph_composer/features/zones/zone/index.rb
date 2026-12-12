@@ -35,7 +35,7 @@ module PhComposer
       def check!(scope_or_model)
         if scope_or_model.is_a?(Scope)
           return self if scope_or_model == @scope
-        elsif scope_or_model.equal?(@model) && @scope == Scope.active(@model)
+        elsif scope_or_model.equal?(@model) && @scope.kind == :active
           return self
         end
 

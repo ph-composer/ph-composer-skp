@@ -98,7 +98,32 @@ module PhComposer
         if generation && generation == request.session.panel_generations.model_generation
           Selection.identities(request.session).remember(generation, zones, rows.map { |row| row.fetch("reference") })
         end
-        { "faces" => rows, "units" => { "area_m2" => "m2" }, "assembly_usage" => AssemblyAssignment.usage(rows) }
+        { "faces" => rows, "units" => { "area_m2" => "m2" },
+          "assembly_usage" => assembly_usage(request.scope, rows) }
+      end
+
+      def assembly_usage(scope, active_rows)
+        return AssemblyAssignment.usage(active_rows) if !scope.versioned? || scope.file?
+
+        all_rows = Scope.all_version_scopes(scope.model).flat_map do |version_scope|
+          next active_rows if version_scope == scope
+
+          index = Zones::Index.new(version_scope)
+          Zones::Occurrences.zones(version_scope, :index => index).flat_map do |zone|
+            Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
+              record = FACE_STORE.read(face.entity)
+              next unless record
+
+              Schema.validate!(record)
+              next unless record["assembly_id"]
+
+              { "reference" => face.reference(record.fetch("id")),
+                "area_m2" => Geometry.measure(face).area_m2,
+                "values" => { "assembly_id" => record.fetch("assembly_id") } }
+            end
+          end
+        end
+        AssemblyAssignment.usage(all_rows)
       end
 
       # The narrow host read: one row per path naming a Zone Face, by the pick rule, with the refusal a
@@ -109,7 +134,7 @@ module PhComposer
       def host_context(request, paths:)
         children = Zones::ChildLookup.new
         rows = paths.filter_map do |path|
-          occurrence = Zones::Occurrences.occurrence_at(request.model, path, :children => children)
+          occurrence = Zones::Occurrences.occurrence_at(request.scope, path, :children => children)
           next unless occurrence
 
           record = FACE_STORE.read(occurrence.entity)
@@ -326,7 +351,7 @@ module PhComposer
           "suggested" => Geometry.suggested_values(occurrence, :settings => load_settings.call,
                                                                :measurements => measurements),
           "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
-          "adjacency_state" => Zones::Adjacency.state(request.model, occurrence, record, :index => index),
+          "adjacency_state" => Zones::Adjacency.state(index.scope, occurrence, record, :index => index),
           "assembly_state" => AssemblyAssignment.state(request, record, :load_catalog => load_catalog),
           "findings" => AssemblyAssignment.findings(request, occurrence, record, index, :load_catalog => load_catalog)
         }

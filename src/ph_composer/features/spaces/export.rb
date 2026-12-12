@@ -162,7 +162,7 @@ module PhComposer
           repair = repair_row(finding, reference)
           repairs << repair if repair
         end
-        findings.concat(offset_findings(request.model, zones))
+        findings.concat(offset_findings(request.scope, zones))
         findings.concat(metadata_findings(request))
         findings.concat(left_out_findings(gone.map { |space| owners.fetch(space) }, left_out))
         findings.concat(without_spaces_findings(read.fetch("zones"), left_out,

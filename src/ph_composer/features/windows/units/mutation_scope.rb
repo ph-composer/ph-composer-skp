@@ -12,10 +12,12 @@ module PhComposer
       class MutationScope
         attr_reader :path
 
-        def initialize(definition_ids: [])
+        def initialize(definition_ids: [], all_versions: false, path: nil)
           @definition_ids = definition_ids.map { |id| Integer(id) }.uniq.sort.freeze
           raise ArgumentError, "Definition identities must be positive." if @definition_ids.any? { |id| id <= 0 }
 
+          @all_versions = all_versions == true
+          @scope_path = path&.dup&.freeze
           @path = ["ph_composer.windows.units.mutation", *@definition_ids.map { |id| id.to_s.freeze }].freeze
         end
 
@@ -136,7 +138,14 @@ module PhComposer
         end
 
         def unit_values(model, expected_records)
-          occurrences = Occurrences.all(Scope.file(model))
+          scope = if @all_versions
+                    Scope.file(model)
+                  elsif @scope_path
+                    Scope.for_path(model, @scope_path)
+                  else
+                    Scope.active(model)
+                  end
+          occurrences = Occurrences.all(scope)
           unless expected_records.is_a?(Hash) && (expected_records.keys - occurrences.map(&:path)).empty?
             raise CodedError.new("target.not_found", "A projected Window occurrence does not exist.")
           end

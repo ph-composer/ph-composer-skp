@@ -136,7 +136,7 @@ module PhComposer
           unless record["boundary_condition"]
             issues << issue("face.boundary_unassigned", "Face has no boundary condition and will be omitted.", false)
           end
-          state = Zones::Adjacency.state(request.model, occurrence, record, :index => index)
+          state = Zones::Adjacency.state(index.scope, occurrence, record, :index => index)
           if state && state != "current"
             issues << issue(ADJACENCY_CODES.fetch(state), "Surface adjacency is #{state}; this Face will be omitted.",
                             false)

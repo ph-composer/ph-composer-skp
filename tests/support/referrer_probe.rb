@@ -22,7 +22,8 @@ module ReferrerProbe
       end
     end
     target = PhComposer::Records::ReferenceTarget.new(:id => KIND, :label => "Referrer", :records => entries,
-                                                      :validate => ->(_record) { [] }, :references => [reference])
+                                                      :validate => ->(_record) { [] }, :references => [reference],
+                                                      :scoped => true)
     probe = Module.new
     probe.define_singleton_method(:name) { "ReferrerProbe" }
     probe.define_singleton_method(:install) do |registry|

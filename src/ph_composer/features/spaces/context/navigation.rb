@@ -30,13 +30,18 @@ module PhComposer
         end
 
         occurrence = Resolve.occurrence(Occurrences.scan(request.scope), reference, :mutable => false)
+        entities = entities_for(model, occurrence.path)
+        locked_ancestor = entities[0...-1].any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+        if occurrence.locked || locked_ancestor
+          raise CodedError.new("target.locked", "That occurrence or a Group above it is locked.")
+        end
+
         EditContext.shown!(model) unless EditContext.current_ids(model) == occurrence.path
-        raise CodedError.new("target.locked", "That occurrence or a Group above it is locked.") if occurrence.locked
         if occurrence.entity.locked?
           raise CodedError.new("space.volume_protected", "The Volume is protected. Unprotect it before opening it.")
         end
 
-        EditContext.enter(model, entities_for(model, occurrence.path))
+        EditContext.enter(model, entities)
         { "path" => occurrence.path }
       end
 
@@ -72,7 +77,7 @@ module PhComposer
         occurrence = Resolve.occurrence(Occurrences.scan(request.scope), reference, :mutable => false)
         entities = entities_for(model, occurrence.path[0...-1]) + [occurrence.entity]
         stop = entities[0...-1].index do |entity|
-          !BuildingVersions.version_entity?(entity) && entity.respond_to?(:locked?) && entity.locked?
+          entity.respond_to?(:locked?) && entity.locked?
         end
         EditContext.enter(model, stop ? entities[0...stop] : entities[0...-1])
         model.selection.clear

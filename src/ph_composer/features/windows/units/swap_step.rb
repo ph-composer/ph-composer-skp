@@ -20,7 +20,7 @@ module PhComposer
       class SwapStep
         attr_reader :scope, :affected
 
-        def initialize(model:, target_type:, items:, outsider_outlines_m:, expected_records: {})
+        def initialize(model:, target_type:, items:, outsider_outlines_m:, expected_records: {}, all_versions: false)
           raise CodedError.new("params.invalid", "Choose at least one Window to swap.") if items.empty?
 
           @target = DeepCopy.call(target_type)
@@ -33,9 +33,21 @@ module PhComposer
           target = DefinitionIndex.resolve(model, @target.fetch("id"))
           @target_definition_id = target&.persistent_id
           @model = model
+          @all_versions = all_versions == true
+          @version_prefixes = if @all_versions && !BuildingVersions.state(model).nil?
+                                BuildingVersions.index(model).map(&:path)
+                              else
+                                []
+                              end
           check_target!(target)
           check_edit_context!(model)
-          occurrences = Occurrences.all(Scope.file(model))
+          occurrences = if @all_versions
+                          Scope.all_version_scopes(model).flat_map do |version_scope|
+                            Occurrences.all(version_scope.allowing_version_lock)
+                          end
+                        else
+                          Occurrences.all(Scope.for_path(model, items.first.dig(:reference, "entity_path")))
+                        end
           @rows = items.map { |item| prepare_item(model, occurrences, item, expected_records) }
           keys = @rows.map { |row| row.fetch("reference").fetch("entity_path") }
           raise CodedError.new("params.invalid", "A Window swap repeats an occurrence.") unless keys.uniq == keys
@@ -43,7 +55,7 @@ module PhComposer
           @outsiders = HostGuard.outsiders!(outsider_outlines_m, keys.to_set)
           ids = occurrences.map { |item| item.entity.definition.persistent_id }
           ids << @target_definition_id if @target_definition_id
-          @scope = MutationScope.new(:definition_ids => ids)
+          @scope = MutationScope.new(:definition_ids => ids, :all_versions => @all_versions)
           @guard = scope.capture(model, :expected_records => expected_records)
           check_fit!
           @affected = @rows.select { |row| native_change?(row) }.map do |row|
@@ -82,7 +94,13 @@ module PhComposer
           verify_types!(model)
           check_edit_context!(model)
           NativeUnit.changed!("Window native state changed after preview.") unless scope.capture(model) == @guard
-          occurrences = Occurrences.all(Scope.file(model))
+          occurrences = if @all_versions
+                          Scope.all_version_scopes(model).flat_map do |version_scope|
+                            Occurrences.all(version_scope.allowing_version_lock)
+                          end
+                        else
+                          Occurrences.all(Scope.for_path(model, @rows.first.dig("reference", "entity_path")))
+                        end
           resolved = @rows.map do |row|
             NativeUnit.unchanged!(occurrences, row.fetch("reference").fetch("entity_path"), row.fetch("before"))
           end
@@ -181,21 +199,25 @@ module PhComposer
           outsiders_by_version = @outsiders.each_with_object(
             Hash.new { |h, k| h[k] = {} }
           ) do |(path, polygon), grouped|
-            grouped[Scope.for_path(@model, path).version_id][path] = polygon
+            grouped[version_key(path)][path] = polygon
           end
-          @rows.group_by { |row| Scope.for_path(@model, row.fetch("reference").fetch("entity_path")).version_id }
-               .each do |version_id, rows|
+          @rows.group_by { |row| version_key(row.fetch("reference").fetch("entity_path")) }
+               .each do |vkey, rows|
             planned = rows.to_h do |row|
               [row.fetch("reference").fetch("entity_path"),
                WorldGeometry.map(@target_plan, row.fetch("after_world_matrix")).outer_polygon_m]
             end
-            index = HostGuard.batch_index(outsiders_by_version[version_id], planned)
+            index = HostGuard.batch_index(outsiders_by_version[vkey], planned)
             rows.each do |row|
               path = row.fetch("reference").fetch("entity_path")
               HostGuard.fit!(row["host_geometry"], planned.fetch(path),
                              index.near(planned.fetch(path), :except => path))
             end
           end
+        end
+
+        def version_key(path)
+          @version_prefixes.find { |prefix| path.length >= prefix.length && path[0, prefix.length] == prefix }
         end
 
         def verify_types!(model)

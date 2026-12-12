@@ -8,7 +8,8 @@ module PhComposer
       class WriteStep
         attr_reader :affected
 
-        def initialize(updates:)
+        def initialize(updates:, allow_version_lock: false)
+          @allow_version_lock = allow_version_lock == true
           @updates = updates.map { |update| DeepCopy.call(update).freeze }.freeze
           @affected = @updates.map do |update|
             record = update["after"] || update.fetch("before")
@@ -29,9 +30,13 @@ module PhComposer
         # command rather than leaving half of it written. The index is safe because nothing is written
         # until every target has resolved.
         def apply(model, _slots)
-          index = Target.index(model)
+          active_scope = @allow_version_lock ? nil : Scope.active(model)
+          indexes = {}
           resolved = @updates.map do |update|
-            located = Target.locate(model, update.fetch("reference"), :mutable => true, :index => index)
+            reference = update.fetch("reference")
+            scope = active_scope || Scope.for_path(model, reference.fetch("zone_path")).allowing_version_lock
+            index = (indexes[scope.cache_key] ||= Target.index(scope))
+            located = Target.locate(scope, reference, :mutable => true, :index => index)
             unless STORE.read(located.entity) == update.fetch("before")
               raise CodedError.new("target.changed", "An Edge changed after the command was planned.")
             end

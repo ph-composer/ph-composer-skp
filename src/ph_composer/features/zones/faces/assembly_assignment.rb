@@ -118,7 +118,8 @@ module PhComposer
             end
           end
           if record["boundary_condition"] == "Surface" && record["adjacency"]
-            other = Occurrences.resolve_face(request.model, record.fetch("adjacency").fetch("counterpart"),
+            scope = index ? index.scope : request.scope
+            other = Occurrences.resolve_face(scope, record.fetch("adjacency").fetch("counterpart"),
                                              :index => index)
             unless pair_matches?(record, FACE_STORE.read(other.entity))
               found << finding("face.assembly_pair_mismatch", record, PAIR_MISMATCH)
@@ -209,12 +210,13 @@ module PhComposer
           after = row.fetch("after")
           return nil unless after["boundary_condition"] == "Surface" && after["adjacency"]
 
-          occurrence = Occurrences.resolve_face(request.model, row.fetch("reference"), :index => index)
-          return nil unless Zones::Adjacency.state(request.model, occurrence, after, :index => index) == "current"
+          scope = index ? index.scope : request.scope
+          occurrence = Occurrences.resolve_face(scope, row.fetch("reference"), :index => index)
+          return nil unless Zones::Adjacency.state(scope, occurrence, after, :index => index) == "current"
 
           reference = after.fetch("adjacency").fetch("counterpart")
-          other = Occurrences.resolve_face(request.model, reference, :mutable => true, :index => index)
-          Zones::Selection.resolve(request.model, other.zone.reference, index)
+          other = Occurrences.resolve_face(scope, reference, :mutable => true, :index => index)
+          Zones::Selection.resolve(scope, other.zone.reference, index)
           other
         end
 
@@ -291,45 +293,50 @@ module PhComposer
             "before" => before, "after" => after, "stamp" => nil, "change" => before ? "updated" : "created" }
         end
 
-        def propose(proposal, updates)
+        def propose(proposal, updates, allow_version_lock: false)
           return if updates.empty?
 
           scopes = updates.map { |row| row.fetch("reference").fetch("zone_path")[0...-1] }.uniq.map do |path|
             Operations::EntityScope.new(path)
           end
-          proposal.add_step(ClassifyStep.new(:updates => updates), :scopes => scopes)
+          proposal.add_step(ClassifyStep.new(:updates => updates, :allow_version_lock => allow_version_lock),
+                            :scopes => scopes)
         end
 
         # Catalog replacement is not a pointer gesture: every reachable use moves, without the
         # gesture ceiling. Orphan/shared/locked uses refuse before any step or catalog write applies.
         def retarget(request, proposal, from:, to:)
-          scope = Scope.file(request.model)
-          index = Zones::Index.new(scope)
-          reachable = index.all_faces.to_h do |face|
-            record = FACE_STORE.read(face.entity)
-            [face.zone.path + face.path, face.reference(record && record["id"])]
-          end
-          entries = ReferenceTargets.entries(scope).select { |entry| entry.record["assembly_id"] == from }
           updates = []
           stranded = []
-          entries.each do |entry|
-            Schema.validate!(entry.record)
-            reference = reachable[entry.key]
-            unless reference
-              stranded << { "id" => entry.record.fetch("id"), "path" => entry.key,
-                            "reason" => Faces.stranded_reason(request.model, entry.key) }
-              next
+          entries_by_scope = ReferenceTargets.entries(Scope.file(request.model))
+                                             .select { |entry| entry.record["assembly_id"] == from }
+                                             .group_by { |entry| Scope.for_path(request.model, entry.key) }
+          entries_by_scope.each do |version_scope, entries|
+            work_scope = version_scope.allowing_version_lock
+            index = Zones::Index.new(work_scope)
+            reachable = index.all_faces.to_h do |face|
+              record = FACE_STORE.read(face.entity)
+              [face.zone.path + face.path, face.reference(record && record["id"])]
             end
-            begin
-              occurrence, before = target_record(request, reference, index, scope)
-              updates << update(request, occurrence, before, to)
-            rescue CodedError => error
-              stranded << { "id" => entry.record.fetch("id"), "path" => entry.key, "reason" => error.code }
+            entries.each do |entry|
+              Schema.validate!(entry.record)
+              reference = reachable[entry.key]
+              unless reference
+                stranded << { "id" => entry.record.fetch("id"), "path" => entry.key,
+                              "reason" => Faces.stranded_reason(work_scope, entry.key) }
+                next
+              end
+              begin
+                occurrence, before = target_record(request, reference, index, work_scope)
+                updates << update(request, occurrence, before, to)
+              rescue CodedError => error
+                stranded << { "id" => entry.record.fetch("id"), "path" => entry.key, "reason" => error.code }
+              end
             end
           end
           refuse_stranded(from, stranded) unless stranded.empty?
           updates.compact!
-          propose(proposal, updates)
+          propose(proposal, updates, :allow_version_lock => true)
           Faces.reassignment_plan(updates)
         end
 

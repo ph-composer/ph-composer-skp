@@ -143,11 +143,11 @@ module PhComposer
               fresh = group.select { |zone| (zone.path & added).any? }
               group.length - fresh.length == 1 ? fresh.map(&:path) : []
             end
+          rescue CodedError => error
+            # An unreadable Zone record is the Zones read's to report; the watcher waits for the next change.
+            Diagnostics.log("zone_copy_watch", "code" => error.code)
+            []
           end.reject { |path| through_component?(path) }
-        rescue CodedError => error
-          # An unreadable Zone record is the Zones read's to report; the watcher waits for the next change.
-          Diagnostics.log("zone_copy_watch", "code" => error.code)
-          []
         end
 
         def through_component?(path)

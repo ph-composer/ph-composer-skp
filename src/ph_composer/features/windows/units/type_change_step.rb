@@ -30,7 +30,9 @@ module PhComposer
           definition = DefinitionIndex.resolve(model, @before.fetch("id"))
           @definition_id = definition&.persistent_id
           @version_prefixes = BuildingVersions.state(model).nil? ? [] : BuildingVersions.index(model).map(&:path)
-          occurrences = Occurrences.all(Scope.file(model))
+          occurrences = Scope.all_version_scopes(model).flat_map do |version_scope|
+            Occurrences.all(version_scope.allowing_version_lock)
+          end
           @unit_count = occurrences.count { |item| item.entity.definition.persistent_id == @definition_id }
           # A Type with no primary definition has no placed Units, so nothing native changes.
           if definition
@@ -46,7 +48,7 @@ module PhComposer
           @outsiders = {}
           definition_ids = @definition_id ? [@definition_id] : []
           definition_ids += occurrences.map { |item| item.entity.definition.persistent_id } if @geometry_changed
-          @scope = MutationScope.new(:definition_ids => definition_ids)
+          @scope = MutationScope.new(:definition_ids => definition_ids, :all_versions => true)
           prepare_needed!(model, definition, occurrences, expected_records, hosts, outsider_outlines_m) if needed?
           @guard = scope.capture(model, :expected_records => expected_records)
         end
@@ -88,7 +90,9 @@ module PhComposer
           end
 
           definition = DefinitionIndex.resolve(model, @before.fetch("id"))
-          current = Occurrences.all(Scope.file(model))
+          current = Scope.all_version_scopes(model).flat_map do |version_scope|
+            Occurrences.all(version_scope.allowing_version_lock)
+          end
           resolved = @rows.map do |row|
             NativeUnit.unchanged!(current, row.fetch("reference").fetch("entity_path"), row.fetch("record"))
           end

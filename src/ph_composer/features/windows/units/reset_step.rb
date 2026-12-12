@@ -18,6 +18,18 @@ module PhComposer
       class ResetStep
         attr_reader :scope, :affected, :findings
 
+        def self.rewrite?(model, type)
+          plan = DefinitionPlan.build(type)
+          definition_id = DefinitionIndex.read(model)[type.fetch("id")]
+          definition = model.definitions.to_a.find { |entry| entry.persistent_id == definition_id }
+          stamp = definition && DEFINITION_STORE.read(definition)
+          return false if !definition || !stamp.is_a?(Hash) || stamp["window_type_id"] != type.fetch("id")
+
+          !(DefinitionWriter.configured?(definition.behavior) &&
+            definition.name == DefinitionWriter::NAME_PREFIX + type.fetch("name") &&
+            DefinitionGeometry.matches?(definition, :type_id => type.fetch("id"), :plan => plan))
+        end
+
         def initialize(model:, type:, items:, expected_records: {}, hosts: {}, outline_inventory_m: {})
           raise CodedError.new("params.invalid", "Choose at least one Window to reset.") if items.empty?
 
@@ -26,8 +38,18 @@ module PhComposer
           @plan = DefinitionPlan.build(@type)
           definition = read_primary_definition(model)
           reset_scope = Scope.for_path(model, items.first.fetch(:reference).fetch("entity_path"))
-          @version_prefixes = BuildingVersions.state(model).nil? ? [] : BuildingVersions.index(model).map(&:path)
-          occurrences = Occurrences.all(@rewrite ? Scope.file(model) : reset_scope)
+          @version_prefixes = if @rewrite && !BuildingVersions.state(model).nil?
+                                BuildingVersions.index(model).map(&:path)
+                              else
+                                []
+                              end
+          occurrences = if @rewrite
+                          Scope.all_version_scopes(model).flat_map do |version_scope|
+                            Occurrences.all(version_scope.allowing_version_lock)
+                          end
+                        else
+                          Occurrences.all(reset_scope)
+                        end
           selected = selected_items(occurrences, items, expected_records)
           @projected = DeepCopy.call(expected_records).merge(selected.to_h { |item, record| [item.path, record] })
           selected_paths = selected.map { |item, _record| item.path }
@@ -44,7 +66,7 @@ module PhComposer
           end
           ids = occurrences.map { |item| item.entity.definition.persistent_id }
           ids << definition.persistent_id if definition
-          @scope = MutationScope.new(:definition_ids => ids)
+          @scope = MutationScope.new(:definition_ids => ids, :all_versions => @rewrite)
           @guard = scope.capture(model, :expected_records => @projected)
           @affected = needed? ? @rows.select { |row| changed_row?(row) }.map { |row| affected_row(row) } : []
           @findings = @rewrite ? [shared_definition_finding] : []
@@ -71,10 +93,14 @@ module PhComposer
           verify_type!(model)
           check_edit_context!(model)
           NativeUnit.changed!("Window native state changed after reset preview.") unless scope.capture(model) == @guard
-          target_scope = @rewrite ? Scope.file(model) : Scope.for_path(model,
-                                                                       @rows.first.fetch("reference")
-                                                                            .fetch("entity_path"))
-          current = Occurrences.all(target_scope)
+          current = if @rewrite
+                      Scope.all_version_scopes(model).flat_map do |version_scope|
+                        Occurrences.all(version_scope.allowing_version_lock)
+                      end
+                    else
+                      Occurrences.all(Scope.for_path(model,
+                                                     @rows.first.fetch("reference").fetch("entity_path")))
+                    end
           canonical_items(model, current) if @rewrite
           resolved = @rows.map do |row|
             NativeUnit.unchanged!(current, row.fetch("reference").fetch("entity_path"), row.fetch("record"))
@@ -252,19 +278,31 @@ module PhComposer
           row["host_geometry"] = HostGuard.capture(item, host)
         end
 
-        # Each changed row's planned outline against the outsiders and every other row's planned outline beside it.
+        # Each changed row's planned outline against same-version outsiders and other same-version planned rows.
         def check_fit!
-          planned = @rows.to_h do |row|
-            [row.fetch("reference").fetch("entity_path"),
-             WorldGeometry.map(@plan, row.fetch("after_world_matrix")).outer_polygon_m]
-          end
-          index = HostGuard.batch_index(@outsiders, planned)
-          @rows.each do |row|
-            next unless changed_row?(row)
+          return if @rows.none? { |row| changed_row?(row) }
 
-            path = row.fetch("reference").fetch("entity_path")
-            HostGuard.fit!(row["host_geometry"], planned.fetch(path), index.near(planned.fetch(path), :except => path))
+          outsiders_by_version = @outsiders.group_by { |path, _| version_key(path) }.transform_values(&:to_h)
+          @rows.group_by { |row| version_key(row.fetch("reference").fetch("entity_path")) }.each do |vkey, vrows|
+            next if vrows.none? { |row| changed_row?(row) }
+
+            planned = vrows.to_h do |row|
+              [row.fetch("reference").fetch("entity_path"),
+               WorldGeometry.map(@plan, row.fetch("after_world_matrix")).outer_polygon_m]
+            end
+            index = HostGuard.batch_index(outsiders_by_version.fetch(vkey, {}), planned)
+            vrows.each do |row|
+              next unless changed_row?(row)
+
+              path = row.fetch("reference").fetch("entity_path")
+              HostGuard.fit!(row["host_geometry"], planned.fetch(path),
+                             index.near(planned.fetch(path), :except => path))
+            end
           end
+        end
+
+        def version_key(path)
+          @version_prefixes.find { |prefix| path.length >= prefix.length && path[0, prefix.length] == prefix }
         end
 
         def rebuild(model)

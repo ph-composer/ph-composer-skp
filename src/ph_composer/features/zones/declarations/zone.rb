@@ -10,7 +10,8 @@ module PhComposer
         :validate => Schema.method(:problems), :schema_version => ZONE_SCHEMA_VERSION, :values => MEMBERSHIP_VALUES,
         :references => Options::CHOICE_REFERENCES,
         :occurrence => ZONE_REFERENCE,
-        :locate => Occurrences.method(:locate_zone), :locate_index => Index.method(:new)
+        :locate => Occurrences.method(:locate_zone), :locate_index => Index.method(:new),
+        :scoped => true
       )
       EXAMPLE_REFERENCE = { "zone_id" => "zon_Ab12Cd34Ef56", "zone_path" => [1201] }.freeze
       EXAMPLE_VALUES = { "name" => "Zone 1", "building_segment_id" => "bsg_Ab12Cd34Ef56", "level_id" => nil,

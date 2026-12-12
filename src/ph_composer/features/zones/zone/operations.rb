@@ -18,7 +18,7 @@ module PhComposer
     def containment(request, paths:)
       children = OccurrencePath::Lookup.new(request.model)
       { "paths" => paths.map do |path|
-        found = Occurrences.containment(request.model, path, :children => children)
+        found = Occurrences.containment(request.scope, path, :children => children)
         { "path" => path, "zone" => found.zone && containment_zone(request.engine, found.zone),
           "entity_path" => found.entity_path, "reason" => found.reason, "write_refusal" => found.write_refusal }
       end }

@@ -8,7 +8,7 @@ module PhComposer
     # identity and anchor even when SketchUp changes its host or occurrence path.
     module Units
       REFERENCE_KIND = "#{FEATURE_ID}.unit"
-      STORE = Records::EntityStore.new("ph_composer.window_unit")
+      STORE = Records::EntityStore.new("ph_composer.window_unit", :stops_version_walk => true)
       DEFINITION_STORE = Records::EntityStore.new("ph_composer.window_definition")
       PANE_STORE = Records::EntityStore.new("ph_composer.window_pane")
       RECORD_KIND = Records::RecordKind.new(:id => REFERENCE_KIND, :label => "Window unit",

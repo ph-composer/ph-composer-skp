@@ -40,9 +40,10 @@ module PhComposer
       # The strict resolver: every step, an Edge directly in the named group with a readable record, no line group
       # above it, the Edge's record the one the reference read and, when `mutable`, no locked or shared step.
       def locate(spec, scope_or_model, reference, mutable:, index: nil)
-        model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
+        scope = Scope.coerce(scope_or_model)
         path = reference.fetch("entity_path")
-        entities = GroupTarget.along!(model, path, index)
+        scope.check_building_path!(path) if mutable && !scope.file?
+        entities = GroupTarget.along!(scope.model, path, index)
         edge = entities.last
         raise CodedError.new("target.wrong_kind", "The path does not name an Edge.") unless edge.is_a?(Sketchup::Edge)
 
@@ -60,9 +61,9 @@ module PhComposer
         spec.validate_group!(group_record)
 
         GroupTarget.raise_refusal(GroupTarget.nested_refusal(spec, containers[0...-1]))
-        GroupTarget.raise_refusal(GroupTarget.write_refusal(spec, containers)) if mutable
+        GroupTarget.raise_refusal(GroupTarget.write_refusal(spec, containers, :scope => scope)) if mutable
         check_identity!(spec, stored!(spec, edge), reference["entity_id"])
-        GroupTarget.located(spec.edge_kind, reference, model, entities)
+        GroupTarget.located(spec.edge_kind, reference, scope.model, entities)
       end
 
       # The Edge's stored record, or nil. Text that is not a JSON object refuses: a write through it would destroy what

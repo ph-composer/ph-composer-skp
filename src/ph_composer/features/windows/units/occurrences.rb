@@ -44,7 +44,7 @@ module PhComposer
             return [] unless entity
 
             transform *= entity.transformation
-            locked ||= !BuildingVersions.version_entity?(entity) && entity.locked?
+            locked ||= entity.locked?
             shared ||= entity.is_a?(Sketchup::ComponentInstance) || entity.definition.instances.length > 1
             entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
           end
@@ -143,7 +143,7 @@ module PhComposer
 
             current = path + [entity.persistent_id]
             carried = transform * entity.transformation
-            child_locked = locked || (!version_container && entity.locked?)
+            child_locked = locked || entity.locked?
             record = Units.read(entity)
             if record
               unless entity.is_a?(Sketchup::ComponentInstance)
@@ -171,7 +171,8 @@ module PhComposer
                                        "entity_path" => { "type" => "array", "minItems" => 1,
                                                           "items" => { "type" => "integer" } } }),
         :records => ->(scope) { Occurrences.all(scope).map(&:entry) },
-        :validate => ->(record) { RECORD_KIND.problems(record) }, :references => RECORD_KIND.references
+        :validate => ->(record) { RECORD_KIND.problems(record) }, :references => RECORD_KIND.references,
+        :scoped => true
       )
     end
   end
