@@ -498,6 +498,23 @@ class BuildingVersionsCreationAndAdoptionTest < PhComposerTestCase
                    .values_at("status", "code", "effect")
   end
 
+  def test_duplicate_preview_and_invoke_refuse_malformed_face_id_before_writing
+    z1, = seed_versioned_solved_pair!
+    z1_entity = PhComposer::OccurrencePath.entity_at(@model, z1.fetch("affected").last.dig("reference", "zone_path"))
+    face = z1_entity.entities.grep(Sketchup::Face).first
+    bad = FACE_STORE.read(face).merge("id" => 123)
+    FACE_STORE.write(face, bad)
+    rev_before = @session.revision
+
+    preview = API.preview(:context => @context, :name => "ph_composer.building_versions.duplicate",
+                          :params => { "name" => "Copy" })
+    assert_equal %w[refused record.unreadable], preview.values_at("status", "code")
+    inv = invoke("ph_composer.building_versions.duplicate", { "name" => "Copy" })
+    assert_equal %w[refused record.unreadable none], inv.values_at("status", "code", "effect")
+    assert_equal 1, BV.index(@model).length
+    assert_equal rev_before, @session.revision
+  end
+
   def test_adopt_outside_refuses_locked_paired_zone_inside_unlocked_wrapper
     seed_legacy_complete_building
     solve_legacy_pair!

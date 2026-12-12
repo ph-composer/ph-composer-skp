@@ -19,10 +19,14 @@ module PhComposer
           return unless entry&.group?
 
           zones = Occurrences.zones(Scope.for_entry(model, entry))
-          shared = zones.any? do |zone|
-            Occurrences.faces(zone).any? do |occurrence|
+          shared = false
+          zones.each do |zone|
+            Occurrences.faces(zone).each do |occurrence|
               record = Faces::FACE_STORE.read(occurrence.entity)
-              record && record["adjacency"].is_a?(Hash) && shared_face_storage?(occurrence)
+              next unless record
+
+              face_record_id!(record)
+              shared ||= record["adjacency"].is_a?(Hash) && shared_face_storage?(occurrence)
             end
           end
           raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared
@@ -81,18 +85,20 @@ module PhComposer
               record = Faces::FACE_STORE.read(occurrence.entity)
               next unless record
 
-              unless record.is_a?(Hash) && record["id"].is_a?(String)
-                raise CodedError.new("record.unreadable", "A Face record is missing its id.")
-              end
-
-              id = record.fetch("id")
+              id = face_record_id!(record)
               counts[id] += 1
               found[id] = [occurrence, record]
             end
           end
           found.select { |id, _pair| counts[id] == 1 }
         end
-        private_class_method :check_pair_rewrites!, :will_rewrite?
+
+        def self.face_record_id!(record)
+          return record.fetch("id") if record.is_a?(Hash) && record["id"].is_a?(String)
+
+          raise CodedError.new("record.unreadable", "A Face record is missing its id.")
+        end
+        private_class_method :check_pair_rewrites!, :will_rewrite?, :face_record_id!
 
         def self.locked_face_storage?(occurrence)
           return true if occurrence.zone.locked_parent || occurrence.zone.entity.locked?
