@@ -1,7 +1,7 @@
 # Building versions: plan
 
-DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. BV-Q16 is answered as BV-55: the floor moves to SketchUp 2026. BV-Q17 is answered as BV-56: the limits are set and BV-S0 is done. BV-S1 measured Duplicate end to end and returned BV-24 and BV-37 to Ed
+DATE: 2026-12-12
+STATUS: In progress. BV-S0 (BV-56), BV-S1 (#749, BV-55 floor moved to SketchUp 2026), and BV-S2 (#753–#756) are done; BV-24 (BV-57) and BV-37 (BV-58) are settled; BV-S3 awaits authorization.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -142,16 +142,17 @@ released files to protect, so no second route is planned.
 
 Shading marked at the root is never moved. It is site shading (BV-08, BV-17).
 
-**A native copy of a Building Group** (BV-37) is the fourth way a version comes to exist. The index finds
+**A native copy of a Building Group** (BV-37, settled by BV-58) is the fourth way a version comes to exist. The index finds
 two Groups with one version id; the one remembered from before the commit is the original. Deferred work
-then runs Duplicate's steps 2 to 4 on the copy (make every level unique, write a new version record named
-as a copy, rewrite the pairs' paths), hides and locks it, and leaves the active id alone. Unlike
-Duplicate it does not make the copy active. Measured in BV-S1 ([results](evidence/bv-s1-host-checks.md#part-2-the-native-gestures)): the copy arrives with its instance
-dictionaries and name and is recognised, but with the finisher armed a typed array count or distance after
-the move is lost (the cause, the finish itself or its hide and lock, is not yet separated); transparent, the finish undoes with the copy in one step. BV-37
-returns to Ed on that timing. If the copy cannot be recognised as that version's copy, it is erased with a
-notice that offers Duplicate. A locked Group cannot be copied natively ([SP-3](evidence/host-spikes.md#sp-3-lock)),
-so only the unlocked active version can be the source.
+immediately on drop runs Duplicate's steps 2 to 4 on the copy (make every level unique, write a new version
+record named as a copy, rewrite the pairs' paths) in a transparent operation (`transparent: true`) that joins
+SketchUp's `"Copy"` or `"Paste"` Undo entry so one Undo removes both, hides and locks it, and leaves the
+active id alone. Unlike Duplicate it does not make the copy active. Measured in BV-S1 ([results](evidence/bv-s1-host-checks.md#part-2-the-native-gestures)):
+the copy arrives with its instance dictionaries and name and is recognised; finishing immediately on drop
+forfeits post-drop Move-tool Measurements-box typing (`20m` distance or `3x` array), which is accepted by BV-58
+(the previously owed no-hide/lock host reading is closed as unnecessary). If the copy cannot be recognised as
+that version's copy, it is erased with a notice that offers Duplicate. A locked Group cannot be copied natively
+([SP-3](evidence/host-spikes.md#sp-3-lock)), so only the unlocked active version can be the source.
 
 ## Duplicate
 
@@ -222,13 +223,16 @@ is unmeasured ([MEASUREMENT](MEASUREMENT.md#what-to-measure)). A version is neve
 restore a context with a locked Group on its path after a save (host record, same section), so locking
 the active version closes it first.
 
-**Scenes** (BV-24). No Scene observer is installed today. A new host event for a Scene change queues
-deferred work that applies version visibility again. BV-S1 measured both
+**Scenes** (BV-24, settled by BV-57). No Scene observer is installed today. A new host event for a Scene change
+queues deferred work (`FrameChangeObserver#frameChange` at `percent_done >= 1.0`). When version visibility
+already agrees with the active mark (camera-, style-, or tag-only Scenes or Scenes matching the active
+version), it is a no-op. When a Scene restores visibility to expose an inactive version or hide the active one,
+PH-Composer applies version visibility again in its own named, non-transparent operation (`transparent: false`,
+e.g. `"Restore version visibility"`), adding one Undo entry and clearing Redo rather than joining the prior
+modeling Undo entry (BV-57). BV-S1 measured both
 ([results](evidence/bv-s1-host-checks.md#scene-callback-bv-24)): `FrameChangeObserver#frameChange` reports every
-Scene change and reaches `percent_done` 1.0, and a Scene restores visibility but never the lock. A correction in a
-transparent operation joins the previous Undo entry, and one in its own operation adds an entry and clears Redo, so
-BV-24 returns to Ed. A Scene saved with hidden objects shows a
-hidden version again; one saved without does not
+Scene change and reaches `percent_done` 1.0, and a Scene restores visibility but never the lock. A Scene saved
+with hidden objects shows a hidden version again; one saved without does not
 ([SP-4](evidence/host-spikes.md#sp-4-an-emptied-group-the-first-group-and-adoption)).
 
 ## A lost version
@@ -289,7 +293,7 @@ each runs in SketchUp, so each needs Ed's yes.
 | --- | --- | --- |
 | **BV-S0** Baseline | [The first measurement](MEASUREMENT.md#first-run-todays-build), with the building inside a Group and a root-level control. No product change | The table is filled, Ed sets limits (BV-31), and anything already too slow is named. Done 2026-12-12 (BV-56) |
 | **BV-S1** Host checks | The checks still open in [RESEARCH](RESEARCH.md#to-check-in-sketchup): the Duplicate recipe end to end with its timing, a native copy of the Building Group finished as a version (BV-37), a first Zone grouped in its own operation, a line group re-placed into a Group, and Undo after an explode on the compatibility floor, with a throwaway prototype in `tools/spikes/`. Also the four owed native gestures and the Scene check, which need Ed at the Mac, and the clean rerun of the re-lock reading (BV-54). The spike script (#739) merged 2026-12-12 as `bfd33d34`. Scoped in [HOST-CHECKS.md](HOST-CHECKS.md) | Each has an answer in `context/SKETCHUP_HOST_BEHAVIOR.md`, the spikes' proposed rows included. If Duplicate breaks glue or Volumes, or takes minutes on the large file, its route returns to Ed |
-| **BV-S2** Scope and homes | The versions index and scope in core; `home:` on record kinds and the engine's holder; the walk filter and its guard test; identity narrowed to a version; the version-home kinds moved. No commands and no screens | With a script-built two-version file, every table, check and export reads one version, and the other version's ids raise no finding. A one-version file exports the HBJSON its building gave at the root |
+| **BV-S2** Scope and homes | The versions index and scope in core; `home:` on record kinds and the engine's holder; the walk filter and its guard test; identity narrowed to a version; the version-home kinds moved. No commands and no screens | With a script-built two-version file, every table, check and export reads one version, and the other version's ids raise no finding. A one-version file exports the HBJSON its building gave at the root. Done 2026-12-12 (#753–#756) |
 | **BV-S3** The Building Group | First Zone, adoption at the root, the root-Zones command (BV-35), Duplicate, a native copy finished as a version (BV-37), Switch, Delete, Locked, the Scene correction and the lost-version watch with Undo, Rebuild and the no-active-version state (BV-36), as operations | Duplicating a version and exporting the copy gives the original's HBJSON. Grouping a root-level file leaves its HBJSON unchanged. One Undo reverses each change to the Model |
 | **BV-S4** Screens | The two-row tab bar with the Version row and its change animation (BV-39), the version name on the Schedule sub-tabs (BV-40), the corner-tick overlay at the root (BV-43), switcher, Manage versions, the root state, the lost-version notice, the Zones-outside notice, Building Segment settings and Mechanical naming the version, the export name | The mockup's ten journeys work in SketchUp |
 | **BV-S5** Shared Types | The caution that names the other versions, Make a copy for this version, Replace Assembly, the Locked refusal of a file-wide edit, and read-only pages for records a Locked version uses (BV-45) | Editing a copied Assembly in one version leaves the other's export unchanged |
