@@ -76,25 +76,25 @@ From [the host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md), on 26.1.1
 ## To check in SketchUp
 
 Checks 1, 8 and 9 were run on 2026-12-11 with the checks BV-18 added ([results](evidence/host-spikes.md)).
-The rest are BV-S1's.
+BV-S1 ran the rest on 2026-12-12 ([results](evidence/bv-s1-host-checks.md)).
 
 | # | Check | State |
 | --- | --- | --- |
 | 1 | Grouping existing Zones, Spaces and line groups keeps their ids, records and glued windows | Holds. Every adjacency pair's stored path must be rewritten |
-| 2 | Duplicate's recipe on a version with a storey Group inside it, two Groups deep: copy, make every level unique, write the dictionaries, rewrite the paths. It replaces the earlier question of whether the copy watcher can repair such a copy, since BV-19 keeps every id | Open |
-| 3 | Make Unique at every level does not break glue, hosted windows or Space protection | Open. Measured for one Zone only, in the host record |
-| 4 | Undo after Switch, Duplicate and Delete returns to a state where the active mark and the hidden Groups agree | Open |
-| 5 | Hidden versions do not slow orbit or selection, and SketchUp does not snap to their geometry | Open |
-| 6 | Every modeling tool works one Group deeper, Mark floor and Create Space included | Open. Make Zone inside the open Group worked |
+| 2 | Duplicate's recipe on a version with a storey Group inside it, two Groups deep: copy, make every level unique, write the dictionaries, rewrite the paths. It replaces the earlier question of whether the copy watcher can repair such a copy, since BV-19 keeps every id | Holds on 3, 30 and 200 Zones: every id and nested dictionary kept, every pair walking inside the copy, one Undo step, and the copy alone reads as its source ([BV-S1](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)) |
+| 3 | Make Unique at every level does not break glue, hosted windows or Space protection | Holds at every level: Units glued and coplanar to the copy's Faces, Volumes locked |
+| 4 | Undo after Switch, Duplicate and Delete returns to a state where the active mark and the hidden Groups agree | Holds: the active mark and the hidden, locked Groups agree after native Undo, `Sketchup.undo` and Redo |
+| 5 | Hidden versions do not slow orbit or selection, and SketchUp does not snap to their geometry | Holds: a hidden version is never inferred or picked; a lock alone changes nothing. Redraw cost is BV-S0's |
+| 6 | Every modeling tool works one Group deeper, Mark floor and Create Space included | Holds for every operation-backed command and for the edge tool by pointer. Create Space puts the Space in the Storey |
 | 7 | Saving while a version is open leaves the user in it | Holds in the session. The saved file reopens at the root, with the Group unlocked |
 | 8 | A locked version can be duplicated | Holds for a Ruby copy, which comes out unlocked. A native copy is disabled by the lock |
 | 9 | A Scene that saves hidden objects does not show an inactive version again | Fails: the Scene shows it. BV-24 corrects the view afterwards |
-| 10 | A line group made at the root can be re-placed into the Building Group, as a Zone can (BV-17) | Open |
+| 10 | A line group made at the root can be re-placed into the Building Group, as a Zone can (BV-17) | Holds: one Undo step; the Group gets a new persistent id, its Edges and record are kept |
 | 11 | Undo after an explode of the Building Group on the compatibility floor, SketchUp 2026 since BV-55 | Holds on 26.1.188: native and Ruby explode, then Undo, restore everything with no crash (SP-2). The forum reports a crash on 2023 and 2024, now below the floor |
-| 12 | Whether the open version can be copied in place, or must be closed first | Open |
-| 13 | Duplicate's time at 30 and 200 Zones | Open ([MEASUREMENT](MEASUREMENT.md#timing-duplicate)) |
-| 14 | Make Zone and the Building Group around the new Zone in one operation, for the first Zone in a file | Open. Measured only for Zones made in an earlier operation |
-| 15 | A native copy of the Building Group can be recognised and finished as a version in deferred work (BV-37): whether its instance dictionaries arrive, and what an array copy or a typed distance does once the copy is hidden and locked | Open. It follows the owed native-copy gesture in [SPIKES.md](SPIKES.md#outcome) |
-| 16 | The corner-tick overlay at the root (BV-43) reads clearly at ordinary zoom on a large building, and reading the Building Group's bounds each frame costs nothing measurable at 200 Zones | Open. The host record has an overlay's picking, depth and frame cost for filled triangles, not for this |
+| 12 | Whether the open version can be copied in place, or must be closed first | In place works but leaves the edit path inside the source, now hidden and locked. Closing first costs one Undo entry |
+| 13 | Duplicate's time at 30 and 200 Zones | 14.4 to 14.8 s at 200 Zones, about 0.5 s at 30 ([MEASUREMENT](MEASUREMENT.md#timing-duplicate)) |
+| 14 | Make Zone and the Building Group around the new Zone in one operation, for the first Zone in a file | Holds: in Make Zone's own operation or a transparent one right after, one Undo step, the Zone's id kept |
+| 15 | A native copy of the Building Group can be recognised and finished as a version in deferred work (BV-37): whether its instance dictionaries arrive, and what an array copy or a typed distance does once the copy is hidden and locked | The dictionaries and the name arrive and the copy is recognised. Finishing it in deferred work ends the Move, so a typed array or distance is lost; BV-37 returns to Ed |
+| 16 | The corner-tick overlay at the root (BV-43) reads clearly at ordinary zoom on a large building, and reading the Building Group's bounds each frame costs nothing measurable at 200 Zones | Holds: no measurable frame cost at 200 Zones; Ed read them as clear enough |
 
 The four native gestures and the Scene-change check are listed in [SPIKES.md](SPIKES.md#outcome).
