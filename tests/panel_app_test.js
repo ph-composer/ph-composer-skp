@@ -1176,3 +1176,57 @@ test("a registration without a function or with an empty owner throws and insert
   assert.strictEqual(calls, 0);
   assert.strictEqual(p.notice().message.textContent, "Host words.");
 });
+
+test("PipeTypes Delete queries file-wide usage and enables replacement when only an inactive version uses the type",
+  function () {
+    var p = page(["features/piping/pipe_types", "line_groups/shared", "inventory_forms"]);
+    var section = p.modules["features/piping/pipe_types"];
+    var host = p.query("main") || p.context.document.body;
+    var view = new section.PipeTypes(host, {
+      session: "session-a",
+      send: function (type, payload) { p.sent.push({ type: type, payload: payload }); }
+    });
+    var records = [
+      { id: "ppt_111111111111", values: { name: "Unused-In-Active", material: 2, diameter_mm: 12.7,
+        insulation_thickness_mm: 12.7, insulation_conductivity_w_mk: 0.04, insulation_reflective: true,
+        insulation_quality: 1, color: null, notes: null }, display: { color: "#112233" }, used_length_m: 0 },
+      { id: "ppt_222222222222", values: { name: "Alt", material: 2, diameter_mm: 12.7,
+        insulation_thickness_mm: 12.7, insulation_conductivity_w_mk: 0.04, insulation_reflective: true,
+        insulation_quality: 1, color: null, notes: null }, display: { color: "#445566" }, used_length_m: 0 }
+    ];
+    p.receive("panel.snapshot", snapshot("session-a", 4, {
+      sections: { "ph_composer.piping.pipe_types": { status: "completed", revision: 4, value: { records: records } } }
+    }));
+    view.render(p.panel.state, true);
+    view.table.replacement.open(records[0], records);
+
+    assert.strictEqual(p.sent.length, 1);
+    assert.strictEqual(p.sent[0].type, "query.invoke");
+    assert.strictEqual(p.sent[0].payload.name, "ph_composer.piping.pipe_types.usage");
+    assert.strictEqual(p.sent[0].payload.params.id, "ppt_111111111111");
+    assert.strictEqual(view.table.replacement.submitButton.disabled, true);
+    assert.strictEqual(view.table.replacement.inUse, false);
+
+    p.receive("query.result", {
+      session: "session-a",
+      request_id: p.sent[0].payload.request_id,
+      outcome: {
+        status: "completed",
+        revision: 4,
+        value: {
+          id: "ppt_111111111111",
+          count: 1,
+          used_length_m: 3.0,
+          versions: [{ id: "bvr_222222222222", name: "V2", active: false, count: 1, used_length_m: 3.0 }],
+          incomplete: false
+        }
+      }
+    });
+    view.render(p.panel.state, true);
+    assert.strictEqual(view.table.replacement.inUse, true);
+    assert.strictEqual(view.table.replacement.select.parentNode.hidden, false);
+    assert.match(view.table.replacement.uses.textContent, /V2 \(inactive\)/);
+    assert.strictEqual(view.table.replacement.submitButton.textContent, "Replace and delete");
+    assert.strictEqual(view.table.replacement.submitButton.disabled, true);
+    view.dispose();
+  });

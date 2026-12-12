@@ -65,6 +65,7 @@ module PhComposer
           @last_valid = {}
           @seen_native = {}
           @blank = {}
+          @raw_records = {}
           @restoring = false
         end
 
@@ -140,6 +141,7 @@ module PhComposer
           @last_valid.clear
           @seen_native.clear
           @blank.clear
+          @raw_records.clear
         end
 
         private
@@ -157,16 +159,19 @@ module PhComposer
         def discover
           found = []
           walked = {}
-          Scope.active(@session.model).building_roots.each { |root| scan(root.entities, found, walked) }
-          live = found.map(&:persistent_id)
+          Scope.all_version_scopes(@session.model).each do |version_scope|
+            version_scope.building_roots.each { |root| scan(root.entities, found, walked) }
+          end
+          live = found.map { |group, _name| group.persistent_id }
           (@groups.keys - live).each do |id|
             unobserve(@groups.delete(id))
             @last_valid.delete(id)
             @seen_native.delete(id)
             @blank.delete(id)
+            @raw_records.delete(id)
           end
-          found.each do |group|
-            @last_valid[group.persistent_id] ||= ZONE_STORE.read(group).fetch("name")
+          found.each do |group, stored_name|
+            @last_valid[group.persistent_id] ||= stored_name
             observe(group)
           end
         end
@@ -175,18 +180,14 @@ module PhComposer
         def scan(entities, found, walked)
           entities.each do |entity|
             if entity.is_a?(Sketchup::Group)
-              next if BuildingVersions.version_entity?(entity)
-
-              record = stored_record(entity)
-              found << entity if record && Names.valid?(record["name"])
+              name = valid_zone_name(entity)
+              found << [entity, name] if name
               definition_id = entity.definition.persistent_id
               next if walked.key?(definition_id)
 
               walked[definition_id] = true
               scan(entity.entities, found, walked)
             elsif entity.is_a?(Sketchup::ComponentInstance)
-              next if BuildingVersions.version_entity?(entity)
-
               definition_id = entity.definition.persistent_id
               next if walked.key?(definition_id)
 
@@ -194,6 +195,22 @@ module PhComposer
               scan(entity.definition.entities, found, walked)
             end
           end
+        end
+
+        def valid_zone_name(entity)
+          raw = entity.get_attribute(ZONE_STORE.dictionary, ZONE_STORE.key)
+          return nil unless raw.is_a?(String)
+
+          pid = entity.persistent_id
+          cached = @raw_records[pid]
+          return cached.last if cached && cached.first == raw
+
+          record = stored_record(entity)
+          return nil unless record && Names.valid?(record["name"])
+
+          name = record.fetch("name")
+          @raw_records[pid] = [raw, name]
+          name
         end
 
         def stored_record(entity)

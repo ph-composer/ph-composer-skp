@@ -40,13 +40,16 @@ function (panel, ui, fields, forms, colourBy, systems, equipment, ventilators, l
       label: "duct-type-shape", key: "shape", word: "Shape", choices: SHAPES, values: SIZES, fields: SHAPE_FIELDS,
       positive: Object.keys(DIMENSIONS), none: "", changed: function () { panel.repaint(); } });
     var toggles = new colourBy.HeaderToggles({ name: shared.BY_TYPE });
+    this.fileUsage = new lineGroups.FileUsage(context.session, context.send, SECTION, shared.SPEC);
     var table = this.table = new equipment.EquipmentTable(root, context, {
       section: SECTION, label: LABEL, className: "ducting-types", locate: "duct_type_ids", columns: columns,
       identity: [["notes", "Notes"]], forms: [this.shapeForm],
       editable: Object.keys(DIMENSIONS).concat(["insulation_thickness_mm", "insulation_conductivity_w_mk",
         "insulation_reflective"]),
       replacement: { replacement: true, allowClear: true, usedOn: "duct",
-        usage: function (state, id) { return lineGroups.usage(shared.SPEC, self.table.records, id); } },
+        onOpen: function (record, state) { self.fileUsage.check(record.id, state); },
+        onRefresh: function (record, state) { self.fileUsage.refresh(record, state); },
+        usage: function (state, id) { return self.fileUsage.usage(state, self.table.records, id); } },
       parts: [new lineGroups.ColourPart(this.colour)],
       inventory: {
         quantities: { diameter_mm: SIZES.diameter_mm.field, width_mm: SIZES.width_mm.field,
@@ -111,7 +114,7 @@ function (panel, ui, fields, forms, colourBy, systems, equipment, ventilators, l
   DuctTypes.prototype.guard = function () { return this.table.guard(); };
   DuctTypes.prototype.accepts = function (intent) { return this.table.accepts(intent); };
   DuctTypes.prototype.navigate = function (intent) { this.table.navigate(intent); };
-  DuctTypes.prototype.dispose = function () { this.table.dispose(); };
+  DuctTypes.prototype.dispose = function () { this.fileUsage.dispose(); this.table.dispose(); };
 
   systems.table({ system: ventilators.SYSTEM, id: SECTION, label: "Duct Types", order: 20,
     build: function (surface, context) { return new DuctTypes(surface, context); } });

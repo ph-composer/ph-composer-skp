@@ -68,11 +68,8 @@ module PhComposer
     def added(entity)
       return unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
-      scope = Scope.active(@session.model)
-      return unless scope.enter_site_container?(entity)
-
       fresh = {}
-      walk(contents(entity), key(entity), fresh, :scope => scope)
+      walk(contents(entity), key(entity), fresh)
       fresh.each { |found_key, entities| observe(found_key, entities) }
       @session.host_event(:container_added, entity)
     rescue StandardError => error
@@ -96,7 +93,7 @@ module PhComposer
     def discover
       @timer.cancel
       found = {}
-      walk(@session.model.entities, :model, found, :scope => Scope.active(@session.model))
+      walk(@session.model.entities, :model, found)
       @observed.each { |container_key, entities| unobserve(entities) unless found.key?(container_key) }
       found.each { |container_key, entities| entities.add_observer(@observer) unless @observed.key?(container_key) }
       # The wrapper an observer was added through is kept, so it is the one later removed.

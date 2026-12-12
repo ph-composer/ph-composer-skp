@@ -29,6 +29,16 @@ module PhComposer
       # One locate takes a whole run, however long, since a second call would replace the first selection. The bound
       # only stops a runaway request.
       LOCATE_EDGE_LIMIT = 10_000
+      VERSION_USAGE = object({
+        "id" => TEXT, "name" => TEXT, "active" => { "type" => "boolean" },
+        "count" => COUNT, "used_length_m" => { "type" => "number", "minimum" => 0, "x-unit" => "m" }
+      }).freeze
+      TYPE_USAGE_RESULT = object({
+        "id" => TEXT, "count" => COUNT,
+        "used_length_m" => { "type" => "number", "minimum" => 0, "x-unit" => "m" },
+        "versions" => list(VERSION_USAGE),
+        "incomplete" => { "type" => "boolean" }
+      }).freeze
 
       module_function
 
@@ -112,6 +122,18 @@ module PhComposer
                                               "#{ContextCommands::SIDE_EFFECTS}",
                              :examples => [{ "edge_paths" => [[1301, 1305], [1301, 1306]] }]) do |request|
           Locate.call(spec, request, :edge_paths => request.params.fetch("edge_paths"))
+        end
+      end
+
+      # File-wide usage query (`<prefix>.usage`) for Delete dialogs so types used only in inactive versions still
+      # offer replacement or clear without walking every version on panel refresh.
+      def install_type_usage(feature, _spec, kind, shapes, prefix, &read)
+        params = shapes.object({ "id" => shapes.id(kind.id_prefix, "The #{kind.label} to inspect.") })
+        feature.query("#{prefix}.usage",
+                      :description => "Usage count and total length of one #{kind.label} across every version.",
+                      :refuses => [], :params => params, :result => TYPE_USAGE_RESULT,
+                      :examples => [{ "id" => shapes.example_id(kind) }]) do |request|
+          read.call(request, request.params.fetch("id"))
         end
       end
     end

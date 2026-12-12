@@ -311,7 +311,7 @@ class ZoneNamesTest < PhComposerTestCase
     refute @state.pending?
   end
 
-  def test_discover_only_tracks_active_building_version_zones
+  def test_discover_tracks_all_versions_and_restores_latest_name_after_immediate_switch
     @model.entities.delete(@group)
     v1_id = "bvr_111111111111"
     v2_id = "bvr_222222222222"
@@ -331,7 +331,20 @@ class ZoneNamesTest < PhComposerTestCase
     @state.baseline
     tracked = @state.instance_variable_get(:@groups)
     assert tracked.key?(300)
-    refute tracked.key?(400)
+    assert tracked.key?(400)
+
+    # Switch active version and rename+clear V2 before deferred timers run: restores the new native name.
+    v1_group.hidden = true
+    v1_group.locked = true
+    v2_group.hidden = false
+    v2_group.locked = false
+    @model.set_attribute(PhComposer::BuildingVersions::MODEL_DICTIONARY,
+                         PhComposer::BuildingVersions::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => v2_id, "order" => [v1_id, v2_id]))
+    PhComposer::ModelOperation.perform(@model, "Rename V2") { v2_zone.name = "New V2" }
+    PhComposer::ModelOperation.perform(@model, "Clear V2") { v2_zone.name = "" }
+    @state.settle
+    assert_equal "New V2", v2_zone.name
   end
 
   private

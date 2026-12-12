@@ -90,6 +90,59 @@ module PhComposer
         edge_ids[record["id"]] += 1 if record
       end
 
+      # File-wide usage of one Type `id` across every version (and any stranded Edge outside versions), without
+      # slowing active-version panel reads. `measure` receives `edge_occurrences` and returns `used_length_m`.
+      def type_file_usage(spec, request, id, &measure)
+        scope = request.scope
+        model = request.model
+        counts_by_version, incomplete = type_counts_by_version(spec, model, id)
+        scopes = scope.versioned? ? Scope.all_version_scopes(model) : [scope]
+        incomplete ||= scopes.any? { |version_scope| version_scope.state == :error }
+        versions = []
+        total_length = 0.0
+        scopes.each do |version_scope|
+          count = counts_by_version.fetch(version_scope.version_id, 0)
+          next unless count.positive?
+
+          length_m, version_incomplete = version_type_length(spec, request, version_scope, &measure)
+          incomplete ||= version_incomplete
+          total_length += length_m
+          next unless scope.versioned?
+
+          versions << {
+            "id" => version_scope.version_id,
+            "name" => version_scope.version_name || version_scope.version_id,
+            "active" => version_scope.same_version?(scope),
+            "count" => count,
+            "used_length_m" => length_m
+          }
+        end
+        { "id" => id, "count" => counts_by_version.values.sum, "used_length_m" => total_length,
+          "versions" => versions, "incomplete" => incomplete }
+      end
+
+      def type_counts_by_version(spec, model, id)
+        resolver = Scope.path_resolver(model)
+        counts = Hash.new(0)
+        incomplete = false
+        EdgeTarget.each_tagged(spec, Scope.file(model)) do |edge, path|
+          record, problem = LineGroups.read(edge, spec.edge_store)
+          if problem
+            incomplete = true
+            next
+          end
+          record &&= LineGroups.scannable(record)
+          counts[resolver.call(path).version_id] += 1 if record && record[spec.type_key] == id
+        end
+        [counts, incomplete]
+      end
+
+      def version_type_length(spec, request, version_scope)
+        walked = walk(spec, version_scope)
+        found, unreadable = edges(spec, request.with(:scope => version_scope), :zones => false, :walked => walked)
+        [yield(found), !unreadable.empty?]
+      end
+
       # An unreadable record's row, its message cut to MAX_MESSAGE.
       def unreadable_row(path, problem)
         { "path" => path, "code" => "record.unreadable", "message" => problem.to_s[0, MAX_MESSAGE] }

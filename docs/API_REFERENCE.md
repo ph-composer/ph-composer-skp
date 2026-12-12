@@ -17837,6 +17837,106 @@ Example params:
 }
 ```
 
+### `ph_composer.ducting.duct_types.usage`
+
+Usage count and total length of one Duct Type across every version. Owner: `ph_composer.ducting`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^dct_[A-Za-z0-9]{12}$",
+      "description": "The Duct Type to inspect."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "count",
+    "used_length_m",
+    "versions",
+    "incomplete"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "used_length_m": {
+      "type": "number",
+      "minimum": 0,
+      "x-unit": "m"
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "active",
+          "count",
+          "used_length_m"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "used_length_m": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "m"
+          }
+        }
+      }
+    },
+    "incomplete": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "dct_Ab12Cd34Ef56"
+}
+```
+
 ### `ph_composer.ducting.ducts.selection`
 
 One bounded page of the selected Edges under the active path, each with the Ducting group holding it, its assignment and the refusal a write meets; other entities are reported as ignored, with what making a Ducting group from the selection meets. Owner: `ph_composer.ducting`.
@@ -34320,6 +34420,106 @@ Example params:
     "values",
     "export_ready"
   ]
+}
+```
+
+### `ph_composer.piping.pipe_types.usage`
+
+Usage count and total length of one Pipe Type across every version. Owner: `ph_composer.piping`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ppt_[A-Za-z0-9]{12}$",
+      "description": "The Pipe Type to inspect."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "count",
+    "used_length_m",
+    "versions",
+    "incomplete"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "used_length_m": {
+      "type": "number",
+      "minimum": 0,
+      "x-unit": "m"
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "active",
+          "count",
+          "used_length_m"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "used_length_m": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "m"
+          }
+        }
+      }
+    },
+    "incomplete": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "ppt_Ab12Cd34Ef56"
 }
 ```
 

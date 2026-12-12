@@ -58,6 +58,14 @@ module PhComposer
         Schedule.used_lengths(Runs.call(facts))
       end
 
+      # File-wide usage of one Duct Type across every version for Delete confirmation.
+      def file_usage(request, id)
+        LineGroups::Scan.type_file_usage(LINE_GROUP, request, id) do |edges|
+          facts = edges.map { |edge| fact(edge) }
+          Schedule.used_lengths(Runs.call(facts)).fetch(id, 0.0)
+        end
+      end
+
       # Every record of `kind` by id. One that cannot be read refuses the read, as it refuses its own.
       def records(engine, kind)
         engine.ids(kind).to_h { |id| [id, engine.find(kind, id)] }

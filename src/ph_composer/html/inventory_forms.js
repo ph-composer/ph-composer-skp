@@ -39,7 +39,9 @@ function (RecordForm, request, snapshot, ui) {
     }
     return { count: parts.reduce(function (sum, part) { return sum + (part.count || 0); }, 0),
       description: joined("description", true), incomplete: joined("incomplete", false) || null,
-      blocked: joined("blocked", false) || null };
+      blocked: joined("blocked", false) || null,
+      checking: parts.some(function (part) { return Boolean(part.checking); }),
+      checkingText: joined("checkingText", false) || null };
   }
   var replacementForms = 0;
   function ReplacementForm(session, send, changed, options) {
@@ -61,7 +63,8 @@ function (RecordForm, request, snapshot, ui) {
   }
   RecordForm.extend(ReplacementForm);
   ReplacementForm.prototype.updateButton = function () {
-    this.submitButton.disabled = !this.enabled || this.busy() || this.blocked || (this.inUse && !this.select.value);
+    this.submitButton.disabled = !this.enabled || this.busy() || this.checking || this.blocked ||
+      (this.inUse && !this.select.value);
   };
   /* `allowClear` may be a function of the record: clearing is offered only while it answers true. */
   ReplacementForm.prototype.reconcile = function (record, records) {
@@ -79,10 +82,11 @@ function (RecordForm, request, snapshot, ui) {
     // the stored references either way. Nothing is cleared that may still be named.
     var unknown = usage && usage.incomplete;
     if (unknown) clear = false;
+    this.checking = Boolean(usage && usage.checking);
     // Uses no delete can move refuse it whatever is chosen, so the dialog offers no choice and says what to repair.
-    this.blocked = Boolean(usage && usage.blocked);
-    this.inUse = !this.blocked && Boolean(this.options.replacement && (this.options.alwaysReplacement ||
-      (usage ? usage.count : record.use_count)));
+    this.blocked = !this.checking && Boolean(usage && usage.blocked);
+    this.inUse = !this.checking && !this.blocked && Boolean(this.options.replacement &&
+      (this.options.alwaysReplacement || (usage ? usage.count : record.use_count)));
     this.title.textContent = (this.inUse ? "Replace and delete " : "Delete ") + record.values.name;
     // The explanation names what the owner's uses are (`usedOn`), so it shows only while the owner reports some.
     this.explanation.hidden = !(this.inUse && this.options.usedOn && (!usage || usage.count) && (!own || own.count));
@@ -100,9 +104,11 @@ function (RecordForm, request, snapshot, ui) {
       this.explanation.textContent = usage.blocked;
     }
     var uses = (record.uses || []).map(function (use) { return use.name; }).join(", ");
-    this.uses.textContent = [this.inUse ? (usage && usage.count ? usage.description : uses ? "Used by: " + uses :
-      "Choose a replacement or clear existing uses.") : this.blocked ? (usage.count ? usage.description : "") :
-      "Delete " + this.options.label + ' "' + record.values.name + '"?', unknown || ""].filter(Boolean).join(" ");
+    var checking = this.checking ? (usage.checkingText || "Checking uses...") : "";
+    this.uses.textContent = [checking || (this.inUse ? (usage && usage.count ? usage.description :
+      uses ? "Used by: " + uses : "Choose a replacement or clear existing uses.") :
+      this.blocked ? (usage.count ? usage.description : "") :
+      "Delete " + this.options.label + ' "' + record.values.name + '"?'), unknown || ""].filter(Boolean).join(" ");
     // A refresh that blocks the delete hides the select and holds Delete, so focus held on either moves to Cancel
     // rather than falling to the body.
     // Both actions are described by the reason while it holds Delete, so focus moved to Cancel hears why.
@@ -129,6 +135,7 @@ function (RecordForm, request, snapshot, ui) {
   ReplacementForm.prototype.open = function (record, records) {
     if (!this.enabled) return;
     this.select.value = "";
+    if (this.options.onOpen) this.options.onOpen(record, this.state);
     this.reconcile(record, records);
     this.error.textContent = "";
     this.show();
@@ -150,7 +157,10 @@ function (RecordForm, request, snapshot, ui) {
     if (!this.root.hidden && this.record && payload) {
       var record = records.filter(function (entry) { return entry.id === this.record.id; }, this)[0];
       if (!record) this.hide();
-      else this.reconcile(record, records);
+      else {
+        if (this.options.onRefresh) this.options.onRefresh(record, state);
+        this.reconcile(record, records);
+      }
     }
     this.select.disabled = this.busy();
     this.updateButton();

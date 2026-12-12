@@ -84,7 +84,7 @@ class ContainerWatchTest < PhComposerTestCase
     assert_empty @added
   end
 
-  def test_inactive_building_versions_are_skipped_by_discover_definitions_and_added
+  def test_definitions_by_instance_skips_inactive_versions_while_observers_cover_every_version
     v1_inner = Sketchup::Group.new(71, Sketchup::Entities.new([]))
     v2_inner = Sketchup::Group.new(73, Sketchup::Entities.new([]))
     v1_id = "bvr_111111111111"
@@ -106,11 +106,29 @@ class ContainerWatchTest < PhComposerTestCase
     refute inventory.by_instance.key?(72)
     refute inventory.by_instance.key?(73)
 
+    # Switch active version and immediately add inside V2 before timers run: V2 stays observed.
     @added.clear
-    v1_inner.entities << Sketchup::Group.new(74, Sketchup::Entities.new([]))
+    v1.locked = true
+    v1.hidden = true
+    v2.locked = false
+    v2.hidden = false
+    @model.set_attribute(PhComposer::BuildingVersions::MODEL_DICTIONARY,
+                         PhComposer::BuildingVersions::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => v2_id, "order" => [v1_id, v2_id]))
+    @session.host_event(:transaction_committed)
     v2_inner.entities << Sketchup::Group.new(75, Sketchup::Entities.new([]))
-    @model.entities << Sketchup::Group.new(76, Sketchup::Entities.new([]), version_attrs("bvr_333333333333", "V3"))
-    assert_equal [74], @added.map(&:persistent_id)
+    assert_equal [75], @added.map(&:persistent_id)
+
+    # Bulk plain Group additions must not rebuild BuildingVersions.index per addition.
+    index_calls = 0
+    original_index = PhComposer::BuildingVersions.method(:index)
+    PhComposer::BuildingVersions.stub(:index, lambda { |model|
+      index_calls += 1
+      original_index.call(model)
+    }) do
+      50.times { |i| @model.entities << Sketchup::Group.new(200 + i, Sketchup::Entities.new([])) }
+    end
+    assert_equal 0, index_calls
   end
 
   private
