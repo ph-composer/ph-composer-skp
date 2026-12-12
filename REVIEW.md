@@ -6,7 +6,7 @@ Repository-wide pull-request review calibration for PH-Composer. Applies to `cod
 
 - **P0 / P1 (Important — fix before merge):**
   - SketchUp transaction or Undo/Redo corruption, silent model mutation during reads, or broken observer ordering / active edit path handling.
-  - Ruby 2.7.2 or Chromium 88 runtime breakage.
+  - Ruby 3.2.2 or Chromium 137 runtime breakage.
   - Agent Access listener, grant, token, or origin-binding security hole.
   - SKP persistence, `user_data`, or structured extension payload loss across supported round trips.
   - HBJSON translation or public operation contract break without the required API minor version bump and doc sync.
@@ -22,7 +22,7 @@ Report at most 5 `P3` nits on Round 1, and 0 `P3` or `Pre-existing` findings on 
 
 ## Do not report
 
-- Anything CI already enforces via `make ci`: RuboCop, ESLint (ES2020/Chromium 88 syntax and globals), Ruff, `ty`, `panel-manifest-check`, `lint-citations`, `lint-paths`, `help-check`, `runtime-check`, `rbz-check`, and the Ruby 2.7.2 / 3.2.2 syntax matrix.
+- Anything CI already enforces via `make ci`: RuboCop, ESLint (ES2025 syntax and declared globals), Ruff, `ty`, `panel-manifest-check`, `lint-citations`, `lint-paths`, `help-check`, `runtime-check`, `rbz-check`, and the Ruby 3.2.2 syntax check.
 - Generated or vendored files: `docs/API_REFERENCE.md`, `src/ph_composer/agent_access/guide.md`, `dist/`, `vendor/`, `src/ph_composer/vendor/`, `Gemfile.lock`, `pnpm-lock.yaml`, `uv.lock`.
 - Missing native SketchUp host acceptance evidence as a code defect (it is an open host gate, not proof of a bug).
 
@@ -34,7 +34,7 @@ Every finding must cite `file:line` in source and trace the actual call, read, o
 
 - Contribution boundaries (`context/EXTENSIBILITY.md`): built-in features use the same public contracts as outside extensions.
 - Separation of concerns: pure Ruby domain logic isolated from SketchUp API calls; read operations free of mutation or UI side effects.
-- Ruby 2.7.2 floor (no pattern matching or Ruby 3-only syntax) and Chromium 88 classic-script floor.
+- Ruby 3.2.2 floor and Chromium 137 classic-script floor; syntax newer than Ruby 2.7 only where `context/CODING_STANDARDS.md` admits it.
 - Error taxonomy (`src/ph_composer/core/errors.rb`: `UserError`, `CodedError`, `InternalError`; no bare `Error` at user edges) and refusals that wrote nothing ending with `Nothing was written.`
 - SketchUp host invariants (`context/SKETCHUP_HOST_BEHAVIOR.md`): Undo/Redo, observer ordering, active edit paths, and per-Model state.
 - Zero licensed PHI/Phius/client material or personal home paths in tracked files.
@@ -42,7 +42,7 @@ Every finding must cite `file:line` in source and trace the actual call, read, o
 ## Path-specific checks
 
 - **`src/ph_composer/agent_access/` and `src/ph_composer/shell/api.rb`:** Loopback-only listener, token/grant validation, explicit model/session targeting, stale-state refusal, panel-closed parity, and API minor version bump with `context/AGENT_INTERFACE.md`, `docs/AGENT_GUIDE.md`, and `guide.md` kept in sync.
-- **`src/ph_composer/html/`:** Classic scripts targeting Chromium 88, `Array.prototype.forEach.call` instead of `NodeList.forEach`, no blocking `alert`/`confirm`/`prompt`, no CSS `border` combined with `border-radius` on cards or boxes, glob-based file discovery, and Design System re-sync when changing `*.css` or shared UI kit parts.
+- **`src/ph_composer/html/`:** Classic scripts targeting Chromium 137, `Array.prototype.forEach.call` instead of `NodeList.forEach`, no blocking `alert`/`confirm`/`prompt`, no CSS `border` combined with `border-radius` on cards or boxes, glob-based file discovery, and Design System re-sync when changing `*.css` or shared UI kit parts.
 - **`src/ph_composer/export/` and `src/ph_composer/python/`:** Detached export contract, explicit SI units, lazy `stack.load`, exporters consuming HBJSON alone, and no unvalidated `user_data` exported arbitrarily.
 - **`src/ph_composer/core/` (`model_operation.rb`, `records/`, `operations/`):** Named value objects at module boundaries, `fetch` for required keys and `dig` for optional paths, and metadata/extension payload preservation across round trips.
 

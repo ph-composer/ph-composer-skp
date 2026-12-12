@@ -46,14 +46,14 @@ jobs:
     needs: scope
     if: needs.scope.outputs.route == 'full'
     # Pinned: ruby-builder publishes only the latest patch of each series for newer images, so
-    # ubuntu-26.04 has no 2.7.2 or 3.2.2 and the exact SketchUp patches would 404.
+    # ubuntu-26.04 has no 3.2.2 and the exact SketchUp patch would 404.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        # 2.7.2 is what SketchUp 2023 embeds, the support floor; 3.2.2 is the current proving
-        # host. Ruby 3 keyword separation is invisible to a loop that runs on only one of them.
-        ruby-version: ["2.7.2", "3.2.2"]
+        # 3.2.2 is what SketchUp 2026 embeds, the compatibility floor and the proving host. A matrix of
+        # one, so a second embedded Ruby is one more entry.
+        ruby-version: ["3.2.2"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

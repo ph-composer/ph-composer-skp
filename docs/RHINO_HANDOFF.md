@@ -22,7 +22,7 @@ vertices in metres. [Rhino SKP export options](https://docs.mcneel.com/rhino/8ma
    in the Rhino 8 ScriptEditor. Run it with the Python 3 engine and save to a
    new JSON file. The script reads the selected Breps and checks the geometry
    before writing the file.
-2. Open a scratch model in SketchUp 2023 or newer. Stay at the Model root.
+2. Open a scratch model in SketchUp 2026 or newer. Stay at the Model root.
    In the Ruby Console, load [rhino_zone_handoff.rb](../tools/examples/authoring/rhino_zone_handoff.rb)
    and pass it the JSON file. Replace the two paths with your absolute paths.
 

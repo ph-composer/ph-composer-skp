@@ -234,7 +234,7 @@ Measured in PH-Composer on 26.1.188, 2026-09-20
 | Drawing one coplanar line through a face with a hole kept the original face pid on one result and created a new pid for the other. Both results carried the complete original face dictionary. Native Undo/Redo restored the exact topology, ids and dictionaries. | A copied face id or adjacency is ambiguous data. Plugin splitting and explicit Solve must rebind identity and retire copied pairs; dictionary survival alone proves no valid relationship. |
 | Exploding a tagged closed Group preserved all six face pids and dictionaries in one parent context but removed the Group and its attributes. Regrouping the stamped faces and boundary edges created a new Group pid, retained every face payload and was one Undo step. | Limited Restore may recover stamped members and the Zone id, but it cannot claim the former container identity, name, metadata or extension data survived. |
 | `Group#manifold?` returned true for the six-face box and false after deleting its roof. The result survived save and fresh-process reopen. | Use it for the Zone closure finding on the proving host; other supported hosts still need their gate. |
-| Endpoints created in one Entities collection merged through 0.0254 mm (0.001 in) separation and remained distinct at 0.0255 mm. | Phase 1 freezes 0.0254 mm as its coincidence tolerance pending SketchUp 2023 and Windows evidence. Do not infer a wider tolerance from drawing inference. |
+| Endpoints created in one Entities collection merged through 0.0254 mm (0.001 in) separation and remained distinct at 0.0255 mm. | Phase 1 freezes 0.0254 mm as its coincidence tolerance pending Windows evidence. Do not infer a wider tolerance from drawing inference. |
 | A nested Zone under a wrapper rotated 30 degrees and scaled -1.0, 1.5, 0.75 retained manifold geometry and produced the expected world points and negative handedness through one accumulated transform. | Geometry reads keep the complete occurrence path, accumulate transforms once and preserve mirror handedness. |
 
 ## Making a line group
@@ -278,10 +278,10 @@ Groups. `Spaces::HeightFromSolid.solid_volume_m3` depends on these facts.
 | --- | --- |
 | A filled, translucent overlay (`GL_TRIANGLES`, alpha 110) is depth-tested against Model geometry, leaves native picking unaffected and adds no measurable median frame cost at 1,000 triangles; at 10,000 it adds about 4 to 5 ms a frame, mostly Ruby marshalling in `draw`. Measured in PH-Composer on 26.1.188, M1 Max, 2026-09-18 ([B2](../planning/archive/phase-00-foundation/evidence/spike-overlay.md)). | Filled Colour-by modes and the volume preview are available; cache per instance and budget past about 10,000 triangles. |
 | A `Sketchup::Overlay` drawing through the accumulated world transform lands on the right geometry under rotated parents; 44 items drew in 0.17 ms median with a one-off 1.4 s walk. `View#write_image` does not render overlays; `view.invalidate` inside an eval does not repaint before the eval returns. | Cache per instance and invalidate from the observers; capture overlay evidence with a window capture. |
-| SketchUp 2023 to 2025 require a child drawing element appended to a component or group leaf path for `Model#drawing_element_visible?`; SketchUp 2026 accepts the occurrence path directly. | Branch on the host version in the visibility reader. |
+| SketchUp 2023 to 2025 require a child drawing element appended to a component or group leaf path for `Model#drawing_element_visible?`; SketchUp 2026 accepts the occurrence path directly. | Below the SketchUp 2026 floor: pass the occurrence path. No reader branches on the host version. |
 | `LayersObserver` callbacks fire for tag folder changes: hiding a `LayerFolder` and moving a tag into one each reached `tags_changed` and rebuilt Colour by, with no revision. Measured in PH-Composer on 26.1.188, 2026-10-26, through the API (a drag in the Tags panel was not driven) ([T06](../planning/archive/phase-03b-thermal-bridges/evidence/p3b-06-colour-by.md)). | A drawing that depends on tag visibility checks every folder holding the tag and listens for folder and parent-folder events as well as tag events. |
 | A section plane cuts the Model but not the overlay, so the overlay clips its own drawing. `get_plane` gives `[a, b, c, d]` and SketchUp keeps the side where `a*x + b*y + c*z + d` is positive, the side the normal points to: a plane through the middle of a two-storey test Model with normal +z left the upper storey (measured 26.1.188, 2026-11-08). `Model#drawing_element_visible?` does not report Hide Rest of Model. | `colour_by/view_state.rb` clips fills, outlines and the hatch, and takes Component Edit hiding from `rendering_options`. It follows the Model root's active plane and each container's along an occurrence's path, in world coordinates. |
-| `Sketchup::Overlay` is a 2023.0 API. | It is why SketchUp 2023 is the compatibility floor. |
+| `Sketchup::Overlay` is a 2023.0 API. | It is below the SketchUp 2026 compatibility floor. |
 
 ## Window-edit measurements on the current host
 
@@ -332,7 +332,7 @@ timings only.
 | Fact | Consequence |
 | --- | --- |
 | Walking the folder and reading each station file's header took 0.06 to 0.08 s with the operating system's file cache warm, the slowest file 1 to 2 ms; a SHA-256 of every file added about 0.005 s. A cold disk was not measured. | The read is synchronous, with no `DeferredWork` and no cache (D4c-11). The walk is bounded instead: 20,000 entries, 16 folders deep, 64 KiB a file, links not followed (`features/climate/stations/folder_scan.rb`). |
-| `require "digest"` loads and `Digest::SHA256` gives the published test vector. | The source checksum uses it with no fallback. SketchUp 2023 is the floor packet's to check. |
+| `require "digest"` loads and `Digest::SHA256` gives the published test vector. | The source checksum uses it with no fallback. |
 | A cloud-synced folder whose files are not downloaded was not run. | Whether such a read blocks, downloads or fails is still owed. |
 
 ## Geolocation

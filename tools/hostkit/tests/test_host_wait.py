@@ -286,7 +286,7 @@ class ReadSyntaxTest(unittest.TestCase):
 @unittest.skipUnless(shutil.which(os.environ.get("RUBY", "ruby")), "needs Ruby to run the reads")
 class ReadBindingTest(unittest.TestCase):
     """The bridge shares one binding across evals: a poll must not overwrite a case's locals. The Ruby stubs
-    are written for Ruby 2.7, the floor host's version: no endless methods."""
+    are written for Ruby 3.2, the floor host's version."""
 
     STUB = (
         "module PhComposer; module Sessions; Session = Struct.new(:model, :revision, :busy_reason); "

@@ -36,7 +36,7 @@ in code, schemas and UI text.
   each contribution explicitly at the composition root or through its documented registration entry point.
 - Preserve native transactions and Undo/Redo, observer ordering, active edit paths and
   per-Model state. Cite the [measured host behavior](context/SKETCHUP_HOST_BEHAVIOR.md) for host assumptions.
-- Target Ruby 2.7 and Chromium 88, the SketchUp 2023 compatibility floor. Use the owning
+- Target Ruby 3.2 and Chromium 137, the SketchUp 2026 compatibility floor. Use the owning
   acceptance record for tested hosts and the [security policy](docs/SECURITY.md) for supported builds.
 - Keep public fixtures synthetic. Put client files, licensed PHI and Phius material, real
   METr exports and personal setup notes under gitignored `_private/`. Maintain a

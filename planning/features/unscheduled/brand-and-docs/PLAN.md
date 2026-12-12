@@ -213,7 +213,7 @@ attaching the custom domain in `BR-06`.
   2. **What it does**: Concise summary of PH-Composer for SketchUp (SKP owns the model, editable
      local libraries, HBJSON export, agent interface) — only claims backed by shipped code.
   3. **Project status & platform support**: Plain statement of current beta/release status and
-     tested platforms (macOS vs Windows/SketchUp 2023 floor).
+     tested platforms (macOS vs Windows/SketchUp 2026 floor).
   4. **Build on it**: Short contributor invitation linking directly to repo `docs/DEVELOPMENT.md`,
      `docs/DCO.md`, `docs/SECURITY.md` and `docs/API_QUICKSTART.md`.
   5. **Footer**: Licence (`AGPL-3.0-or-later`), repository link, issue tracker link, and the

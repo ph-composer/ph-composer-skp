@@ -42,8 +42,8 @@
     this.form.appendChild(labelRow);
     this.form.appendChild(lengthRow);
     // The unit field owns the length draft and swallows Enter on its input, so the form takes Enter while
-    // the event travels down to the input, as the Assembly builder does: a capture listener on an ancestor,
-    // because the host floor's Chromium 88 runs a target's own listeners in the order they were added.
+    // the event travels down to the input, as the Assembly builder does: a capture listener on an ancestor
+    // runs before any listener on the input itself.
     this.onKeydown = function (event) {
       if (event.key !== "Enter" || event.target !== self.length.input) return;
       event.preventDefault();

@@ -7,4 +7,4 @@ Read [PRD.md](PRD.md), then [STATUS.md](STATUS.md).
 
 In: install, file paths and atomic replacement, native dialogs, HtmlDialog/runtime, overlays,
 keyboard handling, and the Phase 1 authoring and export cases on Windows.
-Out: the SketchUp 2023 floor (see [sketchup-2023-floor](../sketchup-2023-floor/README.md)); new features.
+Out: other SketchUp versions (the floor is SketchUp 2026 since BV-55, [#746](https://github.com/ph-composer/ph-composer-skp/issues/746)); new features.

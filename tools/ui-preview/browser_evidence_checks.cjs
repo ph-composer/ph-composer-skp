@@ -86,7 +86,7 @@ check({ name: "browser-evidence", output }, async ({ step }) => {
   assert.equal(json.artifacts.evidence_json, path.join(failingDir, "synthetic-failure.evidence.json"));
   const text = fs.readFileSync(path.join(failingDir, "synthetic-failure.evidence.txt"), "utf8");
   assert.match(text, /synthetic-failure: FAILED/);
-  assert.match(text, /not HtmlDialog or Chromium 88 evidence/);
+  assert.match(text, /not HtmlDialog evidence/);
   assert.match(text, /requestfailed during "provoke errors"/);
   assert.equal(report.artifacts.traces.length, 1);
   assert.ok(fs.statSync(report.artifacts.traces[0]).size > 1000, "the retained trace has content");

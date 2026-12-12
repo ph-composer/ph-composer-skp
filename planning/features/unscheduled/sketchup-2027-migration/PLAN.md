@@ -41,16 +41,19 @@ Baseline inventory from [RESEARCH.md](RESEARCH.md) to measure and settle at the 
 
 ## Stages
 
-### `SU27-01` — Offline Ruby `3.4.9` support and floor bump to SketchUp 2026
+### `SU27-01` — Offline Ruby `3.4.9` support
 
-Bring the offline test suite, linters and floor declarations up to Ruby `3.2.2`–`3.4.9` and Chromium 137+:
+The floor bump to SketchUp 2026 that this stage first held (items 3, 5 and 6, and the Ruby `2.7.2` removals
+in items 1 and 2) landed on its own in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746), after Ed moved the floor as BV-55 of
+[Building versions](../building-versions/DECISIONS.md). The floor is Ruby `3.2.2` and Chromium 137; CI runs
+`["3.2.2"]`. What remains brings the offline suite up to Ruby `3.4.9`:
 
 1. Bump `SUPPORTED_RUBY` in [tests/test_helper.rb](../../../../tests/test_helper.rb) to `3.2...3.5` (covering `3.2.2` and `3.4.9`).
 2. Update [.github/workflows/ci.yml](../../../../.github/workflows/ci.yml) matrix to `["3.2.2", "3.4.9"]` and verify [Gemfile](../../../../Gemfile) (`rubocop` `1.91.0`) runs cleanly on `3.4.9`.
-3. Update [.rubocop.yml](../../../../.rubocop.yml) (`TargetRubyVersion: 3.2`), [Makefile](../../../../Makefile) (`RUBY_FLOOR` -> `3.2.2`), [eslint.config.mjs](../../../../eslint.config.mjs) (lift floor from Chromium 88 / `ecmaVersion: 2020` to Chromium 137 baseline), and [tools/runtime/browser_check.py](../../../../tools/runtime/browser_check.py) (move off Chromium 88).
+3. **Done in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746):** `TargetRubyVersion: 3.2`, the `RUBY_FLOOR` rerun removed, ESLint at Chromium 137 (`ecmaVersion: 2025`), and `browser_check.py` on Chrome for Testing 137. A Chromium 149 run, if SU27-02 needs one, is new work.
 4. Replace `require "base64"` in [exporter_output.rb](../../../../src/ph_composer/export/exporter_output.rb) and [inline_image.rb](../../../../src/ph_composer/shell/inline_image.rb) with built-in `pack("m0")` / `unpack1("m0")`, preserving strict-decode `ArgumentError` validation on malformed base64 so shipping Ruby has zero dependency on the extracted `base64` gem.
-5. Supersede and archive [sketchup-2023-floor](../sketchup-2023-floor/README.md), carrying its Climate cross-version preference check into `SU27-02`.
-6. Update floor references in [AGENTS.md](../../../../AGENTS.md), [TECH_STACK.md](../../../../context/TECH_STACK.md), [CODING_STANDARDS.md](../../../../context/CODING_STANDARDS.md) and [DEVELOPMENT.md](../../../../docs/DEVELOPMENT.md).
+5. **Done in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746):** [sketchup-2023-floor](../../../archive/sketchup-2023-floor/README.md) archived as superseded; its Climate cross-version preference check is carried by `SU27-02`.
+6. **Done in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746):** floor references in `AGENTS.md`, `TECH_STACK.md`, `CODING_STANDARDS.md`, `SKETCHUP_HOST_BEHAVIOR.md`, `REVIEW.md` and `DEVELOPMENT.md`.
 - **Gate:** `make ci` green on both Ruby `3.2.2` and Ruby `3.4.9`.
 
 ### `SU27-02` — macOS SketchUp 2027 install, host probe and Complexity Checkpoint (`D-SU27-2`)

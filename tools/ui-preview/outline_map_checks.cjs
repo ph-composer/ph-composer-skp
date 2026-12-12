@@ -1,8 +1,8 @@
 /* The outline map (P4c-07) in Chromium: the shipped panel page with Set Location open reaches no network and
    reports no content-policy violation; Set Location in the preview at the panel's three sizes, where a click
    places the site and a site far from the attached station warns; and the development example with a thousand
-   markers, timed for first paint and for pan and zoom frames. The current Chrome, not the Chromium 88 floor,
-   which the ESLint API list holds; neither is HtmlDialog proof. Timings go to map-timing.json in the output. */
+   markers, timed for first paint and for pan and zoom frames. The current Chrome, not the floor's
+   Chromium 137, and not HtmlDialog proof. Timings go to map-timing.json in the output. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");

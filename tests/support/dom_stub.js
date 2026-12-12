@@ -47,11 +47,11 @@ function dispatchEvent(event) {
   if (this.listeners[event.type]) this.listeners[event.type](event);
   return true;
 }
-/* An event through the tree as a browser sends it: capture listeners on each ancestor from the top down,
-   then every listener on the target in the order they were added (the host floor's Chromium 88 does not
-   put a target's capture listeners first; later versions do), then, if it bubbles, the non-capture
-   listeners on each ancestor upward. stopPropagation ends the walk after the current node;
-   stopImmediatePropagation ends it at once. Returns the event. */
+/* An event through the tree as the floor host's Chromium 137 sends it: capture listeners on each ancestor
+   from the top down, then the target's capture listeners and then its other listeners, each in the order
+   they were added, then, if it bubbles, the non-capture listeners on each ancestor upward.
+   stopPropagation ends the walk after the current node; stopImmediatePropagation ends it at once.
+   Returns the event. */
 function dispatch(target, event) {
   var path = [], node, stopped = false, halted = false;
   for (node = target.parentNode; node; node = node.parentNode) path.unshift(node);
@@ -70,7 +70,7 @@ function dispatch(target, event) {
   function capture(listener, current) { return (current.capturing || []).indexOf(listener) >= 0; }
   function bubble(listener, current) { return !capture(listener, current); }
   path.forEach(function (current) { if (!stopped) run(current, capture); });
-  if (!stopped) run(target, function () { return true; });
+  if (!stopped) { run(target, capture); run(target, bubble); }
   if (event.bubbles !== false) {
     path.slice().reverse().forEach(function (current) { if (!stopped) run(current, bubble); });
   }

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Check Ruby syntax across every path on ARGV in one interpreter process instead of spawning `ruby -c`
-# per file. Runs on both Ruby 2.7 (the SketchUp 2023 floor) and Ruby 3.2+.
+# per file. Runs on Ruby 3.2, what SketchUp 2026, the floor, embeds.
 Encoding.default_external = Encoding::UTF_8
 
 failed = 0

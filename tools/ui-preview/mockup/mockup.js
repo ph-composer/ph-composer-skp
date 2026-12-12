@@ -10,7 +10,7 @@
    panel and its own rules win ties. Then the page calls Mockup.start(config) once its state and views are
    defined. The kit owns the journey strip, `?journey=N&do=a,b` replay, data-tip tooltips, the success
    notice, the Lucide icon registry and the scene list the gallery captures. Mockups are throwaway planning
-   pages, never panel code; Chromium 88 floor does not apply, but keep to plain scripts so a page opens from
+   pages, never panel code; the panel's floor does not apply, but keep to plain scripts so a page opens from
    the ui-preview server without a build. */
 (function () {
   "use strict";

@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["websocket-client>=1.7"]
 # ///
-"""Boot the shipped runtime page in Chromium 88, the host floor's engine, and probe it.
+"""Boot the shipped runtime page in Chromium 137, the floor host's engine (SketchUp 2026), and probe it.
 
 Serves the manifest's assets with the isolation headers the extension's asset server sends, loads
 html/runtime/index.html headless, and sends two probes at once. It checks cross-origin isolation,
@@ -40,12 +40,16 @@ ROOT = Path(__file__).resolve().parents[2]
 EXTENSION = ROOT / "src" / "ph_composer"
 MANIFEST = json.loads((EXTENSION / "vendor" / "manifest.json").read_text())
 PAGE = "html/runtime/index.html"
-# The predecessor's cached Chromium 88 snapshot, shared so it downloads once per machine.
+# Chrome for Testing 137 for Apple silicon, the build nearest the floor host's 137.0.7151.121 in the
+# published list. Cached outside the checkout so it downloads once per machine.
+CHROME_CACHE = Path.home() / ".cache/ph-composer/chrome-137"
 DEFAULT_CHROME = (
-    Path.home() / ".cache/ph-navigator-sketchup/chromium-88/chrome-mac/Chromium.app/Contents/MacOS/Chromium"
+    CHROME_CACHE / "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
 )
-CHROME_DOWNLOAD = "https://commondatastorage.googleapis.com/chromium-browser-snapshots/Mac/827102/chrome-mac.zip"
-REQUIRED_MAJOR = 88
+CHROME_DOWNLOAD = (
+    "https://storage.googleapis.com/chrome-for-testing-public/137.0.7151.119/mac-arm64/chrome-mac-arm64.zip"
+)
+REQUIRED_MAJOR = 137
 
 
 def free_port() -> int:
@@ -55,18 +59,15 @@ def free_port() -> int:
 
 
 def download_chrome(binary: Path) -> None:
-    if not binary.exists():
-        destination = binary.parents[3]
-        destination.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="phc-chrome-") as temporary:
-            archive = Path(temporary) / "chrome.zip"
-            print(f"Downloading Chromium 88 to {destination}", file=sys.stderr)
-            urllib.request.urlretrieve(CHROME_DOWNLOAD, archive)
-            with zipfile.ZipFile(archive) as bundle:
-                bundle.extractall(destination)
-    for path in [*binary.parents[2].rglob("Contents/MacOS/*"), *binary.parents[2].rglob("chrome_crashpad_handler")]:
-        if path.is_file():
-            path.chmod(path.stat().st_mode | 0o111)
+    """Unpacks with `unzip`, which keeps the app bundle's symlinks and executable bits."""
+    if binary.exists():
+        return
+    CHROME_CACHE.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="phc-chrome-") as temporary:
+        archive = Path(temporary) / "chrome.zip"
+        print(f"Downloading Chrome for Testing {REQUIRED_MAJOR} to {CHROME_CACHE}", file=sys.stderr)
+        urllib.request.urlretrieve(CHROME_DOWNLOAD, archive)
+        subprocess.run(["unzip", "-q", "-o", str(archive), "-d", str(CHROME_CACHE)], check=True)
 
 
 def chrome_major(binary: Path) -> int:
@@ -181,7 +182,7 @@ def run_browser(binary: Path, translation: bool = False) -> dict[str, Any]:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/{PAGE}?session=browser"
     debug_port = free_port()
-    profile = Path(tempfile.mkdtemp(prefix="phc-c88-"))
+    profile = Path(tempfile.mkdtemp(prefix="phc-chrome-"))
     process = subprocess.Popen(
         [
             str(binary),
@@ -190,6 +191,8 @@ def run_browser(binary: Path, translation: bool = False) -> dict[str, Any]:
             "--disable-gpu",
             "--disable-background-networking",
             f"--remote-debugging-port={debug_port}",
+            # Chrome 111 and later refuse a DevTools websocket from an origin not named here.
+            f"--remote-allow-origins=http://127.0.0.1:{debug_port}",
             f"--user-data-dir={profile}",
             "about:blank",
         ],
@@ -461,7 +464,7 @@ def verdict(major: int, observed: dict[str, Any], console: list[str]) -> dict[st
     results = [message["payload"] for message in observed["messages"] if message["type"] == "runtime.result"]
     gates = MANIFEST["gates"]
     checks = {
-        "chromium_88": major == REQUIRED_MAJOR,
+        "floor_engine": major == REQUIRED_MAJOR,
         "cross_origin_isolated": observed.get("isolated") is True,
         "two_results": len(results) == 2,
         "no_errors": all("error" not in result for result in results),
@@ -491,7 +494,7 @@ def verdict(major: int, observed: dict[str, Any], console: list[str]) -> dict[st
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--download-chromium", action="store_true", help="download the pinned Chromium 88 if absent")
+    parser.add_argument("--download-chromium", action="store_true", help="download the pinned Chrome 137 if absent")
     parser.add_argument("--chrome", type=Path, default=DEFAULT_CHROME)
     parser.add_argument("--out", type=Path)
     parser.add_argument(
@@ -504,7 +507,7 @@ def main() -> int:
     if args.download_chromium:
         download_chrome(args.chrome)
     if not args.chrome.exists():
-        raise SystemExit(f"Chromium 88 not found at {args.chrome}; pass --download-chromium")
+        raise SystemExit(f"Chrome {REQUIRED_MAJOR} not found at {args.chrome}; pass --download-chromium")
     result = run_browser(args.chrome, args.translation)
     print(json.dumps(result, indent=2))
     if args.out:

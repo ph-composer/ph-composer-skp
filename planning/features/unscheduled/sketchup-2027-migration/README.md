@@ -20,4 +20,4 @@ Implementation is not authorized yet.
 ## Related
 
 - [Windows support verification](../windows-support/README.md): pre-existing Windows gaps (`ComputerSettings`, NTFS atomic rename, Credential Manager Fiddle backend) that converge with `SU27-04` and `SU27-05`.
-- [SketchUp 2023 floor verification](../sketchup-2023-floor/README.md): unrun 2023 floor gate to be superseded and archived in `SU27-01`.
+- [SketchUp 2023 floor verification](../../../archive/sketchup-2023-floor/README.md): superseded and archived in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746), when the floor moved to SketchUp 2026 (BV-55) ahead of `SU27-01`.

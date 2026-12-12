@@ -116,6 +116,8 @@ def main() -> int:
             "--disable-gpu",
             "--disable-background-networking",
             f"--remote-debugging-port={debug_port}",
+            # Chrome 111 and later refuse a DevTools websocket from an origin not named here.
+            f"--remote-allow-origins=http://127.0.0.1:{debug_port}",
             f"--user-data-dir={profile}",
             "about:blank",
         ],

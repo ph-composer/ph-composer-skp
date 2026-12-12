@@ -2,7 +2,7 @@
 
 ## Set up the checkout
 
-Install Ruby 3.2.2 and 2.7.2 through rbenv, Node 22 with pnpm, and uv for Python 3.11.
+Install Ruby 3.2.2 through rbenv, Node 22 with pnpm, and uv for Python 3.11.
 Install the Ruby and JavaScript development dependencies:
 
 ```sh
@@ -17,10 +17,9 @@ shell, where running `ruby` directly can pick up the system interpreter.
 
 ```sh
 make ci
-make ci RUBY=$(rbenv prefix 2.7.2)/bin/ruby
 ```
 
-For substantive changes, GitHub Actions runs `make ci` on Ruby 3.2.2 and 2.7.2. The suite checks Ruby syntax,
+For substantive changes, GitHub Actions runs `make ci` on Ruby 3.2.2, what SketchUp 2026 embeds. The suite checks Ruby syntax,
 lint, Ruby/JavaScript/Python tests, generated fixtures, panel and help pages, runtime pins,
 host tools, Python types and the RBZ contents. Ruby tests use a SketchUp stub. JavaScript tests
 use a DOM double. See [test support](../tests/support/.index.md) for what each stub models.
