@@ -210,10 +210,12 @@ module PhComposer
       check_params!(declaration, params, session)
       approval, params = NativeApproval.admit(declaration, approval, params)
       refuse_if_busy!(session) unless declaration.respond_to?(:while_busy) && declaration.while_busy
-      check_precondition!(session, params, declaration)
+      active_scope = snapshot_reads ? snapshot_reads.active_scope(session.model) : Scope.active(session.model)
+      check_precondition!(session, params, declaration, :scope => active_scope)
       # A call that does not complete, even one whose result fails its schema after writing, keeps the
       # location for a retry.
-      request = request_for(session, params, declaration, :approval => approval, :snapshot_reads => snapshot_reads)
+      request = request_for(session, params, declaration, :approval => approval, :snapshot_reads => snapshot_reads,
+                                                          :scope => active_scope)
       key = snapshot_reads&.key(name, request.params, :scope => request.scope)
       failure = snapshot_reads&.section_failure(key)
       return failure if failure
@@ -328,10 +330,10 @@ module PhComposer
 
     # A declared precondition sees the validated params, never the approval, so it can run before a
     # native client opens a dialog as well as before the handler.
-    def check_precondition!(session, params, declaration)
+    def check_precondition!(session, params, declaration, scope: nil)
       return unless declaration.respond_to?(:precondition) && declaration.precondition
 
-      declaration.precondition.call(request_for(session, params, declaration))
+      declaration.precondition.call(request_for(session, params, declaration, :scope => scope))
     end
 
     # ---------------------------------------------------------------- the mutation

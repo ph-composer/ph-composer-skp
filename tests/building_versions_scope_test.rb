@@ -177,6 +177,77 @@ class BuildingVersionsScopeTest < PhComposerTestCase
     assert_same @model, file_scope.write_holder_for(model_kind)
   end
 
+  def test_non_string_version_mark_classifies_unreadable_without_breaking_healthy_versions
+    v1 = group(201, "A", version_record("bvr_111111111111", "A"))
+    non_string = group(202, "IntMark", { BV::VERSION_DICTIONARY => { "record" => 42 } })
+    @model.entities << v1 << non_string
+    write_model_state("bvr_111111111111", %w[bvr_111111111111])
+
+    entries = BV.index(@model)
+    assert_equal %w[group unreadable], entries.map(&:state)
+    assert_equal "bvr_111111111111", Scope.active(@model).version_id
+  end
+
+  def test_active_scope_with_nil_active_id_and_snapshot_reads_avoid_extra_entity_walks
+    v1 = group(203, "A", version_record("bvr_111111111111", "A"))
+    @model.entities << v1
+    write_model_state(nil, %w[bvr_111111111111])
+
+    before = @model.entities.each_count
+    missing = Scope.active(@model)
+    assert_equal :missing, missing.state
+    assert_equal before, @model.entities.each_count
+
+    write_model_state("bvr_111111111111", %w[bvr_111111111111])
+    PhComposer::SnapshotReads.shared do |reads|
+      first = reads.active_scope(@model)
+      after_first = @model.entities.each_count
+      second = reads.active_scope(@model)
+      assert_same first, second
+      assert_equal after_first, @model.entities.each_count
+    end
+  end
+
+  def test_component_version_preserves_version_dictionaries_in_geometry_snapshot
+    seg_kind = PhComposer::Zones::Options::SEGMENTS
+    comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new, :name => "Comp")
+    comp = Sketchup::ComponentInstance.new(204, comp_def, version_dictionaries("bvr_111111111111", "Comp").merge(
+      seg_kind.store.dictionary => {
+        "bsg_111111111111" => JSON.generate("id" => "bsg_111111111111", "schema_version" => 1,
+                                            "name" => "Tower", "colour" => "#112233",
+                                            "export_identifier" => "bseg_1111111111111111")
+      }
+    ))
+    @model.entities << comp
+    write_model_state("bvr_111111111111", %w[bvr_111111111111])
+
+    snapshot = PhComposer::Export::GeometrySnapshot.capture(Scope.active(@model), :revision => 1)
+    assert_equal ["bsg_111111111111"], snapshot.version_dictionaries.fetch(seg_kind.store.dictionary).keys
+    assert_empty snapshot.model_dictionaries.fetch(seg_kind.store.dictionary, {})
+  end
+
+  def test_handler_request_with_changed_scope_derives_matching_engine
+    v1 = group(205, "A", version_record("bvr_111111111111", "A"))
+    v2 = group(206, "B", version_record("bvr_222222222222", "B"))
+    @model.entities << v1 << v2
+    write_model_state("bvr_111111111111", %w[bvr_111111111111 bvr_222222222222])
+    v2_scope = Scope.version(@model, "bvr_222222222222")
+    c2 = PhComposer::Records::ChangeSet.new
+    b_eng = PhComposer::Records::Engine.new(v2_scope, PhComposer::Registry.current.catalog)
+    seg_id = b_eng.propose_create(PhComposer::Zones::Options::SEGMENT_KIND, c2,
+                                  :values => { "name" => "B Seg", "colour" => "#112233",
+                                               "export_identifier" => "bseg_2222222222222222" })
+    b_eng.apply(c2)
+
+    session = PhComposer::Sessions.for(@model)
+    req_a = PhComposer::HandlerRequest.for(session, :owner => "ph_composer.zones", :name => "probe.op")
+    assert_empty req_a.engine.ids(PhComposer::Zones::Options::SEGMENT_KIND)
+
+    req_b = req_a.with(:scope => v2_scope)
+    assert_equal v2_scope, req_b.engine.scope
+    assert_equal [seg_id], req_b.engine.ids(PhComposer::Zones::Options::SEGMENT_KIND)
+  end
+
   private
 
   def group(pid, name, dictionaries = {})

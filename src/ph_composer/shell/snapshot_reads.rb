@@ -25,6 +25,11 @@ module PhComposer
       @values = {}
       @section_failures = {}
       @pending = []
+      @active_scopes = {}.compare_by_identity
+    end
+
+    def active_scope(model)
+      @active_scopes[model] ||= Scope.active(model)
     end
 
     # Call between units of read work, after any native collection iteration has returned.
@@ -83,6 +88,7 @@ module PhComposer
     def close
       @values = nil
       @section_failures.clear
+      @active_scopes.clear
       @checkpoint = nil
     end
 

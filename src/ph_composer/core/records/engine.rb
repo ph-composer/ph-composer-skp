@@ -15,7 +15,7 @@ module PhComposer
     # request (HandlerRequest.for), so a preview and its invoke at one revision stage the same ids; an engine
     # built for a read or a repair check keeps the random default.
     class Engine
-      attr_reader :scope, :model
+      attr_reader :scope, :model, :identity
 
       def initialize(model_or_scope, catalog, identity: Identity.method(:mint))
         @scope = Scope.coerce(model_or_scope)

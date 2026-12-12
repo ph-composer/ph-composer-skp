@@ -23,11 +23,10 @@ module PhComposer
       model_state = BuildingVersions.state(model)
       return new(model, :kind => :active, :state => :root, :versioned => false) if model_state.nil?
 
-      entries = BuildingVersions.index(model)
       active_id = model_state["active_id"]
       return new(model, :kind => :active, :state => :missing, :versioned => true) if active_id.nil?
 
-      matches = entries.select { |entry| entry.id == active_id }
+      matches = BuildingVersions.index(model).select { |entry| entry.id == active_id }
       if matches.length > 1
         return new(model, :kind => :active, :state => :ambiguous, :versioned => true, :version_id => active_id)
       end

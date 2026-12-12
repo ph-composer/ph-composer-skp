@@ -150,7 +150,11 @@ module PhComposer
                        :description => "Create one #{kind.label}. #{DESCRIPTIONS.fetch(kind.id)}",
                        :refuses => CREATE, :params => create_params(kind), :result => Shapes::RESULT,
                        :undo_name => "Create #{kind.label}", :preconditions => preconditions,
-                       :side_effects => "Creates one Model-owned definition.",
+                       :side_effects => (if kind.home == :version
+                                           "Creates one version-owned definition."
+                                         else
+                                           "Creates one Model-owned definition."
+                                         end),
                        :examples => [CREATE_EXAMPLES.fetch(kind.id)]) do |request, proposal|
           HeatPumps::Operations.create(request, proposal, kind.id, :values => request.params.fetch("values"),
                                                                    :user_data => request.params["user_data"])

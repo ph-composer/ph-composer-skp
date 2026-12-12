@@ -212,7 +212,164 @@ class RecordHomesTest < PhComposerTestCase
     assert_equal [hws_id], v2_engine.ids(PhComposer::Mechanical::HOT_WATER_SYSTEM_KIND)
   end
 
+  def test_version_to_version_reference_only_in_other_version_is_refused
+    _v1_group, v2_group = setup_two_versions
+    seed_cross_reference_fixture
+    catalog = PhComposer::Registry.current.catalog
+    v1_engine = R::Engine.new(Scope.active(@model), catalog)
+    v2_engine = R::Engine.new(Scope.version(@model, "bvr_222222222222"), catalog)
+
+    c_sys = R::ChangeSet.new
+    b_only_sys = v2_engine.propose_create(PhComposer::Mechanical::HOT_WATER_SYSTEM_KIND, c_sys,
+                                          :values => PhComposer::Mechanical::HotWater::Systems.defaults("name" => "B"))
+    b_only_seg = v2_engine.propose_create(PhComposer::Zones::Options::SEGMENT_KIND, c_sys,
+                                          :values => { "name" => "Seg B", "colour" => "#445566",
+                                                       "export_identifier" => "bseg_2222222222222222" })
+    v2_engine.apply(c_sys)
+
+    core_refusal = assert_raises(PhComposer::CodedError) do
+      v1_engine.propose_create(PhComposer::Mechanical::HOT_WATER_HEATER_KIND, R::ChangeSet.new,
+                               :values => PhComposer::Mechanical::HotWater::Heaters.defaults(
+                                 "name" => "A Heater", "hot_water_system_id" => b_only_sys
+                               ))
+    end
+    assert_equal "reference.invalid", core_refusal.code
+    assert_empty v1_engine.ids(PhComposer::Mechanical::HOT_WATER_HEATER_KIND)
+    assert_nil v2_group.attribute_dictionary(PhComposer::Mechanical::HotWater::Heaters::KIND.store.dictionary)
+
+    c_vnt = R::ChangeSet.new
+    vnt_id = v1_engine.propose_create(PhComposer::Mechanical::VENTILATOR_KIND, c_vnt,
+                                      :values => PhComposer::Mechanical::Ventilators.defaults("name" => "ERV"))
+    v1_engine.apply(c_vnt)
+
+    ext_refusal = assert_raises(PhComposer::CodedError) do
+      v1_engine.propose_metadata_update(PhComposer::Mechanical::VENTILATOR_KIND, vnt_id, R::ChangeSet.new,
+                                        "reference" => { "kind" => PhComposer::Mechanical::VENTILATOR_KIND,
+                                                         "id" => vnt_id },
+                                        "extension_payloads" => { "test.cross.ref" => { "segment_id" => b_only_seg } },
+                                        "expected_metadata" => { "user_data" => {}, "extension_data" => {} })
+    end
+    assert_equal "reference.invalid", ext_refusal.code
+    assert_equal({}, v1_engine.find(PhComposer::Mechanical::VENTILATOR_KIND, vnt_id).fetch("extension_data", {}))
+  end
+
+  def test_damaged_version_mark_does_not_hide_surviving_references_from_model_deletion
+    _v1_group, v2_group = setup_two_versions
+    catalog = PhComposer::Registry.current.catalog
+    v1_engine = R::Engine.new(Scope.active(@model), catalog)
+    v2_engine = R::Engine.new(Scope.version(@model, "bvr_222222222222"), catalog)
+
+    c1 = R::ChangeSet.new
+    hpo_id = v1_engine.propose_create(PhComposer::Mechanical::HP_OUTDOOR_EQUIPMENT_KIND, c1,
+                                      :values => PhComposer::Mechanical::HeatPumps::OutdoorEquipment.defaults(
+                                        "name" => "Shared ODU"
+                                      ))
+    v1_engine.apply(c1)
+
+    c2 = R::ChangeSet.new
+    v2_engine.propose_create(PhComposer::Mechanical::HP_OUTDOOR_UNIT_KIND, c2,
+                             :values => PhComposer::Mechanical::HeatPumps::OutdoorUnits.defaults(
+                               "name" => "B Unit", "outdoor_equipment_id" => hpo_id
+                             ))
+    v2_engine.apply(c2)
+
+    [42, "{bad-json"].each do |bad_mark|
+      v2_group.set_attribute(BV::VERSION_DICTIONARY, BV::VERSION_STORE.key, bad_mark)
+      error = assert_raises(PhComposer::CodedError) do
+        v1_engine.propose_delete(PhComposer::Mechanical::HP_OUTDOOR_EQUIPMENT_KIND, hpo_id, R::ChangeSet.new)
+      end
+      assert_equal "reference.in_use", error.code
+    end
+    assert_equal [hpo_id], v1_engine.ids(PhComposer::Mechanical::HP_OUTDOOR_EQUIPMENT_KIND)
+  end
+
+  def test_model_deletion_checks_root_faces_after_last_version_exploded_and_projects_retargets_once
+    v1_group, v2_group = setup_two_versions
+    model_engine = R::Engine.new(Scope.file(@model), PhComposer::Registry.current.catalog)
+    asm_id, rep_id = create_two_assemblies(model_engine)
+
+    face_record = { "id" => "fac_111111111111", "schema_version" => 1, "face_type" => "Wall",
+                    "boundary_condition" => "Outdoors", "assembly_id" => asm_id }
+    v1_group.entities << build_zone_with_face(300, 301, face_record)
+
+    refusal = assert_raises(PhComposer::CodedError) do
+      model_engine.propose_delete(PhComposer::Assemblies::ASSEMBLY_KIND, asm_id, R::ChangeSet.new)
+    end
+    assert_equal "reference.in_use", refusal.code
+
+    plan = R::ReferencePlan.new(:entries => [R::ReferenceEntry.new(
+      :kind => PhComposer::Zones::Faces::REFERENCE_KIND, :key => [v1_group.persistent_id, 300, 301],
+      :record => face_record.merge("assembly_id" => rep_id)
+    )])
+    delete_with_retarget = R::ChangeSet.new
+    model_engine.propose_delete(PhComposer::Assemblies::ASSEMBLY_KIND, asm_id, delete_with_retarget,
+                                :reference_plan => plan)
+    model_engine.apply(delete_with_retarget)
+    refute_includes model_engine.ids(PhComposer::Assemblies::ASSEMBLY_KIND), asm_id
+
+    @model.entities.erase_entities(v1_group, v2_group)
+    @model.entities << build_zone_with_face(400, 401, face_record.merge("assembly_id" => rep_id))
+
+    exploded_refusal = assert_raises(PhComposer::CodedError) do
+      model_engine.propose_delete(PhComposer::Assemblies::ASSEMBLY_KIND, rep_id, R::ChangeSet.new)
+    end
+    assert_equal "reference.in_use", exploded_refusal.code
+  end
+
+  def test_version_action_on_component_version_refuses_with_declared_code
+    comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new, :name => "Comp")
+    comp = Sketchup::ComponentInstance.new(501, comp_def, {
+      BV::VERSION_DICTIONARY => {
+        "record" => JSON.generate("id" => "bvr_111111111111", "schema_version" => 1, "name" => "Comp",
+                                  "existing" => false, "locked" => false, "copied_from_id" => nil)
+      }
+    })
+    @model.entities << comp
+    @model.set_attribute(BV::MODEL_DICTIONARY, BV::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => "bvr_111111111111",
+                                       "order" => %w[bvr_111111111111]))
+
+    session = PhComposer::Sessions.for(@model)
+    context = PhComposer::API.connect(:session_id => session.id)
+    outcome = PhComposer::API.invoke(
+      :context => context, :name => "ph_composer.mechanical.ventilators.create",
+      :params => { "values" => { "name" => "ERV" } },
+      :request => { "sequence" => 1, "expected_revision" => session.revision }
+    )
+    assert_equal "refused", outcome.fetch("status")
+    assert_equal "target.wrong_kind", outcome.fetch("code")
+
+    described = PhComposer::API.describe(:name => "ph_composer.mechanical.ventilators.create")
+    assert_equal "Creates one version-owned definition.", described.fetch("side_effects")
+    assert_includes described.fetch("refuses").map { |row| row.fetch("code") }, "target.wrong_kind"
+  end
+
   private
+
+  def create_two_assemblies(model_engine)
+    changes = R::ChangeSet.new
+    layers = [{ "id" => "lyr_111111111111", "thickness_mm" => 100.0,
+                "segments" => [{ "id" => "seg_111111111111", "width_mm" => 100.0, "material_id" => nil,
+                                 "is_continuous_insulation" => true, "steel_stud_spacing_mm" => nil }] }]
+    ids = %w[Wall Wall\ 2].map do |name|
+      model_engine.propose_create(PhComposer::Assemblies::ASSEMBLY_KIND, changes,
+                                  :values => { "name" => name, "type" => "Wall", "exterior_condition" => "Outdoors",
+                                               "orientation" => "first_layer_outside", "layers" => layers })
+    end
+    model_engine.apply(changes)
+    ids
+  end
+
+  def build_zone_with_face(zone_pid, face_pid, face_record)
+    face_dict = { PhComposer::Zones::Faces::FACE_STORE.dictionary => { "record" => JSON.generate(face_record) } }
+    face = Sketchup::Face.new(face_pid, face_dict)
+    zone_record = { "id" => "zon_111111111111", "schema_version" => 3, "name" => "Z1",
+                    "building_segment_id" => nil, "level_id" => nil, "ground_depth_mm" => 0.0,
+                    "choice_evidence" => { "building_segment" => nil, "level" => nil,
+                                           "source_model_id" => "mdl_111111111111" } }
+    zone_dict = { PhComposer::Zones::ZONE_STORE.dictionary => { "record" => JSON.generate(zone_record) } }
+    Sketchup::Group.new(zone_pid, Sketchup::Entities.new([face]), zone_dict, :name => "Z1")
+  end
 
   def seed_cross_reference_fixture
     ext = R::Extension.new(

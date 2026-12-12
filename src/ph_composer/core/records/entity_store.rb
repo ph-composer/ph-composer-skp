@@ -193,7 +193,12 @@ module PhComposer
 
       def read(entity)
         text = entity.get_attribute(dictionary, key)
-        text.nil? ? nil : JSON.parse(text)
+        return nil if text.nil?
+        unless text.is_a?(String)
+          raise CodedError.new("record.unreadable", "The #{dictionary} record is not valid JSON.")
+        end
+
+        JSON.parse(text)
       rescue JSON::ParserError
         raise CodedError.new("record.unreadable", "The #{dictionary} record is not valid JSON.")
       end

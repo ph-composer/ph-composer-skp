@@ -176,13 +176,14 @@ module PhComposer
       # Items in the extension's own menu first, then each named submenu, in registration order. A
       # contextual build keeps what is available; a static one keeps what `placed` accepts.
       def feature_groups(session, contextual, &placed)
+        scope = session ? Scope.active(session.model) : nil
         groups = Registry.current.menu_items.each_value.group_by(&:menu).filter_map do |name, declarations|
           declarations = if contextual
-                           declarations.select { |item| available?(item, session) }
+                           declarations.select { |item| available?(item, session, :scope => scope) }
                          else
                            declarations.select(&placed)
                          end
-          entries = declarations.flat_map { |item| menu_entries(item, session) }
+          entries = declarations.flat_map { |item| menu_entries(item, session, :scope => scope) }
           [name, entries] unless entries.empty?
         end
         groups.partition { |name, _entries| name == EXTENSION_NAME }.flatten(1)
@@ -215,11 +216,11 @@ module PhComposer
       end
 
       # Only the context menu carries entry providers, and it has already tested each one's `available`.
-      def menu_entries(item, session)
+      def menu_entries(item, session, scope: nil)
         return [item] unless item.entries
         return [] unless session
 
-        entries = contributed(item, []) { item.entries.call(read_request(item, session)) }
+        entries = contributed(item, []) { item.entries.call(read_request(item, session, :scope => scope)) }
         unless entries.is_a?(Array) && entries.all? { |entry| valid_menu_entry?(entry) }
           raise InternalError, "#{item.name} returned invalid native menu entries."
         end
@@ -235,11 +236,11 @@ module PhComposer
 
       # An item with no `available` is always offered. One that declines is left out of the
       # viewport menu entirely rather than greyed, because a right-click menu is already long.
-      def available?(item, session)
+      def available?(item, session, scope: nil)
         return false unless session
         return true unless item.available
 
-        contributed(item, false) { item.available.call(read_request(item, session)) }
+        contributed(item, false) { item.available.call(read_request(item, session, :scope => scope)) }
       end
 
       # A contributor's test or provider that raises costs only its own item: it is logged and left
@@ -254,8 +255,8 @@ module PhComposer
 
       # Availability tests and entry providers read the Model the way a query handler does, under
       # their owner's declared dependencies, without issuing a caller handle.
-      def read_request(item, session)
-        HandlerRequest.for(session, :owner => item.owner, :name => item.name)
+      def read_request(item, session, scope: nil)
+        HandlerRequest.for(session, :owner => item.owner, :name => item.name, :scope => scope)
       end
 
       def item_check(declaration)

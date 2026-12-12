@@ -96,7 +96,7 @@ module PhComposer
 
         def type_engine(model)
           @type_catalog ||= Records::Catalog.new(:kinds => [Types::KIND])
-          Records::Engine.new(model, @type_catalog)
+          Records::Engine.new(Scope.file(model), @type_catalog)
         end
       end
     end

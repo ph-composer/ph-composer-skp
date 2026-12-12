@@ -67,7 +67,8 @@ module PhComposer
           model = scope.model
           @model_dictionaries = GeometrySnapshot.read_dictionaries(model)
           @version_dictionaries = if scope.versioned?
-                                    scope.group ? GeometrySnapshot.read_dictionaries(scope.group) : {}.freeze
+                                    holder = %i[group component].include?(scope.state) ? scope.entry.entity : nil
+                                    holder ? GeometrySnapshot.read_dictionaries(holder) : {}.freeze
                                   else
                                     @model_dictionaries
                                   end

@@ -89,21 +89,18 @@ module PhComposer
                              "target_kind" => entry.kind, "key" => DeepCopy.call(entry.key))
       end
 
+      # Checks all version holders (including unreadable version marks whose entity dictionaries may still hold
+      # references) for `:version` RecordKinds, and scans `:version` ReferenceTargets once across the Model so
+      # root/outside-version survivors after an explode are still checked and `reference_plan` projects once.
       def file_reference_entries(change_set: nil, reference_plan: nil)
-        scoped = model_home_entries(:change_set => change_set)
-        if !@scope.file? && @scope.entry
-          scoped.concat(version_home_entries(@scope, :change_set => change_set))
-        end
+        entries = model_home_entries(:change_set => change_set)
+        entries.concat(all_version_kind_entries(:change_set => change_set))
+        entries.concat(version_target_entries)
         if reference_plan
           validate_reference_plan!(reference_plan)
-          scoped = reference_plan.project(scoped)
+          entries = reference_plan.project(entries)
         end
-        other = Scope.all_version_scopes(@model).flat_map do |version_scope|
-          next [] if !@scope.file? && @scope.entry && version_scope.entry&.entity.equal?(@scope.entry.entity)
-
-          version_home_entries(version_scope, :change_set => nil)
-        end
-        scoped + other
+        entries
       end
 
       def model_home_entries(change_set: nil)
@@ -112,29 +109,41 @@ module PhComposer
         (kind_ids + target_ids).flat_map { |id| reference_entries(id, :change_set => change_set) }
       end
 
-      def version_home_entries(version_scope, change_set: nil)
-        entries = @catalog.kinds.select { |kind| kind.home == :version }.flat_map do |kind|
-          holder = version_scope.read_holder_for(kind)
-          list = holder ? kind.store.ids(holder) : []
+      def all_version_kind_entries(change_set: nil)
+        version_kinds = @catalog.kinds.select { |kind| kind.home == :version }
+        return [] if version_kinds.empty?
+
+        scoped_entity = !@scope.file? && @scope.entry ? @scope.entry.entity : nil
+        BuildingVersions.index(@model).flat_map do |version_entry|
+          holder = %w[group component unreadable].include?(version_entry.state) ? version_entry.entity : nil
+          next [] unless holder
+
+          scoped_change_set = holder.equal?(scoped_entity) ? change_set : nil
+          version_kind_entries(version_kinds, version_entry, holder, :change_set => scoped_change_set)
+        end
+      end
+
+      def version_kind_entries(kinds, version_entry, holder, change_set: nil)
+        version_key = version_entry.id || version_entry.path
+        version_label = version_entry.name || (holder.respond_to?(:name) && !holder.name.empty? ? holder.name : nil)
+        kinds.flat_map do |kind|
+          list = kind.store.ids(holder)
           list += change_set.writes.select { |write| write.kind == kind.id }.map(&:id) if change_set
           list.uniq.filter_map do |id|
             staged = change_set&.find(kind.id, id)
             record = staged ? staged.after : read_holder(kind, holder, id)
             next unless record
 
-            ReferenceEntry.new(:kind => kind.id, :key => [version_scope.version_id, id], :record => record,
-                               :version_id => version_scope.version_id, :version_name => version_scope.version_name)
+            ReferenceEntry.new(:kind => kind.id, :key => [version_key, id], :record => record,
+                               :version_id => version_entry.id, :version_name => version_label)
           end
         end
-        target_entries = @catalog.reference_targets.select { |target| target.home == :version }.flat_map do |target|
-          target.entries(version_scope).map do |entry|
-            next entry if entry.version_id
+      end
 
-            ReferenceEntry.new(:kind => entry.kind, :key => entry.key, :record => entry.record,
-                               :version_id => version_scope.version_id, :version_name => version_scope.version_name)
-          end
+      def version_target_entries
+        @catalog.reference_targets.select { |target| target.home == :version }.flat_map do |target|
+          target.entries(@model)
         end
-        entries + target_entries
       end
 
       def read_holder(kind, holder, id)

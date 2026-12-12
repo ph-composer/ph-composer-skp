@@ -142,11 +142,14 @@ module PhComposer
     private_class_method :walk
 
     def read_entry_record(entity)
-      record = begin
-        VERSION_STORE.read(entity)
-      rescue CodedError
-        nil
-      end
+      raw = entity.get_attribute(VERSION_DICTIONARY, VERSION_STORE.key)
+      record = if raw.is_a?(String)
+                 begin
+                   VERSION_STORE.read(entity)
+                 rescue CodedError
+                   nil
+                 end
+               end
       valid = valid_record?(record)
       if entity.is_a?(Sketchup::ComponentInstance)
         [valid ? record : nil, "component"]

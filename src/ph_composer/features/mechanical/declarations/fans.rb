@@ -71,7 +71,7 @@ module PhComposer
                                        "annual_period_operation_khrs), and no manufacturer or model.",
                        :refuses => VentilatorRegistration::CREATE, :params => Shapes.create(KIND),
                        :result => Shapes::RESULT, :undo_name => "Create #{KIND.label}", :preconditions => [UNIQUE],
-                       :side_effects => "Creates one Model-owned definition.",
+                       :side_effects => "Creates one version-owned definition.",
                        :examples => [CREATE_EXAMPLE]) do |request, proposal|
           CatalogOperations.create(request, proposal, KIND.id, :defaults => Fans,
                                                                :values => request.params.fetch("values"),

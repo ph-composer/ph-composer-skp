@@ -18,7 +18,7 @@ module PhComposer
     # for, so a nested read of the same name is refused as recursive.
     def self.for(session, owner:, name:, registry: Registry.current, params: {}, proposal: nil, approval: nil,
                  selection: nil, snapshot_reads: nil, scope: nil)
-      active_scope = scope || Scope.active(session.model)
+      active_scope = scope || snapshot_reads&.active_scope(session.model) || Scope.active(session.model)
       engine = Records::Engine.new(active_scope, registry.catalog, :identity => proposal_ids(session, name, params))
       new(:session => session, :model => session.model, :scope => active_scope, :params => params, :engine => engine,
           :revision => session.revision,
@@ -50,6 +50,9 @@ module PhComposer
     def with(params: self.params, owner: self.owner, proposal: self.proposal, engine: self.engine,
              query_stack: self.query_stack, scope: self.scope)
       reads = snapshot_reads
+      if !scope.equal?(self.scope) && engine.equal?(self.engine)
+        engine = Records::Engine.new(scope, registry.catalog, :identity => engine.identity)
+      end
       if proposal || !engine.equal?(self.engine) || !scope.equal?(self.scope)
         reads&.exclude_current
         reads = nil
