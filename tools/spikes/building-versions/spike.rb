@@ -89,6 +89,8 @@ module BuildingVersionsSpike
       end
       row
     rescue StandardError => error
+      return unless @log
+
       File.open(@log, "a") { |file| file.puts(JSON.generate("event" => "record_error", "error" => error.class.name)) }
     end
 
@@ -342,7 +344,9 @@ module BuildingVersionsSpike
       a = index.call(before)
       b = index.call(after)
       name_of = ->(row) { row["name"].to_s.empty? ? row["path"].last.to_s : row["name"] }
-      without_revision = ->(snap) { snap["product"].reject { |k, _| k == "revision" } }
+      without_revision = lambda do |snap|
+        snap["product"].is_a?(Hash) ? snap["product"].reject { |k, _| k == "revision" } : nil
+      end
       by_name = ->(rows) { rows.values.to_h { |row| [name_of.call(row), row] } }
       changed = (a.keys & b.keys).filter_map do |path|
         diff = %w[class name definition locked hidden dictionaries faces unit].reject { |k| a[path][k] == b[path][k] }
@@ -520,7 +524,8 @@ module BuildingVersionsSpike
 
   module SessionTap
     def host_event(kind, *arguments)
-      if (spike = instance_variable_get(:@spike_tap))
+      # Records only while the recorder is installed, and never raises into the session's own handling.
+      if (spike = instance_variable_get(:@spike_tap)) && spike.instance_variable_get(:@installed)
         spike.record("session_host_event", "kind" => kind.to_s,
                                            "argument" => arguments.first && spike.describe(arguments.first),
                                            "revision_before" => revision)

@@ -206,6 +206,75 @@ module BuildingVersionsS1
       { "erased" => !group.valid?, "state" => state(model) }
     end
 
+    # The native readings after a Duplicate, on the file holding both versions: every Group below the copy
+    # against the Group below the source at the same place in the tree, by dictionaries (digests), Faces and
+    # their dictionaries, lock and visibility; each Window Unit's glue and plane inside the copy; each Space
+    # Volume's lock; each pair endpoint walked by persistent id.
+    def copy_readings(source, copy)
+      rows = ->(group) { S.walk_groups(S.contents(group), []).map { |entity, path| [path.length, reading(entity)] } }
+      before = rows.call(source).sort_by { |row| JSON.generate(row) }
+      after = rows.call(copy).sort_by { |row| JSON.generate(row) }
+      units = S.walk_groups(S.contents(copy), [copy.persistent_id]).filter_map do |entity, path|
+        next unless (unit = S.attempt { PhComposer::Windows::Units::STORE.read(entity) }).is_a?(Hash)
+
+        host = entity.glued_to
+        { "id" => unit["id"], "glued" => host.is_a?(Sketchup::Face) && host.valid?,
+          "host_in_copy" => host.is_a?(Sketchup::Face) && host.parent == entity.parent,
+          "coplanar" => host.is_a?(Sketchup::Face) && S.coplanar?(entity, host), "path" => path }
+      end
+      volumes = S.walk_groups(S.contents(copy), []).filter_map do |entity, _path|
+        next unless PhComposer::Spaces::VOLUME_STORE.marks?(entity)
+
+        { "pid" => entity.persistent_id, "locked" => entity.locked? }
+      end
+      pairs = S.native_pairs(Sketchup.active_model).select { |pair| pair["face"].first == copy.persistent_id }
+      { "groups" => [before.length, after.length], "groups_equal" => before == after,
+        "groups_differing" => (before - after).first(3),
+        "copy_dictionaries_equal" => digests_without_mark(copy) == digests_without_mark(source),
+        "units" => units, "volumes" => volumes,
+        "pairs" => pairs.map { |pair| pair.reject { |key, _| key == "face" } },
+        "pairs_inside_copy" => pairs.all? do |pair|
+          %w[self counterpart].all? { |side| pair[side].is_a?(Hash) && pair[side]["path"].first == copy.persistent_id }
+        end }
+    end
+
+    # Face and Zone records of the copy against the source's, matched by record id: how many differ at all, and
+    # how many differ once the pairs' stored paths are set aside (Duplicate's step 4 rewrites those).
+    def record_differences(source, copy)
+      zones_before, faces_before = id_index(source)
+      zones_after, faces_after = id_index(copy)
+      store = PhComposer::Zones::Faces::FACE_STORE
+      without_paths = lambda do |record|
+        copied = JSON.parse(JSON.generate(record))
+        (copied["adjacency"] || {}).each_value do |endpoint|
+          endpoint.delete("zone_path") && endpoint.delete("entity_path") if endpoint.is_a?(Hash)
+        end
+        copied
+      end
+      shared = faces_before.keys & faces_after.keys
+      differing = shared.reject { |id| store.read(faces_before[id][0]) == store.read(faces_after[id][0]) }
+      { "zone_ids_equal" => zones_before.keys.sort == zones_after.keys.sort,
+        "face_ids_equal" => faces_before.keys.sort == faces_after.keys.sort, "faces" => shared.length,
+        "faces_differing" => differing.length,
+        "faces_differing_beyond_paths" => differing.count do |id|
+          without_paths.call(store.read(faces_before[id][0])) != without_paths.call(store.read(faces_after[id][0]))
+        end }
+    end
+
+    def reading(entity)
+      row = { "class" => entity.class.name, "name" => entity.name, "locked" => entity.locked?,
+              "hidden" => entity.hidden?, "dictionaries" => S.digest_dictionaries(entity) }
+      if entity.is_a?(Sketchup::Group)
+        row["faces"] = entity.entities.grep(Sketchup::Face).map { |face| S.digest_dictionaries(face) }
+                             .sort_by { |digest| JSON.generate(digest) }
+      end
+      row
+    end
+
+    def digests_without_mark(group)
+      S.digest_dictionaries(group).reject { |name, _| name == S::MARK }
+    end
+
     # ---------------------------------------------------------------- Switch and Delete (PLAN, "Switch")
 
     def switch(to)
@@ -388,15 +457,17 @@ module BuildingVersionsS1
     end
 
     # Records every frameChange and PagesObserver call; with `correct`, the last frame queues a correction.
-    def arm_scenes(correct: true, model: Sketchup.active_model)
+    # `transparent: false` makes the correction its own Undo entry instead of folding it into the previous one.
+    def arm_scenes(correct: true, transparent: true, model: Sketchup.active_model)
       @correct = correct
+      @transparent = transparent
       @frame_watch ||= FrameWatch.new
       Sketchup::Pages.remove_frame_change_observer(@frame_id) if @frame_id
       @frame_id = Sketchup::Pages.add_frame_change_observer(@frame_watch)
       @pages_watch ||= PagesWatch.new
       model.pages.remove_observer(@pages_watch)
       model.pages.add_observer(@pages_watch)
-      { "frame_observer" => @frame_id, "correct" => correct }
+      { "frame_observer" => @frame_id, "correct" => correct, "transparent" => transparent }
     end
 
     def disarm_scenes(model = Sketchup.active_model)
@@ -416,15 +487,15 @@ module BuildingVersionsS1
       scene_log << { "event" => "frame_error", "error" => "#{error.class}: #{error.message[0, 120]}" }
     end
 
-    # Version visibility applied again from the active mark, in a transparent operation, only if a Scene
-    # changed it.
+    # Version visibility applied again from the active mark, in a transparent operation unless armed otherwise,
+    # only if a Scene changed it.
     def correct_visibility(model = Sketchup.active_model)
       before = state(model)
       return scene_log << { "event" => "correction", "needed" => false } if before["agree"]
 
       active = model.get_attribute(ACTIVE, "active")
       group = versions(model).find { |version| version_id(version) == active }
-      model.start_operation("Spike Scene correction", true, false, true)
+      model.start_operation("Spike Scene correction", true, false, @transparent != false)
       activate(model, group, active)
       committed = model.commit_operation
       scene_log << { "event" => "correction", "needed" => true, "committed" => committed,
@@ -449,6 +520,54 @@ module BuildingVersionsS1
       plain.use_hidden_objects = false
       plain.use_hidden_geometry = false
       { "scenes" => made + [plain.name], "state" => state(model) }
+    end
+
+    # ---------------------------------------------------------------- lock-while-closed by the native open
+
+    # Hears the native open and close of every version (double-click in, Escape out). With `relock`, a close
+    # queues a transparent operation that locks the closed version again. Every call is logged.
+    class OpenWatch < Sketchup::InstanceObserver
+      def onOpen(instance)
+        BuildingVersionsS1.opened(instance, :open)
+      end
+
+      def onClose(instance)
+        BuildingVersionsS1.opened(instance, :close)
+      end
+    end
+
+    def open_log
+      @open_log ||= []
+    end
+
+    def arm_open_watch(relock: true, model: Sketchup.active_model)
+      @relock = relock
+      @open_watch ||= OpenWatch.new
+      versions(model).each do |group|
+        group.remove_observer(@open_watch)
+        group.add_observer(@open_watch)
+      end
+      { "watching" => versions(model).length, "relock" => relock }
+    end
+
+    def opened(instance, what)
+      row = { "event" => what.to_s, "at" => Time.now.strftime("%H:%M:%S.%L"),
+              "pid" => S.attempt { instance.persistent_id }, "locked" => S.attempt { instance.locked? } }
+      open_log << row
+      return unless what == :close && @relock
+
+      UI.start_timer(0, false) do
+        model = Sketchup.active_model
+        model.start_operation("Spike re-lock on close", true, false, true)
+        instance.locked = true
+        row["relocked"] = model.commit_operation
+      end
+    end
+
+    def open_report
+      taken = open_log.dup
+      open_log.clear
+      taken
     end
 
     # ---------------------------------------------------------------- the corner ticks (BV-43)
