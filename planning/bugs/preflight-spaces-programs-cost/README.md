@@ -46,5 +46,5 @@ run on copies of medium-v1 and large-v1, with a prepended timing wrapper on the 
 preflights and the reads they make, and a canonical-JSON hash of each preflight's findings as the "before"
 side of parity. Then a diagnosis and a proposed fix for Ed to scope. Needs Ed's yes.
 
-Proposed target, drafted with the Building Versions limits ([BV-Q17](../../features/unscheduled/building-versions/DECISIONS.md#open)):
+Target, set with the Building Versions limits (BV-56 in [DECISIONS](../../features/unscheduled/building-versions/DECISIONS.md)):
 a panel refresh after an edit under 2 s at 200 Zones.

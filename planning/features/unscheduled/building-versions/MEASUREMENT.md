@@ -1,7 +1,7 @@
 # Building versions: file size and speed
 
 DATE: 2026-12-11
-STATUS: Plan, brought up to date with BV-13 to BV-33 on 2026-12-11. The first run (BV-S0) was measured on 2026-12-11 and its reads run again on main after #742 the same day; the limits await Ed (BV-31). Every SketchUp run needs Ed's yes first
+STATUS: Plan, brought up to date with BV-13 to BV-33 on 2026-12-11. The first run (BV-S0) was measured on 2026-12-11 and its reads run again on main after #742 the same day; the limits were set on 2026-12-12 (BV-56). Every SketchUp run needs Ed's yes first
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -185,10 +185,10 @@ passes. If the large file takes minutes, Duplicate's route returns to Ed.
 
 ## Limits
 
-Drafted 2026-12-12 from the reads on main for Ed's approval (BV-Q17, under BV-31). None is decided. A read
-under about 0.5 s moves by tens of milliseconds between runs, so each relative limit also allows 50 ms.
+Set by Ed on 2026-12-12 as drafted from the reads on main (BV-56, completing BV-31). A read under about
+0.5 s moves by tens of milliseconds between runs, so each relative limit also allows 50 ms.
 
-| Measure | Proposed limit | Measured on main after #742 (BV-S0's where not run again) | Meets it today |
+| Measure | Limit | Measured on main after #742 (BV-S0's where not run again) | Meets it today |
 | --- | --- | --- | --- |
 | Any read, export or preflight of the one-version file | Within 10% or 50 ms of its root-level control, whichever is larger | Walk, preflight, panel, Windows and Solve: within 5.4% on medium and 10% on large (panel 9.7% slower). Table reads: within 7% on medium; on large Ducting 13% (37 ms) and Piping 16 ms slower. Small within 5 ms. BV-S0: within 3.5% | Yes, the panel on large by a small margin |
 | Any read, export, preflight or Solve with 10 versions | Within 10% or 50 ms of the one-version file. It applies from BV-S2, whose walk filter makes it true | Medium with 10 (no filter yet): Faces 7.6, Windows 10, walk 10, Zones 11, Spaces 12 and preflight 13 times; Solve on one version 18 (preview) and 12 (apply) times. BV-S0: 7 to 12 times; Windows read 25 times with 5 | No, as expected before BV-S2. It is BV-S2's done-when |
@@ -202,7 +202,7 @@ limit above gates them:
 
 - **Preflight and the panel refresh after an edit**: 8.0 s and 7.8 s at 200 Zones. The Spaces and Programs
   preflights take 2.9 s and 2.7 s of it, and the Spaces preflight grows faster than the Spaces in the file.
-  Proposed target: a panel refresh under 2 s at 200 Zones. It has
+  Its target (BV-56): a panel refresh under 2 s at 200 Zones. It has
   [its own bug packet](../../../bugs/preflight-spaces-programs-cost/README.md).
 - **Solve**: apply takes 31 s at 200 Zones, unchanged by #742. Not yet a packet; Ed decides whether it is one.
 

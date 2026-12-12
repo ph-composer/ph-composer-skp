@@ -1,7 +1,7 @@
 # Building versions
 
 DATE: 2026-12-11
-STATUS: Requested. PRD, plan and mockup follow BV-01 to BV-54 (2026-12-11); BV-Q16 is answered as BV-55, the floor moves to SketchUp 2026; BV-Q17, the limits, is open; Ed's click-through of the mockup is complete; nothing is owed before BV-S0 but Ed's yes; no implementation authorized.
+STATUS: Requested. PRD, plan and mockup follow BV-01 to BV-54 (2026-12-11); BV-Q16 is answered as BV-55, the floor moves to SketchUp 2026; BV-Q17 is answered as BV-56, the limits are set and BV-S0 is done; Ed's click-through of the mockup is complete; nothing is owed before BV-S0 but Ed's yes; no implementation authorized.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

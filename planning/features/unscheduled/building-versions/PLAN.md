@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. BV-Q16 is answered as BV-55: the floor moves to SketchUp 2026. BV-Q17, the limits, is open
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. BV-Q16 is answered as BV-55: the floor moves to SketchUp 2026. BV-Q17 is answered as BV-56: the limits are set and BV-S0 is done
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -281,7 +281,7 @@ each runs in SketchUp, so each needs Ed's yes.
 
 | Stage | Delivers | Done when |
 | --- | --- | --- |
-| **BV-S0** Baseline | [The first measurement](MEASUREMENT.md#first-run-todays-build), with the building inside a Group and a root-level control. No product change | The table is filled, Ed sets limits (BV-31), and anything already too slow is named |
+| **BV-S0** Baseline | [The first measurement](MEASUREMENT.md#first-run-todays-build), with the building inside a Group and a root-level control. No product change | The table is filled, Ed sets limits (BV-31), and anything already too slow is named. Done 2026-12-12 (BV-56) |
 | **BV-S1** Host checks | The checks still open in [RESEARCH](RESEARCH.md#to-check-in-sketchup): the Duplicate recipe end to end with its timing, a native copy of the Building Group finished as a version (BV-37), a first Zone grouped in its own operation, a line group re-placed into a Group, and Undo after an explode on the compatibility floor, with a throwaway prototype in `tools/spikes/`. Also the four owed native gestures and the Scene check, which need Ed at the Mac, and the clean rerun of the re-lock reading (BV-54). The spike script (#739) merged 2026-12-12 as `bfd33d34`. Scoped in [HOST-CHECKS.md](HOST-CHECKS.md) | Each has an answer in `context/SKETCHUP_HOST_BEHAVIOR.md`, the spikes' proposed rows included. If Duplicate breaks glue or Volumes, or takes minutes on the large file, its route returns to Ed |
 | **BV-S2** Scope and homes | The versions index and scope in core; `home:` on record kinds and the engine's holder; the walk filter and its guard test; identity narrowed to a version; the version-home kinds moved. No commands and no screens | With a script-built two-version file, every table, check and export reads one version, and the other version's ids raise no finding. A one-version file exports the HBJSON its building gave at the root |
 | **BV-S3** The Building Group | First Zone, adoption at the root, the root-Zones command (BV-35), Duplicate, a native copy finished as a version (BV-37), Switch, Delete, Locked, the Scene correction and the lost-version watch with Undo, Rebuild and the no-active-version state (BV-36), as operations | Duplicating a version and exporting the copy gives the original's HBJSON. Grouping a root-level file leaves its HBJSON unchanged. One Undo reverses each change to the Model |
