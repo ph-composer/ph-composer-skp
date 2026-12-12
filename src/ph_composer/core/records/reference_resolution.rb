@@ -92,16 +92,17 @@ module PhComposer
       # Checks all version holders (including unreadable version marks whose entity dictionaries may still hold
       # references) for `:version` RecordKinds, and scans `:version` ReferenceTargets once across the Model so
       # root/outside-version survivors after an explode are still checked and `reference_plan` projects once.
+      # When Model version metadata is unreadable, also scans Model root holders for leftover `:version` records.
       def file_reference_entries(change_set: nil, reference_plan: nil)
         version_entries = BuildingVersions.index(@model)
         entries = model_home_entries(:change_set => change_set)
         entries.concat(all_version_kind_entries(version_entries, :change_set => change_set))
-        entries.concat(version_target_entries(version_entries))
+        entries.concat(version_target_entries)
         if reference_plan
           validate_reference_plan!(reference_plan)
           entries = reference_plan.project(entries)
         end
-        entries
+        attribute_target_versions(entries, version_entries)
       end
 
       def model_home_entries(change_set: nil)
@@ -115,18 +116,23 @@ module PhComposer
         return [] if version_kinds.empty?
 
         scoped_entity = !@scope.file? && @scope.entry ? @scope.entry.entity : nil
-        version_entries.flat_map do |version_entry|
+        found = version_entries.flat_map do |version_entry|
           holder = %w[group component unreadable].include?(version_entry.state) ? version_entry.entity : nil
           next [] unless holder
 
           scoped_change_set = holder.equal?(scoped_entity) ? change_set : nil
-          version_kind_entries(version_kinds, version_entry, holder, :change_set => scoped_change_set)
+          version_kind_entries(version_kinds, holder, :version_key => version_entry.id || version_entry.path,
+                                                      :version_id => version_entry.id,
+                                                      :version_label => version_entry.name || entity_name(holder),
+                                                      :change_set => scoped_change_set)
         end
+        if version_state_unreadable?
+          found.concat(version_kind_entries(version_kinds, @model, :version_key => :root, :change_set => nil))
+        end
+        found
       end
 
-      def version_kind_entries(kinds, version_entry, holder, change_set: nil)
-        version_key = version_entry.id || version_entry.path
-        version_label = version_entry.name || (holder.respond_to?(:name) && !holder.name.empty? ? holder.name : nil)
+      def version_kind_entries(kinds, holder, version_key:, version_id: nil, version_label: nil, change_set: nil)
         kinds.flat_map do |kind|
           list = kind.store.ids(holder)
           list += change_set.writes.select { |write| write.kind == kind.id }.map(&:id) if change_set
@@ -136,26 +142,42 @@ module PhComposer
             next unless record
 
             ReferenceEntry.new(:kind => kind.id, :key => [version_key, id], :record => record,
-                               :version_id => version_entry.id, :version_name => version_label)
+                               :version_id => version_id, :version_name => version_label)
           end
         end
       end
 
-      def version_target_entries(version_entries)
+      def version_target_entries
         @catalog.reference_targets.select { |target| target.home == :version }.flat_map do |target|
-          target.entries(@model).map do |entry|
-            next entry if entry.version_id || !entry.key.is_a?(Array)
-
-            owner = version_entries.find do |version_entry|
-              path = version_entry.path
-              entry.key.length >= path.length && entry.key.first(path.length) == path
-            end
-            next entry unless owner
-
-            ReferenceEntry.new(:kind => entry.kind, :key => entry.key, :record => entry.record,
-                               :version_id => owner.id, :version_name => owner.name)
-          end
+          target.entries(@model)
         end
+      end
+
+      def attribute_target_versions(entries, version_entries)
+        entries.map do |entry|
+          next entry if entry.version_id || !entry.key.is_a?(Array)
+          next entry unless @catalog.reference_target(entry.kind)&.home == :version
+
+          owner = version_entries.find do |version_entry|
+            path = version_entry.path
+            entry.key.length >= path.length && entry.key.first(path.length) == path
+          end
+          next entry unless owner
+
+          ReferenceEntry.new(:kind => entry.kind, :key => entry.key, :record => entry.record,
+                             :version_id => owner.id, :version_name => owner.name || entity_name(owner.entity))
+        end
+      end
+
+      def entity_name(holder)
+        holder.respond_to?(:name) && !holder.name.empty? ? holder.name : nil
+      end
+
+      def version_state_unreadable?
+        BuildingVersions.state(@model)
+        false
+      rescue CodedError
+        true
       end
 
       def read_holder(kind, holder, id)

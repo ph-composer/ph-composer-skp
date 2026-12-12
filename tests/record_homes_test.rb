@@ -299,12 +299,19 @@ class RecordHomesTest < PhComposerTestCase
     end
     assert_equal "reference.in_use", refusal.code
 
-    b_refusal = assert_raises(PhComposer::CodedError) do
-      model_engine.propose_delete(PhComposer::Assemblies::ASSEMBLY_KIND, rep_id, R::ChangeSet.new)
+    projected_b = assert_raises(PhComposer::CodedError) do
+      model_engine.propose_delete(
+        PhComposer::Assemblies::ASSEMBLY_KIND, rep_id, R::ChangeSet.new,
+        :reference_plan => R::ReferencePlan.new(:entries => [R::ReferenceEntry.new(
+          :kind => PhComposer::Zones::Faces::REFERENCE_KIND, :key => [v2_group.persistent_id, 310, 311],
+          :record => face_record.merge("id" => "fac_222222222222", "assembly_id" => rep_id,
+                                       "user_data" => { "note" => ["kept"] })
+        )])
+      )
     end
-    assert_equal "reference.in_use", b_refusal.code
-    assert_match(/Option B/, b_refusal.message)
-    assert_equal "bvr_222222222222", b_refusal.detail.fetch("version_id")
+    assert_equal "reference.in_use", projected_b.code
+    assert_match(/Option B/, projected_b.message)
+    assert_equal "bvr_222222222222", projected_b.detail.fetch("version_id")
 
     plan = R::ReferencePlan.new(:entries => [R::ReferenceEntry.new(
       :kind => PhComposer::Zones::Faces::REFERENCE_KIND, :key => [v1_group.persistent_id, 300, 301],
@@ -323,6 +330,36 @@ class RecordHomesTest < PhComposerTestCase
       model_engine.propose_delete(PhComposer::Assemblies::ASSEMBLY_KIND, rep_id, R::ChangeSet.new)
     end
     assert_equal "reference.in_use", exploded_refusal.code
+  end
+
+  def test_unreadable_model_version_state_preserves_root_reference_deletion_guard
+    catalog = PhComposer::Registry.current.catalog
+    engine = R::Engine.new(Scope.active(@model), catalog)
+    c1 = R::ChangeSet.new
+    hpo_id = engine.propose_create(PhComposer::Mechanical::HP_OUTDOOR_EQUIPMENT_KIND, c1,
+                                   :values => PhComposer::Mechanical::HeatPumps::OutdoorEquipment.defaults(
+                                     "name" => "Root ODU Model"
+                                   ))
+    engine.apply(c1)
+    c2 = R::ChangeSet.new
+    engine.propose_create(PhComposer::Mechanical::HP_OUTDOOR_UNIT_KIND, c2,
+                          :values => PhComposer::Mechanical::HeatPumps::OutdoorUnits.defaults(
+                            "name" => "Root ODU", "outdoor_equipment_id" => hpo_id
+                          ))
+    engine.apply(c2)
+
+    @model.set_attribute(BV::MODEL_DICTIONARY, BV::MODEL_KEY, 42)
+    session = PhComposer::Sessions.for(@model)
+    context = PhComposer::API.connect(:session_id => session.id)
+    outcome = PhComposer::API.invoke(
+      :context => context, :name => "ph_composer.mechanical.heat_pumps.outdoor_equipment.delete",
+      :params => { "id" => hpo_id },
+      :request => { "sequence" => 1, "expected_revision" => session.revision }
+    )
+    assert_equal "refused", outcome.fetch("status")
+    assert_equal "reference.in_use", outcome.fetch("code")
+    assert_equal [hpo_id], R::Engine.new(Scope.file(@model), catalog)
+                                    .ids(PhComposer::Mechanical::HP_OUTDOOR_EQUIPMENT_KIND)
   end
 
   def test_version_action_on_component_version_refuses_with_declared_code
