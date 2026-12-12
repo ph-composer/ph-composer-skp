@@ -11,7 +11,7 @@ module PhComposer
       # share a point. Lifted back off the plane, that point lies in each outline's convex hull, and the two
       # lifts differ by at most twice that tolerance along the normal. So the boxes round two overlapping
       # outlines always meet once each is padded by PAD_M, and an outline `near` leaves out cannot overlap.
-      # Built once per read from every outline, so each Unit's test no longer reads every other Unit's.
+      # Built once per read or batch step, so each Unit's test no longer reads every other Unit's.
       #
       #   index = OutlineIndex.new({ [12, 40] => outline_m, [12, 41] => other_m })
       #   index.near(outline_m, :except => [12, 40]) # => [other_m] when their boxes meet
@@ -32,20 +32,27 @@ module PhComposer
         Entry = Struct.new(:position, :box, :outline_m, :keyword_init => true)
 
         # `outlines_m` maps each key (an occurrence path) to its world outline, points in metres.
-        def initialize(outlines_m)
+        def initialize(outlines_m = {})
           @entries = {}
           @cells = {}
           @oversize = []
-          outlines_m.each do |key, outline_m|
-            box = box(outline_m)
-            @entries[key] = Entry.new(:position => @entries.length, :box => box, :outline_m => outline_m)
-            cells = cells(box)
-            if cells
-              cells.each { |cell| (@cells[cell] ||= []) << key }
-            else
-              @oversize << key
-            end
+          outlines_m.each { |key, outline_m| add(key, outline_m) }
+        end
+
+        # Indexes one more outline under a key not yet indexed, so a batch can index each outline it plans as
+        # it goes.
+        def add(key, outline_m)
+          raise ArgumentError, "#{key.inspect} is already indexed" if @entries.key?(key)
+
+          box = box(outline_m)
+          @entries[key] = Entry.new(:position => @entries.length, :box => box, :outline_m => outline_m)
+          cells = cells(box)
+          if cells
+            cells.each { |cell| (@cells[cell] ||= []) << key }
+          else
+            @oversize << key
           end
+          self
         end
 
         # The indexed outlines, other than `except`'s, whose padded box meets the padded box round `outline_m`,

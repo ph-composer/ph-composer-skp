@@ -209,6 +209,7 @@ class WindowUnitResetStepTest < PhComposerTestCase
   end
 
   def test_unselected_detached_same_type_outsider_blocks_overlap_and_is_not_part_of_primary_reset
+    place("wun_CCCCCCCCCCCC", [8, 0, 1])
     detached = U::DefinitionWriter.create(:model => @model, :type => @type, :plan => U::DefinitionPlan.build(@type))
     outsider = @group.entities.add_instance(detached, @first.transformation)
     U.write(outsider, U.read(@first).merge("id" => "wun_BBBBBBBBBBBB"))
@@ -218,6 +219,24 @@ class WindowUnitResetStepTest < PhComposerTestCase
     assert_equal "window.overlap", error.code
     assert_equal before, capture
     assert_same detached, outsider.definition
+  end
+
+  def test_outsider_outlines_are_held_once_and_an_unknown_one_refuses_however_far
+    second = place("wun_BBBBBBBBBBBB", [8, 0, 1])
+    scale(@first)
+    descriptor = reset.descriptor
+    assert_equal [occurrence(second).path],
+                 descriptor.fetch("outsider_outlines_m").map { |row| row.fetch("entity_path") }
+    assert(descriptor.fetch("items").none? { |row| row.key?("other_polygons_m") })
+    inventory = U::Occurrences.all(@model).to_h do |entry|
+      [entry.path, U::WorldGeometry.map(U::DefinitionPlan.build(@type), entry.transform.to_a).outer_polygon_m]
+    end
+    error = assert_raises(PhComposer::CodedError) do
+      U::ResetStep.new(:model => @model, :type => @type, :items => [item(@first)],
+                       :hosts => { occurrence(@first).path => @host },
+                       :outline_inventory_m => inventory.merge(occurrence(second).path => nil))
+    end
+    assert_equal "window.type_geometry_unknown", error.code
   end
 
   def test_glued_reset_requires_public_host_and_explicit_complete_others

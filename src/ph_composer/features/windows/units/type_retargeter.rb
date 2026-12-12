@@ -44,13 +44,13 @@ module PhComposer
 
         def swap(request, proposal, items, expected, target)
           reads = ReadContext.new(request)
-          others = reads.other_polygons(:except => items.map(&:path))
+          outsiders = reads.outsider_outlines(:except => items.map(&:path))
           source = request.engine.find(TYPE_KIND, items.first.record.fetch("window_type_id"))
           step = SwapStep.new(:model => request.model, :target_type => target, :expected_records => expected,
+                              :outsider_outlines_m => outsiders,
                               :items => items.map do |item|
                                           { :reference => item.reference, :expected_record => expected.fetch(item.path),
-                                            :from_type => source,
-                                            :host => reads.host(item), :other_polygons_m => others }
+                                            :from_type => source, :host => reads.host(item) }
                                         end)
           proposal.add_step(step, :scopes => [step.scope]) if step.needed?
           step.reference_plan

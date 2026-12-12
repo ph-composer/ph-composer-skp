@@ -1,0 +1,13 @@
+large-root
+  read_windows           MATCH     1988.8 ms ->    2028.0 ms
+  type_change_fits       MATCH   239245.6 ms ->    1552.9 ms
+  type_change_overlaps   MATCH   193985.2 ms ->    1164.7 ms
+  swap_every_tenth       MATCH    20571.6 ms ->    9834.1 ms
+  commit_type_change     MATCH   206696.5 ms ->    4164.2 ms
+medium-root
+  read_windows           MATCH      294.1 ms ->     278.4 ms
+  type_change_fits       MATCH     8181.0 ms ->     221.2 ms
+  type_change_overlaps   MATCH     5421.7 ms ->     166.4 ms
+  swap_every_tenth       MATCH      896.2 ms ->     321.2 ms
+  commit_type_change     MATCH     7835.9 ms ->     404.7 ms
+ALL MATCH

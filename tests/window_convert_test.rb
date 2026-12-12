@@ -261,8 +261,8 @@ class WindowConvertTest < PhComposerTestCase
   end
 
   # Faces in different Groups share no Edge, so two overlapping rectangles stay separate groups.
-  def overlapping_group(left)
-    points = ring(left, 1, 1.5, 1).map { |point| inches(*point) }
+  def overlapping_group(left, width = 1.5, bottom = 1)
+    points = ring(left, bottom, width, 1).map { |point| inches(*point) }
     edges = points.each_with_index.map do |point, index|
       Sketchup::Edge.new(next_id, point, points[(index + 1) % points.length])
     end
@@ -313,6 +313,20 @@ class WindowConvertTest < PhComposerTestCase
     assert_equal [[clear]],
                  result.fetch("groups").map { |group| group.fetch("sources").map { |row| row.fetch("path") } }
     assert_equal crossing.map { |one| [one] }, result.fetch("left_out").map { |row| row.fetch("paths") }
+  end
+
+  # A chosen Type up to TYPE_MATCH_TOLERANCE_M wider than its rectangle is placed at the Type's size, so the step,
+  # not the review, finds where it meets a placed Unit or a group planned beside it. Far ones on the plane pass.
+  def test_a_type_within_tolerance_meets_a_placed_unit_or_planned_group_and_far_ones_pass
+    zone_with([], :holes => [])
+    type_id = converted(groups_from(review(overlapping_group(0.5)))).fetch("units").first.fetch("type_id")
+    converted(groups_from(review(overlapping_group(6.0))))
+    chosen = { "type_id" => type_id }
+    assert_equal "window.overlap", convert(groups_from(review(overlapping_group(2.0, 1.4995)), chosen)).fetch("code")
+    converted(groups_from(review(overlapping_group(4.0, 1.4995)), chosen))
+    pair = [overlapping_group(1.0, 1.4995, 3), overlapping_group(2.4995, 1.4995, 3)]
+    assert_equal "window.overlap", convert(pair.flat_map { |one| groups_from(review(one), chosen) }).fetch("code")
+    assert_equal 3, units.length
   end
 
   # A stored Window Type to Copy from: its one element's kind and operation as given.

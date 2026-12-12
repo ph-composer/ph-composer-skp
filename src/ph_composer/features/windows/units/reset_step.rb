@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "set"
 require_relative "definition_writer"
 require_relative "definition_index"
 require_relative "definition_geometry"
@@ -34,9 +35,9 @@ module PhComposer
                            :selected => selected_paths.include?(item.path), :host => hosts[item.path])
           end
           check_edit_context!(model)
+          @outsiders = {}
           if needed?
-            outsiders = outsider_outlines(occurrences, outline_inventory_m)
-            @rows.each { |row| row["other_polygons_m"] = DeepCopy.call(outsiders) if changed_row?(row) }
+            @outsiders = outsider_outlines(occurrences, outline_inventory_m)
             check_fit!
           end
           ids = occurrences.map { |item| item.entity.definition.persistent_id }
@@ -54,7 +55,8 @@ module PhComposer
         def descriptor
           DeepCopy.call("name" => "reset_window_units_to_type", "type" => @type, "index_before" => @index,
                         "definition_id" => @definition_id, "rebuild" => @rebuild, "rewrite" => @rewrite,
-                        "native_guard" => @guard, "items" => @rows, "findings" => @findings)
+                        "native_guard" => @guard, "items" => @rows, "findings" => @findings,
+                        "outsider_outlines_m" => HostGuard.outline_rows(@outsiders))
         end
 
         def temporary_ids
@@ -190,9 +192,9 @@ module PhComposer
             raise CodedError.new("window.outlines_required",
                                  "Supply the complete Window outline inventory keyed by occurrence path.")
           end
-          planned_paths = @rows.map { |row| row.fetch("reference").fetch("entity_path") }
-          outsiders = inventory.reject { |path, _polygon| planned_paths.include?(path) }.values
-          return outsiders unless outsiders.any?(&:nil?)
+          planned_paths = @rows.map { |row| row.fetch("reference").fetch("entity_path") }.to_set
+          outsiders = inventory.reject { |path, _polygon| planned_paths.include?(path) }
+          return outsiders.to_h { |path, polygon| [path.dup, DeepCopy.call(polygon)] } unless outsiders.value?(nil)
 
           raise CodedError.new("window.type_geometry_unknown",
                                "Recover the untouched Window geometry before resetting a neighboring Unit.")
@@ -241,13 +243,18 @@ module PhComposer
           row["host_geometry"] = HostGuard.capture(item, host)
         end
 
+        # Each changed row's planned outline against the outsiders and every other row's planned outline beside it.
         def check_fit!
-          polygons = @rows.map { |row| WorldGeometry.map(@plan, row.fetch("after_world_matrix")).outer_polygon_m }
-          @rows.each_with_index do |row, index|
+          planned = @rows.to_h do |row|
+            [row.fetch("reference").fetch("entity_path"),
+             WorldGeometry.map(@plan, row.fetch("after_world_matrix")).outer_polygon_m]
+          end
+          index = HostGuard.batch_index(@outsiders, planned)
+          @rows.each do |row|
             next unless changed_row?(row)
 
-            neighbors = polygons.each_with_index.filter_map { |polygon, i| polygon unless i == index }
-            HostGuard.fit!(row["host_geometry"], polygons[index], row.fetch("other_polygons_m") + neighbors)
+            path = row.fetch("reference").fetch("entity_path")
+            HostGuard.fit!(row["host_geometry"], planned.fetch(path), index.near(planned.fetch(path), :except => path))
           end
         end
 

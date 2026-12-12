@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 scoped 2026-12-11, awaiting Ed's go; stage 2 awaits Ed
+STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 implemented in PR #744, reviewed, host parity passed, awaiting Ed's merge; stage 2 awaits Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -202,7 +202,7 @@ version it reads. That is a correctness need, independent of this fix.
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
 | 1 | **Merged to main** 2026-12-12 as `1c48390c`, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743) (Ed's go 2026-12-11; CI green on Ruby 2.7.2 and 3.2.2). `make ci` passed. Review approved with one P3, fixed in `b8976048`. Host parity passed on that head ([stage 1 on the host](#stage-1-on-the-host)). **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
 | 2 | **The remaining per-Unit floor.** About 1.3 ms a Unit after stage 1, linear: `DefinitionGeometry.matches?` twice a Unit, the host read, two `Plane`s. Not worth a stage unless BV's limits need it | Ed decides after stage 1 |
-| 3 | **Scoped 2026-12-11, awaiting Ed's go** ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
+| 3 | **Implemented in [PR #744](https://github.com/ph-composer/ph-composer-skp/pull/744)** (Ed's go 2026-12-11, Convert and the host run included); `make ci` passed; CI green on Ruby 2.7.2 and 3.2.2. Review (Gemini fallback from Codex) found three items, all fixed in `2043cbb2`. Host parity passed on that head ([stage 3 on the host](#stage-3-on-the-host)): large-root Type change 239 s → 1.6 s. Awaiting Ed's merge. Scoped 2026-12-11 ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
 
 ## Verification
 
@@ -260,7 +260,8 @@ installed, as it was before.
 
 ## Stage 3: batch mutations
 
-Scoped 2026-12-11 from the code and an offline model. Nothing implemented. Awaits Ed's go.
+Scoped 2026-12-11 from the code and an offline model. Ed's go 2026-12-11, with Convert and the host run. Implemented
+in PR #744; review fixed and host parity passed. Awaiting Ed's merge.
 
 ### Who sends what
 
@@ -373,7 +374,12 @@ actions (Place, Rehost, Flip, Restore, Return) stay as they are.
 Unit and every group planned before it (`convert_step.rb`, `placement`): groups × Units, with no per-group
 copy and no outlines in its descriptor. A large conversion pays it. The same index applies, queried by each
 group's mapped outline and extended with each group as it is planned. Proposed for the same PR. Leaving it
-out leaves Convert's cost as it is.
+out leaves Convert's cost as it is. `ConvertReview` refuses a rectangle over a placed Unit or another selected
+rectangle before the step runs, but it tests the drawn corners. A chosen Type may be up to
+`TYPE_MATCH_TOLERANCE_M` (1 mm) wider than its rectangle, and the step places the Type's outline, so the step's
+check is reached there. The Convert test for that case covers a placed Unit, a far one and two planned groups. `ConvertReview`'s own check
+(`check_clear!`, `crossing_indices`) is also groups × Units and groups², bounded by the 500-rectangle limit
+on one conversion. It is left as a follow-up.
 
 ### What changes in the payload
 
@@ -401,8 +407,8 @@ out leaves Convert's cost as it is.
   - a far outsider of unknown geometry still refuses `window.type_geometry_unknown`.
 - **Unglued rows:** an unglued Swap row and an unglued Reset row overlapping an outsider still refuse.
 - **Type change:** the `blocked_units` list, codes and order equal today's on a mixed case.
-- **Convert:** a far same-plane Unit plus an overlapping one still refuses, and so do two converted groups
-  that overlap each other.
+- **Convert:** through a chosen Type 0.5 mm wider than its rectangles, one beside a placed Unit refuses,
+  one clear of it converts, and two planned groups that meet refuse.
 - **Descriptor:** it carries the inventory once and no row carries `other_polygons_m`.
 - The index's own exactness is already covered by `window_placement_outline_index_test.rb`.
 - `make ci` on the final diff.
@@ -430,6 +436,43 @@ comparison carries parity and the large-root time is recorded as a lower bound.
 Then restore the installed build per the `ph-composer-native-acceptance` skill. Needs Ed's yes.
 
 The model script (`s3_bench.rb`) and its output are kept with the session notes, not in the repository.
+
+## Stage 3 on the host
+
+PR #744 at `2043cbb2`, built as `b90e0109ddc2`, against main's installed build `b105d2dcf3c7` (commit
+`9c220da6`; main changed only planning files since). SketchUp 26.1.188, Ruby 3.2.2, a fresh process per file
+and build. The run used copies of medium-root and large-root, with file hashes equal to BV-S0's. The driver
+committed one swap-target Window Type (0.9 m × 1.5 m) and committed and undid one Type change. It quit
+without saving. Medians are from three runs on medium-root and one on large-root. Raw lines, driver, probe
+and comparison are in [evidence/s3/](evidence/s3/).
+
+| File | Call | Main | PR #744 | Outcome hashes |
+| --- | --- | ---: | ---: | --- |
+| medium-root | Type change preview, `BV window` 1.0 → 1.1 m, 360 Units | 8,181 ms | 221 ms | match |
+| | Type change to 2.1 m, refused: 120 `window.overhang`, 240 `window.overlap` | 5,422 ms | 166 ms | match, `blocked_units` too |
+| | `units.swap_type` of every tenth Unit (36) | 896 ms | 321 ms | match |
+| | Type change commit, then Undo | 7,836 ms | 405 ms | match, `units.all` after and undone too |
+| large-root | Type change preview, 2,400 Units | 239,246 ms | 1,553 ms | match |
+| | Type change to 2.1 m, refused: 800 `window.overhang`, 1,600 `window.overlap` | 193,985 ms | 1,165 ms | match, `blocked_units` too |
+| | `units.swap_type` of every tenth Unit (240) | 20,572 ms | 9,834 ms | match |
+| | Type change commit, then Undo | 206,697 ms | 4,164 ms | match, `units.all` after and undone too |
+
+The hashes leave out `proposal_digest`, which changes by design, and `revision`.
+
+What this shows:
+
+- **Parity.** Every outcome's status, code, `blocked_units` and canonical-JSON hash match between the builds
+  on both files.
+- **The Type change.** Before, it took about 4 minutes to preview and 3.5 minutes to commit on large-root,
+  close to the offline model. It now takes 1.6 s and 4.2 s.
+- **The swap stays at 9.8 s for 240 Units on large-root**, about 41 ms a row. The fit check no longer
+  explains it, since the same step's Type change runs 2,400 rows in 1.6 s. The rest is unprofiled per-row or
+  per-step work: host reads, `HostGuard.capture` and `MutationScope#capture`. A follow-up, not this stage.
+
+**Restoration.** The PR is unmerged, so the original package was restored from a copy of the installed files.
+That copy is build `b105d2dcf3c7`, commit `9c220da6`. The installed files compare identical to it, and a
+fresh SketchUp process reads that build (`evidence/s3/out/restored-build.json`). The development bridge stays
+installed, as it was before.
 
 ## Ruled-out hypotheses
 
