@@ -15,14 +15,19 @@ module PhComposer
                           :scopes => record_scopes(plan.retirements))
       end
       unchanged = []
+      pair_updates = []
       pair_ids = Adjacency.components(plan.matches).flat_map do |group|
         if group.length > 1
           partition_matches(request, proposal, group, plan.partitions)
         elsif group.first.fetch(:overlap).kind == :full
-          [pair_match(proposal, group.first, unchanged)]
+          [pair_match(group.first, unchanged, pair_updates)]
         else
           [split_match(request, proposal, group.first)]
         end
+      end
+      unless pair_updates.empty?
+        proposal.add_step(FaceRecordStep.new(:updates => pair_updates, :change => "updated"),
+                          :scopes => record_scopes(pair_updates))
       end
       { "pair_ids" => pair_ids.compact.sort, "already_paired" => unchanged.length,
         "reported" => proposal.findings.length }
@@ -158,7 +163,7 @@ module PhComposer
         "remainder_count" => remainders.length, "extension_copies" => copies }
     end
 
-    def pair_match(proposal, match, unchanged)
+    def pair_match(match, unchanged, pair_updates)
       left = match.fetch(:left)
       right = match.fetch(:right)
       left_after, right_after, pair_id = Adjacency.pair(left, right)
@@ -167,13 +172,11 @@ module PhComposer
         return pair_id
       end
 
-      updates = [left, right].zip([left_after, right_after]).map do |side, after|
+      [left, right].zip([left_after, right_after]).each do |side, after|
         record = side.fetch(:record)
-        FaceRecordUpdate.new(:reference => side.fetch(:occurrence).reference(record.fetch("id")), :before => record,
-                             :after => after)
+        pair_updates << FaceRecordUpdate.new(:reference => side.fetch(:occurrence).reference(record.fetch("id")),
+                                             :before => record, :after => after)
       end
-      proposal.add_step(FaceRecordStep.new(:updates => updates, :change => "updated"),
-                        :scopes => record_scopes(updates))
       pair_id
     end
 
