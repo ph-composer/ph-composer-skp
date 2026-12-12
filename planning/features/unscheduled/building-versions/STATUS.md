@@ -28,8 +28,8 @@ Journeys 5 and 6 are accepted (BV-47, BV-48). On journey 7 the leave confirmatio
 loose Zones (BV-49), and he accepted it (BV-50). Journeys 8 to 10 are accepted (BV-51 to BV-53), which completes the click-through.
 
 Nothing is implemented. BV-S0 measured today's build on 2026-12-11 ([results](MEASUREMENT.md#results-2026-12-11),
-[evidence](evidence/bv-s0-baseline.md)), with the fixture on [#741](https://github.com/ph-composer/ph-composer-skp/pull/741),
-open for Ed to merge. One Group of depth costs nothing measurable, a version adds less than the building's own
+[evidence](evidence/bv-s0-baseline.md)), with the fixture from [#741](https://github.com/ph-composer/ph-composer-skp/pull/741),
+merged 2026-12-12 as `24e441ba`. One Group of depth costs nothing measurable, a version adds less than the building's own
 bytes, and hidden versions cost the viewport nothing. On today's build every read grows with the number of
 versions, and the Windows read, with the export walk, preflight and panel refresh that run it, is already too
 slow at one building: 4.5 s per edit at 30 Zones and 46 s at 200, growing with the Window Units in the file
@@ -38,7 +38,7 @@ Large was built with 1 and 2 versions only, since one copy's repair took 18.7 mi
 
 | Stage | Scope | State |
 | --- | --- | --- |
-| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11; awaiting Ed's limits (BV-31) and the merge of #741 |
+| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11; fixture merged (#741); awaiting Ed's limits (BV-31) |
 | BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Requested |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
@@ -66,6 +66,6 @@ An empty table authorizes nothing by itself: each stage still needs Ed's yes.
 ## Next step
 
 Ed sets the limits from BV-S0's numbers (BV-31); the [Limits](MEASUREMENT.md#limits) table shows the
-starting point beside each reading, and none is decided. Ed also merges the fixture PR,
-[#741](https://github.com/ph-composer/ph-composer-skp/pull/741).
+starting point beside each reading, and none is decided. The fixture PR,
+[#741](https://github.com/ph-composer/ph-composer-skp/pull/741), merged on 2026-12-12.
 BV-S1 follows with its own yes and a sitting at the Mac.
