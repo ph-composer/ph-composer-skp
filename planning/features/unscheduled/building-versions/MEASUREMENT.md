@@ -203,10 +203,13 @@ Set by Ed on 2026-12-12 as drafted from the reads on main (BV-56, completing BV-
 **Already too slow, with one building and no versions.** These are today's costs, not the versions', and no
 limit above gates them:
 
-- **Preflight and the panel refresh after an edit**: 8.0 s and 7.8 s at 200 Zones. The Spaces and Programs
-  preflights take 2.9 s and 2.7 s of it, and the Spaces preflight grows faster than the Spaces in the file.
-  Its target (BV-56): a panel refresh under 2 s at 200 Zones. It has
-  [its own bug packet](../../../bugs/preflight-spaces-programs-cost/README.md).
+- **Preflight and the panel refresh after an edit**: measured 8.0 s and 7.8 s at 200 Zones after `#742`.
+  `#748` Stage 1 ([PR #752](https://github.com/ph-composer/ph-composer-skp/pull/752)) cut `large-v1` aggregate
+  preflight to 3.74 s (`spaces.export_preflight` 2.88 s → 1.24 s, `programs.export_preflight` 2.59 s → 1.39 s) and
+  `medium-v10` Spaces preflight to 1.87 s (linear 10.6×) and preflight overall to 5.42 s (linear 10.0×); `#748` is
+  closed. The remaining `< 2 s` panel-refresh target (`BV-56`: `web_receive_ms` 3.07 s + `windows.units` 1.79 s) moved to
+  [#750](https://github.com/ph-composer/ph-composer-skp/issues/750), and shared Model-walk reuse (with or after `BV-S2`)
+  to [#751](https://github.com/ph-composer/ph-composer-skp/issues/751).
 - **Solve**: apply takes 31 s at 200 Zones, unchanged by #742. Not yet a packet; Ed decides whether it is one.
 
 ## Watching it

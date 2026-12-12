@@ -1,7 +1,7 @@
 # Preflight cost: the Spaces and Programs checks take seconds at 200 Zones
 
 DATE: 2026-12-12
-STATUS: Stage 1 host-verified (100% SHA-256 parity on SketchUp 26.1.188) on PR [#752](https://github.com/ph-composer/ph-composer-skp/pull/752). Large bottlenecks split to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) and [#751](https://github.com/ph-composer/ph-composer-skp/issues/751)
+STATUS: Merged to main: stage 1 ([PR #752](https://github.com/ph-composer/ph-composer-skp/pull/752), `c2b3f107`, 100% SHA-256 parity on SketchUp 26.1.188). Closed; remaining architectural refactors split to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) and [#751](https://github.com/ph-composer/ph-composer-skp/issues/751)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#748](https://github.com/ph-composer/ph-composer-skp/issues/748)
 

@@ -82,16 +82,23 @@ his go on 2026-12-12 and answered BV-Q16 as BV-55: the compatibility floor moves
 already answered check 11.
 
 BV-S1 is done ([results](evidence/bv-s1-host-checks.md)). Duplicate passes every native reading on 2, 30 and 200 Zones, the copy alone
-reads as its source on the 2-Zone baseline, and the large file takes 14.8 s. Two results return to Ed, as HOST-CHECKS's table says, and
-end the stage:
+reads as its source on the 2-Zone baseline, and the large file takes 14.8 s. `#748` Stage 1 also merged to main
+([PR #752](https://github.com/ph-composer/ph-composer-skp/pull/752), `c2b3f107`), bringing `large-v1` aggregate
+preflight from 8.11 s to 3.74 s (`spaces.export_preflight` 2.88 s → 1.24 s, `programs.export_preflight` 2.59 s → 1.39 s,
+100% parity) and `medium-v10` Spaces preflight from 5.14 s (20.2×) to 1.87 s (linear 10.6×); the remaining
+`< 2 s` panel-refresh refactor (`web_receive_ms` 3.07 s + `windows.units` 1.79 s) moved to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)
+and shared Model-walk reuse (scheduled with or after `BV-S2`) to [#751](https://github.com/ph-composer/ph-composer-skp/issues/751).
 
-- **BV-24.** A Scene restores visibility but never the lock. A correction after a Scene change in a transparent
-  operation joins the previous Undo entry, so one Undo takes back the user's last action and the correction
-  together; in its own operation it adds an entry and clears Redo.
-- **BV-37.** A native copy arrives with its dictionaries and name and is recognised, but with the finisher armed
-  a typed array count or distance after the move is lost; whether the finish or its hide and lock causes it is
-  one reading still owed. Finished transparently it
-  undoes with the copy in one step; in its own operation, the first Undo leaves an unfinished copy.
+Next steps:
+- **Authorize `BV-S2`** (scope and homes, walk filter, per-version identity).
+- **Settle `BV-24` and `BV-37`** before `BV-S3`:
+  - **BV-24.** A Scene restores visibility but never the lock. A correction after a Scene change in a transparent
+    operation joins the previous Undo entry, so one Undo takes back the user's last action and the correction
+    together; in its own operation it adds an entry and clears Redo.
+  - **BV-37.** A native copy arrives with its dictionaries and name and is recognised, but with the finisher armed
+    a typed array count or distance after the move is lost; whether the finish or its hide and lock causes it is
+    one reading still owed. Finished transparently it
+    undoes with the copy in one step; in its own operation, the first Undo leaves an unfinished copy.
 
 Also for BV-S3: copying the open version leaves the edit path inside the hidden, locked source; a locked Group
 cannot be opened by double-click or moved natively, so a version locked while closed cannot be entered.
