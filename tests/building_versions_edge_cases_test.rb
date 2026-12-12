@@ -373,6 +373,63 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     assert_equal %w[refused building_version.last_version], del_last_unique.values_at("status", "code")
   end
 
+  def test_duplicate_remaps_self_reference_and_refuses_nested_version_reference
+    version_ext = PhComposer::Records::Extension.new(
+      :namespace => "test.bvself.link", :schema_version => 1, :export_relevance => "local_only",
+      :references => [{ "path" => "$.version_id", "target_kind" => BV::REFERENCE_KIND, "cardinality" => "one" }]
+    )
+    install_extension("test.bvself", version_ext, :requires => ["ph_composer.building_versions"])
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v1_group = fixture.fetch(:v1_group)
+
+    env = version_ext.envelope("version_id" => v1_id)
+    BV.write_record(v1_group, BV::VERSION_STORE.read(v1_group).merge("extension_data" => { "test.bvself.link" => env }))
+    dup = invoke("ph_composer.building_versions.duplicate", "name" => "Self Remapped")
+    assert_equal "completed", dup.fetch("status"), dup.inspect
+    v2_id = dup.dig("value", "id")
+    v2_entry = BV.index(@model).find { |entry| entry.id == v2_id }
+    assert_equal v2_id, v2_entry.record.dig("extension_data", "test.bvself.link", "payload", "version_id")
+
+    zone = fixture.fetch(:zone_a)
+    zone_ref = { "zone_id" => PhComposer::Zones::ZONE_STORE.read(zone).fetch("id"),
+                 "zone_path" => [v1_group.persistent_id, zone.persistent_id] }
+    assert_equal "completed", invoke("ph_composer.building_versions.switch", "version_id" => v1_id).fetch("status")
+    meta_res = invoke("ph_composer.zones.update_metadata",
+                      "updates" => [{ "reference" => zone_ref,
+                                      "expected_metadata" => { "user_data" => {}, "extension_data" => {} },
+                                      "extension_payloads" => { "test.bvself.link" => { "version_id" => v1_id } } }])
+    assert_equal "completed", meta_res.fetch("status"), meta_res.inspect
+    blocked = invoke("ph_composer.building_versions.duplicate", "name" => "Blocked Nested Ref")
+    assert_equal %w[refused copy.rule_missing], blocked.values_at("status", "code")
+  end
+
+  def test_malformed_version_provenance_still_protects_assembly_from_deletion
+    asm_ext = PhComposer::Records::Extension.new(
+      :namespace => "test.bvasm.link", :schema_version => 1, :export_relevance => "local_only",
+      :references => [{ "path" => "$.asm_id", "target_kind" => PhComposer::Assemblies::ASSEMBLY_KIND,
+                        "cardinality" => "one" }]
+    )
+    install_extension("test.bvasm", asm_ext, :requires => ["ph_composer.assemblies"])
+    fixture = seed_base_fixture
+    v1_group = fixture.fetch(:v1_group)
+    dup_asm = invoke("ph_composer.assemblies.assemblies.duplicate", "id" => fixture.fetch(:asm_id))
+    assert_equal "completed", dup_asm.fetch("status"), dup_asm.inspect
+    asm2_id = dup_asm.dig("value", "id")
+    env = asm_ext.envelope("asm_id" => asm2_id)
+    BV.write_record(v1_group, BV::VERSION_STORE.read(v1_group).merge("extension_data" => { "test.bvasm.link" => env }))
+    assert_equal "completed", invoke("ph_composer.building_versions.duplicate", "name" => "V2").fetch("status")
+
+    v1_rec = BV::VERSION_STORE.read(v1_group)
+    BV::VERSION_STORE.write(v1_group, v1_rec.merge("copied_from_id" => []))
+    del_asm = invoke("ph_composer.assemblies.assemblies.delete", "id" => asm2_id)
+    assert_equal %w[refused reference.in_use], del_asm.values_at("status", "code")
+
+    BV::VERSION_STORE.write(v1_group, v1_rec.merge("extension_data" => []))
+    del_corrupt = invoke("ph_composer.assemblies.assemblies.delete", "id" => asm2_id)
+    assert_equal %w[refused copy.rule_missing], del_corrupt.values_at("status", "code")
+  end
+
   private
 
   def seed_base_fixture(with_pair: false)
@@ -492,6 +549,15 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     feature = Module.new do
       define_singleton_method(:install) do |registry|
         registry.feature("test.bvref", :contract_version => 1, :requires => ["ph_composer.zones"]).extension(ext)
+      end
+    end
+    PhComposer::Registry.install([feature])
+  end
+
+  def install_extension(feature_id, extension, requires: [])
+    feature = Module.new do
+      define_singleton_method(:install) do |registry|
+        registry.feature(feature_id, :contract_version => 1, :requires => requires).extension(extension)
       end
     end
     PhComposer::Registry.install([feature])

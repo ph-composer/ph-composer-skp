@@ -15,11 +15,14 @@ module PhComposer
                      else
                        []
                      end
-        entries = candidates.select { |entry| (entry.group? || entry.component?) && entry.record }
-        entries.map do |entry|
+        candidates.filter_map do |entry|
+          record = reference_record_for(entry)
+          next unless record
+
           Records::ReferenceEntry.new(
-            :kind => REFERENCE_KIND, :key => entry.path, :record => entry.record,
-            :version_id => entry.id, :version_name => entry.name
+            :kind => REFERENCE_KIND, :key => entry.path, :record => record,
+            :version_id => entry.id || string_or_nil(record["id"]),
+            :version_name => entry.name || string_or_nil(record["name"])
           )
         end
       end
@@ -67,10 +70,20 @@ module PhComposer
         source_engine = Records::Engine.new(Scope.for_entry(model, source), request.registry.catalog)
         existing_ids = entries.filter_map(&:id)
         new_id = Records::Identity.fresh(ID_PREFIX, existing_ids, request.engine.identity)
+        copy_record_base = BuildingVersions.build_record(
+          :id => new_id, :name => trimmed, :existing => false, :locked => false, :copied_from_id => source.id,
+          :user_data => source.record["user_data"] || {}, :extension_data => {}
+        )
+        copy_plan = Records::ReferencePlan.new(
+          :entries => [Records::ReferenceEntry.new(:kind => REFERENCE_KIND, :key => source.path,
+                                                   :record => copy_record_base)]
+        )
         extension_data = Records::Extension.copy_data(
           source.record["extension_data"] || {}, request.registry.catalog, "Building Version", source.id,
-          { source.id => new_id }, :engine => source_engine
+          { source.id => new_id },
+          :engine => source_engine, :reference_plan => copy_plan, :mapping_kind => REFERENCE_KIND
         )
+        check_nested_version_references!(source_engine, source)
         copy_record = BuildingVersions.build_record(
           :id => new_id, :name => trimmed, :existing => false, :locked => false, :copied_from_id => source.id,
           :user_data => source.record["user_data"] || {}, :extension_data => extension_data
@@ -263,6 +276,43 @@ module PhComposer
         end
       end
       private_class_method :existing_updates
+
+      def reference_record_for(entry)
+        return entry.record if entry.record
+
+        raw = begin
+          BuildingVersions::VERSION_STORE.read(entry.entity)
+        rescue CodedError
+          nil
+        end
+        return nil unless raw.is_a?(Hash)
+        if raw.key?("extension_data") && !raw["extension_data"].is_a?(Hash)
+          return { "id" => raw["id"], "extension_data" => { "_unreadable" => nil } }
+        end
+
+        raw
+      end
+      private_class_method :reference_record_for
+
+      def string_or_nil(value)
+        value.is_a?(String) && !value.empty? ? value : nil
+      end
+      private_class_method :string_or_nil
+
+      def check_nested_version_references!(source_engine, source)
+        incoming = source_engine.incoming_references(REFERENCE_KIND, source.id, :removing => true).reject do |entry|
+          entry.kind == REFERENCE_KIND && entry.key == source.path
+        end
+        return if incoming.empty?
+
+        referrer = incoming.first
+        raise CodedError.new(
+          "copy.rule_missing",
+          "#{referrer.kind} #{referrer.record['id'] || referrer.key.inspect} references Building Version " \
+          "#{source.id}, which Duplicate cannot remap onto the copy. Remove or update that extension reference first."
+        )
+      end
+      private_class_method :check_nested_version_references!
 
       def next_group_id(next_order, group_ids, position)
         after = position ? next_order.drop(position) : []
