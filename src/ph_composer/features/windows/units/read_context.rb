@@ -3,6 +3,7 @@
 require_relative "state"
 require_relative "generated_geometry"
 require_relative "../placement/host"
+require_relative "../placement/outline_index"
 
 module PhComposer
   module Windows
@@ -11,7 +12,8 @@ module PhComposer
       # made on first use and once: the glued hosts' `host_context` rows and the Zone states when a
       # Unit's own host is asked for, and the Face target's read-phase index when a host is located.
       # Placing on one explicit host makes none of them. Include unglued occurrences when measuring
-      # same-plane conflicts.
+      # same-plane conflicts. The outline index and each Type's primary definition are also made on first
+      # use and once, so a read over every Unit does not repeat them per Unit.
       class ReadContext
         attr_reader :occurrences
 
@@ -20,6 +22,7 @@ module PhComposer
           @occurrences = Occurrences.all(request.model)
           @types = request.engine.ids(TYPE_KIND).to_h { |id| [id, request.engine.find(TYPE_KIND, id)] }
           @hosts = {}
+          @primary_definitions = {}
         end
 
         def type(item)
@@ -55,6 +58,32 @@ module PhComposer
           raise unless error.code == "window.type_geometry_unknown"
 
           nil
+        end
+
+        # Every Unit's world outline that `read_polygon` answers, indexed by occurrence path, for same-plane
+        # conflict tests. A Unit whose native geometry is unknown has no outline here.
+        def outline_index
+          @outline_index ||= begin
+            outlines = occurrences.each_with_object({}) do |item, found|
+              polygon = read_polygon(item)
+              found[item.path] = polygon if polygon
+            end
+            Placement::OutlineIndex.new(outlines)
+          end
+        end
+
+        # The primary definition of the Type `type_id`, or nil when the definition index names one that no
+        # longer matches the Type.
+        def primary_definition(type_id)
+          return @primary_definitions[type_id] if @primary_definitions.key?(type_id)
+
+          @primary_definitions[type_id] = begin
+            DefinitionIndex.resolve(@request.model, type_id)
+          rescue CodedError => error
+            raise unless error.code == "window.definition_missing"
+
+            nil
+          end
         end
 
         def other_polygons(except: [])

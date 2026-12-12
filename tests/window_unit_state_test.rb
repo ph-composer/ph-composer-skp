@@ -59,7 +59,8 @@ class WindowUnitStateTest < PhComposerTestCase
     assert_equal ["window.overhang"], codes
     @unit.transformation = Geom::Transformation.new
     polygon = U::WorldGeometry.map(U::DefinitionPlan.build(@type), @unit.transformation.to_a).outer_polygon_m
-    assert_equal ["window.overlap"], codes(:existing_polygons_m => [polygon])
+    neighbours = ->(outline_m) { outline_m == polygon ? [polygon] : [] }
+    assert_equal ["window.overlap"], codes(:neighbour_outlines => neighbours)
   end
 
   def test_unknown_type_detached_and_actual_pane_edit_findings

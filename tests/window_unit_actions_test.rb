@@ -131,6 +131,20 @@ class WindowUnitActionsTest < PhComposerTestCase
     assert_equal 1, @model.definitions.to_a.length
   end
 
+  def test_the_read_finds_an_overlap_beside_a_distant_unit_on_the_same_plane
+    place
+    place(12.0)
+    first = U::Occurrences.all(@model).map(&:entity).min_by { |entity| entity.transformation.to_a[12, 3].sum }
+    shifted = first.transformation * Geom::Transformation.translation([0.3 / 0.0254, 0, 0])
+    copy = first.parent.entities.add_instance(first.definition, shifted)
+    copy.glued_to = first.glued_to
+    U.write(copy, U.read(first).merge("id" => "wun_CCCCCCCCCCCC"))
+    rows = assignment_query("#{PREFIX}.units.all").fetch("units")
+    overlapping = rows.select { |row| codes(row).include?("window.overlap") }.map { |row| row.fetch("id") }
+    assert_equal [U.read(first).fetch("id"), "wun_CCCCCCCCCCCC"].sort, overlapping.sort
+    assert_equal 1, rows.count { |row| codes(row).empty? }
+  end
+
   def test_used_type_resize_keeps_each_world_anchor_and_one_undo_restores_every_unit
     %w[sill_left center head_right].each_with_index { |anchor, index| place(3.0 + index * 5.0, anchor) }
     before_type = type

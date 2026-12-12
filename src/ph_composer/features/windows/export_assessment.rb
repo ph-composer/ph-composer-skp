@@ -3,6 +3,7 @@
 require_relative "export_geometry"
 require_relative "codes"
 require_relative "placement/host"
+require_relative "placement/outline_index"
 
 module PhComposer
   module Windows
@@ -38,6 +39,7 @@ module PhComposer
           { "unit_id" => record["id"], "zone_id" => host(entry).fetch("zone_id") }
         end
         @ids = @units.group_by { |_entry, record| record["id"] }
+        @unit_paths = @units.to_h { |entry, _record| [entry.path, true] }
         @plans = {}
         @outlines = {}
       end
@@ -83,6 +85,7 @@ module PhComposer
           # The per-Unit assessment below names incomplete dimensions or invalid native transforms.
           next
         end
+        @outline_index = Placement::OutlineIndex.new(@outlines.transform_values(&:outer_polygon_m))
       end
 
       def assess_unit(entry, record)
@@ -145,9 +148,15 @@ module PhComposer
         Units.validate!(record)
         issue("window.copy_id_pending", "Copied Units share an identity; resolve their identities before export.",
               record, reference) if @ids.fetch(record["id"]).length > 1
-        if @units.any? { |other, _| other != entry && @snapshot.contains?(other, entry) }
+        if nested?(entry)
           issue("window.nested_units", "A Window Unit is nested inside another Unit.", record, reference)
         end
+      end
+
+      # Whether another assessed Unit contains this one: a proper prefix of its path is a Unit's path, the test
+      # GeometrySnapshot#contains? makes, read from a lookup rather than against every other Unit.
+      def nested?(entry)
+        (1...entry.path.length).any? { |length| @unit_paths.key?(entry.path[0, length]) }
       end
 
       def index
@@ -201,7 +210,7 @@ module PhComposer
         mapped = @outlines[entry.path]
         return unless mapped
 
-        others = @outlines.reject { |path, _| path == entry.path }.values.map(&:outer_polygon_m)
+        others = @outline_index.near(mapped.outer_polygon_m, :except => entry.path)
         Placement::Fit.check!(face.fetch("geometry"), mapped.outer_polygon_m, :existing_polygons_m => others)
       rescue CodedError => error
         issue(error.code, error.message, record, reference)

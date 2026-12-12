@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Scoped. Stage 0 measured on the host 2026-12-11; stage 1 awaits Ed's go; no implementation authorized
+STATUS: In review. Stage 1 in PR #743: review approved, host parity passed on its head 2026-12-11; awaiting Ed's merge
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -200,7 +200,7 @@ version it reads. That is a correctness need, independent of this fix.
 | Stage | What | Needs |
 | --- | --- | --- |
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
-| 1 | **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
+| 1 | **In review**, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743) (Ed's go 2026-12-11). `make ci` passed. Review approved with one P3, fixed in `b8976048`. Host parity passed on that head ([stage 1 on the host](#stage-1-on-the-host)). **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
 | 2 | **The remaining per-Unit floor.** About 1.3 ms a Unit after stage 1, linear: `DefinitionGeometry.matches?` twice a Unit, the host read, two `Plane`s. Not worth a stage unless BV's limits need it | Ed decides after stage 1 |
 | 3 | **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. Filtering a row's list by its host Face's box is exact, because `Fit` refuses an outline outside its host before it tests overlap. The step's preview payload carries the list, though, so the change shows in previews. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed scopes |
 
@@ -218,6 +218,45 @@ version it reads. That is a correctness need, independent of this fix.
   files. The hashes of `units.all`, the preflight and both Windows export sections must equal the
   [stage 0 capture](evidence/s0/) on every file, and the times are recorded beside it.
 - `make ci` on the final diff.
+
+## Stage 1 on the host
+
+PR #743 at `b8976048`, built as `b105d2dcf3c7` and installed in SketchUp 26.1.188. The driver, the files and
+the procedure are stage 0's; its probe adds `OutlineIndex#near`, `ReadContext#outline_index` and
+`ReadContext#primary_definition`. Medians are from three runs on medium-root and one run on the others.
+Raw lines and the comparison are in [evidence/s1/](evidence/s1/).
+
+| File | Call | Stage 0 | Stage 1 | Result hashes |
+| --- | --- | ---: | ---: | --- |
+| medium-root | `units.all` | 3,931 ms | 279 ms | match |
+| | Preflight | 4,591 ms | 903 ms | match |
+| | Export walk | 4,034 ms | 256 ms | match |
+| large-root | `units.all` | 39,656 ms | 1,984 ms | match |
+| | Preflight | 48,972 ms | 7,815 ms | match |
+| | Export walk | 41,751 ms | 1,631 ms | match |
+| small-v10 | `units.all` | 10,538 ms | 271 ms | match |
+| | Preflight | 11,456 ms | 714 ms | match |
+| | Export walk | 10,976 ms | 243 ms | match |
+| Pilot, stacked small-v2 | `units.all` | 282 ms | 92 ms | match: 72 `window.overlap` |
+| | Preflight | 344 ms | 159 ms | match |
+| | Export walk | 255 ms, refused `window.overlap` | 66 ms, refused `window.overlap` | match |
+
+What this shows:
+
+- **Parity.** The canonical-JSON hashes of the `units.all` value, the preflight findings and both Windows
+  export sections equal stage 0's on all four files.
+- **The read.** On large-root, the profiled read's `Fit.check!` fell from 39,293 ms to 399 ms. The read is
+  now spread across linear per-Unit work: `DefinitionGeometry.matches?` 576 ms, every outline 488 ms and
+  the host read 368 ms. `primary_definition` ran once per Type.
+- **The export assessment.** `ExportAssessment#run` fell from 41,552 ms to 965 ms. That includes the
+  unwrapped remainder stage 0 attributed to the nested-Unit check.
+- **What is left of the large preflight.** Of its 7.8 s, about 6.7 s is other contributors' preflights,
+  outside this issue.
+
+**Restoration.** The original package was restored after the run, since the work is unmerged: build
+`d018196dab09`, commit `2b4cf1fc7b26`, kept as a copy of the installed files. The installed files compare
+identical to that copy, and a fresh SketchUp process loads that build. The development bridge stays
+installed, as it was before.
 
 ## Ruled-out hypotheses
 
