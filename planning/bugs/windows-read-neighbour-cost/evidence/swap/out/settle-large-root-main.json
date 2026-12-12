@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "kind": "ph-composer.host-wait",
+  "condition": "session_settled",
+  "params": {
+    "session": "1b4a4fc4-22e0-411d-9d6d-711cb0f6380e"
+  },
+  "ending": "met",
+  "met": true,
+  "started_at": "2026-12-12T03:10:41.746484+00:00",
+  "elapsed_ms": 42,
+  "polls": 1,
+  "deadline_s": 600.0,
+  "interval_s": 0.5,
+  "last_observed": {
+    "session": "open",
+    "active": true,
+    "revision": 1,
+    "busy": null
+  },
+  "observed_at": "2026-12-12T03:10:41.788261+00:00",
+  "error": null,
+  "note": "An observation only: it applied, retried and cancelled nothing."
+}

@@ -1,11 +1,11 @@
 #!/bin/zsh
 # The #742 swap residual on one measurement file, in a fresh SketchUp process. Run it on a copy: setup
 # commits the swap-target Window Type (S3Probe.setup). Every other call is a preview. Quits without saving.
-# Usage: swap.sh <path to a copy of the .skp> <worktree> [runs]
+# Usage: swap.sh <path to a copy of the .skp> <worktree> [runs] [label for the output names]
 set -e
-SKP=$1; W=$2; RUNS=${3:-3}
+SKP=$1; W=$2; RUNS=${3:-3}; LABEL=${4:+-$4}
 D=${0:A:h}; OUT=$D/out; mkdir -p $OUT
-STEM=${SKP:t:r}; LOG=$OUT/swap-$STEM.jsonl; : > $LOG
+STEM=${SKP:t:r}; LOG=$OUT/swap-$STEM$LABEL.jsonl; : > $LOG
 hb() { (cd $W && uv run -q tools/hostkit/host_bridge.py --timeout 1800 "$@") }
 note() { print -r -- "$1" >> $LOG; print -r -- "$1" }
 F=$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true')
@@ -15,7 +15,7 @@ note "{\"step\":\"launch\",\"file\":\"$STEM\",\"runs\":$RUNS,\"at\":\"$(date -u 
 trap 'hb quit >/dev/null 2>&1 || true; refront' EXIT
 hb launch $SKP >/dev/null; refront
 SES=$(hb eval 'PhComposer::Sessions.current.id' | tr -d '"')
-hb wait-for session_settled --param session=$SES --deadline 600 --json > $OUT/settle-$STEM.json
+hb wait-for session_settled --param session=$SES --deadline 600 --json > $OUT/settle-$STEM$LABEL.json
 note "{\"step\":\"identity\",\"value\":$(hb eval "load '$D/swap_probe.rb'; SwapProbe.identity")}"
 note "{\"step\":\"setup\",\"value\":$(hb eval 'SwapProbe.setup')}"
 for i in $(seq 1 $RUNS); do note "{\"step\":\"swap\",\"run\":$i,\"value\":$(hb eval 'SwapProbe.plain')}"; done

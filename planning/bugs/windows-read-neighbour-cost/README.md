@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 merged 2026-12-12 as `c3e0c562` (PR #744); the swap residual's Scope A or B and stage 2 await Ed
+STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 merged 2026-12-12 as `c3e0c562` (PR #744); the swap residual's Scope A merged 2026-12-12 as `68610d0f` (PR #745), host-measured; stage 2 awaits Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -567,8 +567,9 @@ large-root, and from 379 ms to 163 ms on medium-root, with the same outcome hash
 
 ### Proposed fix
 
-**Decision.** Ed chose Scope A on 2026-12-11. Implemented in [PR #745](https://github.com/ph-composer/ph-composer-skp/pull/745),
-not yet measured on the host. Scope B is not taken.
+**Decision.** Ed chose Scope A on 2026-12-11. It merged to main on 2026-12-12 as `68610d0f`
+([PR #745](https://github.com/ph-composer/ph-composer-skp/pull/745)); "Scope A on the host" below has its timing.
+Scope B is not taken.
 
 One walk per action, looked up by path.
 
@@ -592,3 +593,20 @@ One walk per action, looked up by path.
 The 1.35 s left after Scope A has no single large term: the outsider outlines take 0.43 s (one
 `DefinitionGeometry.matches?` each), `SwapStep.new` 0.52 s, six walks 0.24 s and the hosts 0.14 s. No fix is
 proposed for it.
+
+### Scope A on the host
+
+Main at `68610d0f` (stages 1 and 3 and Scope A), built as `b6cf631786be`, against the stage 3 build `b90e0109ddc2`
+measured above. Same driver and probe, same copies, SketchUp 26.1.188, a fresh process per file. The new lines
+carry the `-main` suffix in [evidence/swap/out/](evidence/swap/out/).
+
+| File | Swap preview, stage 3 | Swap preview, main | Walks of the Model | Outcome hash |
+| --- | ---: | ---: | ---: | --- |
+| medium-root, 36 Units | 379 ms | 170 ms | 41 → 6 | match |
+| large-root, 240 Units | 9,379 ms | 1,405 ms | 245 → 6 | match |
+
+Medians of three. Main's swap matches the what-if (1,346 ms on large-root), and the probe's what-if now changes
+nothing (1,419 ms). `Repairs.targets` takes 41 ms on large-root, down from 8,768 ms. A commit was not timed.
+
+The merged work stays installed: a fresh SketchUp process reads build `b6cf631786be`, commit `68610d0f`
+(`evidence/swap/out/installed-build-main.json`).
