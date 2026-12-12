@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. BV-Q16 is open (BV-S1, [HOST-CHECKS](HOST-CHECKS.md))
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. BV-Q16 is answered as BV-55: the floor moves to SketchUp 2026
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -240,8 +240,8 @@ taken again after each commit that changes them. Reading 150 records took 0.6 ms
   (SP-4). It is noticed the same way, and offered Undo only.
 - **Undo** is offered while the loss is still the last entry on the Undo stack. Native Undo restored the
   Group, every record and every id after a native and a Ruby explode, with no crash, on 26.1.188 (SP-2).
-  Older hosts are unmeasured, and the forum reports a crash on 2023 and 2024
-  ([SPIKES](SPIKES.md#what-is-known-before-running)): a BV-S1 check on the compatibility floor.
+  That is the compatibility floor since BV-55. The forum's crash on 2023 and 2024
+  ([SPIKES](SPIKES.md#what-is-known-before-running)) is below it.
 - **Rebuild**, after an explode, is one operation: group the remembered children that are still at the
   root, write the name and the dictionaries back from the copy, and rewrite the pairs' paths. The
   rebuilt Group has a new persistent id and the same version id (SP-2).

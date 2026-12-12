@@ -1,7 +1,7 @@
 # Building versions: BV-S1 host checks
 
 DATE: 2026-12-12
-STATUS: Scoped. Awaits Ed's go and his answer to BV-Q16. Part 2 needs him at the Mac
+STATUS: Ed's go 2026-12-12; BV-Q16 answered as BV-55. Part 1 under way. Part 2 needs him at the Mac
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -12,9 +12,13 @@ BV-S1 answers in SketchUp what [PLAN.md](PLAN.md) still assumes: the open checks
 `context/SKETCHUP_HOST_BEHAVIOR.md`, the spikes' proposed rows included. If Duplicate breaks glue or Volumes,
 or takes minutes on the large file, its route returns to Ed before BV-S3 is planned.
 
-## Open question
+## Check 11 and the floor
 
-**BV-Q16** ([DECISIONS](DECISIONS.md#open)). Check 11, Undo after an explode of the Building Group on
+**Answered by BV-55** ([DECISIONS](DECISIONS.md#decided-by-ed-for-bv-s1-2026-12-12)): the compatibility floor moves to
+SketchUp 2026, so check 11 is answered by SP-2's explode and Undo rows on 26.1.188 and BV-S1 runs nothing
+more for it. The question as it was put:
+
+**BV-Q16**. Check 11, Undo after an explode of the Building Group on
 SketchUp 2023, needs a 2023 host. This Mac has SketchUp 2022 and 2026, the
 [2023 floor packet](../sketchup-2023-floor/STATUS.md) is blocked on a 2023 host, and Ed tests on 2026 only
 (E3, 2026-11-17). Recommended: move check 11 into the 2023 floor packet's acceptance and close BV-S1
@@ -119,7 +123,8 @@ evidence, the host-record rows and the stub changes.
 
 ## Not in BV-S1
 
-- Check 11, if BV-Q16 is answered as recommended.
+- Check 11: answered on the 2026 floor by SP-2 (BV-55).
+- Moving the floor through the rest of the repository (BV-55).
 - The time of Switch and Delete (BV-S3) and of the shared-Type lookup (BV-S5).
 - The limits (BV-31). BV-S0's Windows, walk, preflight and panel numbers predate the Windows read fix (#742):
   large-root `units.all` went from about 40 s to 2.0 s

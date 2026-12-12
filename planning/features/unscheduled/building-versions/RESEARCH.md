@@ -90,7 +90,7 @@ The rest are BV-S1's.
 | 8 | A locked version can be duplicated | Holds for a Ruby copy, which comes out unlocked. A native copy is disabled by the lock |
 | 9 | A Scene that saves hidden objects does not show an inactive version again | Fails: the Scene shows it. BV-24 corrects the view afterwards |
 | 10 | A line group made at the root can be re-placed into the Building Group, as a Zone can (BV-17) | Open |
-| 11 | Undo after an explode of the Building Group on SketchUp 2023, the compatibility floor | Open. No crash on 26.1.188; the forum reports one on 2023 and 2024 |
+| 11 | Undo after an explode of the Building Group on the compatibility floor, SketchUp 2026 since BV-55 | Holds on 26.1.188: native and Ruby explode, then Undo, restore everything with no crash (SP-2). The forum reports a crash on 2023 and 2024, now below the floor |
 | 12 | Whether the open version can be copied in place, or must be closed first | Open |
 | 13 | Duplicate's time at 30 and 200 Zones | Open ([MEASUREMENT](MEASUREMENT.md#timing-duplicate)) |
 | 14 | Make Zone and the Building Group around the new Zone in one operation, for the first Zone in a file | Open. Measured only for Zones made in an earlier operation |
