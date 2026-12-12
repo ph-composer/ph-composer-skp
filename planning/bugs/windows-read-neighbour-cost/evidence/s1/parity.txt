@@ -1,0 +1,17 @@
+medium-root file same
+  read_windows  MATCH     3931.3 ms ->    278.6 ms
+  preflight     MATCH     4590.6 ms ->    903.3 ms
+  export_walk   MATCH     4034.0 ms ->    255.7 ms
+large-root file same
+  read_windows  MATCH    39656.4 ms ->   1983.6 ms
+  preflight     MATCH    48972.4 ms ->   7815.2 ms
+  export_walk   MATCH    41751.3 ms ->   1631.4 ms
+small-v10 file same
+  read_windows  MATCH    10537.8 ms ->    270.9 ms
+  preflight     MATCH    11456.0 ms ->    714.2 ms
+  export_walk   MATCH    10975.7 ms ->    243.0 ms
+small-v2 file same
+  read_windows  MATCH      282.3 ms ->     91.8 ms
+  preflight     MATCH      343.7 ms ->    159.3 ms
+  export_walk   MATCH      254.6 ms ->     66.1 ms
+ALL MATCH
