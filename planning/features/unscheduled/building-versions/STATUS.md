@@ -58,8 +58,9 @@ on neither:
   first, the native copy of the Building Group, read with an array copy and a typed distance. They need
   Ed at the Mac.
 - Folding [the spikes' rows](evidence/host-spikes.md#proposed-rows-for-the-host-record) into
-  `context/SKETCHUP_HOST_BEHAVIOR.md`, after a clean rerun of the re-lock reading, and the review of the
-  spike script ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)).
+  `context/SKETCHUP_HOST_BEHAVIOR.md`, after a clean rerun of the re-lock reading. The spike script itself
+  was reviewed (four P3 findings, each declined on its thread as hardening beyond the runs as made) and merged to
+  main on 2026-12-12 as `bfd33d34` ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)).
 
 An empty table authorizes nothing by itself: each stage still needs Ed's yes.
 
