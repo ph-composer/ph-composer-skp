@@ -45,7 +45,7 @@ Large was built with 1 and 2 versions only, since one copy's repair took 18.7 mi
 | Stage | Scope | State |
 | --- | --- | --- |
 | BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); limits set 2026-12-12 (BV-56). Done |
-| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)): every check answered, the host record brought up to date. BV-24 and BV-37 return to Ed |
+| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)), merged to main as [#749](https://github.com/ph-composer/ph-composer-skp/pull/749): every check answered, the host record brought up to date. BV-24 and BV-37 return to Ed |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
 | BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
