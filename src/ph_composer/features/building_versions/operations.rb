@@ -1,0 +1,225 @@
+# frozen_string_literal: true
+
+module PhComposer
+  module BuildingVersions
+    # Query and mutation planning handlers for Building Versions. Reads never mutate; mutations propose
+    # one atomic step (plus emitted path transitions where relevant) for Dispatch to commit.
+    module Operations
+      module_function
+
+      def list(request)
+        model = request.model
+        model_state = BuildingVersions.state(model)
+        entries = BuildingVersions.ordered_entries(model)
+        active_id = model_state&.fetch("active_id", nil)
+        names_by_id = entries.each_with_object({}) do |entry, map|
+          map[entry.id] = entry.name if entry.id
+        end
+        rows = entries.map do |entry|
+          copied_from = entry.copied_from_id
+          {
+            "id" => entry.id,
+            "name" => entry.name,
+            "state" => entry.state,
+            "active" => !entry.id.nil? && entry.id == active_id,
+            "existing" => entry.existing? == true,
+            "locked" => entry.locked_flag? == true,
+            "copied_from_id" => copied_from,
+            "copied_from_name" => copied_from ? names_by_id[copied_from] : nil,
+            "path" => entry.path,
+            "hidden" => entry.hidden == true
+          }
+        end
+        {
+          "versioned" => !model_state.nil?,
+          "active_id" => active_id,
+          "visibility_agrees" => BuildingVersions.visibility_agrees?(model),
+          "outside_count" => BuildingVersions.outside_groups(model).length,
+          "versions" => rows
+        }
+      end
+
+      def duplicate(request, proposal, name:, source_id: nil)
+        model = request.model
+        entries = BuildingVersions.ordered_entries(model)
+        target_id = source_id || BuildingVersions.state(model)&.fetch("active_id", nil)
+        source = find_editable_entry!(entries, target_id)
+        trimmed = checked_unique_name!(entries, name)
+
+        existing_ids = entries.filter_map(&:id)
+        new_id = Records::Identity.fresh(ID_PREFIX, existing_ids, request.engine.identity)
+        copy_record = BuildingVersions.build_record(
+          :id => new_id, :name => trimmed, :existing => false, :locked => false, :copied_from_id => source.id
+        )
+        current_order = current_order(model, entries)
+        next_order = current_order + [new_id]
+
+        step = DuplicateStep.new(:source_id => source.id, :source_path => source.path,
+                                 :copy_record => copy_record, :order => next_order, :slot_key => new_id)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(source.path[0...-1])])
+        request.contribute_transition(
+          TRANSITION_PATHS_CHANGED,
+          "slot_key" => new_id, "version_id" => new_id, "source_id" => source.id, "reason" => "duplicate"
+        )
+        { "id" => new_id, "name" => trimmed, "copied_from_id" => source.id }
+      end
+
+      def switch(request, proposal, version_id:)
+        entries = BuildingVersions.ordered_entries(request.model)
+        target = find_editable_entry!(entries, version_id)
+        step = SwitchStep.new(:target_id => target.id, :target_path => target.path)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([])])
+        { "active_id" => target.id, "locked" => target.locked_flag? == true }
+      end
+
+      def delete(request, proposal, version_id:)
+        model = request.model
+        entries = BuildingVersions.ordered_entries(model)
+        target = find_editable_entry!(entries, version_id)
+        if target.locked_flag?
+          raise CodedError.new("target.locked",
+                               "Building Version \"#{target.name}\" is locked. Unlock it in Manage versions before " \
+                               "deleting it.")
+        end
+        if entries.length <= 1
+          raise CodedError.new(Codes::LAST_VERSION, "Cannot delete the last Building Version.")
+        end
+
+        order = current_order(model, entries)
+        position = order.index(target.id)
+        next_order = order - [target.id]
+        current_active = BuildingVersions.state(model)&.fetch("active_id", nil)
+        next_active = if current_active == target.id
+                        group_ids = entries.select(&:group?).filter_map(&:id) - [target.id]
+                        next_group_id(next_order, group_ids, position)
+                      else
+                        current_active
+                      end
+
+        step = DeleteStep.new(:target_id => target.id, :target_path => target.path,
+                              :next_active_id => next_active, :next_order => next_order)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(target.path[0...-1])])
+        { "deleted_id" => target.id, "active_id" => next_active }
+      end
+
+      def rename(request, proposal, version_id:, name:)
+        entries = BuildingVersions.ordered_entries(request.model)
+        entry = find_editable_entry!(entries, version_id)
+        trimmed = checked_unique_name!(entries, name, :excluding_id => entry.id)
+        return { "id" => entry.id, "name" => entry.name } if entry.name == trimmed
+
+        after = DeepCopy.call(entry.record).merge("name" => trimmed)
+        BuildingVersions.validate_record!(after)
+        step = RenameStep.new(:version_id => entry.id, :version_path => entry.path,
+                              :before => entry.record, :after => after)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(entry.path[0...-1])])
+        { "id" => entry.id, "name" => trimmed }
+      end
+
+      def reorder(request, proposal, order:)
+        model = request.model
+        model_state = BuildingVersions.state(model)
+        raise CodedError.new("target.not_found", "No Building Versions exist yet.") unless model_state
+
+        expected = model_state.fetch("order")
+        if order.uniq.length != order.length || order.sort != expected.sort
+          raise CodedError.new("params.invalid", "Order must name every Building Version once.")
+        end
+        return { "order" => order } if order == expected
+
+        step = ReorderStep.new(:expected_order => expected, :order => order)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([])])
+        { "order" => order }
+      end
+
+      def set_existing(request, proposal, version_id:, existing:)
+        entries = BuildingVersions.ordered_entries(request.model)
+        target = find_editable_entry!(entries, version_id)
+        updates = []
+        entries.each do |entry|
+          next unless entry.group?
+
+          desired = entry.id == target.id ? existing : (existing ? false : entry.existing? == true)
+          next if (entry.existing? == true) == desired
+
+          after = DeepCopy.call(entry.record).merge("existing" => desired)
+          BuildingVersions.validate_record!(after)
+          updates << { "id" => entry.id, "path" => entry.path, "before" => entry.record, "after" => after }
+        end
+        unless updates.empty?
+          scopes = updates.map { |row| PhComposer::Operations::EntityScope.new(row.fetch("path")[0...-1]) }
+                          .uniq(&:path)
+          proposal.add_step(SetExistingStep.new(:updates => updates, :target_id => target.id),
+                            :scopes => scopes)
+        end
+        { "id" => target.id, "existing" => existing }
+      end
+
+      def set_locked(request, proposal, version_id:, locked:)
+        entries = BuildingVersions.ordered_entries(request.model)
+        target = find_editable_entry!(entries, version_id)
+        if (target.locked_flag? == true) == locked
+          return { "id" => target.id, "locked" => locked }
+        end
+
+        after = DeepCopy.call(target.record).merge("locked" => locked)
+        BuildingVersions.validate_record!(after)
+        step = SetLockedStep.new(:version_id => target.id, :version_path => target.path,
+                                 :before => target.record, :after => after)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(target.path[0...-1])])
+        { "id" => target.id, "locked" => locked }
+      end
+
+      def find_editable_entry!(entries, version_id)
+        raise CodedError.new("target.not_found", "No Building Version is active.") unless version_id
+
+        matches = entries.select { |entry| entry.id == version_id }
+        if matches.empty?
+          raise CodedError.new("target.not_found", "There is no Building Version with id #{version_id}.")
+        end
+        if matches.length > 1
+          raise CodedError.new("target.ambiguous", "Building Version #{version_id} occurs more than once.")
+        end
+
+        entry = matches.first
+        return entry if entry.group?
+
+        if entry.component?
+          raise CodedError.new("target.wrong_kind",
+                               "Building Version \"#{entry.name}\" is a component and is read-only.")
+        end
+
+        raise CodedError.new("record.unreadable", "Building Version #{version_id} cannot be read.")
+      end
+      private_class_method :find_editable_entry!
+
+      def checked_unique_name!(entries, name, excluding_id: nil)
+        trimmed = name.to_s.strip
+        raise CodedError.new("validation.failed", "Building Version name cannot be blank.") if trimmed.empty?
+
+        downcased = trimmed.downcase
+        conflict = entries.any? do |entry|
+          entry.id != excluding_id && entry.name && entry.name.strip.downcase == downcased
+        end
+        raise CodedError.new(Codes::DUPLICATE_NAME, "Another Building Version already has that name.") if conflict
+
+        trimmed
+      end
+      private_class_method :checked_unique_name!
+
+      def current_order(model, entries)
+        BuildingVersions.state(model)&.fetch("order", nil) || entries.filter_map(&:id)
+      end
+      private_class_method :current_order
+
+      def next_group_id(next_order, group_ids, position)
+        after = position ? next_order.drop(position) : []
+        (after.find { |id| group_ids.include?(id) }) ||
+          next_order.reverse.find { |id| group_ids.include?(id) } ||
+          group_ids.first ||
+          (position && position < next_order.length ? next_order[position] : next_order.last)
+      end
+      private_class_method :next_group_id
+    end
+  end
+end

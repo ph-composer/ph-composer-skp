@@ -50,6 +50,15 @@ module PhComposer
                                         "unassigned.") do |request, proposal|
           Zones.retire_adjacency(request, proposal, :face => request.params.fetch("face"))
         end
+        feature.transition_contributor(
+          "#{FEATURE_ID}.rewrite_version_pair_paths",
+          :transition => BuildingVersions::TRANSITION_PATHS_CHANGED,
+          :refuses => %w[record.unreadable target.changed]
+        ) do |_request, proposal, description|
+          step = Adjacency::RewritePairPathsStep.new(:slot_key => description.fetch("slot_key"))
+          proposal.add_step(step, :scopes => [])
+          []
+        end
       end
     end
   end

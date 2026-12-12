@@ -11,16 +11,18 @@ module PhComposer
       KIND = Ventilators::KIND
       # The codes beyond each kind's common set (context/CONTRACTS.md, "Outcomes and codes").
       PAGE = %w[query.cursor_expired query.limit_invalid].freeze
-      CREATE = %w[record.unreadable target.ambiguous target.not_found target.wrong_kind validation.failed].freeze
+      CREATE = %w[record.unreadable target.ambiguous target.locked target.not_found target.wrong_kind
+                  validation.failed].freeze
       # An installed extension's payload may name an entity whose id two occurrences share: target.ambiguous.
-      EDIT = %w[record.unreadable reference.invalid target.ambiguous target.changed target.not_found
+      EDIT = %w[record.unreadable reference.invalid target.ambiguous target.changed target.locked target.not_found
                 target.wrong_kind validation.failed].freeze
       DUPLICATE = %w[copy.rule_missing extension.invalid record.unreadable reference.invalid target.ambiguous
-                     target.not_found target.wrong_kind validation.failed].freeze
+                     target.locked target.not_found target.wrong_kind validation.failed].freeze
       # A delete scans every record for references to it, so an unreadable record anywhere refuses it. It reads
       # the Zones naming it, and the dispatcher adds the refusals of Zones' participant, which stages the moves.
       DELETE = (%w[copy.rule_missing record.unreadable reference.in_use reference.invalid
-                   target.ambiguous target.changed target.not_found target.wrong_kind validation.failed] +
+                   target.ambiguous target.changed target.locked target.not_found target.wrong_kind
+                   validation.failed] +
                 Serves::State::REFUSES)
                .uniq.sort.freeze
       EXISTS = ["The Ventilator exists and is readable."].freeze

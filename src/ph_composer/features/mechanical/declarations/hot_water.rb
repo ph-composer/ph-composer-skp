@@ -20,7 +20,7 @@ module PhComposer
       # A delete scans every record for references to it, so an unreadable record anywhere refuses it. A System's
       # reads the Zones naming it, and the dispatcher adds the refusals of Zones' participant, which stages the moves.
       MEMBER_DELETE = %w[copy.rule_missing record.unreadable reference.in_use reference.invalid target.ambiguous
-                         target.changed target.not_found target.wrong_kind validation.failed].freeze
+                         target.changed target.locked target.not_found target.wrong_kind validation.failed].freeze
       SYSTEM_DELETE = VentilatorRegistration::DELETE
       SYSTEM_REFERENCE = "The Hot Water System it belongs to, which must exist."
       FINDINGS = ServesRegistration::FINDINGS

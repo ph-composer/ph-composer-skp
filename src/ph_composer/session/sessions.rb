@@ -13,7 +13,7 @@ module PhComposer
     HOST_EVENTS = %i[
       session_created session_detached model_opened model_activated transaction_committed transaction_undone
       transaction_redone active_path_changed selection_changed camera_changed tags_changed pre_save post_save
-      container_added instance_modified rendering_options_changed section_plane_changed
+      container_added instance_modified rendering_options_changed section_plane_changed model_exploded scene_changed
     ].freeze
 
     class << self
@@ -25,6 +25,9 @@ module PhComposer
 
         @app_observer = HostObservers::AppObserver.new
         Sketchup.add_observer(@app_observer)
+        if defined?(Sketchup::Pages) && Sketchup::Pages.respond_to?(:add_frame_change_observer)
+          @frame_change_id = Sketchup::Pages.add_frame_change_observer(HostObservers::FrameChangeObserver.new)
+        end
         @installed = true
       end
 
@@ -173,8 +176,12 @@ module PhComposer
       def reset
         sessions.values.dup.each { |session| detach(session.model) }
         Sketchup.remove_observer(@app_observer) if @app_observer
+        if @frame_change_id && defined?(Sketchup::Pages) && Sketchup::Pages.respond_to?(:remove_frame_change_observer)
+          Sketchup::Pages.remove_frame_change_observer(@frame_change_id)
+        end
         @sessions = {}
         @app_observer = nil
+        @frame_change_id = nil
         @installed = false
         install
         open_active

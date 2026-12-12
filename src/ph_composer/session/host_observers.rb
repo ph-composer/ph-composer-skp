@@ -47,6 +47,28 @@ module PhComposer
       def onSaveModel(model)
         Sessions.for(model).host_event(:post_save)
       end
+
+      def onExplode(model)
+        Sessions.for(model).host_event(:model_exploded)
+      end
+    end
+
+    # SketchUp delivers frameChange at percent_done == 1.0 once a Scene transition settles (or at once with
+    # transitions off), which is the first moment version visibility can be compared safely.
+    class FrameChangeObserver
+      def frameChange(from_page, to_page, percent_done)
+        return unless percent_done.to_f >= 1.0
+
+        model = page_model(to_page) || page_model(from_page) || Sketchup.active_model
+        session = model && Sessions.for(model)
+        session&.host_event(:scene_changed, from_page, to_page)
+      end
+
+      private
+
+      def page_model(page)
+        page.respond_to?(:model) ? page.model : nil
+      end
     end
 
     # Tag visibility decides what a viewport drawing may paint. Whether the host also commits a

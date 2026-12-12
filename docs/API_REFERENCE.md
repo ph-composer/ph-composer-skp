@@ -13827,6 +13827,135 @@ Example params:
 }
 ```
 
+### `ph_composer.building_versions.list`
+
+List Building Versions in order, with active, Existing and Locked flags, copy origin, visibility agreement, and count of root Zones outside. Owner: `ph_composer.building_versions`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versioned",
+    "active_id",
+    "visibility_agrees",
+    "outside_count",
+    "versions"
+  ],
+  "properties": {
+    "versioned": {
+      "type": "boolean"
+    },
+    "active_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "visibility_agrees": {
+      "type": "boolean"
+    },
+    "outside_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "state",
+          "active",
+          "existing",
+          "locked",
+          "copied_from_id",
+          "copied_from_name",
+          "path",
+          "hidden"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "group",
+              "component",
+              "unreadable"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "existing": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "copied_from_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "copied_from_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Root-to-Group persistent-id path."
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.certification.segment.get`
 
 One Building Segment's Phius certification settings, with the defaults where it has none. Owner: `ph_composer.certification`.
@@ -73933,6 +74062,464 @@ Example params:
 }
 ```
 
+### `ph_composer.building_versions.delete`
+
+Delete one unlocked Building Version and activate the next remaining one. Owner: `ph_composer.building_versions`.
+
+Undo step: Delete Building Version. Erases the Building Group and its version-owned records, and updates the active version.
+
+Refuses: `building_version.last_version`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_id"
+  ],
+  "properties": {
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "deleted_id",
+    "active_id"
+  ],
+  "properties": {
+    "deleted_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "active_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "version_id": "bvr_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.building_versions.duplicate`
+
+Copy a Building Version Group with all nested geometry and version-owned records, keeping every object id, and make the copy active. Owner: `ph_composer.building_versions`.
+
+Undo step: Duplicate Building Version. Copies the Building Group, updates visibility and locks, and activates the copy.
+
+Refuses: `building_version.duplicate_name`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "copied_from_id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    },
+    "copied_from_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "name": "Option B"
+}
+```
+
+Example params:
+
+```json
+{
+  "source_id": "bvr_Ab12Cd34Ef56",
+  "name": "Option B"
+}
+```
+
+### `ph_composer.building_versions.rename`
+
+Rename one Building Version, even when Locked. Owner: `ph_composer.building_versions`.
+
+Undo step: Rename Building Version. Updates the Building Version name and its Group name.
+
+Refuses: `building_version.duplicate_name`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_id",
+    "name"
+  ],
+  "properties": {
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "version_id": "bvr_Ab12Cd34Ef56",
+  "name": "Option C"
+}
+```
+
+### `ph_composer.building_versions.reorder`
+
+Set the display order of the Building Versions in the file. Owner: `ph_composer.building_versions`.
+
+Undo step: Reorder Building Versions. Updates the Model's Building Version order.
+
+Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "order"
+  ],
+  "properties": {
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^bvr_[A-Za-z0-9]{12}$",
+        "description": "Building Version id."
+      },
+      "description": "Complete list of Building Version ids in the desired display order."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "order"
+  ],
+  "properties": {
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^bvr_[A-Za-z0-9]{12}$",
+        "description": "Building Version id."
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "order": [
+    "bvr_Ab12Cd34Ef56",
+    "bvr_Zz12Cd34Ef56"
+  ]
+}
+```
+
+### `ph_composer.building_versions.set_existing`
+
+Mark or unmark a Building Version as the Existing building (at most one). Owner: `ph_composer.building_versions`.
+
+Undo step: Mark Existing Building Version. Updates Existing flags across the Building Versions.
+
+Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_id",
+    "existing"
+  ],
+  "properties": {
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "existing": {
+      "type": "boolean",
+      "description": "True to mark this version as the Existing building (clears any other); false to clear it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "existing"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "existing": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "version_id": "bvr_Ab12Cd34Ef56",
+  "existing": true
+}
+```
+
+### `ph_composer.building_versions.set_locked`
+
+Lock or unlock a Building Version. Owner: `ph_composer.building_versions`.
+
+Undo step: Lock Building Version. Updates the version lock flag and Group lock (closing an open edit context when locking the active version).
+
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_id",
+    "locked"
+  ],
+  "properties": {
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "locked": {
+      "type": "boolean",
+      "description": "True to lock this Building Version against edits; false to unlock it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "locked"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "locked": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "version_id": "bvr_Ab12Cd34Ef56",
+  "locked": true
+}
+```
+
+### `ph_composer.building_versions.switch`
+
+Make the named Building Version active, showing it and hiding and locking every other version. Owner: `ph_composer.building_versions`.
+
+Undo step: Switch Building Version. Updates the active Building Version mark, visibility, and locks.
+
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_id"
+  ],
+  "properties": {
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "active_id",
+    "locked"
+  ],
+  "properties": {
+    "active_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "locked": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "version_id": "bvr_Ab12Cd34Ef56"
+}
+```
+
 ### `ph_composer.climate.climate.attach_station`
 
 Attach a station from a climate data folder: Ruby reads its file and the Model keeps a copy of its values, with the as-read copy, the source and the wind speed prefilled from January and July. Needs the site set; refuses target.changed when the Model already holds a climate. Owner: `ph_composer.climate`.
@@ -80642,7 +81229,7 @@ Undo step: Create Electric Heater. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Electric Heater's.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -81116,7 +81703,7 @@ Undo step: Duplicate Electric Heater. Creates one definition; user_data is copie
 
 Before calling: The Electric Heater exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -81175,7 +81762,7 @@ Undo step: Edit Electric Heater. Updates one definition and preserves its metada
 
 Before calling: The Electric Heater exists and is readable. A new name: Its name, trimmed and in any case, is not another Electric Heater's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -81444,7 +82031,7 @@ Undo step: Create Fan. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Fan's.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -82098,7 +82685,7 @@ Undo step: Duplicate Fan. Creates one definition; user_data is copied.
 
 Before calling: The Fan exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -82157,7 +82744,7 @@ Undo step: Edit Fan. Updates one definition and preserves its metadata.
 
 Before calling: The Fan exists and is readable. A new name: Its name, trimmed and in any case, is not another Fan's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -82575,7 +83162,7 @@ Undo step: Create Heat Pump Indoor Equipment. Creates one Model-owned definition
 
 Before calling: Its name, trimmed and in any case, is not another Heat Pump Indoor Equipment's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -83017,7 +83604,7 @@ Undo step: Duplicate Heat Pump Indoor Equipment. Creates one definition; user_da
 
 Before calling: The Heat Pump Indoor Equipment exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -83076,7 +83663,7 @@ Undo step: Edit Heat Pump Indoor Equipment. Updates one definition and preserves
 
 Before calling: The Heat Pump Indoor Equipment exists and is readable. A new name is not another Heat Pump Indoor Equipment's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -83318,7 +83905,7 @@ Undo step: Create Heat Pump Indoor Unit. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Heat Pump Indoor Unit's. The record indoor_equipment_id names exists. The record outdoor_unit_id names exists.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -83843,7 +84430,7 @@ Undo step: Duplicate Heat Pump Indoor Unit. Creates one definition; user_data is
 
 Before calling: The Heat Pump Indoor Unit exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -83902,7 +84489,7 @@ Undo step: Edit Heat Pump Indoor Unit. Updates one definition and preserves its 
 
 Before calling: The Heat Pump Indoor Unit exists and is readable. A new name is not another Heat Pump Indoor Unit's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -84219,7 +84806,7 @@ Undo step: Create Heat Pump Outdoor Equipment. Creates one Model-owned definitio
 
 Before calling: Its name, trimmed and in any case, is not another Heat Pump Outdoor Equipment's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -85139,7 +85726,7 @@ Undo step: Duplicate Heat Pump Outdoor Equipment. Creates one definition; user_d
 
 Before calling: The Heat Pump Outdoor Equipment exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -85198,7 +85785,7 @@ Undo step: Edit Heat Pump Outdoor Equipment. Updates one definition and preserve
 
 Before calling: The Heat Pump Outdoor Equipment exists and is readable. A new name is not another Heat Pump Outdoor Equipment's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -85817,7 +86404,7 @@ Undo step: Create Heat Pump Outdoor Unit. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Heat Pump Outdoor Unit's. The record outdoor_equipment_id names exists.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -86321,7 +86908,7 @@ Undo step: Duplicate Heat Pump Outdoor Unit. Creates one definition; user_data i
 
 Before calling: The Heat Pump Outdoor Unit exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -86380,7 +86967,7 @@ Undo step: Edit Heat Pump Outdoor Unit. Updates one definition and preserves its
 
 Before calling: The Heat Pump Outdoor Unit exists and is readable. A new name is not another Heat Pump Outdoor Unit's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -86679,7 +87266,7 @@ Undo step: Create Hot Water Heater. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Hot Water Heater's. The Hot Water System it belongs to, which must exist.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -87013,7 +87600,7 @@ Undo step: Delete Hot Water Heater. Deletes one definition and its metadata; Und
 
 Before calling: The Hot Water Heater exists and is readable.
 
-Refuses: `copy.rule_missing`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -87411,7 +87998,7 @@ Undo step: Duplicate Hot Water Heater. Creates one definition; user_data is copi
 
 Before calling: The Hot Water Heater exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -87470,7 +88057,7 @@ Undo step: Edit Hot Water Heater. Updates one definition and preserves its metad
 
 Before calling: The Hot Water Heater exists and is readable. A new name is not another Hot Water Heater's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -87958,7 +88545,7 @@ Undo step: Create Hot Water System. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Hot Water System's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -88524,7 +89111,7 @@ Undo step: Duplicate Hot Water System. Creates one definition; user_data is copi
 
 Before calling: The Hot Water System exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -88583,7 +89170,7 @@ Undo step: Edit Hot Water System. Updates one definition and preserves its metad
 
 Before calling: The Hot Water System exists and is readable. A new name is not another Hot Water System's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -88918,7 +89505,7 @@ Undo step: Create Hot Water Tank. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Hot Water Tank's. The Hot Water System it belongs to, which must exist.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -89257,7 +89844,7 @@ Undo step: Delete Hot Water Tank. Deletes one definition and its metadata; Undo 
 
 Before calling: The Hot Water Tank exists and is readable.
 
-Refuses: `copy.rule_missing`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -89689,7 +90276,7 @@ Undo step: Duplicate Hot Water Tank. Creates one definition; user_data is copied
 
 Before calling: The Hot Water Tank exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -89748,7 +90335,7 @@ Undo step: Edit Hot Water Tank. Updates one definition and preserves its metadat
 
 Before calling: The Hot Water Tank exists and is readable. A new name is not another Hot Water Tank's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -90300,7 +90887,7 @@ Undo step: Create Pump. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Pump's.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -90951,7 +91538,7 @@ Undo step: Duplicate Pump. Creates one definition; user_data is copied.
 
 Before calling: The Pump exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -91010,7 +91597,7 @@ Undo step: Edit Pump. Updates one definition and preserves its metadata.
 
 Before calling: The Pump exists and is readable. A new name: Its name, trimmed and in any case, is not another Pump's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -91817,7 +92404,7 @@ Undo step: Create Ventilator. Creates one version-owned definition.
 
 Before calling: Its name, trimmed and in any case, is not another Ventilator's.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -92506,7 +93093,7 @@ Undo step: Duplicate Ventilator. Creates one definition; user_data is copied.
 
 Before calling: The Ventilator exists and is readable.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -92565,7 +93152,7 @@ Undo step: Edit Ventilator. Updates one definition and preserves its metadata.
 
 Before calling: The Ventilator exists and is readable. A new name: Its name, trimmed and in any case, is not another Ventilator's.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -95300,7 +95887,7 @@ Create one Dwelling with default values. Owner: `ph_composer.programs`.
 
 Undo step: Create Dwelling. Creates one catalog record.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -95514,7 +96101,7 @@ Delete one Dwelling; remaining uses refuse. Owner: `ph_composer.programs`.
 
 Undo step: Delete Dwelling. A replacement takes every use, then the record goes, in one step.
 
-Refuses: `copy.rule_missing`, `programs.default_in_use`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `programs.default_in_use`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -95623,7 +96210,7 @@ Duplicate one Dwelling with a new identity. Owner: `ph_composer.programs`.
 
 Undo step: Duplicate Dwelling. Creates one catalog record; Schedules stay shared.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -95680,7 +96267,7 @@ Edit one Dwelling; changed expected values refuse. Owner: `ph_composer.programs`
 
 Undo step: Edit Dwelling. Updates values; metadata stays as stored.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -95915,7 +96502,7 @@ Add one device of a honeybee-ph type, with that type's defaults under the values
 
 Undo step: Add Device. Adds one device to the Equipment Set.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -96116,7 +96703,7 @@ Create one Equipment Set with default values. Owner: `ph_composer.programs`.
 
 Undo step: Create Equipment Set. Creates one catalog record.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -96692,7 +97279,7 @@ Delete one device from its Equipment Set. Owner: `ph_composer.programs`.
 
 Undo step: Delete Device. Removes one device and its user_data.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -96997,7 +97584,7 @@ Duplicate one Equipment Set with a new identity. Owner: `ph_composer.programs`.
 
 Undo step: Duplicate Equipment Set. Creates one catalog record; Schedules stay shared.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -97054,7 +97641,7 @@ Edit one Equipment Set; changed expected values refuse. Owner: `ph_composer.prog
 
 Undo step: Edit Equipment Set. Updates values; metadata stays as stored.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -97375,7 +97962,7 @@ Edit one device's values; its type is fixed. Owner: `ph_composer.programs`.
 
 Undo step: Edit Device. Updates one device; its user_data stays.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -97834,7 +98421,7 @@ Create one Program with default values. Owner: `ph_composer.programs`.
 
 Undo step: Create Program. Creates one catalog record.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -98989,7 +99576,7 @@ Duplicate one Program with a new identity. Owner: `ph_composer.programs`.
 
 Undo step: Duplicate Program. Creates one catalog record; Schedules stay shared.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -99046,7 +99633,7 @@ Edit one Program; changed expected values refuse. Owner: `ph_composer.programs`.
 
 Undo step: Edit Program. Updates values; metadata stays as stored.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -100132,7 +100719,7 @@ Rewrite the residential default Program or the default Equipment Set from PH-Com
 
 Undo step: Reset to PH-Composer Default. Replaces the record's values; its user_data stays, and a device the definition lacks goes with its map.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -100247,7 +100834,7 @@ Create one Schedule with default values. Owner: `ph_composer.programs`.
 
 Undo step: Create Schedule. Creates one catalog record.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -100595,7 +101182,7 @@ Delete one Schedule; remaining uses refuse. Owner: `ph_composer.programs`.
 
 Undo step: Delete Schedule. A replacement takes every use, then the record goes, in one step.
 
-Refuses: `copy.rule_missing`, `programs.default_in_use`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `programs.default_in_use`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -100704,7 +101291,7 @@ Duplicate one Schedule with a new identity. Owner: `ph_composer.programs`.
 
 Undo step: Duplicate Schedule. Creates one catalog record; Schedules stay shared.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -100761,7 +101348,7 @@ Edit one Schedule; changed expected values refuse. Owner: `ph_composer.programs`
 
 Undo step: Edit Schedule. Updates values; metadata stays as stored.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -101255,7 +101842,7 @@ Choose the Model's default Program or Equipment Set; each update guards only the
 
 Undo step: Change Programs Defaults. Stores the defaults in this SKP, and stores the residential default it displaces.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -120515,7 +121102,7 @@ Delete one Attached zone, moving every Face that names it in the same step. Owne
 
 Undo step: Delete Attached Zone. Reassigns or reclassifies referencing Faces and deletes the record.
 
-Refuses: `copy.rule_missing`, `record.unreadable`, `reference.in_use`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `record.unreadable`, `reference.in_use`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -120654,7 +121241,7 @@ Copy Attached zones without reassigning any Face. Owner: `ph_composer.zones`.
 
 Undo step: Duplicate Attached Zone. Creates Attached zone records with fresh ids.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -120715,7 +121302,7 @@ Create or edit one Attached zone. Owner: `ph_composer.zones`.
 
 Undo step: Save Attached Zone. Writes one Attached zone record.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -132630,6 +133217,14 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `material.specific_heat_too_low` | A Material's specific heat is below the Honeybee minimum. |
 | `material.thermal_mass_defaulted` | A Material has no density or specific heat; export uses disclosed defaults. |
 
+### `ph_composer.building_versions`
+
+| Code | Meaning |
+| --- | --- |
+| `building_version.duplicate_name` | Another Building Version already has that name. |
+| `building_version.last_version` | Cannot delete the last Building Version. |
+| `building_version.not_rebuildable` | The lost Building Version cannot be rebuilt. |
+
 ### `ph_composer.climate`
 
 | Code | Meaning |
@@ -133044,3 +133639,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.124 | 2026-12-09 | Zone schema 1 and string option inputs (building_segment and level) on ph_composer.zones.update are gone. Zone records and membership stamps require schema 2 or 3, and zones.update, zones.update_field targets and zones.create_segment targets require building_segment_id and level_id in expected_values; zones.update_field.value continues to resolve existing option names. zones.all display and mechanical.serves rows add building_segment_source for unadopted copies. |
 | 1.125 | 2026-12-12 | Catalog record kinds publish home (model or version) in discover and describe. Building Segments, Levels, Zone option settings, Attached zones, Dwellings and installed mechanical equipment belong to the building version; heat pump equipment models and shared catalog definitions stay on the Model. |
 | 1.126 | 2026-12-12 | ph_composer.piping.pipe_types.usage and ph_composer.ducting.duct_types.usage return file-wide usage counts, lengths and affected versions across all Building Versions, while pipe_types and duct_types list and all keep active-version used_length_m. |
+| 1.127 | 2026-12-12 | New ph_composer.building_versions feature adds list, duplicate, switch, delete, rename, reorder, set_existing, set_locked, and transition ph_composer.building_versions.paths_changed; all version-owned writes refuse target.locked when the active Building Version is Locked. |

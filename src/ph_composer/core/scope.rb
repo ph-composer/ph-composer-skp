@@ -154,7 +154,11 @@ module PhComposer
     end
 
     def writable?
-      @state == :root || @state == :group || @state == :file
+      @state == :root || (@state == :group && !locked?) || @state == :file
+    end
+
+    def locked?
+      @state == :group && @entry&.locked_flag? == true
     end
 
     def allow_version_lock?
@@ -210,7 +214,7 @@ module PhComposer
 
     def require_writable!
       raise InternalError, "File scope cannot write a single Building Version." if file?
-      return self if @state == :root || @state == :group
+      return self if @state == :root || (@state == :group && !locked?)
 
       refuse_unwritable!
     end
@@ -259,7 +263,9 @@ module PhComposer
       end
 
       version_entity = marked.first
-      return nil if @state == :group && @entry && version_entity.equal?(@entry.entity)
+      if @state == :group && @entry && version_entity.equal?(@entry.entity)
+        return locked? ? locked_refusal_pair : nil
+      end
 
       version_entity_refusal(version_entity) ||
         (file? ? nil : active_scope_site_refusal) ||
@@ -349,12 +355,19 @@ module PhComposer
     end
 
     def active_scope_site_refusal
-      return nil if @state == :root || @state == :group
+      return nil if @state == :root || (@state == :group && !locked?)
 
       unwritable_pair
     end
 
+    def locked_refusal_pair
+      ["target.locked",
+       "Building Version \"#{version_name}\" is locked. Unlock it in Manage versions before editing it."]
+    end
+
     def unwritable_pair
+      return locked_refusal_pair if locked?
+
       case @state
       when :component
         label = version_name ? "\"#{version_name}\"" : version_id
@@ -364,7 +377,7 @@ module PhComposer
       when :ambiguous
         ["target.ambiguous", "Building Version #{version_id} occurs more than once."]
       else
-        ["target.not_found", "No Building Version is active."]
+        ["target.not_found", "No Building Version is active. Take Undo or Rebuild, or pick another version."]
       end
     end
 

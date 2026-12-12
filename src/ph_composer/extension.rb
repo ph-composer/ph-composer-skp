@@ -61,6 +61,7 @@ module PhComposer
     # build carries is visible in one place. A feature adds its entry file's `require_relative` and its
     # module to this list; nothing else in the foundation changes.
     require_relative "features/assemblies/install"
+    require_relative "features/building_versions/install"
     require_relative "features/zones/install"
     require_relative "features/windows/install"
     require_relative "features/spaces/install"
@@ -73,8 +74,8 @@ module PhComposer
     require_relative "features/piping/install"
     require_relative "features/ducting/install"
     unless const_defined?(:FEATURES)
-      FEATURES = [Assemblies, Zones, Windows, Spaces, ThermalBridges, Shading, Climate, Certification,
-                  Programs, Mechanical, Piping, Ducting].freeze
+      FEATURES = [Assemblies, BuildingVersions, Zones, Windows, Spaces, ThermalBridges, Shading, Climate,
+                  Certification, Programs, Mechanical, Piping, Ducting].freeze
     end
 
     # Capabilities the foundation itself provides, registered through the same interface as a feature.
