@@ -53,17 +53,9 @@ module PhComposer
 
       # Each Duct Type id's used length, quantity applied, as the schedule's types rows give it.
       def used_lengths(request)
-        totals = Hash.new(0.0)
-        Scope.all_version_scopes(request.model).each do |version_scope|
-          walked = if version_scope.same_version?(request.scope)
-                     LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
-                   else
-                     LineGroups::Scan.walk(LINE_GROUP, version_scope)
-                   end
-          facts, = call(request, :zones => false, :walked => walked)
-          Schedule.used_lengths(Runs.call(facts)).each { |id, length_m| totals[id] += length_m }
-        end
-        totals.to_h
+        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
+        facts, = call(request, :zones => false, :walked => walked)
+        Schedule.used_lengths(Runs.call(facts))
       end
 
       # Every record of `kind` by id. One that cannot be read refuses the read, as it refuses its own.

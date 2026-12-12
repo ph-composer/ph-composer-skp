@@ -29,8 +29,10 @@ module PhComposer
       end
 
       def apply(model, _slots)
+        scope = Scope.active(model)
+        index = Zones::Index.new(scope)
         resolved = @updates.map do |update|
-          occurrence = Occurrences.resolve_face(model, update.reference, :mutable => true)
+          occurrence = Occurrences.resolve_face(scope, update.reference, :mutable => true, :index => index)
           current = Faces::FACE_STORE.read(occurrence.entity)
           unless current == update.before
             raise CodedError.new("target.changed", "A Face changed after the adjacency preview.")

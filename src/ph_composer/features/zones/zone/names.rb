@@ -156,9 +156,8 @@ module PhComposer
 
         def discover
           found = []
-          Scope.all_version_scopes(@session.model).each do |version_scope|
-            version_scope.building_roots.each { |root| scan(root.entities, found, []) }
-          end
+          walked = {}
+          Scope.active(@session.model).building_roots.each { |root| scan(root.entities, found, walked) }
           live = found.map(&:persistent_id)
           (@groups.keys - live).each do |id|
             unobserve(@groups.delete(id))
@@ -172,17 +171,26 @@ module PhComposer
           end
         end
 
-        # `walked` holds the containers already scanned in this pass.
+        # `walked` holds the container definition ids already scanned in this pass.
         def scan(entities, found, walked)
-          return if walked.include?(entities)
-
-          walked << entities
           entities.each do |entity|
             if entity.is_a?(Sketchup::Group)
+              next if BuildingVersions.version_entity?(entity)
+
               record = stored_record(entity)
               found << entity if record && Names.valid?(record["name"])
+              definition_id = entity.definition.persistent_id
+              next if walked.key?(definition_id)
+
+              walked[definition_id] = true
               scan(entity.entities, found, walked)
             elsif entity.is_a?(Sketchup::ComponentInstance)
+              next if BuildingVersions.version_entity?(entity)
+
+              definition_id = entity.definition.persistent_id
+              next if walked.key?(definition_id)
+
+              walked[definition_id] = true
               scan(entity.definition.entities, found, walked)
             end
           end

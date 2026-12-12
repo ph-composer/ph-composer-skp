@@ -83,4 +83,44 @@ class ContainerWatchTest < PhComposerTestCase
     @model.entities << Sketchup::Group.new(50, Sketchup::Entities.new([]))
     assert_empty @added
   end
+
+  def test_inactive_building_versions_are_skipped_by_discover_definitions_and_added
+    v1_inner = Sketchup::Group.new(71, Sketchup::Entities.new([]))
+    v2_inner = Sketchup::Group.new(73, Sketchup::Entities.new([]))
+    v1_id = "bvr_111111111111"
+    v2_id = "bvr_222222222222"
+    v1 = Sketchup::Group.new(70, Sketchup::Entities.new([v1_inner]),
+                             version_attrs(v1_id, "V1"), :name => "V1")
+    v2 = Sketchup::Group.new(72, Sketchup::Entities.new([v2_inner]),
+                             version_attrs(v2_id, "V2"), :name => "V2", :locked => true)
+    v2.hidden = true
+    @model.entities << v1 << v2
+    @model.set_attribute(PhComposer::BuildingVersions::MODEL_DICTIONARY,
+                         PhComposer::BuildingVersions::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => v1_id, "order" => [v1_id, v2_id]))
+
+    watch = PhComposer::ContainerWatch.for(@session)
+    watch.discover
+    inventory = watch.definitions_by_instance
+    assert inventory.by_instance.key?(71)
+    refute inventory.by_instance.key?(72)
+    refute inventory.by_instance.key?(73)
+
+    @added.clear
+    v1_inner.entities << Sketchup::Group.new(74, Sketchup::Entities.new([]))
+    v2_inner.entities << Sketchup::Group.new(75, Sketchup::Entities.new([]))
+    @model.entities << Sketchup::Group.new(76, Sketchup::Entities.new([]), version_attrs("bvr_333333333333", "V3"))
+    assert_equal [74], @added.map(&:persistent_id)
+  end
+
+  private
+
+  def version_attrs(id, name)
+    {
+      PhComposer::BuildingVersions::VERSION_DICTIONARY => {
+        "record" => JSON.generate("id" => id, "schema_version" => 1, "name" => name,
+                                  "existing" => false, "locked" => false, "copied_from_id" => nil)
+      }
+    }
+  end
 end

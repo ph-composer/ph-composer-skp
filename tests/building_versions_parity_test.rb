@@ -281,12 +281,10 @@ class BuildingVersionsParityTest < PhComposerTestCase
     end
     assert_panel_occurrence_counts_populated
     pipe_row = pipe_types.find { |row| row.fetch("id") == fixture.fetch(:ppt_id) }
-    assert pipe_row.fetch("used_length_m").positive?
-    single_len = pipe_row.fetch("used_length_m") / 2.0
-    assert_in_delta 3.0, single_len, 1e-6
+    assert_in_delta 3.0, pipe_row.fetch("used_length_m"), 1e-6
 
     duct_row = duct_types.find { |row| row.fetch("id") == fixture.fetch(:dct_id) }
-    assert_in_delta 6.0, duct_row.fetch("used_length_m"), 1e-6
+    assert_in_delta 3.0, duct_row.fetch("used_length_m"), 1e-6
 
     pipe_list = query_value("ph_composer.piping.groups.list")
     refute(pipe_list.fetch("groups").any? { |row| row.fetch("copied") })

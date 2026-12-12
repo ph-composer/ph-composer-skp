@@ -68,8 +68,11 @@ module PhComposer
     def added(entity)
       return unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
+      scope = Scope.active(@session.model)
+      return unless scope.enter_site_container?(entity)
+
       fresh = {}
-      walk(contents(entity), key(entity), fresh)
+      walk(contents(entity), key(entity), fresh, :scope => scope)
       fresh.each { |found_key, entities| observe(found_key, entities) }
       @session.host_event(:container_added, entity)
     rescue StandardError => error
@@ -93,7 +96,7 @@ module PhComposer
     def discover
       @timer.cancel
       found = {}
-      walk(@session.model.entities, :model, found)
+      walk(@session.model.entities, :model, found, :scope => Scope.active(@session.model))
       @observed.each { |container_key, entities| unobserve(entities) unless found.key?(container_key) }
       found.each { |container_key, entities| entities.add_observer(@observer) unless @observed.key?(container_key) }
       # The wrapper an observer was added through is kept, so it is the one later removed.
@@ -108,20 +111,21 @@ module PhComposer
 
     # Detached definition ids for the native instances a panel snapshot can reference. The walk
     # visits shared storage once, while still distinguishing each instance using that storage.
-    def definitions_by_instance
+    def definitions_by_instance(scope = Scope.active(@session.model))
       definitions = DefinitionInventory.new({}, {})
-      walk(@session.model.entities, :model, {}, :definitions => definitions)
+      walk(@session.model.entities, :model, {}, :definitions => definitions, :scope => scope)
       definitions
     end
 
     private
 
-    def walk(entities, container_key, found, definitions: nil)
+    def walk(entities, container_key, found, definitions: nil, scope: nil)
       return if found.key?(container_key)
 
       found[container_key] = entities
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+        next if scope && !scope.enter_site_container?(entity)
 
         definition_id = key(entity)
         if definitions
@@ -129,7 +133,7 @@ module PhComposer
           # An instance in unused storage still shares the definition when SketchUp opens the placed Group.
           definitions.placements[definition_id] ||= entity.definition.instances.length
         end
-        walk(contents(entity), definition_id, found, :definitions => definitions)
+        walk(contents(entity), definition_id, found, :definitions => definitions, :scope => scope)
       end
     end
 
