@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stages 2 and 3 await Ed
+STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 scoped 2026-12-11, awaiting Ed's go; stage 2 awaits Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -202,7 +202,7 @@ version it reads. That is a correctness need, independent of this fix.
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
 | 1 | **Merged to main** 2026-12-12 as `1c48390c`, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743) (Ed's go 2026-12-11; CI green on Ruby 2.7.2 and 3.2.2). `make ci` passed. Review approved with one P3, fixed in `b8976048`. Host parity passed on that head ([stage 1 on the host](#stage-1-on-the-host)). **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
 | 2 | **The remaining per-Unit floor.** About 1.3 ms a Unit after stage 1, linear: `DefinitionGeometry.matches?` twice a Unit, the host read, two `Plane`s. Not worth a stage unless BV's limits need it | Ed decides after stage 1 |
-| 3 | **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. Filtering a row's list by its host Face's box is exact, because `Fit` refuses an outline outside its host before it tests overlap. The step's preview payload carries the list, though, so the change shows in previews. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed scopes |
+| 3 | **Scoped 2026-12-11, awaiting Ed's go** ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
 
 ## Verification
 
@@ -257,6 +257,169 @@ What this shows:
 `d018196dab09`, commit `2b4cf1fc7b26`, kept as a copy of the installed files. The installed files compare
 identical to that copy, and a fresh SketchUp process loads that build. The development bridge stays
 installed, as it was before.
+
+## Stage 3: batch mutations
+
+Scoped 2026-12-11 from the code and an offline model. Nothing implemented. Awaits Ed's go.
+
+### Who sends what
+
+| Action | Caller | Step | Rows | What each row receives |
+| --- | --- | --- | --- | --- |
+| `units.swap_type` | `Repairs.swap_type` | `SwapStep` | The selected Units | `reads.other_polygons(:except => rows)`: every outsider's outline, one shared list |
+| Type delete with a replacement | `TypeRetargeter.swap` | `SwapStep` | Every Unit of the deleted Type | The same |
+| `units.reset_to_type` | `Repairs.reset_to_type` | `ResetStep` | The selected Units, plus every Unit on the primary definition when it is rewritten | `outline_inventory_m`, every Unit's outline keyed by path; the step copies the outsiders into each changed row |
+| Type update that changes geometry | `Changes.type` | `TypeChangeStep` | Every Unit on the Type's primary definition | One shared outsider list per glued row |
+
+Outsiders are the Units outside the batch. Each step copies its list into each row (`DeepCopy` in
+`SwapStep#prepare_item`, `ResetStep#initialize` and `TypeChangeStep#capture_host!`). `check_fit!` then tests
+each row against that copy and against every other row's planned outline.
+
+### Diagnosis
+
+Three terms grow with rows × Units:
+
+1. **The fit check.** Each tested row runs `Fit.check!` against every outsider and every other row:
+   rows × (Units − 1) `conflict?` calls.
+2. **The per-row copy.** Each row holds its own `DeepCopy` of the outsider list (rows × outsiders), and the
+   step's `descriptor` carries every copy. `Proposal#digest` copies the descriptor, walks it for temporary
+   ids, writes canonical JSON and hashes it. The digest runs once at preview and up to twice at commit
+   (`dispatch.rb`: the comparison with the preview's digest, then the outcome).
+3. **The Type change re-maps neighbours.** `TypeChangeStep#check_fit!` calls `outline(other)`, a
+   `WorldGeometry.map`, for every other row inside the row loop: rows² maps. Swap and Reset map each row
+   once. This term is independent of the index; mapping once fixes it.
+
+The caller's `other_polygons(:except => paths)` is also rows × Units, through `Array#include?` on the paths,
+but it costs 0.26 s at 2,400 rows.
+
+A commit re-runs the action handler, so each step is built twice: once at preview, once at commit.
+Swap and Reset also run `check_fit!` a third time in `apply`. The Type change does not.
+
+**Offline model.** A pure-Ruby model loads the shipped `Fit`, `HostGuard`, `OutlineIndex`, `WorldGeometry`,
+`DeepCopy` and `CanonicalJson`. It runs on large-root's layout: 2,400 glued Units, 60 to a wall plane. Rows are
+spread evenly through the building, and each planned outline widens a Window by 0.1 m about its centre. One
+Unit beside the first row is placed to overlap it. Ruby 3.2.2. Times are for one pass:
+
+| Rows | Outsiders a row | Fit | Per-row copy | Type change: neighbour maps | One digest | Descriptor JSON | Indexed check | Same findings |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 240 | 2,160 | 3.4 s | 1.5 s | 1.9 s | 4.0 s | 40 MB | 0.06 s | yes |
+| 1,200 | 1,200 | 17.1 s | 4.0 s | 44 s | about 11 s | about 110 MB | 0.21 s | yes |
+| 2,400 | 0 | 33.1 s | 0 | about 174 s | 0 | 0 | 0.39 s | yes |
+
+The 1,200-row digest and JSON size are scaled from 240 rows by the count of copied coordinates (17.3 million
+against 6.2 million). The 2,400-row neighbour maps are scaled from a 240-row sample. "One digest" is the
+descriptor copy, 1.5 s at 240 rows, plus the walk, the JSON and the hash, 2.5 s.
+
+Per action, preview then commit, from the model:
+
+| Action | Today | Indexed |
+| --- | ---: | ---: |
+| Swap of 240 Units in 2,400 | about 25 s | under 1 s |
+| Swap of 1,200 Units in 2,400 | about 90 s | about 1 s |
+| Type change on large-root: one Type, 2,400 Units | about 7 min | about 1 s |
+
+Three digests make up between a third and a half of the swap totals; the neighbour maps make up 84% of the
+Type change. The
+model leaves out the per-row host reads, `HostGuard.capture` and `MutationScope#capture`. They are linear and
+run only on the host.
+
+### Proposed fix
+
+**Which outline each step tests, and when it is known.**
+
+| Step | Tested outline | Known | Rows tested |
+| --- | --- | --- | --- |
+| `SwapStep` | `WorldGeometry.map(@target_plan, after_world_matrix)` | In the step, after `instance_row` re-anchors the row | Every row |
+| `ResetStep` | `WorldGeometry.map(@plan, after_world_matrix)` | In the step, after `plan_row` | Changed rows; unchanged rows are neighbours only |
+| `TypeChangeStep` | `WorldGeometry.map(@after_plan, after_world_matrix)` | In the step, after `instance_row` | Glued rows; unglued rows are neighbours only |
+
+The caller knows each row's host Face but not its planned outline, because the step does the re-anchoring.
+The row-against-row term is half of the fit check at 1,200 rows and all of it at 2,400, and it involves only
+planned outlines. A caller-side filter cannot reach it.
+
+**The change.**
+
+1. **One inventory per step, not one list per row.** `SwapStep` and `TypeChangeStep` take the outsiders'
+   outlines once, keyed by occurrence path, as `ResetStep` already takes `outline_inventory_m`. The callers
+   build it once. Swap and the Type change keep calling `ReadContext#polygon` for each outsider, so a
+   far Unit of unknown geometry still refuses `window.type_geometry_unknown` as it does today.
+   `ResetStep` keeps its completeness check (`window.outlines_required`) and its refusal on an unknown
+   outsider. `ReadContext#outline_index` drops unknown Units silently, so the callers do not reuse it.
+   The path exclusion uses a set.
+2. **One index per step.** After its rows are planned, each step maps each row's planned outline once. It
+   builds one `Placement::OutlineIndex` over the outsiders' outlines and the rows' planned outlines, keyed
+   by path. Each tested row calls `HostGuard.fit!(host_geometry, planned, index.near(planned, :except =>
+   path))`. `apply` rebuilds the index from the step's stored inventory.
+3. **The descriptor holds the inventory once.** The step's descriptor carries the outsider outlines once,
+   as a list of `{ "entity_path", "outline_m" }` sorted by path. Rows carry no `other_polygons_m`.
+
+**Why no finding changes.** The query is the tested outline, so stage 1's argument applies unchanged.
+`conflict?` measures every other outline against the candidate's plane, whatever that plane comes from.
+A glued row takes it from its captured host. An unglued row takes it from its own outline
+(`HostGuard.fit!` builds the host from the outline), so it needs no separate filter. The `any?` makes order
+irrelevant within a row. Rows are still tested in the same order, so Swap and Reset raise on the same first
+row, and the Type change lists the same `blocked_units` in the same order.
+
+**Rejected: filter by the host Face's box in the caller.** It is exact for glued rows, because `Fit` refuses
+an outline outside its host before it tests overlap. But unglued rows (Swap, Reset) have no Face, and the
+filter cannot reach the row-against-row term. Stage 1 also measured the Face's box returning about five
+times as many candidates as the outline's box.
+
+`Fit`, `HostGuard`, every refusal code and message, `blocked_units`, the result schemas and the Single-Unit
+actions (Place, Rehost, Flip, Restore, Return) stay as they are.
+
+### What changes in the payload
+
+- **No preview a user or agent sees.** The Outcome carries `value`, `affected`, `findings` and
+  `proposal_digest`, never the step descriptor. The descriptor's only readers are `Proposal#digest` and
+  `Operations::Contributions`, which compares descriptors before and after a nested contributor runs.
+- **`proposal_digest` changes value** for these four actions, by design. It is opaque and round-tripped
+  only from a preview to its commit in the same build. A preview made on the old build and committed on
+  the new one refuses `proposal.changed`, as after any update. No test asserts a digest value, and no
+  golden file holds a step descriptor or a digest.
+- **What the digest covers.** It still covers every outsider's outline. The inventory is in the descriptor,
+  and `native_guard` (`MutationScope#capture`) digests every occurrence's `world_transform`. So a far Unit
+  moved between preview and commit, directly or through its parent, still refuses the stale preview.
+- **Size.** The descriptor holds Units × 12 coordinates instead of rows × outsiders × 12: about 0.5 MB of
+  JSON at 2,400 Units, against 40 MB at 240 rows today.
+- **Tests that pass outlines.** `window_unit_swap_step_test.rb` and `window_unit_type_change_step_test.rb`
+  pass `other_polygons_m` per row and change to the inventory. The Reset and retargeter tests keep their shape.
+
+### Tests
+
+- **Per step (Swap, Reset, Type change):**
+  - a far same-plane outsider plus a near overlapping one still reads `window.overlap`;
+  - the far one alone passes;
+  - two rows that overlap each other still refuse;
+  - a far outsider of unknown geometry still refuses `window.type_geometry_unknown`.
+- **Unglued rows:** an unglued Swap row and an unglued Reset row overlapping an outsider still refuse.
+- **Type change:** the `blocked_units` list, codes and order equal today's on a mixed case.
+- **Descriptor:** it carries the inventory once and no row carries `other_polygons_m`.
+- The index's own exactness is already covered by `window_placement_outline_index_test.rb`.
+- `make ci` on the final diff.
+
+### Host parity
+
+Run a stage 3 driver beside `s0.sh` (`evidence/s3/`) in a fresh SketchUp 26.1.188 process. Use copies of
+medium-root and large-root from `_private/host/building-versions/bv-s0/`, never the originals. Run once on
+the current main build and once on the PR build. For each file:
+
+1. **Previews**, each recording time, status, finding codes, `blocked_units`, `affected` and the SHA-256 of
+   the outcome's canonical JSON with `proposal_digest` removed. The digest is left out because it changes
+   by design.
+   - A Type update widening `BV window` by 0.1 m: every Unit, which passes.
+   - A widening that makes neighbours overlap: a refusal, comparing `blocked_units`.
+   - `units.swap_type` of every tenth Unit to a second Type. The fixture has one Type, so the driver
+     creates the second in the session and never saves it. That is a write, which Ed's yes covers.
+2. **One commit** of the passing Type update, then the `units.all` hash, then Undo.
+3. **Quit without saving.**
+
+Parity holds when every hash matches between the two builds. The old build's large-root Type change runs
+about 7 minutes by the model, past `s0.sh`'s 900 s bridge timeout, so the driver allows 1,800 s. If it still
+times out, the medium-root comparison carries parity and the large-root time is recorded as a lower bound.
+Then restore the installed build per the `ph-composer-native-acceptance` skill. Needs Ed's yes.
+
+The model script (`s3_bench.rb`) and its output are kept with the session notes, not in the repository.
 
 ## Ruled-out hypotheses
 
