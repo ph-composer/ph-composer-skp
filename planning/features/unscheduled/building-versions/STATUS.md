@@ -44,7 +44,7 @@ Large was built with 1 and 2 versions only, since one copy's repair took 18.7 mi
 
 | Stage | Scope | State |
 | --- | --- | --- |
-| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); awaiting Ed's limits (BV-31) |
+| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); limits drafted 2026-12-12, awaiting Ed's approval (BV-Q17) |
 | BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Ed's go 2026-12-12; BV-Q16 answered as BV-55; Part 1 under way ([HOST-CHECKS](HOST-CHECKS.md)) |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
@@ -72,8 +72,10 @@ An empty table authorizes nothing by itself: each stage still needs Ed's yes.
 
 ## Next step
 
-Ed sets the limits (BV-31) from the reads measured on main after #742, with BV-S0's size figures. The
-[Limits](MEASUREMENT.md#limits) table shows the starting point beside each reading, and none is decided. The fixture PR,
+Ed approves or changes the limits drafted on 2026-12-12 from the reads on main (BV-Q17, under BV-31). The
+[Limits](MEASUREMENT.md#limits) table gives each proposed limit, the reading beside it, and whether it holds
+today. Preflight and the panel refresh at 200 Zones (8.0 s and 7.8 s) are named as already too slow and moved
+to their own bug, [#748](https://github.com/ph-composer/ph-composer-skp/issues/748); Solve (31 s) is named. The fixture PR,
 [#741](https://github.com/ph-composer/ph-composer-skp/pull/741), merged on 2026-12-12.
 BV-S1 is scoped in [HOST-CHECKS.md](HOST-CHECKS.md): a bridge-only part, then one sitting at the Mac. Ed gave
 his go on 2026-12-12 and answered BV-Q16 as BV-55: the compatibility floor moves to SketchUp 2026, where SP-2

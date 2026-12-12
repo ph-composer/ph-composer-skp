@@ -185,17 +185,26 @@ passes. If the large file takes minutes, Duplicate's route returns to Ed.
 
 ## Limits
 
-Ed sets these from the first run's numbers (BV-31). A starting point, with what BV-S0 measured beside it.
-None is decided:
+Drafted 2026-12-12 from the reads on main for Ed's approval (BV-Q17, under BV-31). None is decided. A read
+under about 0.5 s moves by tens of milliseconds between runs, so each relative limit also allows 50 ms.
 
-| Measure | Proposed limit | Measured on main after #742 (BV-S0's where not run again) |
-| --- | --- | --- |
-| Any read or export of the one-version file | Within 10% of its root-level control | Walk, preflight, panel, Windows and Solve: within 5.4% on medium and 10% on large (panel 9.7% slower). Table reads: within 7% on medium; on large Ducting 13% (37 ms) and Piping 16 ms slower. Small within 5 ms. BV-S0: within 3.5% |
-| Any read or export with 10 versions | Within 10% of the one-version file | Medium with 10 (no filter yet): Faces 7.6, Windows 10, walk 10, Zones 11, Spaces 12 and preflight 13 times; Solve on one version 18 (preview) and 12 (apply) times. BV-S0: 7 to 12 times; Windows read 25 times with 5 |
-| Panel refresh | No slower than the one-version file, within noise | 2.1 times with 2 medium versions and 16 times with 10; the one-version file itself takes 0.84 s (medium) and 7.8 s (large). BV-S0: 3.7 times with 2; 4.5 s and 46 s |
-| File size | Under 1.1 times the one-version size, per version | BV-S0, not run again: 0.05 (small), 0.36 (medium) and 0.75 (large) times per added version |
-| Switch, large | Under 2 seconds | Not measurable until BV-S3 |
-| Duplicate, large | Under 30 seconds, with progress shown | Not measured until BV-S1; today's Ruby copy and make-unique took 13.4 s for the second large version |
+| Measure | Proposed limit | Measured on main after #742 (BV-S0's where not run again) | Meets it today |
+| --- | --- | --- | --- |
+| Any read, export or preflight of the one-version file | Within 10% or 50 ms of its root-level control, whichever is larger | Walk, preflight, panel, Windows and Solve: within 5.4% on medium and 10% on large (panel 9.7% slower). Table reads: within 7% on medium; on large Ducting 13% (37 ms) and Piping 16 ms slower. Small within 5 ms. BV-S0: within 3.5% | Yes, the panel on large by a small margin |
+| Any read, export, preflight or Solve with 10 versions | Within 10% or 50 ms of the one-version file. It applies from BV-S2, whose walk filter makes it true | Medium with 10 (no filter yet): Faces 7.6, Windows 10, walk 10, Zones 11, Spaces 12 and preflight 13 times; Solve on one version 18 (preview) and 12 (apply) times. BV-S0: 7 to 12 times; Windows read 25 times with 5 | No, as expected before BV-S2. It is BV-S2's done-when |
+| Panel refresh after an edit, with versions | The same rule: within 10% or 50 ms of the one-version file, from BV-S2 | 2.1 times with 2 medium versions and 16 times with 10. BV-S0: 3.7 times with 2 | No, as above |
+| File size | Under 1.1 times the one-version size, per added version | BV-S0, not run again: 0.05 (small), 0.36 (medium) and 0.75 (large) times per added version | Yes |
+| Switch, large | Under 2 s, from the click to a current panel | Not measurable until BV-S3 | Not yet measured |
+| Duplicate, large | Under 30 s, with progress shown | 14.4 to 14.8 s in BV-S1's Part 1 (on its branch, not yet published) | Yes, on that reading |
+
+**Already too slow, with one building and no versions.** These are today's costs, not the versions', and no
+limit above gates them:
+
+- **Preflight and the panel refresh after an edit**: 8.0 s and 7.8 s at 200 Zones. The Spaces and Programs
+  preflights take 2.9 s and 2.7 s of it, and the Spaces preflight grows faster than the Spaces in the file.
+  Proposed target: a panel refresh under 2 s at 200 Zones. It has
+  [its own bug packet](../../../bugs/preflight-spaces-programs-cost/README.md).
+- **Solve**: apply takes 31 s at 200 Zones, unchanged by #742. Not yet a packet; Ed decides whether it is one.
 
 ## Watching it
 
