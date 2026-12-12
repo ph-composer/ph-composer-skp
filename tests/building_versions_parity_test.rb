@@ -500,6 +500,85 @@ class BuildingVersionsParityTest < PhComposerTestCase
     assert_equal %w[refused target.not_found], nested_unlink.values_at("status", "code")
   end
 
+  def test_zone_relative_face_paths_reject_nested_version_boundaries
+    fixture = seed_two_version_identical_building
+    face_10002 = fixture.fetch(:v1_zone).entities.to_a.find { |e| e.persistent_id == 10_002 }
+    fixture.fetch(:v1_zone).entities.delete(face_10002)
+    nested_ver = Sketchup::Group.new(99_600, Sketchup::Entities.new([face_10002]),
+                                     { BV::VERSION_DICTIONARY => { "record" => "{broken" } },
+                                     :name => "NestedInZone")
+    fixture.fetch(:v1_zone).entities << nested_ver
+
+    assert_equal 5, query_value("ph_composer.zones.faces.all").fetch("faces").length
+    refusal = invoke("ph_composer.zones.faces.clear_classification",
+                     "faces" => [{ "zone_id" => "zon_AAAAAAAAAAAA", "zone_path" => [10_000, 10_100],
+                                   "entity_path" => [99_600, 10_002], "entity_id" => "fac_000000000002" }])
+    assert_equal %w[refused target.not_found], refusal.values_at("status", "code")
+    assert_equal "fac_000000000002", PhComposer::Zones::Faces::FACE_STORE.read(face_10002).fetch("id")
+  end
+
+  def test_locked_record_flag_refuses_writes_when_natively_unlocked
+    fixture = seed_two_version_identical_building
+    v2_group = fixture.fetch(:v2_group)
+    v2_group.locked = false
+    set_version_locked!(v2_group, fixture.fetch(:v2_id), "V2", true)
+
+    wt_refusal = invoke("ph_composer.windows.types.delete",
+                        "id" => fixture.fetch(:wnt_id), "replacement_id" => nil, "expected_values" => {})
+    assert_equal %w[refused target.locked], wt_refusal.values_at("status", "code")
+    assert_equal 1, PhComposer::Windows::Units::Occurrences.all(Scope.version(@model, fixture.fetch(:v2_id))).length
+
+    set_version_locked!(fixture.fetch(:v1_group), fixture.fetch(:v1_id), "V1", true)
+    v1_unit = PhComposer::Windows::Units::Occurrences.all(Scope.active(@model)).first
+    assert_equal %w[refused target.locked],
+                 invoke("ph_composer.windows.units.rename",
+                        "unit" => v1_unit.reference, "name" => "X",
+                        "expected_name" => v1_unit.entity.name).values_at("status", "code")
+    assert_empty PhComposer::Export::Collection.build(Scope.active(@model), :run_id => "locked-flag")
+                                               .findings.select { |row| row["blocks_export"] }
+  end
+
+  def test_file_wide_assembly_usage_reports_inactive_and_incomplete_versions
+    fixture = seed_two_version_identical_building
+    unlock_fixture_volumes!(fixture)
+    asm_id = fixture.fetch(:asm_id)
+
+    usage = query_value("ph_composer.zones.faces.assembly_usage")
+    assert_equal 12, usage.fetch("assemblies").find { |r| r.fetch("assembly_id") == asm_id }.fetch("face_count")
+    listed = query_value("ph_composer.zones.faces.assembly_usage.list").fetch("assemblies")
+    list_row = listed.find { |r| r.fetch("assembly_id") == asm_id }
+    assert_equal 12, list_row.fetch("face_count")
+    assert_equal 6, query_value("ph_composer.zones.faces.all").fetch("assembly_usage").first.fetch("face_count")
+
+    clear_v1_assembly(fixture.fetch(:v1_zone), asm_id)
+    assert_empty query_value("ph_composer.zones.faces.all").fetch("assembly_usage")
+    inactive_only = query_value("ph_composer.zones.faces.assembly_usage").fetch("assemblies")
+    assert_equal 6, inactive_only.find { |r| r.fetch("assembly_id") == asm_id }.fetch("face_count")
+
+    add_corrupt_v2_face(fixture.fetch(:v2_group))
+    incomplete = query_value("ph_composer.zones.faces.assembly_usage")
+    assert_equal ["V2"], incomplete.fetch("incomplete_versions")
+    assert_equal 6, incomplete.fetch("assemblies").find { |r| r.fetch("assembly_id") == asm_id }.fetch("face_count")
+  end
+
+  def set_version_locked!(group, id, name, locked)
+    group.set_attribute(
+      BV::VERSION_DICTIONARY, BV::VERSION_STORE.key,
+      JSON.generate("id" => id, "schema_version" => 1, "name" => name,
+                    "existing" => false, "locked" => locked, "copied_from_id" => nil)
+    )
+  end
+
+  def clear_v1_assembly(v1_zone, asm_id)
+    targets = query_value("ph_composer.zones.faces.all").fetch("faces").map do |row|
+      { "reference" => row.fetch("reference"),
+        "expected_values" => { "assembly_id" => asm_id } }
+    end
+    assert targets.length == 6 && v1_zone
+    res = invoke("ph_composer.zones.faces.assign_assembly", "targets" => targets, "assembly_id" => nil)
+    assert_equal "completed", res.fetch("status"), res.inspect
+  end
+
   private
 
   def seed_pasted_zone_needing_adoption(fixture)

@@ -74,7 +74,8 @@ module PhComposer
                    "message" => "A #{spec.label} sits at the Model root or in plain Groups, not in a component." }
         end
         locked = containers.any? do |entity|
-          entity.respond_to?(:locked?) && entity.locked? && !scope&.exempt_version_entity?(entity)
+          (entity.respond_to?(:locked?) && entity.locked? && !scope&.exempt_version_entity?(entity)) ||
+            BuildingVersions.locked_entity?(entity)
         end
         if locked
           return { "code" => "target.locked", "message" => "A Group on the path is locked; unlock it first." }

@@ -66,6 +66,13 @@ module PhComposer
       read_entry_record(entity).last
     end
 
+    def locked_entity?(entity)
+      return false unless version_entity?(entity)
+
+      record, = read_entry_record(entity)
+      record&.fetch("locked", false) == true
+    end
+
     # The Model's own building-versions record (`{"schema_version" => 1, "active_id" => ..., "order" => [...]}`),
     # or nil when the Model has never carried one. Reads without creating a dictionary.
     def state(model)

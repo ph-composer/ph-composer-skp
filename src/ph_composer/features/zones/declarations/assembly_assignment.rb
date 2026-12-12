@@ -76,7 +76,7 @@ module PhComposer
         def usage(request, query)
           Pages.limit(request.params)
           Pages.position(request, query)
-          Faces.all(request).fetch("assembly_usage")
+          Faces.file_assembly_usage(request).fetch("assemblies")
         end
         private_class_method :usage_faces, :usage
 
@@ -97,10 +97,14 @@ module PhComposer
             AssemblyAssignment.retarget(request, proposal, :from => from, :to => to)
           end
           feature.query("#{PREFIX}.assembly_usage",
-                        :description => "Face counts and gross areas by Assembly.",
+                        :description => "Face counts and gross areas by Assembly across every version.",
                         :refuses => Refuses::READ + %w[geometry.invalid],
-                        :params => Shapes::NONE, :result => Shapes.object({ "assemblies" => USAGE }),
-                        :examples => [{}]) { |request| { "assemblies" => Faces.all(request).fetch("assembly_usage") } }
+                        :params => Shapes::NONE,
+                        :result => Shapes.object(
+                          { "assemblies" => USAGE, "incomplete_versions" => Shapes.list(Shapes::ID) },
+                          :optional => %w[incomplete_versions]
+                        ),
+                        :examples => [{}]) { |request| Faces.file_assembly_usage(request) }
           install_usage_pages(feature)
           # Identical snapshot queries are memoized for this build by the shared shell. Usage and the
           # Face table therefore share one walk, without retaining an Index after the read phase.

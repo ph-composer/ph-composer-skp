@@ -282,7 +282,7 @@ module PhComposer
                   :shared => false, :locked => false)]
       when :group, :component
         own_locked = @entry.entity.respond_to?(:locked?) && @entry.entity.locked? && !@allow_version_lock
-        locked = @entry.locked_above || own_locked
+        locked = @entry.locked_above || (@entry.locked_flag? == true) || own_locked
         [Root.new(:entities => OccurrencePath.contents(@entry.entity), :path => @entry.path.dup,
                   :transform => @entry.transform,
                   :shared => @entry.shared_above || @entry.component? || OccurrencePath.shared?(@entry.entity),

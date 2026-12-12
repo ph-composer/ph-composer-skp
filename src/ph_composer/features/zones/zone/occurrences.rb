@@ -406,7 +406,10 @@ module PhComposer
       # The Zone occurrence for a root-to-Zone entity path, composed exactly as `walk_zones` does.
       def zone_for_path(entities, nested, allow_lock_for: nil)
         transform = entities.reduce(identity) { |carried, entity| carried * entity.transformation }
-        locked = entities[0...-1].any? { |entity| entity.locked? && !allow_lock_for&.exempt_version_entity?(entity) }
+        locked = entities[0...-1].any? do |entity|
+          (entity.locked? && !allow_lock_for&.exempt_version_entity?(entity)) ||
+            BuildingVersions.locked_entity?(entity)
+        end
         ZoneOccurrence.new(:entity => entities.last, :path => entities.map(&:persistent_id),
                            :transform => transform, :record => Schema.validate!(Names.read(entities.last)),
                            :shared_definition => entities.any? { |entity| shared_storage?(entity) },
@@ -457,7 +460,9 @@ module PhComposer
       end
 
       def face_container(entity, mutable, noun)
-        if ZONE_STORE.read(entity)
+        if BuildingVersions.version_entity?(entity)
+          raise_target("target.not_found", "The #{noun} path crosses another Building Version.")
+        elsif ZONE_STORE.read(entity)
           raise_target("target.wrong_hierarchy", "The #{noun} path crosses another Zone.")
         elsif entity.is_a?(Sketchup::ComponentInstance)
           if cutting_component?(entity)
@@ -597,7 +602,7 @@ module PhComposer
             found << FaceOccurrence.new(:entity => entity, :zone => zone, :path => child_path,
                                         :transform => transform, :entities => entities)
           elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-            next if ZONE_STORE.read(entity) || cutting_component?(entity)
+            next if BuildingVersions.version_entity?(entity) || ZONE_STORE.read(entity) || cutting_component?(entity)
 
             child_entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
             walk_faces(child_entities, child_path, containers + [entity], transform * entity.transformation, zone,

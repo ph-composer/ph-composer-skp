@@ -102,6 +102,65 @@ module PhComposer
           "assembly_usage" => AssemblyAssignment.usage(rows) }
       end
 
+      # File-wide Assembly usage across every readable version, isolating inactive version corruption into
+      # `incomplete_versions` rather than blocking the active Faces table or export preflight.
+      def file_assembly_usage(request)
+        scope = request.scope
+        return { "assemblies" => all(request).fetch("assembly_usage") } if !scope.versioned? || scope.file?
+
+        incomplete = []
+        all_rows = Scope.all_version_scopes(request.model).flat_map do |version_scope|
+          if version_scope.same_version?(scope)
+            all(request).fetch("faces")
+          else
+            inactive_assembly_rows(version_scope, incomplete)
+          end
+        end
+        result = { "assemblies" => AssemblyAssignment.usage(all_rows) }
+        result["incomplete_versions"] = incomplete.uniq unless incomplete.empty?
+        result
+      end
+
+      def inactive_assembly_rows(version_scope, incomplete)
+        label = version_scope.version_name || version_scope.version_id || "unreadable"
+        unless version_scope.writable? || version_scope.state == :component
+          incomplete << label
+          return []
+        end
+
+        index = Zones::Index.new(version_scope)
+        Zones::Occurrences.zones(version_scope, :index => index).flat_map do |zone|
+          inactive_zone_assembly_rows(zone, index, label, incomplete)
+        end
+      rescue CodedError
+        incomplete << label
+        []
+      end
+
+      def inactive_zone_assembly_rows(zone, index, label, incomplete)
+        Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
+          face_usage_row(face)
+        rescue CodedError
+          incomplete << label
+          nil
+        end
+      rescue CodedError
+        incomplete << label
+        []
+      end
+
+      def face_usage_row(face)
+        record = FACE_STORE.read(face.entity)
+        return nil unless record
+
+        Schema.validate!(record)
+        return nil unless record["assembly_id"]
+
+        { "reference" => face.reference(record.fetch("id")),
+          "area_m2" => Geometry.measure(face).area_m2,
+          "values" => { "assembly_id" => record.fetch("assembly_id") } }
+      end
+
       # The narrow host read: one row per path naming a Zone Face, by the pick rule, with the refusal a
       # write to it would meet from its path. It scans only the collections along each path, never the
       # whole Model, so a viewport tool may call it on a pointer move. A hosting
