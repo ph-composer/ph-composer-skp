@@ -879,6 +879,7 @@ module Sketchup
       entity.parent_entities.delete(entity) if entity.respond_to?(:parent_entities) && entity.parent_entities &&
                                                !entity.parent_entities.equal?(self)
       entity.parent_entities = self if entity.respond_to?(:parent_entities=)
+      entity.entities.register_group(entity) if entity.is_a?(Group)
       @values << entity
       @observers.each { |observer| observer.onElementAdded(self, entity) if observer.respond_to?(:onElementAdded) }
       self

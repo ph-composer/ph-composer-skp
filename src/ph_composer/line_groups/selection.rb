@@ -34,7 +34,8 @@ module PhComposer
         edges = model.selection.to_a.grep(Sketchup::Edge)
         bounded = edges.flat_map(&:faces).map(&:persistent_id)
         counted = others.count { |entity| !(entity.is_a?(Sketchup::Face) && bounded.include?(entity.persistent_id)) }
-        Make.refusal(spec, model, Array(model.active_path), edges, :others => counted, :contained => contained)
+        Make.refusal(spec, model, Array(model.active_path), edges, :others => counted, :contained => contained,
+                                                                   :scope => request.scope)
       end
 
       def ignored(others)

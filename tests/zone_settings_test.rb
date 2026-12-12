@@ -84,7 +84,9 @@ class ZoneSettingsTest < PhComposerTestCase
     assert_nil PhComposer::Zones::ZONE_STORE.read(current)
     assert_nil PhComposer::Zones::Faces::FACE_STORE.read(current.entities.to_a.first)
     @model.redo
-    current = @model.entities.to_a.first
+    building = @model.entities.to_a.first
+    current = building.entities.to_a.first
+    assert_equal "Building", building.name
     assert PhComposer::Zones::ZONE_STORE.read(current)
     assert PhComposer::Zones::Faces::FACE_STORE.read(current.entities.to_a.first)
   end

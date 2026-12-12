@@ -32,7 +32,7 @@ class ZoneRepairTest < PhComposerTestCase
     before = ZONE_STORE.read(original)
     before_faces = original.entities.to_a.map { |face| FACE_STORE.read(face) }
 
-    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => [copy.persistent_id] })
+    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
     repaired = ZONE_STORE.read(copy)
@@ -47,18 +47,18 @@ class ZoneRepairTest < PhComposerTestCase
     kept = box_group(5000, 3)
     converted = box_group(6000, 3)
     @model.entities << kept << converted
-    make_zone(kept)
-    make_zone(converted)
+    kept = make_zone(kept)
+    converted = make_zone(converted)
     # Native Make Component: the Zone Group becomes a component instance carrying its record.
     component = Sketchup::ComponentInstance.new(6100, Sketchup::ComponentDefinition.new(converted.entities))
     component.set_attribute("ph_composer.zone", "record", converted.get_attribute("ph_composer.zone", "record"))
-    @model.entities.erase_entities(converted)
-    @model.entities << component
+    building.entities.erase_entities(converted)
+    building.entities << component
 
     value = API.query(:context => @context, :name => "ph_composer.zones.all").fetch("value")
-    assert_equal [[kept.persistent_id]], value.fetch("zones").map { |zone| zone.dig("reference", "zone_path") }
+    assert_equal [zone_path(kept.persistent_id)], value.fetch("zones").map { |zone| zone.dig("reference", "zone_path") }
     finding = value.fetch("findings").first
-    assert_equal ["zone.component", [6100]], [finding.fetch("code"), finding.dig("reference", "entity_path")]
+    assert_equal ["zone.component", zone_path(6100)], [finding.fetch("code"), finding.dig("reference", "entity_path")]
     assert_includes finding.fetch("message"), "Undo Make Component"
     preflight = API.query(:context => @context, :name => "ph_composer.zones.export_preflight").dig("value", "findings")
     assert(preflight.any? { |row| row.fetch("code") == "zone.component" && row.fetch("blocks_export") })
@@ -68,7 +68,7 @@ class ZoneRepairTest < PhComposerTestCase
     original, copy = copied_zone
     original_ids = original.entities.to_a.map { |face| FACE_STORE.read(face).fetch("id") }
 
-    invoke("ph_composer.zones.repair_identity", { "zone_path" => [copy.persistent_id] })
+    invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(copy.persistent_id) })
 
     repaired_id = ZONE_STORE.read(copy).fetch("id")
     copy.entities.to_a.each do |face|
@@ -88,7 +88,7 @@ class ZoneRepairTest < PhComposerTestCase
       FACE_STORE.write(face, record)
     end
     before = [ZONE_STORE.read(copy), copy.entities.to_a.map { |face| FACE_STORE.read(face) }]
-    params = { "zone_path" => [copy.persistent_id] }
+    params = { "zone_path" => zone_path(copy.persistent_id) }
 
     preview = API.preview(:context => @context, :name => "ph_composer.zones.repair_identity", :params => params)
     result = invoke("ph_composer.zones.repair_identity", params)
@@ -117,7 +117,7 @@ class ZoneRepairTest < PhComposerTestCase
                                           "extension_data" => { COPY_EXTENSION.namespace => envelope }))
     end
 
-    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => [copy.persistent_id] })
+    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(copy.persistent_id) })
     new_zone_id = ZONE_STORE.read(copy).fetch("id")
     new_face_ids = copy.entities.to_a.map { |face| FACE_STORE.read(face).fetch("id") }
 
@@ -143,7 +143,7 @@ class ZoneRepairTest < PhComposerTestCase
     left, right = solved_pair
     copy = duplicate_group(right, 900)
 
-    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => [copy.persistent_id] })
+    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal 1, result.dig("value", "retired_pairs")
     repaired_face = FACE_STORE.read(copy.entities.to_a.first)
@@ -161,9 +161,9 @@ class ZoneRepairTest < PhComposerTestCase
   def test_repair_refuses_a_zone_whose_identity_is_already_unique
     group = box_group(100, 2)
     @model.entities << group
-    make_zone(group)
+    group = make_zone(group)
 
-    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => [group.persistent_id] })
+    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(group.persistent_id) })
 
     assert_equal %w[refused zone.identity_unique none], result.values_at("status", "code", "effect")
   end
@@ -174,14 +174,14 @@ class ZoneRepairTest < PhComposerTestCase
     original, copy = copied_zone
     before = [original, copy].map { |group| ZONE_STORE.read(group) }
     copy.locked = true
-    own = invoke("ph_composer.zones.repair_identity", { "zone_path" => [copy.persistent_id] })
+    own = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(copy.persistent_id) })
     copy.locked = false
-    @model.entities.delete(copy)
+    building.entities.delete(copy)
     parent = Sketchup::Group.new(500, Sketchup::Entities.new([copy]), :locked => true)
-    @model.entities << parent
+    building.entities << parent
     treat_duplicates_as_existing(@model)
     UI.run_timers
-    above = invoke("ph_composer.zones.repair_identity", { "zone_path" => [500, copy.persistent_id] })
+    above = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(500, copy.persistent_id) })
 
     [own, above].each do |result|
       assert_equal %w[refused target.locked none], result.values_at("status", "code", "effect"), result.inspect
@@ -192,7 +192,7 @@ class ZoneRepairTest < PhComposerTestCase
   # A lock set after the repair was planned still stops it at apply.
   def test_repair_refuses_at_apply_when_the_copy_was_locked_after_planning
     _original, copy = copied_zone
-    zone = PhComposer::Zones::Repair.occurrence_at(@model, [copy.persistent_id])
+    zone = PhComposer::Zones::Repair.occurrence_at(@model, zone_path(copy.persistent_id))
     catalog = PhComposer::Registry.current.catalog
     plan = PhComposer::Zones::Repair.identity_plan(@model, zone, @session.revision, catalog,
                                                    PhComposer::Records::Engine.new(@model, catalog))
@@ -208,15 +208,15 @@ class ZoneRepairTest < PhComposerTestCase
   def test_repair_refuses_a_copy_held_in_shared_component_storage
     group = box_group(200, 2)
     @model.entities << group
-    make_zone(group)
-    @model.entities.delete(group)
+    group = make_zone(group)
+    building.entities.delete(group)
     definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([group]), :name => "copied")
-    instance = @model.entities.add_instance(definition, Geom::Transformation.new)
-    @model.entities.add_instance(definition, Geom::Transformation.new)
+    instance = building.entities.add_instance(definition, Geom::Transformation.new)
+    building.entities.add_instance(definition, Geom::Transformation.new)
     treat_duplicates_as_existing(@model)
 
     result = invoke("ph_composer.zones.repair_identity",
-                    { "zone_path" => [instance.persistent_id, group.persistent_id] })
+                    { "zone_path" => zone_path(instance.persistent_id, group.persistent_id) })
 
     assert_equal %w[refused target.shared_definition none], result.values_at("status", "code", "effect")
   end
@@ -227,11 +227,11 @@ class ZoneRepairTest < PhComposerTestCase
   def test_a_zone_copied_the_way_sketchup_copies_one_reads_as_shared_storage
     group = box_group(250, 3)
     @model.entities << group
-    make_zone(group)
+    group = make_zone(group)
     classify_all
     twin = Sketchup::Group.new(260, group.entities)
     twin.set_attribute("ph_composer.zone", "record", group.get_attribute("ph_composer.zone", "record"))
-    @model.entities << twin
+    building.entities << twin
     treat_duplicates_as_existing(@model)
 
     states = zones_value.fetch("zones").map { |zone| zone.fetch("state") }
@@ -242,15 +242,15 @@ class ZoneRepairTest < PhComposerTestCase
   def test_repairing_a_copy_that_shares_its_faces_refuses_and_leaves_both_alone
     group = box_group(270, 3)
     @model.entities << group
-    make_zone(group)
+    group = make_zone(group)
     classify_all
     before = group.entities.to_a.map { |face| FACE_STORE.read(face) }
     twin = Sketchup::Group.new(280, group.entities)
     twin.set_attribute("ph_composer.zone", "record", group.get_attribute("ph_composer.zone", "record"))
-    @model.entities << twin
+    building.entities << twin
     treat_duplicates_as_existing(@model)
 
-    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => [280] })
+    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(280) })
 
     assert_equal %w[refused target.shared_definition none], result.values_at("status", "code", "effect")
     assert_equal before, group.entities.to_a.map { |face| FACE_STORE.read(face) }
@@ -265,8 +265,8 @@ class ZoneRepairTest < PhComposerTestCase
     assert_equal 3, offer.fetch("member_count")
     assert_nil offer.fetch("refusal")
     assert_equal %w[extension_data ground_depth_mm name user_data], offer.fetch("unrecoverable").sort
-    assert_equal [], offer.fetch("parent_path")
-    refute_includes @model.entities.to_a, group
+    assert_equal [building.persistent_id], offer.fetch("parent_path")
+    refute_includes building.entities.to_a, group
   end
 
   # A stamp the feature did not write names no Zone to restore, and must not fail the Zones read.
@@ -284,11 +284,11 @@ class ZoneRepairTest < PhComposerTestCase
   def test_restore_regroups_the_stamped_members_and_recovers_only_the_stamp
     _group, zone_id = exploded_zone
 
-    result = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    result = restore_zone(zone_id)
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
     assert_equal zone_id, result.dig("value", "zone_id")
-    restored = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) }
+    restored = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) }
     record = ZONE_STORE.read(restored)
 
     assert_equal zone_id, record.fetch("id")
@@ -306,24 +306,24 @@ class ZoneRepairTest < PhComposerTestCase
 
   def test_restore_preserves_every_member_payload_and_reverts_in_one_undo
     _group, zone_id = exploded_zone
-    face = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
+    face = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
     FACE_STORE.write(face, FACE_STORE.read(face).merge("user_data" => { "firm.note" => "keep" }))
 
-    invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    restore_zone(zone_id)
 
-    restored = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) }
+    restored = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) }
 
     assert_equal({ "firm.note" => "keep" }, FACE_STORE.read(restored.entities.to_a.first).fetch("user_data"))
 
     @model.undo
 
-    assert_empty @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
-    assert_equal 3, @model.entities.to_a.count { |entity| entity.is_a?(Sketchup::Face) }
+    assert_empty building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
+    assert_equal 3, building.entities.to_a.count { |entity| entity.is_a?(Sketchup::Face) }
   end
 
   def test_restore_refuses_conflicting_stamps_and_writes_nothing
     _group, zone_id = exploded_zone
-    face = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
+    face = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
     other_level = { "id" => "lvl_OTHER0000000", "schema_version" => 1, "name" => "L9", "colour" => "#1F7478" }
     stamp = STAMP_STORE.read(face)
     STAMP_STORE.write(face, stamp.merge("level_id" => other_level.fetch("id"),
@@ -332,24 +332,24 @@ class ZoneRepairTest < PhComposerTestCase
 
     assert_equal "stamps_conflict", restorable.first.fetch("refusal")
 
-    result = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    result = restore_zone(zone_id)
 
     assert_equal %w[refused zone.restore_unsafe none], result.values_at("status", "code", "effect")
-    assert_empty @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
+    assert_empty building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
   end
 
   # Restore regroups through Make Zone's step, so it refuses a member another feature claims as Make Zone does.
   def test_restore_refuses_a_claimed_member_and_writes_nothing
     _group, zone_id = exploded_zone
-    face = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
+    face = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
     PhComposer::Spaces::FLOOR_SEGMENT_STORE.write(face, "id" => "fsg_EEEEEEEEEEEE")
     operation_count = @model.operations.length
 
-    result = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    result = restore_zone(zone_id)
 
     assert_equal %w[refused target.wrong_kind none], result.values_at("status", "code", "effect")
     assert_equal operation_count, @model.operations.length
-    assert_empty @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
+    assert_empty building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
   end
 
   # The step both routes share repeats the claim check at apply, so a claim made after planning still stops it.
@@ -371,9 +371,9 @@ class ZoneRepairTest < PhComposerTestCase
     _group, zone_id = exploded_zone
     live = box_group(700, 3)
     @model.entities << live
-    make_zone(live)
-    @model.entities.to_a.grep(Sketchup::Face).each do |face|
-      @model.entities.delete(face)
+    live = make_zone(live)
+    building.entities.to_a.grep(Sketchup::Face).each do |face|
+      building.entities.delete(face)
       live.entities << face
     end
 
@@ -384,57 +384,56 @@ class ZoneRepairTest < PhComposerTestCase
 
   def test_restore_refuses_stamped_members_spread_across_parent_contexts
     _group, zone_id = exploded_zone
-    face = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
-    @model.entities.delete(face)
-    @model.entities << Sketchup::Group.new(700, Sketchup::Entities.new([face]))
+    face = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
+    building.entities.delete(face)
+    building.entities << Sketchup::Group.new(700, Sketchup::Entities.new([face]))
 
     assert_equal "mixed_context", restorable.first.fetch("refusal")
 
-    result = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    result = restore_zone(zone_id)
 
     assert_equal %w[refused zone.restore_unsafe none], result.values_at("status", "code", "effect")
   end
 
   def test_restore_refuses_when_a_bounding_edge_is_shared_with_unstamped_geometry
     _group, zone_id = exploded_zone
-    stamped = @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Face) }
+    stamped = building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Face) }
     shared = Sketchup::Edge.new(800, point(0, 0, 0), point(2, 0, 0))
-    @model.entities << shared
+    building.entities << shared
     shared.attach_face(stamped.first)
     stamped.first.edges << shared
     # An unstamped Face on the same Edge: regrouping would drag it along.
     outsider = Sketchup::Face.new(801, {}, :points => [point(0, 0, 9), point(2, 0, 9), point(2, 2, 9)],
                                            :edges => [shared])
-    @model.entities << outsider
+    building.entities << outsider
 
     assert_equal "shared_edge", restorable.first.fetch("refusal")
 
-    result = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    result = restore_zone(zone_id)
 
     assert_equal %w[refused zone.restore_unsafe none], result.values_at("status", "code", "effect")
-    assert_empty @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
+    assert_empty building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) }
   end
 
   def test_restore_accepts_an_edge_shared_only_between_stamped_members
     _group, zone_id = exploded_zone
-    stamped = @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Face) }
+    stamped = building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Face) }
     shared = Sketchup::Edge.new(810, point(0, 0, 0), point(2, 0, 0))
-    @model.entities << shared
+    building.entities << shared
     stamped.first(2).each do |face|
       shared.attach_face(face)
       face.edges << shared
     end
 
     assert_nil restorable.first.fetch("refusal")
-    assert_equal "completed", invoke("ph_composer.zones.restore",
-                                     { "parent_path" => [], "zone_id" => zone_id }).fetch("status")
+    assert_equal "completed", restore_zone(zone_id).fetch("status")
   end
 
   def test_the_restore_offer_reports_every_remembered_member_even_when_it_refuses
     _group, zone_id = exploded_zone
-    face = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
-    @model.entities.delete(face)
-    @model.entities << Sketchup::Group.new(710, Sketchup::Entities.new([face]))
+    face = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Face) }
+    building.entities.delete(face)
+    building.entities << Sketchup::Group.new(710, Sketchup::Entities.new([face]))
 
     offer = restorable.first
 
@@ -445,9 +444,9 @@ class ZoneRepairTest < PhComposerTestCase
 
   def test_restore_refuses_a_zone_id_that_is_back_in_the_model
     _group, zone_id = exploded_zone
-    invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    restore_zone(zone_id)
 
-    result = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    result = restore_zone(zone_id)
 
     assert_equal %w[refused zone.identity_in_use none], result.values_at("status", "code", "effect")
   end
@@ -455,7 +454,7 @@ class ZoneRepairTest < PhComposerTestCase
   def test_restore_from_schema_two_upgrades_stamps_so_reclassify_and_second_explode_restore
     group = box_group(600, 3)
     @model.entities << group
-    make_zone(group)
+    group = make_zone(group)
     classify_all
     zone_id = ZONE_STORE.read(group).fetch("id")
     schema_two = ZONE_STORE.read(group).merge("schema_version" => 2)
@@ -464,12 +463,12 @@ class ZoneRepairTest < PhComposerTestCase
     group.entities.to_a.each { |face| STAMP_STORE.write(face, stamp_two) }
 
     members = group.entities.to_a
-    @model.entities.delete(group)
-    members.each { |face| @model.entities << face }
+    building.entities.delete(group)
+    members.each { |face| building.entities << face }
 
-    restored = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    restored = restore_zone(zone_id)
     assert_equal "completed", restored.fetch("status"), restored.inspect
-    regrouped = @model.entities.grep(Sketchup::Group).first
+    regrouped = building.entities.grep(Sketchup::Group).first
     assert_equal 3, ZONE_STORE.read(regrouped).fetch("schema_version")
     assert_equal [3], regrouped.entities.grep(Sketchup::Face).map { |face|
       STAMP_STORE.read(face).fetch("schema_version")
@@ -482,13 +481,13 @@ class ZoneRepairTest < PhComposerTestCase
     })
     assert_equal "completed", classified.fetch("status"), classified.inspect
 
-    regrouped = @model.entities.grep(Sketchup::Group).first
+    regrouped = building.entities.grep(Sketchup::Group).first
     members = regrouped.entities.to_a
-    @model.entities.delete(regrouped)
-    members.each { |entity| @model.entities << entity }
+    building.entities.delete(regrouped)
+    members.each { |entity| building.entities << entity }
 
     assert_nil restorable.first.fetch("refusal")
-    second = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    second = restore_zone(zone_id)
     assert_equal "completed", second.fetch("status"), second.inspect
   end
 
@@ -496,7 +495,7 @@ class ZoneRepairTest < PhComposerTestCase
   def test_make_independent_isolates_a_shared_copy_and_leaves_the_original_untouched
     original, copy = shared_copy(700)
     before = original_state(original)
-    params = { "zone_path" => [copy.persistent_id] }
+    params = { "zone_path" => zone_path(copy.persistent_id) }
     preview = API.preview(:context => @context, :name => MAKE_INDEPENDENT, :params => params)
 
     result = invoke(MAKE_INDEPENDENT, params, :digest => preview.fetch("proposal_digest"))
@@ -518,7 +517,7 @@ class ZoneRepairTest < PhComposerTestCase
   def test_make_independent_reports_the_isolated_faces_it_wrote
     original, copy = shared_copy(720)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     faces = result.fetch("affected").select { |entry| entry.fetch("kind") == "face" }
     assert_equal copy.entities.to_a.map(&:persistent_id).sort,
@@ -531,10 +530,10 @@ class ZoneRepairTest < PhComposerTestCase
     left, right = solved_pair
     copy = Sketchup::Group.new(915, right.entities)
     copy.set_attribute("ph_composer.zone", "record", right.get_attribute("ph_composer.zone", "record"))
-    @model.entities << copy
+    building.entities << copy
     treat_duplicates_as_existing(@model)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal 1, result.dig("value", "retired_pairs")
     refute FACE_STORE.read(copy.entities.to_a.first).key?("adjacency")
@@ -546,7 +545,7 @@ class ZoneRepairTest < PhComposerTestCase
   def test_make_independent_reidentifies_a_copy_that_already_has_its_own_storage
     _original, copy = copied_zone
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
     refute result.dig("value", "storage_isolated")
@@ -560,7 +559,7 @@ class ZoneRepairTest < PhComposerTestCase
     excluded = copy.entities.to_a.first
     PhComposer::Shading::Mark.write(excluded)
 
-    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => [copy.persistent_id] })
+    result = invoke("ph_composer.zones.repair_identity", { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
     assert_equal ZONE_STORE.read(copy).fetch("id"), STAMP_STORE.read(excluded).fetch("zone_id")
@@ -570,7 +569,7 @@ class ZoneRepairTest < PhComposerTestCase
     original, copy = shared_copy(760)
     PhComposer::Shading::Mark.write(original.entities.to_a.first)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
     excluded = copy.entities.to_a.find { |face| PhComposer::Shading::Mark.marked?(face) }
@@ -580,13 +579,14 @@ class ZoneRepairTest < PhComposerTestCase
   def test_make_independent_refuses_what_it_cannot_isolate_and_says_what_to_do
     unique = box_group(740, 2)
     @model.entities << unique
-    make_zone(unique)
+    unique = make_zone(unique)
     _original, locked = shared_copy(760)
     locked.locked = true
 
     assert_equal %w[refused zone.identity_unique],
-                 invoke(MAKE_INDEPENDENT, { "zone_path" => [740] }).values_at("status", "code")
-    refusal = invoke(MAKE_INDEPENDENT, { "zone_path" => [locked.persistent_id] })
+                 invoke(MAKE_INDEPENDENT,
+                        { "zone_path" => zone_path(unique.persistent_id) }).values_at("status", "code")
+    refusal = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(locked.persistent_id) })
     assert_equal %w[refused target.locked none], refusal.values_at("status", "code", "effect")
     assert_match(/Unlock it first/, refusal.fetch("message"))
   end
@@ -630,9 +630,9 @@ class ZoneRepairTest < PhComposerTestCase
     original, copy = nested_copy(1100)
     original_child = original.entities.to_a.first
     before = original_child.entities.to_a.map { |face| FACE_STORE.read(face) }
-    row = zones_value.fetch("zones").find { |zone| zone.dig("reference", "zone_path") == [copy.persistent_id] }
+    row = zones_value.fetch("zones").find { |zone| zone.dig("reference", "zone_path") == zone_path(copy.persistent_id) }
     assert row.dig("independence", "available")
-    params = { "zone_path" => [copy.persistent_id] }
+    params = { "zone_path" => zone_path(copy.persistent_id) }
     preview = API.preview(:context => @context, :name => MAKE_INDEPENDENT, :params => params)
 
     result = invoke(MAKE_INDEPENDENT, params, :digest => preview.fetch("proposal_digest"))
@@ -680,7 +680,7 @@ class ZoneRepairTest < PhComposerTestCase
     FACE_STORE.write(second, FACE_STORE.read(first))
     before = [ZONE_STORE.read(copy), original_state(original)]
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal %w[refused target.ambiguous none], result.values_at("status", "code", "effect"), result.inspect
     assert_includes result.fetch("message"), "copied Face id occurs more than once"
@@ -695,11 +695,11 @@ class ZoneRepairTest < PhComposerTestCase
     store.singleton_class.send(:alias_method, :__test_write, :write)
     store.define_singleton_method(:write) { |_entity, _record| raise "disk full" }
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal "failed", result.fetch("status")
     assert_equal "rolled_back", result.fetch("effect")
-    live = @model.entities.to_a.find { |entity| entity.persistent_id == copy.persistent_id }
+    live = building.entities.to_a.find { |entity| entity.persistent_id == copy.persistent_id }
     assert_equal before, [ZONE_STORE.read(live), live.definition.instances.length]
     assert_equal %w[shared_definition shared_definition], zone_states
     refute_nil original
@@ -711,7 +711,7 @@ class ZoneRepairTest < PhComposerTestCase
 
   def test_a_preview_goes_stale_when_a_copied_face_changes
     _original, copy = shared_copy(840)
-    params = { "zone_path" => [copy.persistent_id] }
+    params = { "zone_path" => zone_path(copy.persistent_id) }
     preview = API.preview(:context => @context, :name => MAKE_INDEPENDENT, :params => params)
     face = copy.entities.to_a.first
     FACE_STORE.write(face, FACE_STORE.read(face).merge("user_data" => { "note" => "changed" }))
@@ -728,32 +728,33 @@ class ZoneRepairTest < PhComposerTestCase
     envelope = COPY_EXTENSION.envelope("external_id" => "atz_000000000001")
     ZONE_STORE.write(copy, ZONE_STORE.read(copy).merge("extension_data" => { COPY_EXTENSION.namespace => envelope }))
 
-    row = zones_value.fetch("zones").find { |zone| zone.dig("reference", "zone_path") == [copy.persistent_id] }
+    row = zones_value.fetch("zones").find { |zone| zone.dig("reference", "zone_path") == zone_path(copy.persistent_id) }
 
     refute row.dig("independence", "available")
     assert_equal "copy.rule_missing", row.dig("independence", "code")
   end
 
   def test_the_zones_read_says_whether_make_independent_applies
-    shared_copy(860)
+    original, copy = shared_copy(860)
     unique = box_group(880, 2)
     @model.entities << unique
-    make_zone(unique)
+    unique = make_zone(unique)
 
     rows = zones_value.fetch("zones").to_h { |zone| [zone.dig("reference", "zone_path"), zone["independence"]] }
 
-    assert_nil rows.fetch([880])
-    assert rows.fetch([910]).fetch("available")
-    assert rows.fetch([860]).fetch("available"), "both occurrences carry the id; either can take a new one"
+    assert_nil rows.fetch(zone_path(unique.persistent_id))
+    assert rows.fetch(zone_path(copy.persistent_id)).fetch("available")
+    assert rows.fetch(zone_path(original.persistent_id)).fetch("available"),
+           "both occurrences carry the id; either can take a new one"
   end
 
   # A child step the transition tests add: it records when it applied and what the Zone read then.
   class ChildStep
     attr_reader :affected
 
-    def initialize(log, group_id)
+    def initialize(log, zone_path)
       @log = log
-      @group_id = group_id
+      @zone_path = zone_path
       @affected = []
     end
 
@@ -762,7 +763,7 @@ class ZoneRepairTest < PhComposerTestCase
     end
 
     def apply(model, _slots)
-      group = model.entities.to_a.find { |entity| entity.persistent_id == @group_id }
+      group = PhComposer::OccurrencePath.entity_at(model, @zone_path)
       @log << [:applied, PhComposer::Zones::ZONE_STORE.read(group).fetch("id")]
     end
 
@@ -806,16 +807,16 @@ class ZoneRepairTest < PhComposerTestCase
     PhComposer::Registry.install([child_feature("test.child") do |request, proposal, description|
       seen << [request.owner, PhComposer::DeepCopy.call(description)]
       description["zone_path"] << 0
-      proposal.add_step(ChildStep.new(log, description.fetch("zone_path").first), :scopes => [])
+      proposal.add_step(ChildStep.new(log, description.fetch("zone_path")[0...-1]), :scopes => [])
       [{ "kind" => "test.child.part", "id" => "cpt_000000000001" }]
     end])
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
     owner, description = seen.last
     assert_equal "test.child", owner
-    assert_equal [copy.persistent_id], description.fetch("zone_path")
+    assert_equal zone_path(copy.persistent_id), description.fetch("zone_path")
     assert_equal old_id, description.fetch("old_zone_id")
     assert_equal result.dig("value", "zone_id"), description.fetch("new_zone_id")
     assert_equal description.fetch("new_zone_id"), description.fetch("mapping").fetch(old_id)
@@ -827,11 +828,11 @@ class ZoneRepairTest < PhComposerTestCase
   def test_a_contributed_step_that_cannot_be_restored_refuses_the_whole_transition
     _original, copy = shared_copy(940)
     PhComposer::Registry.install([child_feature("test.child") do |_request, proposal, description|
-      proposal.add_step(UnrestorableStep.new([], description.fetch("zone_path").first), :scopes => [])
+      proposal.add_step(UnrestorableStep.new([], description.fetch("zone_path")), :scopes => [])
       []
     end])
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     refute_equal "completed", result.fetch("status")
     assert_equal "none", result.fetch("effect")
@@ -841,11 +842,11 @@ class ZoneRepairTest < PhComposerTestCase
   def test_a_contributor_that_changes_an_earlier_step_refuses
     _original, copy = shared_copy(960)
     PhComposer::Registry.install([child_feature("test.child") do |_request, proposal, description|
-      proposal.steps.unshift(ChildStep.new([], description.fetch("zone_path").first))
+      proposal.steps.unshift(ChildStep.new([], description.fetch("zone_path")))
       []
     end])
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal "proposal.contribution_replaced", result.fetch("code")
     assert_equal %w[shared_definition shared_definition], zone_states
@@ -857,7 +858,7 @@ class ZoneRepairTest < PhComposerTestCase
       [nil, 123, { "kind" => "ph_composer.zones.zone", "id" => "zon_000000000001" }]
     end])
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal "none", result.fetch("effect")
     refute_equal "completed", result.fetch("status")
@@ -871,7 +872,7 @@ class ZoneRepairTest < PhComposerTestCase
       raise PhComposer::CodedError.new(code, "The child's records cannot follow the copy.")
     end])
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal code, result.fetch("code")
     described = API.describe(:name => MAKE_INDEPENDENT)
@@ -884,7 +885,7 @@ class ZoneRepairTest < PhComposerTestCase
     _original, copy = shared_copy(980)
     log = []
     first = child_feature("test.child_a") do |_request, proposal, description|
-      proposal.add_step(ChildStep.new(log, description.fetch("zone_path").first), :scopes => [])
+      proposal.add_step(ChildStep.new(log, description.fetch("zone_path")), :scopes => [])
       []
     end
     second = child_feature("test.child_b") do |*_args|
@@ -892,7 +893,7 @@ class ZoneRepairTest < PhComposerTestCase
     end
     PhComposer::Registry.install([first, second])
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy.persistent_id) })
 
     assert_equal "target.changed", result.fetch("code")
     assert_equal "none", result.fetch("effect")
@@ -927,14 +928,27 @@ class ZoneRepairTest < PhComposerTestCase
 
   # A Zone with classified Faces and a copy made the way SketchUp makes one: a second Group over the
   # same definition, carrying a copy of the Zone record.
+  def building
+    PhComposer::Scope.active(@model).group
+  end
+
+  def zone_path(*ids)
+    building ? [building.persistent_id, *ids] : ids
+  end
+
+  def restore_zone(zone_id)
+    @model.active_path = [building] if building
+    invoke("ph_composer.zones.restore", { "parent_path" => [building.persistent_id], "zone_id" => zone_id })
+  end
+
   def shared_copy(base)
     original = box_group(base, 3)
     @model.entities << original
-    make_zone(original)
+    original = make_zone(original)
     classify_all
     copy = Sketchup::Group.new(base + 50, original.entities)
     copy.set_attribute("ph_composer.zone", "record", original.get_attribute("ph_composer.zone", "record"))
-    @model.entities << copy
+    building.entities << copy
     treat_duplicates_as_existing(@model)
     [original, copy]
   end
@@ -948,11 +962,11 @@ class ZoneRepairTest < PhComposerTestCase
     child = box_group(base + 10, 3)
     original = Sketchup::Group.new(base, Sketchup::Entities.new([child]))
     @model.entities << original
-    make_zone(original)
+    original = make_zone(original)
     classify_all
     copy = Sketchup::Group.new(base + 50, original.entities)
     copy.set_attribute("ph_composer.zone", "record", original.get_attribute("ph_composer.zone", "record"))
-    @model.entities << copy
+    building.entities << copy
     treat_duplicates_as_existing(@model)
     [original, copy]
   end
@@ -974,7 +988,9 @@ class ZoneRepairTest < PhComposerTestCase
   end
 
   def make_zone(group)
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [group.persistent_id] })
+    result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [group.persistent_id] })
+    path = result.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    PhComposer::OccurrencePath.entity_at(@model, path)
   end
 
   def classify_all
@@ -1008,7 +1024,7 @@ class ZoneRepairTest < PhComposerTestCase
     end
     copy = Sketchup::Group.new(base, Sketchup::Entities.new(faces))
     copy.set_attribute("ph_composer.zone", "record", group.get_attribute("ph_composer.zone", "record"))
-    @model.entities << copy
+    building.entities << copy
     treat_duplicates_as_existing(@model)
     copy
   end
@@ -1019,8 +1035,7 @@ class ZoneRepairTest < PhComposerTestCase
     left = Sketchup::Face.new(501, {}, :points => outline, :normal => Geom::Vector3d.new(1, 0, 0))
     right = Sketchup::Face.new(502, {}, :points => outline.reverse, :normal => Geom::Vector3d.new(-1, 0, 0))
     groups = [Sketchup::Group.new(500, Sketchup::Entities.new([left])),
-              Sketchup::Group.new(510, Sketchup::Entities.new([right]))]
-    groups.each do |group|
+              Sketchup::Group.new(510, Sketchup::Entities.new([right]))].map do |group|
       @model.entities << group
       make_zone(group)
     end
@@ -1034,14 +1049,14 @@ class ZoneRepairTest < PhComposerTestCase
   def exploded_zone
     group = box_group(600, 3)
     @model.entities << group
-    make_zone(group)
+    group = make_zone(group)
     zone_id = ZONE_STORE.read(group).fetch("id")
     classify_all
     write_managed_zone(group, :faces => group.entities.to_a, :id => zone_id, :name => "Loft",
                               :building_segment => "Attic", :level => "L2")
     members = group.entities.to_a
-    @model.entities.delete(group)
-    members.each { |face| @model.entities << face }
+    building.entities.delete(group)
+    members.each { |face| building.entities << face }
     [group, zone_id]
   end
 

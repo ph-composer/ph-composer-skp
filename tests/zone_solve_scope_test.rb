@@ -22,6 +22,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     @context = API.connect(:session_id => @session.id)
     @sequence = 0
     @next_id = 1_000
+    @zones = {}
   end
 
   def test_partial_cut_reports_glued_instances_on_either_side_without_changing_geometry
@@ -29,7 +30,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
       wall(101, 0, 0, 4, 0, 3, :east)
       wall(102, 0, 2, 6, 0, 3, :west)
       author
-      group = @model.entities.to_a.public_send(side)
+      group = building.entities.to_a.public_send(side)
       face = group.entities.to_a.grep(Sketchup::Face).first
       instance = group.entities.add_instance(Sketchup::ComponentDefinition.new, Geom::Transformation.new)
       instance.glued_to = face
@@ -42,7 +43,8 @@ class ZoneSolveScopeTest < PhComposerTestCase
       assert_equal before, faces
       assert_equal revision, @session.revision
       assert_same face, instance.glued_to
-      @model.entities.erase_entities(@model.entities.to_a)
+      building.entities.erase_entities(building.entities.to_a)
+      @zones.clear
     end
   end
 
@@ -50,8 +52,8 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(103, 0, 0, 4, 0, 3, :east)
     wall(104, 0, 0, 4, 0, 3, :west)
     author
-    originals = @model.entities.to_a.map { |group| group.entities.to_a.grep(Sketchup::Face).first }
-    @model.entities.to_a.each_with_index do |group, index|
+    originals = building.entities.to_a.map { |group| group.entities.to_a.grep(Sketchup::Face).first }
+    building.entities.to_a.each_with_index do |group, index|
       instance = group.entities.add_instance(Sketchup::ComponentDefinition.new, Geom::Transformation.new)
       instance.glued_to = originals[index]
     end
@@ -61,7 +63,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_empty finding_codes(result)
     assert_equal 2, faces.length
     assert_equal %w[Surface Surface], boundary_conditions
-    assert_equal originals, @model.entities.to_a.map { |group| group.entities.to_a.grep(Sketchup::Face).first }
+    assert_equal originals, building.entities.to_a.map { |group| group.entities.to_a.grep(Sketchup::Face).first }
   end
 
   def test_a_repeat_solve_counts_every_pair_as_already_paired
@@ -105,7 +107,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(105, 0, 0, 4, 0, 3, :east)
     wall(106, 0, 1, 3, 0, 3, :west)
     author
-    group = @model.entities.to_a.last
+    group = building.entities.to_a.last
     face = group.entities.to_a.grep(Sketchup::Face).first
     instance = group.entities.add_instance(Sketchup::ComponentDefinition.new, Geom::Transformation.new)
     instance.glued_to = face
@@ -125,7 +127,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     author
     params = { "zones" => all_references }
     preview = API.preview(:context => @context, :name => "ph_composer.zones.solve_adjacency", :params => params)
-    group = @model.entities.to_a.last
+    group = building.entities.to_a.last
     face = group.entities.to_a.grep(Sketchup::Face).first
     before_geometry = PhComposer::FaceCapture.call(face, Geom::Transformation.new)
     revision = @session.revision
@@ -156,7 +158,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     action.handler.call(request, proposal)
     step = proposal.steps.first
     assert_equal [false, false], %w[left right].map { |side| step.descriptor.fetch(side).fetch("has_glued_instances") }
-    group = @model.entities.to_a.last
+    group = building.entities.to_a.last
     face = group.entities.to_a.grep(Sketchup::Face).first
     instance = group.entities.add_instance(Sketchup::ComponentDefinition.new, Geom::Transformation.new)
     instance.glued_to = face
@@ -213,7 +215,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(310, 0, 0, 4, 0, 3, :west)
     wall(320, 9, 0, 4, 0, 3, :east)
     author
-    scoped = all_references.select { |reference| [[300], [320]].include?(reference.fetch("zone_path")) }
+    scoped = all_references.select do |reference|
+      [zone_path(300), zone_path(320)].include?(reference.fetch("zone_path"))
+    end
 
     result = solve(scoped)
 
@@ -295,9 +299,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(640, 0, 0, 4, 0, 3, :east)
     wall(650, 0, 2, 6, 0, 3, :west)
     author
-    original = faces.find { |face| face.dig("reference", "zone_path") == [640] }
+    original = faces.find { |face| face.dig("reference", "zone_path") == zone_path(640) }
     original_id = original.dig("reference", "entity_id")
-    entity = @model.entities.to_a.find { |candidate| candidate.persistent_id == 640 }.entities.to_a.first
+    entity = @zones.fetch(640).entities.to_a.first
     store = PhComposer::Zones::Faces::FACE_STORE
     external_id = "atz_000000000001"
     envelope = COPY_EXTENSION.envelope("external_id" => external_id, "marker" => original_id)
@@ -306,7 +310,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
 
     result = solve(all_references)
 
-    pieces = faces.select { |face| face.dig("reference", "zone_path") == [640] }
+    pieces = faces.select { |face| face.dig("reference", "zone_path") == zone_path(640) }
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
     assert_equal 2, pieces.length
@@ -322,7 +326,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(642, 0, 0, 4, 0, 3, :east)
     wall(652, 0, 2, 6, 0, 3, :west)
     author
-    entity = @model.entities.to_a.find { |candidate| candidate.persistent_id == 642 }.entities.to_a.first
+    entity = @zones.fetch(642).entities.to_a.first
     store = PhComposer::Zones::Faces::FACE_STORE
     before = store.read(entity)
     store.write(entity, before.merge("extension_data" => {
@@ -345,7 +349,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(644, 0, 0, 6, 0, 4, :east)
     wall(654, 0, 1, 5, 1, 3, :west)
     author
-    entity = @model.entities.to_a.find { |candidate| candidate.persistent_id == 654 }.entities.to_a.first
+    entity = @zones.fetch(654).entities.to_a.first
     store = PhComposer::Zones::Faces::FACE_STORE
     old_id = store.read(entity).fetch("id")
     envelope = COPY_EXTENSION.envelope("external_id" => "atz_000000000001", "marker" => old_id)
@@ -403,7 +407,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal 2, shared.length
     assert(shared.all? { |face| (face.fetch("area_m2") - 8.0).abs < 1.0e-6 })
     larger = faces.find do |face|
-      face.dig("reference", "zone_path") == [660] && face.dig("values", "boundary_condition") == "Outdoors"
+      face.dig("reference", "zone_path") == zone_path(660) && face.dig("values", "boundary_condition") == "Outdoors"
     end
 
     assert_in_delta 24.0 - 8.0, larger.fetch("area_m2")
@@ -426,7 +430,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(692, 0, 0, 4, 0, 3, :east)
     wall(694, 0, 2, 6, 0, 3, :west)
     author
-    doomed = @model.entities.to_a.find { |entity| entity.persistent_id == 694 }
+    doomed = @zones.fetch(694)
     doomed.entities.define_singleton_method(:add_face) { |_points| raise IOError, "the host refused the cut" }
 
     result = solve(all_references)
@@ -442,7 +446,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(696, 0, 0, 4, 0, 3, :east)
     wall(698, 0, 2, 6, 0, 3, :west)
     author
-    entity = @model.entities.to_a.find { |candidate| candidate.persistent_id == 696 }.entities.to_a.first
+    entity = @zones.fetch(696).entities.to_a.first
     store = PhComposer::Zones::Faces::FACE_STORE
     record = store.read(entity)
     store.write(entity, record.merge(
@@ -482,7 +486,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(712, 0, 0, 6, 0, 3, :west)
     wall(722, 0, 6, 12, 0, 3, :west)
     author
-    original = faces.find { |face| face.dig("reference", "zone_path") == [702] }.dig("reference", "entity_id")
+    original = faces.find { |face| face.dig("reference", "zone_path") == zone_path(702) }.dig("reference", "entity_id")
     params = { "zones" => all_references }
     first_preview = API.preview(:context => @context, :name => "ph_composer.zones.solve_adjacency", :params => params)
     second_preview = API.preview(:context => @context, :name => "ph_composer.zones.solve_adjacency", :params => params)
@@ -511,7 +515,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal 2, result.dig("value", "pair_ids").length
     assert_equal 5, faces.length
     rest = faces.find { |face| face.dig("values", "boundary_condition") == "Outdoors" }
-    assert_equal [704], rest.dig("reference", "zone_path")
+    assert_equal zone_path(704), rest.dig("reference", "zone_path")
     assert_in_delta 12.0, rest.fetch("area_m2")
   end
 
@@ -580,7 +584,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(762, 0, 0, 4, 0, 3, :west)
     wall(772, 0, 8, 12, 0, 3, :west)
     author
-    entity = @model.entities.to_a.find { |zone| zone.persistent_id == 752 }.entities.to_a.first
+    entity = @zones.fetch(752).entities.to_a.first
     store = PhComposer::Zones::Faces::FACE_STORE
     original_id = store.read(entity).fetch("id")
     payload = COPY_EXTENSION.envelope("external_id" => "atz_000000000001", "marker" => original_id)
@@ -588,7 +592,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
                                                  "extension_data" => { COPY_EXTENSION.namespace => payload }))
 
     assert_equal "committed", solve(all_references).fetch("effect")
-    pieces = faces.select { |face| face.dig("reference", "zone_path") == [752] }
+    pieces = faces.select { |face| face.dig("reference", "zone_path") == zone_path(752) }
     assert_equal 3, pieces.length
     assert_includes pieces.map { |face| face.dig("reference", "entity_id") }, original_id
     pieces.each do |face|
@@ -603,7 +607,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(764, 0, 0, 6, 0, 3, :west)
     wall(774, 0, 6, 12, 0, 3, :west)
     author
-    entity = @model.entities.to_a.find { |zone| zone.persistent_id == 754 }.entities.to_a.first
+    entity = @zones.fetch(754).entities.to_a.first
     store = PhComposer::Zones::Faces::FACE_STORE
     store.write(entity, store.read(entity).merge("extension_data" => {
       COPY_EXTENSION.namespace => COPY_EXTENSION.envelope("external_id" => "atz_000000000001")
@@ -625,7 +629,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(776, 0, 8, 12, 0, 3, :west)
     author
     snapshot = faces
-    zone = @model.entities.to_a.find { |entity| entity.persistent_id == 756 }
+    zone = @zones.fetch(756)
     original_add = zone.entities.method(:add_face)
     calls = 0
     zone.entities.define_singleton_method(:add_face) do |points|
@@ -670,7 +674,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     before = store.read(entity).merge("user_data" => { "note" => "keep" },
                                       "extension_data" => { "other.ext" => { "payload" => [1, 2] } })
     store.write(entity, before)
-    @model.entities.erase_entities(right)
+    building.entities.erase_entities(right)
 
     result = solve(all_references)
 
@@ -679,9 +683,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     expected = before.reject { |key, _value| %w[adjacency boundary_condition].include?(key) }
     assert_equal expected, store.read(entity)
     @model.undo
-    assert_equal before, store.read(@model.entities.to_a.first.entities.to_a.first)
+    assert_equal before, store.read(building.entities.to_a.first.entities.to_a.first)
     @model.redo
-    assert_equal expected, store.read(@model.entities.to_a.first.entities.to_a.first)
+    assert_equal expected, store.read(building.entities.to_a.first.entities.to_a.first)
   end
 
   def test_solving_after_only_the_counterpart_face_is_deleted_retires_the_survivor
@@ -724,21 +728,21 @@ class ZoneSolveScopeTest < PhComposerTestCase
     _left, right = paired_walls
     right.transformation = Geom::Transformation.translation([100, 0, 0])
     wall(930, 9, 0, 4, 0, 3, :west)
-    duplicate = @model.entities.to_a.last
+    duplicate = building.entities.to_a.last
     store = PhComposer::Zones::ZONE_STORE
     store.write(duplicate, store.read(duplicate).merge("id" => store.read(right).fetch("id")))
-    before = PhComposer::Zones::Faces::FACE_STORE.read(@model.entities.to_a.first.entities.to_a.first)
+    before = PhComposer::Zones::Faces::FACE_STORE.read(building.entities.to_a.first.entities.to_a.first)
 
     result = solve([all_references.first])
 
     assert_equal %w[refused target.ambiguous none], result.values_at("status", "code", "effect")
-    assert_equal before, PhComposer::Zones::Faces::FACE_STORE.read(@model.entities.to_a.first.entities.to_a.first)
+    assert_equal before, PhComposer::Zones::Faces::FACE_STORE.read(building.entities.to_a.first.entities.to_a.first)
   end
 
   def test_an_exploded_counterpart_is_unresolved_not_deleted
     _left, right = paired_walls
-    @model.entities << right.entities.to_a.first
-    @model.entities.erase_entities(right)
+    building.entities << right.entities.to_a.first
+    building.entities.erase_entities(right)
     before = boundary_conditions
 
     result = solve(all_references)
@@ -751,9 +755,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     _left, right = paired_walls
     store = PhComposer::Zones::Faces::FACE_STORE
     copied = store.read(right.entities.to_a.first)
-    @model.entities.erase_entities(right)
+    building.entities.erase_entities(right)
     wall(930, 9, 0, 4, 0, 3, :west)
-    store.write(@model.entities.to_a.last.entities.to_a.first, copied)
+    store.write(building.entities.to_a.last.entities.to_a.first, copied)
 
     result = solve([all_references.first])
 
@@ -766,19 +770,20 @@ class ZoneSolveScopeTest < PhComposerTestCase
     store = PhComposer::Zones::Faces::FACE_STORE
     left_face = left.entities.to_a.first
     right_face = right.entities.to_a.first
-    left_record = store.read(left_face)
-    right_record = store.read(right_face)
+    left_record, right_record = [left_face, right_face].map { |face| store.read(face) }
     wrapper = Sketchup::Group.new(935, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << right
     count = @model.operation_starts.length
 
     rows = faces
 
-    assert_equal [935, 920], rows.find { |row| row.dig("reference", "entity_id") == right_record.fetch("id") }
-                                 .dig("reference", "zone_path")
+    assert_equal [building.persistent_id, 935, right.persistent_id],
+                 rows.find { |row| row.dig("reference", "entity_id") == right_record.fetch("id") }
+                     .dig("reference", "zone_path")
     assert_equal %w[unresolved unresolved], rows.map { |row| row.fetch("adjacency_state") }.sort
-    assert_equal [920], store.read(right.entities.to_a.first).dig("adjacency", "self", "zone_path")
+    assert_equal [building.persistent_id, right.persistent_id],
+                 store.read(right.entities.to_a.first).dig("adjacency", "self", "zone_path")
     assert_equal count, @model.operation_starts.length
 
     preview = API.preview(:context => @context, :name => "ph_composer.zones.solve_adjacency",
@@ -794,7 +799,8 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal %w[completed ok committed], result.values_at("status", "code", "effect")
     assert_equal count + 1, @model.operation_starts.length
     assert_equal %w[current current], faces.map { |row| row.fetch("adjacency_state") }
-    assert_equal [935, 920], store.read(right_face).dig("adjacency", "self", "zone_path")
+    assert_equal [building.persistent_id, 935, right.persistent_id],
+                 store.read(right_face).dig("adjacency", "self", "zone_path")
     assert_equal right_record.fetch("id"), store.read(right_face).fetch("id")
     assert_equal left_record.fetch("id"), store.read(left_face).fetch("id")
     assert_equal "none", solve(all_references).fetch("effect")
@@ -802,7 +808,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
 
     @model.undo
     assert_equal %w[unresolved unresolved], faces.map { |row| row.fetch("adjacency_state") }.sort
-    undone_wrapper = @model.entities.to_a.find { |entity| entity.persistent_id == 935 }
+    undone_wrapper = building.entities.to_a.find { |entity| entity.persistent_id == 935 }
     assert_equal right_record, store.read(undone_wrapper.entities.to_a.first.entities.to_a.first)
     @model.redo
     assert_equal %w[current current], faces.map { |row| row.fetch("adjacency_state") }
@@ -810,9 +816,11 @@ class ZoneSolveScopeTest < PhComposerTestCase
 
   def test_an_old_caller_zone_reference_remains_strict_after_reparenting
     _left, right = paired_walls
-    old_reference = all_references.find { |reference| reference.fetch("zone_path") == [920] }
+    old_reference = all_references.find do |reference|
+      reference.fetch("zone_path") == [building.persistent_id, right.persistent_id]
+    end
     wrapper = Sketchup::Group.new(934, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << right
     before = faces
     count = @model.operation_starts.length
@@ -835,7 +843,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     left.entities << copied_face
     store.write(copied_face, record)
     wrapper = Sketchup::Group.new(937, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << left
     count = @model.operation_starts.length
 
@@ -860,9 +868,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     copied = Sketchup::Face.new(944, {}, :points => face.outer_loop.vertices.map(&:position),
                                          :normal => face.normal)
     store.write(copied, store.read(face))
-    @model.entities << copied
+    building.entities << copied
     wrapper = Sketchup::Group.new(945, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << right
     before = store.read(face)
     count = @model.operation_starts.length
@@ -882,9 +890,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     copied = Sketchup::Face.new(946, {}, :points => face.outer_loop.vertices.map(&:position),
                                          :normal => face.normal)
     store.write(copied, store.read(face))
-    @model.entities << copied
+    building.entities << copied
     wrapper = Sketchup::Group.new(947, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << right
     before = store.read(face)
     count = @model.operation_starts.length
@@ -914,9 +922,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     stamp_store.write(replacement_face, stamp_store.read(old_face))
     replacement_zone = Sketchup::Group.new(938, Sketchup::Entities.new([replacement_face]))
     zone_store.write(replacement_zone, zone_store.read(right))
-    @model.entities.erase_entities(right)
+    building.entities.erase_entities(right)
     wrapper = Sketchup::Group.new(940, Sketchup::Entities.new([replacement_zone]))
-    @model.entities << wrapper
+    building.entities << wrapper
 
     assert_equal %w[unresolved unresolved], faces.map { |row| row.fetch("adjacency_state") }.sort
     result = solve(all_references)
@@ -924,7 +932,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal %w[completed committed], result.values_at("status", "effect")
     assert_equal %w[current current], faces.map { |row| row.fetch("adjacency_state") }
     after = face_store.read(replacement_face)
-    assert_equal [940, 938], after.dig("adjacency", "self", "zone_path")
+    assert_equal [building.persistent_id, 940, 938], after.dig("adjacency", "self", "zone_path")
     assert_equal [939], after.dig("adjacency", "self", "entity_path")
     assert_equal old_record.fetch("id"), after.fetch("id")
     assert_equal preserved.fetch("user_data"), after.fetch("user_data")
@@ -936,7 +944,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     _left, right = paired_walls
     right.transformation = Geom::Transformation.translation([100, 0, 0])
     wrapper = Sketchup::Group.new(941, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << right
     before = faces
 
@@ -954,11 +962,13 @@ class ZoneSolveScopeTest < PhComposerTestCase
     left, right = paired_walls
     right.transformation = Geom::Transformation.translation([100, 0, 0])
     wrapper = Sketchup::Group.new(942, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << right
     before = faces
     count = @model.operation_starts.length
-    left_reference = all_references.find { |reference| reference.fetch("zone_path") == [left.persistent_id] }
+    left_reference = all_references.find do |reference|
+      reference.fetch("zone_path") == [building.persistent_id, left.persistent_id]
+    end
 
     result = solve([left_reference])
 
@@ -1010,7 +1020,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
   def test_failure_after_a_reparented_endpoint_retirement_rolls_back_the_pair
     left, right = paired_walls
     wrapper = Sketchup::Group.new(943, Sketchup::Entities.new)
-    @model.entities << wrapper
+    building.entities << wrapper
     wrapper.entities << right
     before = faces
     left.entities.to_a.first.define_singleton_method(:set_attribute) do |dictionary, key, value|
@@ -1104,7 +1114,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(670, 0, 2, 6, 0, 3, :west)
     author
     store = PhComposer::Zones::Faces::FACE_STORE
-    @model.entities.to_a.each do |group|
+    building.entities.to_a.each do |group|
       face = group.entities.to_a.first
       before = store.read(face)
       store.write(face, before.merge("extension_data" => {
@@ -1115,8 +1125,8 @@ class ZoneSolveScopeTest < PhComposerTestCase
     result = solve(all_references)
 
     assert_equal %w[completed committed], result.values_at("status", "effect")
-    engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
-    @model.entities.to_a.each do |group|
+    engine = PhComposer::Records::Engine.new(PhComposer::Scope.active(@model), PhComposer::Registry.current.catalog)
+    building.entities.to_a.each do |group|
       group.entities.to_a.grep(Sketchup::Face).each do |face|
         record = store.read(face)
         id = record.dig("extension_data", extension.namespace, "payload", "face_id")
@@ -1134,8 +1144,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     old_id = faces.first.fetch("reference").fetch("entity_id")
     store_external_reference
     kind = PhComposer::Zones::Faces::AttachedZone::RECORD_KIND
-    record = kind.store.read(@model, "atz_000000000001")
-    kind.store.write(@model, record.merge("extension_data" => {
+    holder = building || @model
+    record = kind.store.read(holder, "atz_000000000001")
+    kind.store.write(holder, record.merge("extension_data" => {
       "unavailable.incoming" => extension.envelope("face_id" => old_id)
     }))
     before = faces
@@ -1147,7 +1158,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_includes result.fetch("message"), old_id
     assert_includes result.fetch("message"), "No changes were retained."
     assert_equal before, faces
-    assert_equal old_id, kind.store.read(@model, record.fetch("id")).dig(
+    assert_equal old_id, kind.store.read(holder, record.fetch("id")).dig(
       "extension_data", "unavailable.incoming", "payload", "face_id"
     )
   end
@@ -1192,7 +1203,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(700, 0, 0, 4, 0, 3, :east)
     wall(710, 0, 2, 6, 0, 3, :west)
     author
-    group = @model.entities.to_a.first
+    group = building.entities.to_a.first
     store = PhComposer::Zones::ZONE_STORE
     before_record = store.read(group)
     id = faces.first.fetch("reference").fetch("entity_id")
@@ -1224,7 +1235,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(740, 0, 0, 4, 0, 3, :east)
     wall(750, 0, 2, 6, 0, 3, :west)
     author
-    group = @model.entities.to_a.first
+    group = building.entities.to_a.first
     store = PhComposer::Zones::ZONE_STORE
     store.write(group, store.read(group).merge("extension_data" => { "opaque.fixture" => { "payload" => {} } }))
     before = faces
@@ -1277,8 +1288,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
 
   def store_external_reference
     kind = PhComposer::Zones::Faces::AttachedZone::RECORD_KIND
-    kind.store.write(@model, "id" => "atz_000000000001", "schema_version" => 1,
-                             "name" => "Garage", "kind" => "garage", "temperature_reduction_factor" => 0.95)
+    kind.store.write(building || @model,
+                     "id" => "atz_000000000001", "schema_version" => 1, "name" => "Garage",
+                     "kind" => "garage", "temperature_reduction_factor" => 0.95)
   end
 
   def assert_split_copy_refusal(extension, envelope, code, status = nil)
@@ -1286,7 +1298,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(648, 0, 0, 4, 0, 3, :east)
     wall(658, 0, 2, 6, 0, 3, :west)
     author
-    entity = @model.entities.to_a.find { |candidate| candidate.persistent_id == 648 }.entities.to_a.first
+    entity = @zones.fetch(648).entities.to_a.first
     store = PhComposer::Zones::Faces::FACE_STORE
     store.write(entity, store.read(entity).merge("extension_data" => { extension.namespace => envelope }))
     snapshot = faces
@@ -1336,12 +1348,20 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal before, faces
   end
 
+  def building
+    PhComposer::Scope.active(@model).group
+  end
+
+  def zone_path(persistent_id)
+    [building.persistent_id, @zones.fetch(persistent_id).persistent_id]
+  end
+
   def paired_walls
     wall(910, 0, 0, 4, 0, 3, :east)
     wall(920, 0, 0, 4, 0, 3, :west)
     author
     assert_equal "committed", solve(all_references).fetch("effect")
-    @model.entities.to_a
+    building.entities.to_a
   end
 
   def invoke(name, params)
@@ -1381,7 +1401,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
     face = Sketchup::Face.new(@next_id += 1, {}, :points => points.map { |point| metres(point) },
                                                  :normal => Geom::Vector3d.new(facing == :east ? 1 : -1, 0, 0))
     @model.entities << Sketchup::Group.new(persistent_id, Sketchup::Entities.new([face]))
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [persistent_id] })
+    result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [persistent_id] })
+    path = result.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    @zones[persistent_id] = PhComposer::OccurrencePath.entity_at(@model, path)
   end
 
   def author

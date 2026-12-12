@@ -65,7 +65,9 @@ class FaceGestureTest < PhComposerTestCase
   # pointed at. Driven at a reduced bound: reaching 1,000 through real pairs needs a thousand-Face
   # model whose per-Face resolution makes the check take tens of seconds offline.
   def test_reciprocal_retirement_targets_count_towards_the_ceiling
-    left = solved_pairs(900, 2).select { |face| face.dig("reference", "zone_path") == [900] }
+    rows = solved_pairs(900, 2)
+    first_zone = rows.first.dig("reference", "zone_path")
+    left = rows.select { |face| face.dig("reference", "zone_path") == first_zone }
     # Set after the fixture, so building it is not itself bounded by the reduced ceiling.
     PhComposer::Zones::Faces.gesture_face_limit = 3
 
@@ -112,9 +114,9 @@ class FaceGestureTest < PhComposerTestCase
   end
 
   def test_a_host_failure_after_the_first_face_rolls_the_whole_gesture_back
-    make_box_zone(800, 3)
+    zone = make_box_zone(800, 3)
     faces = list_faces
-    group = @model.entities.to_a.find { |entity| entity.persistent_id == 800 }
+    group = PhComposer::OccurrencePath.entity_at(@model, zone.dig("reference", "zone_path"))
     group.entities.to_a.last.define_singleton_method(:set_attribute) do |dictionary, key, value|
       raise "the host refused the write" if dictionary == PhComposer::Zones::Faces::FACE_DICTIONARY
 
@@ -193,9 +195,10 @@ class FaceGestureTest < PhComposerTestCase
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces))
     @model.entities << group
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [base] })
+    outcome = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [base] })
+    path = outcome.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
     API.query(:context => @context, :name => "ph_composer.zones.list").dig("value", "zones")
-       .find { |zone| zone.dig("reference", "zone_path") == [base] }
+       .find { |zone| zone.dig("reference", "zone_path") == path }
   end
 
   # Two Zones sharing `count` full walls, classified and solved, so a gesture has real pairs to

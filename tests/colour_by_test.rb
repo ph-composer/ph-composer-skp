@@ -878,13 +878,18 @@ class ColourByTest < PhComposerTestCase
   def test_public_make_zone_refreshes_an_active_overlay_after_the_revision_advances
     zone_group(1_250, [nil])
     context = PhComposer::API.connect(:session_id => @session.id)
+    adopted_version = PhComposer::API.invoke(
+      :context => context, :name => "ph_composer.building_versions.adopt_outside",
+      :params => {}, :request => { "sequence" => 1, "expected_revision" => @session.revision }
+    )
+    assert_equal "completed", adopted_version.fetch("status"), adopted_version.inspect
     sources = PhComposer::API.query(:context => context, :name => "ph_composer.zones.options.adoption_preview")
                              .dig("value", "sources")
     adopted = PhComposer::API.invoke(:context => context, :name => "ph_composer.zones.options.adopt",
                                      :params => { "mappings" => sources.map { |source|
                                        { "source" => source.fetch("key"), "target_id" => nil,
                                          "name" => source.fetch("name"), "colour" => source.fetch("colour") }
-                                     } }, :request => { "sequence" => 1, "expected_revision" => @session.revision })
+                                     } }, :request => { "sequence" => 2, "expected_revision" => @session.revision })
     assert_equal "completed", adopted.fetch("status"), adopted.inspect
     loose_face = Sketchup::Face.new(1_261, {}, :points => [point(0, 0, 0), point(24, 0, 0),
                                                            point(24, 24, 0)])

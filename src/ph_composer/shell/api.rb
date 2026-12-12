@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 127
+    MINOR = 128
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -773,7 +773,12 @@ module PhComposer
                     "switch, delete, rename, reorder, set_existing, set_locked) with user_only metadata on " \
                     "describe (refused to agent callers as access.user_required), transition " \
                     "ph_composer.building_versions.paths_changed, and target.locked enforcement across active " \
-                    "Locked versions." }
+                    "Locked versions." },
+      { "minor" => 128, "date" => "2026-12-12",
+        "change" => "First Zone wraps in \"Building\" and migrates version-home records; root zones.make, " \
+                    "piping.groups.make, and ducting.groups.make adopt into the active Building Version; new " \
+                    "user-only ph_composer.building_versions.adopt_outside groups or adopts outside geometry " \
+                    "leaving site Shading outside." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

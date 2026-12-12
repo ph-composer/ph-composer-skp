@@ -37,17 +37,17 @@ class SegmentSettingsTest < PhComposerTestCase
 
     assert_equal [NOTE, RATING], result.fetch("namespaces")
     assert_equal operations + 1, @model.operations.length
-    saved = O::SEGMENTS.store.read(@model, segment.fetch("id"))
+    saved = segment_record(segment.fetch("id"))
     assert_equal %w[House #5588BB], saved.values_at("name", "colour")
     assert_equal({ "text" => "north wing" }, saved.dig("extension_data", NOTE, "payload"))
     assert_equal({ "stars" => 4 }, saved.dig("extension_data", RATING, "payload"))
     assert_equal "House", zone_record.dig("choice_evidence", "building_segment", "name"), "a rename reaches members"
     @model.undo
-    restored = O::SEGMENTS.store.read(@model, segment.fetch("id"))
+    restored = segment_record(segment.fetch("id"))
     assert_equal segment.dig("values", "name"), restored.fetch("name")
     assert_empty restored.fetch("extension_data", {})
     @model.redo
-    assert_equal({ "stars" => 4 }, O::SEGMENTS.store.read(@model, segment.fetch("id"))
+    assert_equal({ "stars" => 4 }, segment_record(segment.fetch("id"))
                                              .dig("extension_data", RATING, "payload"))
   end
 
@@ -59,7 +59,7 @@ class SegmentSettingsTest < PhComposerTestCase
                             :payloads => { NOTE => { "text" => "fine" }, RATING => { "stars" => 9 } })
     assert_equal %w[refused validation.failed none], outcome.values_at("status", "code", "effect"), outcome.inspect
     assert_equal revision, @session.revision
-    stored = O::SEGMENTS.store.read(@model, segment.fetch("id"))
+    stored = segment_record(segment.fetch("id"))
     assert_equal segment.dig("values", "name"), stored.fetch("name")
     assert_empty stored.fetch("extension_data", {})
     assert_empty logs
@@ -73,7 +73,7 @@ class SegmentSettingsTest < PhComposerTestCase
     completed(save(segment, :payloads => { NOTE => { "text" => "locked members" } }))
     assert_equal before, zone_record
     assert_equal({ "text" => "locked members" },
-                 O::SEGMENTS.store.read(@model, segment.fetch("id")).dig("extension_data", NOTE, "payload"))
+                 segment_record(segment.fetch("id")).dig("extension_data", NOTE, "payload"))
   end
 
   # A rename rewrites each member Zone's evidence, so a locked member refuses it as any option edit does.
@@ -84,7 +84,7 @@ class SegmentSettingsTest < PhComposerTestCase
     outcome = save(segment, :values => { "name" => "Renamed", "colour" => segment.dig("values", "colour") },
                             :payloads => { NOTE => { "text" => "with a rename" } })
     assert_equal %w[refused target.locked none], outcome.values_at("status", "code", "effect"), outcome.inspect
-    stored = O::SEGMENTS.store.read(@model, segment.fetch("id"))
+    stored = segment_record(segment.fetch("id"))
     assert_equal segment.dig("values", "name"), stored.fetch("name")
     assert_empty stored.fetch("extension_data", {})
   end
@@ -127,7 +127,7 @@ class SegmentSettingsTest < PhComposerTestCase
     blank = save(segment, :payloads => { ExampleSegmentNote::NAMESPACE => { "text" => " " } })
     assert_equal %w[refused validation.failed], blank.values_at("status", "code")
     completed(save(segment, :payloads => { ExampleSegmentNote::NAMESPACE => { "text" => "north" } }))
-    assert_equal({ "text" => "north" }, O::SEGMENTS.store.read(@model, segment.fetch("id"))
+    assert_equal({ "text" => "north" }, segment_record(segment.fetch("id"))
                                                  .dig("extension_data", ExampleSegmentNote::NAMESPACE, "payload"))
   end
 
@@ -247,8 +247,12 @@ class SegmentSettingsTest < PhComposerTestCase
     id ? rows.find { |row| row.fetch("id") == id } : rows.first
   end
 
+  def segment_record(id)
+    O::SEGMENTS.store.read(PhComposer::Scope.active(@model).group, id)
+  end
+
   def zone_record
-    Z::ZONE_STORE.read(@model.entities.grep(Sketchup::Group).first)
+    Z::ZONE_STORE.read(PhComposer::Scope.active(@model).group.entities.grep(Sketchup::Group).first)
   end
 
   def make_zone(id)
@@ -259,8 +263,10 @@ class SegmentSettingsTest < PhComposerTestCase
     end
     group = Sketchup::Group.new(id, Sketchup::Entities.new(faces))
     @model.entities << group
-    completed(invoke("#{Z::FEATURE_ID}.make", "parent_path" => [], "entity_ids" => [id]))
-    group
+    outcome = invoke("#{Z::FEATURE_ID}.make", "parent_path" => [], "entity_ids" => [id])
+    completed(outcome)
+    path = outcome.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    PhComposer::OccurrencePath.entity_at(@model, path)
   end
 
   def query(name, params = {})

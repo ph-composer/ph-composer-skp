@@ -27,7 +27,7 @@ class WindowPlacementHostTest < PhComposerTestCase
     count = @model.operations.length
     host = resolve(reference)
     assert_same faces.first, host.entity
-    assert_equal [group.persistent_id], host.parent_path
+    assert_equal assignment_zone_path(group), host.parent_path
     assert_empty host.values
     assert_nil STORE.read(faces.first)
     assert_equal count, @model.operations.length
@@ -38,7 +38,7 @@ class WindowPlacementHostTest < PhComposerTestCase
     wrapper = group.entities.to_a.first
     wrapper.transformation = Geom::Transformation.translation([10, 20, 30])
     host = resolve(assignment_faces.first.fetch("reference"))
-    assert_equal [group.persistent_id, wrapper.persistent_id], host.parent_path
+    assert_equal assignment_zone_path(group) + [wrapper.persistent_id], host.parent_path
     assert_same faces.first, host.entity
     assert_equal [10, 20, 30].map { |value| value * PhComposer::INCH_TO_M }, host.geometry.outer_loop.first
   end

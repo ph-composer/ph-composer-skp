@@ -35,11 +35,12 @@ class EntityReadsTest < PhComposerTestCase
   end
 
   def test_zones_page_in_path_order_and_the_cursor_is_bound
-    [300, 100, 200].each { |pid| make_zone(box(pid, 1)) }
+    zones = [300, 100, 200].map { |pid| make_zone(box(pid, 1)) }
+    expected = zones.map { |group| zone_path(group) }.sort
     first = read(ZONES, "limit" => 2).fetch("value")
     second = read(ZONES, "limit" => 2, "cursor" => first.fetch("next_cursor")).fetch("value")
 
-    assert_equal [[100], [200], [300]], (first.fetch("zones") + second.fetch("zones"))
+    assert_equal expected, (first.fetch("zones") + second.fetch("zones"))
       .map { |row| row.dig("reference", "zone_path") }
     assert_nil second.fetch("next_cursor")
     assert_equal "params.invalid", read(ZONES, "limit" => 2, "fields" => ["name"],
@@ -49,19 +50,19 @@ class EntityReadsTest < PhComposerTestCase
   end
 
   def test_a_duplicated_zone_identity_is_two_rows_filtered_by_id
-    original = box(100, 1)
-    make_zone(original)
+    original = make_zone(box(100, 1))
     copy = box(200, 1)
-    @model.entities << copy
+    PhComposer::Scope.active(@model).group.entities << copy
     PhComposer::Zones::ZONE_STORE.write(copy, PhComposer::Zones::ZONE_STORE.read(original))
     id = PhComposer::Zones::ZONE_STORE.read(original).fetch("id")
 
     rows = read(ZONES, "ids" => [id]).dig("value", "zones")
 
-    assert_equal [[100], [200]], rows.map { |row| row.dig("reference", "zone_path") }
+    assert_equal [zone_path(original), zone_path(copy)], rows.map { |row| row.dig("reference", "zone_path") }
     assert_equal %w[ambiguous ambiguous], rows.map { |row| row.fetch("state") }
-    paths = read(ZONES, "paths" => [[200]]).dig("value", "zones").map { |row| row.dig("reference", "zone_path") }
-    assert_equal [[200]], paths
+    rows = read(ZONES, "paths" => [zone_path(copy)]).dig("value", "zones")
+    paths = rows.map { |row| row.dig("reference", "zone_path") }
+    assert_equal [zone_path(copy)], paths
   end
 
   def test_faces_page_past_the_maximum_and_projections_carry_no_geometry
@@ -76,9 +77,10 @@ class EntityReadsTest < PhComposerTestCase
   end
 
   def test_faces_filter_by_zone_and_by_face_id
-    make_zone(box(100, 2))
-    make_zone(box(200, 3))
-    zone_id = read(ZONES).dig("value", "zones").find { |row| row.dig("reference", "zone_path") == [200] }.fetch("id")
+    first_zone = make_zone(box(100, 2))
+    second_zone = make_zone(box(200, 3))
+    zone_id = read(ZONES).dig("value", "zones")
+                         .find { |row| row.dig("reference", "zone_path") == zone_path(second_zone) }.fetch("id")
     faces = read(FACES, "zone_ids" => [zone_id]).dig("value", "faces")
     classified = invoke("ph_composer.zones.faces.classify",
                         "faces" => [faces.first.fetch("reference")],
@@ -88,13 +90,13 @@ class EntityReadsTest < PhComposerTestCase
     assert_equal 3, faces.length
     found = read(FACES, "ids" => [face_id]).dig("value", "faces").map { |row| row.dig("reference", "entity_id") }
     assert_equal [face_id], found
-    assert_equal 2, read(FACES, "zone_paths" => [[100]]).dig("value", "total")
+    assert_equal 2, read(FACES, "zone_paths" => [zone_path(first_zone)]).dig("value", "total")
   end
 
   # A projected read refuses an invalid stored record exactly as the whole-row read does.
   def test_a_projected_read_refuses_an_invalid_record_like_the_whole_read
-    make_zone(box(100, 1))
-    face = @model.entities.to_a.first.entities.to_a.first
+    zone = make_zone(box(100, 1))
+    face = zone.entities.to_a.first
     PhComposer::Zones::Faces::FACE_STORE.write(face, "id" => "fac_Ab12Cd34Ef56", "schema_version" => 1,
                                                      "face_type" => "Bogus")
 
@@ -120,14 +122,12 @@ class EntityReadsTest < PhComposerTestCase
   end
 
   def test_the_selected_face_delta_reuses_detached_identity_facts_and_refreshes_them_after_a_commit
-    original = box(100, 1)
-    other = box(200, 1)
-    make_zone(original)
-    make_zone(other)
+    original = make_zone(box(100, 1))
+    other = make_zone(box(200, 1))
     face = original.entities.to_a.first
     record = { "id" => "fac_Ab12Cd34Ef56", "schema_version" => 1, "face_type" => "Wall" }
     PhComposer::Zones::Faces::FACE_STORE.write(face, record)
-    @model.active_path = [original]
+    @model.active_path = [PhComposer::Scope.active(@model).group, original]
     PhComposer::Snapshot.build(@context)
     @model.selection.add(face)
 
@@ -182,6 +182,12 @@ class EntityReadsTest < PhComposerTestCase
 
   def make_zone(group)
     @model.entities << group
-    invoke("ph_composer.zones.make", "parent_path" => [], "entity_ids" => [group.persistent_id])
+    outcome = invoke("ph_composer.zones.make", "parent_path" => [], "entity_ids" => [group.persistent_id])
+    path = outcome.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    PhComposer::OccurrencePath.entity_at(@model, path)
+  end
+
+  def zone_path(group)
+    PhComposer::Scope.active(@model).entry.path + [group.persistent_id]
   end
 end

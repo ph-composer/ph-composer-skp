@@ -32,7 +32,7 @@ class ZoneFaceTest < PhComposerTestCase
     assert_equal %w[completed committed], made.values_at("status", "effect")
     assert_includes made.fetch("affected").map { |row| row.fetch("change") }, "grouped"
     zone = query("ph_composer.zones.list").dig("value", "zones", 0)
-    assert_equal [100], zone.dig("reference", "zone_path")
+    assert_equal [building.persistent_id, 100], zone.dig("reference", "zone_path")
     assert_equal "Zone 1", zone.dig("values", "name")
 
     faces = query("ph_composer.zones.faces.list").dig("value", "faces")
@@ -53,10 +53,10 @@ class ZoneFaceTest < PhComposerTestCase
     assert_equal({ "face_type" => "Wall", "boundary_condition" => "Outdoors" }, read_back.fetch("values"))
 
     @model.undo
-    current_group = @model.entities.to_a.find { |entity| entity.persistent_id == group.persistent_id }
+    current_group = building.entities.to_a.find { |entity| entity.persistent_id == group.persistent_id }
     assert_nil PhComposer::Zones::Faces::FACE_STORE.read(current_group.entities.to_a.first)
     @model.redo
-    current_group = @model.entities.to_a.find { |entity| entity.persistent_id == group.persistent_id }
+    current_group = building.entities.to_a.find { |entity| entity.persistent_id == group.persistent_id }
     assert_equal face_id, PhComposer::Zones::Faces::FACE_STORE.read(current_group.entities.to_a.first).fetch("id")
 
     @model.save("/tmp/ph-composer-p1b.skp")
@@ -76,7 +76,7 @@ class ZoneFaceTest < PhComposerTestCase
     made = invoke("ph_composer.zones.make", params)
 
     assert_equal "completed", made.fetch("status")
-    group = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) }
+    group = building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) }
     assert_equal "Workshop", group.name
     assert_equal "kept", face.get_attribute("other.extension", "payload")
     assert_equal [face, edge], group.entities.to_a
@@ -118,8 +118,9 @@ class ZoneFaceTest < PhComposerTestCase
   def test_copied_zone_identity_is_reported_ambiguous_and_refuses_mutation
     first = box_group(400)
     second = box_group(500)
-    @model.entities << first << second
+    @model.entities << first
     zone = make_group_zone(first)
+    building.entities << second
     PhComposer::Zones::ZONE_STORE.write(second, PhComposer::Zones::ZONE_STORE.read(first))
 
     rows = query("ph_composer.zones.list").dig("value", "zones")
@@ -221,6 +222,7 @@ class ZoneFaceTest < PhComposerTestCase
     @model.entities << left_group << right_group
     left_zone = make_group_zone(left_group)
     right_zone = make_group_zone(right_group)
+    right_group = zone_entity(right_zone)
     left_face = classify_only_face(left_zone, "Outdoors")
     right_face = classify_only_face(right_zone, "Outdoors")
     params = { "zones" => [left_zone.fetch("reference"), right_zone.fetch("reference")] }
@@ -259,6 +261,7 @@ class ZoneFaceTest < PhComposerTestCase
     @model.entities << left_group << right_group
     left_zone = make_group_zone(left_group)
     right_zone = make_group_zone(right_group)
+    right_group = zone_entity(right_zone)
     classify_only_face(left_zone, "Outdoors")
     classify_only_face(right_zone, "Outdoors")
     solve = { "zones" => [left_zone.fetch("reference"), right_zone.fetch("reference")] }
@@ -284,6 +287,7 @@ class ZoneFaceTest < PhComposerTestCase
     @model.entities << left_group << right_group
     left_zone = make_group_zone(left_group)
     right_zone = make_group_zone(right_group)
+    right_group = zone_entity(right_zone)
     classify_only_face(left_zone, "Outdoors")
     classify_only_face(right_zone, "Outdoors")
     invoke("ph_composer.zones.solve_adjacency",
@@ -530,8 +534,9 @@ class ZoneFaceTest < PhComposerTestCase
   def assert_shared_group_refusals
     rows = query("ph_composer.zones.faces.list").dig("value", "faces")
     face = rows.first
-    before = PhComposer::Zones::Faces::FACE_STORE.read(@model.entities.to_a.first.entities.to_a.first
-                                                           .entities.to_a.first)
+    zone_group = zone_entity(query("ph_composer.zones.list").dig("value", "zones", 0))
+    target_face = zone_group.entities.to_a.first.entities.to_a.first
+    before = PhComposer::Zones::Faces::FACE_STORE.read(target_face)
     operation_count = @model.operations.length
     classify = classify_params(face, "Floor", "Ground")
     reverse = { "face" => face.fetch("reference") }
@@ -548,9 +553,16 @@ class ZoneFaceTest < PhComposerTestCase
       assert_match(/Open that Group with Edit Group/, result.fetch("message"))
     end
     assert_equal operation_count, @model.operations.length
-    assert_equal [before], [PhComposer::Zones::Faces::FACE_STORE.read(@model.entities.to_a.first.entities.to_a
-                                                                         .first.entities.to_a.first)]
+    assert_equal [before], [PhComposer::Zones::Faces::FACE_STORE.read(target_face)]
     assert_equal rows, query("ph_composer.zones.faces.list").dig("value", "faces")
+  end
+
+  def building
+    PhComposer::Scope.active(@model).group
+  end
+
+  def zone_entity(zone)
+    PhComposer::OccurrencePath.entity_at(@model, zone.dig("reference", "zone_path"))
   end
 
   def invoke(name, params, proposal_digest = nil)
@@ -567,9 +579,10 @@ class ZoneFaceTest < PhComposerTestCase
   def make_group_zone(group)
     @model.selection.clear
     @model.selection.add(group)
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [group.persistent_id] })
+    result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [group.persistent_id] })
+    zone_path = result.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
     query("ph_composer.zones.list").dig("value", "zones").find do |zone|
-      zone.dig("reference", "zone_path") == [group.persistent_id]
+      zone.dig("reference", "zone_path") == zone_path
     end
   end
 

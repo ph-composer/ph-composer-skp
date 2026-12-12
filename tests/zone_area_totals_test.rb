@@ -32,7 +32,7 @@ class ZoneAreaTotalsTest < PhComposerTestCase
       dictionaries[dictionary.name] = values
     end
     copy = Sketchup::Group.new(id, group.entities, dictionaries, :transformation => transformation)
-    @model.entities << copy
+    (assignment_building&.entities || @model.entities) << copy
     copy
   end
 
@@ -64,7 +64,10 @@ class ZoneAreaTotalsTest < PhComposerTestCase
     treat_duplicates_as_existing
     totals = zones.to_h { |zone| [zone.dig("reference", "zone_path"), zone.fetch("face_area_m2")] }
     assert_equal 3, totals.length, "three path-qualified occurrences"
-    original, scaled, mirrored = totals.values_at([group.persistent_id], [350], [360])
+    building_path = PhComposer::Scope.active(@model).entry.path
+    original, scaled, mirrored = totals.values_at(assignment_zone_path(group),
+                                                  building_path + [350],
+                                                  building_path + [360])
     assert_in_delta 4 * original, scaled, 1e-9
     assert_in_delta original, mirrored, 1e-9
     zones.each do |zone|

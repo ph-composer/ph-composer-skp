@@ -39,7 +39,7 @@ class WindowZoneCopyTest < PhComposerTestCase
     copy = shared_copy(@original, 400)
     before = units_under(@original)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     assert_equal before, units_under(@original)
@@ -103,7 +103,7 @@ class WindowZoneCopyTest < PhComposerTestCase
     space_in(@original)
     copy = shared_copy(@original, 400)
     units = units_under(@original)
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     assert_equal units, units_under(@original)
     assert_equal space_ids(@original), %w[spc_SSSSSSSSSSSS vol_AAAAAAAAAAAA fsg_AAAAAAAAAAAA]
@@ -141,7 +141,7 @@ class WindowZoneCopyTest < PhComposerTestCase
     U.write(first, U.read(first).merge("extension_data" => { extension.namespace => extension.envelope(payload) }))
     copy = shared_copy(@original, 400)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     copied = units_under(copy)
@@ -160,7 +160,7 @@ class WindowZoneCopyTest < PhComposerTestCase
     [first, second].each { |unit| U.write(unit, shared) }
     copy = shared_copy(@original, 400)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     units_under(copy).each do |unit|
@@ -177,7 +177,7 @@ class WindowZoneCopyTest < PhComposerTestCase
     copy.make_unique
     @original.entities.erase_entities(@original.entities.to_a.grep(Sketchup::ComponentInstance).first)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     copied_first, copied_second = units_under(copy)
@@ -213,12 +213,12 @@ class WindowZoneCopyTest < PhComposerTestCase
     inside = copy.entities.to_a.grep(Sketchup::ComponentInstance)
     inside.each { |unit| U.write(unit, U.read(inside.first).merge("id" => "wun_000000000009")) }
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     assert_equal %w[wun_000000000009 wun_000000000009], units_under(copy).map { |row| row.fetch("id") }
     pending = listed_units.select { |row| row.fetch("findings").any? { |f| f["code"] == "window.copy_id_pending" } }
-    assert_equal [[copy.persistent_id]] * 2, pending.map { |row| row.dig("reference", "entity_path").first(1) }
+    assert_equal [zone_path(copy)] * 2, pending.map { |row| row.dig("reference", "entity_path").first(2) }
 
     repair = invoke("ph_composer.windows.units.repair_copied_identities",
                     { "units" => pending.map { |row| row.fetch("reference") } })
@@ -256,10 +256,10 @@ class WindowZoneCopyTest < PhComposerTestCase
   def test_an_unreadable_unit_outside_the_copy_does_not_block_it
     stray = Sketchup::ComponentInstance.new(900, @model.definitions.add("Stray"), {})
     stray.set_attribute(U::STORE.dictionary, U::STORE.key, "{not json")
-    @model.entities << stray
+    building.entities << stray
     copy = shared_copy(@original, 400)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     assert_empty units_under(copy).map { |row| row["id"] } & units_under(@original).map { |row| row["id"] }
@@ -272,7 +272,7 @@ class WindowZoneCopyTest < PhComposerTestCase
     copy = shared_copy(@original, 400)
     zone_before = ZONE_STORE.read(copy)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     refute_equal "completed", result.fetch("status")
     assert_equal "none", result.fetch("effect")
@@ -285,14 +285,14 @@ class WindowZoneCopyTest < PhComposerTestCase
     U.write(unit, U.read(unit).merge("extension_data" => { "outside.vendor" => { "schema_version" => 2 } }))
     copy = shared_copy(@original, 400)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[refused copy.rule_missing none], result.values_at("status", "code", "effect"), result.inspect
   end
 
   def test_undo_removes_the_unit_ids_with_the_zone_and_redo_repeats_them
     copy = shared_copy(@original, 400)
-    invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
     repaired = units_in_model.map { |row| row["id"] }
 
     assert @model.undo
@@ -369,7 +369,7 @@ class WindowZoneCopyTest < PhComposerTestCase
     zone_before = ZONE_STORE.read(copy)
     units_before = units_under(copy)
 
-    result = invoke(MAKE_INDEPENDENT, { "zone_path" => [copy.persistent_id] })
+    result = invoke(MAKE_INDEPENDENT, { "zone_path" => zone_path(copy) })
 
     assert_equal %w[refused reference.invalid none], result.values_at("status", "code", "effect"), result.inspect
     assert_equal zone_before, ZONE_STORE.read(copy)
@@ -437,7 +437,7 @@ class WindowZoneCopyTest < PhComposerTestCase
   def shared_copy(group, base)
     copy = Sketchup::Group.new(base, group.entities)
     copy.set_attribute("ph_composer.zone", "record", group.get_attribute("ph_composer.zone", "record"))
-    @model.entities << copy
+    building.entities << copy
     treat_duplicates_as_existing(@model)
     copy
   end
@@ -447,8 +447,16 @@ class WindowZoneCopyTest < PhComposerTestCase
     PhComposer::ModelOperation.perform(@model, "Paste") { true }
     copy = Sketchup::Group.new(base, group.entities)
     copy.set_attribute("ph_composer.zone", "record", group.get_attribute("ph_composer.zone", "record"))
-    @model.entities << copy
+    building.entities << copy
     copy
+  end
+
+  def building
+    PhComposer::Scope.active(@model).group
+  end
+
+  def zone_path(group)
+    PhComposer::Scope.active(@model).entry.path + [group.persistent_id]
   end
 
   def units_under(group)
@@ -464,6 +472,6 @@ class WindowZoneCopyTest < PhComposerTestCase
   end
 
   def zone_groups
-    @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) && ZONE_STORE.read(entity) }
+    building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) && ZONE_STORE.read(entity) }
   end
 end

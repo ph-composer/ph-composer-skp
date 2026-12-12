@@ -212,6 +212,60 @@ module PhComposer
         { "id" => target.id, "locked" => locked }
       end
 
+      def adopt_outside(request, proposal, name: nil)
+        scope = request.scope
+        return adopt_outside_into_first(request, proposal, name) unless scope.versioned?
+
+        scope.require_writable!
+        active = BuildingVersions.find_writable_entry!(request.model, scope.entry.id, scope.entry.path)
+        entries = BuildingVersions.outside_entries(request.model)
+        if entries.empty?
+          return { "version_id" => active.id, "version_name" => active.name,
+                   "created_version" => false, "adopted_count" => 0 }
+        end
+        raise CodedError.new("target.locked", "Unlock outside Groups before adopting them.") if entries.any?(&:locked)
+
+        EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
+        slot_key = "building_versions.adopt_outside.#{active.id}"
+        step = AdoptOutsideStep.new(:outside_paths => entries.map(&:path), :slot_key => slot_key,
+                                    :target_id => active.id, :target_path => active.path)
+        scopes = [PhComposer::Operations::EntityScope.new([]),
+                  PhComposer::Operations::EntityScope.new(active.path), MutationScope.new]
+        proposal.add_step(step, :scopes => scopes)
+        request.contribute_transition(TRANSITION_PATHS_CHANGED, "reason" => "adopt_outside", "slot_key" => slot_key)
+        { "version_id" => active.id, "version_name" => active.name,
+          "created_version" => false, "adopted_count" => entries.length }
+      end
+
+      def adopt_outside_into_first(request, proposal, name)
+        unless BuildingVersions.index(request.model).empty?
+          raise CodedError.new("record.unreadable", "The file has Building Groups without a Building Versions state.")
+        end
+
+        entries = BuildingVersions.outside_entries(request.model)
+        if entries.empty?
+          raise CodedError.new("target.not_found",
+                               "There are no Zones or building groups at root to group into a Building Version.")
+        end
+        raise CodedError.new("target.locked", "Unlock outside Groups before grouping them.") if entries.any?(&:locked)
+
+        EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
+        version_name = name.nil? ? DEFAULT_FIRST_NAME : checked_unique_name!([], name)
+        version_id = Records::Identity.derived(
+          ID_PREFIX, "model" => request.model.guid, "revision" => request.revision,
+                     "operation" => "adopt_outside", "paths" => entries.map(&:path)
+        )
+        create_record = BuildingVersions.build_record(:id => version_id, :name => version_name)
+        slot_key = "building_versions.adopt_outside.#{version_id}"
+        step = AdoptOutsideStep.new(:outside_paths => entries.map(&:path), :slot_key => slot_key,
+                                    :create_record => create_record, :catalog => request.registry.catalog)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]), MutationScope.new])
+        request.contribute_transition(TRANSITION_PATHS_CHANGED, "reason" => "adopt_outside", "slot_key" => slot_key)
+        { "version_id" => version_id, "version_name" => version_name,
+          "created_version" => true, "adopted_count" => entries.length }
+      end
+      private_class_method :adopt_outside_into_first
+
       def find_editable_entry!(entries, version_id)
         raise CodedError.new("target.not_found", "No Building Version is active.") unless version_id
 

@@ -71,12 +71,13 @@ class ZoneCopyWatchTest < PhComposerTestCase
     assert @model.undo
     UI.run_timers
 
-    live = @model.entities.to_a.find { |entity| entity.persistent_id == copy.persistent_id }
+    live = building.entities.to_a.find { |entity| entity.persistent_id == copy.persistent_id }
     assert live, "the copied Group stays"
     assert_equal %w[shared_definition shared_definition], states
     assert_match(/^Undo also took back making the copied Zone independent/, @notices.last.first)
     assert_equal :warning, @notices.last.last
-    result = invoke("ph_composer.zones.make_independent", { "zone_path" => [copy.persistent_id] })
+    result = invoke("ph_composer.zones.make_independent",
+                    { "zone_path" => [building.persistent_id, copy.persistent_id] })
     assert_equal "completed", result.fetch("status"), "and the row's command still makes it independent"
   end
 
@@ -96,7 +97,7 @@ class ZoneCopyWatchTest < PhComposerTestCase
     assert @model.undo
     UI.run_timers
 
-    assert(@model.entities.to_a.any? { |entity| entity.persistent_id == earlier.persistent_id }, "the copy stays")
+    assert(building.entities.to_a.any? { |entity| entity.persistent_id == earlier.persistent_id }, "the copy stays")
     assert_match(/^Undo also took back making the copied Zone independent/, @notices.last.first)
   end
 
@@ -132,7 +133,8 @@ class ZoneCopyWatchTest < PhComposerTestCase
     UI.run_timers
     assert @model.undo
     UI.run_timers
-    result = invoke("ph_composer.zones.make_independent", { "zone_path" => [copy.persistent_id] })
+    result = invoke("ph_composer.zones.make_independent",
+                    { "zone_path" => [building.persistent_id, copy.persistent_id] })
     assert_equal "completed", result.fetch("status"), result.inspect
     PhComposer::ModelOperation.perform(@model, "Move") do
       @original.transformation = Geom::Transformation.translation([20, 0, 0])
@@ -153,7 +155,9 @@ class ZoneCopyWatchTest < PhComposerTestCase
     child = Sketchup::Group.new(1010, Sketchup::Entities.new(faces))
     parent = Sketchup::Group.new(1000, Sketchup::Entities.new([child]))
     @model.entities << parent
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [1000] })
+    made = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [1000] })
+    zone_entry = made.fetch("affected").find { |row| row["kind"] == "zone" }
+    parent = PhComposer::OccurrencePath.entity_at(@model, zone_entry.dig("reference", "zone_path"))
     copy = native_copy(parent, 1050)
     UI.run_timers
 
@@ -253,7 +257,7 @@ class ZoneCopyWatchTest < PhComposerTestCase
   def test_a_duplicate_that_was_already_there_is_left_for_the_explicit_command
     twin = Sketchup::Group.new(400, @original.entities)
     twin.set_attribute("ph_composer.zone", "record", @original.get_attribute("ph_composer.zone", "record"))
-    @model.entities << twin
+    building.entities << twin
     treat_duplicates_as_existing(@model)
     zone(900)
     UI.run_timers
@@ -266,9 +270,9 @@ class ZoneCopyWatchTest < PhComposerTestCase
     PhComposer::ModelOperation.perform(@model, "Move") do
       @original.transformation = Geom::Transformation.translation([10, 0, 0])
     end
-    @model.entities.delete(@original)
+    building.entities.delete(@original)
     definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([@original]), :name => "unit")
-    place = -> { @model.entities.add_instance(definition, Geom::Transformation.new) }
+    place = -> { building.entities.add_instance(definition, Geom::Transformation.new) }
     PhComposer::ModelOperation.perform(@model, "Place", &place)
     treat_duplicates_as_existing(@model)
     PhComposer::ModelOperation.perform(@model, "Copy", &place)
@@ -328,6 +332,10 @@ class ZoneCopyWatchTest < PhComposerTestCase
     store.singleton_class.send(:remove_method, :write)
   end
 
+  def building
+    PhComposer::Scope.active(@model).group
+  end
+
   def native_copy(group, base)
     native_copies(group, [base]).first
   end
@@ -338,7 +346,7 @@ class ZoneCopyWatchTest < PhComposerTestCase
       copy = Sketchup::Group.new(base, group.entities)
       copy.set_attribute("ph_composer.zone", "record", group.get_attribute("ph_composer.zone", "record"))
       yield copy, index if block_given?
-      @model.entities << copy
+      building.entities << copy
       copy
     end
   end
@@ -351,15 +359,17 @@ class ZoneCopyWatchTest < PhComposerTestCase
     end
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces))
     @model.entities << group
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [base] })
+    result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [base] })
+    zone_entry = result.fetch("affected").find { |row| row["kind"] == "zone" }
+    zone_path = zone_entry.dig("reference", "zone_path")
     rows = API.query(:context => @context, :name => "ph_composer.zones.faces.list").dig("value", "faces")
-    references = rows.select { |face| face.dig("reference", "zone_path") == [base] }.map { |face| face["reference"] }
+    references = rows.select { |face| face.dig("reference", "zone_path") == zone_path }.map { |face| face["reference"] }
     invoke("ph_composer.zones.faces.classify", {
       "faces" => references, "expected_values" => {},
       "intent" => { "face_type" => { "mode" => "set", "value" => "Wall" },
                     "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } }
     })
-    group
+    PhComposer::OccurrencePath.entity_at(@model, zone_path)
   end
 
   def invoke(name, params)
@@ -373,7 +383,7 @@ class ZoneCopyWatchTest < PhComposerTestCase
   end
 
   def zone_groups
-    @model.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) && ZONE_STORE.read(entity) }
+    building.entities.to_a.select { |entity| entity.is_a?(Sketchup::Group) && ZONE_STORE.read(entity) }
   end
 
   def states

@@ -384,7 +384,8 @@ class OccurrenceDetailTest < PhComposerTestCase
 
   def test_a_180_face_area_table_and_its_assembly_usage_read_in_scoped_pages
     assignment_zone(1000, 180)
-    assignment_zone(2000, 3)
+    second_zone, = assignment_zone(2000, 3)
+    second_path = assignment_zone_path(second_zone)
     assembly = assignment_assembly("Wall")
     faces = assignment_faces
     assert_equal "committed", assignment_invoke("#{P}.zones.faces.assign_assembly", assignment_params(faces, assembly))
@@ -405,10 +406,10 @@ class OccurrenceDetailTest < PhComposerTestCase
     assert_equal whole.fetch("unhosted_units"), rows_of("#{P}.windows.units.unhosted.list", {}, "units")
     assert_equal [unit_reference(loose)], whole.fetch("unhosted_units")
     refute_nil unit_reference(hosted)
-    zone = faces.find { |face| face.dig("reference", "zone_path") == [2000] }.dig("reference", "zone_id")
+    zone = faces.find { |face| face.dig("reference", "zone_path") == second_path }.dig("reference", "zone_id")
     scoped = rows_of("#{P}.windows.units.face_areas.list", { "zone_ids" => [zone] }, "faces")
     assert_equal whole.fetch("faces").select { |row| row.dig("reference", "zone_id") == zone }.sort_by(&key), scoped
-    assert_equal scoped, rows_of("#{P}.windows.units.face_areas.list", { "zone_paths" => [[2000]] }, "faces")
+    assert_equal scoped, rows_of("#{P}.windows.units.face_areas.list", { "zone_paths" => [second_path] }, "faces")
     assert_equal "target.not_found", query("#{P}.zones.faces.assembly_usage.faces",
                                            "assembly_id" => "asm_#{'Q' * 12}").fetch("code")
 
@@ -426,7 +427,7 @@ class OccurrenceDetailTest < PhComposerTestCase
     PhComposer::Registry.install([PhComposer::Windows]) unless PhComposer::Registry.installed?("ph_composer.windows")
     rings = (0...5).flat_map { |i| (0...5).map { |j| ring(0.5 + (i * 0.5), 0.5 + (j * 0.25), 0.5, 0.25) } }
     faces = zone_with(rings, :outer => [[0, 0], [20, 0], [20, 20], [0, 20]], :holes => [ring(0.5, 0.5, 2.5, 1.25)])
-    paths = faces.map { |face| [@group.persistent_id, face.persistent_id] }
+    paths = faces.map { |face| path(face) }
     whole = API.query(:context => @context, :name => "#{P}.windows.units.convert_review",
                       :params => { "paths" => paths })
                .fetch("value")
@@ -528,10 +529,10 @@ class OccurrenceDetailTest < PhComposerTestCase
     group = Sketchup::Group.new(@next_id += 1, Sketchup::Entities.new([Sketchup::Face.new(@next_id += 1, {},
                                                                                           :points => points)]))
     @model.entities << group
-    assert_equal "completed", assignment_invoke("#{P}.zones.make", "parent_path" => [],
-                                                                   "entity_ids" => [group.persistent_id])
-      .fetch("status")
-    wall = ->(row) { row.dig("reference", "zone_path") == [group.persistent_id] }
+    made = assignment_invoke("#{P}.zones.make", "parent_path" => [], "entity_ids" => [group.persistent_id])
+    assert_equal "completed", made.fetch("status")
+    zone_path = made.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    wall = ->(row) { row.dig("reference", "zone_path") == zone_path }
     intent = { "face_type" => { "mode" => "set", "value" => "Wall" },
                "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } }
     assignment_classify([assignment_faces.find(&wall)], intent)

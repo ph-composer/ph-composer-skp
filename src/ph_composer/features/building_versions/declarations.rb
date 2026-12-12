@@ -64,6 +64,13 @@ module PhComposer
                                 "True to lock this Building Version against edits; false to unlock it.")
         }).freeze
         SET_LOCKED_RESULT = object({ "id" => VERSION_ID, "locked" => { "type" => "boolean" } }).freeze
+        ADOPT_OUTSIDE_PARAMS = object({ "name" => VERSION_NAME }, :optional => ["name"]).freeze
+        ADOPT_OUTSIDE_RESULT = object({
+          "version_id" => VERSION_ID,
+          "version_name" => VERSION_NAME,
+          "created_version" => { "type" => "boolean" },
+          "adopted_count" => COUNT
+        }).freeze
       end
 
       READ_REFUSES = %w[record.unreadable].freeze
@@ -77,6 +84,8 @@ module PhComposer
       RENAME_REFUSES = (TARGET_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed"]).freeze
       REORDER_REFUSES = TARGET_REFUSES
       SET_LOCKED_REFUSES = CONTEXT_REFUSES
+      ADOPT_OUTSIDE_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition validation.failed
+                                                    copy.rule_missing]).uniq.freeze
 
       EXAMPLE_ID = "bvr_Ab12Cd34Ef56"
       EXAMPLE_SOURCE_ID = "bvr_Zz12Cd34Ef56"
@@ -141,6 +150,22 @@ module PhComposer
                                         "the active version.",
                        :examples => [{ "version_id" => EXAMPLE_ID }]) do |request, proposal|
           Operations.delete(request, proposal, :version_id => request.params.fetch("version_id"))
+        end
+        install_adopt_outside(feature)
+      end
+
+      def install_adopt_outside(feature)
+        feature.action("#{FEATURE_ID}.adopt_outside",
+                       :description => "Adopt root Zones, Spaces, and line groups outside every Building Group " \
+                                       "into the active Building Version, or group them into the first Building " \
+                                       "Version in an unversioned file, leaving site Shading outside.",
+                       :refuses => ADOPT_OUTSIDE_REFUSES, :transitions => [TRANSITION_PATHS_CHANGED],
+                       :params => Shapes::ADOPT_OUTSIDE_PARAMS, :result => Shapes::ADOPT_OUTSIDE_RESULT,
+                       :undo_name => "Adopt Outside Geometry", :user_only => true,
+                       :side_effects => "Re-places or groups outside building geometry into the active Building " \
+                                        "Group and rewrites internal adjacency pair paths.",
+                       :examples => [{}, { "name" => "Building" }]) do |request, proposal|
+          Operations.adopt_outside(request, proposal, :name => request.params["name"])
         end
       end
 

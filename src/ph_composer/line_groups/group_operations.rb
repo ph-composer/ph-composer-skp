@@ -23,22 +23,47 @@ module PhComposer
                                                     "#{paths.length} are named.")
         end
 
+        request.scope.require_writable! if request.scope.versioned?
         request.engine.find(spec.link_kind, link_id)
         containers, edges = Make.resolve!(spec, request.model, paths)
         refusal = Make.refusal(spec, request.model, containers, edges,
-                               :contained => ->(rows) { contained(spec, request, rows) })
+                               :contained => ->(rows) { contained(spec, request, rows) }, :scope => request.scope)
         GroupTarget.raise_refusal(refusal)
+        stage_make_step(spec, request, proposal, containers, edges, link_id)
+      end
+
+      def stage_make_step(spec, request, proposal, containers, edges, link_id)
         id = Records::Identity.allocator(request, request.params).call(spec.group_record_kind.id_prefix)
         record = spec.validate_group!(spec.new_group(id, link_id))
         parent_path = containers.map(&:persistent_id)
-        name = free_name(spec, request.model)
+        name = free_name(spec, request.scope)
         faces = Make.closed_faces(edges)
+        adopting = request.scope.versioned? && containers.none? { |entity| entity.equal?(request.scope.entry.entity) }
+        plan, scopes = make_step_plan(request, parent_path, adopting)
         proposal.add_step(MakeStep.new(:spec => spec, :record => record, :name => name, :parent_path => parent_path,
                                        :edge_ids => edges.map(&:persistent_id),
-                                       :face_ids => faces.map(&:persistent_id)),
-                          :scopes => [PhComposer::Operations::EntityScope.new(parent_path)])
-        { "group_id" => id, "name" => name, "removed_faces" => faces.length }
+                                       :face_ids => faces.map(&:persistent_id), **plan),
+                          :scopes => scopes)
+        make_result(request, id, name, faces.length, adopting)
       end
+
+      def make_step_plan(request, parent_path, adopting)
+        base = PhComposer::Operations::EntityScope.new(parent_path)
+        return [{}, [base]] unless adopting
+
+        active = request.scope.entry
+        [{ :adopt_version => { :id => active.id, :path => active.path } },
+         [base, PhComposer::Operations::EntityScope.new(active.path), BuildingVersions::MutationScope.new]]
+      end
+
+      def make_result(request, id, name, removed_faces, adopting)
+        base = { "group_id" => id, "name" => name, "removed_faces" => removed_faces }
+        return base.merge("adopted_into_version" => false) unless request.scope.versioned?
+
+        active = request.scope.entry
+        base.merge("adopted_into_version" => adopting, "version_id" => active.id, "version_name" => active.name)
+      end
+      private_class_method :stage_make_step, :make_step_plan, :make_result
 
       # The first free "<label> N" among the names of the feature's groups, wherever they sit.
       def free_name(spec, model)

@@ -52,7 +52,7 @@ class AttachedZoneCreateAssignTest < PhComposerTestCase
                     "boundary_condition" => { "mode" => "set", "value" => "Ground" } }
     })
     assert_equal "completed", classified.fetch("status")
-    entity = @model.entities.to_a.first.entities.to_a.first
+    entity = PhComposer::Scope.active(@model).group.entities.to_a.first.entities.to_a.first
     before = FACE_STORE.read(entity)
     before["user_data"] = { "firm.note" => "keep" }
     before["extension_data"] = { "example.extension" => { "schema_version" => 1, "payload" => { "x" => 7 } } }
@@ -131,7 +131,7 @@ class AttachedZoneCreateAssignTest < PhComposerTestCase
   end
 
   def test_second_face_host_failure_rolls_back_faces_and_record
-    entity = @model.entities.to_a.first.entities.to_a[1]
+    entity = PhComposer::Scope.active(@model).group.entities.to_a.first.entities.to_a[1]
     entity.define_singleton_method(:set_attribute) do |dictionary, key, value|
       raise "host refused second Face" if dictionary == PhComposer::Zones::Faces::FACE_DICTIONARY
 
@@ -228,11 +228,12 @@ class AttachedZoneCreateAssignTest < PhComposerTestCase
                Geom::Point3d.new(0, 4 * metres, 3 * metres), Geom::Point3d.new(0, 0, 3 * metres)]
     left = Sketchup::Face.new(801, {}, :points => outline, :normal => Geom::Vector3d.new(1, 0, 0))
     right = Sketchup::Face.new(811, {}, :points => outline.reverse, :normal => Geom::Vector3d.new(-1, 0, 0))
-    [[800, left], [810, right]].each do |id, face|
+    made = [[800, left], [810, right]].map do |id, face|
       @model.entities << Sketchup::Group.new(id, Sketchup::Entities.new([face]))
-      invoke_named("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [id] })
+      res = invoke_named("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [id] })
+      res.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
     end
-    pair = faces.select { |face| [800, 810].include?(face.dig("reference", "zone_path", 0)) }
+    pair = faces.select { |face| made.include?(face.dig("reference", "zone_path")) }
     invoke_named("ph_composer.zones.faces.classify", {
       "faces" => pair.map { |face| face.fetch("reference") },
       "intent" => { "face_type" => { "mode" => "set", "value" => "Wall" },
@@ -240,10 +241,10 @@ class AttachedZoneCreateAssignTest < PhComposerTestCase
     })
     zones = API.query(:context => @context, :name => "ph_composer.zones.list").dig("value", "zones")
     invoke_named("ph_composer.zones.solve_adjacency", {
-      "zones" => zones.select { |zone| [800, 810].include?(zone.dig("reference", "zone_path", 0)) }
+      "zones" => zones.select { |zone| made.include?(zone.dig("reference", "zone_path")) }
                       .map { |zone| zone.fetch("reference") }
     })
-    paired = faces.select { |face| [800, 810].include?(face.dig("reference", "zone_path", 0)) }
+    paired = faces.select { |face| made.include?(face.dig("reference", "zone_path")) }
     assert_equal %w[Surface Surface], paired.map { |face| face.dig("values", "boundary_condition") }
     paired
   end

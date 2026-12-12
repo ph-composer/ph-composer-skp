@@ -50,7 +50,10 @@ class ZonesMakeCandidatesTest < PhComposerTestCase
 
     made = make(row_for(root, 300).fetch("make_zone"))
     assert_equal "committed", made["effect"], made.inspect
-    assert_equal "target.wrong_hierarchy", row_for(candidates, 300).dig("refusal", "code")
+    building = @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) && entity.name == "Building" }
+    refute_nil building
+    refute row_for(candidates, 300)
+    assert_equal "target.wrong_kind", row_for(candidates, building.persistent_id).dig("refusal", "code")
   end
 
   def test_a_group_in_a_rotated_wrapper_needs_its_context_open_first

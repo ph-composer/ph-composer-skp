@@ -21,7 +21,7 @@ module PhComposer
         shared = context_refusal(model, container.path)
         shared ||= ContextCommands.open_refusal(model, container.path) unless open
         build = lambda do |rows|
-          zones = rows.empty? || shared ? [] : Occurrences.zones(model)
+          zones = rows.empty? || shared ? [] : Occurrences.zones(Scope.file(model))
           rows.map { |group| row(model, container, group, shared, zones) }
         end
         page, next_cursor = Pages.bounded(request, QUERY, groups, :key => ->(group) { [group.persistent_id] },

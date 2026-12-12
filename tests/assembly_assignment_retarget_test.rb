@@ -43,14 +43,14 @@ class AssemblyAssignmentRetargetTest < PhComposerTestCase
     assert_includes result.fetch("message"), "Restore its Zone"
     assert_equal before.map { |row| row.fetch("values") }, assignment_faces.map { |row| row.fetch("values") }
     @model.entities.delete(orphan)
-    @model.entities.to_a.first.locked = true
+    assignment_building.entities.to_a.first.locked = true
     result = delete
     assert_equal %w[refused reference.in_use none], result.values_at("status", "code", "effect")
     assert_equal "target.locked", result.dig("detail", "faces", 0, "reason")
   end
 
   def test_shared_reference_names_the_open_group_route_and_refuses_all
-    zone = @model.entities.to_a.last
+    zone = assignment_building.entities.to_a.last
     zone.entities << Sketchup::Group.new(299, zone.entities.to_a.first.entities)
     result = delete
     assert_equal %w[refused reference.in_use none], result.values_at("status", "code", "effect")
@@ -73,7 +73,7 @@ class AssemblyAssignmentRetargetTest < PhComposerTestCase
   end
 
   def test_unreadable_referencing_face_refuses_catalog_delete_and_all_faces_remain
-    entity = @model.entities.to_a.first.entities.to_a.first
+    entity = assignment_building.entities.to_a.first.entities.to_a.first
     before = STORE.read(entity)
     STORE.write(entity, before.merge("face_type" => "Not a honeybee type"))
     result = delete

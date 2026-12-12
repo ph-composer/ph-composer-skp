@@ -239,9 +239,10 @@ module PhComposer
       # ---------------------------------------------------------------- writes
 
       def apply(change_set)
+        live_scope = @scope.kind == :active && @scope.state == :root ? Scope.active(@model) : @scope
         change_set.writes.each do |write|
           kind = @catalog.kind(write.kind)
-          holder = @scope.write_holder_for(kind)
+          holder = live_scope.write_holder_for(kind)
           store = kind.store
           write.after ? store.write(holder, write.after) : store.delete(holder, write.id)
         end

@@ -62,7 +62,11 @@ module PhComposer
 
           scope = Scope.for_entry(model, entry)
           zones = Occurrences.zones(scope)
-          zones_by_id = zones.to_h { |zone| [zone.record.fetch("id"), zone.path] }
+          zone_counts = zones.map { |zone| zone.record.fetch("id") }.tally
+          zones_by_id = zones.each_with_object({}) do |zone, map|
+            id = zone.record.fetch("id")
+            map[id] = zone.path if zone_counts[id] == 1
+          end
           faces_by_id = collect_faces(zones)
           rewrite_faces(faces_by_id, zones_by_id)
         end
@@ -77,16 +81,19 @@ module PhComposer
         private
 
         def collect_faces(zones)
-          faces = {}
+          counts = Hash.new(0)
+          found = {}
           zones.each do |zone|
             Occurrences.faces(zone).each do |occurrence|
               record = Faces::FACE_STORE.read(occurrence.entity)
               next unless record
 
-              faces[record.fetch("id")] = [occurrence, record]
+              id = record.fetch("id")
+              counts[id] += 1
+              found[id] = [occurrence, record]
             end
           end
-          faces
+          found.select { |id, _pair| counts[id] == 1 }
         end
 
         def rewrite_faces(faces_by_id, zones_by_id)

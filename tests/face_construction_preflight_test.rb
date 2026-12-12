@@ -38,7 +38,7 @@ class FaceConstructionPreflightTest < PhComposerTestCase
   end
 
   def test_dangling_and_invalid_references_have_distinct_blocking_rows
-    face = @model.entities.to_a.first.entities.to_a.first
+    face = assignment_building.entities.to_a.first.entities.to_a.first
     record = STORE.read(face).merge("assembly_id" => "asm_Dangling0001")
     STORE.write(face, record)
     assert_equal ["construction.dangling"], findings.map { |row| row.fetch("code") }
@@ -91,7 +91,8 @@ class FaceConstructionPreflightTest < PhComposerTestCase
     rows = assignment_pair(2000).select { |row| row.dig("values", "boundary_condition") == "Surface" }
     id = assignment_assembly("Empty assigned to omitted Surface")
     assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params(rows, id))
-    group = @model.entities.to_a.find { |entity| entity.persistent_id == 2010 }
+    zone_ids = assignment_query("ph_composer.zones.list").fetch("zones").map { |row| row.dig("reference", "zone_path") }
+    group = PhComposer::OccurrencePath.entity_at(@model, zone_ids.last)
     group.transformation = Geom::Transformation.translation([10, 0, 0])
     pair_ids = rows.map { |row| row.fetch("reference").fetch("entity_id") }
     pair_findings = findings.select { |row| pair_ids.include?(row.fetch("object_id")) }
@@ -106,7 +107,9 @@ class FaceConstructionPreflightTest < PhComposerTestCase
 
   def test_an_unassigned_interior_pair_across_building_segments_blocks_on_both_sides
     ids = surface_ids(assignment_pair(2200))
-    move_to_new_segment([2210])
+    zone_paths = assignment_query("ph_composer.zones.list")
+                 .fetch("zones").map { |row| row.dig("reference", "zone_path") }
+    move_to_new_segment(zone_paths.last)
     rows = findings.select { |row| ids.include?(row.fetch("object_id")) }
     assert_equal [["construction.missing", true]] * 2, rows.map { |row| row.values_at("code", "blocks_export") }
     assert_equal "This interior Face joins two Building-Segments, so it needs an Assembly.", rows.first["message"]
@@ -116,7 +119,8 @@ class FaceConstructionPreflightTest < PhComposerTestCase
     rows = assignment_pair(2300).select { |row| row.dig("values", "boundary_condition") == "Surface" }
     id = assignment_assembly("Unfinished but present")
     assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params([rows.first], id))
-    entity = @model.entities.to_a.find { |group| group.persistent_id == 2310 }.entities.to_a.first
+    second_zone_path = assignment_query("ph_composer.zones.list").fetch("zones").last.dig("reference", "zone_path")
+    entity = PhComposer::OccurrencePath.entity_at(@model, second_zone_path).entities.to_a.first
     STORE.write(entity, STORE.read(entity).tap { |row| row.delete("assembly_reversed") })
     mismatch = findings.select { |row| row.fetch("code") == "face.assembly_pair_mismatch" }
     assert_equal 2, mismatch.length
@@ -125,8 +129,8 @@ class FaceConstructionPreflightTest < PhComposerTestCase
 
   def test_ground_film_on_a_stack_that_continues_outdoors_explains_grade_reuse
     outdoors = assignment_faces.first
-    assignment_zone(2400)
-    ground = assignment_faces.find { |face| face.dig("reference", "zone_path") == [2400] }
+    second_zone, = assignment_zone(2400)
+    ground = assignment_faces.find { |face| face.dig("reference", "zone_path") == assignment_zone_path(second_zone) }
     assignment_classify([ground], "face_type" => { "mode" => "set", "value" => "Wall" },
                                   "boundary_condition" => { "mode" => "set", "value" => "Ground" })
     assembly = assembly_with_film("Ground")

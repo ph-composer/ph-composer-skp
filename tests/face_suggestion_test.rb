@@ -125,9 +125,10 @@ class FaceSuggestionTest < PhComposerTestCase
   def zone_with(*entities, transformation: Geom::Transformation.new)
     id = (@next_group += 10)
     @model.entities << Sketchup::Group.new(id, Sketchup::Entities.new(entities), {}, :transformation => transformation)
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [id] })
+    outcome = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [id] })
+    path = outcome.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
     API.query(:context => @context, :name => "ph_composer.zones.list")
-       .dig("value", "zones").find { |zone| zone.dig("reference", "zone_path") == [id] }
+       .dig("value", "zones").find { |zone| zone.dig("reference", "zone_path") == path }
   end
 
   def raise_ground_depth(zone, depth_mm)
