@@ -175,6 +175,27 @@ class SketchupStubDeviationsTest < Minitest::Test
     assert_equal 1, nested.definition.instances.length
   end
 
+  # A copy's Edges are new Edges, still meeting where the originals met, and the source keeps its own; a hidden
+  # nested Group stays hidden (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts").
+  def test_a_ruby_group_copy_leaves_the_source_edges_and_keeps_nested_groups_hidden
+    corner = Sketchup::Vertex.new(Geom::Point3d.new(0, 0, 0))
+    lines = [Sketchup::Edge.new(31, corner, Geom::Point3d.new(1, 0, 0)),
+             Sketchup::Edge.new(32, corner, Geom::Point3d.new(0, 1, 0))]
+    hidden = Sketchup::Group.new(33)
+    hidden.instance_variable_set(:@hidden, true)
+    original = Sketchup::Group.new(30, Sketchup::Entities.new(lines + [hidden]))
+    Sketchup.active_model.entities << original
+
+    copy = original.copy
+
+    assert_equal [31, 32, 33], original.entities.to_a.map(&:persistent_id)
+    copied_lines = copy.entities.grep(Sketchup::Edge)
+    assert_equal 2, copied_lines.length
+    assert copied_lines.none? { |edge| lines.include?(edge) }
+    assert_same copied_lines.first.start, copied_lines.last.start
+    assert copy.entities.grep(Sketchup::Group).first.hidden?
+  end
+
   # The host makes a Group unique when it is named while its definition has more than one instance
   # (context/SKETCHUP_HOST_BEHAVIOR.md, "Re-placing a Group's definition"); with one instance it stays.
   def test_naming_a_group_whose_definition_is_shared_makes_it_unique

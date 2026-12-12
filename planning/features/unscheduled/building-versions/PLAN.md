@@ -131,9 +131,9 @@ never matches by geometry.
 
 | Case | Route | Measured |
 | --- | --- | --- |
-| The first Zone in a file (BV-13) | Make Zone groups the Faces as today, then groups the new Zone as the Building Group and writes the version record and the default Segment, in the same operation. Nothing is opened, so the user stays at the root | `add_group` over Zone Groups made earlier keeps every id, record and glue as one Undo step ([SP-4](evidence/host-spikes.md#sp-4-an-emptied-group-the-first-group-and-adoption)). Grouping a Zone in the operation that makes it is a BV-S1 check; if it fails, the grouping is a second operation joined to the first. An empty Group cannot be made ahead: it is deleted at commit ([host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#making-a-line-group)) |
+| The first Zone in a file (BV-13) | Make Zone groups the Faces as today, then groups the new Zone as the Building Group and writes the version record and the default Segment, in the same operation. Nothing is opened, so the user stays at the root | `add_group` over Zone Groups made earlier keeps every id, record and glue as one Undo step ([SP-4](evidence/host-spikes.md#sp-4-an-emptied-group-the-first-group-and-adoption)). Grouping a Zone in the operation that makes it, or in a transparent operation right after, is one Undo step and keeps the Zone's id ([BV-S1](evidence/bv-s1-host-checks.md#check-14-the-first-zone)). An empty Group cannot be made ahead: it is deleted at commit ([host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#making-a-line-group)) |
 | Make Zone at the root with a version present (BV-17) | Make the Zone, place its definition in the active version's Group, write its instance dictionaries, erase the original, then write its name | The order matters: writing the name before the erase gives every Face a new id (SP-4; [host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#re-placing-a-groups-definition)). One Undo step |
-| Pipes and ducts linked at the root (BV-17) | The same re-placing, for the new line group | Measured for a Zone with a glued Unit, not yet for a line group: a BV-S1 check |
+| Pipes and ducts linked at the root (BV-17) | The same re-placing, for the new line group | Measured for a Zone with a glued Unit and, in BV-S1, for a Piping group: its Edges and record kept, one Undo step ([BV-S1](evidence/bv-s1-host-checks.md#check-10-a-line-group-into-the-group)) |
 | Zones already at the root (BV-35) | One command, run only when the user asks. With a version present it re-places each root Zone, Space and line group into the active version. With none it groups them as the first version, and moves every version-home record from the Model's dictionaries onto the new Group. Either way it rewrites the pairs' paths | Grouping root Zones, a Space and a Piping group kept every id, record and glue as one Undo step; the pairs read unresolved until rewritten (SP-4) |
 
 The last row is also how a file made before this feature gains its Building Group. It needs no
@@ -146,10 +146,10 @@ Shading marked at the root is never moved. It is site shading (BV-08, BV-17).
 two Groups with one version id; the one remembered from before the commit is the original. Deferred work
 then runs Duplicate's steps 2 to 4 on the copy (make every level unique, write a new version record named
 as a copy, rewrite the pairs' paths), hides and locks it, and leaves the active id alone. Unlike
-Duplicate it does not make the copy active. Unmeasured, and part of the owed native-copy reading: whether
-the instance dictionaries arrive with the copy, what an array copy and a typed distance after the move do
-to a copy that deferred work has already hidden and locked, and the cost of finishing a large copy right
-after a native gesture. If the copy cannot be recognised as that version's copy, it is erased with a
+Duplicate it does not make the copy active. Measured in BV-S1 ([results](evidence/bv-s1-host-checks.md#part-2-the-native-gestures)): the copy arrives with its instance
+dictionaries and name and is recognised, but finishing it in deferred work ends the native Move, so a typed
+array count or distance after the move is lost; transparent, the finish undoes with the copy in one step. BV-37
+returns to Ed on that timing. If the copy cannot be recognised as that version's copy, it is erased with a
 notice that offers Duplicate. A locked Group cannot be copied natively ([SP-3](evidence/host-spikes.md#sp-3-lock)),
 so only the unlocked active version can be the source.
 

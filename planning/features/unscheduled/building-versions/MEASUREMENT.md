@@ -198,7 +198,7 @@ Set by Ed on 2026-12-12 as drafted from the reads on main (BV-56, completing BV-
 | Panel refresh after an edit, with versions | The same rule: within 10% or 50 ms of the one-version file, from BV-S2 | 2.1 times with 2 medium versions and 16 times with 10. BV-S0: 3.7 times with 2 | No, as above |
 | File size | Under 1.1 times the one-version size, per added version | BV-S0, not run again: 0.05 (small), 0.36 (medium) and 0.75 (large) times per added version | Yes |
 | Switch, large | Under 2 s, from the click to a current panel | Not measurable until BV-S3 | Not yet measured |
-| Duplicate, large | Under 30 s, with progress shown | 14.4 to 14.8 s in BV-S1 ([results](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)) | Yes |
+| Duplicate, large | Under 30 s, with progress shown | 14.4 to 14.8 s in BV-S1 ([results](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)), with no progress shown: the prototype runs in one operation | The time, yes. Progress is BV-S3's to build |
 
 **Already too slow, with one building and no versions.** These are today's costs, not the versions', and no
 limit above gates them:

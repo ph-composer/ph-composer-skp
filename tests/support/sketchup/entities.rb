@@ -1150,7 +1150,8 @@ module Sketchup
       return self unless definition.instances.length > 1
 
       copies = {}.compare_by_identity
-      @entities.to_a.each { |entity| copies[entity] = unique_member(entity) }
+      vertices = {}.compare_by_identity
+      @entities.to_a.each { |entity| copies[entity] = unique_member(entity, vertices) }
       copies.each_value do |copy|
         copy.glued_to = copies.fetch(copy.glued_to, copy.glued_to) if copy.is_a?(ComponentInstance) && copy.glued_to
       end
@@ -1194,24 +1195,32 @@ module Sketchup
 
     private
 
-    def unique_member(entity)
+    # `vertices` maps each original Vertex to its copy, so copied Edges that met still share one.
+    def unique_member(entity, vertices)
       dictionaries = Marshal.load(Marshal.dump(
         (entity.attribute_dictionaries || []).to_h { |dictionary| [dictionary.name, dictionary.to_h] }
       ))
       id = Entities.allocate_persistent_id
-      case entity
-      when Face
-        Face.new(id, dictionaries, :points => entity.outer_loop.vertices.map(&:position), :normal => entity.normal)
-      when Group
-        Group.new(id, entity.entities, dictionaries, :transformation => entity.transformation, :name => entity.name,
-                                                     :locked => entity.locked?)
-      when ComponentInstance
-        ComponentInstance.new(id, entity.definition, dictionaries, :transformation => entity.transformation,
-                                                                   :name => entity.name, :glued_to => entity.glued_to)
-                         .tap { |copy| copy.locked = entity.locked? }
-      else
-        entity
-      end
+      copy = case entity
+             when Face
+               Face.new(id, dictionaries, :points => entity.outer_loop.vertices.map(&:position),
+                                          :normal => entity.normal)
+             when Edge
+               ends = [entity.start, entity.end].map { |vertex| vertices[vertex] ||= Vertex.new(vertex.position) }
+               Edge.new(id, *ends, dictionaries)
+             when Group
+               Group.new(id, entity.entities, dictionaries, :transformation => entity.transformation,
+                                                            :name => entity.name, :locked => entity.locked?)
+             when ComponentInstance
+               ComponentInstance.new(id, entity.definition, dictionaries, :transformation => entity.transformation,
+                                                                          :name => entity.name,
+                                                                          :glued_to => entity.glued_to)
+                                .tap { |instance| instance.locked = entity.locked? }
+             else
+               return entity
+             end
+      copy.instance_variable_set(:@hidden, entity.hidden?)
+      copy
     end
   end
 

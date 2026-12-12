@@ -232,7 +232,7 @@ held drags, the double-click, typing and the edge tool used the hold.
 | A native copy arrives with its dictionaries and is recognised, but finishing it in deferred work ends the native Move: a typed array count or distance after the move is lost. Finished in its own operation, Undo takes two steps and the first leaves an unfinished copy; transparent, one step | "A native copy arrives without its dictionaries, or cannot be told from its source": not met. BV-37's finish timing is new | BV-37 returns to Ed |
 | A double-click does not open a locked Group, so a version locked while closed (lock-while-closed) cannot be entered natively | None (BV-P9 already proposes no lock on the active version) | Recorded for BV-P9 |
 | Copying the open version leaves the edit path inside the source, now hidden and locked; closing first costs one Undo entry | None | Recorded for BV-S3's Duplicate |
-| Duplicate: every native reading holds and the copy alone reads as its source; large takes 14.8 s, under the proposed 30 s (BV-31 still Ed's) | | No change |
+| Duplicate: every native reading holds and the copy alone reads as its source; large takes 14.8 s, under the 30 s limit Ed set (BV-56); progress is not yet shown | | No change |
 
 ## Contradictions with the host record
 

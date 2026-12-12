@@ -81,8 +81,8 @@ BV-S1 is scoped in [HOST-CHECKS.md](HOST-CHECKS.md): a bridge-only part, then on
 his go on 2026-12-12 and answered BV-Q16 as BV-55: the compatibility floor moves to SketchUp 2026, where SP-2
 already answered check 11.
 
-BV-S1 is done ([results](evidence/bv-s1-host-checks.md)). Duplicate passes every native reading on 3, 30 and 200 Zones, the copy alone
-reads as its source, and the large file takes 14.8 s. Two results return to Ed, as HOST-CHECKS's table says, and
+BV-S1 is done ([results](evidence/bv-s1-host-checks.md)). Duplicate passes every native reading on 2, 30 and 200 Zones, the copy alone
+reads as its source on the 2-Zone baseline, and the large file takes 14.8 s. Two results return to Ed, as HOST-CHECKS's table says, and
 end the stage:
 
 - **BV-24.** A Scene restores visibility but never the lock. A correction after a Scene change in a transparent
