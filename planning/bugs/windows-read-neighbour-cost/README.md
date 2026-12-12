@@ -457,7 +457,8 @@ file, on copies of medium-root and large-root with BV-S0's file hashes. The driv
 Type as stage 3's did, then previews the swap of every tenth Unit: three plain runs, one with timing wrappers,
 three with the what-if below, and one more with wrappers. It quits without saving. Driver, probe and raw lines
 are in [evidence/swap/](evidence/swap/); the probe loads stage 3's `evidence/s3/s3_probe.rb`, which lands with
-PR #744. The installed build was restored afterwards, as in stage 3 (`evidence/swap/out/restored-build.json`).
+PR #744. Afterwards the installed files compared identical to the retained copy of the original package, and a
+fresh SketchUp process read build `b105d2dcf3c7` (`evidence/swap/out/restored-build.json`).
 
 | File | Swapped Units | Units in the file | Swap preview | Walks of the Model | One walk in `Repairs.targets` | Outcome hash |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -467,24 +468,24 @@ PR #744. The installed build was restored afterwards, as in stage 3 (`evidence/s
 Medians of three runs. The wrappers add 7% on large-root (10,056 ms profiled).
 
 **Phases on large-root.** Times are inclusive, so an indented row is part of the row above it. Each figure is
-the sum over its calls.
+the sum over its calls. The last two rows cut across the others: they count every walk, whoever made it.
 
 | Phase | Calls | Now | One walk |
 | --- | ---: | ---: | ---: |
 | `Repairs.swap_type`, the handler | 1 | 9,998 ms | 1,322 ms |
 | &nbsp;&nbsp;`Repairs.targets`, one `Occurrences.resolve` per Unit | 240 | 8,768 ms | 98 ms |
-| &nbsp;&nbsp;&nbsp;&nbsp;`Occurrences.all`, a walk of the whole Model (all callers) | 245 / 6 | 8,809 ms | 244 ms |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Units.read` inside the walks | 1,254,645 / 30,726 | 6,137 ms | 175 ms |
 | &nbsp;&nbsp;`ReadContext#outsider_outlines` (2,160 outlines) | 1 | 454 ms | 428 ms |
 | &nbsp;&nbsp;`SwapStep.new` | 1 | 516 ms | 516 ms |
 | &nbsp;&nbsp;&nbsp;&nbsp;`MutationScope#capture` | 1 | 241 ms | 240 ms |
 | &nbsp;&nbsp;&nbsp;&nbsp;`SwapStep#prepare_item` | 240 | 131 ms | 129 ms |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`HostGuard.capture` | 240 | 10 ms | 9 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`SwapStep#admit_type!` (240 of its calls; one more in `SwapStep.new`) | 241 | 24 ms | 20 ms |
 | &nbsp;&nbsp;&nbsp;&nbsp;`SwapStep#check_fit!` | 1 | 98 ms | 98 ms |
-| &nbsp;&nbsp;&nbsp;&nbsp;`SwapStep#admit_type!` | 241 | 24 ms | 20 ms |
 | &nbsp;&nbsp;&nbsp;&nbsp;`DefinitionIndex.resolve` (`@index.each_key` and the target) | 2 | 1 ms | 1 ms |
 | &nbsp;&nbsp;`ReadContext#host`, a writable host per glued Unit | 240 | 140 ms | 137 ms |
 | `Proposal#digest` | 1 | 55 ms | 55 ms |
+| `Occurrences.all`, a walk of the whole Model, every caller | 245 / 6 | 8,809 ms | 244 ms |
+| `Units.read`, inside those walks | 1,254,645 / 30,726 | 6,137 ms | 175 ms |
 
 The candidates the stage 3 note named are all small: `ReadContext#host` costs 0.6 ms a row,
 `HostGuard.capture` 0.04 ms a row, the definition index loop and `admit_type!` 25 ms together,
@@ -492,7 +493,8 @@ The candidates the stage 3 note named are all small: `ReadContext#host` costs 0.
 
 **Cause.** `Repairs.targets` resolves each chosen reference with `Occurrences.resolve`, and `resolve` walks
 the whole Model (`Occurrences.all`) to find one path. A walk reads the Unit record of every container in the
-file, about 5,100 on large-root, and costs 36 ms there and 5.4 ms on medium-root. 240 Units make 240 walks.
+file, about 5,100 on large-root. From the plain runs, a walk costs about 34 ms there ((9,379 − 1,346) / 239)
+and 6 ms on medium-root. 240 Units make 240 walks.
 The swap therefore grows with swapped Units × Units in the file; "41 ms a row" is large-root's walk. The Type
 change never calls `targets`, which is why it previews 2,400 rows in 1.6 s.
 
@@ -503,14 +505,17 @@ This was read from the code, not measured.
 `Repairs.targets` ran. The product code was unchanged. That cut the preview from 9,379 ms to 1,346 ms on
 large-root, and from 379 ms to 163 ms on medium-root, with the same outcome hash on both files.
 
-**The same pattern elsewhere**, read from the code and not measured:
+**The same pattern elsewhere**, from every `Occurrences.all(` and `Occurrences.resolve` call in
+`features/windows/`, read and not measured. Calls that resolve one Unit per action are left out.
 
 | Caller | Walks |
 | --- | --- |
 | `Repairs.targets`: `swap_type`, `reset_to_type`, `remove`, `copied_identities` | one per chosen Unit, at preview and again at commit |
-| `RemoveStep.new` and `RemoveStep#apply` | one per removed Unit at preview, one per removed Unit at apply |
+| `RemoveStep.new` and `RemoveStep#apply`: `remove`, and a Type delete with no replacement (`TypeRetargeter`) | one per removed Unit at preview, one per removed Unit at apply |
 | `Metadata.update` and `UpdateUnitStep#apply` | one per updated Unit |
 | `IdentityStep#apply` | one per repaired copy |
+
+`SwapStep`, `ResetStep` and `TypeChangeStep` themselves walk once at plan and once at apply.
 
 ### Proposed fix
 
@@ -522,9 +527,10 @@ One walk per action, looked up by path.
 - Refusals stay the same, with the same codes in the same order: `target.not_found`, `target.ambiguous`,
   `target.changed`, `target.shared_definition`, `target.locked`. The one walk still refuses a Unit record
   stored on a Group anywhere in the file, as every walk does now.
-- **Scope A, the measured cost:** `Repairs.targets` builds the index once. That covers the preview and commit
-  of swap, reset, remove and copied identities. Expected: large-root swap from 9.4 s to about 1.35 s, as the
-  what-if measured.
+- **Scope A, the measured cost:** `Repairs.targets` builds the index once. That removes every per-Unit walk
+  from swap, at preview and at commit. Expected: large-root swap preview from 9.4 s to about 1.35 s, as the
+  what-if measured. Reset and copied identities lose their per-Unit walks too, but copied identities keeps one
+  per copy in `IdentityStep#apply`, and remove keeps two per Unit in `RemoveStep`.
 - **Scope B, the same pattern:** also `Metadata.update`, `UpdateUnitStep#apply` and `IdentityStep#apply`. Each
   apply resolves every row before it writes any, so one index per apply is safe. Remove needs more: each
   `RemoveStep` erases its Unit before the next step applies, so one index cannot serve several steps. Remove
