@@ -84,6 +84,14 @@ module PhComposer
       module_function
 
       def install(feature)
+        validator = lambda do |record|
+          BuildingVersions.valid_record?(record) ? [] : ["Building Version record is invalid."]
+        end
+        feature.reference_target(Records::ReferenceTarget.new(
+          :id => REFERENCE_KIND, :label => "Building Version", :schema_version => SCHEMA_VERSION,
+          :records => Operations.method(:reference_entries), :validate => validator,
+          :home => :version, :scoped => true
+        ))
         install_reads(feature)
         install_lifecycle(feature)
         install_metadata_actions(feature)

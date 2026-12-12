@@ -7,6 +7,23 @@ module PhComposer
     module Operations
       module_function
 
+      def reference_entries(scope)
+        candidates = if scope.file?
+                       BuildingVersions.index(scope.model)
+                     elsif scope.versioned? && scope.entry
+                       [scope.entry]
+                     else
+                       []
+                     end
+        entries = candidates.select { |entry| (entry.group? || entry.component?) && entry.record }
+        entries.map do |entry|
+          Records::ReferenceEntry.new(
+            :kind => REFERENCE_KIND, :key => entry.path, :record => entry.record,
+            :version_id => entry.id, :version_name => entry.name
+          )
+        end
+      end
+
       def list(request)
         model = request.model
         model_state = BuildingVersions.state(model)
@@ -94,7 +111,9 @@ module PhComposer
                                "deleting it.")
         end
         group_entries = entries.select(&:group?)
-        if group_entries.length <= 1
+        id_counts = entries.filter_map(&:id).tally
+        unique_group_ids = group_entries.filter_map(&:id).select { |id| id_counts[id] == 1 } - [target.id]
+        if unique_group_ids.empty?
           raise CodedError.new(Codes::LAST_VERSION, "Cannot delete the last Building Version.")
         end
 
@@ -103,13 +122,7 @@ module PhComposer
         next_order = order - [target.id]
         current_active = BuildingVersions.state(model)&.fetch("active_id", nil)
         changing_active = current_active == target.id
-        id_counts = entries.filter_map(&:id).tally
-        next_active = if changing_active
-                        group_ids = group_entries.filter_map(&:id).select { |id| id_counts[id] == 1 } - [target.id]
-                        next_group_id(next_order, group_ids, position)
-                      else
-                        current_active
-                      end
+        next_active = changing_active ? next_group_id(next_order, unique_group_ids, position) : current_active
         if changing_active && next_active.nil?
           raise CodedError.new(Codes::LAST_VERSION, "Cannot delete the last Building Version.")
         end

@@ -620,6 +620,18 @@ Values:
 }
 ```
 
+### `ph_composer.building_versions.building_version`
+
+Building Version, a entity kind owned by `ph_composer.building_versions`, schema version 1.
+
+Values:
+
+```json
+{
+  "type": "object"
+}
+```
+
 ### `ph_composer.climate.climate`
 
 Climate, a catalog kind owned by `ph_composer.climate`, schema version 1.

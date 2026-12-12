@@ -165,12 +165,13 @@ module PhComposer
                                "Building Version \"#{target.name}\" is locked. Unlock it in Manage versions before " \
                                "deleting it.")
         end
-        if @changing_active
-          next_matches = BuildingVersions.index(model).select { |row| row.id == @next_active_id }
-          unless next_matches.length == 1 && next_matches.first.group?
-            raise CodedError.new("target.changed", "The next Building Version is missing or ambiguous before delete.")
-          end
+        entries = BuildingVersions.index(model)
+        id_counts = entries.filter_map(&:id).tally
+        remaining = entries.select { |row| row.group? && row.id != @target_id && id_counts[row.id] == 1 }
+        if remaining.empty? || (@changing_active && remaining.none? { |row| row.id == @next_active_id })
+          raise CodedError.new("target.changed", "The next Building Version is missing or ambiguous before delete.")
         end
+
         if Steps.will_close_for_delete?(model, target.entity, :changing_active => @changing_active)
           Steps.close_edit_context!(model)
         end

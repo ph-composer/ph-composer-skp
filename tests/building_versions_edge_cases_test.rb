@@ -308,6 +308,17 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     assert_equal "unreadable", bad_entry.state
     del = invoke("ph_composer.building_versions.delete", "version_id" => fixture.fetch(:v1_id))
     assert_equal %w[refused building_version.last_version], del.values_at("status", "code")
+
+    bad_prov = Sketchup::Group.new(24_000, Sketchup::Entities.new, {
+      BV::VERSION_DICTIONARY => { "record" => JSON.generate("id" => "bvr_BADPROV00001", "schema_version" => 1,
+                                                            "name" => "BadProv", "copied_from_id" => []) }
+    }, :name => "BadProv")
+    @model.entities << bad_prov
+    assert_equal "unreadable", BV.index(@model).find { |entry| entry.entity.equal?(bad_prov) }.state
+    states = query_value("ph_composer.building_versions.list").fetch("versions").map { |row| row.fetch("state") }
+    assert_includes states, "unreadable"
+    del_bad = invoke("ph_composer.building_versions.delete", "version_id" => fixture.fetch(:v1_id))
+    assert_equal %w[refused building_version.last_version], del_bad.values_at("status", "code")
   end
 
   def test_delete_inactive_group_while_component_is_active_and_component_outside_count
@@ -328,6 +339,38 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     wrap_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([out_zone]), :name => "WrapComp")
     @model.entities << Sketchup::ComponentInstance.new(96_100, wrap_def, {})
     assert_equal 1, query_value("ph_composer.building_versions.list").fetch("outside_count")
+  end
+
+  def test_version_extension_reference_blocks_deleting_referenced_level
+    install_level_ref_extension
+    fixture = seed_base_fixture
+    v1_group = fixture.fetch(:v1_group)
+    lvl_two = { "id" => "lvl_SOURCEONLY02", "schema_version" => 1, "name" => "Source L2", "colour" => "#334455" }
+    PhComposer::Zones::Options::LEVELS.store.write(v1_group, lvl_two)
+    env_src = @level_ext.envelope("level_id" => "lvl_SOURCEONLY02")
+    BV.write_record(v1_group,
+                    BV::VERSION_STORE.read(v1_group).merge("extension_data" => { "test.bvref.level" => env_src }))
+    assert_equal "completed", invoke("ph_composer.building_versions.duplicate", "name" => "V2").fetch("status")
+
+    del_lvl = invoke("ph_composer.zones.options.remove", "collection" => "level", "id" => "lvl_SOURCEONLY02",
+                                                         "replacement_id" => nil)
+    assert_equal %w[refused reference.in_use], del_lvl.values_at("status", "code")
+  end
+
+  def test_inactive_delete_refuses_removing_last_uniquely_addressable_group
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    dup_b1 = Sketchup::Group.new(27_000, Sketchup::Entities.new, version_dicts("bvr_AMBIGTWO0001", "A1", false),
+                                 :name => "A1")
+    dup_b2 = Sketchup::Group.new(28_000, Sketchup::Entities.new, version_dicts("bvr_AMBIGTWO0001", "A2", false),
+                                 :name => "A2")
+    comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new, :name => "CompActive")
+    comp_ver = Sketchup::ComponentInstance.new(29_000, comp_def, version_dicts("bvr_COMPACT00002", "Comp2", false))
+    @model.entities << dup_b1 << dup_b2 << comp_ver
+    BV.write_state(@model, :active_id => "bvr_COMPACT00002",
+                           :order => ["bvr_COMPACT00002", v1_id, "bvr_AMBIGTWO0001"])
+    del_last_unique = invoke("ph_composer.building_versions.delete", "version_id" => v1_id)
+    assert_equal %w[refused building_version.last_version], del_last_unique.values_at("status", "code")
   end
 
   private

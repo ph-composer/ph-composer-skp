@@ -3,6 +3,7 @@
 module PhComposer
   module BuildingVersions
     FEATURE_ID = "ph_composer.building_versions"
+    REFERENCE_KIND = "#{FEATURE_ID}.building_version"
     TRANSITION_PATHS_CHANGED = "#{FEATURE_ID}.paths_changed"
 
     # The codes Building Versions raises under its own noun, published in docs/API_REFERENCE.md.

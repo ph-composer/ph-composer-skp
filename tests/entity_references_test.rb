@@ -529,7 +529,8 @@ class EntityReferencesTest < PhComposerTestCase
 
   def test_discovery_and_description_publish_detached_reference_target_inventory
     inventory = PhComposer::API.discover.fetch("reference_targets")
-    assert_equal [FACE::REFERENCE_KIND, ZONES::REFERENCE_KIND, ZONES::Options::STAMP_KIND,
+    assert_equal [PhComposer::BuildingVersions::REFERENCE_KIND,
+                  FACE::REFERENCE_KIND, ZONES::REFERENCE_KIND, ZONES::Options::STAMP_KIND,
                   PhComposer::Windows::Settings::KIND, PhComposer::Windows::Units::REFERENCE_KIND,
                   PhComposer::Programs::Settings::KIND,
                   *PhComposer::Spaces::KINDS.keys, PhComposer::ThermalBridges::EDGE_KIND,

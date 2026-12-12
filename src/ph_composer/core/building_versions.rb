@@ -178,6 +178,8 @@ module PhComposer
       return false unless record.is_a?(Hash) && record["schema_version"] == SCHEMA_VERSION &&
                           ID_PATTERN.match?(record["id"].to_s) &&
                           record["name"].is_a?(String) && !record["name"].strip.empty?
+      return false if record.key?("copied_from_id") && !record["copied_from_id"].nil? &&
+                      !(record["copied_from_id"].is_a?(String) && ID_PATTERN.match?(record["copied_from_id"]))
       return false if record.key?("existing") && ![true, false].include?(record["existing"])
       return false if record.key?("locked") && ![true, false].include?(record["locked"])
       return false if record.key?("user_data") && !record["user_data"].is_a?(Hash)
