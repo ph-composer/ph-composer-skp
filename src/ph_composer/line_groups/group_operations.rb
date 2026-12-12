@@ -9,6 +9,7 @@ module PhComposer
       # One link or unlink names at most this many Groups.
       TARGET_LIMIT = 250
       STRANDED_DETAIL = 20
+      MakeStepPlan = Struct.new(:step_options, :scopes, keyword_init: true)
 
       module_function
 
@@ -39,21 +40,23 @@ module PhComposer
         name = free_name(spec, request.scope)
         faces = Make.closed_faces(edges)
         adopting = request.scope.versioned? && containers.none? { |entity| entity.equal?(request.scope.entry.entity) }
-        plan, scopes = make_step_plan(request, parent_path, adopting)
+        plan = make_step_plan(request, parent_path, adopting)
         proposal.add_step(MakeStep.new(:spec => spec, :record => record, :name => name, :parent_path => parent_path,
                                        :edge_ids => edges.map(&:persistent_id),
-                                       :face_ids => faces.map(&:persistent_id), **plan),
-                          :scopes => scopes)
+                                       :face_ids => faces.map(&:persistent_id), **plan.step_options),
+                          :scopes => plan.scopes)
         make_result(request, id, name, faces.length, adopting)
       end
 
       def make_step_plan(request, parent_path, adopting)
         base = PhComposer::Operations::EntityScope.new(parent_path)
-        return [{}, [base]] unless adopting
+        return MakeStepPlan.new(:step_options => {}, :scopes => [base]) unless adopting
 
         active = request.scope.entry
-        [{ :adopt_version => { :id => active.id, :path => active.path } },
-         [base, PhComposer::Operations::EntityScope.new(active.path), BuildingVersions::MutationScope.new]]
+        MakeStepPlan.new(
+          :step_options => { :adopt_version => { :id => active.id, :path => active.path } },
+          :scopes => [base, PhComposer::Operations::EntityScope.new(active.path), BuildingVersions::MutationScope.new]
+        )
       end
 
       def make_result(request, id, name, removed_faces, adopting)

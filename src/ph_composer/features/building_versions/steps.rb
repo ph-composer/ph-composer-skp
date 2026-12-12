@@ -306,7 +306,8 @@ module PhComposer
         entries = BuildingVersions.outside_entries(model)
         raise CodedError.new("target.changed", "Outside geometry changed before adoption.") unless
           entries.map(&:path) == @outside_paths
-        raise CodedError.new("target.locked", "An outside Group is locked.") if entries.any?(&:locked)
+
+        BuildingVersions.check_outside_entries!(entries)
 
         @create_record ? apply_create(model, entries, slots) : apply_into_existing(model, entries, slots)
       end

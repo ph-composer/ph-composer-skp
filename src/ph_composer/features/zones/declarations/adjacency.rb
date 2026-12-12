@@ -53,10 +53,12 @@ module PhComposer
         feature.transition_contributor(
           "#{FEATURE_ID}.rewrite_version_pair_paths",
           :transition => BuildingVersions::TRANSITION_PATHS_CHANGED,
-          :refuses => %w[record.unreadable target.shared_definition target.changed]
+          :refuses => %w[record.unreadable target.locked target.shared_definition target.changed]
         ) do |request, proposal, description|
           if description["reason"] == "duplicate" && description["source_id"]
             Adjacency::RewritePairPathsStep.check_source!(request.model, description.fetch("source_id"))
+          elsif description["reason"] == "adopt_outside"
+            Adjacency::RewritePairPathsStep.check_adopt_outside!(request.model)
           end
           step = Adjacency::RewritePairPathsStep.new(:slot_key => description.fetch("slot_key"))
           proposal.add_step(step, :scopes => [])

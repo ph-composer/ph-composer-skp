@@ -305,7 +305,164 @@ class BuildingVersionsCreationAndAdoptionTest < PhComposerTestCase
     refute_nil z2
   end
 
+  def test_adopt_outside_refuses_shared_wrapper_and_shared_named_outside_zone
+    @model.entities << box_group(100)
+    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [100] })
+    v2 = seed_inactive_version("bvr_222222222222", "V2", 900)
+    shared_wrap = seed_shared_wrapper_in_inactive_and_root(v2)
+
+    res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[refused target.shared_definition none], res.values_at("status", "code", "effect")
+    assert_equal 1, PhComposer::Zones::Occurrences.zones(Scope.version(@model, "bvr_222222222222")).length
+    @model.entities.erase_entities(shared_wrap)
+
+    z_a = box_group(310)
+    ZONE_STORE.write(z_a, managed_zone_record(:model => @model, :id => "zon_SHR000000001", :name => "NamedShared"))
+    z_a.name = "NamedShared"
+    z_b = Sketchup::Group.new(320, z_a.entities, {}, :name => "NamedShared")
+    @model.entities << z_a << z_b
+    assert_equal %w[refused target.shared_definition none],
+                 invoke("ph_composer.building_versions.adopt_outside", {}).values_at("status", "code", "effect")
+    assert_equal [311, 312], z_a.entities.to_a.map(&:persistent_id)
+  end
+
+  def test_adopt_outside_refuses_component_wrapped_zones_in_legacy_and_versioned_files
+    comp_zone = box_group(310)
+    ZONE_STORE.write(comp_zone, managed_zone_record(:model => @model, :id => "zon_CMP000000001", :name => "InComp"))
+    defn = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([comp_zone]), :name => "CompWrap")
+    direct = box_group(200)
+    ZONE_STORE.write(direct, managed_zone_record(:model => @model, :id => "zon_DIR000000001", :name => "Direct"))
+    @model.entities << direct
+    @model.entities.add_instance(defn, Geom::Transformation.new)
+
+    legacy_res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[refused target.wrong_kind none], legacy_res.values_at("status", "code", "effect")
+    assert_nil BV.state(@model)
+
+    @model.entities.erase_entities(defn.instances.first)
+    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [direct.persistent_id] })
+    @model.entities.add_instance(defn, Geom::Transformation.new)
+    ver_res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[refused target.wrong_kind none], ver_res.values_at("status", "code", "effect")
+  end
+
+  def test_adopt_outside_refuses_locked_paired_zone_inside_unlocked_wrapper
+    seed_legacy_complete_building
+    solve_legacy_pair!
+    z_a = @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+    @model.entities.delete(z_a)
+    z_a.locked = true
+    wrapper = Sketchup::Group.new(300, Sketchup::Entities.new([z_a]))
+    @model.entities << wrapper
+
+    res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[refused target.locked none], res.values_at("status", "code", "effect")
+    face = z_a.entities.to_a.find { |e| FACE_STORE.read(e)&.key?("adjacency") }
+    assert_equal [10_100], FACE_STORE.read(face).dig("adjacency", "self", "zone_path")
+  end
+
+  def test_adopt_outside_refuses_locked_inner_subgroup_with_paired_face_in_legacy_file
+    seed_legacy_complete_building
+    z_a = @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+    face = z_a.entities.to_a.find { |e| e.persistent_id == 10_004 }
+    z_a.entities.delete(face)
+    inner = Sketchup::Group.new(10_500, Sketchup::Entities.new([face]))
+    z_a.entities << inner
+    solve_legacy_pair!
+    inner.locked = true
+
+    res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[refused target.locked none], res.values_at("status", "code", "effect")
+    assert_equal [10_100], FACE_STORE.read(face).dig("adjacency", "self", "zone_path")
+    assert_equal 2, query("ph_composer.building_versions.list").dig("value", "outside_count")
+  end
+
+  def test_first_zone_migration_rollback_verifies_model_version_dictionaries
+    seed_version_extra_records(@model)
+    @model.entities << box_group(100)
+    fail_on_migrate_abort! do
+      res = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [100] })
+      assert_equal "failed", res.fetch("status")
+      refute_equal "rolled_back", res.fetch("effect")
+      refute_includes res.fetch("message"), "No changes were retained."
+    end
+  end
+
+  def test_malformed_inactive_zone_record_does_not_block_make_zone_or_candidates
+    @model.entities << box_group(100)
+    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [100] })
+    v2 = seed_inactive_version("bvr_222222222222", "V2", 900)
+    bad = box_group(910)
+    bad.set_attribute("ph_composer.zone", "record", "{broken")
+    v2.entities << bad
+    @model.entities << box_group(200)
+
+    assert_equal "completed", query("ph_composer.zones.list").fetch("status")
+    candidates = query("ph_composer.zones.make_candidates")
+    assert_equal "completed", candidates.fetch("status")
+    row = candidates.dig("value", "candidates").find { |c| c.dig("make_zone", "entity_ids") == [200] }
+    assert_nil row.fetch("refusal")
+    assert_equal %w[completed committed],
+                 invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [200] })
+                   .values_at("status", "effect")
+  end
+
+  def test_first_zone_succeeds_with_foreign_pasted_loose_zone_and_no_local_settings
+    foreign = box_group(200)
+    foreign_rec = {
+      "id" => "zon_FOR000000001", "schema_version" => PhComposer::Zones::ZONE_SCHEMA_VERSION,
+      "name" => "Foreign", "building_segment_id" => "bsg_FOREIGN00001", "level_id" => nil, "ground_depth_mm" => 0.0,
+      "choice_evidence" => {
+        "source_model_id" => "zmo_OTHERMODEL01",
+        "building_segment" => { "id" => "bsg_FOREIGN00001", "schema_version" => 1, "name" => "Tower",
+                                "colour" => "#1F7478", "export_identifier" => "bseg_other_001" },
+        "level" => nil
+      },
+      "user_data" => {}, "extension_data" => {}
+    }
+    ZONE_STORE.write(foreign, foreign_rec)
+    @model.entities << foreign << box_group(100)
+
+    candidates = query("ph_composer.zones.make_candidates")
+    row = candidates.dig("value", "candidates").find { |c| c.dig("make_zone", "entity_ids") == [100] }
+    assert_nil row.fetch("refusal")
+    res = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [100] })
+    assert_equal %w[completed committed], res.values_at("status", "effect"), res.inspect
+    assert_equal 1, query("ph_composer.building_versions.list").dig("value", "outside_count")
+  end
+
   private
+
+  def seed_shared_wrapper_in_inactive_and_root(inactive)
+    z = box_group(310)
+    ZONE_STORE.write(z, managed_zone_record(:model => @model, :id => "zon_SHW000000001", :name => "SharedIn"))
+    shade = build_shade_group(320, "ShadeIn", -2.0, -1.0)
+    v2_wrap = Sketchup::Group.new(301, Sketchup::Entities.new([z, shade]))
+    inactive.entities << v2_wrap
+    root_wrap = Sketchup::Group.new(302, v2_wrap.entities)
+    @model.entities << root_wrap
+    root_wrap
+  end
+
+  def fail_on_migrate_abort!
+    model = @model
+    vent_dict_name = store(PhComposer::Mechanical::VENTILATOR_KIND).dictionary
+    orig_migrate = BV.method(:migrate_model_version_records)
+    orig_abort = model.method(:abort_operation)
+    BV.define_singleton_method(:migrate_model_version_records) do |target_model, target, catalog|
+      orig_migrate.call(target_model, target, catalog)
+      raise IOError, "forced migration failure"
+    end
+    model.define_singleton_method(:abort_operation) do
+      orig_abort.call
+      model.attribute_dictionary(vent_dict_name)&.delete_key("vnt_LEGACY000001")
+      true
+    end
+    yield
+  ensure
+    BV.define_singleton_method(:migrate_model_version_records, orig_migrate)
+    model.define_singleton_method(:abort_operation, orig_abort)
+  end
 
   def setup_piping_ducting_version
     @model.entities << box_group(100)

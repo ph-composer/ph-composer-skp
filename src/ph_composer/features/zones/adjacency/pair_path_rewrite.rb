@@ -9,6 +9,8 @@ module PhComposer
       class RewritePairPathsStep
         attr_reader :affected
 
+        LOCKED_MESSAGE = "Cannot rewrite adjacency records inside a locked Zone or Group. Unlock it first. " \
+                         "Nothing was written."
         SHARED_MESSAGE = "Cannot duplicate a Building Version whose paired Surface Faces sit in shared storage " \
                          "(a ComponentInstance or shared Group). Make unique or explode it first. Nothing was written."
 
@@ -24,6 +26,41 @@ module PhComposer
             end
           end
           raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared
+        end
+
+        def self.check_adopt_outside!(model)
+          scope = Scope.active(model)
+          outside = Occurrences.outside_zones(model)
+          active = scope.versioned? ? Occurrences.zones(scope) : []
+          check_pair_rewrites!(active + outside, outside.map { |z| z.record.fetch("id") })
+        end
+
+        def self.check_pair_rewrites!(zones, outside_zone_ids)
+          zones.each do |zone|
+            in_outside = outside_zone_ids.include?(zone.record.fetch("id"))
+            Occurrences.faces(zone).each do |occurrence|
+              adj = Faces::FACE_STORE.read(occurrence.entity)&.fetch("adjacency", nil)
+              next unless adj.is_a?(Hash)
+              next unless in_outside || outside_zone_ids.include?(adj.dig("counterpart", "zone_id"))
+
+              raise CodedError.new("target.locked", LOCKED_MESSAGE) if locked_face_storage?(occurrence)
+              raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared_face_storage?(occurrence)
+            end
+          end
+        end
+        private_class_method :check_pair_rewrites!
+
+        def self.locked_face_storage?(occurrence)
+          return true if occurrence.zone.locked_parent || occurrence.zone.entity.locked?
+
+          entities = occurrence.zone.entity.entities
+          occurrence.path[0...-1].any? do |persistent_id|
+            child = entities.to_a.find { |item| item.persistent_id == persistent_id }
+            return true if child.nil? || (child.respond_to?(:locked?) && child.locked?)
+
+            entities = OccurrencePath.contents(child)
+            false
+          end
         end
 
         def self.shared_face_storage?(occurrence)
@@ -104,6 +141,9 @@ module PhComposer
             after = updated_record(before, zones_by_id, faces_by_id)
             next unless after
 
+            if self.class.locked_face_storage?(occurrence)
+              raise CodedError.new("target.locked", LOCKED_MESSAGE)
+            end
             if self.class.shared_face_storage?(occurrence)
               raise CodedError.new("target.shared_definition", SHARED_MESSAGE)
             end

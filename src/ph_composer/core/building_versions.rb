@@ -22,11 +22,16 @@ module PhComposer
     SCHEMA_VERSION = 1
     DEFAULT_FIRST_NAME = "Building"
 
-    OutsideEntry = Struct.new(:entity, :path, :transform, :locked, keyword_init: true)
+    OutsideEntry = Struct.new(:entity, :path, :transform, :locked, :shared, :component_wrapped, keyword_init: true)
 
     # Rollback verification scope covering the Model's Building Versions state dictionary, every indexed
-    # Building Version's flags/visibility/record/name, and the active edit path.
+    # Building Version's flags/visibility/record/name, the active edit path, and (on first-version creation)
+    # any `:version`-home catalog dictionaries sitting on the Model before migration.
     class MutationScope
+      def initialize(catalog: nil)
+        @catalog = catalog
+      end
+
       def path
         ["ph_composer.building_versions.state"]
       end
@@ -40,14 +45,26 @@ module PhComposer
            entity.respond_to?(:hidden?) ? entity.hidden? : nil,
            entity.respond_to?(:locked?) ? entity.locked? : nil]
         end
-        CanonicalJson.digest("state" => state_attr, "versions" => versions,
-                             "edit_path" => Array(model.active_path).map(&:persistent_id))
+        payload = { "state" => state_attr, "versions" => versions,
+                    "edit_path" => Array(model.active_path).map(&:persistent_id) }
+        payload["model_version_records"] = model_version_records(model) if @catalog
+        CanonicalJson.digest(payload)
       end
 
       def unchanged?(model, before)
         capture(model) == before
       rescue StandardError
         false
+      end
+
+      private
+
+      def model_version_records(model)
+        @catalog.kinds.select { |kind| kind.home == :version }.sort_by(&:id).map do |kind|
+          dict_name = kind.store.dictionary
+          dict = model.attribute_dictionary(dict_name)
+          [dict_name, dict ? dict.to_a.sort_by(&:first) : nil]
+        end
       end
     end
 
@@ -440,8 +457,23 @@ module PhComposer
     # wrapping only adoptable geometry without loose Shading), returning `OutsideEntry` values.
     def outside_entries(model)
       found = []
-      collect_outside(model.entities, [], Geom::Transformation.new, found, :locked => false)
+      collect_outside(model.entities, [], Geom::Transformation.new, found, :locked => false, :shared => false)
       found
+    end
+
+    def check_outside_entries!(entries)
+      if entries.any?(&:component_wrapped)
+        raise CodedError.new("target.wrong_kind",
+                             "An outside Zone or building group sits inside a component; " \
+                             "explode that component before adopting it.")
+      end
+      raise CodedError.new("target.locked",
+                           "Unlock outside Groups and Zones before adopting them.") if entries.any?(&:locked)
+      return unless entries.any?(&:shared)
+
+      raise CodedError.new("target.shared_definition",
+                           "An outside Group or its wrapper shares its definition; " \
+                           "make it unique before adopting it.")
     end
 
     def outside_groups(model)
@@ -453,23 +485,87 @@ module PhComposer
       count_outside_zones(model.entities)
     end
 
-    def collect_outside(entities, path, transform, found, locked:)
+    def collect_outside(entities, path, transform, found, locked:, shared:)
       entities.each do |entity|
-        next unless entity.is_a?(Sketchup::Group)
+        next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
         next if VERSION_STORE.marks?(entity)
+        next if Records::EntityStore.envelope_excluded?([entity])
 
         world = transform * entity.transformation
         current_path = path + [entity.persistent_id]
         step_locked = locked || (entity.respond_to?(:locked?) && entity.locked?)
-        if Records::EntityStore.stops_version_walk?(entity) || adoptable_wrapper?(entity)
-          found << OutsideEntry.new(:entity => entity, :path => current_path.freeze,
-                                    :transform => world, :locked => step_locked)
-        elsif !Records::EntityStore.envelope_excluded?([entity])
-          collect_outside(entity.entities, current_path, world, found, :locked => step_locked)
+        if entity.is_a?(Sketchup::ComponentInstance)
+          collect_outside_component(entity, current_path, world, step_locked, found)
+        else
+          step_shared = shared || shared?(entity)
+          collect_outside_group(entity, current_path, world, step_locked, step_shared, found)
         end
       end
     end
     private_class_method :collect_outside
+
+    def collect_outside_component(entity, current_path, world, step_locked, found)
+      return if entity.definition.behavior.cuts_opening?
+      return unless contains_adoptable_group?(entity)
+
+      found << OutsideEntry.new(:entity => entity, :path => current_path.freeze, :transform => world,
+                                :locked => step_locked, :shared => true, :component_wrapped => true)
+    end
+    private_class_method :collect_outside_component
+
+    def collect_outside_group(entity, current_path, world, step_locked, step_shared, found)
+      if Records::EntityStore.stops_version_walk?(entity) || adoptable_wrapper?(entity)
+        flags = adoptable_subtree_flags(entity)
+        found << OutsideEntry.new(
+          :entity => entity, :path => current_path.freeze, :transform => world,
+          :locked => step_locked || flags.fetch(:locked), :shared => step_shared || flags.fetch(:shared),
+          :component_wrapped => flags.fetch(:component_wrapped)
+        )
+      else
+        collect_outside(entity.entities, current_path, world, found, :locked => step_locked, :shared => step_shared)
+      end
+    end
+    private_class_method :collect_outside_group
+
+    def contains_adoptable_group?(root)
+      queue = Array(OccurrencePath.contents(root)&.to_a)
+      until queue.empty?
+        child = queue.shift
+        next unless child.is_a?(Sketchup::Group) || child.is_a?(Sketchup::ComponentInstance)
+        next if VERSION_STORE.marks?(child)
+        next if Records::EntityStore.envelope_excluded?([child])
+        next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
+        return true if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
+
+        contents = OccurrencePath.contents(child)
+        queue.concat(contents.to_a) if contents
+      end
+      false
+    end
+    private_class_method :contains_adoptable_group?
+
+    def adoptable_subtree_flags(root)
+      flags = { :locked => false, :shared => false, :component_wrapped => false }
+      queue = root.entities.to_a.map { |child| [child, Records::EntityStore.stops_version_walk?(root)] }
+      until queue.empty?
+        child, inside_claimed = queue.shift
+        next if VERSION_STORE.marks?(child) || Records::EntityStore.envelope_excluded?([child])
+        next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
+
+        if child.is_a?(Sketchup::ComponentInstance) && contains_adoptable_group?(child)
+          flags[:component_wrapped] = true
+          flags[:shared] = true
+        elsif child.is_a?(Sketchup::Group)
+          claimed = Records::EntityStore.stops_version_walk?(child)
+          flags[:locked] ||= child.locked? if !inside_claimed && (claimed || contains_adoptable_group?(child))
+          flags[:shared] ||= shared?(child) if !inside_claimed && (claimed || contains_adoptable_group?(child))
+          child_inside_claimed = inside_claimed || claimed
+          child.entities.each { |grandchild| queue << [grandchild, child_inside_claimed] }
+        end
+      end
+      flags
+    end
+    private_class_method :adoptable_subtree_flags
 
     def count_outside_zones(entities)
       count = 0

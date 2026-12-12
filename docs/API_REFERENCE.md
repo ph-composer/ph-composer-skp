@@ -74215,7 +74215,7 @@ Copy a Building Version Group with all nested geometry and version-owned records
 
 Undo step: Duplicate Building Version. Copies the Building Group, updates visibility and locks, and activates the copy.
 
-Refuses: `building_version.duplicate_name`, `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
+Refuses: `building_version.duplicate_name`, `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
 
 Params:
 

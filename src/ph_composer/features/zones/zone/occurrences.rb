@@ -60,6 +60,13 @@ module PhComposer
         found
       end
 
+      def outside_zones(model)
+        found = []
+        walk_zones(OccurrencePath.root_entities(model), [], Geom::Transformation.new, found,
+                   :shared => false, :inside_zone => false, :locked => false, :descend_versions => false)
+        found
+      end
+
       # A Zone record on a ComponentInstance, as native Make Component on a Zone Group leaves it, is no Zone
       # occurrence: every read passes it by, and this names each one, with the way back, for the reads and
       # export preflight to report. The other Zones stay readable.

@@ -223,7 +223,7 @@ module PhComposer
           return { "version_id" => active.id, "version_name" => active.name,
                    "created_version" => false, "adopted_count" => 0 }
         end
-        raise CodedError.new("target.locked", "Unlock outside Groups before adopting them.") if entries.any?(&:locked)
+        BuildingVersions.check_outside_entries!(entries)
 
         EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
         slot_key = "building_versions.adopt_outside.#{active.id}"
@@ -247,7 +247,7 @@ module PhComposer
           raise CodedError.new("target.not_found",
                                "There are no Zones or building groups at root to group into a Building Version.")
         end
-        raise CodedError.new("target.locked", "Unlock outside Groups before grouping them.") if entries.any?(&:locked)
+        BuildingVersions.check_outside_entries!(entries)
 
         EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
         version_name = name.nil? ? DEFAULT_FIRST_NAME : checked_unique_name!([], name)
@@ -257,9 +257,11 @@ module PhComposer
         )
         create_record = BuildingVersions.build_record(:id => version_id, :name => version_name)
         slot_key = "building_versions.adopt_outside.#{version_id}"
+        catalog = request.registry.catalog
         step = AdoptOutsideStep.new(:outside_paths => entries.map(&:path), :slot_key => slot_key,
-                                    :create_record => create_record, :catalog => request.registry.catalog)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]), MutationScope.new])
+                                    :create_record => create_record, :catalog => catalog)
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]),
+                                            MutationScope.new(:catalog => catalog)])
         request.contribute_transition(TRANSITION_PATHS_CHANGED, "reason" => "adopt_outside", "slot_key" => slot_key)
         { "version_id" => version_id, "version_name" => version_name,
           "created_version" => true, "adopted_count" => entries.length }

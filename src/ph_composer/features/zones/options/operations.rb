@@ -52,11 +52,11 @@ module PhComposer
         end
       end
 
-      def ensure_default(request, proposal)
+      def ensure_default(request, proposal, check_adoption: true)
         current = settings(request.engine)
         return request.engine.find(SEGMENT_KIND, current.fetch("default_segment_id")) if current
 
-        if Adoption.preview(request, Inventory.rows(request.scope)).fetch("required")
+        if check_adoption && Adoption.preview(request, Inventory.rows(request.scope)).fetch("required")
           refuse("zone.options_adoption_required", "Adopt existing Zone choices before making another Zone")
         end
 

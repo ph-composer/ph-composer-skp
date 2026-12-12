@@ -5,6 +5,8 @@ module PhComposer
     # The Zone handlers the declarations register: reads, Make, Edit and the repairs. Each only reads
     # and proposes; the dispatcher owns the native operation.
 
+    MakePlan = Struct.new(:step_options, :scopes, :result, keyword_init: true)
+
     module_function
 
     def reference_entries(model)
@@ -261,7 +263,7 @@ module PhComposer
       end
 
       name ||= default_name(request.scope)
-      segment = Options.ensure_default(request, proposal)
+      segment = Options.ensure_default(request, proposal, :check_adoption => request.scope.versioned?)
       record = Schema.validate!(
         "id" => zone_id, "schema_version" => ZONE_SCHEMA_VERSION, "name" => name,
         "building_segment_id" => segment.fetch("id"), "level_id" => nil,
@@ -276,17 +278,17 @@ module PhComposer
     end
 
     def plan_make_step(request, proposal, parent_path, entity_ids, record)
-      version_plan, scopes, result = version_make_plan(request, parent_path, entity_ids, record.fetch("id"))
+      version_plan = version_make_plan(request, parent_path, entity_ids, record.fetch("id"))
       step = MakeZoneStep.new(:parent_path => parent_path, :entity_ids => entity_ids,
-                              :record => record, **version_plan)
-      proposal.add_step(step, :scopes => scopes)
+                              :record => record, **version_plan.step_options)
+      proposal.add_step(step, :scopes => version_plan.scopes)
       settings = Faces::Settings.read(request.model)
       if settings.fetch("suggest_on_make")
         suggestion = Faces::SuggestMadeZoneStep.new(:zone_id => record.fetch("id"),
                                                     :request => request, :settings => settings)
-        proposal.add_step(suggestion, :scopes => scopes)
+        proposal.add_step(suggestion, :scopes => version_plan.scopes)
       end
-      result
+      version_plan.result
     end
 
     def version_make_plan(request, parent_path, entity_ids, zone_id)
@@ -297,12 +299,12 @@ module PhComposer
                                                "parent_path" => parent_path, "entity_ids" => entity_ids.sort)
         version_name = BuildingVersions::DEFAULT_FIRST_NAME
         first_record = BuildingVersions.build_record(:id => version_id, :name => version_name)
-        return [
-          { :first_version_record => first_record, :catalog => request.registry.catalog },
-          [base_scope, BuildingVersions::MutationScope.new],
-          { "zone_id" => zone_id, "version_id" => version_id, "version_name" => version_name,
-            "created_version" => true, "adopted_into_version" => false }
-        ]
+        return MakePlan.new(
+          :step_options => { :first_version_record => first_record, :catalog => request.registry.catalog },
+          :scopes => [base_scope, BuildingVersions::MutationScope.new(:catalog => request.registry.catalog)],
+          :result => { "zone_id" => zone_id, "version_id" => version_id, "version_name" => version_name,
+                       "created_version" => true, "adopted_into_version" => false }
+        )
       end
 
       active = request.scope.entry
@@ -313,8 +315,11 @@ module PhComposer
                else
                  [base_scope]
                end
-      [plan, scopes, { "zone_id" => zone_id, "version_id" => active.id, "version_name" => active.name,
-                       "created_version" => false, "adopted_into_version" => adopting }]
+      MakePlan.new(
+        :step_options => plan, :scopes => scopes,
+        :result => { "zone_id" => zone_id, "version_id" => active.id, "version_name" => active.name,
+                     "created_version" => false, "adopted_into_version" => adopting }
+      )
     end
 
     def update(request, proposal, reference:, values:, expected_values:)
@@ -497,19 +502,29 @@ module PhComposer
                            "The selected Group holds a Building Version and cannot be made into a Zone.")
     end
 
-    def selected_group_refusal(model, parent_path, selected, zones)
+    def selected_group_refusal(_model, _parent_path, selected, _zones)
       selected.each do |entity|
-        if entity.is_a?(Sketchup::Group)
-          prefix = parent_path + [entity.persistent_id]
-          zones ||= Occurrences.zones(Scope.file(model))
-          if zones.any? { |zone| zone.path[0, prefix.length] == prefix }
-            return CodedError.new("target.wrong_hierarchy", "The selected Group is already or contains a Zone.")
-          end
+        if entity.is_a?(Sketchup::Group) && contains_zone_mark?(entity)
+          return CodedError.new("target.wrong_hierarchy", "The selected Group is already or contains a Zone.")
         end
+
         locked = entity.respond_to?(:locked?) && entity.locked?
         return CodedError.new("target.locked", "The selected Group is locked.") if locked
       end
       nil
+    end
+
+    def contains_zone_mark?(root)
+      queue = [root]
+      until queue.empty?
+        entity = queue.shift
+        next if BuildingVersions.version_entity?(entity)
+        return true if ZONE_STORE.marks?(entity)
+
+        contents = OccurrencePath.contents(entity)
+        queue.concat(contents.to_a) if contents
+      end
+      false
     end
 
     # What Make Zone and Restore refuse in what they would group: an entity another feature claims, at any depth
@@ -552,6 +567,6 @@ module PhComposer
     private_class_method :zone_view, :validate_make_target!, :make_zone_shape?, :zone_state, :overview, :segment_sums,
                          :duplicate_ids, :project_row, :independence, :retired_pairs, :plan_refusal,
                          :plan_make_step, :version_make_plan, :version_make_refusal, :version_selection_refusal!,
-                         :selected_group_refusal
+                         :selected_group_refusal, :contains_zone_mark?
   end
 end
