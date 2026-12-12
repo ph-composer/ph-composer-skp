@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 implemented in PR #744, reviewed, host parity passed, awaiting Ed's merge; stage 2 awaits Ed
+STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 merged 2026-12-12 as `c3e0c562` (PR #744); the swap residual's Scope A or B and stage 2 await Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -202,7 +202,7 @@ version it reads. That is a correctness need, independent of this fix.
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
 | 1 | **Merged to main** 2026-12-12 as `1c48390c`, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743) (Ed's go 2026-12-11; CI green on Ruby 2.7.2 and 3.2.2). `make ci` passed. Review approved with one P3, fixed in `b8976048`. Host parity passed on that head ([stage 1 on the host](#stage-1-on-the-host)). **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
 | 2 | **The remaining per-Unit floor.** About 1.3 ms a Unit after stage 1, linear: `DefinitionGeometry.matches?` twice a Unit, the host read, two `Plane`s. Not worth a stage unless BV's limits need it | Ed decides after stage 1 |
-| 3 | **Implemented in [PR #744](https://github.com/ph-composer/ph-composer-skp/pull/744)** (Ed's go 2026-12-11, Convert and the host run included); `make ci` passed; CI green on Ruby 2.7.2 and 3.2.2. Review (Gemini fallback from Codex) found three items, all fixed in `2043cbb2`. Host parity passed on that head ([stage 3 on the host](#stage-3-on-the-host)): large-root Type change 239 s → 1.6 s. Awaiting Ed's merge. Scoped 2026-12-11 ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
+| 3 | **Merged to main** 2026-12-12 as `c3e0c562`, [PR #744](https://github.com/ph-composer/ph-composer-skp/pull/744) (Ed's go 2026-12-11, Convert and the host run included; Ed's merge request 2026-12-12). CI green on Ruby 2.7.2 and 3.2.2. Review (Gemini fallback from Codex) found three items, all fixed in `2043cbb2`. Host parity passed ([stage 3 on the host](#stage-3-on-the-host)): large-root Type change 239 s → 1.6 s. The swap residual is diagnosed ([below](#the-swap-residual-after-stage-3)); Scope A or B awaits Ed. Scoped 2026-12-11 ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
 
 ## Verification
 
@@ -261,7 +261,7 @@ installed, as it was before.
 ## Stage 3: batch mutations
 
 Scoped 2026-12-11 from the code and an offline model. Ed's go 2026-12-11, with Convert and the host run. Implemented
-in PR #744; review fixed and host parity passed. Awaiting Ed's merge.
+in PR #744; review fixed and host parity passed. Merged to main 2026-12-12 as `c3e0c562`.
 
 ### Who sends what
 
@@ -466,13 +466,18 @@ What this shows:
 - **The Type change.** Before, it took about 4 minutes to preview and 3.5 minutes to commit on large-root,
   close to the offline model. It now takes 1.6 s and 4.2 s.
 - **The swap stays at 9.8 s for 240 Units on large-root**, about 41 ms a row. The fit check no longer
-  explains it, since the same step's Type change runs 2,400 rows in 1.6 s. The rest is unprofiled per-row or
-  per-step work: host reads, `HostGuard.capture` and `MutationScope#capture`. A follow-up, not this stage.
+  explains it, since the same step's Type change runs 2,400 rows in 1.6 s. Its cause, one walk of the Model
+  per swapped Unit in `Repairs.targets`, is diagnosed in
+  [the swap residual after stage 3](#the-swap-residual-after-stage-3).
 
 **Restoration.** The PR is unmerged, so the original package was restored from a copy of the installed files.
 That copy is build `b105d2dcf3c7`, commit `9c220da6`. The installed files compare identical to it, and a
 fresh SketchUp process reads that build (`evidence/s3/out/restored-build.json`). The development bridge stays
 installed, as it was before.
+
+**Closeout after the merge.** Main's merged build was installed from `c3e0c562` as `b90e0109ddc2`. Its
+installed files match `dist/ph_composer.rbz` (903 entries, no mismatches), and a fresh SketchUp process reads
+build `b90e0109ddc2`, commit `c3e0c562`.
 
 ## Ruled-out hypotheses
 
