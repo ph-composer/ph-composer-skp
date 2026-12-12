@@ -489,10 +489,12 @@ module PhComposer
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
         next if VERSION_STORE.marks?(entity)
-        next if Records::EntityStore.envelope_excluded?([entity])
 
         world = transform * entity.transformation
         current_path = path + [entity.persistent_id]
+        claimed = entity.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(entity)
+        next if !claimed && Records::EntityStore.envelope_excluded?([entity])
+
         step_locked = locked || (entity.respond_to?(:locked?) && entity.locked?)
         if entity.is_a?(Sketchup::ComponentInstance)
           collect_outside_component(entity, current_path, world, step_locked, found)
@@ -533,9 +535,9 @@ module PhComposer
         child = queue.shift
         next unless child.is_a?(Sketchup::Group) || child.is_a?(Sketchup::ComponentInstance)
         next if VERSION_STORE.marks?(child)
-        next if Records::EntityStore.envelope_excluded?([child])
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
         return true if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
+        next if Records::EntityStore.envelope_excluded?([child])
 
         contents = OccurrencePath.contents(child)
         queue.concat(contents.to_a) if contents
@@ -549,14 +551,16 @@ module PhComposer
       queue = root.entities.to_a.map { |child| [child, Records::EntityStore.stops_version_walk?(root)] }
       until queue.empty?
         child, inside_claimed = queue.shift
-        next if VERSION_STORE.marks?(child) || Records::EntityStore.envelope_excluded?([child])
+        next if VERSION_STORE.marks?(child)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
+
+        claimed = child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
+        next if !claimed && Records::EntityStore.envelope_excluded?([child])
 
         if child.is_a?(Sketchup::ComponentInstance) && contains_adoptable_group?(child)
           flags[:component_wrapped] = true
           flags[:shared] = true
         elsif child.is_a?(Sketchup::Group)
-          claimed = Records::EntityStore.stops_version_walk?(child)
           flags[:locked] ||= child.locked? if !inside_claimed && (claimed || contains_adoptable_group?(child))
           flags[:shared] ||= shared?(child) if !inside_claimed && (claimed || contains_adoptable_group?(child))
           child_inside_claimed = inside_claimed || claimed
@@ -593,11 +597,12 @@ module PhComposer
       until queue.empty?
         child = queue.shift
         return false if VERSION_STORE.marks?(child)
-        return false if Records::EntityStore.envelope_excluded?([child])
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
 
         if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
           has_adoptable = true
+        elsif Records::EntityStore.envelope_excluded?([child])
+          return false
         elsif (contents = OccurrencePath.contents(child))
           queue.concat(contents.to_a)
         end

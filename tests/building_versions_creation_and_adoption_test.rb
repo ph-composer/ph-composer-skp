@@ -340,10 +340,93 @@ class BuildingVersionsCreationAndAdoptionTest < PhComposerTestCase
     assert_nil BV.state(@model)
 
     @model.entities.erase_entities(defn.instances.first)
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [direct.persistent_id] })
+    @model.entities.erase_entities(direct)
+    fresh = box_group(250)
+    @model.entities << fresh
+    first_res = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [fresh.persistent_id] })
+    assert_equal %w[completed committed], first_res.values_at("status", "effect"), first_res.inspect
+    assert first_res.dig("value", "created_version"), first_res.inspect
+    refute_nil BV.state(@model)
     @model.entities.add_instance(defn, Geom::Transformation.new)
     ver_res = invoke("ph_composer.building_versions.adopt_outside", {})
     assert_equal %w[refused target.wrong_kind none], ver_res.values_at("status", "code", "effect")
+  end
+
+  def test_adopt_outside_legacy_file_adopts_dual_marked_zone_with_shading_and_preserves_hbjson
+    seed_legacy_complete_building
+    solve_legacy_pair!
+    z_a = @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+    PhComposer::Shading::Mark::STORE.write(z_a, "schema_version" => 1, "user_data" => {}, "extension_data" => {})
+
+    before_extraction = PhComposer::Export::Collection.build(@model, :run_id => "dual-before")
+    before_result = translate_hbjson(before_extraction.document)
+    assert before_result.dig("summary", "publishable"), before_result.inspect
+    before_hbjson = JSON.parse(before_result.dig("canonical_model", "hbjson"))
+
+    res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[completed committed], res.values_at("status", "effect"), res.inspect
+    assert_equal 0, query("ph_composer.building_versions.list").dig("value", "outside_count")
+    assert_equal ["Neighbor Shade"],
+                 @model.entities.grep(Sketchup::Group).select { |g|
+                   PhComposer::Shading::Mark::STORE.read(g)
+                 }.map(&:name)
+
+    after_extraction = PhComposer::Export::Collection.build(@model, :run_id => "dual-after")
+    after_result = translate_hbjson(after_extraction.document)
+    assert after_result.dig("summary", "publishable"), after_result.inspect
+    after_hbjson = JSON.parse(after_result.dig("canonical_model", "hbjson"))
+    assert_equal canonicalize_hbjson(before_hbjson), canonicalize_hbjson(after_hbjson)
+  end
+
+  def test_duplicate_commits_and_rewrites_paths_when_paired_zone_is_locked
+    z1, = seed_versioned_solved_pair!
+    z1_entity = PhComposer::OccurrencePath.entity_at(@model, z1.fetch("affected").last.dig("reference", "zone_path"))
+    z1_entity.locked = true
+
+    preview = API.preview(:context => @context, :name => "ph_composer.building_versions.duplicate",
+                          :params => { "name" => "Copy" })
+    assert_equal "completed", preview.fetch("status"), preview.inspect
+    dup_res = invoke("ph_composer.building_versions.duplicate", { "name" => "Copy" },
+                     :digest => preview.fetch("proposal_digest"))
+    assert_equal %w[completed committed], dup_res.values_at("status", "effect"), dup_res.inspect
+    dup_scope = Scope.active(@model)
+    zones = PhComposer::Zones::Occurrences.zones(dup_scope)
+    dup_face = PhComposer::Zones::Occurrences.faces(zones.first).find { |f|
+      FACE_STORE.read(f.entity)&.key?("adjacency")
+    }
+    assert_equal dup_scope.entry.path, FACE_STORE.read(dup_face.entity).dig("adjacency", "self", "zone_path")[0, 1]
+  end
+
+  def test_adopt_outside_ignores_ambiguous_duplicate_id_when_active_paired_zone_is_locked
+    z1, = seed_versioned_solved_pair!
+    z1_entity = PhComposer::OccurrencePath.entity_at(@model, z1.fetch("affected").last.dig("reference", "zone_path"))
+    z1_id = ZONE_STORE.read(z1_entity).fetch("id")
+    z1_entity.locked = true
+
+    dup_outside = box_group(500)
+    ZONE_STORE.write(dup_outside, managed_zone_record(:model => @model, :id => z1_id, :name => "Dup"))
+    @model.entities << dup_outside
+
+    res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[completed committed], res.values_at("status", "effect"), res.inspect
+    assert_equal 0, query("ph_composer.building_versions.list").dig("value", "outside_count")
+  end
+
+  def test_make_zone_and_candidates_ignore_zone_mark_inside_cutting_component
+    marked = box_group(310)
+    ZONE_STORE.write(marked, managed_zone_record(:model => @model, :id => "zon_CUT000000001", :name => "CutMarked"))
+    cut_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([marked]), :name => "CutWindow")
+    cut_def.behavior.cuts_opening = true
+    cut_inst = Sketchup::ComponentInstance.new(305, cut_def)
+    outer = box_group(300)
+    outer.entities << cut_inst
+    @model.entities << outer
+
+    candidates = query("ph_composer.zones.make_candidates")
+    row = candidates.dig("value", "candidates").find { |c| c.dig("make_zone", "entity_ids") == [300] }
+    assert_nil row.fetch("refusal")
+    res = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [300] })
+    assert_equal %w[completed committed], res.values_at("status", "effect"), res.inspect
   end
 
   def test_adopt_outside_refuses_locked_paired_zone_inside_unlocked_wrapper

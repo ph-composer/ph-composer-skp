@@ -60,7 +60,10 @@ module PhComposer
           elsif description["reason"] == "adopt_outside"
             Adjacency::RewritePairPathsStep.check_adopt_outside!(request.model)
           end
-          step = Adjacency::RewritePairPathsStep.new(:slot_key => description.fetch("slot_key"))
+          step = Adjacency::RewritePairPathsStep.new(
+            :slot_key => description.fetch("slot_key"),
+            :check_locked => description["reason"] == "adopt_outside"
+          )
           proposal.add_step(step, :scopes => [])
           []
         end

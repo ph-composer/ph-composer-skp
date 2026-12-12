@@ -518,8 +518,10 @@ module PhComposer
       queue = [root]
       until queue.empty?
         entity = queue.shift
+        next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
         next if BuildingVersions.version_entity?(entity)
-        return true if ZONE_STORE.marks?(entity)
+        next if entity.is_a?(Sketchup::ComponentInstance) && entity.definition.behavior.cuts_opening?
+        return true if entity.is_a?(Sketchup::Group) && ZONE_STORE.marks?(entity)
 
         contents = OccurrencePath.contents(entity)
         queue.concat(contents.to_a) if contents
