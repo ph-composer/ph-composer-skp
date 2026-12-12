@@ -27,9 +27,12 @@ Raw outputs, one JSON line per step, are in [bv-s0/](bv-s0/). Files and run fold
   grows too: about 12 times slower with 10 versions of the medium building.
 - **Already too slow on today's build, with one building and no versions:**
   - The Windows read takes 3.9 s at 30 Zones (360 Window Units) and 42 s at 200 Zones (2,400). Each
-    Unit's findings compare its outline with every other Unit's in the file
-    (`src/ph_composer/features/windows/units/actions.rb`, `unit_row`), so the time grows with the
-    square of the Unit count: doubling the Units by adding one version takes it to 16.6 s and 167 s.
+    Unit's findings test its outline against every other Unit in the file
+    (`src/ph_composer/features/windows/units/actions.rb`, `unit_row`): a plane check against all of them
+    and a polygon overlap against those on its own wall plane (`placement/fit.rb`). So the time grows
+    with the Units in the file and with the Units sharing a wall plane. A version stands on the same
+    planes as the original, so it adds to both: one more version takes the read to 16.6 s and 167 s.
+    Moved onto planes of their own, the nine copies in small-v10 read in 1.7 s instead of 11.1 s.
   - The export walk, every preflight and the panel refresh after an edit all run that read, so each takes
     the same time or more: the panel refresh after an edit is 4.5 s at 30 Zones and 46 s at 200 Zones.
   - Solve applies in 28.7 s at 200 Zones.
@@ -113,7 +116,15 @@ brackets. Today's reads return every version's rows.
 | large-v2 | 526.8 [400] | 400.1 [2,400] | 1,729.1 [2,400] | 166,907, one run [4,800] | 42.3 [0] | 143.6 [0] | 115.8 [120] | 663.0 [120] |
 
 The fixture draws no Thermal bridges or Shading, so those two reads time the walk alone. One Windows read
-ran per bridge call. On a file where one run passed 100 s, the rest were not run (medium-v5's third run,
+ran per bridge call.
+
+The Windows read depends on how many Units share a wall plane as well as on how many the file holds.
+Small-v10 and medium-root both hold 360 Units, with 180 and 60 to a plane, and read in 10.4 s and 3.9 s.
+Medium-root and large-root both have 60 to a plane, with 360 and 2,400 in the file, and read in 3.9 s and
+42 s. Because the copies stand side by side along the rows, each copy's walls share the original's
+planes, as co-located versions would. A check on small-v10, not saved, moved each hidden copy onto planes
+of its own: the read fell from 11.1 s to 1.7 s, with no finding on any Unit
+([log](bv-s0/off-plane-small-v10.jsonl)). On a file where one run passed 100 s, the rest were not run (medium-v5's third run,
 large-v2). On medium-v10, which has twice medium-v5's Units, the Windows read was not run.
 
 ## Export walk, preflight, panel refresh and Solve
@@ -175,8 +186,8 @@ alone, recorded on their own line as MEASUREMENT.md asks, and are not Duplicate'
 | Medium, 2nd to 10th copy | 547 to 2,641 | 8.9 to 42.3 | 14.8 to 75.5 |
 | Large, 2nd copy | 13,441 | 432.6 | 692.0 |
 
-Each repair pass grows with the versions already in the file. The Window Unit watcher ran no pass, and no
-Unit id repeated after the copies.
+Each repair pass grows with the versions already in the file. The Window Unit watcher ran no pass, yet no
+Unit id repeated after the copies; what gave the copied Units new ids was not traced.
 
 ## Not measured in BV-S0
 

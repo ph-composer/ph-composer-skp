@@ -32,7 +32,8 @@ Nothing is implemented. BV-S0 measured today's build on 2026-12-11 ([results](ME
 open for Ed to merge. One Group of depth costs nothing measurable, a version adds less than the building's own
 bytes, and hidden versions cost the viewport nothing. On today's build every read grows with the number of
 versions, and the Windows read, with the export walk, preflight and panel refresh that run it, is already too
-slow at one building: 4.5 s per edit at 30 Zones and 46 s at 200, growing with the square of the Window Units.
+slow at one building: 4.5 s per edit at 30 Zones and 46 s at 200, growing with the Window Units in the file
+and with those sharing a wall plane, which every version does.
 Large was built with 1 and 2 versions only, since one copy's repair took 18.7 minutes.
 
 | Stage | Scope | State |

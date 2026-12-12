@@ -118,11 +118,13 @@ Large was built with 1 and 2 versions only: one copy's repair took 18.7 minutes 
 version. Windows reads past 100 s ran once, and the walk, preflight and panel refresh, which run that
 read, were not run on those files.
 
-**Already too slow on today's build, with no versions.** The Windows read compares every Window Unit with
-every other one in the file, so it grows with the square of the Unit count: 4.0 s at 360 Units and 42 s at
-2,400. The export walk, preflight and every panel refresh after an edit run it, so a 200-Zone building
-waits 46 s after each edit. Solve applies in 29 s at 200 Zones. A second version doubles the Units and so
-about quadruples the Windows read and everything that runs it, until BV-S2's filter reads one version.
+**Already too slow on today's build, with no versions.** The Windows read tests each Window Unit against
+every other one in the file, with a full overlap test against those on its own wall plane: 4.0 s at 360
+Units and 42 s at 2,400, with 60 to a plane. The export walk, preflight and every panel refresh after an
+edit run it, so a 200-Zone building waits 46 s after each edit. Solve applies in 29 s at 200 Zones. A
+version stands on the original's planes, so a second one about quadruples the Windows read and everything
+that runs it, until BV-S2's filter reads one version. Moved onto planes of their own, the nine copies in
+the small 10-version file read in 1.7 s instead of 11.1 s.
 
 ## Timing Duplicate
 
