@@ -15,7 +15,7 @@ Implementation is not authorized.
 
 | Stage | Scope | State | Notes |
 | --- | --- | --- | --- |
-| `SU27-01` | Offline Ruby `3.4.9` support and floor bump to SU 2026 | Scoped | Removes `require "base64"`, lifts CI/tests/linters to Ruby `3.2.2` + `3.4.9` & Chromium 137+, supersedes `sketchup-2023-floor` |
+| `SU27-01` | Offline Ruby `3.4.9` support | Scoped | Removes `require "base64"`, adds Ruby `3.4.9` to CI and the suite's range. The floor bump to SU 2026 (Ruby `3.2.2`, Chromium 137) and the `sketchup-2023-floor` archive landed in [#746](https://github.com/ph-composer/ph-composer-skp/issues/746) (BV-55) |
 | `SU27-02` | macOS SU 2027 install, host probe and `D-SU27-2` checkpoint | Scoped | Measures Qt, MDI, CEF 149, Ruby `3.4.9`, and 2026-only complexity ledger before `SU27-03` |
 | `SU27-03` | Extension adaptations and `tools/hostkit/` migration to SU 2027 | Scoped | Gated on `D-SU27-2` checkpoint; `hostkit` moves to 2027 Qt/MDI only |
 | `SU27-04` | Windows code preparation (offline) | Scoped | Adds Windows path/replace for `ComputerSettings`, audits NTFS rename & `CredentialStore`; settles `Q-SU27-2` |

@@ -14,7 +14,7 @@
    PH_COMPOSER_BROWSER_TRACE=on-failure keeps a Playwright trace (actions, DOM snapshots, console, network)
    per page for failed runs; `always` keeps it for every run. Open one with
    `~/.cache/ph-composer-ui/node_modules/.bin/playwright show-trace <file>`.
-   This is development evidence from a local Chrome run: it is neither HtmlDialog nor Chromium 88 proof.
+   This is development evidence from a local Chrome run: it is not HtmlDialog proof.
    Lives outside the check glob, so `make ui-checks` does not run it as a check. */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -244,7 +244,7 @@ function summarize(report) {
   const lines = [`${report.check}: ${report.status.toUpperCase()} in ${report.elapsed_ms} ms (started ${report.started_at})`];
   if (report.browser) {
     lines.push(`browser: ${report.browser.engine} ${report.browser.version || "unknown"} (${report.browser.channel}); a ` +
-      "local Chrome run, not HtmlDialog or Chromium 88 evidence");
+      "local Chrome run, not HtmlDialog evidence");
   }
   for (const page of report.pages) {
     lines.push(`${page.id}: viewport ${page.viewport ? `${page.viewport.width} x ${page.viewport.height}` : "default"}` +

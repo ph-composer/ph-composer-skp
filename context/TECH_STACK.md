@@ -11,8 +11,9 @@ The [agent interface](AGENT_INTERFACE.md) defines the external adapter and acces
 
 ## Runtime compatibility
 
-- Target SketchUp 2023, which introduces [Sketchup::Overlay](https://ruby.sketchup.com/Sketchup/Overlay.html). Use Ruby 2.7 source and the
-  Chromium 88 panel baseline. Run the offline gate on Ruby 2.7.2 and 3.2.2.
+- Target SketchUp 2026, which embeds Ruby 3.2.2 and runs the panel in Chromium 137. Use Ruby 3.2 source
+  and the Chromium 137 panel baseline. Run the offline gate on Ruby 3.2.2.
+  [Sketchup::Overlay](https://ruby.sketchup.com/Sketchup/Overlay.html) (2023.0) is below the floor.
 - The host evidence names the SketchUp version tested. The
   [native case ledger](../planning/native-acceptance/README.md) records host and build identity.
 - The runtime manifest under `src/ph_composer/vendor/` pins Pyodide 0.24.1 and nine
@@ -465,7 +466,7 @@ Build unavailable. A recorded commit ending in `-dirty` marks the displayed buil
 The commit is available in a tooltip when recorded.
 
 Help & Diagnostics, the support report and feedback context use the alpha's verified host scope,
-SketchUp 2026 on macOS. SketchUp 2023 stays the implementation compatibility floor.
+SketchUp 2026 on macOS, which is also the compatibility floor.
 
 A package's `build.json` also lists its shipped Ruby files, and the composition root loads only those
 from the foundation directories (`BuildIdentity.foundation_files`). Installing over an older build
@@ -606,7 +607,7 @@ The panel is one client of `PhComposer::API`, not the owner of any Model behavio
   `https://ph-composer.com/latest.json` with no identifier, Model data, installed version or headers of
   its own, cancels it after 15 seconds, and opens only links that are constants of `shell/update_check.rb`.
   [Feedback](#feedback) also sends through Ruby. The runtime page reaches only its own loopback asset
-  server and allows `'unsafe-eval'` for Pyodide on the Chromium 88 floor. The outline map
+  server and allows `'unsafe-eval'` for Pyodide. The outline map
   (`html/outline_map.js`) loads no map tiles: its borders ship as a generated panel module
   (`html/map_borders.js`, public-domain Natural Earth data,
   built by `tools/map_data/`) and draw as SVG. A page starts from `html/boot.js`, which names the
@@ -662,7 +663,7 @@ snapshot reads go through `snapshot.js`, and unit descriptors for stored fields 
 record table and inventory controls (`table.js`, `table.css`, `view_controls.js`) are shared
 panel components. The owning screen handles inline drafts.
 
-The panel targets Chromium 88 and ES2020. ESLint checks both syntax and the allowed runtime APIs.
+The panel targets Chromium 137 and ES2025 syntax. ESLint checks the syntax and the declared globals.
 
 ### Panel interaction performance
 

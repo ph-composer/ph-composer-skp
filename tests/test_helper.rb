@@ -13,12 +13,12 @@ require_relative "support/fixture_files"
 require_relative "support/hosted_library_fixtures"
 require_relative "support/managed_zone_fixtures"
 
-# SketchUp 2023, the support floor, embeds Ruby 2.7.2; the current proving host embeds 3.2.2. A
-# loop running outside that span cannot see what either host will do, in either direction.
-SUPPORTED_RUBY = (Gem::Version.new("2.7")...Gem::Version.new("3.3")).freeze
+# SketchUp 2026, the compatibility floor and the proving host, embeds Ruby 3.2.2. A loop running on
+# another Ruby cannot see what the host will do.
+SUPPORTED_RUBY = (Gem::Version.new("3.2")...Gem::Version.new("3.3")).freeze
 unless SUPPORTED_RUBY.cover?(Gem::Version.new(RUBY_VERSION[/\A\d+\.\d+/]))
-  raise "The offline suite runs on Ruby 2.7 to 3.2; this is #{RUBY_VERSION}. " \
-        "See docs/DEVELOPMENT.md \"Ruby versions\"."
+  raise "The offline suite runs on Ruby 3.2; this is #{RUBY_VERSION}. " \
+        "See docs/DEVELOPMENT.md \"Set up the checkout\"."
 end
 
 # See the note in support/sketchup/host.rb: this must outlive every test, so it is not an at_exit.

@@ -94,7 +94,7 @@ tabs with a version bar.
 
 | Id | Decision |
 | --- | --- |
-| BV-55 | The compatibility floor moves to SketchUp 2026. Ed's answer to BV-Q16, in his words: "Move the floor to SU 2026". Check 11 is then asked on 2026, and SP-2 already answered it there on 26.1.188: Undo after a native and after a Ruby explode of the Building Group restored the Group, every record and every id, with no crash ([host spikes](evidence/host-spikes.md#sp-2-explode-and-delete)). BV-S1 runs nothing more for it. Moving the floor through the rest of the repository (the Ruby 2.7 and Chromium 88 targets in `AGENTS.md`, the SketchUp 2023 floor packet, the supported builds in the security policy) is outside BV-S1 and is its own task. Answers BV-Q16 |
+| BV-55 | The compatibility floor moves to SketchUp 2026. Ed's answer to BV-Q16, in his words: "Move the floor to SU 2026". Check 11 is then asked on 2026, and SP-2 already answered it there on 26.1.188: Undo after a native and after a Ruby explode of the Building Group restored the Group, every record and every id, with no crash ([host spikes](evidence/host-spikes.md#sp-2-explode-and-delete)). BV-S1 runs nothing more for it. Moving the floor through the rest of the repository (the Ruby 2.7 and Chromium 88 targets in `AGENTS.md`, the SketchUp 2023 floor packet, the supported builds in the security policy) is outside BV-S1 and is its own task, [#746](https://github.com/ph-composer/ph-composer-skp/issues/746). Answers BV-Q16 |
 
 | Id | Proposal | Why |
 | --- | --- | --- |

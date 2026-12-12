@@ -142,7 +142,7 @@ async function escape(page, n = 2) { for (let i = 0; i < n; i++) { await page.ke
   await sp.goto(HTML + "support/index.html");
   await sp.evaluate(() => PhComposerUI.get("support/page").receive({ type: "support.state", payload: {
     about: { version: "0.1.0-dev", build: "development", development: true, commit: null, manifest: "abc123def456",
-      host: { sketchup: "26.1.188", platform: "macOS", ruby: "3.2.2", supported: true, supported_text: "SketchUp 2023 or later on macOS" },
+      host: { sketchup: "26.1.188", platform: "macOS", ruby: "3.2.2", supported: true, supported_text: "SketchUp 2026 on macOS" },
       log: { writing: true, last_error: null } },
     problems: [{ time: "2026-10-19T14:02:00Z", label: "An edit or read could not be completed", incident: "PHC-3FA9C1" },
       { time: "2026-10-18T09:40:00Z", label: "The panel could not show part of a page", incident: "PHC-07B2D4" }],

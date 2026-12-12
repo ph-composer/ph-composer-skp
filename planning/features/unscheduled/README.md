@@ -13,7 +13,7 @@ requests. A packet moves into a phase directory when it is scheduled.
 | [building-versions](building-versions/README.md) | feature | Requested; PRD, plan and mockup rewritten 2026-12-11 for Ed's review decisions; mockup click-through and four open rows owed |
 | [sketchup-2027-migration](sketchup-2027-migration/README.md) | refactor | Scoped 2026-12-10 (Option B + complexity gate D-SU27-2; held pending SU 2027 purchase, #735) |
 | [library-skipped-rows](library-skipped-rows.md) | feature | Implemented on branch; host case pending (#379) |
-| [sketchup-2023-floor](sketchup-2023-floor/README.md) | host gate | Requested |
+| [sketchup-2026-floor](sketchup-2026-floor.md) | refactor | In review ([PR #747](https://github.com/ph-composer/ph-composer-skp/pull/747), [#746](https://github.com/ph-composer/ph-composer-skp/issues/746)); retires the 2023 floor packet |
 | [windows-support](windows-support/README.md) | host gate | Requested |
 | [legend-hover-highlight](legend-hover-highlight/README.md) | feature | Requested |
 | [zones-entry-points](zones-entry-points/README.md) | feature | Requested |

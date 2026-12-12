@@ -20,7 +20,7 @@ more for it. The question as it was put:
 
 **BV-Q16**. Check 11, Undo after an explode of the Building Group on
 SketchUp 2023, needs a 2023 host. This Mac has SketchUp 2022 and 2026, the
-[2023 floor packet](../sketchup-2023-floor/STATUS.md) is blocked on a 2023 host, and Ed tests on 2026 only
+[2023 floor packet](../../../archive/sketchup-2023-floor/STATUS.md) is blocked on a 2023 host, and Ed tests on 2026 only
 (E3, 2026-11-17). Recommended: move check 11 into the 2023 floor packet's acceptance and close BV-S1
 without it; PLAN's risk row stays. The alternatives are installing 2023 before the sitting, or running the
 plain-Ruby explode and Undo on 2022, which is below the floor and settles nothing about 2023.

@@ -1,14 +1,14 @@
 # Compatibility floor: SketchUp 2023 to SketchUp 2026
 
 DATE: 2026-12-11
-STATUS: Scoped
+STATUS: In review ([PR #747](https://github.com/ph-composer/ph-composer-skp/pull/747))
 AUTHOR: Ed May, BLDGTYP, with Claude
-ISSUE: none yet (opened with the PR)
+ISSUE: [#746](https://github.com/ph-composer/ph-composer-skp/issues/746)
 
 Ed moved the compatibility floor to SketchUp 2026 as BV-55 in the
 [Building versions decisions](building-versions/DECISIONS.md) ("Move the floor to SU 2026"). BV-S1
 applied it to its own check 11 only. This writeup inventories every place the 2023 floor is stated or
-enforced and proposes the change for each. Implementation waits for Ed's go.
+enforced and proposes the change for each. Ed said go on 2026-12-11, D1 and D2 as recommended.
 
 ## Recommendation and the two decisions
 
@@ -144,6 +144,22 @@ not all real `NodeList`s, not because of the floor.
 
 Shipped files (`base.css`, `runtime/index.html`, `server.rb`, `classify_tool.rb`) are not touched by the
 floor PR, so it needs no `make runtime-manifest` and the RBZ does not change.
+
+## As implemented
+
+- `ecmaVersion: 2025`. MDN browser-compat-data gives Chrome 125 for ES2025's two script-level syntax
+  additions (regular-expression modifiers, duplicate named capture groups) and 112 for ES2024's `v` flag;
+  ESLint 9.15 parses `/(?i:a)b/` at 2025 and refuses it at 2024.
+- `browser_check.py` pins Chrome for Testing 137.0.7151.119 for `mac-arm64`, the nearest build to the
+  host's 137.0.7151.121 in the published list, cached at `~/.cache/ph-composer/chrome-137`, unpacked with
+  `unzip` so the app bundle keeps its symlinks. The check key `chromium_88` is now `floor_engine`.
+- Chrome 111 and later refuse a DevTools websocket from an unnamed origin, so `browser_check.py` and the
+  spike pass `--remote-allow-origins` for the one debug port. `uv run tools/runtime/browser_check.py
+  --translation` on Chrome for Testing 137.0.7151.119, 2026-12-11: PASS, all twelve checks true
+  (`floor_engine`, isolation, single-flight boot, both ceilings, export translation, METr export, HVAC
+  seam), no console errors.
+- The `tools/spikes/phx_pyodide/` README keeps its Chromium 88 record; its rerun instruction now names the
+  browser `browser_check.py` pins, since the spike reuses it.
 
 ## Delivery
 

@@ -5,7 +5,7 @@
 
 AllCops:
   DisabledByDefault: true
-  TargetRubyVersion: 2.7
+  TargetRubyVersion: 3.2
   SuggestExtensions: false
   Exclude:
     # `_private/` is the gitignored corpus and `vendor/` is other people's code. `planning/` holds

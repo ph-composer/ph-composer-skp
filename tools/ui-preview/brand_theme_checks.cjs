@@ -1,5 +1,5 @@
-/* Rendered palette check: SketchUp grey checked rows, custom-painted green checkboxes
-   (Chromium 88 safe), green menu checkmarks, and two-color keyboard focus on filled primary buttons. */
+/* Rendered palette check: SketchUp grey checked rows, custom-painted green checkboxes,
+   green menu checkmarks, and two-color keyboard focus on filled primary buttons. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -44,7 +44,7 @@ check({ name: "brand_theme", output }, async ({ newPage, step }) => {
     const cs = getComputedStyle(node);
     return { appearance: cs.appearance, bg: cs.backgroundColor, bgImage: cs.backgroundImage };
   });
-  assert.equal(checkboxStyle.appearance, "none", "checkbox uses custom paint for Chromium 88");
+  assert.equal(checkboxStyle.appearance, "none", "checkbox uses custom paint");
   assert.equal(checkboxStyle.bg, "rgb(125, 148, 21)", "checked checkbox uses chosen green #7d9415");
   assert(checkboxStyle.bgImage.includes("data:image/svg+xml"), "checked checkbox draws white check glyph");
 

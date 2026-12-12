@@ -18,9 +18,10 @@ adapters so calculations and validation can be exercised without the host.
 
 ## Ruby
 
-- **Target Ruby 2.7.** SketchUp 2023 embeds Ruby 2.7.2. Use
-  `Struct.new(keyword_init: true)` for named fields. The offline suite runs on 2.7.2 and 3.2.2.
-  Keep experimental Ruby 2.7 features such as pattern matching out of shipping code.
+- **Target Ruby 3.2.** SketchUp 2026, the floor, embeds Ruby 3.2.2, and the offline suite runs on it.
+  Use `Struct.new(keyword_init: true)` for named fields. Syntax newer than Ruby 2.7 (endless methods,
+  pattern matching, hash shorthand, `Data.define`) is adopted by a separate decision; until then match
+  the file.
 - **`fetch` for a required key, `dig` for an optional path.** `[]` on a shape the code requires
   turns a missing key into a `nil` that surfaces three frames away. One reader for a path every
   caller walks, `fetch` at each step, because a row missing any of them is unreadable and the
@@ -86,8 +87,8 @@ mechanical fragmentation or a golden update.
 
 ## JavaScript
 
-- **Target Chromium 88 and ES2020.** HtmlDialog loads classic scripts. `eslint.config.mjs`
-  checks syntax, globals and methods introduced after Chromium 88.
+- **Target Chromium 137.** HtmlDialog loads classic scripts. `eslint.config.mjs` checks ES2025
+  syntax, the newest Chromium 137 parses, and refuses globals it does not declare.
 - **Use one syntax style per file.** Keep existing ES5 files consistent. Use `const`, arrow functions
   and template literals where the file uses ES2020.
 - **`Array.prototype.forEach.call` over `NodeList.forEach`.** The panel's own collections are not

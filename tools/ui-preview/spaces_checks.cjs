@@ -3,7 +3,7 @@
    Spaces modes' header toggles; the control row's Collapse all / Expand all toggle and its Columns, Colour by,
    Labels and Spaces view settings menus at every panel size; an empty
    Model; and the unit-switch cost on 300 Spaces (units U1-F1), whose median it prints. SketchUp pixels and
-   Chromium 88 remain host checks. */
+   HtmlDialog remain host checks. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");

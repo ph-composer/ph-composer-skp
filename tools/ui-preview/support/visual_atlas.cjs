@@ -20,7 +20,7 @@ const manifest = { schema: 1, kind: "ph-composer.visual-atlas", created_at: new 
   represented_aliases: { "Material library-source badge comparison": "library-copy-comparison" },
   uncaptured_surfaces: ["Drawing drag affordances and every insertion/resize preview",
     "Every column menu, unit preference, tooltip, notice tone and rejected-edit permutation"],
-  limitations: ["Chrome screenshots of synthetic state, not SketchUp or Chromium 88 acceptance.",
+  limitations: ["Chrome screenshots of synthetic state, not SketchUp or HtmlDialog acceptance.",
     "Viewport captures show initial scroll positions; content below or beside the viewport remains scrollable.",
     "The tab matrix shows the preview's write refusal. Export-state captures use synthetic host responses on the shipped page; no export, file write or native picker runs.",
     "Native context menus, file pickers, viewport tools, operating-system dialogs and every hover/validation permutation are excluded.",

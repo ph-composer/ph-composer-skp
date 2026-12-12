@@ -46,4 +46,4 @@ offline gate should gain whatever Windows-path unit coverage the run exposes as 
 | --- | --- |
 | Q1 | Minimum Windows version and SketchUp build to support |
 | Q2 | Test machine: physical, VM, or cloud; GPU requirements for overlay timing |
-| Q3 | Does the Windows gate also run on the 2023 floor, or on the current build only? |
+| Q3 | **Answered by BV-55 (2026-12-11):** the floor is SketchUp 2026, so the Windows gate runs on the current build. Does the Windows gate also run on the 2023 floor, or on the current build only? |
