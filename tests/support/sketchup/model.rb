@@ -379,10 +379,11 @@ module Sketchup
       true
     end
 
-    # The support floor, raised from 2022 on 2026-09-12 (decision 22). Tests that need another
-    # host set `Sketchup.version_value` explicitly; the default is what the extension must support.
+    # The support floor, raised from 2022 on 2026-09-12 (decision 22) and to SketchUp 2026 on 2026-12-11
+    # (BV-55). 26.0.0, not the measured 26.1.188, so build-specific gates stay off by default. Tests that
+    # need another host set `Sketchup.version_value` explicitly; the default is what the extension must support.
     def version
-      @version_value || "23.0.0"
+      @version_value || "26.0.0"
     end
 
     def platform

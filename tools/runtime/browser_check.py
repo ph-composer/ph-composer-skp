@@ -504,6 +504,8 @@ def main() -> int:
     )
     args = parser.parse_args()
     subprocess.run([sys.executable, str(ROOT / "tools" / "runtime" / "vendor.py"), "--check"], check=True)
+    if args.download_chromium and args.chrome != DEFAULT_CHROME:
+        raise SystemExit("--download-chromium installs only to the default cache; omit --chrome")
     if args.download_chromium:
         download_chrome(args.chrome)
     if not args.chrome.exists():

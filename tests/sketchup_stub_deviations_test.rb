@@ -79,7 +79,7 @@ class SketchupStubDeviationsTest < Minitest::Test
 
   # The default host is the support floor, not the version the stub was first written against.
   def test_the_default_host_version_is_the_support_floor
-    assert_equal "23.0.0", Sketchup.version
+    assert_equal "26.0.0", Sketchup.version
     assert_operator Sketchup.version.to_i, :>=, 23, "the overlay is available by default"
   end
 
