@@ -33,13 +33,15 @@ merged 2026-12-12 as `24e441ba`. One Group of depth costs nothing measurable, a 
 bytes, and hidden versions cost the viewport nothing. On today's build every read grows with the number of
 versions, and the Windows read, with the export walk, preflight and panel refresh that run it, is already too
 slow at one building: 4.5 s per edit at 30 Zones and 46 s at 200, growing with the Window Units in the file
-and with those sharing a wall plane, which every version does.
+and with those sharing a wall plane, which every version does. That Windows cost has since been fixed on
+main ([#742](../../../bugs/windows-read-neighbour-cost/README.md)): large-root `units.all` about 40 s to 2.0 s and the export walk to 1.6 s, with the same results.
+BV-S0's reads have not been run again on main.
 Large was built with 1 and 2 versions only, since one copy's repair took 18.7 minutes.
 
 | Stage | Scope | State |
 | --- | --- | --- |
 | BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11; fixture merged (#741); awaiting Ed's limits (BV-31) |
-| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Scoped 2026-12-12 ([HOST-CHECKS](HOST-CHECKS.md)); awaits Ed's go and S1-1, S1-2 |
+| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Scoped 2026-12-12 ([HOST-CHECKS](HOST-CHECKS.md)); awaits Ed's go and BV-Q16 |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
 | BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
@@ -70,5 +72,4 @@ Ed sets the limits from BV-S0's numbers (BV-31); the [Limits](MEASUREMENT.md#lim
 starting point beside each reading, and none is decided. The fixture PR,
 [#741](https://github.com/ph-composer/ph-composer-skp/pull/741), merged on 2026-12-12.
 BV-S1 is scoped in [HOST-CHECKS.md](HOST-CHECKS.md): a bridge-only part, then one sitting at the Mac. It
-waits for Ed's go and two answers: where check 11 runs without a SketchUp 2023 host (S1-1), and keeping
-today's copy watchers off the Duplicate runs (S1-2).
+waits for Ed's go and his answer to BV-Q16: where check 11 runs without a SketchUp 2023 host.

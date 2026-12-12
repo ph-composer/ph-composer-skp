@@ -118,6 +118,10 @@ Large was built with 1 and 2 versions only: one copy's repair took 18.7 minutes 
 version. Windows reads past 100 s ran once, and the walk, preflight and panel refresh, which run that
 read, were not run on those files.
 
+**Since fixed on main** ([#742](../../../bugs/windows-read-neighbour-cost/README.md)): the Windows read on large-root went from about 40 s to 2.0 s and the
+export walk to 1.6 s, with the same results. The paragraph below is BV-S0's reading of the build it measured,
+and BV-S0's reads have not been run again on main.
+
 **Already too slow on today's build, with no versions.** The Windows read tests each Window Unit against
 every other one in the file, with a full overlap test against those on its own wall plane: 4.0 s at 360
 Units and 42 s at 2,400, with 60 to a plane. The export walk, preflight and every panel refresh after an
