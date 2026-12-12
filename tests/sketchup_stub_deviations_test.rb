@@ -146,4 +146,50 @@ class SketchupStubDeviationsTest < Minitest::Test
     scaled.solid_volume = 10.0
     assert_in_delta 80.0, scaled.volume, 1e-9
   end
+
+  # The host's Ruby `Group#copy` (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts"), unlike a
+  # native copy: no dictionaries, no name, no lock and a definition of its own, while a nested Group in the copy
+  # still shares the original nested definition until it is made unique.
+  def test_a_ruby_group_copy_has_its_own_definition_and_no_dictionaries_and_shares_nested_groups
+    nested = Sketchup::Group.new(11, Sketchup::Entities.new([Sketchup::Face.new(12, { "zone" => { "id" => "z" } })]))
+    original = Sketchup::Group.new(10, Sketchup::Entities.new([nested]), { "version" => { "id" => "v" } },
+                                   :name => "Building", :locked => true)
+    Sketchup.active_model.entities << original
+
+    copy = original.copy
+
+    assert_includes Sketchup.active_model.entities.to_a, copy
+    assert_nil copy.attribute_dictionaries
+    assert_equal "", copy.name
+    refute copy.locked?
+    refute_same original.entities, copy.entities
+    assert_equal 1, original.definition.instances.length
+    copied_nested = copy.entities.to_a.first
+    refute_equal nested.persistent_id, copied_nested.persistent_id
+    assert_equal "z", copied_nested.entities.to_a.first.get_attribute("zone", "id")
+    assert_same nested.entities, copied_nested.entities, "the nested Group still shares its definition"
+
+    copied_nested.make_unique
+
+    refute_same nested.entities, copied_nested.entities
+    assert_equal 1, nested.definition.instances.length
+  end
+
+  # The host makes a Group unique when it is named while its definition has more than one instance
+  # (context/SKETCHUP_HOST_BEHAVIOR.md, "Re-placing a Group's definition"); with one instance it stays.
+  def test_naming_a_group_whose_definition_is_shared_makes_it_unique
+    shared = Sketchup::Entities.new([Sketchup::Face.new(21)])
+    first = Sketchup::Group.new(22, shared)
+    second = Sketchup::Group.new(23, shared)
+
+    second.name = "Renamed"
+
+    refute_same shared, second.entities
+    refute_equal 21, second.entities.to_a.first.persistent_id
+    assert_same shared, first.entities
+
+    first.name = "Alone"
+
+    assert_same shared, first.entities, "a Group whose definition has one instance keeps it"
+  end
 end

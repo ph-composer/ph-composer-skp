@@ -23,9 +23,11 @@ class SpacesIdentityTest < PhComposerTestCase
     @model.entities << @zone
   end
 
-  def native_copy(group, persistent_id, parent)
+  # A native copy arrives sharing the original's definition, already named: naming it afterwards would make it
+  # unique, as the host does.
+  def native_copy(group, persistent_id, parent, name: "")
     copy = Sketchup::Group.new(persistent_id, group.entities, {}, :transformation => group.transformation,
-                                                                  :locked => group.locked?)
+                                                                  :locked => group.locked?, :name => name)
     Array(group.attribute_dictionaries).each do |dictionary|
       dictionary.each { |key, value| copy.set_attribute(dictionary.name, key, value) }
     end
@@ -266,8 +268,7 @@ class SpacesIdentityTest < PhComposerTestCase
 
   # A restorable step puts back the native name with the record, for a follow-up that cannot abort.
   def test_restore_puts_back_the_records_and_the_space_name
-    copy = native_copy(@space, 120, @zone)
-    copy.name = "1"
+    copy = native_copy(@space, 120, @zone, :name => "1")
     scan = PhComposer::Spaces::Occurrences.scan(@model)
     target = scan.spaces.find { |space| space.path == [100, 120] }
     counter = 0

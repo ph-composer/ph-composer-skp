@@ -2,7 +2,7 @@
 
 DATE: 2026-12-12
 STATUS: Measured on SketchUp 26.1.188 with no crash: Part 1 through the bridge, Part 2 in one sitting with Ed at
-the Mac (2026-12-12). Not yet folded into the host record
+the Mac (2026-12-12). Folded into the host record the same day, after Ed's read
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

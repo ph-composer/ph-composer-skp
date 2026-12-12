@@ -1,7 +1,7 @@
 # Building versions: host spike results
 
 DATE: 2026-12-11
-STATUS: Measured in SketchUp 26.1.188; not yet folded into the host record
+STATUS: Measured in SketchUp 26.1.188; folded into the host record by BV-S1 on 2026-12-12, after Ed's read
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

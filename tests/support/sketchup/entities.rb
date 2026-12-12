@@ -1116,8 +1116,11 @@ module Sketchup
     end
 
     # This delivers a property notification only; native transaction timing and Undo callbacks
-    # must be measured on the host, not inferred from the setter used by offline tests.
+    # must be measured on the host, not inferred from the setter used by offline tests. Naming a Group whose
+    # definition has more than one instance makes it unique first, as the host does (measured on 26.1.188,
+    # 2026-12-11: context/SKETCHUP_HOST_BEHAVIOR.md, "Re-placing a Group's definition").
     def name=(value)
+      make_unique
       @name = value
       (@observers ||= []).each do |observer|
         observer.onChangeEntity(self) if observer.respond_to?(:onChangeEntity)
@@ -1129,9 +1132,9 @@ module Sketchup
       @locked = !!value
     end
 
-    # Copying a Group on the host makes both Groups instances of one definition, sharing every
-    # entity in it. A fixture models that by giving two Groups the same Entities collection; the
-    # definition each reports then knows both of them.
+    # Copying a Group natively on the host makes both Groups instances of one definition, sharing every
+    # entity in it (Ruby `copy` does not; see below). A fixture models that by giving two Groups the same
+    # Entities collection; the definition each reports then knows both of them.
     def definition
       GroupDefinition.new(@entities)
     end
@@ -1156,6 +1159,20 @@ module Sketchup
       @entities = Entities.new(members)
       @entities.register_group(self)
       self
+    end
+
+    # Ruby `Group#copy`, unlike a native copy, gives a Group beside this one with no attribute dictionaries, no
+    # name, unlocked, over a definition of its own: its direct members are new entities as Make Unique makes
+    # them, and a nested Group is a new placement of the original nested definition, shared until it is made
+    # unique in turn (measured on 26.1.188, 2026-12-11: context/SKETCHUP_HOST_BEHAVIOR.md,
+    # "Observers and edit contexts").
+    def copy
+      raise ArgumentError, "group has no parent entities" unless parent_entities
+
+      copy = Group.new(Entities.allocate_persistent_id, @entities, {}, :transformation => @transformation)
+      copy.make_unique
+      parent_entities << copy
+      copy
     end
 
     def explode
