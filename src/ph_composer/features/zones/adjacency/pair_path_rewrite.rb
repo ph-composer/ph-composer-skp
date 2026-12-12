@@ -81,6 +81,10 @@ module PhComposer
               record = Faces::FACE_STORE.read(occurrence.entity)
               next unless record
 
+              unless record.is_a?(Hash) && record["id"].is_a?(String)
+                raise CodedError.new("record.unreadable", "A Face record is missing its id.")
+              end
+
               id = record.fetch("id")
               counts[id] += 1
               found[id] = [occurrence, record]

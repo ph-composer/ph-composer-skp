@@ -85,7 +85,7 @@ module PhComposer
         # wait. The check is a read, inside the callback, and walks the Zones only for an addition that
         # carries a Zone record.
         def container_added(entity)
-          return if @running
+          return if @running || @session.mutating?
           # A pass is already due and recomputes the copies itself: the rest of the gesture only adds ids.
           return queue(entity) if @work.pending?
 

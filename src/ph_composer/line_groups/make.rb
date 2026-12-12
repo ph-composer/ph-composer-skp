@@ -115,17 +115,15 @@ module PhComposer
         scope.require_writable!
         marked = containers.select { |entity| BuildingVersions.version_entity?(entity) }
         if marked.empty?
-          if scope.entry.shared_above || OccurrencePath.shared?(scope.entry.entity)
-            return coded("target.shared_definition",
-                         "Building Version \"#{scope.entry.name}\" shares its definition; make it unique " \
-                         "before making a #{spec.label}.")
-          end
-
+          BuildingVersions.find_writable_entry!(scope.model, scope.entry.id, scope.entry.path)
           return nil
         end
 
         refusal = scope.site_path_refusal(containers)
-        refusal ? coded(refusal.first, refusal.last) : nil
+        return coded(refusal.first, refusal.last) if refusal
+        return nil unless scope.entry.entity.respond_to?(:locked?) && scope.entry.entity.locked?
+
+        coded("target.locked", "Building Version \"#{scope.entry.name}\" is locked.")
       rescue CodedError => error
         coded(error.code, error.message)
       end

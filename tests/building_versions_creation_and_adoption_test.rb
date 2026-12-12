@@ -429,6 +429,75 @@ class BuildingVersionsCreationAndAdoptionTest < PhComposerTestCase
     assert_equal %w[completed committed], res.values_at("status", "effect"), res.inspect
   end
 
+  def test_adopt_outside_legacy_file_adopts_zone_nested_inside_shading_marked_wrapper
+    seed_legacy_complete_building
+    z_a = @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+    shade = @model.entities.to_a.find { |e| e.persistent_id == 80_000 }
+    @model.entities.delete(z_a)
+    shade.entities << z_a
+    solve_legacy_pair!
+
+    assert_equal 2, query("ph_composer.building_versions.list").dig("value", "outside_count")
+    before_extraction = PhComposer::Export::Collection.build(@model, :run_id => "nested-shade-before")
+    before_result = translate_hbjson(before_extraction.document)
+    assert before_result.dig("summary", "publishable"), before_result.inspect
+    before_hbjson = JSON.parse(before_result.dig("canonical_model", "hbjson"))
+
+    res = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[completed committed], res.values_at("status", "effect"), res.inspect
+    assert_equal 0, query("ph_composer.building_versions.list").dig("value", "outside_count")
+    assert_includes @model.entities.to_a, shade
+    refute_nil PhComposer::Shading::Mark::STORE.read(shade)
+    assert_equal [80_001], shade.entities.to_a.map(&:persistent_id)
+    assert_equal 2, query("ph_composer.zones.list").dig("value", "zones").length
+
+    after_extraction = PhComposer::Export::Collection.build(@model, :run_id => "nested-shade-after")
+    after_result = translate_hbjson(after_extraction.document)
+    assert after_result.dig("summary", "publishable"), after_result.inspect
+    after_hbjson = JSON.parse(after_result.dig("canonical_model", "hbjson"))
+    assert_equal canonicalize_hbjson(before_hbjson), canonicalize_hbjson(after_hbjson)
+  end
+
+  def test_native_only_lock_on_active_building_group_refuses_adoption_make_zone_and_piping
+    z1, = seed_versioned_solved_pair!
+    z1_entity = PhComposer::OccurrencePath.entity_at(@model, z1.fetch("affected").last.dig("reference", "zone_path"))
+    z1_id = ZONE_STORE.read(z1_entity).fetch("id")
+    building = Scope.active(@model).group
+    building.locked = true
+
+    dup_outside = box_group(500)
+    ZONE_STORE.write(dup_outside, managed_zone_record(:model => @model, :id => z1_id, :name => "Dup"))
+    @model.entities << dup_outside
+    assert_equal %w[refused target.locked],
+                 API.preview(:context => @context, :name => "ph_composer.building_versions.adopt_outside",
+                             :params => {}).values_at("status", "code")
+    assert_equal %w[refused target.locked none],
+                 invoke("ph_composer.building_versions.adopt_outside", {}).values_at("status", "code", "effect")
+    assert_equal 1, query("ph_composer.building_versions.list").dig("value", "outside_count")
+
+    PhComposer::Zones::Faces::Settings::STORE.write(@model, { "schema_version" => 1, "suggest_on_make" => false })
+    fresh = box_group(600)
+    @model.entities << fresh
+    candidates = query("ph_composer.zones.make_candidates").dig("value", "candidates")
+    row = candidates.find { |c| c.dig("make_zone", "entity_ids") == [600] }
+    assert_equal "target.locked", row.dig("refusal", "code")
+    assert_equal %w[refused target.locked none],
+                 invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [600] })
+                   .values_at("status", "code", "effect")
+
+    pipe_edge = Sketchup::Edge.new(701, Geom::Point3d.new(1, 0, 0), Geom::Point3d.new(1, 5, 0))
+    @model.entities << pipe_edge
+    @model.selection.clear
+    @model.selection.add(pipe_edge)
+    assert_equal "target.locked",
+                 query("ph_composer.piping.pipes.selection").dig("value", "make_refusal", "code")
+    hws_id = seed_hws_record(building)
+    assert_equal %w[refused target.locked none],
+                 invoke("ph_composer.piping.groups.make",
+                        { "edge_paths" => [[701]], "hot_water_system_id" => hws_id })
+                   .values_at("status", "code", "effect")
+  end
+
   def test_adopt_outside_refuses_locked_paired_zone_inside_unlocked_wrapper
     seed_legacy_complete_building
     solve_legacy_pair!

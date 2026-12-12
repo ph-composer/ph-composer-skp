@@ -356,7 +356,7 @@ module PhComposer
       unless entry.group?
         raise CodedError.new("target.wrong_kind", "Building Version #{version_id} is not an editable Group.")
       end
-      if entry.locked_flag? || entry.locked_above
+      if entry.locked_flag? || entry.locked_above || (entry.entity.respond_to?(:locked?) && entry.entity.locked?)
         raise CodedError.new("target.locked", "Building Version \"#{entry.name}\" is locked.")
       end
       if entry.shared_above || shared?(entry.entity)
@@ -492,9 +492,6 @@ module PhComposer
 
         world = transform * entity.transformation
         current_path = path + [entity.persistent_id]
-        claimed = entity.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(entity)
-        next if !claimed && Records::EntityStore.envelope_excluded?([entity])
-
         step_locked = locked || (entity.respond_to?(:locked?) && entity.locked?)
         if entity.is_a?(Sketchup::ComponentInstance)
           collect_outside_component(entity, current_path, world, step_locked, found)
@@ -537,7 +534,6 @@ module PhComposer
         next if VERSION_STORE.marks?(child)
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
         return true if child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
-        next if Records::EntityStore.envelope_excluded?([child])
 
         contents = OccurrencePath.contents(child)
         queue.concat(contents.to_a) if contents
@@ -555,7 +551,6 @@ module PhComposer
         next if child.is_a?(Sketchup::ComponentInstance) && child.definition.behavior.cuts_opening?
 
         claimed = child.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(child)
-        next if !claimed && Records::EntityStore.envelope_excluded?([child])
 
         if child.is_a?(Sketchup::ComponentInstance) && contains_adoptable_group?(child)
           flags[:component_wrapped] = true
@@ -580,7 +575,7 @@ module PhComposer
 
         if entity.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(entity)
           count += 1 if Records::EntityStore.reports_outside_version?(entity)
-        elsif !Records::EntityStore.envelope_excluded?([entity])
+        else
           contents = OccurrencePath.contents(entity)
           count += count_outside_zones(contents) if contents
         end

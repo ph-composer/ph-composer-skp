@@ -479,16 +479,15 @@ module PhComposer
       scope.require_writable!
       marked = context.select { |entity| BuildingVersions.version_entity?(entity) }
       if marked.empty?
-        if scope.entry.shared_above || Occurrences.shared_storage?(scope.entry.entity)
-          return CodedError.new("target.shared_definition",
-                                "Building Version \"#{scope.entry.name}\" shares its definition; make it unique " \
-                                "before adding a Zone.")
-        end
-
+        BuildingVersions.find_writable_entry!(model, scope.entry.id, scope.entry.path)
         return nil
       end
 
       scope.check_site_path!(context)
+      if scope.entry.entity.respond_to?(:locked?) && scope.entry.entity.locked?
+        return CodedError.new("target.locked", "Building Version \"#{scope.entry.name}\" is locked.")
+      end
+
       nil
     end
 

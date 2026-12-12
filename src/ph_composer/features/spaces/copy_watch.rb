@@ -47,6 +47,8 @@ module PhComposer
         # Only an added container holding a Space whose id another occurrence already holds can be a copy,
         # so nothing else makes the session wait. The check is a read inside the callback.
         def added(entity)
+          return if @session.mutating?
+
           ids = if entity.is_a?(Sketchup::Group) then ids_inside([entity])
                 elsif entity.is_a?(Sketchup::ComponentInstance) then ids_inside(entity.definition.entities)
                 else []
