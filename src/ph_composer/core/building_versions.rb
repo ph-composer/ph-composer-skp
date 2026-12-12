@@ -72,8 +72,12 @@ module PhComposer
       end
 
       parsed = JSON.parse(text)
-      unless parsed.is_a?(Hash) && parsed["schema_version"] == SCHEMA_VERSION &&
-             (parsed["active_id"].nil? || parsed["active_id"].is_a?(String))
+      active_id = parsed["active_id"] if parsed.is_a?(Hash)
+      order = parsed["order"] if parsed.is_a?(Hash)
+      valid_active = parsed.is_a?(Hash) && parsed.key?("active_id") &&
+                     (active_id.nil? || (active_id.is_a?(String) && ID_PATTERN.match?(active_id)))
+      valid_order = order.is_a?(Array) && order.all? { |id| id.is_a?(String) && ID_PATTERN.match?(id) }
+      unless parsed.is_a?(Hash) && parsed["schema_version"] == SCHEMA_VERSION && valid_active && valid_order
         raise CodedError.new("record.unreadable", "The Building Versions state record is invalid.")
       end
 

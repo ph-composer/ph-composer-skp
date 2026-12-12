@@ -126,7 +126,7 @@ module PhComposer
                                                       :version_label => version_entry.name || entity_name(holder),
                                                       :change_set => scoped_change_set)
         end
-        if version_state_unreadable?
+        if version_state_unreadable? || version_entries.empty?
           found.concat(version_kind_entries(version_kinds, @model, :version_key => :root, :change_set => nil))
         end
         found

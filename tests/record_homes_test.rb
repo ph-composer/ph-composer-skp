@@ -348,16 +348,19 @@ class RecordHomesTest < PhComposerTestCase
                           ))
     engine.apply(c2)
 
-    @model.set_attribute(BV::MODEL_DICTIONARY, BV::MODEL_KEY, 42)
-    session = PhComposer::Sessions.for(@model)
-    context = PhComposer::API.connect(:session_id => session.id)
-    outcome = PhComposer::API.invoke(
-      :context => context, :name => "ph_composer.mechanical.heat_pumps.outdoor_equipment.delete",
-      :params => { "id" => hpo_id },
-      :request => { "sequence" => 1, "expected_revision" => session.revision }
-    )
-    assert_equal "refused", outcome.fetch("status")
-    assert_equal "reference.in_use", outcome.fetch("code")
+    bad_states = [42, "{bad", '{"schema_version":1}', '{"schema_version":1,"active_id":"!","order":[]}']
+    bad_states.each_with_index do |bad, idx|
+      @model.set_attribute(BV::MODEL_DICTIONARY, BV::MODEL_KEY, bad)
+      session = PhComposer::Sessions.for(@model)
+      context = PhComposer::API.connect(:session_id => session.id)
+      outcome = PhComposer::API.invoke(
+        :context => context, :name => "ph_composer.mechanical.heat_pumps.outdoor_equipment.delete",
+        :params => { "id" => hpo_id },
+        :request => { "sequence" => idx + 1, "expected_revision" => session.revision }
+      )
+      assert_equal "refused", outcome.fetch("status")
+      assert_equal "reference.in_use", outcome.fetch("code")
+    end
     assert_equal [hpo_id], R::Engine.new(Scope.file(@model), catalog)
                                     .ids(PhComposer::Mechanical::HP_OUTDOOR_EQUIPMENT_KIND)
   end
