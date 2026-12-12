@@ -1,7 +1,7 @@
 # Compatibility floor: SketchUp 2023 to SketchUp 2026
 
 DATE: 2026-12-11
-STATUS: Implemented on branch
+STATUS: In review ([PR #747](https://github.com/ph-composer/ph-composer-skp/pull/747))
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#746](https://github.com/ph-composer/ph-composer-skp/issues/746)
 
