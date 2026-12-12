@@ -61,7 +61,7 @@ module PhComposer
         end
 
         def apply(model, _slots)
-          item = Occurrences.resolve(model, @reference, :mutable => true)
+          item = Occurrences.resolve(Scope.active(model), @reference, :mutable => true)
           unless item.record == @expected_record && NativeUnit.preimage(item) == @native_before
             NativeUnit.changed!("The Window record or native state changed after re-host preview.")
           end

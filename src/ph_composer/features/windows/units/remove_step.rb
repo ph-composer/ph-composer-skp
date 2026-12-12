@@ -12,10 +12,15 @@ module PhComposer
       class RemoveStep
         attr_reader :affected
 
-        def initialize(model:, reference:, expected_record:)
+        def initialize(model:, reference:, expected_record:, all_versions: false)
           @reference = DeepCopy.call(reference)
           @expected_record = DeepCopy.call(Units.validate!(expected_record))
-          scope = Scope.for_path(model, @reference.fetch("entity_path"))
+          @all_versions = all_versions == true
+          scope = if @all_versions
+                    Scope.for_path(model, @reference.fetch("entity_path")).allowing_version_lock
+                  else
+                    Scope.active(model)
+                  end
           item = NativeUnit.resolve!(Occurrences.all(scope), @reference, :expected_record => @expected_record)
           Occurrences.assert_leaf!(item)
           @reference["unit_id"] = @expected_record.fetch("id")
@@ -40,7 +45,12 @@ module PhComposer
         end
 
         def apply(model, _slots)
-          item = Occurrences.resolve(model, @reference, :mutable => true)
+          scope = if @all_versions
+                    Scope.for_path(model, @reference.fetch("entity_path")).allowing_version_lock
+                  else
+                    Scope.active(model)
+                  end
+          item = Occurrences.resolve(scope, @reference, :mutable => true)
           unless item.record == @expected_record && NativeUnit.preimage(item) == @native_before
             NativeUnit.changed!("The Window record or native state changed after removal preview.")
           end

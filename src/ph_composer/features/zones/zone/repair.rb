@@ -13,9 +13,10 @@ module PhComposer
       # The occurrence at exactly this path, whatever its id's ambiguity. Ordinary resolution refuses
       # a duplicated Zone id, which is right everywhere except here: repairing the duplicate is the
       # whole point, so the path is the identity and the id is the thing being changed.
-      def occurrence_at(model, path)
+      def occurrence_at(scope_or_model, path)
+        scope = Scope.coerce(scope_or_model)
         wanted = Occurrences.integer_path(path)
-        found = Occurrences.zones(Scope.for_path(model, wanted)).select { |zone| zone.path == wanted }
+        found = Occurrences.zones(scope).select { |zone| zone.path == wanted }
         raise CodedError.new("target.not_found", "No Zone occurrence is at that path.") if found.empty?
         # Two Zones cannot share a path; if they do the Model is not something to write to.
         raise CodedError.new("target.ambiguous", "That path resolves to more than one Zone.") if found.length > 1
@@ -27,19 +28,21 @@ module PhComposer
       # plan: a repair that cannot be done completely must write nothing. `isolating` is Make Zone
       # independent's feasibility read: storage is still shared because the step isolates it before it
       # writes, so only the shared-storage refusal is waived.
-      def identity_plan(model, zone, revision, catalog, engine, isolating: false)
-        check_repairable!(model, zone, :isolating => isolating)
-        plan_with(zone, identity_mapping(model, zone, revision), catalog, engine)
+      def identity_plan(scope_or_model, zone, revision, catalog, engine, isolating: false)
+        scope = Scope.coerce(scope_or_model)
+        check_repairable!(scope, zone, :isolating => isolating)
+        plan_with(zone, identity_mapping(scope, zone, revision), catalog, engine)
       end
 
       # Every new id, fixed before anything is written: the Zone's from its occurrence path, each Face's
       # from the id it was copied with. Neither reads a Face entity, so Make Unique, which replaces the
       # copy's Faces with new entities, leaves the mapping valid between preview and apply.
-      def identity_mapping(model, zone, revision)
+      def identity_mapping(scope_or_model, zone, revision)
+        scope = Scope.coerce(scope_or_model)
         old_id = zone.record.fetch("id")
-        new_id = Records::Identity.derived("zon", "model" => model.guid, "revision" => revision,
+        new_id = Records::Identity.derived("zon", "model" => scope.model.guid, "revision" => revision,
                                                   "zone_path" => zone.path, "repaired" => old_id)
-        if Occurrences.zones(Scope.for_path(model, zone.path)).any? { |other| other.record.fetch("id") == new_id }
+        if Occurrences.zones(scope).any? { |other| other.record.fetch("id") == new_id }
           raise CodedError.new("target.ambiguous", "The repaired Zone identity is already present.")
         end
 
@@ -52,7 +55,7 @@ module PhComposer
             raise CodedError.new("target.ambiguous", "A copied Face id occurs more than once in this Zone.")
           end
 
-          mapping[face_id] = Records::Identity.derived("fac", "model" => model.guid, "revision" => revision,
+          mapping[face_id] = Records::Identity.derived("fac", "model" => scope.model.guid, "revision" => revision,
                                                               "zone_id" => new_id, "copied_from" => face_id)
         end
         mapping
@@ -100,7 +103,7 @@ module PhComposer
         Records::ReferencePlan.new(:entries => entries)
       end
 
-      def check_repairable!(model, zone, isolating: false)
+      def check_repairable!(scope_or_model, zone, isolating: false)
         if zone.shared_definition && !isolating
           raise CodedError.new("target.shared_definition",
                                "That Zone is inside shared component storage, so it cannot be given an " \
@@ -111,7 +114,7 @@ module PhComposer
         refusal = lock_refusal(zone)
         raise refusal if refusal
 
-        copies = Occurrences.zones(Scope.for_path(model, zone.path)).count do |other|
+        copies = Occurrences.zones(Scope.coerce(scope_or_model)).count do |other|
           other.record.fetch("id") == zone.record.fetch("id")
         end
         return if copies > 1
@@ -128,11 +131,12 @@ module PhComposer
       # SketchUp 2026 offers no Make Unique on a Group's menu, and Make Unique leaves a component placement refused.
       OPEN_GROUP = "Open that Group with Edit Group, or double-click it, then close it"
 
-      def independence_refusal(model, zone, id_count: nil)
-        ids = id_count || Occurrences.zones(Scope.for_path(model, zone.path)).count do |other|
+      def independence_refusal(scope_or_model, zone, id_count: nil)
+        scope = Scope.coerce(scope_or_model)
+        ids = id_count || Occurrences.zones(scope).count do |other|
           other.record.fetch("id") == zone.record.fetch("id")
         end
-        ancestors = path_entities(model, zone.path)[0...-1]
+        ancestors = path_entities(scope.model, zone.path)[0...-1]
         if zone.nested
           CodedError.new("target.wrong_hierarchy",
                          "This Zone is inside another Zone. Move it out of that Zone first.")
@@ -281,9 +285,9 @@ module PhComposer
         end
       end
 
-      def restore_plan(model, parent_path, zone_id)
+      def restore_plan(scope_or_model, parent_path, zone_id)
         wanted = Occurrences.integer_path(parent_path)
-        scope = Scope.for_path(model, wanted)
+        scope = Scope.coerce(scope_or_model)
         if Occurrences.zones(scope).any? { |zone| zone.record.fetch("id") == zone_id }
           raise CodedError.new("zone.identity_in_use", "Zone #{zone_id} is already in the Model.")
         end

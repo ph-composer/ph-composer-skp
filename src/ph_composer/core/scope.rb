@@ -98,6 +98,28 @@ module PhComposer
       new(model, :kind => :outside, :state => :outside, :versioned => true)
     end
 
+    # One resolver lambda mapping any root-to-entity path to its owning Scope with a single BuildingVersions walk.
+    def self.path_resolver(model)
+      model_state = begin
+        BuildingVersions.state(model)
+      rescue CodedError
+        :unreadable
+      end
+      if model_state.nil?
+        root = new(model, :kind => :active, :state => :root, :versioned => false)
+        return ->(_path) { root }
+      end
+
+      prefixed = BuildingVersions.index(model).map { |entry| [entry.path, for_entry(model, entry)] }
+      outside_scope = outside(model)
+      lambda do |path|
+        return outside_scope unless path.is_a?(Array) && !path.empty?
+
+        match = prefixed.find { |prefix, _scope| prefix.length <= path.length && path[0, prefix.length] == prefix }
+        match ? match.last : outside_scope
+      end
+    end
+
     # One Scope per version in a versioned Model, or [Scope.active(model)] in an unversioned one.
     def self.all_version_scopes(model)
       model_state = begin
@@ -204,26 +226,52 @@ module PhComposer
       raise CodedError.new("target.not_found", "That occurrence is not in the active Building Version.")
     end
 
-    # Validates a resolved entity chain for site-wide operations such as Shading: allows shared site-root
-    # entities outside every version or entities inside this writable version, while refusing inactive,
-    # component or unreadable versions.
+    # Whether a resolved root-to-entity chain stays inside this Scope without crossing another version boundary.
+    def contains_entities?(entities)
+      return false unless entities.is_a?(Array) && !entities.empty?
+      return true if file?
+      return entities.none? { |entity| BuildingVersions.version_entity?(entity) } unless @versioned
+      return false unless (@state == :group || @state == :component) && @entry
+
+      prefix = @entry.path
+      entities.length > prefix.length &&
+        entities[0, prefix.length].map(&:persistent_id) == prefix &&
+        entities[prefix.length - 1].equal?(@entry.entity) &&
+        entities.none? { |entity| !entity.equal?(@entry.entity) && BuildingVersions.version_entity?(entity) }
+    end
+
+    def check_building_entities!(entities, mutable: false)
+      require_writable! if mutable
+      return self if contains_entities?(entities)
+
+      raise CodedError.new("target.not_found", "That occurrence is not in the active Building Version.")
+    end
+
+    # Why a resolved entity chain refuses a site-wide operation such as Shading as `[code, message]`,
+    # or nil when permitted (site-root outside every version or inside this valid Building Group).
+    def site_path_refusal(entities)
+      marked = entities.select { |entity| BuildingVersions.version_entity?(entity) }
+      return nil if marked.empty?
+
+      if marked.length > 1
+        extra = marked.find { |entity| !(@state == :group && @entry && entity.equal?(@entry.entity)) }
+        return version_entity_refusal(extra) || ["target.not_found", "That entity belongs to another Building Version."]
+      end
+
+      version_entity = marked.first
+      return nil if @state == :group && @entry && version_entity.equal?(@entry.entity)
+
+      version_entity_refusal(version_entity) ||
+        (file? ? nil : active_scope_site_refusal) ||
+        ["target.not_found", "That entity belongs to an inactive Building Version."]
+    end
+
+    # Validates a resolved entity chain for site-wide operations such as Shading, raising on any refusal.
     def check_site_path!(entities)
-      version_entity = entities.find { |entity| BuildingVersions.version_entity?(entity) }
-      return self unless version_entity
-      if version_entity.is_a?(Sketchup::ComponentInstance)
-        raise CodedError.new("target.wrong_kind",
-                             "That Building Version is a component and is read-only. Nothing was written.")
-      end
+      refusal = site_path_refusal(entities)
+      return self unless refusal
 
-      entry = BuildingVersions.index(@model).find { |item| item.entity.equal?(version_entity) }
-      if entry.nil? || entry.unreadable?
-        raise CodedError.new("record.unreadable",
-                             "That Building Version record cannot be read. Nothing was written.")
-      end
-      return self if @state == :group && @entry && version_entity.equal?(@entry.entity)
-
-      refuse_unwritable! unless @state == :root || @state == :group || @state == :file
-      raise CodedError.new("target.not_found", "That entity belongs to an inactive Building Version.")
+      raise CodedError.new(refusal.first, "#{refusal.last} Nothing was written.")
     end
 
     # The container roots building-scoped geometry walks start from, keeping root-to-leaf paths intact.
@@ -233,7 +281,8 @@ module PhComposer
         [Root.new(:entities => @model.entities, :path => [], :transform => Geom::Transformation.new,
                   :shared => false, :locked => false)]
       when :group, :component
-        locked = @entry.locked_above || (@entry.locked_flag? == true)
+        own_locked = @entry.entity.respond_to?(:locked?) && @entry.entity.locked? && !@allow_version_lock
+        locked = @entry.locked_above || own_locked
         [Root.new(:entities => OccurrencePath.contents(@entry.entity), :path => @entry.path.dup,
                   :transform => @entry.transform,
                   :shared => @entry.shared_above || @entry.component? || OccurrencePath.shared?(@entry.entity),
@@ -265,6 +314,12 @@ module PhComposer
       BuildingVersions.version_entity?(entity) || Records::EntityStore.stops_version_walk?(entity)
     end
 
+    def same_version?(other)
+      return false unless other.is_a?(Scope) && @model.equal?(other.model) && @state == other.state
+
+      @entry.nil? ? other.entry.nil? : (!other.entry.nil? && @entry.entity.equal?(other.entry.entity))
+    end
+
     def cache_key
       [@kind, @state, version_id, @entry&.entity&.persistent_id, @allow_version_lock]
     end
@@ -284,21 +339,38 @@ module PhComposer
       @state == :group && !@entry.nil? && !@entry.locked_above && !@entry.locked_flag?
     end
 
-    def refuse_unwritable!
+    def version_entity_refusal(entity)
+      case BuildingVersions.entry_state(entity)
+      when "component"
+        ["target.wrong_kind", "That Building Version is a component and is read-only."]
+      when "unreadable"
+        ["record.unreadable", "That Building Version record cannot be read."]
+      end
+    end
+
+    def active_scope_site_refusal
+      return nil if @state == :root || @state == :group
+
+      unwritable_pair
+    end
+
+    def unwritable_pair
       case @state
       when :component
         label = version_name ? "\"#{version_name}\"" : version_id
-        raise CodedError.new("target.wrong_kind",
-                             "Building Version #{label} is a component and is read-only. Nothing was written.")
+        ["target.wrong_kind", "Building Version #{label} is a component and is read-only."]
       when :unreadable
-        raise CodedError.new("record.unreadable",
-                             "The active Building Version record cannot be read. Nothing was written.")
+        ["record.unreadable", "The active Building Version record cannot be read."]
       when :ambiguous
-        raise CodedError.new("target.ambiguous",
-                             "Building Version #{version_id} occurs more than once. Nothing was written.")
+        ["target.ambiguous", "Building Version #{version_id} occurs more than once."]
       else
-        raise CodedError.new("target.not_found", "No Building Version is active. Nothing was written.")
+        ["target.not_found", "No Building Version is active."]
       end
+    end
+
+    def refuse_unwritable!
+      code, message = unwritable_pair
+      raise CodedError.new(code, "#{message} Nothing was written.")
     end
   end
 end

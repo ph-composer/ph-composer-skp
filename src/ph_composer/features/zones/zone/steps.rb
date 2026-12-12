@@ -129,7 +129,9 @@ module PhComposer
       end
 
       def apply(model, _slots)
-        group = Repair.path_entities(model, @path).last
+        entities = Repair.path_entities(model, @path)
+        Scope.active(model).check_building_entities!(entities, :mutable => true)
+        group = entities.last
         group.make_unique if Occurrences.shared_storage?(group)
         MakeIndependentStep.isolate_groups(group.entities)
       end
@@ -163,7 +165,7 @@ module PhComposer
       end
 
       def apply(model, _slots)
-        zone = Repair.occurrence_at(model, @reference.fetch("zone_path"))
+        zone = Repair.occurrence_at(Scope.active(model), @reference.fetch("zone_path"))
         unless zone.record.fetch("id") == @old_id
           raise CodedError.new("target.changed", "The Zone identity changed after the repair was previewed.")
         end
@@ -267,19 +269,20 @@ module PhComposer
       end
 
       def apply(model, _slots)
+        scope = Scope.active(model)
         path = @reference.fetch("zone_path")
-        zone = Repair.occurrence_at(model, path)
+        zone = Repair.occurrence_at(scope, path)
         unless zone.record.fetch("id") == @old_id
           raise CodedError.new("target.changed", "The Zone identity changed after it was previewed.")
         end
 
-        refusal = Repair.independence_refusal(model, zone)
+        refusal = Repair.independence_refusal(scope, zone)
         raise refusal if refusal
 
         zone.entity.make_unique if Occurrences.shared_storage?(zone.entity)
         MakeIndependentStep.isolate_groups(zone.entity.entities)
-        zone = Repair.occurrence_at(model, path)
-        live = Repair.plan_with(zone, @mapping, @catalog, Records::Engine.new(Scope.for_path(model, path), @catalog))
+        zone = Repair.occurrence_at(scope, path)
+        live = Repair.plan_with(zone, @mapping, @catalog, Records::Engine.new(scope, @catalog))
         unless live.fetch(:record) == @record && MakeIndependentStep.contents(live) == @contents
           raise CodedError.new("target.changed", "The Zone changed after Make Zone independent was previewed.")
         end

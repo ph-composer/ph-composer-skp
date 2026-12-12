@@ -109,7 +109,7 @@ module PhComposer
 
         def resolve(scope_or_model, reference, mutable: false, index: nil)
           path = reference.fetch("entity_path")
-          scope = scope_or_model.is_a?(Scope) ? scope_or_model : Scope.for_path(scope_or_model, path)
+          scope = Scope.coerce(scope_or_model)
           found = index ? index.fetch(path, []) : all(scope).select { |item| item.path == path }
           raise CodedError.new("target.not_found", "The Window unit occurrence no longer exists.") if found.empty?
           raise CodedError.new("target.ambiguous", "The Window occurrence path is ambiguous.") unless found.length == 1

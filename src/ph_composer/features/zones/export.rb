@@ -50,7 +50,8 @@ module PhComposer
             next unless Schema.exported?(zone.record)
 
             check_choices!(request, zone.record)
-            Occurrences.resolve_zone(scope, zone.reference, :mutable => true, :index => index)
+            resolved = Occurrences.resolve_zone(scope, zone.reference, :index => index)
+            Occurrences.exportable_zone!(resolved)
           rescue CodedError => error
             findings << { "code" => error.code, "section" => SECTION, "object_id" => zone.record["id"],
                           "message" => error.message, "blocks_export" => true }

@@ -307,7 +307,7 @@ module PhComposer
           present = Occurrences.faces(zone).select do |piece|
             Faces::FACE_STORE.read(piece.entity)&.fetch("id", nil) == @old_id
           end.map(&:path).sort
-          global = SplitIdentityRepair.live_identity_counts(Scope.for_path(model, @zone.fetch("zone_path")), @old_id)
+          global = SplitIdentityRepair.live_identity_counts(Scope.active(model), @old_id)
           unless present == @piece_paths.sort && global.fetch(:ids) == @piece_paths.length
             raise CodedError.new("target.changed", "The split Face set changed after preview.")
           end

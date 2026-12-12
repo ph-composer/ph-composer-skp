@@ -92,7 +92,9 @@ module PhComposer
           ids = zone_ids(entity)
           return if ids.empty?
 
-          scope = Scope.for_entity(@session.model, entity)
+          scope = Scope.active(@session.model)
+          return unless scope.same_version?(Scope.for_entity(@session.model, entity))
+
           counts = Occurrences.zones(scope).map { |zone| zone.record.fetch("id") }.tally
           return unless counts.any? { |id, count| count > 1 && ids.include?(id) }
 
@@ -138,16 +140,15 @@ module PhComposer
         end
 
         def copies(added)
-          Scope.all_version_scopes(@session.model).flat_map do |version_scope|
-            Occurrences.zones(version_scope).group_by { |zone| zone.record.fetch("id") }.flat_map do |_id, group|
-              fresh = group.select { |zone| (zone.path & added).any? }
-              group.length - fresh.length == 1 ? fresh.map(&:path) : []
-            end
-          rescue CodedError => error
-            # An unreadable Zone record is the Zones read's to report; the watcher waits for the next change.
-            Diagnostics.log("zone_copy_watch", "code" => error.code)
-            []
+          Occurrences.zones(Scope.active(@session.model)).group_by { |zone| zone.record.fetch("id") }
+                     .flat_map do |_id, group|
+            fresh = group.select { |zone| (zone.path & added).any? }
+            group.length - fresh.length == 1 ? fresh.map(&:path) : []
           end.reject { |path| through_component?(path) }
+        rescue CodedError => error
+          # An unreadable Zone record is the Zones read's to report; the watcher waits for the next change.
+          Diagnostics.log("zone_copy_watch", "code" => error.code)
+          []
         end
 
         def through_component?(path)

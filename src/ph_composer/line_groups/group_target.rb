@@ -105,6 +105,7 @@ module PhComposer
         path = reference.fetch("group_path")
         scope.check_building_path!(path) if mutable && !scope.file?
         entities = along!(scope.model, path, index)
+        scope.check_building_entities!(entities, :mutable => mutable) unless scope.file?
         group = entities.last
         raise CodedError.new("target.wrong_kind", "The path does not name a #{spec.label}.") unless spec.group?(group)
 

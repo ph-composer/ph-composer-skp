@@ -138,9 +138,10 @@ module PhComposer
         index = @spec.child_lookup.call
         store = @spec.edge_store
         active_scope = @allow_version_lock ? nil : Scope.active(model)
+        resolver = @allow_version_lock ? Scope.path_resolver(model) : nil
         resolved = @updates.map do |update|
           reference = update.fetch("reference")
-          scope = active_scope || Scope.for_path(model, reference.fetch("entity_path")).allowing_version_lock
+          scope = active_scope || resolver.call(reference.fetch("entity_path")).allowing_version_lock
           edge = EdgeTarget.locate(@spec, scope, reference, :mutable => true, :index => index).entity
           unless store.read(edge) == update.fetch("before")
             raise CodedError.new("target.changed", "An Edge changed after the command was planned.")

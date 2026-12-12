@@ -44,6 +44,7 @@ module PhComposer
         path = reference.fetch("entity_path")
         scope.check_building_path!(path) if mutable && !scope.file?
         entities = GroupTarget.along!(scope.model, path, index)
+        scope.check_building_entities!(entities, :mutable => mutable) unless scope.file?
         edge = entities.last
         raise CodedError.new("target.wrong_kind", "The path does not name an Edge.") unless edge.is_a?(Sketchup::Edge)
 

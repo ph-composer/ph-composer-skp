@@ -55,7 +55,7 @@ module PhComposer
       def used_lengths(request)
         totals = Hash.new(0.0)
         Scope.all_version_scopes(request.model).each do |version_scope|
-          walked = if version_scope == request.scope
+          walked = if version_scope.same_version?(request.scope)
                      LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
                    else
                      LineGroups::Scan.walk(LINE_GROUP, version_scope)

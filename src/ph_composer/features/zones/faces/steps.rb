@@ -65,10 +65,11 @@ module PhComposer
         # as the adjacency cut does, must not be given one.
         def apply(model, _slots)
           active_scope = @allow_version_lock ? nil : Scope.active(model)
+          resolver = @allow_version_lock ? Scope.path_resolver(model) : nil
           indexes = {}
           resolved = @updates.map do |update|
             reference = update.fetch("reference")
-            scope = active_scope || Scope.for_path(model, reference.fetch("zone_path")).allowing_version_lock
+            scope = active_scope || resolver.call(reference.fetch("zone_path")).allowing_version_lock
             index = (indexes[scope.cache_key] ||= Zones::Index.new(scope))
             occurrence = Zones::Occurrences.resolve_face(scope, reference, :mutable => true, :index => index)
             current = FACE_STORE.read(occurrence.entity)

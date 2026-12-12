@@ -28,7 +28,7 @@ module PhComposer
           @index.each_key { |id| DefinitionIndex.resolve(model, id) }
           target_absent!(model)
           validate_flip!
-          item = Occurrences.resolve(model, reference, :mutable => true)
+          item = Occurrences.resolve(Scope.active(model), reference, :mutable => true)
           @reference["unit_id"] = @before.fetch("id")
           unless @before.fetch("window_type_id") == @source.fetch("id")
             raise CodedError.new("reference.invalid", "The mirrored Window must refer to the supplied source Type.")
@@ -48,7 +48,7 @@ module PhComposer
           @host_geometry = HostGuard.capture(item, host) if item.entity.glued_to
           verify_geometry!(model, item.entity.definition)
           check_fit!
-          definition_ids = Occurrences.all(Scope.for_path(model, item.path)).map do |row|
+          definition_ids = Occurrences.all(Scope.active(model)).map do |row|
             row.entity.definition.persistent_id
           end
           @scope = MutationScope.new(:definition_ids => definition_ids)
@@ -83,7 +83,7 @@ module PhComposer
           verify_source!(model)
           target_absent!(model)
           NativeUnit.changed!("Window native state changed after flip preview.") unless scope.capture(model) == @guard
-          item = Occurrences.resolve(model, @reference, :mutable => true)
+          item = Occurrences.resolve(Scope.active(model), @reference, :mutable => true)
           NativeUnit.changed!("The mirrored Window record changed after preview.") unless item.record == @before
           verify_geometry!(model, item.entity.definition)
           HostGuard.verify!(item, @host_geometry)

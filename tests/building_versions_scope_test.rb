@@ -111,9 +111,11 @@ class BuildingVersionsScopeTest < PhComposerTestCase
     assert_equal :version, named.kind
     assert_equal :group, named.state
     assert_same v2_group, named.group
-    refute named.building_roots.first.locked, "Building Group's own lock must not block scoped walks"
+    assert named.building_roots.first.locked, "Building Group's native lock applies unless waived for file-wide edits"
+    refute named.allowing_version_lock.building_roots.first.locked
 
-    assert_equal v2_group, Scope.for_path(@model, [201, 202]).group
+    path_scope = Scope.for_path(@model, [201, 202])
+    assert_equal v2_group, path_scope.group
     assert_equal v2_group, Scope.for_entity(@model, v2_child).group
     assert_equal :outside, Scope.for_path(@model, [301]).state
     assert_equal :outside, Scope.for_entity(@model, root_loose).state
@@ -121,7 +123,20 @@ class BuildingVersionsScopeTest < PhComposerTestCase
 
     assert_equal :file, Scope.file(@model).kind
     assert_same @model.entities, Scope.file(@model).building_roots.first.entities
+  end
 
+  def test_scope_equality_and_missing_version
+    v1 = group(101, "Existing", version_record("bvr_111111111111", "Existing"))
+    v2 = group(201, "Retrofit", version_record("bvr_222222222222", "Retrofit"))
+    v2.entities << group(202, "Zone 1")
+    @model.entities << v1 << v2
+    write_model_state("bvr_111111111111", %w[bvr_111111111111 bvr_222222222222])
+
+    active = Scope.active(@model)
+    named = Scope.version(@model, "bvr_222222222222")
+    assert named.same_version?(Scope.for_path(@model, [201, 202]))
+    refute active.same_version?(named)
+    assert Scope.path_resolver(@model).call([201, 202]).same_version?(named)
     missing_error = assert_raises(PhComposer::CodedError) { Scope.version(@model, "bvr_missing00000") }
     assert_equal "target.not_found", missing_error.code
   end

@@ -31,10 +31,11 @@ module PhComposer
         # until every target has resolved.
         def apply(model, _slots)
           active_scope = @allow_version_lock ? nil : Scope.active(model)
+          resolver = @allow_version_lock ? Scope.path_resolver(model) : nil
           indexes = {}
           resolved = @updates.map do |update|
             reference = update.fetch("reference")
-            scope = active_scope || Scope.for_path(model, reference.fetch("zone_path")).allowing_version_lock
+            scope = active_scope || resolver.call(reference.fetch("zone_path")).allowing_version_lock
             index = (indexes[scope.cache_key] ||= Target.index(scope))
             located = Target.locate(scope, reference, :mutable => true, :index => index)
             unless STORE.read(located.entity) == update.fetch("before")

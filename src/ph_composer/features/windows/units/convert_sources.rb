@@ -36,6 +36,8 @@ module PhComposer
           entity_scope = PhComposer::Operations::EntityScope.new(parent_path)
           entities = entity_scope.resolve(scope.model)
           face = leaf(entities, path.last)
+          ancestors = parent_path.empty? ? [] : (OccurrencePath.along(scope.model, parent_path) || [])
+          scope.check_building_entities!(ancestors + [face], :mutable => true)
           transform = storage_transform(scope.model, entity_scope)
           geometry = FaceCapture.call(face, transform)
           corners = geometry.holes.empty? ? ConvertRectangles.corners(geometry.outer_loop) : nil

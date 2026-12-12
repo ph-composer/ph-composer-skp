@@ -45,14 +45,8 @@ module PhComposer
         def swap(request, proposal, items, expected, target)
           outsiders = {}
           hosts = {}
-          prefixed = Scope.all_version_scopes(request.model).map { |scope| [scope, scope.entry&.path] }
-          grouped = items.group_by do |item|
-            path = item.path
-            prefixed.find do |_s, prefix|
-              prefix.nil? || (path.length >= prefix.length && path[0, prefix.length] == prefix)
-            end&.first || Scope.for_path(request.model, path)
-          end
-          grouped.each do |version_scope, version_items|
+          resolver = Scope.path_resolver(request.model)
+          items.group_by { |item| resolver.call(item.path) }.each do |version_scope, version_items|
             reads = ReadContext.new(request.with(:scope => version_scope.allowing_version_lock))
             outsiders.merge!(reads.outsider_outlines(:except => version_items.map(&:path)))
             version_items.each { |item| hosts[item.path] = reads.host(item) }
@@ -71,18 +65,20 @@ module PhComposer
         def remove(request, proposal, occurrences, items, expected)
           steps = items.map do |item|
             RemoveStep.new(:model => request.model, :reference => item.reference,
-                           :expected_record => expected.fetch(item.path))
+                           :expected_record => expected.fetch(item.path), :all_versions => true)
           end
-          occs_by_scope = occurrences.group_by { |item| Scope.for_path(request.model, item.path) }
-          items.zip(steps).group_by { |item, _step| Scope.for_path(request.model, item.path) }
+          resolver = Scope.path_resolver(request.model)
+          occs_by_scope = occurrences.group_by { |item| resolver.call(item.path) }
+          items.zip(steps).group_by { |item, _step| resolver.call(item.path) }
                .each do |version_scope, pairs|
             version_items = pairs.map(&:first)
             version_steps = pairs.map(&:last)
             version_removed = version_items.to_set(&:path)
             version_occs = occs_by_scope.fetch(version_scope, [])
             version_plan = reference_plan(version_occs, version_removed, version_items, version_steps, expected)
-            engine = version_scope == request.scope ? request.engine : Records::Engine.new(version_scope,
-                                                                                           request.registry.catalog)
+            engine = version_scope.same_version?(request.scope) ? request.engine : Records::Engine.new(
+              version_scope, request.registry.catalog
+            )
             version_steps.each do |step|
               engine.check_identity_removal!(REFERENCE_KIND, step.affected.first.fetch("id"),
                                              :change_set => proposal.record_changes, :reference_plan => version_plan)

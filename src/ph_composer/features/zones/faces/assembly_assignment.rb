@@ -308,9 +308,10 @@ module PhComposer
         def retarget(request, proposal, from:, to:)
           updates = []
           stranded = []
+          resolver = Scope.path_resolver(request.model)
           entries_by_scope = ReferenceTargets.entries(Scope.file(request.model))
                                              .select { |entry| entry.record["assembly_id"] == from }
-                                             .group_by { |entry| Scope.for_path(request.model, entry.key) }
+                                             .group_by { |entry| resolver.call(entry.key) }
           entries_by_scope.each do |version_scope, entries|
             work_scope = version_scope.allowing_version_lock
             index = Zones::Index.new(work_scope)

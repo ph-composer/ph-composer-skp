@@ -47,7 +47,8 @@ module PhComposer
         matching = EdgeTarget.entries(spec, Scope.file(request.model)).select do |entry|
           entry.record[spec.type_key] == from
         end
-        matching.group_by { |entry| Scope.for_path(request.model, entry.key) }.each do |version_scope, entries|
+        resolver = Scope.path_resolver(request.model)
+        matching.group_by { |entry| resolver.call(entry.key) }.each do |version_scope, entries|
           scoped_request = request.with(:scope => version_scope.allowing_version_lock)
           index = scoped_request.locate_index(spec.edge_kind)
           entries.each do |entry|

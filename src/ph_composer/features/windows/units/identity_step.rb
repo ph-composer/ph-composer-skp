@@ -32,8 +32,9 @@ module PhComposer
         end
 
         def apply(model, _slots)
+          scope = Scope.active(model)
           resolved = updates.map do |row|
-            item = Occurrences.resolve(model, row.fetch("reference"), :mutable => true)
+            item = Occurrences.resolve(scope, row.fetch("reference"), :mutable => true)
             unless item.record == row.fetch("before")
               raise CodedError.new("target.changed", "A copied Window record changed after preview.")
             end

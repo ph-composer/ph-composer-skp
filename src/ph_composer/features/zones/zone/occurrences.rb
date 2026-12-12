@@ -123,11 +123,17 @@ module PhComposer
 
       # What a write through a Zone occurrence refuses that its own path shows.
       def writable_zone!(zone)
+        exportable_zone!(zone)
+        raise_target("target.locked", "A Group containing the Zone is locked.") if zone.locked_parent
+      end
+
+      # Structural checks for read-only export: shared component storage or nested Zones block export,
+      # while locks do not (a Locked version can still be exported).
+      def exportable_zone!(zone)
         if zone.shared_definition
           raise_target("target.shared_definition", "That Zone is inside shared component storage.")
         end
         raise_target("target.wrong_hierarchy", "A Zone cannot be nested inside another Zone.") if zone.nested
-        raise_target("target.locked", "A Group containing the Zone is locked.") if zone.locked_parent
       end
 
       def faces(zone, index: nil)
@@ -311,10 +317,11 @@ module PhComposer
       # The Face occurrence a root-to-Face persistent-id path names, or nil when the path no longer
       # resolves uniquely or names no Zone Face. A read, under the same rule as `occurrence_for_path`.
       def occurrence_at(scope_or_model, path, children: nil)
-        scope = scope_or_model.is_a?(Scope) ? scope_or_model : nil
-        model = scope ? scope.model : scope_or_model
-        found = entities_along(model, path, :children => children)
-        found && occurrence_for_path(found, :allow_lock_for => scope&.allow_version_lock? ? scope : nil)
+        scope = Scope.coerce(scope_or_model)
+        found = entities_along(scope.model, path, :children => children)
+        return nil unless found && scope.contains_entities?(found)
+
+        occurrence_for_path(found, :allow_lock_for => scope.allow_version_lock? ? scope : nil)
       end
 
       # Which Zone occurrence holds the entity a root-to-entity persistent-id path names, read along that
@@ -325,12 +332,11 @@ module PhComposer
       # Zone that has left its envelope, `envelope_excluded?`). Like `occurrence_for_path` it
       # proves no identity; a write still resolves strictly.
       def containment(scope_or_model, path, children: nil)
-        scope = scope_or_model.is_a?(Scope) ? scope_or_model : nil
-        model = scope ? scope.model : scope_or_model
-        entities = entities_along(model, path, :children => children)
-        return Containment.new(:reason => "not_found") unless entities
+        scope = Scope.coerce(scope_or_model)
+        entities = entities_along(scope.model, path, :children => children)
+        return Containment.new(:reason => "not_found") unless entities && scope.contains_entities?(entities)
 
-        allow_lock_for = scope&.allow_version_lock? ? scope : nil
+        allow_lock_for = scope.allow_version_lock? ? scope : nil
         zone, inside, reason = holding(entities, :allow_lock_for => allow_lock_for)
         return Containment.new(:reason => reason) unless zone
 

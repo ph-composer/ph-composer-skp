@@ -25,7 +25,7 @@ module PhComposer
         end
 
         def apply(model, _slots)
-          item = Occurrences.resolve(model, reference, :mutable => true)
+          item = Occurrences.resolve(Scope.active(model), reference, :mutable => true)
           raise CodedError.new("target.changed", "A Window's name changed after it was previewed.") \
             unless item.entity.name == before
 

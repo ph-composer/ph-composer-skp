@@ -41,8 +41,8 @@ module PhComposer
     end
 
     def repair_identity(request, proposal, zone_path:)
-      zone = Repair.occurrence_at(request.model, zone_path)
-      plan = Repair.identity_plan(request.model, zone, request.revision, request.registry.catalog, request.engine)
+      zone = Repair.occurrence_at(request.scope, zone_path)
+      plan = Repair.identity_plan(request.scope, zone, request.revision, request.registry.catalog, request.engine)
       proposal.add_step(RepairIdentityStep.new(:reference => zone.reference, :plan => plan),
                         :scopes => [Operations::EntityScope.new(zone.path[0...-1])])
       { "zone_id" => plan.fetch(:record).fetch("id"), "retired_pairs" => retired_pairs(plan) }
@@ -51,12 +51,12 @@ module PhComposer
     # The explicit route out of a copied Zone: storage of its own, then a new identity, as one step.
     # The original keeps its id, Faces and pairs; the copy's Surface pairs are retired.
     def make_independent(request, proposal, zone_path:, copy_added: [])
-      zone = Repair.occurrence_at(request.model, zone_path)
-      refusal = Repair.independence_refusal(request.model, zone)
+      zone = Repair.occurrence_at(request.scope, zone_path)
+      refusal = Repair.independence_refusal(request.scope, zone)
       raise refusal if refusal
 
       catalog = request.registry.catalog
-      plan = Repair.identity_plan(request.model, zone, request.revision, catalog, request.engine, :isolating => true)
+      plan = Repair.identity_plan(request.scope, zone, request.revision, catalog, request.engine, :isolating => true)
       proposal.add_step(MakeIndependentStep.new(:reference => zone.reference, :plan => plan, :catalog => catalog),
                         :scopes => [Operations::EntityScope.new(zone.path[0...-1])])
       # Features owning records inside the occurrence add their steps after this one, so they apply
@@ -78,6 +78,7 @@ module PhComposer
     def isolate_copied_group(request, proposal, group_path:)
       path = Occurrences.integer_path(group_path)
       entities = Repair.path_entities(request.model, path)
+      request.scope.check_building_entities!(entities, :mutable => true)
       group = entities.last
       raise CodedError.new("target.wrong_kind", "That is not a Group.") unless group.is_a?(Sketchup::Group)
       if entities[0...-1].any? { |entity| Occurrences.shared_storage?(entity) }
@@ -92,7 +93,7 @@ module PhComposer
     end
 
     def plan_refusal(request, zone)
-      Repair.identity_plan(request.model, zone, request.revision, request.registry.catalog, request.engine,
+      Repair.identity_plan(request.scope, zone, request.revision, request.registry.catalog, request.engine,
                            :isolating => true)
       nil
     rescue CodedError => error
@@ -104,7 +105,7 @@ module PhComposer
     end
 
     def restore(request, proposal, parent_path:, zone_id:)
-      record, offer = Repair.restore_plan(request.model, parent_path, zone_id)
+      record, offer = Repair.restore_plan(request.scope, parent_path, zone_id)
       if Options::Adoption.needs_adoption?(request.engine, record)
         Options.refuse("zone.options_adoption_required", "Adopt the recoverable choices before Restore")
       end
@@ -360,7 +361,7 @@ module PhComposer
     # the panel shows. Availability runs the same plan the action does, so a copy rule or a duplicated
     # Face id that would refuse is never offered. `retired_pairs` is what acting would cost.
     def independence(request, zone, id_count)
-      refusal = Repair.independence_refusal(request.model, zone, :id_count => id_count) || plan_refusal(request, zone)
+      refusal = Repair.independence_refusal(request.scope, zone, :id_count => id_count) || plan_refusal(request, zone)
       surface = Occurrences.faces(zone).count do |face|
         Faces::FACE_STORE.read(face.entity)&.fetch("boundary_condition", nil) == "Surface"
       end

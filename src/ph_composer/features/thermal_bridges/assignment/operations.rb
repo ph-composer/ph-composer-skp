@@ -119,9 +119,10 @@ module PhComposer
         # returned plan is what the type's delete hands the engine, so its reference check reads the Edges
         # as they will stand. An assigned Edge the rewrite cannot reach refuses the whole delete.
         def replace_type(request, proposal, from:, to:)
+          resolver = Scope.path_resolver(request.model)
           entries_by_scope = Target.entries(Scope.file(request.model))
                                    .select { |entry| entry.record["thermal_bridge_type_id"] == from }
-                                   .group_by { |entry| Scope.for_path(request.model, entry.key) }
+                                   .group_by { |entry| resolver.call(entry.key) }
           updates = []
           stranded = []
           removals_by_scope = []

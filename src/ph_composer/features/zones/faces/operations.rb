@@ -99,31 +99,7 @@ module PhComposer
           Selection.identities(request.session).remember(generation, zones, rows.map { |row| row.fetch("reference") })
         end
         { "faces" => rows, "units" => { "area_m2" => "m2" },
-          "assembly_usage" => assembly_usage(request.scope, rows) }
-      end
-
-      def assembly_usage(scope, active_rows)
-        return AssemblyAssignment.usage(active_rows) if !scope.versioned? || scope.file?
-
-        all_rows = Scope.all_version_scopes(scope.model).flat_map do |version_scope|
-          next active_rows if version_scope == scope
-
-          index = Zones::Index.new(version_scope)
-          Zones::Occurrences.zones(version_scope, :index => index).flat_map do |zone|
-            Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
-              record = FACE_STORE.read(face.entity)
-              next unless record
-
-              Schema.validate!(record)
-              next unless record["assembly_id"]
-
-              { "reference" => face.reference(record.fetch("id")),
-                "area_m2" => Geometry.measure(face).area_m2,
-                "values" => { "assembly_id" => record.fetch("assembly_id") } }
-            end
-          end
-        end
-        AssemblyAssignment.usage(all_rows)
+          "assembly_usage" => AssemblyAssignment.usage(rows) }
       end
 
       # The narrow host read: one row per path naming a Zone Face, by the pick rule, with the refusal a

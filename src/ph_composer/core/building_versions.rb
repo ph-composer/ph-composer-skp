@@ -62,6 +62,10 @@ module PhComposer
       (entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)) && VERSION_STORE.marks?(entity)
     end
 
+    def entry_state(entity)
+      read_entry_record(entity).last
+    end
+
     # The Model's own building-versions record (`{"schema_version" => 1, "active_id" => ..., "order" => [...]}`),
     # or nil when the Model has never carried one. Reads without creating a dictionary.
     def state(model)

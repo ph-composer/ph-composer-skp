@@ -17,7 +17,8 @@ module PhComposer
       # `holds_owned`: a container holding another feature's object. `classified_inside`: for a container inside a
       # Zone, how many classified Zone Faces the mark would reach.
       Facts = Struct.new(:path, :kind, :marked, :containers, :locked, :shared, :cutting, :owned, :classified,
-                         :zone, :zone_target, :holds_owned, :classified_inside, keyword_init: true)
+                         :zone, :zone_target, :holds_owned, :classified_inside, :version_refusal,
+                         keyword_init: true)
       Decision = Struct.new(:outcome, :refusal, keyword_init: true)
 
       SHARED = "The %s is in storage another placement shares (a Component placed more than once, or a copied " \
@@ -35,6 +36,7 @@ module PhComposer
 
       # A marked target can be cleared regardless of how it would be judged for assignment.
       def clear(facts)
+        return left_out(facts.version_refusal) if facts.version_refusal
         return left_out(wrong_kind) unless facts.kind
 
         unless facts.marked
@@ -53,6 +55,7 @@ module PhComposer
       private_class_method :left_out
 
       def assign_refusal(facts)
+        return facts.version_refusal if facts.version_refusal
         return wrong_kind unless facts.kind
         return refusal("target.wrong_kind", "Another feature owns this #{noun(facts)}.") if facts.owned
         return refusal("shading.cutting_component", "The #{noun(facts)} is a cutting component or inside one; " \
