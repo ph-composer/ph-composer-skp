@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "set"
 require_relative "definition_writer"
 require_relative "definition_index"
 require_relative "definition_geometry"
@@ -14,11 +15,12 @@ module PhComposer
   module Windows
     module Units
       # One batch creates/resolves the target primary once. The caller owns identity repair,
-      # public host reads, complete nonswapped outlines and the enclosing proposal/operation.
+      # public host reads, the outline of every Unit outside the batch keyed by occurrence path
+      # (`outsider_outlines_m`) and the enclosing proposal/operation.
       class SwapStep
         attr_reader :scope, :affected
 
-        def initialize(model:, target_type:, items:, expected_records: {})
+        def initialize(model:, target_type:, items:, outsider_outlines_m:, expected_records: {})
           raise CodedError.new("params.invalid", "Choose at least one Window to swap.") if items.empty?
 
           @target = DeepCopy.call(target_type)
@@ -37,6 +39,7 @@ module PhComposer
           keys = @rows.map { |row| row.fetch("reference").fetch("entity_path") }
           raise CodedError.new("params.invalid", "A Window swap repeats an occurrence.") unless keys.uniq == keys
 
+          @outsiders = HostGuard.outsiders!(outsider_outlines_m, keys.to_set)
           ids = occurrences.map { |item| item.entity.definition.persistent_id }
           ids << @target_definition_id if @target_definition_id
           @scope = MutationScope.new(:definition_ids => ids)
@@ -56,7 +59,8 @@ module PhComposer
           DeepCopy.call("name" => "swap_window_unit_types", "target" => @target, "types" => @types,
                         "missing_source_types" => @missing_types.uniq.sort,
                         "index_before" => @index, "target_definition_id" => @target_definition_id,
-                        "native_guard" => @guard, "items" => @rows)
+                        "native_guard" => @guard, "items" => @rows,
+                        "outsider_outlines_m" => HostGuard.outline_rows(@outsiders))
         end
 
         def reference_entries
@@ -129,7 +133,6 @@ module PhComposer
           from_type = input.fetch(:from_type)
           old_plan = source_plan(model, item, record, from_type)
           row = instance_row(item, record, old_plan)
-          row["other_polygons_m"] = DeepCopy.call(input.fetch(:other_polygons_m))
           if item.entity.glued_to
             row["host_geometry"] = HostGuard.capture(item, input[:host])
           elsif input[:host]
@@ -172,13 +175,16 @@ module PhComposer
             "after_world_matrix" => (item.parent_transform * Geom::Transformation.new(changed)).to_a }
         end
 
+        # Each row's planned outline against the outsiders and the other rows' planned outlines beside it.
         def check_fit!
-          polygons = @rows.map do |row|
-            WorldGeometry.map(@target_plan, row.fetch("after_world_matrix")).outer_polygon_m
+          planned = @rows.to_h do |row|
+            [row.fetch("reference").fetch("entity_path"),
+             WorldGeometry.map(@target_plan, row.fetch("after_world_matrix")).outer_polygon_m]
           end
-          @rows.each_with_index do |row, index|
-            others = polygons.each_with_index.filter_map { |polygon, i| polygon unless i == index }
-            HostGuard.fit!(row["host_geometry"], polygons[index], row.fetch("other_polygons_m") + others)
+          index = HostGuard.batch_index(@outsiders, planned)
+          @rows.each do |row|
+            path = row.fetch("reference").fetch("entity_path")
+            HostGuard.fit!(row["host_geometry"], planned.fetch(path), index.near(planned.fetch(path), :except => path))
           end
         end
 

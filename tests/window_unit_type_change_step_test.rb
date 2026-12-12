@@ -196,7 +196,7 @@ class WindowUnitTypeChangeStepTest < PhComposerTestCase
     assert_equal "window.host_required", refusal { step }
     host = host_for(item)
     assert_equal "window.host_required", refusal { step(:hosts => { [item.persistent_id] => host }) }
-    change = step(:hosts => { [item.persistent_id] => host }, :other_polygons_m => { [item.persistent_id] => [] })
+    change = step(:hosts => { [item.persistent_id] => host }, :outsider_outlines_m => {})
     change.apply(@model, {})
     assert_equal 2.0, @after.fetch("columns_m").sum
   end
@@ -209,7 +209,7 @@ class WindowUnitTypeChangeStepTest < PhComposerTestCase
     assert_equal "window.overhang", refusal { host_step(item) }
     item.glued_to = host_face
     other = [[1.8, -1, 0], [2.3, -1, 0], [2.3, -0.5, 0], [1.8, -0.5, 0]]
-    assert_equal "window.overlap", refusal { host_step(item, [other]) }
+    assert_equal "window.overlap", refusal { host_step(item, { [9] => other }) }
   end
 
   def test_resized_canonical_units_are_checked_against_one_another
@@ -217,7 +217,24 @@ class WindowUnitTypeChangeStepTest < PhComposerTestCase
     second = unit("head_left", :matrix => Geom::Transformation.translation([1.5 / 0.0254, 0, 0]))
     first.glued_to = second.glued_to = host_face
     hosts = [first, second].to_h { |item| [[item.persistent_id], host_for(item)] }
-    assert_equal "window.overlap", refusal { step(:hosts => hosts, :other_polygons_m => hosts.transform_values { [] }) }
+    error = assert_raises(PhComposer::CodedError) { step(:hosts => hosts, :outsider_outlines_m => {}) }
+    assert_equal "window.overlap", error.code
+    assert_equal [[first.persistent_id], [second.persistent_id]],
+                 error.detail.fetch("blocked_units").map { |row| row.fetch("reference").fetch("entity_path") }
+  end
+
+  # Each glued row reads only the outsiders beside its planned outline; a far one on the same plane passes.
+  def test_far_outsiders_pass_a_near_one_overlaps_and_an_unknown_one_refuses
+    item = unit("head_left")
+    item.glued_to = host_face
+    far = [[3.5, -1, 0], [3.9, -1, 0], [3.9, -0.5, 0], [3.5, -0.5, 0]]
+    near = [[1.8, -1, 0], [2.3, -1, 0], [2.3, -0.5, 0], [1.8, -0.5, 0]]
+    assert host_step(item, { [8] => far }).needed?
+    assert_equal "window.overlap", refusal { host_step(item, { [8] => far, [9] => near }) }
+    assert_equal "window.type_geometry_unknown", refusal { host_step(item, { [8] => nil }) }
+    descriptor = host_step(item, { [8] => far }).descriptor
+    assert_equal [{ "entity_path" => [8], "outline_m" => far }], descriptor.fetch("outsider_outlines_m")
+    assert(descriptor.fetch("units").none? { |row| row.key?("other_polygons_m") })
   end
 
   def test_host_loop_only_drift_refuses_before_rebuilding_definition
@@ -257,7 +274,7 @@ class WindowUnitTypeChangeStepTest < PhComposerTestCase
                                     item.glued_to, group.transformation
                                   ))
     path = [group.persistent_id, item.persistent_id]
-    change = step(:hosts => { path => host }, :other_polygons_m => { path => [] })
+    change = step(:hosts => { path => host }, :outsider_outlines_m => {})
     point = U::WorldGeometry.anchor(U::DefinitionPlan.build(@before), "head_left",
                                     (group.transformation * item.transformation).to_a)
     change.apply(@model, {})
@@ -292,8 +309,7 @@ class WindowUnitTypeChangeStepTest < PhComposerTestCase
                            :geometry => PhComposer::FaceCapture.call(item.glued_to, Geom::Transformation.new))
   end
 
-  def host_step(item, polygons = [])
-    path = [item.persistent_id]
-    step(:hosts => { path => host_for(item) }, :other_polygons_m => { path => polygons })
+  def host_step(item, outsiders = {})
+    step(:hosts => { [item.persistent_id] => host_for(item) }, :outsider_outlines_m => outsiders)
   end
 end

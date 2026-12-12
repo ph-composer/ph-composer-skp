@@ -20,23 +20,18 @@ module PhComposer
           expected = Occurrences.all(request.model).to_h { |item| [item.path, Mutation.record(proposal, item)] }
           geometry_changed = DefinitionPlan.build(before).signature != DefinitionPlan.build(after).signature
           hosts = {}
-          others = {}
+          outsiders = nil
           if geometry_changed
             reads = ReadContext.new(request)
             definition = DefinitionIndex.resolve(request.model, before.fetch("id"))
             # The Units on the Type's primary definition move with it; every other outline is a neighbour.
             primary_id = definition.persistent_id
             canonical = reads.occurrences.select { |item| item.entity.definition.persistent_id == primary_id }
-            polygons = reads.other_polygons(:except => canonical.map(&:path))
-            canonical.each do |item|
-              next unless item.entity.glued_to
-
-              hosts[item.path] = reads.host(item)
-              others[item.path] = polygons
-            end
+            outsiders = reads.outsider_outlines(:except => canonical.map(&:path))
+            canonical.each { |item| hosts[item.path] = reads.host(item) if item.entity.glued_to }
           end
           step = TypeChangeStep.new(:model => request.model, :before => before, :after => after,
-                                    :expected_records => expected, :hosts => hosts, :other_polygons_m => others)
+                                    :expected_records => expected, :hosts => hosts, :outsider_outlines_m => outsiders)
           step.findings.each { |finding| proposal.add_finding(finding) }
           proposal.add_step(step, :scopes => [step.scope]) if step.needed?
         end

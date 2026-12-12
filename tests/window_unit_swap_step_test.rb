@@ -34,14 +34,14 @@ class WindowUnitSwapStepTest < PhComposerTestCase
     item
   end
 
-  def item_for(item, expected: U.read(item), host: nil, other: [])
+  def item_for(item, expected: U.read(item), host: nil)
     occurrence = U::Occurrences.all(@model).find { |row| row.entity.equal?(item) }
-    { :reference => occurrence.reference, :expected_record => expected, :from_type => @source,
-      :host => host, :other_polygons_m => other }
+    { :reference => occurrence.reference, :expected_record => expected, :from_type => @source, :host => host }
   end
 
-  def step(items, **options)
-    U::SwapStep.new(:model => @model, :target_type => @target, :items => items, **options)
+  def step(items, outsiders: {}, **options)
+    U::SwapStep.new(:model => @model, :target_type => @target, :items => items, :outsider_outlines_m => outsiders,
+                    **options)
   end
 
   def test_three_anchors_share_one_new_definition_and_undo_redo_restore_exact_state
@@ -267,7 +267,39 @@ class WindowUnitSwapStepTest < PhComposerTestCase
     assert_equal "window.overhang", refusal { step([item_for(item, :host => host_for(item))]) }
     item.glued_to = host_face
     other = [[1.1, -1, 0], [1.3, -1, 0], [1.3, -0.5, 0], [1.1, -0.5, 0]]
-    assert_equal "window.overlap", refusal { step([item_for(item, :host => host_for(item), :other => [other])]) }
+    assert_equal "window.overlap",
+                 refusal { step([item_for(item, :host => host_for(item))], :outsiders => { [9] => other }) }
+  end
+
+  # Each row reads only the outsiders beside its planned outline; a far one on the same plane is never a conflict.
+  def test_far_outsiders_on_the_plane_pass_and_a_near_one_still_overlaps
+    item = unit("head_left")
+    item.glued_to = host_face
+    far = [[6.0, -1, 0], [7.0, -1, 0], [7.0, -0.5, 0], [6.0, -0.5, 0]]
+    near = [[1.1, -1, 0], [1.3, -1, 0], [1.3, -0.5, 0], [1.1, -0.5, 0]]
+    assert step([item_for(item, :host => host_for(item))], :outsiders => { [8] => far }).needed?
+    assert_equal "window.overlap",
+                 refusal { step([item_for(item, :host => host_for(item))], :outsiders => { [8] => far, [9] => near }) }
+    unglued = unit("head_left", :x => 4)
+    beside = [[4.1, -1, 0], [4.3, -1, 0], [4.3, -0.5, 0], [4.1, -0.5, 0]]
+    assert_equal "window.overlap", refusal { step([item_for(unglued)], :outsiders => { [8] => far, [9] => beside }) }
+  end
+
+  def test_an_outsider_of_unknown_geometry_refuses_however_far_away
+    item = unit("head_left")
+    assert_equal "window.type_geometry_unknown", refusal { step([item_for(item)], :outsiders => { [8] => nil }) }
+    assert_equal "window.outlines_required", refusal { step([item_for(item)], :outsiders => nil) }
+  end
+
+  def test_descriptor_holds_the_outsider_outlines_once_in_path_order
+    first = unit("head_left")
+    second = unit("head_left", :x => 3)
+    far = [[6.0, -1, 0], [7.0, -1, 0], [7.0, -0.5, 0], [6.0, -0.5, 0]]
+    other = [[9.0, -1, 0], [9.5, -1, 0], [9.5, -0.5, 0], [9.0, -0.5, 0]]
+    descriptor = step([item_for(first), item_for(second)], :outsiders => { [9] => other, [8] => far }).descriptor
+    assert_equal [{ "entity_path" => [8], "outline_m" => far }, { "entity_path" => [9], "outline_m" => other }],
+                 descriptor.fetch("outsider_outlines_m")
+    assert(descriptor.fetch("items").none? { |row| row.key?("other_polygons_m") })
   end
 
   def test_glue_is_preserved_and_host_geometry_drift_is_guarded

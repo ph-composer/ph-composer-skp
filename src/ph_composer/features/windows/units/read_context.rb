@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "set"
 require_relative "state"
 require_relative "generated_geometry"
 require_relative "../placement/host"
@@ -87,7 +88,16 @@ module PhComposer
         end
 
         def other_polygons(except: [])
-          occurrences.reject { |item| except.include?(item.path) }.map { |item| polygon(item) }
+          outsider_outlines(:except => except).values
+        end
+
+        # Every Unit's world outline but those at `except`, keyed by occurrence path. Refuses when one of them
+        # has unknown native geometry, as `polygon` does.
+        def outsider_outlines(except: [])
+          excluded = except.to_set
+          occurrences.each_with_object({}) do |item, found|
+            found[item.path] = polygon(item) unless excluded.include?(item.path)
+          end
         end
 
         # The Zone Face a Unit is glued to, or nil. Writable hosts are located through Zones' resolver.

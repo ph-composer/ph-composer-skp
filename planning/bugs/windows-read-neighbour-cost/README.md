@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 scoped 2026-12-11, awaiting Ed's go; stage 2 awaits Ed
+STATUS: Merged to main. Stage 1 merged 2026-12-12 as `1c48390c` (PR #743); stage 3 implemented on branch `perf/windows-read-neighbour-cost-s3` (Ed's go 2026-12-11), host parity owed; stage 2 awaits Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -202,7 +202,7 @@ version it reads. That is a correctness need, independent of this fix.
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
 | 1 | **Merged to main** 2026-12-12 as `1c48390c`, [PR #743](https://github.com/ph-composer/ph-composer-skp/pull/743) (Ed's go 2026-12-11; CI green on Ruby 2.7.2 and 3.2.2). `make ci` passed. Review approved with one P3, fixed in `b8976048`. Host parity passed on that head ([stage 1 on the host](#stage-1-on-the-host)). **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
 | 2 | **The remaining per-Unit floor.** About 1.3 ms a Unit after stage 1, linear: `DefinitionGeometry.matches?` twice a Unit, the host read, two `Plane`s. Not worth a stage unless BV's limits need it | Ed decides after stage 1 |
-| 3 | **Scoped 2026-12-11, awaiting Ed's go** ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
+| 3 | **Implemented on branch** `perf/windows-read-neighbour-cost-s3` (Ed's go 2026-12-11, Convert and the host run included); `make ci` passed; review and host parity owed. Scoped 2026-12-11 ([stage 3](#stage-3-batch-mutations)): one outline inventory and one `OutlineIndex` per step, queried by each row's planned outline; the Type change maps each outline once; Convert, the same shape without the copy, is proposed for the same PR. Model: large-root Type change about 7 min → about 1 s, same findings. One PR through `pr-loop`, then a host parity run. **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. The Type change also re-maps every neighbour's outline per row. The step descriptor carries each row's copy into the proposal digest. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed's go |
 
 ## Verification
 
@@ -260,7 +260,8 @@ installed, as it was before.
 
 ## Stage 3: batch mutations
 
-Scoped 2026-12-11 from the code and an offline model. Nothing implemented. Awaits Ed's go.
+Scoped 2026-12-11 from the code and an offline model. Ed's go 2026-12-11, with Convert and the host run. Implemented
+on branch `perf/windows-read-neighbour-cost-s3`; review and host parity owed.
 
 ### Who sends what
 
@@ -373,7 +374,11 @@ actions (Place, Rehost, Flip, Restore, Return) stay as they are.
 Unit and every group planned before it (`convert_step.rb`, `placement`): groups × Units, with no per-group
 copy and no outlines in its descriptor. A large conversion pays it. The same index applies, queried by each
 group's mapped outline and extended with each group as it is planned. Proposed for the same PR. Leaving it
-out leaves Convert's cost as it is.
+out leaves Convert's cost as it is. As implemented, `ConvertReview` refuses a rectangle over a placed Unit or
+another selected rectangle before the step runs, so the step's check is a backstop no action reaches. The
+existing Convert suite covers it unchanged; there is no new Convert test. `ConvertReview`'s own check
+(`check_clear!`, `crossing_indices`) is also groups × Units and groups², bounded by the 500-rectangle limit
+on one conversion. It is left as a follow-up.
 
 ### What changes in the payload
 

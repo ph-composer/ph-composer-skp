@@ -9,6 +9,7 @@ require_relative "world_geometry"
 require_relative "convert_sources"
 require_relative "convert_rectangles"
 require_relative "../placement/fit"
+require_relative "../placement/outline_index"
 require_relative "../placement/plane"
 require_relative "../../../core/operations/entity_scope"
 
@@ -40,9 +41,12 @@ module PhComposer
           @hosts = hosts_of(groups)
           @rectangles = groups.flat_map { |group| group.fetch(:sources).map { |source| rectangle(source) } }
           # Rectangles in separate Groups share no Edge and may overlap, so each outline is checked against
-          # those already planned as well.
+          # those already planned as well. One index holds both, so each outline reads only those beside it.
+          outlines = Placement::OutlineIndex.new
+          existing_polygons_m.each_with_index { |outline, index| outlines.add([:existing, index], outline) }
           @placements = groups.each_with_object([]) do |group, planned|
-            planned << placement(group, existing_polygons_m + planned.map(&:outline_m))
+            planned << placement(group, outlines)
+            outlines.add([:planned, planned.length - 1], planned.last.outline_m)
           end
           @types = @placements.map(&:type).uniq { |type| type.fetch("id") }
           @definitions_before = existing_definitions(model)
@@ -134,7 +138,7 @@ module PhComposer
           { "path" => source.path.dup, "digest" => source.geometry.digest }
         end
 
-        def placement(group, existing)
+        def placement(group, outlines)
           host = @hosts.fetch(host_key(group.fetch(:host)))
           type = DeepCopy.call(group.fetch(:type))
           unless Types::KIND.problems(type).empty?
@@ -145,7 +149,8 @@ module PhComposer
           plane = plane_of(group)
           point = sill_center(group, plane)
           mapped = plane.map(plan, :point_m => point, :anchor => group.fetch(:record).fetch("anchor"))
-          Placement::Fit.check!(host.fetch(:healed), mapped.outer_polygon_m, :existing_polygons_m => existing)
+          Placement::Fit.check!(host.fetch(:healed), mapped.outer_polygon_m,
+                                :existing_polygons_m => outlines.near(mapped.outer_polygon_m))
           matrix = plane.instance_matrix(mapped).freeze
           WorldGeometry.transform_state(matrix)
           UnitPlan.new(:record => DeepCopy.call(Units.validate!(group.fetch(:record))), :type => type, :plan => plan,

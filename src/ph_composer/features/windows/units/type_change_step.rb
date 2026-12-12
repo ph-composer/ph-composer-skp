@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "set"
 require_relative "definition_writer"
 require_relative "definition_index"
 require_relative "definition_geometry"
@@ -13,12 +14,13 @@ require_relative "../placement/fit"
 module PhComposer
   module Windows
     module Units
-      # The caller supplies validated Types, public-resolved hosts and complete other-unit
-      # outlines, then owns the proposal/operation. Only the indexed primary definition changes.
+      # The caller supplies validated Types, public-resolved hosts and the outline of every Unit off the
+      # primary definition keyed by occurrence path (`outsider_outlines_m`), then owns the
+      # proposal/operation. Only the indexed primary definition changes.
       class TypeChangeStep
         attr_reader :affected, :scope, :findings
 
-        def initialize(model:, before:, after:, expected_records: {}, hosts: {}, other_polygons_m: {})
+        def initialize(model:, before:, after:, expected_records: {}, hosts: {}, outsider_outlines_m: nil)
           @before = DeepCopy.call(before)
           @after = DeepCopy.call(after)
           unless @before.fetch("id") == @after.fetch("id")
@@ -40,12 +42,14 @@ module PhComposer
           @rows = []
           @affected = []
           @findings = []
+          @outsiders = {}
           definition_ids = @definition_id ? [@definition_id] : []
           definition_ids += occurrences.map { |item| item.entity.definition.persistent_id } if @geometry_changed
           @scope = MutationScope.new(:definition_ids => definition_ids)
           if needed?
             check_edit_context!(model)
-            @rows = prepare_rows(model, occurrences, expected_records, hosts, other_polygons_m)
+            @rows = prepare_rows(model, occurrences, expected_records, hosts, outsider_outlines_m)
+            @outsiders = outsiders_of(outsider_outlines_m)
             if @geometry_changed && !DefinitionGeometry.matches?(definition,
                                                                  :type_id => @before.fetch("id"), :plan => @before_plan)
               @findings << { "code" => "window.edited_geometry_replaced",
@@ -68,7 +72,8 @@ module PhComposer
         def descriptor
           DeepCopy.call({ "name" => "change_window_type_definition", "before" => @before, "after" => @after,
                           "definition_id" => @definition_id, "geometry_changed" => @geometry_changed,
-                          "native_guard" => @guard, "units" => @rows })
+                          "native_guard" => @guard, "units" => @rows,
+                          "outsider_outlines_m" => HostGuard.outline_rows(@outsiders) })
         end
 
         def apply(model, _slots)
@@ -104,7 +109,7 @@ module PhComposer
           end
         end
 
-        def prepare_rows(model, occurrences, expected, hosts, others)
+        def prepare_rows(model, occurrences, expected, hosts, outsiders)
           canonical = occurrences.select { |item| item.entity.definition.persistent_id == @definition_id }
           native = canonical_parents(model.entities)
           unless canonical.map(&:path).sort == native.keys.sort
@@ -123,9 +128,16 @@ module PhComposer
             end
 
             row = instance_row(item, record, native.fetch(item.path))
-            capture_host!(row, item, hosts, others) if @geometry_changed && item.entity.glued_to
+            capture_host!(row, item, hosts, outsiders) if @geometry_changed && item.entity.glued_to
             row
           end
+        end
+
+        # Glued rows are tested, so they need every outsider's outline; a batch of unglued rows needs none.
+        def outsiders_of(outlines_m)
+          return {} if @rows.none? { |row| row["host_geometry"] }
+
+          HostGuard.outsiders!(outlines_m, @rows.map { |row| row.fetch("reference").fetch("entity_path") }.to_set)
         end
 
         def verify_users!(definition, items, code: "record.unreadable")
@@ -151,26 +163,29 @@ module PhComposer
             "definition_id" => @definition_id, "glued_face_id" => item.entity.glued_to&.persistent_id }
         end
 
-        def capture_host!(row, item, hosts, others)
+        def capture_host!(row, item, hosts, outsiders)
           host = hosts[item.path]
-          unless host && others.key?(item.path)
+          unless host && outsiders
             raise CodedError.new("window.host_required",
                                  "Supply the host and complete other-unit outlines for each glued Window.")
           end
           row["host_geometry"] = HostGuard.capture(item, host)
           row["host_key"] = host.parent_path + [host.entity.persistent_id]
-          row["other_polygons_m"] = DeepCopy.call(others.fetch(item.path))
         end
 
+        # Each glued row's planned outline against the outsiders and every other row's planned outline beside
+        # it. Unglued rows are neighbours only.
         def check_fit!
+          planned = @rows.to_h { |row| [row.fetch("reference").fetch("entity_path"), outline(row)] }
+          index = HostGuard.batch_index(@outsiders, planned)
           blocked = []
           @rows.each do |row|
             next unless row["host_geometry"]
 
-            neighbors = @rows.reject { |other| other.equal?(row) }
-            polygons = row.fetch("other_polygons_m") + neighbors.map { |other| outline(other) }
+            path = row.fetch("reference").fetch("entity_path")
             begin
-              HostGuard.fit!(row.fetch("host_geometry"), outline(row), polygons)
+              HostGuard.fit!(row.fetch("host_geometry"), planned.fetch(path),
+                             index.near(planned.fetch(path), :except => path))
             rescue CodedError => error
               raise unless %w[window.overhang window.overlap].include?(error.code)
 

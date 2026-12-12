@@ -3,6 +3,7 @@
 require_relative "../../../core/face_capture"
 require_relative "../../../core/vector3"
 require_relative "../placement/fit"
+require_relative "../placement/outline_index"
 
 module PhComposer
   module Windows
@@ -60,6 +61,39 @@ module PhComposer
                    FaceGeometry::Snapshot.new(:loops_m => [polygon_m], :normal => normal)
                  end
           Placement::Fit.check!(host, polygon_m, :existing_polygons_m => others_m)
+        end
+
+        # The outlines of the Units outside a batch, keyed by occurrence path, leaving out the batch's own
+        # `paths` (a Set). Each must be known: an outsider whose native geometry is unknown could overlap any
+        # row, so the batch refuses rather than skip it.
+        def outsiders!(outlines_m, paths)
+          unless outlines_m.is_a?(Hash)
+            raise CodedError.new("window.outlines_required",
+                                 "Supply the outlines of the Windows outside the batch, keyed by occurrence path.")
+          end
+
+          outsiders = outlines_m.reject { |path, _outline| paths.include?(path) }
+          if outsiders.value?(nil)
+            raise CodedError.new("window.type_geometry_unknown",
+                                 "Recover the untouched Window geometry before changing a neighboring Unit.")
+          end
+
+          outsiders.to_h { |path, outline| [path.dup, DeepCopy.call(outline)] }
+        end
+
+        # One index over the outsiders' outlines and a batch's planned outlines, both keyed by occurrence path.
+        # A row tests its planned outline against `near(outline, :except => path)`: an outline `near` leaves
+        # out cannot overlap it (Placement::OutlineIndex), so one index serves every row of the batch.
+        def batch_index(outsiders_m, planned_m)
+          index = Placement::OutlineIndex.new
+          outsiders_m.each { |path, outline| index.add(path, outline) unless planned_m.key?(path) }
+          planned_m.each { |path, outline| index.add(path, outline) }
+          index
+        end
+
+        # The outsiders' outlines as a step descriptor holds them: once per step, in path order.
+        def outline_rows(outsiders_m)
+          outsiders_m.sort_by(&:first).map { |path, outline| { "entity_path" => path, "outline_m" => outline } }
         end
       end
     end

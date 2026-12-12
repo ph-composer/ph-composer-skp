@@ -104,12 +104,12 @@ module PhComposer
           expected = projected_records(request, proposal)
           reads = ReadContext.new(request)
           type = request.engine.find(TYPE_KIND, type_id)
-          others = reads.other_polygons(:except => items.map(&:path))
+          outsiders = reads.outsider_outlines(:except => items.map(&:path))
           step = SwapStep.new(:model => request.model, :target_type => type, :expected_records => expected,
+                              :outsider_outlines_m => outsiders,
                               :items => items.map do |item|
                                           { :reference => item.reference, :expected_record => expected.fetch(item.path),
-                                            :from_type => reads.type(item), :host => reads.host(item),
-                                            :other_polygons_m => others }
+                                            :from_type => reads.type(item), :host => reads.host(item) }
                                         end)
           proposal.add_step(step, :scopes => [step.scope]) if step.needed?
           { "unit_ids" => items.map { |item| expected.fetch(item.path).fetch("id") } }
