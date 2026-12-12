@@ -15,16 +15,7 @@ module PhComposer
                      else
                        []
                      end
-        candidates.filter_map do |entry|
-          record = reference_record_for(entry)
-          next unless record
-
-          Records::ReferenceEntry.new(
-            :kind => REFERENCE_KIND, :key => entry.path, :record => record,
-            :version_id => entry.id || string_or_nil(record["id"]),
-            :version_name => entry.name || string_or_nil(record["name"])
-          )
-        end
+        candidates.filter_map { |entry| reference_entry_for(entry) }
       end
 
       def list(request)
@@ -277,22 +268,33 @@ module PhComposer
       end
       private_class_method :existing_updates
 
-      def reference_record_for(entry)
-        return entry.record if entry.record
+      def reference_entry_for(entry)
+        if entry.record
+          return Records::ReferenceEntry.new(
+            :kind => REFERENCE_KIND, :key => entry.path, :record => entry.record,
+            :version_id => entry.id || string_or_nil(entry.record["id"]),
+            :version_name => entry.name || string_or_nil(entry.record["name"])
+          )
+        end
 
         raw = begin
           BuildingVersions::VERSION_STORE.read(entry.entity)
         rescue CodedError
           nil
         end
-        return { "id" => nil, "extension_data" => { "_unreadable" => nil } } unless raw.is_a?(Hash)
-        if raw.key?("extension_data") && !raw["extension_data"].is_a?(Hash)
-          return { "id" => raw["id"], "extension_data" => { "_unreadable" => nil } }
+        unless raw.is_a?(Hash)
+          return Records::ReferenceEntry.new(
+            :kind => REFERENCE_KIND, :key => entry.path, :record => {}, :opaque => true
+          )
         end
 
-        raw
+        Records::ReferenceEntry.new(
+          :kind => REFERENCE_KIND, :key => entry.path, :record => raw,
+          :version_id => entry.id || string_or_nil(raw["id"]),
+          :version_name => entry.name || string_or_nil(raw["name"])
+        )
       end
-      private_class_method :reference_record_for
+      private_class_method :reference_entry_for
 
       def string_or_nil(value)
         value.is_a?(String) && !value.empty? ? value : nil
@@ -300,8 +302,9 @@ module PhComposer
       private_class_method :string_or_nil
 
       def check_nested_version_references!(source_engine, source)
-        found = source_engine.version_incoming_references(REFERENCE_KIND, source.id, :removing => true)
-        incoming = found.reject { |entry| entry.kind == REFERENCE_KIND && entry.key == source.path }
+        incoming = source_engine.version_incoming_references(
+          REFERENCE_KIND, source.id, :removing => true, :exclude => [[REFERENCE_KIND, source.path]]
+        )
         return if incoming.empty?
 
         referrer = incoming.first

@@ -413,34 +413,69 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     fixture = seed_base_fixture
     v1_id = fixture.fetch(:v1_id)
 
-    # Unused Model Assembly with an opaque envelope does not block Duplicate.
-    dup_asm = invoke("ph_composer.assemblies.assemblies.duplicate", "id" => fixture.fetch(:asm_id))
-    asm2_id = dup_asm.dig("value", "id")
+    # Unused Model Assembly with an unreadable envelope does not block Duplicate.
+    asm2_id = invoke("ph_composer.assemblies.assemblies.duplicate", "id" => fixture.fetch(:asm_id)).dig("value", "id")
     asm_store = PhComposer::Registry.current.record_kinds.fetch(PhComposer::Assemblies::ASSEMBLY_KIND).store
-    asm2 = asm_store.read(@model, asm2_id)
-    asm_store.write(@model, asm2.merge("extension_data" => {
-      "unknown.asm.ext" => { "schema_version" => 1, "payload" => { "x" => 1 }, "references" => [],
-                             "export_relevance" => "required" }
+    asm_store.write(@model, asm_store.read(@model, asm2_id).merge("extension_data" => {
+      "unknown.asm.ext" => { "schema_version" => 1 }
     }))
-    ok_asm = invoke("ph_composer.building_versions.duplicate", "name" => "With Opaque Asm")
-    assert_equal "completed", ok_asm.fetch("status")
+    assert_equal "completed", invoke("ph_composer.building_versions.duplicate", "name" => "Opaque Asm").fetch("status")
 
     assert_equal "completed", invoke("ph_composer.building_versions.switch", "version_id" => v1_id).fetch("status")
     v1_shade = fixture.fetch(:v1_shade)
-    shade_rec = PhComposer::Shading::Mark::STORE.read(v1_shade)
-    PhComposer::Shading::Mark::STORE.write(v1_shade, shade_rec.merge(
+    shade_store = PhComposer::Shading::Mark::STORE
+    shade_rec = shade_store.read(v1_shade)
+    shade_store.write(v1_shade, shade_rec.merge(
       "extension_data" => { "test.bvshd.link" => version_ext.envelope("version_id" => v1_id) }
     ))
-    blocked_shd = invoke("ph_composer.building_versions.duplicate", "name" => "Blocked Shade")
-    assert_equal %w[refused copy.rule_missing], blocked_shd.values_at("status", "code")
+    assert_equal %w[refused copy.rule_missing],
+                 invoke("ph_composer.building_versions.duplicate", "name" => "Shade").values_at("status", "code")
 
-    PhComposer::Shading::Mark::STORE.write(v1_shade, shade_rec)
+    ["[]", "null"].each do |raw_json|
+      v1_shade.set_attribute(shade_store.dictionary, shade_store.key, raw_json)
+      assert_equal %w[refused record.unreadable],
+                   invoke("ph_composer.building_versions.duplicate", "name" => "NonHash").values_at("status", "code")
+    end
+    shade_store.write(v1_shade, shade_rec)
     face = fixture.fetch(:zone_a).entities.to_a.grep(Sketchup::Face).first
     PhComposer::Zones::Faces::FACE_STORE.write(face, PhComposer::Zones::Faces::FACE_STORE.read(face).merge(
       "extension_data" => []
     ))
     assert_equal %w[refused copy.rule_missing],
                  invoke("ph_composer.building_versions.duplicate", "name" => "Bad Face Ext").values_at("status", "code")
+  end
+
+  def test_duplicate_with_self_ref_still_refuses_invalid_nested_extension_data
+    self_ext = PhComposer::Records::Extension.new(
+      :namespace => "test.bvself.link", :schema_version => 1, :export_relevance => "local_only",
+      :references => [{ "path" => "$.version_id", "target_kind" => BV::REFERENCE_KIND, "cardinality" => "one" }]
+    )
+    face_ext = PhComposer::Records::Extension.new(
+      :namespace => "test.bvface.bad", :schema_version => 1, :export_relevance => "local_only",
+      :references => [{ "path" => "$.asm_id", "target_kind" => PhComposer::Assemblies::ASSEMBLY_KIND,
+                        "cardinality" => "one" }]
+    )
+    install_extension("test.bvself", self_ext, :requires => ["ph_composer.building_versions"])
+    install_extension("test.bvface", face_ext, :requires => ["ph_composer.zones"])
+    fixture = seed_base_fixture
+    v1_group = fixture.fetch(:v1_group)
+    BV::VERSION_STORE.write(v1_group, BV::VERSION_STORE.read(v1_group).merge(
+      "extension_data" => { "test.bvself.link" => self_ext.envelope("version_id" => fixture.fetch(:v1_id)) }
+    ))
+
+    face = fixture.fetch(:zone_a).entities.to_a.grep(Sketchup::Face).first
+    orig_face = PhComposer::Zones::Faces::FACE_STORE.read(face)
+    # Envelope references differ from installed declaration: self-ref on v1_group must not mask it.
+    mismatched = face_ext.envelope("asm_id" => fixture.fetch(:asm_id)).merge("references" => [])
+    PhComposer::Zones::Faces::FACE_STORE.write(face, orig_face.merge(
+      "extension_data" => { "test.bvface.bad" => mismatched }
+    ))
+    assert_equal %w[refused copy.rule_missing],
+                 invoke("ph_composer.building_versions.duplicate", "name" => "Mismatched").values_at("status", "code")
+
+    PhComposer::Zones::Faces::FACE_STORE.write(face, orig_face.merge("extension_data" => []))
+    assert_equal %w[refused copy.rule_missing],
+                 invoke("ph_composer.building_versions.duplicate", "name" => "NonHash").values_at("status", "code")
   end
 
   def test_malformed_version_provenance_still_protects_assembly_from_deletion

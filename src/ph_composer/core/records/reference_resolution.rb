@@ -49,12 +49,13 @@ module PhComposer
         match_incoming_references(entries, kind_id, id, :removing => removing)
       end
 
-      def version_incoming_references(kind_id, id, change_set: nil, removing: false, reference_plan: nil)
+      def version_incoming_references(kind_id, id, change_set: nil, removing: false, reference_plan: nil, exclude: [])
         entries = all_version_scope_entries(:change_set => change_set)
         if reference_plan
           validate_reference_plan!(reference_plan)
           entries = reference_plan.project(entries)
         end
+        entries = entries.reject { |entry| exclude.include?([entry.kind, entry.key]) } unless exclude.empty?
         match_incoming_references(entries, kind_id, id, :removing => removing)
       end
 
@@ -160,7 +161,8 @@ module PhComposer
           next entry unless owner
 
           ReferenceEntry.new(:kind => entry.kind, :key => entry.key, :record => entry.record,
-                             :version_id => owner.id, :version_name => owner.name || entity_name(owner.entity))
+                             :version_id => owner.id, :version_name => owner.name || entity_name(owner.entity),
+                             :opaque => entry.opaque)
         end
       end
 
@@ -182,45 +184,63 @@ module PhComposer
       end
 
       def match_incoming_references(entries, kind_id, id, removing:)
-        unreadable_error = nil
+        opaque_error = nil
         matched = entries.filter_map do |entry|
+          if entry.opaque
+            opaque_error ||= unreadable_opaque_entry_error(entry) if removing
+            next
+          end
+
           record = entry.record
           targets = @catalog.descriptor(entry.kind).referenced_targets(record)
-          ext_targets, error = inspect_extension_targets(entry, record, :removing => removing)
-          unreadable_error ||= error
+          ext_targets = validated_extension_targets(entry, record, :removing => removing)
           entry if (targets + ext_targets).include?([kind_id, id])
         end
-        raise unreadable_error if matched.empty? && unreadable_error
+        raise opaque_error if matched.empty? && opaque_error
 
         matched
       end
 
-      def inspect_extension_targets(entry, record, removing:)
+      def unreadable_opaque_entry_error(entry)
+        CodedError.new(
+          "copy.rule_missing",
+          "#{entry.kind} at #{entry.key.inspect} is unreadable, so its incoming references cannot be established."
+        )
+      end
+
+      def validated_extension_targets(entry, record, removing:)
         ext_data = record.fetch("extension_data", {})
         unless ext_data.is_a?(Hash)
-          error = if removing
-                    CodedError.new("copy.rule_missing",
-                                   "#{entry.kind} #{record['id'] || entry.key.inspect} carries unreadable " \
-                                   "extension_data whose incoming references cannot be established.")
-                  end
-          return [[], error]
+          raise unreadable_extension_data_error(entry, record) if removing
+
+          return []
         end
 
-        valid_targets = []
-        error = nil
+        validate_removing_extension_envelopes!(entry, record, ext_data) if removing
+        Extension.envelope_targets(record)
+      end
+
+      def validate_removing_extension_envelopes!(entry, record, ext_data)
         ext_data.each do |namespace, envelope|
           readable = Extension.readable?(envelope)
           status = Extension.status(envelope, @catalog.extension(namespace))
-          if removing && (!readable || status == "invalid")
-            error ||= CodedError.new("copy.rule_missing",
-                                     "#{entry.kind} #{record['id'] || entry.key.inspect} carries #{namespace} data " \
-                                     "whose incoming references cannot be established.", "namespace" => namespace)
-          elsif readable && status != "invalid"
-            refs = Array(envelope.fetch("references", []))
-            valid_targets.concat(Extension.referenced_ids(envelope.fetch("payload"), refs))
-          end
+          next if readable && status != "invalid"
+
+          raise CodedError.new(
+            "copy.rule_missing",
+            "#{entry.kind} #{record['id'] || entry.key.inspect} carries #{namespace} data " \
+            "whose incoming references cannot be established.",
+            "namespace" => namespace
+          )
         end
-        [valid_targets, error]
+      end
+
+      def unreadable_extension_data_error(entry, record)
+        CodedError.new(
+          "copy.rule_missing",
+          "#{entry.kind} #{record['id'] || entry.key.inspect} carries unreadable " \
+          "extension_data whose incoming references cannot be established."
+        )
       end
 
       def all_reference_entries(change_set: nil)

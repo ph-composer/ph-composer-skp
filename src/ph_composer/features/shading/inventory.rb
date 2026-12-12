@@ -104,6 +104,10 @@ module PhComposer
 
       def check_shading_mark_copy_references!(entity, catalog, source_id)
         record = Mark::STORE.read(entity)
+        unless record.is_a?(Hash)
+          raise CodedError.new("record.unreadable", "Shading mark #{entity.persistent_id} is not a JSON object.")
+        end
+
         ext_data = record.fetch("extension_data", {})
         unless ext_data.is_a?(Hash)
           raise CodedError.new("copy.rule_missing",
