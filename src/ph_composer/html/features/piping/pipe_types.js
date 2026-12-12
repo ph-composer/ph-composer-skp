@@ -36,6 +36,7 @@ function (panel, fields, forms, colourBy, systems, equipment, hotWater, lineGrou
       replacement: { replacement: true, allowClear: true, usedOn: "pipe",
         onOpen: function (record, state) { self.fileUsage.check(record.id, state); },
         onRefresh: function (record, state) { self.fileUsage.refresh(record, state); },
+        onClose: function () { self.fileUsage.dispose(); },
         usage: function (state, id) { return self.fileUsage.usage(state, self.table.records, id); } },
       parts: [new lineGroups.ColourPart(this.colour)],
       inventory: {

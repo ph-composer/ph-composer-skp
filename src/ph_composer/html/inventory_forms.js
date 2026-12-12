@@ -165,6 +165,14 @@ function (RecordForm, request, snapshot, ui) {
     this.select.disabled = this.busy();
     this.updateButton();
   };
+  ReplacementForm.prototype.close = function () {
+    RecordForm.prototype.close.call(this);
+    if (this.options.onClose) this.options.onClose();
+  };
+  ReplacementForm.prototype.withdraw = function (message) {
+    RecordForm.prototype.withdraw.call(this, message);
+    if (this.options.onClose) this.options.onClose();
+  };
   ReplacementForm.prototype.dispose = function () { this.enabled = false;
   this.withdraw(); };
 

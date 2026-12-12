@@ -201,9 +201,9 @@
       "sha256": "f0bbf1394993a77bf724be9af590f6162021244730fca22988763e54e01d6385"
     },
     "html/features/ducting/duct_types.js": {
-      "bytes": 7729,
+      "bytes": 7789,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bee2df26b86fcd793d25c6f594c7a97133ca6872b6f9182516cf563608038584"
+      "sha256": "8363a708964ac22b86910efc0826d6b7616a9b79284afcf1e0f9d46f89008edd"
     },
     "html/features/ducting/ducting.css": {
       "bytes": 474,
@@ -326,9 +326,9 @@
       "sha256": "4067a5def0ba073a1b8f59da68849a141ada8f63290b0c76ca5a876c27415a9b"
     },
     "html/features/piping/pipe_types.js": {
-      "bytes": 5864,
+      "bytes": 5924,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d4efeb5e8cc6073d66050cb1c5fa520a63dddb504715000dbee0acc71f001021"
+      "sha256": "3918f4176aa6e8e5308edfbd219d0764c94a586383f02ec41efc552d39e10f34"
     },
     "html/features/piping/piping.css": {
       "bytes": 1026,
@@ -681,9 +681,9 @@
       "sha256": "c04222ddf853da69c8b806dc6175aeb5ebab264e4494b296b006afe6bb65814b"
     },
     "html/inventory_forms.js": {
-      "bytes": 30650,
+      "bytes": 30976,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ba30474b70897a2d54c460d776f4008a6cce370913e3823fc1a483e66aa5a850"
+      "sha256": "e13ac79157185531cf3a8c814ee249012cf09132475e97de4468bd075020e1a5"
     },
     "html/inventory_grid.js": {
       "bytes": 16516,

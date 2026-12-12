@@ -1230,3 +1230,41 @@ test("PipeTypes Delete queries file-wide usage and enables replacement when only
     assert.strictEqual(view.table.replacement.submitButton.disabled, true);
     view.dispose();
   });
+
+test("closing PipeTypes Delete before usage arrives cancels the pending request without a recovery warning",
+  function () {
+    var p = page(["features/piping/pipe_types", "line_groups/shared", "inventory_forms"]);
+    var timers = [];
+    p.context.setTimeout = function (fn) { timers.push(fn); return timers.length; };
+    p.context.clearTimeout = function (id) { if (id) timers[id - 1] = null; };
+    var section = p.modules["features/piping/pipe_types"];
+    var host = p.query("main") || p.context.document.body;
+    var view = new section.PipeTypes(host, {
+      session: "session-a",
+      send: function (type, payload) { p.sent.push({ type: type, payload: payload }); }
+    });
+    var records = [
+      { id: "ppt_111111111111", values: { name: "PEX", material: 2, diameter_mm: 12.7,
+        insulation_thickness_mm: 12.7, insulation_conductivity_w_mk: 0.04, insulation_reflective: true,
+        insulation_quality: 1, color: null, notes: null }, display: { color: "#112233" }, used_length_m: 0 }
+    ];
+    p.receive("panel.snapshot", snapshot("session-a", 4, {
+      sections: { "ph_composer.piping.pipe_types": { status: "completed", revision: 4, value: { records: records } } }
+    }));
+    view.render(p.panel.state, true);
+    view.table.replacement.open(records[0], records);
+    assert.strictEqual(view.fileUsage.channel.busy(), true);
+    var reqId = p.sent[0].payload.request_id;
+
+    view.table.replacement.cancel.listeners.click({});
+    assert.strictEqual(view.fileUsage.channel.busy(), false);
+
+    p.receive("query.result", {
+      session: "session-a", request_id: reqId,
+      outcome: { status: "completed", revision: 4,
+        value: { id: "ppt_111111111111", count: 0, used_length_m: 0, versions: [], incomplete: false } }
+    });
+    timers.forEach(function (fn) { if (fn) fn(); });
+    assert.strictEqual(p.notice().hidden, true);
+    view.dispose();
+  });

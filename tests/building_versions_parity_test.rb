@@ -361,6 +361,46 @@ class BuildingVersionsParityTest < PhComposerTestCase
     query_value(query_name).fetch("records").find { |row| row.fetch("id") == id }
   end
 
+  def test_type_file_usage_handles_unreadable_and_duplicate_version_ids
+    fixture = seed_two_version_identical_building
+    ppt_id = fixture.fetch(:ppt_id)
+    dct_id = fixture.fetch(:dct_id)
+    v2_group = fixture.fetch(:v2_group)
+
+    # Corrupt V2's version metadata while V2 still holds matching pipe and duct assignments.
+    v2_group.set_attribute(BV::VERSION_DICTIONARY, "record", "{not valid json")
+    unreadable_pipe = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert unreadable_pipe.fetch("incomplete")
+    assert_equal 2, unreadable_pipe.fetch("count")
+    assert_equal [fixture.fetch(:v1_id)], unreadable_pipe.fetch("versions").map { |v| v.fetch("id") }
+
+    unreadable_duct = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert unreadable_duct.fetch("incomplete")
+    assert_equal 2, unreadable_duct.fetch("count")
+    assert_equal [fixture.fetch(:v1_id)], unreadable_duct.fetch("versions").map { |v| v.fetch("id") }
+
+    # Duplicate version id across two Building Groups keeps counts per Group and drops empty Group.
+    dup_attrs = version_dicts(fixture.fetch(:v1_id), "V2 Copy").dig(BV::VERSION_DICTIONARY, "record")
+    v2_group.set_attribute(BV::VERSION_DICTIONARY, "record", dup_attrs)
+    v2_group.entities.to_a.select { |e| [20_200, 20_300].include?(e.persistent_id) }.each do |grp|
+      v2_group.entities.delete(grp)
+    end
+    write_model_state(fixture.fetch(:v1_id), [fixture.fetch(:v1_id)])
+
+    dup_pipe = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert dup_pipe.fetch("incomplete")
+    assert_equal 1, dup_pipe.fetch("count")
+    assert_in_delta 3.0, dup_pipe.fetch("used_length_m"), 1e-6
+    assert_equal [{ "id" => fixture.fetch(:v1_id), "name" => "V1", "active" => false,
+                    "count" => 1, "used_length_m" => 3.0 }], dup_pipe.fetch("versions")
+
+    dup_duct = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert dup_duct.fetch("incomplete")
+    assert_equal 1, dup_duct.fetch("count")
+    assert_in_delta 3.0, dup_duct.fetch("used_length_m"), 1e-6
+    assert_equal 1, dup_duct.fetch("versions").length
+  end
+
   def test_inactive_metadata_and_repair_protection
     fixture = seed_two_version_identical_building
     v2_scope = Scope.version(@model, fixture.fetch(:v2_id))

@@ -1398,7 +1398,8 @@ keep it from the export (`piping.type_missing`, `piping.group_unlinked`, `piping
 `unreadable`). Beside the runs are `totals` by role, one `systems` row per Hot Water System with its
 distribution length by role and its recirculation length, temperature and hours, worked out as
 honeybee-ph does (60 and 24 with no recirculation pipe), and one `types` row per Pipe Type with its
-`used_length_m`, which `pipe_types.list` also gives. `ph_composer.piping.systems` reads the `systems`
+active-version `used_length_m`, which `pipe_types.list` also gives (`ph_composer.piping.pipe_types.usage`
+reports file-wide count, length and affected versions before deleting a shared type). `ph_composer.piping.systems` reads the `systems`
 rows alone. Identifiers (`pipe_` and a digest) follow the geometry; never store one. Pass `compact`
 true so every page fits one reply: each run leaves out its `edge_paths` and each finding its pipes,
 counted instead, and the `systems`, `types` and `unreadable` rows are left out, counted; page those with
@@ -1434,7 +1435,8 @@ two cold runs between each ventilator and the outside are drawn, as lines inside
 given a Duct Type, a direction and a quantity.
 
 A Duct Type is one duct specification kept in the Model. Read `ph_composer.ducting.duct_types.list`, a
-bounded page at a time; names are unique. Create one with `ph_composer.ducting.duct_types.create`,
+bounded page at a time (and `ph_composer.ducting.duct_types.usage` for file-wide count, length and affected
+versions across Building Versions before deleting a shared type); names are unique. Create one with `ph_composer.ducting.duct_types.create`,
 giving at least `name` (shown as Tag). Unless you give them, it is a round duct (`shape` `round`) of
 `diameter_mm` 160 with `insulation_thickness_mm` 25.4 of reflective insulation
 (`insulation_reflective` true) at `insulation_conductivity_w_mk` 0.04 W/mK. A rectangular duct sends

@@ -95,33 +95,52 @@ module PhComposer
       def type_file_usage(spec, request, id, &measure)
         scope = request.scope
         model = request.model
-        counts_by_version, incomplete = type_counts_by_version(spec, model, id)
-        scopes = scope.versioned? ? Scope.all_version_scopes(model) : [scope]
-        incomplete ||= scopes.any? { |version_scope| version_scope.state == :error }
+        counts_by_scope, incomplete = type_counts_by_scope(spec, model, id)
+        unless scope.versioned?
+          return unversioned_type_usage(spec, request, id, counts_by_scope.values.sum, incomplete, &measure)
+        end
+
+        scopes = Scope.all_version_scopes(model)
+        incomplete ||= scopes.any? { |s| s.state == :unreadable || s.version_id.nil? }
+        seen_ids = {}
         versions = []
         total_length = 0.0
         scopes.each do |version_scope|
-          count = counts_by_version.fetch(version_scope.version_id, 0)
+          vid = version_scope.version_id
+          incomplete ||= seen_ids.key?(vid) if vid
+          seen_ids[vid] = true if vid
+          count = counts_by_scope.fetch(version_scope, 0)
           next unless count.positive?
 
           length_m, version_incomplete = version_type_length(spec, request, version_scope, &measure)
           incomplete ||= version_incomplete
           total_length += length_m
-          next unless scope.versioned?
+          next if version_scope.state == :unreadable || vid.nil?
 
           versions << {
-            "id" => version_scope.version_id,
-            "name" => version_scope.version_name || version_scope.version_id,
+            "id" => vid,
+            "name" => version_scope.version_name || vid,
             "active" => version_scope.same_version?(scope),
             "count" => count,
             "used_length_m" => length_m
           }
         end
-        { "id" => id, "count" => counts_by_version.values.sum, "used_length_m" => total_length,
+        { "id" => id, "count" => counts_by_scope.values.sum, "used_length_m" => total_length,
           "versions" => versions, "incomplete" => incomplete }
       end
 
-      def type_counts_by_version(spec, model, id)
+      def unversioned_type_usage(spec, request, id, total_count, incomplete, &measure)
+        if total_count.positive?
+          length_m, version_incomplete = version_type_length(spec, request, request.scope, &measure)
+          incomplete ||= version_incomplete
+        else
+          length_m = 0.0
+        end
+        { "id" => id, "count" => total_count, "used_length_m" => length_m,
+          "versions" => [], "incomplete" => incomplete }
+      end
+
+      def type_counts_by_scope(spec, model, id)
         resolver = Scope.path_resolver(model)
         counts = Hash.new(0)
         incomplete = false
@@ -132,7 +151,7 @@ module PhComposer
             next
           end
           record &&= LineGroups.scannable(record)
-          counts[resolver.call(path).version_id] += 1 if record && record[spec.type_key] == id
+          counts[resolver.call(path)] += 1 if record && record[spec.type_key] == id
         end
         [counts, incomplete]
       end
