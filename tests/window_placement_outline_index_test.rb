@@ -102,6 +102,10 @@ class WindowPlacementOutlineIndexTest < PhComposerTestCase
       P::OutlineIndex.new(:bad => [[0.0, Float::NAN, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0]])
     end
     assert_equal "geometry.invalid", error.code
+    error = assert_raises(PhComposer::CodedError) do
+      P::OutlineIndex.new(:bad => [[0.0, 10**400, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0]])
+    end
+    assert_equal "geometry.invalid", error.code
   end
 
   private

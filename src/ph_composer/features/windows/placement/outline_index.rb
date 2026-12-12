@@ -81,8 +81,9 @@ module PhComposer
         end
 
         def point?(point)
-          point.is_a?(Array) && point.length == 3 &&
-            point.all? { |coordinate| (coordinate.is_a?(Integer) || coordinate.is_a?(Float)) && coordinate.finite? }
+          point.is_a?(Array) && point.length == 3 && point.all? do |coordinate|
+            (coordinate.is_a?(Integer) || coordinate.is_a?(Float)) && coordinate.to_f.finite?
+          end
         end
       end
     end

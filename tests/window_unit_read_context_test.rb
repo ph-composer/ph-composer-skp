@@ -67,6 +67,30 @@ class WindowUnitReadContextTest < PhComposerTestCase
     assert_equal 2, U::ReadContext.new(request).other_polygons.length
   end
 
+  # A read resolves each Type's primary definition once, keeps a missing one as nil and lets any other
+  # refusal through.
+  def test_primary_definition_is_resolved_once_per_type_per_read
+    context = reads
+    calls = 0
+    resolve = U::DefinitionIndex.method(:resolve)
+    counted = lambda do |*args|
+      calls += 1
+      resolve.call(*args)
+    end
+    U::DefinitionIndex.stub(:resolve, counted) do
+      2.times { assert_same @canonical, context.primary_definition(@type.fetch("id")) }
+    end
+    assert_equal 1, calls
+
+    U::DEFINITION_STORE.write(@canonical, "window_type_id" => "wnt_ZZZZZZZZZZZZ")
+    context = reads
+    2.times { assert_nil context.primary_definition(@type.fetch("id")) }
+
+    @model.set_attribute(U::DefinitionIndex::STORE.dictionary, U::DefinitionIndex::STORE.key, "{malformed")
+    error = assert_raises(PhComposer::CodedError) { reads.primary_definition(@type.fetch("id")) }
+    assert_equal "record.unreadable", error.code
+  end
+
   def test_detached_old_width_blocks_reset_overlap_with_current_narrow_type
     @selected.transformation *= Geom::Transformation.scaling(2, 1, 1)
     context = reads
