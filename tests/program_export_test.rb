@@ -331,6 +331,28 @@ class ProgramExportTest < PhComposerTestCase
                                           "segmentSettings" => segment_id("House") }]], opened
   end
 
+  def test_programs_export_preflight_reads_spaces_once_without_snapshot_reads
+    journeys
+    zones_calls = 0
+    spaces_calls = 0
+    original_zones = PhComposer::Zones.method(:all)
+    original_spaces = PhComposer::Spaces::Reads.method(:all)
+    outcome = PhComposer::Zones.stub(:all, lambda { |request|
+      zones_calls += 1
+      original_zones.call(request)
+    }) do
+      PhComposer::Spaces::Reads.stub(:all, lambda { |request|
+        spaces_calls += 1
+        original_spaces.call(request)
+      }) do
+        API.query(:context => @context, :name => "#{P::FEATURE_ID}.export_preflight")
+      end
+    end
+    assert_equal "completed", outcome.fetch("status")
+    assert_equal 2, zones_calls
+    assert_equal 1, spaces_calls
+  end
+
   private
 
   def house_only

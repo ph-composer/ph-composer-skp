@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "set"
+
 module PhComposer
   module Programs
     # `programs.export_preflight`: the Program export's findings read live, as ExportPlan finds them over the
@@ -60,7 +62,8 @@ module PhComposer
       end
 
       def call(request)
-        state = exported(request, OccupancyState.read(request))
+        raw_state = OccupancyState.read(request)
+        state = exported(request, raw_state)
         sums = request.query(SPACES).fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
         floors = floor_areas(request)
         areas = state.zones.to_h do |zone|
@@ -75,7 +78,7 @@ module PhComposer
           row(finding.code, finding.record_id, finding.message, finding.blocks,
               locate_params(state, finding.zone_ids, finding.segment_id))
         end
-        { "findings" => rows + read_rows(request, state), "repairs" => [] }
+        { "findings" => rows + read_rows(request, state, :raw_state => raw_state, :sums => sums), "repairs" => [] }
       rescue CodedError => error
         # A read this one makes refused, so the export would stop on the same cause: one blocking row says so,
         # and the other contributors' preflights still answer.
@@ -104,9 +107,9 @@ module PhComposer
 
       # `state` less the Zones export leaves out with no Building Segment, and their Segments.
       def exported(request, state)
-        left_out = Zones::ExportProjection.left_out_zones(request.model).map(&:path)
+        left_out = Zones::ExportProjection.left_out_zones(request.model).to_set(&:path)
         zones = state.zones.reject { |zone| left_out.include?(zone.reference.fetch("zone_path")) }
-        ids = zones.map(&:segment_id).compact
+        ids = zones.filter_map(&:segment_id).to_set
         OccupancyState::State.new(:zones => zones, :segments => state.segments.select { |row| ids.include?(row.id) },
                                   :dwellings => state.dwellings)
       end
@@ -126,9 +129,9 @@ module PhComposer
 
       # The occupancy reads' findings on the exported Zones and their Segments, each a warning. The set points
       # finding is the plan's, which names the pair exported.
-      def read_rows(request, state)
-        read = OccupancyReads.build(request)
-        paths = state.zones.map { |zone| zone.reference.fetch("zone_path") }
+      def read_rows(request, state, raw_state: nil, sums: nil)
+        read = OccupancyReads.build(request, :state => raw_state, :sums => sums)
+        paths = state.zones.to_set { |zone| zone.reference.fetch("zone_path") }
         zones = read.zones.select { |row| paths.include?(row.dig("reference", "zone_path")) }
         zone_rows = zones.flat_map do |zone|
           zone.fetch("findings").map do |finding|

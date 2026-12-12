@@ -55,9 +55,9 @@ module PhComposer
       end
 
       # Every row the two reads answer, from one pass over the Model.
-      def build(request)
-        state = OccupancyState.read(request)
-        inputs = Inputs.new(request, state)
+      def build(request, state: nil, sums: nil)
+        state ||= OccupancyState.read(request)
+        inputs = Inputs.new(request, state, :sums => sums)
         zones = state.zones.map { |zone| inputs.zone(zone) }
         groups = zones.select(&:dwelling).group_by(&:dwelling_key)
         counts = groups.to_h do |key, rows|
@@ -239,13 +239,13 @@ module PhComposer
       class Inputs
         attr_reader :state, :schedules
 
-        def initialize(request, state)
+        def initialize(request, state, sums: nil)
           @state = state
           @default_program_id = Settings.default_id(request.model, PROGRAM_KIND)
           @programs = Store.all(request, PROGRAM_KIND).first.to_h { |record| [record.fetch("id"), record] }
           @schedules = Store.all(request, SCHEDULE_KIND).first.to_h { |record| [record.fetch("id"), record] }
           @dwellings = state.dwellings.to_h { |record| [record.fetch("id"), record] }
-          @sums = request.query(SPACES).fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
+          @sums = sums || request.query(SPACES).fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
           @means = {}
         end
 

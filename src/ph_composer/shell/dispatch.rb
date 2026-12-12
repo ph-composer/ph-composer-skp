@@ -2,6 +2,7 @@
 
 require_relative "handler_request"
 require_relative "request_checks"
+require_relative "snapshot_reads"
 
 module PhComposer
   # Runs public queries and operations for every client: the panel, Ruby scripts and, later, external
@@ -50,20 +51,14 @@ module PhComposer
       session, = resolve(context, "read", nil, nil)
       options = Export::PreflightView.check!(options)
       lists = { "findings" => [], "repairs" => [] }
-      @registry.export_contributors.values.sort_by(&:name).each_with_index do |contributor, place|
-        next unless contributor.preflight
+      SnapshotReads.shared do |reads|
+        @registry.export_contributors.values.sort_by(&:name).each_with_index do |contributor, place|
+          next unless contributor.preflight
 
-        outcome = query(context, contributor.preflight, {})
-        return outcome unless outcome["status"] == "completed"
+          outcome = query(context, contributor.preflight, {}, :snapshot_reads => reads)
+          return outcome unless outcome["status"] == "completed"
 
-        %w[findings repairs].each do |list|
-          outcome.dig("value", list).each_with_index do |row, index|
-            if list == "repairs" && @registry.actions[row["action"]]&.owner != contributor.owner
-              raise InternalError, "Preflight repair needs its owner's public action."
-            end
-
-            lists[list] << [[place, index], row.merge("owner" => contributor.owner)]
-          end
+          Export::PreflightView.append!(lists, outcome.fetch("value"), contributor.owner, place, @registry)
         end
       end
       value = Export::PreflightView.answer(session, lists, location, options)

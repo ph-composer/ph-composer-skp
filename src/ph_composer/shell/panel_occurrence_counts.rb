@@ -5,7 +5,7 @@ module PhComposer
   # Public queries continue to scan the live Model when they need duplicate counts.
   class PanelOccurrenceCounts
     def self.for(request, kind)
-      return unless request.snapshot_reads
+      return unless request.snapshot_reads&.model_generation
 
       request.session.feature_state([:panel_occurrence_counts, kind]) { new(request.session.panel_generations) }
     end

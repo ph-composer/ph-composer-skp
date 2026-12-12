@@ -11,6 +11,14 @@ module PhComposer
 
     attr_reader :model_generation
 
+    # Shares read results within one non-panel pass without touching panel-snapshot caches.
+    def self.shared
+      reads = new(nil)
+      yield reads
+    ensure
+      reads&.close
+    end
+
     def initialize(model_generation, &checkpoint)
       @model_generation = model_generation
       @checkpoint = checkpoint

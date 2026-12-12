@@ -19,6 +19,18 @@ module PhComposer
         checked
       end
 
+      def append!(lists, value, owner, place, registry)
+        %w[findings repairs].each do |list|
+          value.fetch(list).each_with_index do |row, index|
+            if list == "repairs" && registry.actions[row["action"]]&.owner != owner
+              raise InternalError, "Preflight repair needs its owner's public action."
+            end
+
+            lists[list] << [[place, index], row.merge("owner" => owner)]
+          end
+        end
+      end
+
       # `lists` holds the keyed `findings` and `repairs`; `location`, an approved destination's id, adds what
       # that destination holds (Export.destination_report), with `options["exporter"]` its file too. Every form
       # refuses a finding Export.check_finding! refuses.

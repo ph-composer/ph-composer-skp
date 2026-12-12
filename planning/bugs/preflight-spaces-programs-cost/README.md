@@ -1,7 +1,7 @@
 # Preflight cost: the Spaces and Programs checks take seconds at 200 Zones
 
 DATE: 2026-12-12
-STATUS: Stage 0 profiled on SketchUp 26.1.188 (2026-12-12). Stage 1 small fixes scoped below; large bottlenecks split to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) and [#751](https://github.com/ph-composer/ph-composer-skp/issues/751)
+STATUS: Stage 1 host-verified (100% SHA-256 parity on SketchUp 26.1.188) on PR [#752](https://github.com/ph-composer/ph-composer-skp/pull/752). Large bottlenecks split to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) and [#751](https://github.com/ph-composer/ph-composer-skp/issues/751)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#748](https://github.com/ph-composer/ph-composer-skp/issues/748)
 
@@ -62,11 +62,33 @@ probe and raw JSONL logs are in [evidence/s0/](evidence/s0/).
 
 ## Scope split: Stage 1 small fixes vs. separate refactors
 
-### Stage 1 (small localized fixes, in scope for #748)
+### Stage 1 (small localized fixes, PR [#752](https://github.com/ph-composer/ph-composer-skp/pull/752))
 
 1. **`Spaces::ExportProjection.offset_findings` (`features/spaces/export.rb`):** Pre-index `zones_by_id` and `left_out_ids` (`Set`), replace `space_paths.any?` with a `Set` prefix check, and memoize `zone_points` once per Zone.
 2. **`Spaces::Reads` (`features/spaces/reads.rb`, `features/spaces/scan/membership.rb`):** Add `Membership.index` for O(1) Zone lookup in `assemble`, and pre-group Space rows by `zone_path` in `zone_rows`.
-3. **Shared `SnapshotReads` across preflight + `ProgramPreflight` reuse (`shell/dispatch.rb`, `export/preflight_result.rb`, `features/programs/export_preflight.rb`, `occupancy_reads.rb`):** Share one `SnapshotReads` across `Dispatch#export_preflight` and `Export.preflight_findings` (closed in `ensure`), and pass `raw_state` + `sums` from `ProgramPreflight.call` into `OccupancyReads.build` so standalone `programs.export_preflight` avoids duplicate `OccupancyState.read` and `spaces.all` calls as well.
+3. **Shared `SnapshotReads` across preflight + `ProgramPreflight` reuse (`shell/snapshot_reads.rb`, `dispatch.rb`, `export/preflight_result.rb`, `export/preflight_view.rb`, `features/programs/export_preflight.rb`, `occupancy_reads.rb`):** Share one `SnapshotReads.shared` (`nil` generation, so panel caches like `VolumeContextRead` are never overwritten) across `Dispatch#export_preflight` and `Export.preflight_findings` (closed in `ensure`), and pass `raw_state` + `sums` from `ProgramPreflight.call` into `OccupancyReads.build` so standalone `programs.export_preflight` avoids duplicate `OccupancyState.read` and `spaces.all` calls as well.
+
+### Stage 1 on the host
+
+PR `#752` at `a657cf2d` (build `251561b328de`), SketchUp 26.1.188, fresh process per file, driver and raw logs in [evidence/s1/](evidence/s1/) ([parity.txt](evidence/s1/parity.txt)).
+
+| File | Call | Stage 0 | Stage 1 | Speedup | Parity |
+| --- | --- | ---: | ---: | ---: | --- |
+| `medium-v1` | `spaces.export_preflight` | 228.0 ms | 176.7 ms | 1.29× | match (`17b663795c976a7f`) |
+| `medium-v1` | `programs.export_preflight` | 319.5 ms | 195.7 ms | 1.63× | match (`cc139fd695e68922`) |
+| `medium-v1` | `spaces.all` | 102.4 ms | 102.1 ms | 1.00× | match (`050eb7c7cb0c6be5`) |
+| `medium-v1` | `Export.preflight_findings` | 957.3 ms | 540.6 ms | 1.77× | match (`d31f9fd8d701ef4b`) |
+| `medium-v1` | `API.export_preflight` | 958.9 ms | 547.8 ms | 1.75× | match (`6408b85498fe6fd7`) |
+| `large-v1` | `spaces.export_preflight` | 2,881.8 ms | 1,242.8 ms | 2.32× | match (`17b663795c976a7f`) |
+| `large-v1` | `programs.export_preflight` | 2,592.5 ms | 1,393.6 ms | 1.86× | match (`d266cab29152a84e`) |
+| `large-v1` | `spaces.all` | 804.8 ms | 744.5 ms | 1.08× | match (`89c6fe0f8b237812`) |
+| `large-v1` | `Export.preflight_findings` | 8,112.8 ms | 3,743.2 ms | 2.17× | match (`69425088487c2440`) |
+| `large-v1` | `API.export_preflight` | 8,132.9 ms | 3,764.1 ms | 2.16× | match (`f9d9e66302e8aa7b`) |
+| `medium-v10` | `spaces.export_preflight` | 5,144 ms (BV-S0) | 1,866.3 ms | 2.76× (10.6× of v1) | — |
+| `medium-v10` | `programs.export_preflight` | 3,794 ms (BV-S0) | 1,887.0 ms | 2.01× (9.6× of v1) | — |
+| `medium-v10` | `Export.preflight_findings` | 12,820 ms (BV-S0) | 5,418.0 ms | 2.37× (10.0× of v1) | — |
+
+On `large-v1`, `Spaces::ExportProjection.offset_findings` fell from `1,877.9 ms` to `205.8–222.1 ms`, `Spaces::Reads.zone_rows` from `61.3 ms` to `1.7 ms`, `Spaces::Membership.zone_row` from `15.1 ms` to `0.8 ms`, `Zones.all` across aggregate preflight from `8× (1,882.6 ms)` to `1× (241.4 ms)`, and `Spaces::Reads.all` from `3× (1,541.0 ms)` to `1× (188.8 ms)`. Across 10 medium versions (`medium-v10`), Spaces preflight now scales linearly (`10.6×`) rather than quadratically (`20.2×`).
 
 ### Filed separately (large architectural refactors)
 

@@ -91,8 +91,9 @@ module PhComposer
         ids = scan.spaces.map { |space| space.record.fetch("id") }.tally
         counts = occurrence_counts(scan)
         modes = Metrics.zone_modes(scan.spaces.map(&:record))
+        zone_index = Membership.index(zones)
         rows = scan.spaces.sort_by(&:path).map do |space|
-          space_row(space, zones, ids, catalog, request.model, counts, modes)
+          space_row(space, zones, ids, catalog, request.model, counts, modes, :zone_index => zone_index)
         end
         flag_duplicate_numbers(rows)
         [rows, zone_rows(zones, rows), stray_findings(scan, counts)]
@@ -137,8 +138,8 @@ module PhComposer
       end
 
       # `modes` are the Zones' airflow modes (Metrics.zone_modes); the row carries a copy of its Zone's.
-      def space_row(space, zones, ids, catalog, model, counts, modes)
-        zone = Membership.zone_row(space.record, zones)
+      def space_row(space, zones, ids, catalog, model, counts, modes, zone_index: nil)
+        zone = Membership.zone_row(space.record, zones, :index => zone_index)
         repeated = space.shared_above
         volumes = space.volumes.sort_by(&:path).map { |volume| volume_row(volume, catalog, model, counts, repeated) }
         record = space.record
@@ -233,8 +234,9 @@ module PhComposer
       end
 
       def zone_rows(zones, rows)
+        by_zone_path = rows.select { |row| row["zone"] }.group_by { |row| row.dig("zone", "zone_path") }
         zones.map do |zone|
-          spaces = rows.select { |row| row["zone"] && row.dig("zone", "zone_path") == zone.fetch("zone_path") }
+          spaces = by_zone_path.fetch(zone.fetch("zone_path"), [])
           sums = Metrics.zone(spaces)
           zone.merge("space_count" => spaces.length).merge(sums)
         end

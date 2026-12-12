@@ -226,4 +226,25 @@ class SpacesReadsTest < PhComposerTestCase
     end
     assert_equal "target.ambiguous", error.code
   end
+
+  def test_membership_index_and_zone_rows_handle_unhosted_and_duplicate_zone_ids
+    first_space = space_group(1100, space_record("A", :number => "1"),
+                              [volume_group(1110, volume_record("A"),
+                                            [floor_face(1111, rectangle(0, 0, 2, 2), segment_record("A"))])])
+    second_space = space_group(1200, space_record("B", :number => "2"),
+                               [volume_group(1210, volume_record("B"),
+                                             [floor_face(1211, rectangle(0, 0, 3, 2), segment_record("B"))])])
+    unhosted = space_group(3000, space_record("U", :number => "9").except("zone_id"), [])
+    @model.entities << zone_group(2000, "A", [])
+    @model.entities << zone_group(1000, "A", [first_space, second_space])
+    @model.entities << unhosted
+    treat_duplicates_as_existing(@model)
+    value = all
+    assert_equal [[1000], [1000], nil], value.fetch("spaces").map { |row| row.dig("zone", "zone_path") }
+    first_zone, later_zone = value.fetch("zones").sort_by { |row| row.fetch("zone_path") }
+    assert_equal [[1000], 2, 10.0], [first_zone.fetch("zone_path"), first_zone.fetch("space_count"),
+                                     first_zone.fetch("floor_area_m2").round(6)]
+    assert_equal [[2000], 0, 0.0], [later_zone.fetch("zone_path"), later_zone.fetch("space_count"),
+                                    later_zone.fetch("floor_area_m2").round(6)]
+  end
 end

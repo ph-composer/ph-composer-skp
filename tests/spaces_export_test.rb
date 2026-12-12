@@ -310,6 +310,30 @@ class SpacesExportTest < PhComposerTestCase
                  records.to_h { |row| [row["id"], row["offset_from_zone"]] })
   end
 
+  def test_offset_findings_reads_each_zone_extents_once_across_its_spaces
+    wall = floor_face(1900, rectangle(0, 0, 5, 5))
+    inside = space_group(1100, space_record("L", :number => "101"),
+                         [volume_group(1110, volume_record("L"), [floor_face(1111, rectangle(1, 0, 1, 1),
+                                                                             segment_record("L"))])])
+    beside = space_group(1200, space_record("F", :number => "201"),
+                         [volume_group(1210, volume_record("F"), [floor_face(1211, rectangle(20, 0, 1, 1),
+                                                                             segment_record("F"))])])
+    @model.entities << zone_group(1000, "A", [wall, inside, beside])
+    face_calls = 0
+    original_faces = PhComposer::Zones::Occurrences.method(:faces)
+    findings = PhComposer::Zones::Occurrences.stub(:faces, lambda { |zone, **kwargs|
+      face_calls += 1
+      original_faces.call(zone, **kwargs)
+    }) do
+      X.offset_findings(@model)
+    end
+    assert_equal ["spc_FFFFFFFFFFFF"], findings.map { |row| row.fetch("object_id") }
+    assert_equal 1, face_calls
+    preflight = API.query(:context => @context, :name => X::PREFLIGHT).fetch("value")
+    offset = preflight.fetch("findings").select { |row| row["code"] == "space.offset_from_zone" }
+    assert_equal ["spc_FFFFFFFFFFFF"], offset.map { |row| row["object_id"] }
+  end
+
   # Spaces writes no PH-Composer entry of its own on a Space, so a user's keys pass and a ph_composer leaf on a
   # Space refuses.
   def test_the_metadata_guard_passes_user_keys_and_refuses_an_undeclared_reserved_leaf
