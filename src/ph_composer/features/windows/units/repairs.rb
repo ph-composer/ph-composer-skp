@@ -20,7 +20,10 @@ module PhComposer
             raise CodedError.new("params.invalid", "Choose each Window occurrence once.")
           end
 
-          references.map { |reference| Occurrences.resolve(model, reference, :mutable => true) }
+          return [] if references.empty?
+
+          index = Occurrences.index(model)
+          references.map { |reference| Occurrences.resolve(model, reference, :mutable => true, :index => index) }
         end
 
         # New identities for the copies sharing each chosen Unit's identity, and nothing else; the

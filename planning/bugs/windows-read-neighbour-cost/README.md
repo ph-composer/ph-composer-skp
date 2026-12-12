@@ -567,6 +567,9 @@ large-root, and from 379 ms to 163 ms on medium-root, with the same outcome hash
 
 ### Proposed fix
 
+**Decision.** Ed chose Scope A on 2026-12-11. Implemented in [PR #745](https://github.com/ph-composer/ph-composer-skp/pull/745),
+not yet measured on the host. Scope B is not taken.
+
 One walk per action, looked up by path.
 
 - `Occurrences.index(model)` returns `all(model)` grouped by path. `Occurrences.resolve` takes an optional

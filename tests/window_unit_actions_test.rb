@@ -514,6 +514,39 @@ class WindowUnitActionsTest < PhComposerTestCase
     assert_equal after, scope.capture(@model)
   end
 
+  def test_batch_swap_walks_the_model_as_often_for_six_units_as_for_two
+    [2.0, 6.0, 10.0, 14.0, 18.0, 22.0].each { |x| place(x) }
+    target = assignment_invoke("#{PREFIX}.types.create", "values" => { "name" => "Swap target" }).dig("value", "id")
+    references = units.map { |row| row.fetch("reference") }
+    walk = U::Occurrences.method(:all)
+    walks = [2, 6].map do |count|
+      calls = 0
+      counted = lambda do |model|
+        calls += 1
+        walk.call(model)
+      end
+      U::Occurrences.stub(:all, counted) do
+        preview = API.preview(:context => @context, :name => "#{PREFIX}.units.swap_type",
+                              :params => { "units" => references.first(count), "type_id" => target })
+        assert_equal "completed", preview.fetch("status"), preview.inspect
+      end
+      calls
+    end
+    assert_equal walks.first, walks.last, "resolving the chosen Units walks the Model once, not once each"
+  end
+
+  def test_batch_targets_refuse_a_missing_and_an_ambiguous_path_from_one_walk
+    place(2.0)
+    item = U::Occurrences.all(@model).first
+    missing = item.reference.merge("entity_path" => [999_999])
+    error = assert_raises(PhComposer::CodedError) { U::Repairs.targets(@model, [item.reference, missing]) }
+    assert_equal "target.not_found", error.code
+    U::Occurrences.stub(:all, [item, item.dup]) do
+      error = assert_raises(PhComposer::CodedError) { U::Repairs.targets(@model, [item.reference]) }
+      assert_equal "target.ambiguous", error.code
+    end
+  end
+
   def test_public_reset_reports_shared_definition_and_restores_geometry_in_one_undo
     place(2.0)
     place(7.0)
