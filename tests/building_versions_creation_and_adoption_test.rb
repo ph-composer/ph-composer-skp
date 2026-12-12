@@ -498,21 +498,37 @@ class BuildingVersionsCreationAndAdoptionTest < PhComposerTestCase
                    .values_at("status", "code", "effect")
   end
 
-  def test_duplicate_preview_and_invoke_refuse_malformed_face_id_before_writing
+  def test_duplicate_refuses_malformed_face_records_before_writing
     z1, = seed_versioned_solved_pair!
     z1_entity = PhComposer::OccurrencePath.entity_at(@model, z1.fetch("affected").last.dig("reference", "zone_path"))
     face = z1_entity.entities.grep(Sketchup::Face).first
-    bad = FACE_STORE.read(face).merge("id" => 123)
-    FACE_STORE.write(face, bad)
-    rev_before = @session.revision
+    malformed_face_samples(FACE_STORE.read(face)).each do |raw_value|
+      face.set_attribute(FACE_STORE.dictionary, FACE_STORE.key, raw_value)
+      rev_before = @session.revision
+      preview = API.preview(:context => @context, :name => "ph_composer.building_versions.duplicate",
+                            :params => { "name" => "Copy" })
+      assert_equal %w[refused record.unreadable], preview.values_at("status", "code"), raw_value
+      inv = invoke("ph_composer.building_versions.duplicate", { "name" => "Copy" })
+      assert_equal %w[refused record.unreadable none], inv.values_at("status", "code", "effect"), raw_value
+      assert_equal 1, BV.index(@model).length
+      assert_equal rev_before, @session.revision
+    end
+  end
 
-    preview = API.preview(:context => @context, :name => "ph_composer.building_versions.duplicate",
-                          :params => { "name" => "Copy" })
-    assert_equal %w[refused record.unreadable], preview.values_at("status", "code")
-    inv = invoke("ph_composer.building_versions.duplicate", { "name" => "Copy" })
-    assert_equal %w[refused record.unreadable none], inv.values_at("status", "code", "effect")
-    assert_equal 1, BV.index(@model).length
-    assert_equal rev_before, @session.revision
+  def test_adopt_outside_refuses_malformed_face_records_before_writing
+    seed_legacy_complete_building
+    solve_legacy_pair!
+    z_a = @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+    paired_face = z_a.entities.to_a.find { |e| FACE_STORE.read(e)&.key?("adjacency") }
+    malformed_face_samples(FACE_STORE.read(paired_face)).each do |raw_value|
+      paired_face.set_attribute(FACE_STORE.dictionary, FACE_STORE.key, raw_value)
+      preview = API.preview(:context => @context, :name => "ph_composer.building_versions.adopt_outside", :params => {})
+      assert_equal %w[refused record.unreadable], preview.values_at("status", "code"), raw_value
+      inv = invoke("ph_composer.building_versions.adopt_outside", {})
+      assert_equal %w[refused record.unreadable none], inv.values_at("status", "code", "effect"), raw_value
+      assert_nil BV.state(@model)
+      assert_equal 2, query("ph_composer.building_versions.list").dig("value", "outside_count")
+    end
   end
 
   def test_adopt_outside_refuses_locked_paired_zone_inside_unlocked_wrapper
@@ -601,6 +617,10 @@ class BuildingVersionsCreationAndAdoptionTest < PhComposerTestCase
   end
 
   private
+
+  def malformed_face_samples(base)
+    [123, "bad", ""].map { |bad_id| JSON.generate(base.merge("id" => bad_id)) } + %w[false null]
+  end
 
   def seed_shared_wrapper_in_inactive_and_root(inactive)
     z = box_group(310)

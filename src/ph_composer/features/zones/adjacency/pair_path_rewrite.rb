@@ -22,9 +22,9 @@ module PhComposer
           shared = false
           zones.each do |zone|
             Occurrences.faces(zone).each do |occurrence|
-              record = Faces::FACE_STORE.read(occurrence.entity)
-              next unless record
+              next unless Faces::FACE_STORE.marks?(occurrence.entity)
 
+              record = Faces::FACE_STORE.read(occurrence.entity)
               face_record_id!(record)
               shared ||= record["adjacency"].is_a?(Hash) && shared_face_storage?(occurrence)
             end
@@ -82,9 +82,9 @@ module PhComposer
           found = {}
           zones.each do |zone|
             Occurrences.faces(zone).each do |occurrence|
-              record = Faces::FACE_STORE.read(occurrence.entity)
-              next unless record
+              next unless Faces::FACE_STORE.marks?(occurrence.entity)
 
+              record = Faces::FACE_STORE.read(occurrence.entity)
               id = face_record_id!(record)
               counts[id] += 1
               found[id] = [occurrence, record]
@@ -94,9 +94,10 @@ module PhComposer
         end
 
         def self.face_record_id!(record)
-          return record.fetch("id") if record.is_a?(Hash) && record["id"].is_a?(String)
+          id = record.is_a?(Hash) ? record["id"] : nil
+          return id if id.is_a?(String) && Faces::ID_PATTERN.match?(id)
 
-          raise CodedError.new("record.unreadable", "A Face record is missing its id.")
+          raise CodedError.new("record.unreadable", "A Face record has an invalid id.")
         end
         private_class_method :check_pair_rewrites!, :will_rewrite?, :face_record_id!
 
