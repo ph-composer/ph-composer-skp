@@ -1,7 +1,7 @@
 # Building versions: status
 
 DATE: 2026-12-12
-STATUS: BV-S2 done (#753–#756); awaiting Ed for BV-S3 (plus BV-24 and BV-37)
+STATUS: BV-S2 done (#753–#756); BV-24 (BV-57) and BV-37 (BV-58) settled; awaiting Ed's go for BV-S3
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -45,7 +45,7 @@ Large was built with 1 and 2 versions only, since one copy's repair took 18.7 mi
 | Stage | Scope | State |
 | --- | --- | --- |
 | BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); limits set 2026-12-12 (BV-56). Done |
-| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)), merged to main as [#749](https://github.com/ph-composer/ph-composer-skp/pull/749): every check answered, the host record brought up to date. BV-24 and BV-37 return to Ed |
+| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)), merged to main as [#749](https://github.com/ph-composer/ph-composer-skp/pull/749): every check answered, the host record brought up to date. BV-24 and BV-37 returned to Ed (settled 2026-12-12 as BV-57 and BV-58) |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Done 2026-12-12 ([PR #753](https://github.com/ph-composer/ph-composer-skp/pull/753), [#754](https://github.com/ph-composer/ph-composer-skp/pull/754), [#755](https://github.com/ph-composer/ph-composer-skp/pull/755), [#756](https://github.com/ph-composer/ph-composer-skp/pull/756), build `301b9b0957f9`; [evidence](evidence/bv-s2-host-measurement.md)): `model.entities` guard test, API 1.125–1.126, live SketchUp parity & HBJSON equality verified; 10-version reads/export/preflight and `large` `solve_apply` (`30.7 s → 4.93 s`) hold `BV-56`; `medium-v10` `panel_e2f` runloop overhead deferred to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
 | BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
@@ -91,16 +91,12 @@ and shared Model-walk reuse (scheduled with or after `BV-S2`) to [#751](https://
 
 BV-S2 is done (merged to main in [#753](https://github.com/ph-composer/ph-composer-skp/pull/753), [#754](https://github.com/ph-composer/ph-composer-skp/pull/754), [#755](https://github.com/ph-composer/ph-composer-skp/pull/755), and [#756](https://github.com/ph-composer/ph-composer-skp/pull/756); host parity and `BV-56` measurements on `301b9b0957f9` recorded in [bv-s2-host-measurement.md](evidence/bv-s2-host-measurement.md)).
 
-Next steps:
-- **Authorize `BV-S3`** (the Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch).
-- **Settle `BV-24` and `BV-37`** before `BV-S3`:
-  - **BV-24.** A Scene restores visibility but never the lock. A correction after a Scene change in a transparent
-    operation joins the previous Undo entry, so one Undo takes back the user's last action and the correction
-    together; in its own operation it adds an entry and clears Redo.
-  - **BV-37.** A native copy arrives with its dictionaries and name and is recognised, but with the finisher armed
-    a typed array count or distance after the move is lost; whether the finish or its hide and lock causes it is
-    one reading still owed. Finished transparently it
-    undoes with the copy in one step; in its own operation, the first Undo leaves an unfinished copy.
+BV-24 and BV-37 settled 2026-12-12 ([DECISIONS.md](DECISIONS.md#decided-by-ed-for-bv-s3-2026-12-12)):
+- **BV-24 (`BV-57`, Option A):** After a Scene change (`percent_done >= 1.0`), only if version visibility disagrees with the active mark, restore version visibility in its own named, non-transparent operation (`transparent: false`, clearing Redo rather than joining the prior Undo entry).
+- **BV-37 (`BV-58`, transparent + Option 1):** Finish a native copy immediately on drop in a deferred transparent operation (`transparent: true`, joining `"Copy"`/`"Paste"` so one Undo removes both), hiding and locking the copy; post-drop Move-tool distance/array typing is accepted as not applying, and the no-hide/lock host reading is closed as unnecessary.
+
+Next step:
+- **Authorize `BV-S3`** (the Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, Scene correction, native copy finisher, and the lost-version watch).
 
 Also for BV-S3: copying the open version leaves the edit path inside the hidden, locked source; a locked Group
 cannot be opened by double-click or moved natively, so a version locked while closed cannot be entered.

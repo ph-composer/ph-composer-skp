@@ -1,7 +1,7 @@
 # Building versions: BV-S1 host checks
 
 DATE: 2026-12-12
-STATUS: Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)). BV-24 and BV-37 return to Ed
+STATUS: Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)). BV-24 (BV-57) and BV-37 (BV-58) settled 2026-12-12
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

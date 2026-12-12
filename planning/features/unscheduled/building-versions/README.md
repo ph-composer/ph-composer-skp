@@ -1,7 +1,7 @@
 # Building versions
 
-DATE: 2026-12-11
-STATUS: Requested. PRD, plan and mockup follow BV-01 to BV-54 (2026-12-11); BV-Q16 is answered as BV-55, the floor moves to SketchUp 2026; BV-Q17 is answered as BV-56, the limits are set and BV-S0 is done; Ed's click-through of the mockup is complete; BV-S1 is done and returns BV-24 and BV-37 to Ed; no implementation authorized.
+DATE: 2026-12-12
+STATUS: In progress. PRD, plan and mockup follow BV-01 to BV-58; BV-S0 (BV-56), BV-S1 (#749, BV-55 floor moved to SketchUp 2026), and BV-S2 (#753–#756) are done; BV-24 (BV-57) and BV-37 (BV-58) are settled; awaiting Ed's go for BV-S3.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

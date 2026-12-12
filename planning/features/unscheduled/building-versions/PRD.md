@@ -1,7 +1,7 @@
 # Building versions
 
-DATE: 2026-12-11
-STATUS: Draft for Ed's review, rewritten 2026-12-11 from BV-01 to BV-33 and brought up to BV-53 the same day. No decision row is open, and Ed's click-through of the mockup is complete
+DATE: 2026-12-12
+STATUS: Accepted through Ed's review, host checks, and decision follow-ups (BV-01 to BV-58). No decision row is open, and Ed's click-through of the mockup is complete
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -91,8 +91,9 @@ One version is active (BV-26). The file stores which, so it survives save and re
 - Inactive versions are hidden in SketchUp and locked (BV-22). Hiding is for the user's eyes; what is read
   depends on the active mark, so unhiding a version does not add it to a table.
 - A Scene saved with hidden objects can show an inactive version again. After a Scene is selected,
-  PH-Composer shows the active version and hides the others again (BV-24). The reads were never wrong in
-  between, only the view.
+  PH-Composer checks version visibility and, only if the Scene changed it, restores the active version
+  shown and the others hidden in its own Undo entry (BV-24, BV-57). The reads were never wrong in between,
+  only the view.
 
 Identity is checked inside one version (BV-19). A few reads still cover the whole file:
 
@@ -207,14 +208,15 @@ are not listed or exported, and offers one command, as one Undo step: move them 
 or group them as the first version when the file has none. A Locked active version takes none, and the
 notice says so. Nothing moves when a file opens or after a paste.
 
-**A native copy of a Building Group** (BV-37). At the Model root the user can Option-Move or Copy and
-Paste the active version's Group. The copy becomes a version: PH-Composer finishes it as Duplicate
-finishes one, names it as a copy, then hides and locks it as an inactive version, with a line saying so.
-The active version does not change, and the copy stays where it was dropped. The line stays under the
-Version row until the next action and offers a switch to the copy (BV-53). A hidden or Locked version
-cannot be copied this way, because SketchUp disables Copy on a locked Group. This rests on a SketchUp
-reading that is still owed ([SPIKES](SPIKES.md)); if the copy cannot be recognised, it is removed with a
-notice that offers Duplicate.
+**A native copy of a Building Group** (BV-37, settled by BV-58). At the Model root the user can Option-Move
+or Copy and Paste the active version's Group. BV-S1 confirmed that its instance dictionaries and name arrive, so
+PH-Composer recognises and finishes it immediately on drop in a transparent operation that undoes with Copy/Paste
+(making it unique, naming it as a copy, rewriting pair paths, then hiding and locking it as an inactive
+version). The active version does not change, and the copy stays where it was dropped. The line stays under the
+Version row until the next action and offers a switch to the copy (BV-53). Post-drop Move-tool typing
+(`20m` distance or `3x` array) does not apply to a copied Building Group (BV-58). A hidden or Locked version
+cannot be copied this way, because SketchUp disables Copy on a locked Group. If a copy cannot be recognised, it
+is removed with a notice that offers Duplicate.
 
 ## What each feature must do
 
