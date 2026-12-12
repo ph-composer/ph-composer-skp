@@ -120448,7 +120448,7 @@ Copy Attached zones without reassigning any Face. Owner: `ph_composer.zones`.
 
 Undo step: Duplicate Attached Zone. Creates Attached zone records with fresh ids.
 
-Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `validation.failed`, and the `action` common set.
+Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -120509,7 +120509,7 @@ Create or edit one Attached zone. Owner: `ph_composer.zones`.
 
 Undo step: Save Attached Zone. Writes one Attached zone record.
 
-Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 

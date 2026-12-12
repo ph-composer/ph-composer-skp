@@ -41,9 +41,9 @@ module PhComposer
       # Editing, copying and deleting an Attached zone through the record engine. An edit or copy checks
       # every reference the record carries, an extension's included, and an entity id may now occur twice.
       RECORD_EDIT = %w[record.unreadable reference.invalid target.ambiguous target.changed target.not_found
-                       validation.failed].freeze
+                       target.wrong_kind validation.failed].freeze
       RECORD_COPY = %w[copy.rule_missing extension.invalid record.unreadable reference.invalid target.ambiguous
-                       target.not_found validation.failed].freeze
+                       target.not_found target.wrong_kind validation.failed].freeze
       RECORD_DELETE = %w[copy.rule_missing record.unreadable reference.in_use target.not_found target.wrong_kind
                          validation.failed].freeze
     end

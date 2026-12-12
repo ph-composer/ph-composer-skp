@@ -93,9 +93,10 @@ module PhComposer
       # references) for `:version` RecordKinds, and scans `:version` ReferenceTargets once across the Model so
       # root/outside-version survivors after an explode are still checked and `reference_plan` projects once.
       def file_reference_entries(change_set: nil, reference_plan: nil)
+        version_entries = BuildingVersions.index(@model)
         entries = model_home_entries(:change_set => change_set)
-        entries.concat(all_version_kind_entries(:change_set => change_set))
-        entries.concat(version_target_entries)
+        entries.concat(all_version_kind_entries(version_entries, :change_set => change_set))
+        entries.concat(version_target_entries(version_entries))
         if reference_plan
           validate_reference_plan!(reference_plan)
           entries = reference_plan.project(entries)
@@ -109,12 +110,12 @@ module PhComposer
         (kind_ids + target_ids).flat_map { |id| reference_entries(id, :change_set => change_set) }
       end
 
-      def all_version_kind_entries(change_set: nil)
+      def all_version_kind_entries(version_entries, change_set: nil)
         version_kinds = @catalog.kinds.select { |kind| kind.home == :version }
         return [] if version_kinds.empty?
 
         scoped_entity = !@scope.file? && @scope.entry ? @scope.entry.entity : nil
-        BuildingVersions.index(@model).flat_map do |version_entry|
+        version_entries.flat_map do |version_entry|
           holder = %w[group component unreadable].include?(version_entry.state) ? version_entry.entity : nil
           next [] unless holder
 
@@ -140,9 +141,20 @@ module PhComposer
         end
       end
 
-      def version_target_entries
+      def version_target_entries(version_entries)
         @catalog.reference_targets.select { |target| target.home == :version }.flat_map do |target|
-          target.entries(@model)
+          target.entries(@model).map do |entry|
+            next entry if entry.version_id || !entry.key.is_a?(Array)
+
+            owner = version_entries.find do |version_entry|
+              path = version_entry.path
+              entry.key.length >= path.length && entry.key.first(path.length) == path
+            end
+            next entry unless owner
+
+            ReferenceEntry.new(:kind => entry.kind, :key => entry.key, :record => entry.record,
+                               :version_id => owner.id, :version_name => owner.name)
+          end
         end
       end
 

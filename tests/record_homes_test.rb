@@ -291,11 +291,20 @@ class RecordHomesTest < PhComposerTestCase
     face_record = { "id" => "fac_111111111111", "schema_version" => 1, "face_type" => "Wall",
                     "boundary_condition" => "Outdoors", "assembly_id" => asm_id }
     v1_group.entities << build_zone_with_face(300, 301, face_record)
+    v2_group.entities << build_zone_with_face(310, 311, face_record.merge("id" => "fac_222222222222",
+                                                                          "assembly_id" => rep_id))
 
     refusal = assert_raises(PhComposer::CodedError) do
       model_engine.propose_delete(PhComposer::Assemblies::ASSEMBLY_KIND, asm_id, R::ChangeSet.new)
     end
     assert_equal "reference.in_use", refusal.code
+
+    b_refusal = assert_raises(PhComposer::CodedError) do
+      model_engine.propose_delete(PhComposer::Assemblies::ASSEMBLY_KIND, rep_id, R::ChangeSet.new)
+    end
+    assert_equal "reference.in_use", b_refusal.code
+    assert_match(/Option B/, b_refusal.message)
+    assert_equal "bvr_222222222222", b_refusal.detail.fetch("version_id")
 
     plan = R::ReferencePlan.new(:entries => [R::ReferenceEntry.new(
       :kind => PhComposer::Zones::Faces::REFERENCE_KIND, :key => [v1_group.persistent_id, 300, 301],
@@ -318,10 +327,15 @@ class RecordHomesTest < PhComposerTestCase
 
   def test_version_action_on_component_version_refuses_with_declared_code
     comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new, :name => "Comp")
+    atz_record = { "id" => "atz_Ab12Cd34Ef56", "schema_version" => 1, "name" => "Garage",
+                   "kind" => "garage", "temperature_reduction_factor" => 0.5 }
     comp = Sketchup::ComponentInstance.new(501, comp_def, {
       BV::VERSION_DICTIONARY => {
         "record" => JSON.generate("id" => "bvr_111111111111", "schema_version" => 1, "name" => "Comp",
                                   "existing" => false, "locked" => false, "copied_from_id" => nil)
+      },
+      PhComposer::Zones::Faces::AttachedZone::STORE.dictionary => {
+        "atz_Ab12Cd34Ef56" => JSON.generate(atz_record)
       }
     })
     @model.entities << comp
@@ -342,6 +356,20 @@ class RecordHomesTest < PhComposerTestCase
     described = PhComposer::API.describe(:name => "ph_composer.mechanical.ventilators.create")
     assert_equal "Creates one version-owned definition.", described.fetch("side_effects")
     assert_includes described.fetch("refuses").map { |row| row.fetch("code") }, "target.wrong_kind"
+
+    save_refusal = PhComposer::API.invoke(
+      :context => context, :name => "ph_composer.zones.faces.attached_zone.save",
+      :params => { "values" => { "name" => "Garage", "kind" => "garage", "temperature_reduction_factor" => 0.5 } },
+      :request => { "sequence" => 2, "expected_revision" => session.revision }
+    )
+    assert_equal "target.wrong_kind", save_refusal.fetch("code")
+
+    dup_refusal = PhComposer::API.invoke(
+      :context => context, :name => "ph_composer.zones.faces.attached_zone.duplicate",
+      :params => { "ids" => ["atz_Ab12Cd34Ef56"] },
+      :request => { "sequence" => 3, "expected_revision" => session.revision }
+    )
+    assert_equal "target.wrong_kind", dup_refusal.fetch("code")
   end
 
   private

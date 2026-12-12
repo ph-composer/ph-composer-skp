@@ -35,6 +35,8 @@ module PhComposer
       end
 
       for_entry(model, matches.first, :kind => :active)
+    rescue CodedError
+      new(model, :kind => :active, :state => :unreadable, :versioned => true)
     end
 
     def self.version(model, version_id)
@@ -50,7 +52,11 @@ module PhComposer
     end
 
     def self.file(model)
-      versioned = !BuildingVersions.state(model).nil?
+      versioned = begin
+        !BuildingVersions.state(model).nil?
+      rescue CodedError
+        true
+      end
       new(model, :kind => :file, :state => :file, :versioned => versioned)
     end
 
@@ -65,7 +71,11 @@ module PhComposer
     end
 
     def self.for_path(model, path)
-      model_state = BuildingVersions.state(model)
+      model_state = begin
+        BuildingVersions.state(model)
+      rescue CodedError
+        :unreadable
+      end
       return new(model, :kind => :active, :state => :root, :versioned => false) if model_state.nil?
 
       entry = BuildingVersions.entry_for_path(model, path)
@@ -73,7 +83,11 @@ module PhComposer
     end
 
     def self.for_entity(model, entity)
-      model_state = BuildingVersions.state(model)
+      model_state = begin
+        BuildingVersions.state(model)
+      rescue CodedError
+        :unreadable
+      end
       return new(model, :kind => :active, :state => :root, :versioned => false) if model_state.nil?
 
       entry = BuildingVersions.containing_entry(model, entity)
@@ -86,7 +100,11 @@ module PhComposer
 
     # One Scope per version in a versioned Model, or [Scope.active(model)] in an unversioned one.
     def self.all_version_scopes(model)
-      model_state = BuildingVersions.state(model)
+      model_state = begin
+        BuildingVersions.state(model)
+      rescue CodedError
+        :unreadable
+      end
       return [new(model, :kind => :active, :state => :root, :versioned => false)] if model_state.nil?
 
       BuildingVersions.index(model).map { |entry| for_entry(model, entry) }

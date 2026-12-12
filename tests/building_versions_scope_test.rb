@@ -248,6 +248,31 @@ class BuildingVersionsScopeTest < PhComposerTestCase
     assert_equal [seg_id], req_b.engine.ids(PhComposer::Zones::Options::SEGMENT_KIND)
   end
 
+  def test_malformed_model_version_state_does_not_abort_menus_or_model_reads
+    @model.set_attribute(BV::MODEL_DICTIONARY, BV::MODEL_KEY, 42)
+
+    scope = Scope.active(@model)
+    assert_equal :unreadable, scope.state
+    assert scope.versioned?
+
+    session = PhComposer::Sessions.for(@model)
+    static_groups = PhComposer::Commands.feature_groups(session, false) { |item| item.extensions_menu }
+    refute_empty static_groups
+    refute_nil PhComposer::Commands.feature_groups(session, true)
+
+    context = PhComposer::API.connect(:session_id => session.id)
+    colour_state = PhComposer::API.query(:context => context, :name => "ph_composer.colour_by.state", :params => {})
+    assert_equal "completed", colour_state.fetch("status")
+
+    write_refusal = PhComposer::API.invoke(
+      :context => context, :name => "ph_composer.mechanical.ventilators.create",
+      :params => { "values" => { "name" => "ERV" } },
+      :request => { "sequence" => 1, "expected_revision" => session.revision }
+    )
+    assert_equal "refused", write_refusal.fetch("status")
+    assert_equal "record.unreadable", write_refusal.fetch("code")
+  end
+
   private
 
   def group(pid, name, dictionaries = {})

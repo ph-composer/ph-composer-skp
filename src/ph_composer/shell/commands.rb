@@ -176,14 +176,15 @@ module PhComposer
       # Items in the extension's own menu first, then each named submenu, in registration order. A
       # contextual build keeps what is available; a static one keeps what `placed` accepts.
       def feature_groups(session, contextual, &placed)
-        scope = session ? Scope.active(session.model) : nil
+        resolved_scope = nil
+        scope_for = -> { resolved_scope ||= Scope.active(session.model) if session }
         groups = Registry.current.menu_items.each_value.group_by(&:menu).filter_map do |name, declarations|
           declarations = if contextual
-                           declarations.select { |item| available?(item, session, :scope => scope) }
+                           declarations.select { |item| available?(item, session, :scope => scope_for) }
                          else
                            declarations.select(&placed)
                          end
-          entries = declarations.flat_map { |item| menu_entries(item, session, :scope => scope) }
+          entries = declarations.flat_map { |item| menu_entries(item, session, :scope => scope_for) }
           [name, entries] unless entries.empty?
         end
         groups.partition { |name, _entries| name == EXTENSION_NAME }.flatten(1)
@@ -256,7 +257,8 @@ module PhComposer
       # Availability tests and entry providers read the Model the way a query handler does, under
       # their owner's declared dependencies, without issuing a caller handle.
       def read_request(item, session, scope: nil)
-        HandlerRequest.for(session, :owner => item.owner, :name => item.name, :scope => scope)
+        active_scope = scope.respond_to?(:call) ? scope.call : scope
+        HandlerRequest.for(session, :owner => item.owner, :name => item.name, :scope => active_scope)
       end
 
       def item_check(declaration)
