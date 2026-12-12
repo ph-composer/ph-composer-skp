@@ -374,9 +374,10 @@ actions (Place, Rehost, Flip, Restore, Return) stay as they are.
 Unit and every group planned before it (`convert_step.rb`, `placement`): groups × Units, with no per-group
 copy and no outlines in its descriptor. A large conversion pays it. The same index applies, queried by each
 group's mapped outline and extended with each group as it is planned. Proposed for the same PR. Leaving it
-out leaves Convert's cost as it is. As implemented, `ConvertReview` refuses a rectangle over a placed Unit or
-another selected rectangle before the step runs, so the step's check is a backstop no action reaches. The
-existing Convert suite covers it unchanged; there is no new Convert test. `ConvertReview`'s own check
+out leaves Convert's cost as it is. `ConvertReview` refuses a rectangle over a placed Unit or another selected
+rectangle before the step runs, but it tests the drawn corners. A chosen Type may be up to
+`TYPE_MATCH_TOLERANCE_M` (1 mm) wider than its rectangle, and the step places the Type's outline, so the step's
+check is reached there. The Convert test for that case covers a placed Unit, a far one and two planned groups. `ConvertReview`'s own check
 (`check_clear!`, `crossing_indices`) is also groups × Units and groups², bounded by the 500-rectangle limit
 on one conversion. It is left as a follow-up.
 
@@ -406,8 +407,8 @@ on one conversion. It is left as a follow-up.
   - a far outsider of unknown geometry still refuses `window.type_geometry_unknown`.
 - **Unglued rows:** an unglued Swap row and an unglued Reset row overlapping an outsider still refuse.
 - **Type change:** the `blocked_units` list, codes and order equal today's on a mixed case.
-- **Convert:** a far same-plane Unit plus an overlapping one still refuses, and so do two converted groups
-  that overlap each other.
+- **Convert:** through a chosen Type 0.5 mm wider than its rectangles, one beside a placed Unit refuses,
+  one clear of it converts, and two planned groups that meet refuse.
 - **Descriptor:** it carries the inventory once and no row carries `other_polygons_m`.
 - The index's own exactness is already covered by `window_placement_outline_index_test.rb`.
 - `make ci` on the final diff.

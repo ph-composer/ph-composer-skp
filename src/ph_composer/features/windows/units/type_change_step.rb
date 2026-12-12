@@ -174,8 +174,10 @@ module PhComposer
         end
 
         # Each glued row's planned outline against the outsiders and every other row's planned outline beside
-        # it. Unglued rows are neighbours only.
+        # it. Unglued rows are neighbours only, so a batch with no glued row maps nothing.
         def check_fit!
+          return if @rows.none? { |row| row["host_geometry"] }
+
           planned = @rows.to_h { |row| [row.fetch("reference").fetch("entity_path"), outline(row)] }
           index = HostGuard.batch_index(@outsiders, planned)
           blocked = []

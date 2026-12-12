@@ -223,6 +223,24 @@ class WindowUnitTypeChangeStepTest < PhComposerTestCase
                  error.detail.fetch("blocked_units").map { |row| row.fetch("reference").fetch("entity_path") }
   end
 
+  def test_blocked_units_keep_row_order_and_codes_beside_passing_and_unglued_rows
+    shifted = ->(x) { Geom::Transformation.translation([x / 0.0254, 0, 0]) }
+    over = unit("head_left")
+    fits = unit("head_left", :matrix => shifted.call(5))
+    beside = unit("head_left", :matrix => shifted.call(10))
+    unit("head_left", :matrix => shifted.call(20))
+    over.glued_to = host_face(1.1)
+    fits.glued_to = host_face(4, :left => 5)
+    beside.glued_to = host_face(4, :left => 10)
+    hosts = [over, fits, beside].to_h { |item| [[item.persistent_id], host_for(item)] }
+    near = [[11.8, -1, 0], [12.3, -1, 0], [12.3, -0.5, 0], [11.8, -0.5, 0]]
+    error = assert_raises(PhComposer::CodedError) { step(:hosts => hosts, :outsider_outlines_m => { [9] => near }) }
+    assert_equal [[[over.persistent_id], "window.overhang"], [[beside.persistent_id], "window.overlap"]],
+                 error.detail.fetch("blocked_units").map { |row|
+                   [row.fetch("reference").fetch("entity_path"), row.fetch("code")]
+                 }
+  end
+
   # Each glued row reads only the outsiders beside its planned outline; a far one on the same plane passes.
   def test_far_outsiders_pass_a_near_one_overlaps_and_an_unknown_one_refuses
     item = unit("head_left")
@@ -293,8 +311,8 @@ class WindowUnitTypeChangeStepTest < PhComposerTestCase
     assert_raises(PhComposer::CodedError) { yield }.code
   end
 
-  def host_face(width = 4, hole: nil)
-    loops = [[[0, 0, 0], [width, 0, 0], [width, -3, 0], [0, -3, 0]]]
+  def host_face(width = 4, hole: nil, left: 0)
+    loops = [[[left, 0, 0], [left + width, 0, 0], [left + width, -3, 0], [left, -3, 0]]]
     loops << hole if hole
     points = loops.map { |loop| loop.map { |point| Geom::Point3d.new(*point.map { |value| value / 0.0254 }) } }
     face = Sketchup::Face.new(Sketchup::Entities.allocate_persistent_id, {}, :points => points.first,

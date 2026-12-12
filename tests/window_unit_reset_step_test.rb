@@ -209,6 +209,7 @@ class WindowUnitResetStepTest < PhComposerTestCase
   end
 
   def test_unselected_detached_same_type_outsider_blocks_overlap_and_is_not_part_of_primary_reset
+    place("wun_CCCCCCCCCCCC", [8, 0, 1])
     detached = U::DefinitionWriter.create(:model => @model, :type => @type, :plan => U::DefinitionPlan.build(@type))
     outsider = @group.entities.add_instance(detached, @first.transformation)
     U.write(outsider, U.read(@first).merge("id" => "wun_BBBBBBBBBBBB"))
