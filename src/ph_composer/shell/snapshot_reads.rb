@@ -11,6 +11,14 @@ module PhComposer
 
     attr_reader :model_generation
 
+    def self.for_session(session)
+      generation = session.respond_to?(:panel_generations) ? session.panel_generations&.model_generation : nil
+      reads = new(generation)
+      yield reads
+    ensure
+      reads&.close
+    end
+
     def initialize(model_generation, &checkpoint)
       @model_generation = model_generation
       @checkpoint = checkpoint

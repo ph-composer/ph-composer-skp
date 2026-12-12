@@ -128,6 +128,34 @@ class ExportPreflightTest < PhComposerTestCase
     assert_empty @model.operations
   end
 
+  def test_aggregate_export_preflight_shares_snapshot_reads_across_contributors
+    seed_zone
+    spaces_calls = 0
+    zones_calls = 0
+    original_spaces = PhComposer::Spaces::Reads.method(:all)
+    original_zones = PhComposer::Zones.method(:all)
+    api_outcome = nil
+    task_findings = nil
+    PhComposer::Spaces::Reads.stub(:all, lambda { |request|
+      spaces_calls += 1
+      original_spaces.call(request)
+    }) do
+      PhComposer::Zones.stub(:all, lambda { |request|
+        zones_calls += 1
+        original_zones.call(request)
+      }) do
+        api_outcome = API.export_preflight(:context => @context)
+        assert_equal 1, spaces_calls
+        assert_equal 1, zones_calls
+        task_findings = PhComposer::Export.preflight_findings(@session)
+        assert_equal 2, spaces_calls
+        assert_equal 2, zones_calls
+      end
+    end
+    assert_equal "completed", api_outcome.fetch("status")
+    assert_equal api_outcome.dig("value", "findings").map { |row| row.except("owner") }, task_findings
+  end
+
   private
 
   def preflight_codes

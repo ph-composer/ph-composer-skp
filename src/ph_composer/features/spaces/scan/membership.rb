@@ -9,9 +9,15 @@ module PhComposer
     module Membership
       module_function
 
-      def zone_row(record, zones)
+      def index(zones)
+        zones.group_by { |zone| zone.fetch("zone_id") }
+             .transform_values { |rows| rows.min_by { |zone| zone.fetch("zone_path") } }
+      end
+
+      def zone_row(record, zones, index: nil)
         id = record["zone_id"]
         return nil unless id
+        return index[id] if index
 
         zones.select { |zone| zone.fetch("zone_id") == id }.min_by { |zone| zone.fetch("zone_path") }
       end

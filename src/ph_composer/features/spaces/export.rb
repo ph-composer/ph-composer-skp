@@ -256,22 +256,20 @@ module PhComposer
       # A Space drawn off to the side of its Zone exports as drawn; the preflight says so, without blocking. A
       # Space that names or sits inside one of the left-out Zone occurrences `left_out_zones` does not export.
       def offset_findings(model, left_out_zones = [])
-        left_out_ids = left_out_zones.map { |zone| zone.record.fetch("id") }
+        left_out_ids = left_out_zones.to_set { |zone| zone.record.fetch("id") }
         zones = Zones::Occurrences.zones(model).reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
+        zones_by_id = zones.group_by { |zone| zone.record.fetch("id") }
+                           .transform_values { |candidates| candidates.min_by(&:path) }
         spaces = Occurrences.scan(model, :strict => false).spaces
-        space_paths = spaces.map(&:path)
+        space_paths = spaces.to_set(&:path)
+        zone_points_by_path = {}
         spaces.filter_map do |space|
           next if left_out_owner(space.record["zone_id"], space.path, left_out_zones)
 
-          zone = zones.select { |candidate| candidate.record.fetch("id") == space.record["zone_id"] }.min_by(&:path)
+          zone = zones_by_id[space.record["zone_id"]]
           next unless zone
 
-          # The Zone's own Faces: none inside a Space, should one be put in a Zone Group natively.
-          own = Zones::Occurrences.faces(zone).reject do |face|
-            full = zone.path + face.path
-            space_paths.any? { |path| full[0, path.length] == path }
-          end
-          zone_points = own.flat_map { |face| FaceCapture.call(face.entity, face.transform).loops_m.first }
+          zone_points = zone_points_by_path[zone.path] ||= zone_extents_points(zone, space_paths)
           space_points = space.volumes.flat_map(&:segments).flat_map do |segment|
             FaceCapture.call(segment.entity, segment.transform).loops_m.first
           end
@@ -282,6 +280,15 @@ module PhComposer
                                      "drawn; a viewer shows it beside the building." }, space.reference,
                       space.record.fetch("id"))
         end
+      end
+
+      # The Zone's own Faces: none inside a Space, should one be put in a Zone Group natively.
+      def zone_extents_points(zone, space_paths)
+        own = Zones::Occurrences.faces(zone).reject do |face|
+          full = zone.path + face.path
+          (1..full.length).any? { |length| space_paths.include?(full[0, length]) }
+        end
+        own.flat_map { |face| FaceCapture.call(face.entity, face.transform).loops_m.first }
       end
 
       def label(record)
