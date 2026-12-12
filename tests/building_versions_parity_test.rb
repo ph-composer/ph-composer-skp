@@ -401,6 +401,35 @@ class BuildingVersionsParityTest < PhComposerTestCase
     assert_equal 1, dup_duct.fetch("versions").length
   end
 
+  def test_type_file_usage_keeps_shared_wrapper_placement_counts_separate
+    fixture = seed_two_version_identical_building
+    ppt_id = fixture.fetch(:ppt_id)
+    dct_id = fixture.fetch(:dct_id)
+    v1_group = fixture.fetch(:v1_group)
+
+    @model.entities.delete(v1_group)
+    @model.entities.delete(fixture.fetch(:v2_group))
+    shared_inner = v1_group.entities
+    w1 = Sketchup::Group.new(95_001, Sketchup::Entities.new([v1_group]), {}, :name => "Wrap 1")
+    v1_copy = Sketchup::Group.new(v1_group.persistent_id, shared_inner,
+                                  version_dicts(fixture.fetch(:v1_id), "V1"), :name => "V1")
+    w2 = Sketchup::Group.new(95_002, Sketchup::Entities.new([v1_copy]), {}, :name => "Wrap 2")
+    @model.entities << w1 << w2
+    write_model_state(fixture.fetch(:v1_id), [fixture.fetch(:v1_id)])
+
+    pipe_usage = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert pipe_usage.fetch("incomplete")
+    assert_equal 2, pipe_usage.fetch("count")
+    assert_in_delta 6.0, pipe_usage.fetch("used_length_m"), 1e-6
+    assert_equal [1, 1], pipe_usage.fetch("versions").map { |v| v.fetch("count") }
+
+    duct_usage = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert duct_usage.fetch("incomplete")
+    assert_equal 2, duct_usage.fetch("count")
+    assert_in_delta 6.0, duct_usage.fetch("used_length_m"), 1e-6
+    assert_equal [1, 1], duct_usage.fetch("versions").map { |v| v.fetch("count") }
+  end
+
   def test_inactive_metadata_and_repair_protection
     fixture = seed_two_version_identical_building
     v2_scope = Scope.version(@model, fixture.fetch(:v2_id))

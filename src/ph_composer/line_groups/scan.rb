@@ -95,9 +95,9 @@ module PhComposer
       def type_file_usage(spec, request, id, &measure)
         scope = request.scope
         model = request.model
-        counts_by_scope, incomplete = type_counts_by_scope(spec, model, id)
+        counts_by_bucket, incomplete = type_counts_by_bucket(spec, model, id)
         unless scope.versioned?
-          return unversioned_type_usage(spec, request, id, counts_by_scope.values.sum, incomplete, &measure)
+          return unversioned_type_usage(spec, request, id, counts_by_bucket.values.sum, incomplete, &measure)
         end
 
         scopes = Scope.all_version_scopes(model)
@@ -109,7 +109,7 @@ module PhComposer
           vid = version_scope.version_id
           incomplete ||= seen_ids.key?(vid) if vid
           seen_ids[vid] = true if vid
-          count = counts_by_scope.fetch(version_scope, 0)
+          count = counts_by_bucket.fetch(usage_bucket_key(version_scope), 0)
           next unless count.positive?
 
           length_m, version_incomplete = version_type_length(spec, request, version_scope, &measure)
@@ -125,7 +125,7 @@ module PhComposer
             "used_length_m" => length_m
           }
         end
-        { "id" => id, "count" => counts_by_scope.values.sum, "used_length_m" => total_length,
+        { "id" => id, "count" => counts_by_bucket.values.sum, "used_length_m" => total_length,
           "versions" => versions, "incomplete" => incomplete }
       end
 
@@ -140,7 +140,7 @@ module PhComposer
           "versions" => [], "incomplete" => incomplete }
       end
 
-      def type_counts_by_scope(spec, model, id)
+      def type_counts_by_bucket(spec, model, id)
         resolver = Scope.path_resolver(model)
         counts = Hash.new(0)
         incomplete = false
@@ -151,9 +151,13 @@ module PhComposer
             next
           end
           record &&= LineGroups.scannable(record)
-          counts[resolver.call(path)] += 1 if record && record[spec.type_key] == id
+          counts[usage_bucket_key(resolver.call(path))] += 1 if record && record[spec.type_key] == id
         end
         [counts, incomplete]
+      end
+
+      def usage_bucket_key(version_scope)
+        version_scope.entry ? version_scope.entry.path : version_scope.cache_key
       end
 
       def version_type_length(spec, request, version_scope)
