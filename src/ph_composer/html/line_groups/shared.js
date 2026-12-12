@@ -64,7 +64,63 @@ function (request, snapshot, ui, fields, units, preferences) {
   function length(value, showUnit) {
     return units.format(value || 0, USED, units.profile(USED, preferences.current()), { showUnit: showUnit });
   }
-  /* The lines a type's Delete moves or clears, from the used length the snapshot measured. */
+  /* The lines a type's Delete moves or clears, from the file-wide usage read when available or the snapshot. */
+  function formatFileUsage(spec, value) {
+    var count = value.count || 0, used = value.used_length_m || 0;
+    var versions = (value.versions || []).map(function (version) {
+      return version.active ? version.name : version.name + " (inactive)";
+    }).join(", ");
+    var suffix = versions ? " (" + versions + ")" : "", desc = "";
+    if (used > 0) desc = spec.plural + " " + length(used, true) + " long use it" + suffix + ".";
+    else if (count > 0) {
+      desc = count + " " + (count === 1 ? spec.noun : spec.plural.toLowerCase()) + " " +
+        (count === 1 ? "uses" : "use") + " it" + suffix + ".";
+    }
+    return { count: count, description: desc, incomplete: value.incomplete ?
+      "Some Building Versions or records could not be read; deleting still checks every version." : null };
+  }
+  function FileUsage(session, send, section, spec) {
+    this.section = section; this.spec = spec;
+    this.channel = request.channel(session, send, spec.key + "-type-usage", "query.invoke");
+    this.targetId = null; this.revision = null; this.result = null; this.error = "";
+  }
+  FileUsage.prototype.check = function (id, state) {
+    this.targetId = id; this.revision = state ? state.revision : null; this.result = null; this.error = "";
+    this.channel.reset();
+    this.channel.run(this.section + ".usage", { id: id });
+  };
+  FileUsage.prototype.refresh = function (record, state) {
+    var outcome = this.channel.consume(state);
+    if (outcome) {
+      if (outcome.status === "completed" && outcome.value && outcome.value.id === this.targetId) {
+        this.result = { id: this.targetId, revision: outcome.revision || (state ? state.revision : null),
+          value: outcome.value };
+        this.error = "";
+      } else {
+        this.error = snapshot.message(outcome, "Could not check uses in other Building Versions.");
+      }
+      return;
+    }
+    if (!this.channel.busy() && state && record &&
+        (this.targetId !== record.id || this.revision !== state.revision)) {
+      this.check(record.id, state);
+    }
+  };
+  FileUsage.prototype.usage = function (state, records, id) {
+    var record = records.filter(function (entry) { return entry.id === id; })[0];
+    var activeUsed = record ? record.used_length_m || 0 : 0;
+    if (this.channel.busy() && this.targetId === id) {
+      return { count: 0, checking: true, checkingText: "Checking uses across all Building Versions..." };
+    }
+    if (this.result && this.result.id === id) return formatFileUsage(this.spec, this.result.value);
+    return { count: activeUsed > 0 ? 1 : 0,
+      description: this.spec.plural + " " + length(activeUsed, true) + " long use it.",
+      incomplete: this.error || null };
+  };
+  FileUsage.prototype.dispose = function () {
+    this.channel.reset();
+    this.targetId = null; this.revision = null; this.result = null; this.error = "";
+  };
   function usage(spec, records, id) {
     var record = records.filter(function (entry) { return entry.id === id; })[0];
     var used = record ? record.used_length_m || 0 : 0;
@@ -78,5 +134,5 @@ function (request, snapshot, ui, fields, units, preferences) {
   }
 
   return { groupLabel: groupLabel, Read: Read, ColourPart: ColourPart, assignedColor: assignedColor, USED: USED,
-    usage: usage, usedCell: usedCell };
+    FileUsage: FileUsage, usage: usage, usedCell: usedCell };
 });

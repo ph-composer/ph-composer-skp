@@ -108,20 +108,21 @@ module PhComposer
 
     # Detached definition ids for the native instances a panel snapshot can reference. The walk
     # visits shared storage once, while still distinguishing each instance using that storage.
-    def definitions_by_instance
+    def definitions_by_instance(scope = Scope.active(@session.model))
       definitions = DefinitionInventory.new({}, {})
-      walk(@session.model.entities, :model, {}, :definitions => definitions)
+      walk(@session.model.entities, :model, {}, :definitions => definitions, :scope => scope)
       definitions
     end
 
     private
 
-    def walk(entities, container_key, found, definitions: nil)
+    def walk(entities, container_key, found, definitions: nil, scope: nil)
       return if found.key?(container_key)
 
       found[container_key] = entities
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+        next if scope && !scope.enter_site_container?(entity)
 
         definition_id = key(entity)
         if definitions
@@ -129,7 +130,7 @@ module PhComposer
           # An instance in unused storage still shares the definition when SketchUp opens the placed Group.
           definitions.placements[definition_id] ||= entity.definition.instances.length
         end
-        walk(contents(entity), definition_id, found, :definitions => definitions)
+        walk(contents(entity), definition_id, found, :definitions => definitions, :scope => scope)
       end
     end
 

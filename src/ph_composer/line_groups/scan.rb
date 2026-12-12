@@ -90,6 +90,82 @@ module PhComposer
         edge_ids[record["id"]] += 1 if record
       end
 
+      # File-wide usage of one Type `id` across every version (and any stranded Edge outside versions), without
+      # slowing active-version panel reads. `measure` receives `edge_occurrences` and returns `used_length_m`.
+      def type_file_usage(spec, request, id, &measure)
+        scope = request.scope
+        model = request.model
+        counts_by_bucket, incomplete = type_counts_by_bucket(spec, model, id)
+        unless scope.versioned?
+          return unversioned_type_usage(spec, request, id, counts_by_bucket.values.sum, incomplete, &measure)
+        end
+
+        scopes = Scope.all_version_scopes(model)
+        incomplete ||= scopes.any? { |s| s.state == :unreadable || s.version_id.nil? }
+        seen_ids = {}
+        versions = []
+        total_length = 0.0
+        scopes.each do |version_scope|
+          vid = version_scope.version_id
+          incomplete ||= seen_ids.key?(vid) if vid
+          seen_ids[vid] = true if vid
+          count = counts_by_bucket.fetch(usage_bucket_key(version_scope), 0)
+          next unless count.positive?
+
+          length_m, version_incomplete = version_type_length(spec, request, version_scope, &measure)
+          incomplete ||= version_incomplete
+          total_length += length_m
+          next if version_scope.state == :unreadable || vid.nil?
+
+          versions << {
+            "id" => vid,
+            "name" => version_scope.version_name || vid,
+            "active" => version_scope.same_version?(scope),
+            "count" => count,
+            "used_length_m" => length_m
+          }
+        end
+        { "id" => id, "count" => counts_by_bucket.values.sum, "used_length_m" => total_length,
+          "versions" => versions, "incomplete" => incomplete }
+      end
+
+      def unversioned_type_usage(spec, request, id, total_count, incomplete, &measure)
+        if total_count.positive?
+          length_m, version_incomplete = version_type_length(spec, request, request.scope, &measure)
+          incomplete ||= version_incomplete
+        else
+          length_m = 0.0
+        end
+        { "id" => id, "count" => total_count, "used_length_m" => length_m,
+          "versions" => [], "incomplete" => incomplete }
+      end
+
+      def type_counts_by_bucket(spec, model, id)
+        resolver = Scope.path_resolver(model)
+        counts = Hash.new(0)
+        incomplete = false
+        EdgeTarget.each_tagged(spec, Scope.file(model)) do |edge, path|
+          record, problem = LineGroups.read(edge, spec.edge_store)
+          if problem
+            incomplete = true
+            next
+          end
+          record &&= LineGroups.scannable(record)
+          counts[usage_bucket_key(resolver.call(path))] += 1 if record && record[spec.type_key] == id
+        end
+        [counts, incomplete]
+      end
+
+      def usage_bucket_key(version_scope)
+        version_scope.entry ? version_scope.entry.path : version_scope.cache_key
+      end
+
+      def version_type_length(spec, request, version_scope)
+        walked = walk(spec, version_scope)
+        found, unreadable = edges(spec, request.with(:scope => version_scope), :zones => false, :walked => walked)
+        [yield(found), !unreadable.empty?]
+      end
+
       # An unreadable record's row, its message cut to MAX_MESSAGE.
       def unreadable_row(path, problem)
         { "path" => path, "code" => "record.unreadable", "message" => problem.to_s[0, MAX_MESSAGE] }

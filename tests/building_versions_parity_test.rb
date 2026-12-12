@@ -281,12 +281,10 @@ class BuildingVersionsParityTest < PhComposerTestCase
     end
     assert_panel_occurrence_counts_populated
     pipe_row = pipe_types.find { |row| row.fetch("id") == fixture.fetch(:ppt_id) }
-    assert pipe_row.fetch("used_length_m").positive?
-    single_len = pipe_row.fetch("used_length_m") / 2.0
-    assert_in_delta 3.0, single_len, 1e-6
+    assert_in_delta 3.0, pipe_row.fetch("used_length_m"), 1e-6
 
     duct_row = duct_types.find { |row| row.fetch("id") == fixture.fetch(:dct_id) }
-    assert_in_delta 6.0, duct_row.fetch("used_length_m"), 1e-6
+    assert_in_delta 3.0, duct_row.fetch("used_length_m"), 1e-6
 
     pipe_list = query_value("ph_composer.piping.groups.list")
     refute(pipe_list.fetch("groups").any? { |row| row.fetch("copied") })
@@ -300,6 +298,136 @@ class BuildingVersionsParityTest < PhComposerTestCase
     assert_equal "target.locked", wrapped_pipes.first.dig("write_refusal", "code")
     wrapped_ducts = query_value("ph_composer.ducting.groups.list").fetch("groups")
     assert_equal "target.locked", wrapped_ducts.first.dig("write_refusal", "code")
+  end
+
+  def test_pipe_and_duct_type_file_usage_reports_mixed_inactive_only_and_unused
+    fixture = seed_two_version_identical_building
+    ppt_id = fixture.fetch(:ppt_id)
+    dct_id = fixture.fetch(:dct_id)
+
+    assert_mixed_type_usage(fixture, ppt_id, dct_id)
+
+    # Remove only V1's line groups so the active version reads 0 m while V2 still references both types.
+    v1_group = fixture.fetch(:v1_group)
+    v1_group.entities.to_a.select { |e| [10_200, 10_300].include?(e.persistent_id) }.each do |grp|
+      v1_group.entities.delete(grp)
+    end
+    assert_in_delta 0.0, type_row("ph_composer.piping.pipe_types.all", ppt_id).fetch("used_length_m"), 1e-6
+    assert_in_delta 0.0, type_row("ph_composer.ducting.duct_types.all", dct_id).fetch("used_length_m"), 1e-6
+
+    inactive_pipe = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert_equal 1, inactive_pipe.fetch("count")
+    assert_in_delta 3.0, inactive_pipe.fetch("used_length_m"), 1e-6
+    assert_equal [fixture.fetch(:v2_id)], inactive_pipe.fetch("versions").map { |v| v.fetch("id") }
+
+    inactive_duct = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert_equal 1, inactive_duct.fetch("count")
+    assert_in_delta 3.0, inactive_duct.fetch("used_length_m"), 1e-6
+    assert_equal [fixture.fetch(:v2_id)], inactive_duct.fetch("versions").map { |v| v.fetch("id") }
+
+    assert_equal "reference.in_use", invoke("ph_composer.piping.pipe_types.delete", "id" => ppt_id).fetch("code")
+    assert_equal "reference.in_use", invoke("ph_composer.ducting.duct_types.delete", "id" => dct_id).fetch("code")
+
+    unused_pipe = invoke("ph_composer.piping.pipe_types.create",
+                         "values" => { "name" => "Unused Pipe" }).dig("value", "id")
+    unused_usage = query_value("ph_composer.piping.pipe_types.usage", "id" => unused_pipe)
+    assert_equal 0, unused_usage.fetch("count")
+    assert_in_delta 0.0, unused_usage.fetch("used_length_m"), 1e-6
+    assert_empty unused_usage.fetch("versions")
+    refute unused_usage.fetch("incomplete")
+
+    assert_equal "completed",
+                 invoke("ph_composer.piping.pipe_types.delete",
+                        "id" => ppt_id, "replacement_id" => nil, "expected_values" => {}).fetch("status")
+    assert_equal "completed",
+                 invoke("ph_composer.ducting.duct_types.delete",
+                        "id" => dct_id, "replacement_id" => nil, "expected_values" => {}).fetch("status")
+  end
+
+  def assert_mixed_type_usage(fixture, ppt_id, dct_id)
+    mixed_pipe = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert_equal 2, mixed_pipe.fetch("count")
+    assert_in_delta 6.0, mixed_pipe.fetch("used_length_m"), 1e-6
+    assert_equal [[fixture.fetch(:v1_id), true], [fixture.fetch(:v2_id), false]],
+                 mixed_pipe.fetch("versions").map { |v| [v.fetch("id"), v.fetch("active")] }
+
+    mixed_duct = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert_equal 2, mixed_duct.fetch("count")
+    assert_in_delta 6.0, mixed_duct.fetch("used_length_m"), 1e-6
+    assert_equal 2, mixed_duct.fetch("versions").length
+  end
+
+  def type_row(query_name, id)
+    query_value(query_name).fetch("records").find { |row| row.fetch("id") == id }
+  end
+
+  def test_type_file_usage_handles_unreadable_and_duplicate_version_ids
+    fixture = seed_two_version_identical_building
+    ppt_id = fixture.fetch(:ppt_id)
+    dct_id = fixture.fetch(:dct_id)
+    v2_group = fixture.fetch(:v2_group)
+
+    # Corrupt V2's version metadata while V2 still holds matching pipe and duct assignments.
+    v2_group.set_attribute(BV::VERSION_DICTIONARY, "record", "{not valid json")
+    unreadable_pipe = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert unreadable_pipe.fetch("incomplete")
+    assert_equal 2, unreadable_pipe.fetch("count")
+    assert_equal [fixture.fetch(:v1_id)], unreadable_pipe.fetch("versions").map { |v| v.fetch("id") }
+
+    unreadable_duct = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert unreadable_duct.fetch("incomplete")
+    assert_equal 2, unreadable_duct.fetch("count")
+    assert_equal [fixture.fetch(:v1_id)], unreadable_duct.fetch("versions").map { |v| v.fetch("id") }
+
+    # Duplicate version id across two Building Groups keeps counts per Group and drops empty Group.
+    dup_attrs = version_dicts(fixture.fetch(:v1_id), "V2 Copy").dig(BV::VERSION_DICTIONARY, "record")
+    v2_group.set_attribute(BV::VERSION_DICTIONARY, "record", dup_attrs)
+    v2_group.entities.to_a.select { |e| [20_200, 20_300].include?(e.persistent_id) }.each do |grp|
+      v2_group.entities.delete(grp)
+    end
+    write_model_state(fixture.fetch(:v1_id), [fixture.fetch(:v1_id)])
+
+    dup_pipe = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert dup_pipe.fetch("incomplete")
+    assert_equal 1, dup_pipe.fetch("count")
+    assert_in_delta 3.0, dup_pipe.fetch("used_length_m"), 1e-6
+    assert_equal [{ "id" => fixture.fetch(:v1_id), "name" => "V1", "active" => false,
+                    "count" => 1, "used_length_m" => 3.0 }], dup_pipe.fetch("versions")
+
+    dup_duct = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert dup_duct.fetch("incomplete")
+    assert_equal 1, dup_duct.fetch("count")
+    assert_in_delta 3.0, dup_duct.fetch("used_length_m"), 1e-6
+    assert_equal 1, dup_duct.fetch("versions").length
+  end
+
+  def test_type_file_usage_keeps_shared_wrapper_placement_counts_separate
+    fixture = seed_two_version_identical_building
+    ppt_id = fixture.fetch(:ppt_id)
+    dct_id = fixture.fetch(:dct_id)
+    v1_group = fixture.fetch(:v1_group)
+
+    @model.entities.delete(v1_group)
+    @model.entities.delete(fixture.fetch(:v2_group))
+    shared_inner = v1_group.entities
+    w1 = Sketchup::Group.new(95_001, Sketchup::Entities.new([v1_group]), {}, :name => "Wrap 1")
+    v1_copy = Sketchup::Group.new(v1_group.persistent_id, shared_inner,
+                                  version_dicts(fixture.fetch(:v1_id), "V1"), :name => "V1")
+    w2 = Sketchup::Group.new(95_002, Sketchup::Entities.new([v1_copy]), {}, :name => "Wrap 2")
+    @model.entities << w1 << w2
+    write_model_state(fixture.fetch(:v1_id), [fixture.fetch(:v1_id)])
+
+    pipe_usage = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)
+    assert pipe_usage.fetch("incomplete")
+    assert_equal 2, pipe_usage.fetch("count")
+    assert_in_delta 6.0, pipe_usage.fetch("used_length_m"), 1e-6
+    assert_equal [1, 1], pipe_usage.fetch("versions").map { |v| v.fetch("count") }
+
+    duct_usage = query_value("ph_composer.ducting.duct_types.usage", "id" => dct_id)
+    assert duct_usage.fetch("incomplete")
+    assert_equal 2, duct_usage.fetch("count")
+    assert_in_delta 6.0, duct_usage.fetch("used_length_m"), 1e-6
+    assert_equal [1, 1], duct_usage.fetch("versions").map { |v| v.fetch("count") }
   end
 
   def test_inactive_metadata_and_repair_protection

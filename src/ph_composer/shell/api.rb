@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 125
+    MINOR = 126
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -763,7 +763,11 @@ module PhComposer
         "change" => "Catalog record kinds publish home (model or version) in discover and describe. Building " \
                     "Segments, Levels, Zone option settings, Attached zones, Dwellings and installed mechanical " \
                     "equipment belong to the building version; heat pump equipment models and shared catalog " \
-                    "definitions stay on the Model." }
+                    "definitions stay on the Model." },
+      { "minor" => 126, "date" => "2026-12-12",
+        "change" => "ph_composer.piping.pipe_types.usage and ph_composer.ducting.duct_types.usage return " \
+                    "file-wide usage counts, lengths and affected versions across all Building Versions, while " \
+                    "pipe_types and duct_types list and all keep active-version used_length_m." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

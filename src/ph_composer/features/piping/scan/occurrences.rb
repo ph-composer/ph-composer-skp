@@ -31,19 +31,19 @@ module PhComposer
 
       # Each Pipe Type id's used length, the drawn length of its runs, as the schedule's types rows add it.
       def used_lengths(request)
-        totals = Hash.new(0.0)
-        Scope.all_version_scopes(request.model).each do |version_scope|
-          walked = if version_scope.same_version?(request.scope)
-                     LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
-                   else
-                     LineGroups::Scan.walk(LINE_GROUP, version_scope)
-                   end
-          facts, = call(request, :zones => false, :walked => walked)
-          Runs::Tree.call(facts).group_by(&:pipe_type_id).each do |id, runs|
-            totals[id] += runs.sum(0.0, &:length_m)
-          end
+        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
+        facts, = call(request, :zones => false, :walked => walked)
+        Runs::Tree.call(facts).group_by(&:pipe_type_id).transform_values do |runs|
+          runs.sum(0.0, &:length_m)
         end
-        totals.to_h
+      end
+
+      # File-wide usage of one Pipe Type across every version for Delete confirmation.
+      def file_usage(request, id)
+        LineGroups::Scan.type_file_usage(LINE_GROUP, request, id) do |edges|
+          facts = edges.map { |edge| fact(edge) }
+          Runs::Tree.call(facts).sum(0.0) { |run| run.pipe_type_id == id ? run.length_m : 0.0 }
+        end
       end
 
       # Every record of `kind` by id. One that cannot be read refuses the read, as it refuses its own.

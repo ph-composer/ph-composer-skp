@@ -975,8 +975,8 @@ Allowances do not contribute pipes to the HBJSON. See [hot water authoring](../d
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which
 requires Mechanical and Zones. Its Pipe Types
-are the catalog `ph_composer.piping.pipe_types`, with `list`, `all`, the snapshot section, `create`, `update`,
-`duplicate` and `delete` (with `replacement_id`), each write one Undo step; a row's `export_blockers` names
+are the catalog `ph_composer.piping.pipe_types`, with `list`, `all`, `usage` (API 1.126, file-wide uses and affected
+versions before a delete), the snapshot section, `create`, `update`, `duplicate` and `delete` (with `replacement_id`), each write one Undo step; a row's `export_blockers` names
 `piping.insulation_conductivity_missing` for an insulated type with no conductivity. The
 [Pipe Types walkthrough](../tools/examples/authoring/pipe_types_walkthrough.rb) authors with the panel closed.
 Piping groups are `ph_composer.piping.groups` (`make`, which wraps selected loose lines in a new group where they
@@ -1005,7 +1005,8 @@ gestures are each one `pipes.assign` through `API.invoke`; the Colour-by modes a
 (`html/features/piping/systems_columns.js`) from `piping_systems`; `hot_water_systems` rows carry no recirculation.
 
 ERV ducting is the feature `ph_composer.ducting` (API 1.103, groups and ducts 1.104, the schedule 1.106, export 1.107, the panel 1.108), which
-requires Mechanical and Zones. Its Duct Types are the catalog `ph_composer.ducting.duct_types`, with `list`, `all`, the snapshot section, `create`, `update`,
+requires Mechanical and Zones. Its Duct Types are the catalog `ph_composer.ducting.duct_types`, with `list`, `all`,
+`usage` (API 1.126, file-wide uses and affected versions before a delete), the snapshot section, `create`, `update`,
 `duplicate` and `delete` (with `replacement_id`), each write one Undo step; a missing or other-shape dimension refuses
 `params.invalid`, and a row's `export_blockers` names `ducting.insulation_conductivity_missing` for an insulated type
 with no conductivity. The [Duct Types walkthrough](../tools/examples/authoring/duct_types_walkthrough.rb) authors

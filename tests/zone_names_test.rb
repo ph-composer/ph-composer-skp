@@ -311,7 +311,52 @@ class ZoneNamesTest < PhComposerTestCase
     refute @state.pending?
   end
 
+  def test_discover_tracks_all_versions_and_restores_latest_name_after_immediate_switch
+    @model.entities.delete(@group)
+    v1_id = "bvr_111111111111"
+    v2_id = "bvr_222222222222"
+    v1_zone = zone_group(300, "Active Zone", "Active Zone")
+    v2_zone = zone_group(400, "Inactive Zone", "Inactive Zone")
+    @model.entities.delete(v1_zone)
+    @model.entities.delete(v2_zone)
+    v1_group = Sketchup::Group.new(310, Sketchup::Entities.new([v1_zone]), version_attrs(v1_id, "V1"), :name => "V1")
+    v2_group = Sketchup::Group.new(410, Sketchup::Entities.new([v2_zone]), version_attrs(v2_id, "V2"),
+                                   :name => "V2", :locked => true)
+    v2_group.hidden = true
+    @model.entities << v1_group << v2_group
+    @model.set_attribute(PhComposer::BuildingVersions::MODEL_DICTIONARY,
+                         PhComposer::BuildingVersions::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => v1_id, "order" => [v1_id, v2_id]))
+
+    @state.baseline
+    tracked = @state.instance_variable_get(:@groups)
+    assert tracked.key?(300)
+    assert tracked.key?(400)
+
+    # Switch active version and rename+clear V2 before deferred timers run: restores the new native name.
+    v1_group.hidden = true
+    v1_group.locked = true
+    v2_group.hidden = false
+    v2_group.locked = false
+    @model.set_attribute(PhComposer::BuildingVersions::MODEL_DICTIONARY,
+                         PhComposer::BuildingVersions::MODEL_KEY,
+                         JSON.generate("schema_version" => 1, "active_id" => v2_id, "order" => [v1_id, v2_id]))
+    PhComposer::ModelOperation.perform(@model, "Rename V2") { v2_zone.name = "New V2" }
+    PhComposer::ModelOperation.perform(@model, "Clear V2") { v2_zone.name = "" }
+    @state.settle
+    assert_equal "New V2", v2_zone.name
+  end
+
   private
+
+  def version_attrs(id, name)
+    {
+      PhComposer::BuildingVersions::VERSION_DICTIONARY => {
+        "record" => JSON.generate("id" => id, "schema_version" => 1, "name" => name,
+                                  "existing" => false, "locked" => false, "copied_from_id" => nil)
+      }
+    }
+  end
 
   def native_rename(name)
     PhComposer::ModelOperation.perform(@model, "Native Rename") { @group.name = name }

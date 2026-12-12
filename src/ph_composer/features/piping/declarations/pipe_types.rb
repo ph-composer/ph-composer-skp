@@ -78,6 +78,9 @@ module PhComposer
                                        :examples => [{}]) do |request|
           PipeType::Reads.all(request, Scan.used_lengths(request))
         end
+        LineGroups::ScheduleShapes.install_type_usage(feature, LINE_GROUP, KIND, Shapes, PREFIX) do |request, id|
+          Scan.file_usage(request, id)
+        end
         feature.snapshot_section(PREFIX, :query => "#{PREFIX}.all", :dependencies => [:model])
       end
 

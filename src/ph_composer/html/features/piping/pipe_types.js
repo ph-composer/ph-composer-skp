@@ -27,13 +27,17 @@ function (panel, fields, forms, colourBy, systems, equipment, hotWater, lineGrou
     this.colour = new forms.ColorForm(context.session, context.send, SECTION + ".update", panel.repaint,
       { defaultColor: lineGroups.assignedColor });
     var toggles = new colourBy.HeaderToggles({ name: shared.BY_TYPE });
+    this.fileUsage = new lineGroups.FileUsage(context.session, context.send, SECTION, shared.SPEC);
     var table = this.table = new equipment.EquipmentTable(root, context, {
       section: SECTION, label: LABEL, className: "piping-types", locate: "pipe_type_ids", columns: columns,
       identity: [["notes", "Notes"]],
       editable: ["material", "diameter_mm", "insulation_thickness_mm", "insulation_conductivity_w_mk",
         "insulation_reflective", "insulation_quality"],
       replacement: { replacement: true, allowClear: true, usedOn: "pipe",
-        usage: function (state, id) { return lineGroups.usage(shared.SPEC, self.table.records, id); } },
+        onOpen: function (record, state) { self.fileUsage.check(record.id, state); },
+        onRefresh: function (record, state) { self.fileUsage.refresh(record, state); },
+        onClose: function () { self.fileUsage.dispose(); },
+        usage: function (state, id) { return self.fileUsage.usage(state, self.table.records, id); } },
       parts: [new lineGroups.ColourPart(this.colour)],
       inventory: {
         quantities: { insulation_thickness_mm: fields.LENGTH_MM, used_length_m: lineGroups.USED,
@@ -77,7 +81,7 @@ function (panel, fields, forms, colourBy, systems, equipment, hotWater, lineGrou
   PipeTypes.prototype.guard = function () { return this.table.guard(); };
   PipeTypes.prototype.accepts = function (intent) { return this.table.accepts(intent); };
   PipeTypes.prototype.navigate = function (intent) { this.table.navigate(intent); };
-  PipeTypes.prototype.dispose = function () { this.table.dispose(); };
+  PipeTypes.prototype.dispose = function () { this.fileUsage.dispose(); this.table.dispose(); };
 
   systems.table({ system: hotWater.SYSTEM, id: SECTION, label: "Pipe Types", order: 40,
     build: function (surface, context) { return new PipeTypes(surface, context); } });

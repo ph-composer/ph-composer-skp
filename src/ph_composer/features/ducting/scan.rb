@@ -53,17 +53,17 @@ module PhComposer
 
       # Each Duct Type id's used length, quantity applied, as the schedule's types rows give it.
       def used_lengths(request)
-        totals = Hash.new(0.0)
-        Scope.all_version_scopes(request.model).each do |version_scope|
-          walked = if version_scope.same_version?(request.scope)
-                     LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
-                   else
-                     LineGroups::Scan.walk(LINE_GROUP, version_scope)
-                   end
-          facts, = call(request, :zones => false, :walked => walked)
-          Schedule.used_lengths(Runs.call(facts)).each { |id, length_m| totals[id] += length_m }
+        walked = LineGroups::Scan.walk_for_type_inventory(LINE_GROUP, request)
+        facts, = call(request, :zones => false, :walked => walked)
+        Schedule.used_lengths(Runs.call(facts))
+      end
+
+      # File-wide usage of one Duct Type across every version for Delete confirmation.
+      def file_usage(request, id)
+        LineGroups::Scan.type_file_usage(LINE_GROUP, request, id) do |edges|
+          facts = edges.map { |edge| fact(edge) }
+          Schedule.used_lengths(Runs.call(facts)).fetch(id, 0.0)
         end
-        totals.to_h
       end
 
       # Every record of `kind` by id. One that cannot be read refuses the read, as it refuses its own.
