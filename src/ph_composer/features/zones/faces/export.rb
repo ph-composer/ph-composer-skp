@@ -89,8 +89,8 @@ module PhComposer
         # readable record, whether or not a Face names it, with no extension claimed and no user_data passed.
         def attached_zone_metadata_findings(request)
           kind = AttachedZone::RECORD_KIND
-          records = kind.store.ids(request.model).sort.filter_map do |id|
-            stored = kind.store.read(request.model, id)
+          records = request.engine.ids(kind.id).sort.filter_map do |id|
+            stored = request.engine.raw_read(kind.id, id)
             stored if stored.is_a?(Hash) && kind.problems(stored).empty?
           rescue JSON::ParserError
             nil
@@ -226,7 +226,7 @@ module PhComposer
 
         def attached_record_state(request, id)
           kind = request.engine.kind(AttachedZone::KIND_ID)
-          stored = kind.store.read(request.model, id)
+          stored = request.engine.raw_read(kind.id, id)
           return "dangling" unless stored
           return "invalid" unless stored.is_a?(Hash)
           return "unavailable" unless stored["schema_version"] == kind.schema_version
@@ -296,8 +296,8 @@ module PhComposer
         # names it.
         def attached_zones(reader)
           kind = AttachedZone::RECORD_KIND
-          reader.snapshot.model_dictionaries.fetch(kind.store.dictionary,
-                                                   {}).sort.each_with_object({}) do |(id, text), found|
+          reader.snapshot.dictionaries_for(kind).fetch(kind.store.dictionary,
+                                                       {}).sort.each_with_object({}) do |(id, text), found|
             record = text.is_a?(String) ? JSON.parse(text) : nil
             next unless record.is_a?(Hash) && kind.problems(record).empty?
 

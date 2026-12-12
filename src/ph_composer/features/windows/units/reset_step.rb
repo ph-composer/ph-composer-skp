@@ -125,7 +125,7 @@ module PhComposer
 
         def verify_type!(model)
           unless @type.is_a?(Hash) && Types::KIND.problems(@type).empty? &&
-                 Types::KIND.store.read(model, @type.fetch("id")) == @type
+                 NativeUnit.type_engine(model).raw_read(Types::KIND.id, @type.fetch("id")) == @type
             raise CodedError.new("window.unknown_type", "Reset requires the unchanged authored Window Type.")
           end
         end

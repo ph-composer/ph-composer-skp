@@ -32,8 +32,8 @@ module PhComposer
       @checkpoint&.call(@pending.length <= 1)
     end
 
-    def key(name, params)
-      [name, CanonicalJson.generate(params)]
+    def key(name, params, scope: nil)
+      [name, scope&.cache_key, CanonicalJson.generate(params)]
     rescue JSON::GeneratorError, JSON::NestingError, Encoding::CompatibilityError
       # Keep the normal read path if the params cannot be serialized for sharing.
       nil

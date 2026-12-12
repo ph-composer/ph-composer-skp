@@ -4,7 +4,7 @@ module PhComposer
   module Records
     # A detached, typed occurrence. Keys identify storage occurrences, not UUIDs: two copied
     # entities can have the same UUID while occupying different paths.
-    ReferenceEntry = Struct.new(:kind, :key, :record, keyword_init: true)
+    ReferenceEntry = Struct.new(:kind, :key, :record, :version_id, :version_name, keyword_init: true)
 
     # Removal names an existing storage occurrence and its complete expected record, never a
     # nil-record tombstone or a UUID-wide exclusion that could hide another copied occurrence.
@@ -29,28 +29,31 @@ module PhComposer
     # index: an opaque value that a caller locating many references in a phase with no write in it builds
     # once and passes as `index:`, so the owner walks the Model once rather than once per reference.
     class ReferenceTarget
-      attr_reader :id, :label, :provider, :validator, :descriptor
+      attr_reader :id, :label, :provider, :validator, :descriptor, :home
 
       def initialize(id:, label:, records:, validate:, schema_version: nil, values: Descriptor::ANY_OBJECT,
-                     occurrence: nil, references: [], locate: nil, locate_index: nil)
+                     occurrence: nil, references: [], locate: nil, locate_index: nil, home: :version)
         @id = DeepCopy.frozen(id)
         @label = DeepCopy.frozen(label)
         @provider = records
         @validator = validate
         @resolver = locate
         @index_builder = locate_index
+        @home = home
         @descriptor = Descriptor.new(:kind => id, :label => label, :schema_version => schema_version,
                                      :values_schema => values, :occurrence_schema => occurrence,
                                      :references => references)
       end
 
-      def entries(model)
-        provider.call(model).map do |entry|
+      def entries(scope_or_model)
+        scope = Scope.coerce(scope_or_model)
+        provider.call(scope.model).map do |entry|
           unless entry.is_a?(ReferenceEntry) && entry.kind == id && entry.key && entry.record.is_a?(Hash)
             raise InternalError, "#{id} returned an invalid reference occurrence."
           end
 
-          ReferenceEntry.new(:kind => id, :key => DeepCopy.call(entry.key), :record => DeepCopy.call(entry.record))
+          ReferenceEntry.new(:kind => id, :key => DeepCopy.call(entry.key), :record => DeepCopy.call(entry.record),
+                             :version_id => entry.version_id, :version_name => entry.version_name)
         end
       end
 
@@ -58,15 +61,17 @@ module PhComposer
         !@resolver.nil?
       end
 
-      # The owner's read-phase index for `model`, or nil when the owner declares none.
-      def locate_index(model)
-        @index_builder&.call(model)
+      # The owner's read-phase index for `scope_or_model`, or nil when the owner declares none.
+      def locate_index(scope_or_model)
+        scope = Scope.coerce(scope_or_model)
+        @index_builder&.call(scope.model)
       end
 
-      def locate(model, reference, mutable:, index: nil)
+      def locate(scope_or_model, reference, mutable:, index: nil)
         raise InternalError, "#{id} declares no locate." unless locatable?
 
-        located = @resolver.call(model, DeepCopy.call(reference), :mutable => mutable, :index => index)
+        scope = Scope.coerce(scope_or_model)
+        located = @resolver.call(scope.model, DeepCopy.call(reference), :mutable => mutable, :index => index)
         unless located.is_a?(LocatedEntity) && located.kind == id && located.entity && located.entities &&
                located.transform && located.parent_path.is_a?(Array)
           raise InternalError, "#{id} returned an invalid located entity."

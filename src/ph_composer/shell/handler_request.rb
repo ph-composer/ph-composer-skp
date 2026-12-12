@@ -12,14 +12,15 @@ module PhComposer
   # derives or alters a request.
   # `selection` is the selected occurrences as full persistent-id paths, given only to a Colour-by readout
   # that declares it reads the selection; nil everywhere else.
-  HandlerRequest = Struct.new(:session, :model, :params, :engine, :revision, :registry, :owner, :proposal, :query_stack,
-                              :memos, :approval, :selection, :snapshot_reads, keyword_init: true) do
+  HandlerRequest = Struct.new(:session, :model, :scope, :params, :engine, :revision, :registry, :owner, :proposal,
+                              :query_stack, :memos, :approval, :selection, :snapshot_reads, keyword_init: true) do
     # The one place a request is built from a session. `name` is the declaration the request runs
     # for, so a nested read of the same name is refused as recursive.
     def self.for(session, owner:, name:, registry: Registry.current, params: {}, proposal: nil, approval: nil,
-                 selection: nil, snapshot_reads: nil)
-      engine = Records::Engine.new(session.model, registry.catalog, :identity => proposal_ids(session, name, params))
-      new(:session => session, :model => session.model, :params => params, :engine => engine,
+                 selection: nil, snapshot_reads: nil, scope: nil)
+      active_scope = scope || Scope.active(session.model)
+      engine = Records::Engine.new(active_scope, registry.catalog, :identity => proposal_ids(session, name, params))
+      new(:session => session, :model => session.model, :scope => active_scope, :params => params, :engine => engine,
           :revision => session.revision,
           :registry => registry, :owner => owner, :proposal => proposal, :query_stack => [name],
           :approval => approval, :selection => selection, :snapshot_reads => snapshot_reads)
@@ -47,14 +48,14 @@ module PhComposer
     # The same request for a nested call the foundation makes: a dependency read, a retargeter, a
     # library callback or participant. Memos stay shared, so nested reads reuse what the caller computed.
     def with(params: self.params, owner: self.owner, proposal: self.proposal, engine: self.engine,
-             query_stack: self.query_stack)
+             query_stack: self.query_stack, scope: self.scope)
       reads = snapshot_reads
-      if proposal || !engine.equal?(self.engine)
+      if proposal || !engine.equal?(self.engine) || !scope.equal?(self.scope)
         reads&.exclude_current
         reads = nil
       end
       HandlerRequest.new(**to_h, :params => params, :owner => owner, :proposal => proposal, :engine => engine,
-                                 :query_stack => query_stack, :snapshot_reads => reads)
+                                 :query_stack => query_stack, :scope => scope, :snapshot_reads => reads)
     end
 
     # A value computed once per request, shared with the nested reads and callbacks it makes. Keys
@@ -95,7 +96,8 @@ module PhComposer
       nested = with(:params => params, :owner => declaration.owner, :proposal => nil,
                     :query_stack => query_stack + [name])
       value = if snapshot_reads
-                snapshot_reads.read(nested.query_stack, snapshot_reads.key(name, nested.params)) do
+                snapshot_reads.read(nested.query_stack,
+                                    snapshot_reads.key(name, nested.params, :scope => nested.scope)) do
                   nested_result(declaration, nested)
                 end
               else
@@ -127,11 +129,11 @@ module PhComposer
     # to each `locate`; a step never keeps it for apply (context/EXTENSIBILITY.md, "Entity-owned
     # reference targets").
     def locate_index(kind)
-      locatable_target(kind).locate_index(model)
+      locatable_target(kind).locate_index(scope)
     end
 
     def locate(kind, reference, mutable: true, index: nil)
-      locator(kind).call(model, reference, :mutable => mutable, :index => index)
+      locator(kind).call(scope, reference, :mutable => mutable, :index => index)
     end
 
     def retarget_references(kind, from:, to:)

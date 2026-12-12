@@ -53,6 +53,7 @@ module PhComposer
 
       KIND = Records::RecordKind.new(
         :id => VENTILATOR_KIND, :label => "Ventilator", :schema_version => 1, :id_prefix => "vnt", :fields => FIELDS,
+        :home => :version,
         :validate => ->(values) { Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA) }
       )
 

@@ -214,7 +214,7 @@ module PhComposer
       # A call that does not complete, even one whose result fails its schema after writing, keeps the
       # location for a retry.
       request = request_for(session, params, declaration, :approval => approval, :snapshot_reads => snapshot_reads)
-      key = snapshot_reads&.key(name, request.params)
+      key = snapshot_reads&.key(name, request.params, :scope => request.scope)
       failure = snapshot_reads&.section_failure(key)
       return failure if failure
 

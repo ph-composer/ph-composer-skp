@@ -96,8 +96,11 @@ module PhComposer
       end
 
       def check_removed_identities!(model, sides)
-        engine = Records::Engine.new(model, @catalog)
+        engines = {}
         sides.reject { |side| side.fetch(:survivor) }.each do |side|
+          path = side.fetch(:occurrence).zone.path
+          scope = Scope.for_path(model, path)
+          engine = (engines[scope.cache_key] ||= Records::Engine.new(scope, @catalog))
           id = side.key?(:before) ? side.fetch(:before).fetch("id") : side.fetch(:removed_id)
           engine.check_identity_removal!(Faces::REFERENCE_KIND, id)
         end

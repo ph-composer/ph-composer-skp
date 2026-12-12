@@ -24,6 +24,7 @@ module PhComposer
 
       KIND = Records::RecordKind.new(
         :id => KIND_ID, :label => "Electric Heater", :schema_version => 1, :id_prefix => "ehr", :fields => FIELDS,
+        :home => :version,
         :validate => ->(values) { Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA) }
       )
 

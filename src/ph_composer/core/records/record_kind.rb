@@ -15,8 +15,9 @@ module PhComposer
     # registered extensions own (extension.rb). Both are optional; absent reads as empty.
     class RecordKind
       RESERVED_KEYS = %w[id schema_version user_data extension_data].freeze
+      HOMES = %i[model version].freeze
 
-      attr_reader :id, :label, :schema_version, :id_prefix, :fields, :store, :parts, :metadata_follow_up
+      attr_reader :id, :label, :schema_version, :id_prefix, :fields, :store, :parts, :metadata_follow_up, :home
 
       # `validate`, when given, is `->(values) { [finding, ...] }` for rules a schema cannot express. The kind
       # keeps frozen copies of its id, label, prefix and fields; `validate`, `store` and `metadata_follow_up`
@@ -35,7 +36,7 @@ module PhComposer
       # `parts` are the Records::Part declarations of nested objects that carry their own `user_data`, such as
       # an Assembly's Layers and Layer-Segments; the kind validates each part's map as it does the record's.
       def initialize(id:, label:, schema_version:, id_prefix:, fields:, validate: nil, store: nil, references: [],
-                     owner_writes_metadata: false, metadata_follow_up: nil, parts: [])
+                     owner_writes_metadata: false, metadata_follow_up: nil, parts: [], home: :model)
         @id = DeepCopy.frozen(id)
         @label = DeepCopy.frozen(label)
         @schema_version = schema_version
@@ -48,6 +49,7 @@ module PhComposer
         @owner_writes_metadata = owner_writes_metadata
         @metadata_follow_up = metadata_follow_up
         @parts = parts.map { |part| Fields.detached(part) }.freeze
+        @home = home
       end
 
       def owner_writes_metadata?
@@ -74,7 +76,8 @@ module PhComposer
 
       def descriptor
         Descriptor.new(:kind => id, :label => label, :schema_version => schema_version,
-                       :values_schema => values_schema, :references => references, :parts => parts)
+                       :values_schema => values_schema, :references => references, :parts => parts,
+                       :home => home.to_s)
       end
 
       # Every reason a `parts` declaration does not fit this kind's values schema, for registration.

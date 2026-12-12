@@ -15,7 +15,7 @@ root (`extension.rb`) lists features explicitly; there is no dynamic loader.
 | Declaration | Required shape |
 | --- | --- |
 | Feature | Stable namespaced id, contract version, declared feature dependencies, install entrypoint |
-| Record kind | Kind id, schema version, validator, SI field descriptors, declared references, persistence adapter |
+| Record kind | Kind id, schema version, validator, SI field descriptors, declared references, persistence adapter, `home` (`:model` or `:version`) |
 | Query, action, view command, setup command, FileExport | Namespaced id, description, input and result schemas, examples, refusal codes (`refuses`), handler |
 | Action additions | Side effects, confirmation policy (only `none` today), Undo name, `transitions:` (the transitions of its own feature it emits through `request.contribute_transition`) |
 | Optional terms | `preconditions:` on actions and commands, sentences a caller reads; `side_effects:` on a view command that can trigger a protection boundary; `response:` on a query that answers the whole Model, naming its bounded alternative |
@@ -47,6 +47,21 @@ calls, `dictionary`, `ids`, `read`, `write` and `delete`, which are checked by p
 `dictionary` getter is called, once, and its answer must be a String starting with `ph_composer.`
 followed by a name; that admitted answer is the name publishing registers. A getter that raises is a diagnostic. The default `ph_composer.records.<kind
 id>` is not required, so a kind may keep a legacy name.
+
+**Record homes and scopes.** A `RecordKind` declares `home:` (`:model` by default, or `:version`) and
+publishes it in its descriptor and `discover`. A `:model` kind is stored on the Model; a `:version`
+kind is stored on the Building Group (`ph_composer.building_version`, which never claims its Group)
+when the Model holds Building Versions, or on the Model when the file has none yet. A
+`ReferenceTarget` declares `home:` (`:version` by default, or `:model` for Model-level targets such
+as settings and Model metadata). A `:model` kind or target may not declare or write a reference to a
+`:version` kind or target (`registration.schema_invalid` at registration, `reference.invalid` at
+runtime). `Records::Engine` and `Scope` (`active`, named `version`, `file`, `outside`) resolve each
+kind's holder, enforce read-only (`component` state) and missing-version refusals on `:version` writes,
+and scan every version for incoming references when deleting a `:model` record while scanning one
+version when deleting a `:version` record. Building Segments, Levels, Zone option settings, Attached
+zones, Dwellings and installed mechanical equipment (`vnt_`, `hws_`, `hwh_`, `hwt_`, `hou_`, `hiu_`,
+`ehr_`, `fan_`, `pmp_`) declare `home: :version`; heat pump equipment models (`hpo_`, `hpi_`) and
+shared catalog definitions stay `:model`.
 
 Publishing cannot leave a batch half published. It prepares everything that could fail first,
 writing nothing live, and then commits by assigning into the registry's maps and appending

@@ -533,8 +533,10 @@ module Sketchup
       @dictionaries.values unless @dictionaries.empty?
     end
 
-    def attribute_dictionary(name)
-      @dictionaries[name]
+    def attribute_dictionary(name, create = false)
+      return @dictionaries[name] unless create
+
+      @dictionaries[name] ||= AttributeDictionary.new(name)
     end
 
     def get_attribute(dictionary_name, key, default = nil)
@@ -972,8 +974,10 @@ module Sketchup
       end
     end
 
-    def attribute_dictionary(name)
-      @dictionaries[name]
+    def attribute_dictionary(name, create = false)
+      return @dictionaries[name] unless create
+
+      @dictionaries[name] ||= AttributeDictionary.new(name)
     end
 
     # Fixtures select their owning Model as active. Enumerate storage, including unused

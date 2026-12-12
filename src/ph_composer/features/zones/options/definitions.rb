@@ -22,6 +22,7 @@ module PhComposer
       EVIDENCE_FOLLOW_UP = ->(request, proposal) { Options.rewrite_evidence(request, proposal) }
       SEGMENTS = Records::RecordKind.new(
         :id => SEGMENT_KIND, :label => "Building Segment", :schema_version => 1, :id_prefix => "bsg",
+        :home => :version,
         :fields => FIELDS + [Records::Field.new(:key => "export_identifier", :required => true,
                                                 :schema => { "type" => "string", "pattern" => "^bseg_[a-zA-Z0-9_]+$",
                                                              "maxLength" => 100 })]
@@ -30,11 +31,11 @@ module PhComposer
       # features' settings, so adopting a copied Zone brings a Segment with no settings.
       SEGMENT_EVIDENCE = %w[id schema_version name colour export_identifier].freeze
       LEVELS = Records::RecordKind.new(:id => LEVEL_KIND, :label => "Level", :schema_version => 1,
-                                       :id_prefix => "lvl", :fields => FIELDS,
+                                       :id_prefix => "lvl", :fields => FIELDS, :home => :version,
                                        :metadata_follow_up => EVIDENCE_FOLLOW_UP)
       SETTINGS = Records::RecordKind.new(
         :id => SETTINGS_KIND, :label => "Zone option settings", :schema_version => 1, :id_prefix => "zop",
-        :owner_writes_metadata => true,
+        :owner_writes_metadata => true, :home => :version,
         :fields => [Records::Reference.new(:key => "default_segment_id", :target_kind => SEGMENT_KIND,
                                            :cardinality => "one", :required => true),
                     Records::Field.new(:key => "source_model_id", :required => true,

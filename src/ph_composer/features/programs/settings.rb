@@ -72,7 +72,8 @@ module PhComposer
         },
         :references => FIELDS.map do |key, (kind, _reserved)|
           Records::Reference.new(:key => key, :target_kind => kind, :cardinality => "one")
-        end
+        end,
+        :home => :model
       )
 
       # Moves the default from `from` to `to`, inside a delete that names a replacement. The default compared is the

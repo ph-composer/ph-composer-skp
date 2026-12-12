@@ -12,7 +12,7 @@ module PhComposer
     TRANSITION = "#{FEATURE_ID}.occurrence_independent"
     ZONE_DICTIONARY = "ph_composer.zone"
     STAMP_DICTIONARY = "ph_composer.zone_stamp"
-    ZONE_STORE = Records::EntityStore.new(ZONE_DICTIONARY)
+    ZONE_STORE = Records::EntityStore.new(ZONE_DICTIONARY, :stops_version_walk => true)
     STAMP_STORE = Records::EntityStore.new(STAMP_DICTIONARY)
     ID_PATTERN = Records::Identity.pattern("zon")
 

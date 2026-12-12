@@ -18,11 +18,12 @@ module PhComposer
       class Builder
         attr_reader :count
 
-        def initialize(model, run_id:, registry: Registry.current)
-          @model = model
+        def initialize(scope_or_model, run_id:, registry: Registry.current)
+          @scope = Scope.coerce(scope_or_model)
+          @model = @scope.model
           @run_id = run_id
           @registry = registry
-          @cursor = GeometrySnapshot::Cursor.new(model)
+          @cursor = GeometrySnapshot::Cursor.new(@scope)
           @contributors = Collection.ordered(registry.export_contributors.values)
           @sections = {}
           @count = 0
@@ -54,11 +55,12 @@ module PhComposer
         private
 
         def reader
-          records = RecordReader.new(Records::Engine.new(@model, @registry.catalog), @registry.catalog,
+          records = RecordReader.new(Records::Engine.new(@scope, @registry.catalog), @registry.catalog,
                                      :reserved => Collection.reserved(@registry),
                                      :claims => Collection.claims(@registry))
           snapshot = GeometrySnapshot.new(@cursor.entries, Sessions.for(@model).revision,
-                                          :model_dictionaries => @cursor.model_dictionaries)
+                                          :model_dictionaries => @cursor.model_dictionaries,
+                                          :version_dictionaries => @cursor.version_dictionaries)
           SnapshotReader.new(records, snapshot, :registry => @registry)
         end
       end
@@ -106,13 +108,15 @@ module PhComposer
 
       # Reads the Model; never writes. Raises Export::Blocked when data that export cannot leave out
       # would be lost.
-      def build(model, run_id:, registry: Registry.current, contributors: nil)
+      def build(scope_or_model, run_id:, registry: Registry.current, contributors: nil)
+        scope = Scope.coerce(scope_or_model)
+        model = scope.model
         catalog = registry.catalog
         session = Sessions.for(model)
         revision = session.revision
-        record_reader = RecordReader.new(Records::Engine.new(model, catalog), catalog, :claims => claims(registry),
+        record_reader = RecordReader.new(Records::Engine.new(scope, catalog), catalog, :claims => claims(registry),
                                                                                        :reserved => reserved(registry))
-        reader = SnapshotReader.new(record_reader, GeometrySnapshot.capture(model, :revision => revision),
+        reader = SnapshotReader.new(record_reader, GeometrySnapshot.capture(scope, :revision => revision),
                                     :registry => registry)
         declared = registry.export_contributors.values
         declared = declared.select { |contributor| Array(contributors).include?(contributor.name) } if contributors

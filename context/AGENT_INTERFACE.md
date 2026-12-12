@@ -68,7 +68,7 @@ optional `examples` must meet its params, which registration checks. Since API 1
 
 The agent connection's `discover` tool keeps its compact index and its `owner` page and adds
 `section` (`agent_access/discovery.rb`): `operations` (each row with its `kind`; `owner` filters),
-`features`, `record_kinds`, `reference_targets`, `extensions` (with the status meanings), `library_kinds`,
+`features`, `record_kinds` (each with `home`: `model` or `version`), `reference_targets`, `extensions` (with the status meanings), `library_kinds`,
 `refusals` (the common sets, a one-line meaning per code from `Refusals::MEANINGS`, and the
 documentation pointer), `contracts` (API, contract versions, grants, export task methods with their
 retention, Outcome and request schemas) and `guide`. A list section takes `limit` (100 by default, at

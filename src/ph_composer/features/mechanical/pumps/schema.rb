@@ -56,6 +56,7 @@ module PhComposer
 
       KIND = Records::RecordKind.new(
         :id => KIND_ID, :label => "Pump", :schema_version => 1, :id_prefix => "pmp", :fields => FIELDS,
+        :home => :version,
         :validate => ->(values) { Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA) }
       )
 

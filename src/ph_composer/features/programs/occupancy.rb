@@ -39,7 +39,7 @@ module PhComposer
 
       KIND = Records::RecordKind.new(:id => DWELLING_KIND, :label => "Dwelling", :schema_version => 1,
                                      :id_prefix => "dwl", :fields => FIELDS, :references => REFERENCES,
-                                     :validate => method(:problems))
+                                     :home => :version, :validate => method(:problems))
     end
 
     # The two structured extensions occupancy is stored in (context/CONTRACTS.md, "Occupancy"). Both are `required`:

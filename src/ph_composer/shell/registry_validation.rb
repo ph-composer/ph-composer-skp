@@ -18,6 +18,7 @@ module PhComposer
         check_operations
         check_record_kinds
         @diagnostics.concat(StoreValidation.new(@live, @staging).diagnostics)
+        @diagnostics.concat(HomeValidation.new(@live, @staging).diagnostics)
         @diagnostics.concat(TermsValidation.new(@live, @staging).diagnostics)
         check_reference_targets
         check_extensions
@@ -657,6 +658,43 @@ module PhComposer
 
       def store_problem(owner, kind, text)
         add("registration.schema_invalid", owner, kind.id, "#{kind.id} store #{text}.")
+      end
+    end
+
+    # Record homes (:model or :version) and cross-home reference rules.
+    class HomeValidation < Validation
+      def diagnostics
+        @staging.declared_record_kinds.each do |kind|
+          check_subject(owner(kind.id), kind.id, kind.home, kind.references)
+        end
+        @staging.declared_reference_targets.each do |target|
+          check_subject(owner(target.id), target.id, target.home, target.descriptor.references)
+        end
+        @diagnostics
+      end
+
+      private
+
+      def check_subject(owner, id, home, references)
+        unless Records::RecordKind::HOMES.include?(home)
+          add("registration.schema_invalid", owner, id, "#{id} home must be :model or :version.")
+        end
+        return unless home == :model
+
+        references.each do |reference|
+          next unless target_home(reference.target_kind) == :version
+
+          add("registration.schema_invalid", owner, id,
+              "#{id} lives on the Model and cannot reference #{reference.target_kind}, which lives on a version.")
+        end
+      end
+
+      def target_home(kind_id)
+        found = @staging.declared_record_kinds.find { |item| item.id == kind_id } ||
+                @live.record_kinds[kind_id] ||
+                @staging.declared_reference_targets.find { |item| item.id == kind_id } ||
+                @live.reference_targets[kind_id]
+        found&.home
       end
     end
 

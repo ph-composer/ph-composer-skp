@@ -61,6 +61,7 @@ module PhComposer
 
         KIND = Records::RecordKind.new(
           :id => KIND_ID, :label => "Hot Water Heater", :schema_version => 1, :id_prefix => "hwh", :fields => FIELDS,
+          :home => :version,
           :validate => lambda { |values|
             Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA) +
               Heaters.variant_problems(values)

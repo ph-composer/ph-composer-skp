@@ -279,7 +279,7 @@ module PhComposer
         zone.entity.make_unique if Occurrences.shared_storage?(zone.entity)
         MakeIndependentStep.isolate_groups(zone.entity.entities)
         zone = Repair.occurrence_at(model, path)
-        live = Repair.plan_with(zone, @mapping, @catalog, Records::Engine.new(model, @catalog))
+        live = Repair.plan_with(zone, @mapping, @catalog, Records::Engine.new(Scope.for_path(model, path), @catalog))
         unless live.fetch(:record) == @record && MakeIndependentStep.contents(live) == @contents
           raise CodedError.new("target.changed", "The Zone changed after Make Zone independent was previewed.")
         end
