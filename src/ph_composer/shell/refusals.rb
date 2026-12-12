@@ -23,6 +23,7 @@ module PhComposer
       "participant" => (ANY_OPERATION + %w[operation.proposal_required operation.participant_cycle
                                            proposal.foreign_write proposal.contribution_replaced]).freeze,
       "approval" => %w[access.user_required request.cancelled].freeze,
+      "user_only" => %w[access.user_required].freeze,
       "location" => %w[location.unknown location.revoked location.used location.kind_mismatch location.unavailable
                        location.setup_unreadable location.setup_unavailable].freeze
     }.freeze
@@ -120,6 +121,7 @@ module PhComposer
       approval = declaration.respond_to?(:approval) && declaration.approval
       sets << "approval" if approval
       sets << "location" if approval && !approval.standing
+      sets << "user_only" if declaration.is_a?(Declarations::Action) && declaration.user_only
       sets
     end
 

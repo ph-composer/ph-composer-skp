@@ -175,8 +175,15 @@ module PhComposer
     private_class_method :read_entry_record
 
     def valid_record?(record)
-      record.is_a?(Hash) && record["schema_version"] == SCHEMA_VERSION &&
-        ID_PATTERN.match?(record["id"].to_s) && record["name"].is_a?(String) && !record["name"].strip.empty?
+      return false unless record.is_a?(Hash) && record["schema_version"] == SCHEMA_VERSION &&
+                          ID_PATTERN.match?(record["id"].to_s) &&
+                          record["name"].is_a?(String) && !record["name"].strip.empty?
+      return false if record.key?("existing") && ![true, false].include?(record["existing"])
+      return false if record.key?("locked") && ![true, false].include?(record["locked"])
+      return false if record.key?("user_data") && !record["user_data"].is_a?(Hash)
+      return false if record.key?("extension_data") && !record["extension_data"].is_a?(Hash)
+
+      true
     end
 
     def build_record(id:, name:, existing: false, locked: false, copied_from_id: nil, user_data: {},
@@ -379,13 +386,15 @@ module PhComposer
     def count_outside_zones(entities)
       count = 0
       entities.each do |entity|
-        next unless entity.is_a?(Sketchup::Group)
+        next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
         next if VERSION_STORE.marks?(entity)
+        next if entity.is_a?(Sketchup::ComponentInstance) && entity.definition.behavior.cuts_opening?
 
-        if Records::EntityStore.stops_version_walk?(entity)
+        if entity.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(entity)
           count += 1 if Records::EntityStore.reports_outside_version?(entity)
         elsif !Records::EntityStore.envelope_excluded?([entity])
-          count += count_outside_zones(entity.entities)
+          contents = OccurrencePath.contents(entity)
+          count += count_outside_zones(contents) if contents
         end
       end
       count

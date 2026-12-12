@@ -34,7 +34,7 @@ module PhComposer
             child = entities.to_a.find { |item| item.persistent_id == persistent_id }
             return true if child.nil? || Occurrences.shared_storage?(child)
 
-            entities = Occurrences.contents(child)
+            entities = OccurrencePath.contents(child)
             false
           end
         end

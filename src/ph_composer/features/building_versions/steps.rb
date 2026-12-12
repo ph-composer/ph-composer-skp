@@ -144,17 +144,18 @@ module PhComposer
     class DeleteStep
       attr_reader :affected
 
-      def initialize(target_id:, target_path:, next_active_id:, next_order:)
+      def initialize(target_id:, target_path:, next_active_id:, next_order:, changing_active:)
         @target_id = target_id
         @target_path = target_path.dup.freeze
         @next_active_id = next_active_id
         @next_order = next_order.dup.freeze
+        @changing_active = changing_active == true
         @affected = [{ "kind" => "building_version", "id" => @target_id, "change" => "deleted" }]
       end
 
       def descriptor
         { "name" => "delete_building_version", "target_id" => @target_id, "target_path" => @target_path,
-          "next_active_id" => @next_active_id, "next_order" => @next_order }
+          "next_active_id" => @next_active_id, "next_order" => @next_order, "changing_active" => @changing_active }
       end
 
       def apply(model, _slots)
@@ -164,14 +165,13 @@ module PhComposer
                                "Building Version \"#{target.name}\" is locked. Unlock it in Manage versions before " \
                                "deleting it.")
         end
-        if @next_active_id
-          next_entry = BuildingVersions.index(model).find { |row| row.id == @next_active_id }
-          unless next_entry&.group?
-            raise CodedError.new("target.changed", "The next Building Version disappeared before delete.")
+        if @changing_active
+          next_matches = BuildingVersions.index(model).select { |row| row.id == @next_active_id }
+          unless next_matches.length == 1 && next_matches.first.group?
+            raise CodedError.new("target.changed", "The next Building Version is missing or ambiguous before delete.")
           end
         end
-        changing_active = BuildingVersions.state(model)&.fetch("active_id", nil) == @target_id
-        if Steps.will_close_for_delete?(model, target.entity, :changing_active => changing_active)
+        if Steps.will_close_for_delete?(model, target.entity, :changing_active => @changing_active)
           Steps.close_edit_context!(model)
         end
 

@@ -167,6 +167,7 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
 
     described = PhComposer::API.describe(:name => "ph_composer.building_versions.switch")
     assert_equal true, described["user_only"]
+    assert_includes described.fetch("common_refusal_sets"), "user_only"
 
     executor = PhComposer::AgentAccess::Executor.new(:tools => PhComposer::AgentAccess::Tools::TABLE)
     issued = PhComposer::AgentAccess::Tokens.issue(:capabilities => %w[read view model_write])
@@ -183,6 +184,7 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
                           "expected_revision" => @session.revision, "idempotency_key" => "k-#{action}")
       sc = res.fetch("structuredContent")
       assert_equal %w[refused access.user_required none], sc.values_at("status", "code", "effect")
+      assert_includes sc.fetch("message"), "Nothing was written."
     end
     assert_equal v2_id, BV.state(@model).fetch("active_id")
   end
@@ -235,6 +237,97 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     v1_listed = query_value("ph_composer.building_versions.list")
     assert_equal false, v1_listed.fetch("visibility_agrees")
     assert v1_listed.fetch("versions").first.fetch("hidden")
+  end
+
+  def test_duplicate_succeeds_for_paired_face_inside_unique_nested_group
+    fixture = seed_base_fixture(:with_pair => true)
+    zones = fixture.fetch(:zones)
+    zones.each do |zone|
+      faces = zone.entities.to_a.grep(Sketchup::Face)
+      faces.each { |face| zone.entities.erase_entities(face) }
+      inner = Sketchup::Group.new(zone.persistent_id + 90, Sketchup::Entities.new(faces), {}, :name => "Inner")
+      zone.entities << inner
+    end
+    solve_if_paired(fixture.fetch(:v1_group), zones)
+
+    dup = invoke("ph_composer.building_versions.duplicate", "name" => "Nested Copy")
+    assert_equal "completed", dup.fetch("status"), dup.inspect
+    v2_entry = BV.index(@model).find { |entry| entry.id == dup.dig("value", "id") }
+    v2_scope = PhComposer::Scope.active(@model)
+    paired = PhComposer::Zones::Occurrences.zones(v2_scope).flat_map do |zone|
+      PhComposer::Zones::Occurrences.faces(zone).select do |face|
+        PhComposer::Zones::Faces::FACE_STORE.read(face.entity)&.fetch("boundary_condition", nil) == "Surface"
+      end
+    end
+    assert_equal 2, paired.length
+    paired.each do |occ|
+      rec = PhComposer::Zones::Faces::FACE_STORE.read(occ.entity)
+      assert_equal v2_entry.path.first, rec.dig("adjacency", "self", "zone_path").first
+    end
+  end
+
+  def test_duplicate_validates_extension_references_against_source_version
+    install_level_ref_extension
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v1_group = fixture.fetch(:v1_group)
+    v2_id = invoke("ph_composer.building_versions.duplicate", "name" => "V2").dig("value", "id")
+    v2_group = BV.index(@model).find { |entry| entry.id == v2_id }.entity
+
+    v1_lvl = { "id" => "lvl_SOURCEONLY01", "schema_version" => 1, "name" => "Source L2", "colour" => "#334455" }
+    PhComposer::Zones::Options::LEVELS.store.write(v1_group, v1_lvl)
+    v2_lvl = { "id" => "lvl_ACTIVEONLY01", "schema_version" => 1, "name" => "Active L2", "colour" => "#554433" }
+    PhComposer::Zones::Options::LEVELS.store.write(v2_group, v2_lvl)
+
+    env_src = @level_ext.envelope("level_id" => "lvl_SOURCEONLY01")
+    BV.write_record(v1_group,
+                    BV::VERSION_STORE.read(v1_group).merge("extension_data" => { "test.bvref.level" => env_src }))
+    ok = invoke("ph_composer.building_versions.duplicate", "name" => "From V1", "source_id" => v1_id)
+    assert_equal "completed", ok.fetch("status"), ok.inspect
+
+    env_bad = @level_ext.envelope("level_id" => "lvl_ACTIVEONLY01")
+    BV.write_record(v1_group,
+                    BV::VERSION_STORE.read(v1_group).merge("extension_data" => { "test.bvref.level" => env_bad }))
+    bad = invoke("ph_composer.building_versions.duplicate", "name" => "Bad Ref", "source_id" => v1_id)
+    assert_equal %w[refused reference.invalid], bad.values_at("status", "code")
+  end
+
+  def test_delete_rejects_ambiguous_successor_and_malformed_metadata_is_unreadable
+    fixture = seed_base_fixture
+    dup_b = Sketchup::Group.new(21_000, Sketchup::Entities.new, version_dicts("bvr_AMBIGUOUS001", "DupFirst", false),
+                                :name => "DupFirst")
+    dup_b2 = Sketchup::Group.new(22_000, Sketchup::Entities.new, version_dicts("bvr_AMBIGUOUS001", "DupSecond", false),
+                                 :name => "DupSecond")
+    bad_meta = Sketchup::Group.new(23_000, Sketchup::Entities.new, {
+      BV::VERSION_DICTIONARY => { "record" => JSON.generate("id" => "bvr_BADMETA00001", "schema_version" => 1,
+                                                            "name" => "BadMeta", "extension_data" => []) }
+    }, :name => "BadMeta")
+    @model.entities << dup_b << dup_b2 << bad_meta
+
+    bad_entry = BV.index(@model).find { |entry| entry.entity.equal?(bad_meta) }
+    assert_equal "unreadable", bad_entry.state
+    del = invoke("ph_composer.building_versions.delete", "version_id" => fixture.fetch(:v1_id))
+    assert_equal %w[refused building_version.last_version], del.values_at("status", "code")
+  end
+
+  def test_delete_inactive_group_while_component_is_active_and_component_outside_count
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v2_id = invoke("ph_composer.building_versions.duplicate", "name" => "V2").dig("value", "id")
+    comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new, :name => "ActiveComp")
+    comp_ver = Sketchup::ComponentInstance.new(25_000, comp_def, version_dicts("bvr_COMPACTIVE01", "Comp", false))
+    @model.entities << comp_ver
+    BV.write_state(@model, :active_id => "bvr_COMPACTIVE01", :order => ["bvr_COMPACTIVE01", v1_id, v2_id])
+
+    del = invoke("ph_composer.building_versions.delete", "version_id" => v2_id)
+    assert_equal "completed", del.fetch("status"), del.inspect
+    assert_equal "bvr_COMPACTIVE01", del.dig("value", "active_id")
+
+    zone_rec = PhComposer::Zones::ZONE_STORE.read(fixture.fetch(:zone_a))
+    out_zone = build_plain_zone(96_000, "zon_OUTCOMP00001", fixture.fetch(:asm_id), zone_rec)
+    wrap_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([out_zone]), :name => "WrapComp")
+    @model.entities << Sketchup::ComponentInstance.new(96_100, wrap_def, {})
+    assert_equal 1, query_value("ph_composer.building_versions.list").fetch("outside_count")
   end
 
   private
@@ -344,6 +437,21 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     res = PhComposer::API.query(:context => @context, :name => name, :params => params)
     assert_equal "completed", res["status"], "#{name}: #{res.inspect}"
     res.fetch("value")
+  end
+
+  def install_level_ref_extension
+    @level_ext = PhComposer::Records::Extension.new(
+      :namespace => "test.bvref.level", :schema_version => 1, :export_relevance => "local_only",
+      :references => [{ "path" => "$.level_id", "target_kind" => PhComposer::Zones::Options::LEVEL_KIND,
+                        "cardinality" => "one" }]
+    )
+    ext = @level_ext
+    feature = Module.new do
+      define_singleton_method(:install) do |registry|
+        registry.feature("test.bvref", :contract_version => 1, :requires => ["ph_composer.zones"]).extension(ext)
+      end
+    end
+    PhComposer::Registry.install([feature])
   end
 
   def invoke(name, params)

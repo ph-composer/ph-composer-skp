@@ -10989,6 +10989,7 @@ Every operation answers the codes of its kind's set besides its own, and an oper
 | `file_export` | `request.malformed`, `request.api_version`, `request.capability_denied`, `session.unknown`, `access.revoked`, `session.busy`, `params.invalid`, `operation.failed` |
 | `participant` | `request.malformed`, `request.api_version`, `request.capability_denied`, `session.unknown`, `access.revoked`, `session.busy`, `params.invalid`, `operation.failed`, `operation.proposal_required`, `operation.participant_cycle`, `proposal.foreign_write`, `proposal.contribution_replaced` |
 | `approval` | `access.user_required`, `request.cancelled` |
+| `user_only` | `access.user_required` |
 | `location` | `location.unknown`, `location.revoked`, `location.used`, `location.kind_mismatch`, `location.unavailable`, `location.setup_unreadable`, `location.setup_unavailable` |
 
 What each common code means, as the agent connection's discover section `refusals` gives it:
@@ -74068,7 +74069,7 @@ Delete one unlocked Building Version and activate the next remaining one. Owner:
 
 Undo step: Delete Building Version. Erases the Building Group and its version-owned records, and updates the active version.
 
-Refuses: `building_version.last_version`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+Refuses: `building_version.last_version`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74129,7 +74130,7 @@ Copy a Building Version Group with all nested geometry and version-owned records
 
 Undo step: Duplicate Building Version. Copies the Building Group, updates visibility and locks, and activates the copy.
 
-Refuses: `building_version.duplicate_name`, `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `building_version.duplicate_name`, `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74209,7 +74210,7 @@ Rename one Building Version, even when Locked. Owner: `ph_composer.building_vers
 
 Undo step: Rename Building Version. Updates the Building Version name and its Group name.
 
-Refuses: `building_version.duplicate_name`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `building_version.duplicate_name`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74276,7 +74277,7 @@ Set the display order of the Building Versions in the file. Owner: `ph_composer.
 
 Undo step: Reorder Building Versions. Updates the Model's Building Version order.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74340,7 +74341,7 @@ Mark or unmark a Building Version as the Existing building (at most one). Owner:
 
 Undo step: Mark Existing Building Version. Updates Existing flags across the Building Versions.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74404,7 +74405,7 @@ Lock or unlock a Building Version. Owner: `ph_composer.building_versions`.
 
 Undo step: Lock Building Version. Updates the version lock flag and Group lock (closing an open edit context when locking the active version).
 
-Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74468,7 +74469,7 @@ Make the named Building Version active, showing it and hiding and locking every 
 
 Undo step: Switch Building Version. Updates the active Building Version mark, visibility, and locks.
 
-Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` common set.
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 

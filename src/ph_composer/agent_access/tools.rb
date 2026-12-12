@@ -123,7 +123,7 @@ module PhComposer
              caller.capabilities.include?(Declarations::CAPABILITIES.fetch("action"))
             return Outcome.refused("access.user_required",
                                    "Only the user in SketchUp can run #{action.name}. Ask the user to run it " \
-                                   "directly.", :revision => session.revision)
+                                   "directly.", :mutation => true, :revision => session.revision)
           end
         end
 

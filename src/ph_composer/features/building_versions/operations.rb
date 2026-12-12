@@ -47,15 +47,16 @@ module PhComposer
         EditContext.shown!(model) if Steps.will_close_for_duplicate?(model)
         trimmed = checked_unique_name!(entries, name)
 
+        source_engine = Records::Engine.new(Scope.for_entry(model, source), request.registry.catalog)
         existing_ids = entries.filter_map(&:id)
         new_id = Records::Identity.fresh(ID_PREFIX, existing_ids, request.engine.identity)
         extension_data = Records::Extension.copy_data(
-          source.record.fetch("extension_data", {}), request.registry.catalog, "Building Version", source.id,
-          { source.id => new_id }, :engine => request.engine
+          source.record["extension_data"] || {}, request.registry.catalog, "Building Version", source.id,
+          { source.id => new_id }, :engine => source_engine
         )
         copy_record = BuildingVersions.build_record(
           :id => new_id, :name => trimmed, :existing => false, :locked => false, :copied_from_id => source.id,
-          :user_data => source.record.fetch("user_data", {}), :extension_data => extension_data
+          :user_data => source.record["user_data"] || {}, :extension_data => extension_data
         )
         current_order = current_order(model, entries)
         next_order = current_order + [new_id]
@@ -102,8 +103,9 @@ module PhComposer
         next_order = order - [target.id]
         current_active = BuildingVersions.state(model)&.fetch("active_id", nil)
         changing_active = current_active == target.id
+        id_counts = entries.filter_map(&:id).tally
         next_active = if changing_active
-                        group_ids = group_entries.filter_map(&:id) - [target.id]
+                        group_ids = group_entries.filter_map(&:id).select { |id| id_counts[id] == 1 } - [target.id]
                         next_group_id(next_order, group_ids, position)
                       else
                         current_active
@@ -116,7 +118,8 @@ module PhComposer
           EditContext.shown!(model)
         end
         step = DeleteStep.new(:target_id => target.id, :target_path => target.path,
-                              :next_active_id => next_active, :next_order => next_order)
+                              :next_active_id => next_active, :next_order => next_order,
+                              :changing_active => changing_active)
         scopes = [PhComposer::Operations::EntityScope.new(target.path[0...-1]), MutationScope.new]
         proposal.add_step(step, :scopes => scopes)
         { "deleted_id" => target.id, "active_id" => next_active }
