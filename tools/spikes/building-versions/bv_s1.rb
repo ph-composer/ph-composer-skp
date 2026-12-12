@@ -309,13 +309,14 @@ module BuildingVersionsS1
 
     # ---------------------------------------------------------------- the copy-watcher patch
 
-    # The session's `container_added` for a version Group, or for anything inside one, is dropped, so the copy
+    # The session's `container_added` for a version Group, for a root Group sharing a version's definition (a
+    # native copy that arrived without its dictionaries), or for anything inside one, is dropped, so the copy
     # watchers never repair a version's copy. Every other host event passes.
     module DropVersionCopies
       def host_event(kind, *arguments)
-        return super unless kind == :container_added && BuildingVersionsS1.drop?(arguments.first)
+        return super unless kind == :container_added && (reason = BuildingVersionsS1.drop?(arguments.first))
 
-        BuildingVersionsS1.dropped << BuildingVersionsSpike.describe(arguments.first)
+        BuildingVersionsS1.dropped << BuildingVersionsSpike.describe(arguments.first).merge("reason" => reason)
         nil
       end
     end
@@ -334,10 +335,19 @@ module BuildingVersionsS1
       { "armed" => false, "dropped" => @dropped&.length }
     end
 
+    # Why `entity` is a version's copy or inside one, or false.
     def drop?(entity)
       return false unless @armed && entity.respond_to?(:valid?) && entity.valid?
+      return "version mark" if version?(entity)
+      return "shares a version's definition" if shares_version_definition?(entity)
+      return "inside a version" if inside_version?(entity)
 
-      version?(entity) || inside_version?(entity)
+      false
+    end
+
+    def shares_version_definition?(entity)
+      (entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)) &&
+        entity.definition.instances.any? { |instance| instance != entity && version?(instance) }
     end
 
     def inside_version?(entity)
@@ -391,7 +401,8 @@ module BuildingVersionsS1
       return unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
       row = { "at" => Time.now.strftime("%H:%M:%S.%L"), "arrived" => S.describe(entity),
-              "id" => S.attempt { version_id(entity) } }
+              "id" => S.attempt { version_id(entity) },
+              "shares_version_definition" => S.attempt { shares_version_definition?(entity) } }
       @finished << row
       UI.start_timer(0, false) { finish_copy(entity, row) }
     rescue StandardError => error
@@ -405,7 +416,11 @@ module BuildingVersionsS1
       id = version_id(entity)
       same = versions.select { |group| version_id(group) == id }
       row["versions_with_id"] = same.length
-      return row["finish"] = "not a version copy" unless id && same.length > 1
+      row["dictionaries_on_arrival"] = S.attempt { (entity.attribute_dictionaries || []).map(&:name).sort }
+      unless id && same.length > 1
+        reason = shares_version_definition?(entity) ? "shares a version's definition but carries no mark" : nil
+        return row["finish"] = reason ? "not recognised by id: #{reason}" : "not a version copy"
+      end
 
       source = (same - [entity]).first
       model = Sketchup.active_model
