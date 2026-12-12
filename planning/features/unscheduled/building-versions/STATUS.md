@@ -88,8 +88,9 @@ end the stage:
 - **BV-24.** A Scene restores visibility but never the lock. A correction after a Scene change in a transparent
   operation joins the previous Undo entry, so one Undo takes back the user's last action and the correction
   together; in its own operation it adds an entry and clears Redo.
-- **BV-37.** A native copy arrives with its dictionaries and name and is recognised, but finishing it in deferred
-  work ends the native Move: a typed array count or distance after the move is lost. Finished transparently it
+- **BV-37.** A native copy arrives with its dictionaries and name and is recognised, but with the finisher armed
+  a typed array count or distance after the move is lost; whether the finish or its hide and lock causes it is
+  one reading still owed. Finished transparently it
   undoes with the copy in one step; in its own operation, the first Undo leaves an unfinished copy.
 
 Also for BV-S3: copying the open version leaves the edit path inside the hidden, locked source; a locked Group

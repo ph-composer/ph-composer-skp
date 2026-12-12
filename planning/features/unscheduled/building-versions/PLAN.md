@@ -147,8 +147,8 @@ two Groups with one version id; the one remembered from before the commit is the
 then runs Duplicate's steps 2 to 4 on the copy (make every level unique, write a new version record named
 as a copy, rewrite the pairs' paths), hides and locks it, and leaves the active id alone. Unlike
 Duplicate it does not make the copy active. Measured in BV-S1 ([results](evidence/bv-s1-host-checks.md#part-2-the-native-gestures)): the copy arrives with its instance
-dictionaries and name and is recognised, but finishing it in deferred work ends the native Move, so a typed
-array count or distance after the move is lost; transparent, the finish undoes with the copy in one step. BV-37
+dictionaries and name and is recognised, but with the finisher armed a typed array count or distance after
+the move is lost (the cause, the finish itself or its hide and lock, is not yet separated); transparent, the finish undoes with the copy in one step. BV-37
 returns to Ed on that timing. If the copy cannot be recognised as that version's copy, it is erased with a
 notice that offers Duplicate. A locked Group cannot be copied natively ([SP-3](evidence/host-spikes.md#sp-3-lock)),
 so only the unlocked active version can be the source.
