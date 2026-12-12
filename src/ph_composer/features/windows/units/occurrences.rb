@@ -93,9 +93,15 @@ module PhComposer
           end
         end
 
-        def resolve(model, reference, mutable: false)
+        # Every occurrence keyed by path, from one walk. Pass it to `resolve` as `index:` to resolve many
+        # references against one Model state without a walk each.
+        def index(model)
+          all(model).group_by(&:path)
+        end
+
+        def resolve(model, reference, mutable: false, index: nil)
           path = reference.fetch("entity_path")
-          found = all(model).select { |item| item.path == path }
+          found = index ? index.fetch(path, []) : all(model).select { |item| item.path == path }
           raise CodedError.new("target.not_found", "The Window unit occurrence no longer exists.") if found.empty?
           raise CodedError.new("target.ambiguous", "The Window occurrence path is ambiguous.") unless found.length == 1
 
