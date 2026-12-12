@@ -95,7 +95,7 @@ module PhComposer
 
         def self.face_record_id!(record)
           id = record.is_a?(Hash) ? record["id"] : nil
-          return id if id.is_a?(String) && Faces::ID_PATTERN.match?(id)
+          return id if id.is_a?(String) && id.valid_encoding? && id.ascii_only? && Faces::ID_PATTERN.match?(id)
 
           raise CodedError.new("record.unreadable", "A Face record has an invalid id.")
         end

@@ -619,7 +619,8 @@ class BuildingVersionsCreationAndAdoptionTest < PhComposerTestCase
   private
 
   def malformed_face_samples(base)
-    [123, "bad", ""].map { |bad_id| JSON.generate(base.merge("id" => bad_id)) } + %w[false null]
+    [123, "bad", ""].map { |bad_id| JSON.generate(base.merge("id" => bad_id)) } +
+      ['false', 'null', '{"id":"fac_\udc00"}']
   end
 
   def seed_shared_wrapper_in_inactive_and_root(inactive)
