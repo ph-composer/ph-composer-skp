@@ -447,3 +447,91 @@ The model script (`s3_bench.rb`) and its output are kept with the session notes,
   construction and also separates Units that share a plane but stand apart.
 - **Speed up `Polygons.overlap?`.** It would only shrink the constant, at more risk to findings. Once
   indexed, few pairs reach it.
+
+## The swap residual after stage 3
+
+Stage 3 left `units.swap_type` of 240 Units at 9.8 s on large-root, about 41 ms a row. Ed scopes the fix.
+
+**Run.** PR #744's build `b90e0109ddc2` (head `8b994a87`), SketchUp 26.1.188, Ruby 3.2.2, a fresh process per
+file, on copies of medium-root and large-root with BV-S0's file hashes. The driver commits the swap-target
+Type as stage 3's did, then previews the swap of every tenth Unit: three plain runs, one with timing wrappers,
+three with the what-if below, and one more with wrappers. It quits without saving. Driver, probe and raw lines
+are in [evidence/swap/](evidence/swap/); the probe loads stage 3's `evidence/s3/s3_probe.rb`, which lands with
+PR #744. The installed build was restored afterwards, as in stage 3 (`evidence/swap/out/restored-build.json`).
+
+| File | Swapped Units | Units in the file | Swap preview | Walks of the Model | One walk in `Repairs.targets` | Outcome hash |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| medium-root | 36 | 360 | 379 ms | 41 | 163 ms | match |
+| large-root | 240 | 2,400 | 9,379 ms | 245 | 1,346 ms | match |
+
+Medians of three runs. The wrappers add 7% on large-root (10,056 ms profiled).
+
+**Phases on large-root.** Times are inclusive, so an indented row is part of the row above it. Each figure is
+the sum over its calls.
+
+| Phase | Calls | Now | One walk |
+| --- | ---: | ---: | ---: |
+| `Repairs.swap_type`, the handler | 1 | 9,998 ms | 1,322 ms |
+| &nbsp;&nbsp;`Repairs.targets`, one `Occurrences.resolve` per Unit | 240 | 8,768 ms | 98 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;`Occurrences.all`, a walk of the whole Model (all callers) | 245 / 6 | 8,809 ms | 244 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Units.read` inside the walks | 1,254,645 / 30,726 | 6,137 ms | 175 ms |
+| &nbsp;&nbsp;`ReadContext#outsider_outlines` (2,160 outlines) | 1 | 454 ms | 428 ms |
+| &nbsp;&nbsp;`SwapStep.new` | 1 | 516 ms | 516 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;`MutationScope#capture` | 1 | 241 ms | 240 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;`SwapStep#prepare_item` | 240 | 131 ms | 129 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`HostGuard.capture` | 240 | 10 ms | 9 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;`SwapStep#check_fit!` | 1 | 98 ms | 98 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;`SwapStep#admit_type!` | 241 | 24 ms | 20 ms |
+| &nbsp;&nbsp;&nbsp;&nbsp;`DefinitionIndex.resolve` (`@index.each_key` and the target) | 2 | 1 ms | 1 ms |
+| &nbsp;&nbsp;`ReadContext#host`, a writable host per glued Unit | 240 | 140 ms | 137 ms |
+| `Proposal#digest` | 1 | 55 ms | 55 ms |
+
+The candidates the stage 3 note named are all small: `ReadContext#host` costs 0.6 ms a row,
+`HostGuard.capture` 0.04 ms a row, the definition index loop and `admit_type!` 25 ms together,
+`MutationScope#capture` 241 ms once, and `Proposal#digest` 55 ms once.
+
+**Cause.** `Repairs.targets` resolves each chosen reference with `Occurrences.resolve`, and `resolve` walks
+the whole Model (`Occurrences.all`) to find one path. A walk reads the Unit record of every container in the
+file, about 5,100 on large-root, and costs 36 ms there and 5.4 ms on medium-root. 240 Units make 240 walks.
+The swap therefore grows with swapped Units × Units in the file; "41 ms a row" is large-root's walk. The Type
+change never calls `targets`, which is why it previews 2,400 rows in 1.6 s.
+
+A commit pays the same again: `Dispatch#run` calls the handler a second time before it compares digests.
+This was read from the code, not measured.
+
+**The what-if.** In the probe's process only, `Occurrences.all` answered its first walk again while
+`Repairs.targets` ran. The product code was unchanged. That cut the preview from 9,379 ms to 1,346 ms on
+large-root, and from 379 ms to 163 ms on medium-root, with the same outcome hash on both files.
+
+**The same pattern elsewhere**, read from the code and not measured:
+
+| Caller | Walks |
+| --- | --- |
+| `Repairs.targets`: `swap_type`, `reset_to_type`, `remove`, `copied_identities` | one per chosen Unit, at preview and again at commit |
+| `RemoveStep.new` and `RemoveStep#apply` | one per removed Unit at preview, one per removed Unit at apply |
+| `Metadata.update` and `UpdateUnitStep#apply` | one per updated Unit |
+| `IdentityStep#apply` | one per repaired copy |
+
+### Proposed fix
+
+One walk per action, looked up by path.
+
+- `Occurrences.index(model)` returns `all(model)` grouped by path. `Occurrences.resolve` takes an optional
+  `index:` and looks the path up there; without it, it walks as now. This follows Zones'
+  `resolve_face(..., :index => index)`.
+- Refusals stay the same, with the same codes in the same order: `target.not_found`, `target.ambiguous`,
+  `target.changed`, `target.shared_definition`, `target.locked`. The one walk still refuses a Unit record
+  stored on a Group anywhere in the file, as every walk does now.
+- **Scope A, the measured cost:** `Repairs.targets` builds the index once. That covers the preview and commit
+  of swap, reset, remove and copied identities. Expected: large-root swap from 9.4 s to about 1.35 s, as the
+  what-if measured.
+- **Scope B, the same pattern:** also `Metadata.update`, `UpdateUnitStep#apply` and `IdentityStep#apply`. Each
+  apply resolves every row before it writes any, so one index per apply is safe. Remove needs more: each
+  `RemoveStep` erases its Unit before the next step applies, so one index cannot serve several steps. Remove
+  would need one batch step, which is a larger change.
+- **Test:** one focused test. A swap of two Units and a swap of six walk the Model the same number of times,
+  counted on `Occurrences.all`. The existing swap tests hold the refusals.
+
+The 1.35 s left after Scope A has no single large term: the outsider outlines take 0.43 s (one
+`DefinitionGeometry.matches?` each), `SwapStep.new` 0.52 s, six walks 0.24 s and the hosts 0.14 s. No fix is
+proposed for it.
