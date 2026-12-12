@@ -77,6 +77,30 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal "none", second.fetch("effect")
   end
 
+  def test_solve_batches_full_pair_updates_into_one_face_record_step
+    wall(103, 0, 0, 4, 0, 3, :east)
+    wall(104, 0, 0, 4, 0, 3, :west)
+    wall(113, 10, 0, 14, 0, 3, :east)
+    wall(114, 10, 0, 14, 0, 3, :west)
+    author
+
+    steps = []
+    orig_new = PhComposer::Zones::FaceRecordStep.method(:new)
+    result = PhComposer::Zones::FaceRecordStep.stub(:new, lambda { |**kwargs|
+      steps << kwargs
+      orig_new.call(**kwargs)
+    }) do
+      solve(all_references)
+    end
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal 2, result.dig("value", "pair_ids").length
+    assert_equal 1, steps.length
+    assert_equal "updated", steps.first.fetch(:change)
+    assert_equal 4, steps.first.fetch(:updates).length
+    assert_equal %w[Surface Surface Surface Surface], boundary_conditions
+  end
+
   def test_wholly_covered_glued_face_is_not_cut_while_its_larger_counterpart_splits
     wall(105, 0, 0, 4, 0, 3, :east)
     wall(106, 0, 1, 3, 0, 3, :west)
