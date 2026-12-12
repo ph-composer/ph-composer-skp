@@ -384,12 +384,14 @@ module BuildingVersionsS1
       end
     end
 
-    def arm_finisher(model = Sketchup.active_model)
+    # `transparent: true` joins the finish to the copy's own Undo entry instead of making one of its own.
+    def arm_finisher(model = Sketchup.active_model, transparent: false)
+      @finish_transparent = transparent
       @finished ||= []
       @finisher ||= CopyFinisher.new
       model.entities.remove_observer(@finisher)
       model.entities.add_observer(@finisher)
-      { "armed" => true }
+      { "armed" => true, "transparent" => transparent }
     end
 
     def disarm_finisher(model = Sketchup.active_model)
@@ -425,7 +427,7 @@ module BuildingVersionsS1
       source = (same - [entity]).first
       model = Sketchup.active_model
       new_id = "bv_spike_#{(Time.now.to_f * 1000).to_i.to_s(36)}"
-      model.start_operation("Spike finish copied version", true)
+      model.start_operation("Spike finish copied version", true, false, @finish_transparent == true)
       made = PhComposerVersionsFixture.make_unique_deep(entity)
       records = write_dictionaries(source, entity, new_id, "#{source.name} copy")
       pairs = rewrite_pairs(entity)

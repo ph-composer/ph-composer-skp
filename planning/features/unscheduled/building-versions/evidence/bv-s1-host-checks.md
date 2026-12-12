@@ -1,8 +1,8 @@
 # Building versions: BV-S1 host check results
 
 DATE: 2026-12-12
-STATUS: Part 1 (bridge only) measured on SketchUp 26.1.188 with no crash. Part 2 (native gestures) owed to a
-sitting with Ed at the Mac. Not yet folded into the host record
+STATUS: Measured on SketchUp 26.1.188 with no crash: Part 1 through the bridge, Part 2 in one sitting with Ed at
+the Mac (2026-12-12). Not yet folded into the host record
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -110,8 +110,8 @@ Version" (unlock, then `active_path = [group]`); `close_active`; a transparent o
 committed. Edit then read "Undo Close". Native Undo: "Close" returned the path into the Group **and left it
 unlocked**; "Spike Open Version" left the root with the Group locked; "Spike lock version" unlocked it. The
 transparent re-lock joined the Ruby `close_active`'s "Close" entry and was undone with it, as the host record's
-"context changes" row says, and not as its "transparent Ruby operation" row says for a Volume left by Escape. The
-native Escape is Part 2's reading.
+"context changes" row says, and not as its "transparent Ruby operation" row says for a Volume left by Escape. A
+native Escape in Part 2 gave the same result.
 
 ## Check 10: a line group into the Group
 
@@ -157,7 +157,7 @@ On `baseline`, Zones at [Building, Storey, Zone].
 | Piping and Ducting links | `context.open` on the Storey, lines drawn there, `piping.groups.make` and `ducting.groups.make`: each made at [Building, Storey, group] |
 | Shading mark | `shading.assign` on a Group inside the Building Group: set |
 | Thermal-bridge assignment | `types.create`, `edges.candidates` on a nested Zone, `edges.assign`: assigned |
-| Interactive tools | No computer-use grant in Part 1; the edge tool's background-click probe moves to Part 2 |
+| Interactive tools (Part 2) | The thermal-bridge edge tool, armed by `edge_tool.choose`: two background clicks on a nested Zone's Edge assigned nothing; one real pointer click assigned the type to that Edge, [Building, Storey, Zone, Edge], in one Undo step, "Assign Thermal Bridge" |
 
 ## Scene callback (BV-24)
 
@@ -173,7 +173,7 @@ with that version shown (`use_hidden_objects` true), and "No hidden objects" (fa
 | Undo entry for a Scene selection | None |
 | Correction at `percent_done` 1.0, transparent | Deferred to a timer, it applied version visibility again and the versions agreed. **It added no Undo entry, but joined the previous one**: one native Undo of that entry reverted the earlier action and the correction together, leaving the Scene's visibility (source shown and locked, copy hidden and unlocked), and no callback ran to correct it again |
 | Correction, not transparent | Its own entry, "Undo Spike Scene correction", which clears Redo; Undo restores the Scene's wrong visibility |
-| A Scene tab click | Part 2 |
+| A Scene tab click (Part 2) | The same as `selected_page=`: one `frameChange` at 1.0, two `onContentsModified`; the correction ran and the versions agreed. In a fresh process with nothing on the Undo stack, the transparent correction became its own entry, "Undo Spike Scene correction" |
 
 ## Check 16: the corner ticks' cost
 
@@ -186,7 +186,7 @@ corner. Frame time over a 60-frame orbit, each frame forced by `view.refresh`, t
 | 2 | 67.07, 72.05 | 68.56, 71.93 | 0.08, 0.13 |
 | 3 | 66.48, 69.98 | 66.31, 70.39 | 0.07, 0.10 |
 
-No measurable cost at 200 Zones. How they read at ordinary zoom is Part 2.
+No measurable cost at 200 Zones. Ed read them on `large-v2` at a three-quarter view (Part 2): clear enough.
 
 ## Check 11
 
@@ -202,24 +202,63 @@ Answered on the 2026 floor by SP-2 (BV-55); nothing run.
 - **The open watch** (`InstanceObserver` on each version), driven by `active_path=` and `close_active`: `onOpen`
   and `onClose` logged, and the re-lock on close committed in a transparent operation.
 
-## Part 2: owed
+## Part 2: the native gestures
 
-Native copy by Option-Move and by Copy and Paste, then an array and a typed distance (check 15, BV-37); native
-Move and Option-Move of a locked Group; double-click into the Building Group and Escape out; a Scene tab click;
-the corner ticks read by Ed on `large-v2`; the edge tool's background click.
+One sitting, 2026-12-12, one access card and one full-screen hold. Each copy gesture ran in a fresh process on a
+copy of the two-version file with every prototype armed: the recorder, the copy-watcher patch, the native-copy
+finisher, the Scene correction and the open watch. Background clicks landed on the viewport and the Scene tabs;
+held drags, the double-click, typing and the edge tool used the hold.
+
+| Gesture | Result | Reading |
+| --- | --- | --- |
+| Option-Move of the active Building Group: click, move, click; and a held drag (check 15, BV-37) | The copy arrives with every instance dictionary and the name, and the finisher recognises and finishes it | Each copy (49076, 49160) arrived with all three dictionaries and the source's name, over the source's definition. The deferred finisher found two Groups with one version id, made the copy unique (7 Groups), wrote a new id and the records, rewrote 4 endpoints, then hid and locked it. The patch dropped its `container_added`; no repair ran. Readings against the source as Duplicate's: Groups, Units, Volume lock, pairs inside the copy, Face records differing only in paths |
+| Undo after Option-Move, finisher in its own operation | Two entries | "Spike finish copied version", then "Copy". Undoing the finish alone left a visible, unfinished copy sharing every id with its source |
+| Undo after Option-Move, finisher transparent | One entry | One "Undo Copy" removed the copy and the finish together |
+| Copy, then Edit > Paste, click to place | As Option-Move | Copy 49260 arrived with its dictionaries and name, was finished, hidden and locked; one "Undo Paste" removed both (finisher transparent) |
+| Option-Move, then "3x" typed (array) | **No array** with the finisher armed | One copy, finished; the Measurements box held nothing after the finisher ran. Control with the finisher off: "3x" made three copies, each carrying the source's version id, and one "Undo Array" removed all three |
+| Option-Move, then "20m" typed (distance) | **Ignored** with the finisher armed | The Measurements box stayed empty and the finished copy stayed where it was dropped |
+| Native Move (M) of a locked Group, by drag and by click, move, click; then with Option | Nothing moves and nothing is copied | Pressing M with the locked Group selected cleared the selection; it stayed in place and no copy was made. Inference still reached a Face inside it |
+| Double-click into the active, unlocked Building Group, then Escape | Opens and closes; the re-lock joins the native "Close" | `onOpen` and `onClose` logged; the transparent re-lock on close committed. "Undo Close" put the path back inside the Group, unlocked; "Undo Open" left the root, and the watch then locked it again on the close that Undo caused, a Ruby write after an Undo |
+| Double-click on a locked Building Group | Selects, does not open | Drawn red, selected; no `onOpen`, path unchanged |
+| Scene tab click | See the Scene table | |
+| The corner ticks on `large-v2` | Ed: clear enough | Three-quarter view of the 200-Zone version |
+| The edge tool one Group deeper | See check 6 | |
 
 ## Results that change the plan
 
 | Result | HOST-CHECKS row | Then |
 | --- | --- | --- |
-| The transparent Scene correction joins the previous Undo entry, so one Undo takes back the user's last action and the correction together; a non-transparent one adds an entry and clears Redo | "the correction adds an Undo entry" | BV-24 returns to Ed |
-| Duplicate: every native reading holds and the copy alone reads as its source | | No change. Large takes 14.8 s, under the proposed 30 s (BV-31 still Ed's) |
+| The Scene correction cannot be both silent and safe: transparent, it joins the previous Undo entry (or becomes its own on an empty stack), so one Undo takes back the user's last action and the correction together; not transparent, it adds an entry and clears Redo. A Scene also restores visibility only, never the lock | "the correction adds an Undo entry" | BV-24 returns to Ed |
+| A native copy arrives with its dictionaries and is recognised, but finishing it in deferred work ends the native Move: a typed array count or distance after the move is lost. Finished in its own operation, Undo takes two steps and the first leaves an unfinished copy; transparent, one step | "A native copy arrives without its dictionaries, or cannot be told from its source": not met. BV-37's finish timing is new | BV-37 returns to Ed |
+| A double-click does not open a locked Group, so a version locked while closed (lock-while-closed) cannot be entered natively | None (BV-P9 already proposes no lock on the active version) | Recorded for BV-P9 |
+| Copying the open version leaves the edit path inside the source, now hidden and locked; closing first costs one Undo entry | None | Recorded for BV-S3's Duplicate |
+| Duplicate: every native reading holds and the copy alone reads as its source; large takes 14.8 s, under the proposed 30 s (BV-31 still Ed's) | | No change |
 
 ## Contradictions with the host record
 
-- **A transparent operation after a Ruby `close_active`** joined the "Close" entry and was undone with it. The
-  host record's row on a transparent Ruby operation says one joins the previous Ruby operation, not SketchUp's
-  Open or Close, and that a Volume re-locked after Escape stayed locked through "Undo Close". Its own row on
-  context changes says a transparent protection joined to a close is undone with it. Either a Ruby `close_active`
-  makes a joinable entry and a native Escape does not, or a Volume behaves differently from a plain Group. Part 2's
-  Escape with the open watch armed separates the two.
+- **A transparent operation after a close.** The host record's row on a transparent Ruby operation says it joins
+  the previous Ruby operation, not SketchUp's Open or Close, and that a Volume re-locked by Spaces after Escape
+  stayed locked through "Undo Close". Here a transparent re-lock after a Ruby `close_active` and after a native
+  Escape alike joined the "Close" entry: one "Undo Close" reopened the Group unlocked. The row on context changes
+  already says a transparent protection joined to a close is undone with it. The Volume reading stands as
+  measured; Spaces' own reconciler acts on Undo there, which a plain Group does not have.
+- **A transparent operation with nothing before it.** On a fresh Undo stack it became its own named entry.
+
+## Proposed rows for the host record
+
+The spikes' fifteen rows stand as proposed in [host-spikes.md](host-spikes.md#proposed-rows-for-the-host-record).
+BV-S1 adds these, all measured on 26.1.188, 2026-12-12:
+
+| Fact | Consequence |
+| --- | --- |
+| A Ruby `Group#copy` of a Group holding nested Groups, then `make_unique` top down at every level, keeps every nested Group's and instance's dictionaries, name, lock and visibility, keeps Window Units glued and coplanar to the copy's own Faces, and keeps Space Volumes locked. Every Group and Face below the copy gets a new persistent id; record ids are untouched | A scripted copy of a whole building can keep its records, glue and Volume protection; only references by persistent-id path need rewriting |
+| Making 2,721 nested Groups unique took 12.9 to 13.3 s on 200 Zones (4.9 ms a Group), and 0.32 s for 411 on 30 Zones; the commit after it 1.2 s and 0.17 s | A copy of a large building costs mostly in Make Unique, and runs in one operation the session waits on |
+| A native copy of a Group (Option-Move by click or held drag, Copy and Paste) arrives with its instance dictionaries and its name, over the source's definition | A copy can be told from its source by a record id both carry |
+| A Ruby operation committed in deferred work right after a native Option-Move, transparent or not, ends the Move: a typed array count ("3x") or distance ("20m") after it is not applied | Work that finishes a native copy must wait until the Move tool has left it, or the user loses the array and the typed distance |
+| A transparent operation committed right after a native gesture joins the gesture's Undo entry ("Copy", "Paste"); one in its own operation is a second entry, undone first | Follow-up work on a native copy that must undo with the copy is transparent |
+| A transparent operation after a close (Ruby `close_active` or native Escape) joins the "Close" entry and is undone with it. On an empty Undo stack a transparent operation is an entry of its own | A re-lock on close is undone by "Undo Close"; a protection cannot rely on a transparent write to outlive the Undo of its trigger |
+| A double-click on a locked Group selects it and does not open it; the native Move tool, with or without Option, neither moves nor copies a locked Group | A Group locked while closed cannot be entered or moved natively |
+| `View#inputpoint` and `View#pick_helper` ignore a hidden Group's geometry; a locked, shown Group is inferred and picked as an unlocked one | Hiding, not locking, keeps the user from snapping to another version |
+| Selecting a Scene (tab click, View > Animation, `Pages#selected_page=`) restores hidden flags but never a lock, adds no Undo entry, calls `FrameChangeObserver#frameChange` once per frame with `percent_done` ending at exactly 1.0 (once at 1.0 with transitions off), and calls `PagesObserver#onContentsModified` twice | A Scene change is heard at `percent_done` 1.0; correcting visibility after it either joins the previous Undo entry or adds one |
+| The thermal-bridge edge tool, a Ruby tool, assigns from a real pointer click but not from a background (synthetic) click | Background control cannot drive PH-Composer's pointer tools |
+| An overlay that reads a Group's bounds every frame and draws 24 lines and a label costs 0.07 to 0.08 ms of Ruby a frame and no measurable frame time at 200 Zones | The corner ticks can read live bounds every frame |
