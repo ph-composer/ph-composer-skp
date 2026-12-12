@@ -46,22 +46,16 @@ module PhComposer
                     end
                     scoped
                   end
-        entries.filter_map do |entry|
-          record = entry.record
-          targets = @catalog.descriptor(entry.kind).referenced_targets(record)
-          record.fetch("extension_data", {}).each do |namespace, envelope|
-            readable = Extension.readable?(envelope)
-            status = Extension.status(envelope, @catalog.extension(namespace))
-            next unless removing && (!readable || status == "invalid")
+        match_incoming_references(entries, kind_id, id, :removing => removing)
+      end
 
-            raise CodedError.new("copy.rule_missing", "#{entry.kind} #{record['id']} carries #{namespace} " \
-                                                      "data whose incoming references cannot be established.",
-                                 "namespace" => namespace)
-          end
-          next unless (targets + Extension.envelope_targets(record)).include?([kind_id, id])
-
-          entry
+      def version_incoming_references(kind_id, id, change_set: nil, removing: false, reference_plan: nil)
+        entries = all_version_scope_entries(:change_set => change_set)
+        if reference_plan
+          validate_reference_plan!(reference_plan)
+          entries = reference_plan.project(entries)
         end
+        match_incoming_references(entries, kind_id, id, :removing => removing)
       end
 
       def check_identity_removal!(kind_id, id, change_set: nil, reference_plan: nil)
@@ -187,9 +181,57 @@ module PhComposer
         raise CodedError.new("record.unreadable", "#{kind.label} #{id} is not valid JSON.")
       end
 
+      def match_incoming_references(entries, kind_id, id, removing:)
+        unreadable_error = nil
+        matched = entries.filter_map do |entry|
+          record = entry.record
+          targets = @catalog.descriptor(entry.kind).referenced_targets(record)
+          ext_targets, error = inspect_extension_targets(entry, record, :removing => removing)
+          unreadable_error ||= error
+          entry if (targets + ext_targets).include?([kind_id, id])
+        end
+        raise unreadable_error if matched.empty? && unreadable_error
+
+        matched
+      end
+
+      def inspect_extension_targets(entry, record, removing:)
+        ext_data = record.fetch("extension_data", {})
+        unless ext_data.is_a?(Hash)
+          error = if removing
+                    CodedError.new("copy.rule_missing",
+                                   "#{entry.kind} #{record['id'] || entry.key.inspect} carries unreadable " \
+                                   "extension_data whose incoming references cannot be established.")
+                  end
+          return [[], error]
+        end
+
+        valid_targets = []
+        error = nil
+        ext_data.each do |namespace, envelope|
+          readable = Extension.readable?(envelope)
+          status = Extension.status(envelope, @catalog.extension(namespace))
+          if removing && (!readable || status == "invalid")
+            error ||= CodedError.new("copy.rule_missing",
+                                     "#{entry.kind} #{record['id'] || entry.key.inspect} carries #{namespace} data " \
+                                     "whose incoming references cannot be established.", "namespace" => namespace)
+          elsif readable && status != "invalid"
+            refs = Array(envelope.fetch("references", []))
+            valid_targets.concat(Extension.referenced_ids(envelope.fetch("payload"), refs))
+          end
+        end
+        [valid_targets, error]
+      end
+
       def all_reference_entries(change_set: nil)
         ids = @catalog.kinds.map(&:id) + @catalog.reference_targets.map(&:id)
         ids.flat_map { |id| reference_entries(id, :change_set => change_set) }
+      end
+
+      def all_version_scope_entries(change_set: nil)
+        kind_ids = @catalog.kinds.select { |kind| kind.home == :version }.map(&:id)
+        target_ids = @catalog.reference_targets.select { |target| target.home == :version }.map(&:id)
+        (kind_ids + target_ids).flat_map { |id| reference_entries(id, :change_set => change_set) }
       end
 
       def reference_entries(kind_id, change_set: nil)

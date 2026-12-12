@@ -285,7 +285,7 @@ module PhComposer
         rescue CodedError
           nil
         end
-        return nil unless raw.is_a?(Hash)
+        return { "id" => nil, "extension_data" => { "_unreadable" => nil } } unless raw.is_a?(Hash)
         if raw.key?("extension_data") && !raw["extension_data"].is_a?(Hash)
           return { "id" => raw["id"], "extension_data" => { "_unreadable" => nil } }
         end
@@ -300,9 +300,8 @@ module PhComposer
       private_class_method :string_or_nil
 
       def check_nested_version_references!(source_engine, source)
-        incoming = source_engine.incoming_references(REFERENCE_KIND, source.id, :removing => true).reject do |entry|
-          entry.kind == REFERENCE_KIND && entry.key == source.path
-        end
+        found = source_engine.version_incoming_references(REFERENCE_KIND, source.id, :removing => true)
+        incoming = found.reject { |entry| entry.kind == REFERENCE_KIND && entry.key == source.path }
         return if incoming.empty?
 
         referrer = incoming.first
