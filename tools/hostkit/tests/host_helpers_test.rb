@@ -14,9 +14,10 @@ class HostHelpersTest < PhComposerTestCase
     extension = state.fetch("extension")
     assert_equal "ph_composer", extension.fetch("id")
     assert_equal PhComposer::VERSION, extension.fetch("version")
-    assert_equal %w[PhComposer::Assemblies PhComposer::Zones PhComposer::Windows PhComposer::Spaces
-                    PhComposer::ThermalBridges PhComposer::Shading PhComposer::Climate PhComposer::Certification
-                    PhComposer::Programs PhComposer::Mechanical PhComposer::Piping PhComposer::Ducting],
+    assert_equal %w[PhComposer::Assemblies PhComposer::BuildingVersions PhComposer::Zones PhComposer::Windows
+                    PhComposer::Spaces PhComposer::ThermalBridges PhComposer::Shading PhComposer::Climate
+                    PhComposer::Certification PhComposer::Programs PhComposer::Mechanical PhComposer::Piping
+                    PhComposer::Ducting],
                  extension.fetch("features")
     assert_equal "synthetic.skp", state.fetch("model").fetch("file_name")
     assert_equal 0, state.fetch("model").fetch("active_path_depth")

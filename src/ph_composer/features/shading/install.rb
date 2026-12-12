@@ -36,7 +36,8 @@ module PhComposer
     module_function
 
     def install(registry)
-      feature = registry.feature(FEATURE_ID, :contract_version => 1, :requires => ["ph_composer.zones"])
+      feature = registry.feature(FEATURE_ID, :contract_version => 1,
+                                             :requires => %w[ph_composer.zones ph_composer.building_versions])
       ColourModes.install(feature)
       Registration.install(feature)
       Menu.install(feature)

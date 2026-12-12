@@ -35,6 +35,7 @@ require_relative "faces/assembly_assignment"
 require_relative "faces/classify_guidance"
 require_relative "adjacency/overlap"
 require_relative "adjacency/adjacency"
+require_relative "adjacency/pair_path_rewrite"
 require_relative "adjacency/face_split"
 require_relative "adjacency/adjacency_steps"
 require_relative "adjacency/operations"
@@ -75,7 +76,7 @@ module PhComposer
 
     def install(registry)
       feature = registry.feature(FEATURE_ID, :contract_version => Declarations::CONTRACT_VERSION,
-                                             :requires => ["ph_composer.assemblies"])
+                                             :requires => ["ph_composer.assemblies", BuildingVersions::FEATURE_ID])
       Options::Registration.install(feature)
       Options::CommandRegistration.install(feature)
       Options::SegmentSettingsRegistration.install(feature)

@@ -237,7 +237,7 @@ module PhComposer
       Declarations::Query => %i[name owner description params result examples refuses participants response
                                 while_busy],
       Declarations::Action => %i[name owner description params result examples refuses undo_name side_effects
-                                 confirmation participants transitions preconditions],
+                                 confirmation participants transitions preconditions user_only],
       Declarations::ViewCommand => %i[name owner description params result examples refuses side_effects
                                       preconditions],
       Declarations::SetupCommand => %i[name owner description params result examples refuses preconditions],
@@ -430,12 +430,13 @@ module PhComposer
       end
 
       def action(name, description:, params:, result:, undo_name:, side_effects:, examples: [],
-                 refuses: nil, confirmation: "none", participants: [], transitions: [], preconditions: [], &handler)
+                 refuses: nil, confirmation: "none", participants: [], transitions: [], preconditions: [],
+                 user_only: false, &handler)
         declaration = Declarations::Action.new(
           :name => name, :owner => id, :description => description, :params => params, :result => result,
           :examples => examples, :refuses => refuses, :undo_name => undo_name, :side_effects => side_effects,
           :confirmation => confirmation, :participants => participants, :transitions => transitions,
-          :handler => handler, :preconditions => preconditions
+          :handler => handler, :preconditions => preconditions, :user_only => user_only
         )
         @staging.add(:declared_actions, id, name, declaration)
       end

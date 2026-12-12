@@ -115,6 +115,18 @@ module PhComposer
       # A key bound earlier keeps its sequence: that earlier send may have been accepted, and a later send under
       # the same key must replay it, never run as new work.
       def invoke(context, arguments, sequencer)
+        action = Registry.current.actions[arguments["name"]]
+        if action&.user_only
+          session = Sessions.find(context.session_id)
+          caller = context.is_a?(OperationContext) ? session&.callers&.fetch(context.caller) : nil
+          if session && caller && !session.callers.revoked?(context.caller) &&
+             caller.capabilities.include?(Declarations::CAPABILITIES.fetch("action"))
+            return Outcome.refused("access.user_required",
+                                   "Only the user in SketchUp can run #{action.name}. Ask the user to run it " \
+                                   "directly.", :mutation => true, :revision => session.revision)
+          end
+        end
+
         key = arguments["idempotency_key"]
         fresh = sequencer.lookup(key).nil?
         sequence = sequencer.assign(key)

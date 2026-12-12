@@ -90,9 +90,11 @@ module PhComposer
     # `transitions` names the transitions it emits through `request.contribute_transition`.
     # `preconditions`, here and on the other commands, are sentences saying what a caller can prepare
     # before calling (a Zone open for editing, an approved location); the handler still checks them.
+    # `user_only`: true marks an action reserved to the user in SketchUp and refused to external agent callers
+    # with `access.user_required` (while remaining callable from Ruby and the panel).
     Action = Struct.new(
       :name, :owner, :description, :params, :result, :examples, :refuses, :undo_name, :side_effects, :confirmation,
-      :participants, :transitions, :handler, :preconditions, keyword_init: true
+      :participants, :transitions, :handler, :preconditions, :user_only, keyword_init: true
     )
 
     # A change to what the host shows, and nothing else, as a contribution seam. `handler` is

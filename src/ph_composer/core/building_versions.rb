@@ -175,10 +175,261 @@ module PhComposer
     private_class_method :read_entry_record
 
     def valid_record?(record)
-      record.is_a?(Hash) && record["schema_version"] == SCHEMA_VERSION &&
-        ID_PATTERN.match?(record["id"].to_s) && record["name"].is_a?(String) && !record["name"].strip.empty?
+      return false unless record.is_a?(Hash) && record["schema_version"] == SCHEMA_VERSION &&
+                          ID_PATTERN.match?(record["id"].to_s) &&
+                          record["name"].is_a?(String) && !record["name"].strip.empty?
+      return false if record.key?("copied_from_id") && !record["copied_from_id"].nil? &&
+                      !(record["copied_from_id"].is_a?(String) && ID_PATTERN.match?(record["copied_from_id"]))
+      return false if record.key?("existing") && ![true, false].include?(record["existing"])
+      return false if record.key?("locked") && ![true, false].include?(record["locked"])
+      return false if record.key?("user_data") && !record["user_data"].is_a?(Hash)
+      return false if record.key?("extension_data") && !record["extension_data"].is_a?(Hash)
+
+      true
     end
-    private_class_method :valid_record?
+
+    def build_record(id:, name:, existing: false, locked: false, copied_from_id: nil, user_data: {},
+                     extension_data: {})
+      record = {
+        "id" => id,
+        "schema_version" => SCHEMA_VERSION,
+        "name" => name.to_s.strip,
+        "existing" => existing == true,
+        "locked" => locked == true,
+        "copied_from_id" => copied_from_id,
+        "user_data" => DeepCopy.call(user_data),
+        "extension_data" => DeepCopy.call(extension_data)
+      }
+      validate_record!(record)
+    end
+
+    def validate_record!(record)
+      raise CodedError.new("record.unreadable", "The Building Version record is not a Hash.") unless record.is_a?(Hash)
+      unless record["schema_version"] == SCHEMA_VERSION
+        raise CodedError.new("record.unreadable", "Unsupported Building Version schema.")
+      end
+      unless ID_PATTERN.match?(record["id"].to_s)
+        raise CodedError.new("record.unreadable", "The Building Version id is invalid.")
+      end
+      unless record["name"].is_a?(String) && !record["name"].strip.empty?
+        raise CodedError.new("validation.failed", "Building Version name cannot be blank.")
+      end
+      unless record["copied_from_id"].nil? || ID_PATTERN.match?(record["copied_from_id"].to_s)
+        raise CodedError.new("record.unreadable", "The copied_from_id is invalid.")
+      end
+      unless [true, false].include?(record["existing"]) && [true, false].include?(record["locked"])
+        raise CodedError.new("record.unreadable", "Building Version flags must be booleans.")
+      end
+      if (record.key?("user_data") && !record["user_data"].is_a?(Hash)) ||
+         (record.key?("extension_data") && !record["extension_data"].is_a?(Hash))
+        raise CodedError.new("record.unreadable", "Building Version metadata must be objects.")
+      end
+
+      record
+    end
+
+    def write_record(group, record)
+      validate_record!(record)
+      VERSION_STORE.write(group, record)
+    end
+
+    def write_state(model, active_id:, order:)
+      unless active_id.nil? || (active_id.is_a?(String) && ID_PATTERN.match?(active_id))
+        raise CodedError.new("record.unreadable", "The Building Versions active_id is invalid.")
+      end
+      unless order.is_a?(Array) && order.uniq.length == order.length &&
+             order.all? { |id| id.is_a?(String) && ID_PATTERN.match?(id) }
+        raise CodedError.new("record.unreadable", "The Building Versions order is invalid.")
+      end
+
+      payload = { "schema_version" => SCHEMA_VERSION, "active_id" => active_id, "order" => order }
+      model.set_attribute(MODEL_DICTIONARY, MODEL_KEY, CanonicalJson.generate(payload))
+      payload
+    end
+
+    # Never use Model#delete_attribute (SKETCHUP_HOST_BEHAVIOR.md: returns nil without deleting).
+    def delete_state(model)
+      model.attribute_dictionary(MODEL_DICTIONARY, false)&.delete_key(MODEL_KEY)
+    end
+
+    def ordered_entries(model)
+      entries = index(model)
+      current = state(model)
+      return entries unless current
+
+      order = current.fetch("order")
+      by_id = entries.each_with_index.with_object({}) do |(entry, _idx), map|
+        (map[entry.id] ||= []) << entry if entry.id
+      end
+      ordered = []
+      order.each { |id| ordered.concat(by_id.delete(id) || []) }
+      entries.each { |entry| ordered << entry unless ordered.any? { |seen| seen.entity.equal?(entry.entity) } }
+      ordered
+    end
+
+    # Top-down recursive Make Unique over nested Groups inside `group`. ComponentInstances stay untouched.
+    def make_unique_deep(group)
+      made = 0
+      if shared?(group)
+        group.make_unique
+        made += 1
+      end
+      queue = group.entities.to_a.grep(Sketchup::Group)
+      until queue.empty?
+        child = queue.shift
+        if shared?(child)
+          child.make_unique
+          made += 1
+        end
+        queue.concat(child.entities.to_a.grep(Sketchup::Group))
+      end
+      made
+    end
+
+    def copy_dictionaries(source, target, skip: [])
+      Array(source.attribute_dictionaries).each do |dictionary|
+        name = dictionary.name
+        next if name.start_with?("SU_") || skip.include?(name)
+
+        dictionary.each { |key, value| target.set_attribute(name, key, DeepCopy.call(value)) }
+      end
+    end
+
+    def set_untagged(model, entity)
+      return unless model.respond_to?(:layers) && model.layers && entity.respond_to?(:layer=)
+
+      untagged = model.layers[0]
+      entity.layer = untagged if untagged
+    end
+
+    # Re-places `source_group` into `target_group` keeping records and interior persistent ids (measured in
+    # context/SKETCHUP_HOST_BEHAVIOR.md, "Re-placing a Group's definition": place -> copy dicts -> erase -> name).
+    def adopt_group(target_group, target_transform, source_group, source_world_transform)
+      local = target_transform.inverse * source_world_transform
+      placed = target_group.entities.add_instance(source_group.definition, local)
+      copy_dictionaries(source_group, placed)
+      placed.layer = source_group.layer if source_group.respond_to?(:layer) && placed.respond_to?(:layer=)
+      placed.hidden = source_group.hidden? if source_group.respond_to?(:hidden?) && placed.respond_to?(:hidden=)
+      name = source_group.respond_to?(:name) ? source_group.name.to_s : ""
+      erase_entity(source_group)
+      placed.name = name if placed.respond_to?(:name=) && !name.empty?
+      placed
+    end
+
+    def apply_visibility(model, active_entry, entries = index(model))
+      entries.each do |entry|
+        next unless entry.group?
+
+        entity = entry.entity
+        if active_entry && entity.equal?(active_entry.entity)
+          entity.hidden = false if entity.respond_to?(:hidden=)
+          entity.locked = (entry.locked_flag? == true) if entity.respond_to?(:locked=)
+        else
+          entity.hidden = true if entity.respond_to?(:hidden=)
+          entity.locked = true if entity.respond_to?(:locked=)
+        end
+      end
+    end
+
+    def visibility_agrees?(model)
+      model_state = begin
+        state(model)
+      rescue CodedError
+        nil
+      end
+      return true unless model_state
+
+      entries = index(model)
+      active_id = model_state["active_id"]
+      entries.all? do |entry|
+        next true unless entry.group?
+
+        entity = entry.entity
+        if active_id && entry.id == active_id
+          !entry.hidden && entity.locked? == (entry.locked_flag? == true)
+        else
+          entity.hidden? && entity.locked?
+        end
+      end
+    end
+
+    # Walks Model root outside every Building Group for adoptable Zones/Spaces/line groups (and plain Groups
+    # wrapping only adoptable geometry without loose Shading).
+    def outside_groups(model)
+      found = []
+      collect_outside(model.entities, Geom::Transformation.new, found)
+      found
+    end
+
+    # Counts Zones outside every Building Group, including Zones inside plain Groups.
+    def outside_count(model)
+      count_outside_zones(model.entities)
+    end
+
+    def collect_outside(entities, transform, found)
+      entities.each do |entity|
+        next unless entity.is_a?(Sketchup::Group)
+        next if VERSION_STORE.marks?(entity)
+
+        world = transform * entity.transformation
+        if Records::EntityStore.stops_version_walk?(entity)
+          found << [entity, world]
+        elsif Records::EntityStore.envelope_excluded?([entity])
+          next
+        elsif adoptable_wrapper?(entity)
+          found << [entity, world]
+        else
+          collect_outside(entity.entities, world, found)
+        end
+      end
+    end
+    private_class_method :collect_outside
+
+    def count_outside_zones(entities)
+      count = 0
+      entities.each do |entity|
+        next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+        next if VERSION_STORE.marks?(entity)
+        next if entity.is_a?(Sketchup::ComponentInstance) && entity.definition.behavior.cuts_opening?
+
+        if entity.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(entity)
+          count += 1 if Records::EntityStore.reports_outside_version?(entity)
+        elsif !Records::EntityStore.envelope_excluded?([entity])
+          contents = OccurrencePath.contents(entity)
+          count += count_outside_zones(contents) if contents
+        end
+      end
+      count
+    end
+    private_class_method :count_outside_zones
+
+    def adoptable_wrapper?(group)
+      return false if Records::EntityStore.envelope_excluded?([group])
+
+      has_adoptable = false
+      queue = group.entities.to_a
+      until queue.empty?
+        child = queue.shift
+        return false if VERSION_STORE.marks?(child)
+        return false if Records::EntityStore.envelope_excluded?([child])
+        next unless child.is_a?(Sketchup::Group)
+
+        if Records::EntityStore.stops_version_walk?(child)
+          has_adoptable = true
+        else
+          queue.concat(child.entities.to_a)
+        end
+      end
+      has_adoptable
+    end
+    private_class_method :adoptable_wrapper?
+
+    def erase_entity(entity)
+      parent_entities = entity.parent.entities
+      entity.locked = false if entity.respond_to?(:locked=) && entity.locked?
+      parent_entities.erase_entities(entity)
+    end
+    private_class_method :erase_entity
 
     def single_holder(parent)
       instances = if parent.respond_to?(:instances)

@@ -37,8 +37,8 @@ class LoaderTest < PhComposerTestCase
   end
 
   def test_the_shipping_composition_root_lists_the_authoring_features
-    assert_equal [PhComposer::Assemblies, PhComposer::Zones, PhComposer::Windows, PhComposer::Spaces,
-                  PhComposer::ThermalBridges, PhComposer::Shading, PhComposer::Climate,
+    assert_equal [PhComposer::Assemblies, PhComposer::BuildingVersions, PhComposer::Zones, PhComposer::Windows,
+                  PhComposer::Spaces, PhComposer::ThermalBridges, PhComposer::Shading, PhComposer::Climate,
                   PhComposer::Certification, PhComposer::Programs, PhComposer::Mechanical, PhComposer::Piping,
                   PhComposer::Ducting],
                  PhComposer::FEATURES
@@ -64,7 +64,8 @@ class LoaderTest < PhComposerTestCase
              registry.reference_targets, registry.snapshot_sections, registry.export_contributors,
              registry.proposal_participants, registry.colour_modes, registry.menu_items].flat_map(&:keys)
 
-    assert_equal ["ph_composer.assemblies"], registry.features.fetch("ph_composer.zones").requires
+    assert_equal ["ph_composer.assemblies", PhComposer::BuildingVersions::FEATURE_ID],
+                 registry.features.fetch("ph_composer.zones").requires
     assert_empty names.grep(/face_assignment/)
     assert_includes names, "ph_composer.zones.faces.classify"
     names.grep(/\Aph_composer\.zones\./).each do |name|

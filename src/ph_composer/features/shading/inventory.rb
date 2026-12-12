@@ -84,6 +84,53 @@ module PhComposer
                transform * entity.transformation, zones, cut || Targets.cutting?(entity), :scope => scope, &block)
         end
       end
+
+      # Refuses Duplicate before mutation when any Shading mark inside `source_id` holds unreadable extension
+      # data or a declared reference to the source Building Version that copy cannot remap.
+      def check_version_copy_references!(model, catalog, source_id)
+        source = BuildingVersions.index(model).find { |entry| entry.id == source_id }
+        return unless source&.group?
+
+        queue = [source.entity]
+        until queue.empty?
+          current = queue.shift
+          check_shading_mark_copy_references!(current, catalog, source_id) if Mark::STORE.marks?(current)
+          contents = OccurrencePath.contents(current)
+          next unless contents
+
+          contents.each { |child| queue << child unless BuildingVersions.version_entity?(child) }
+        end
+      end
+
+      def check_shading_mark_copy_references!(entity, catalog, source_id)
+        record = Mark::STORE.read(entity)
+        unless record.is_a?(Hash)
+          raise CodedError.new("record.unreadable", "Shading mark #{entity.persistent_id} is not a JSON object.")
+        end
+
+        ext_data = record.fetch("extension_data", {})
+        unless ext_data.is_a?(Hash)
+          raise CodedError.new("copy.rule_missing",
+                               "Shading mark #{entity.persistent_id} carries unreadable extension_data.")
+        end
+
+        ext_data.each do |namespace, envelope|
+          status = Records::Extension.status(envelope, catalog.extension(namespace))
+          if !Records::Extension.readable?(envelope) || status == "invalid"
+            raise CodedError.new("copy.rule_missing",
+                                 "Shading mark #{entity.persistent_id} carries #{namespace} data whose references " \
+                                 "cannot be established.")
+          end
+          refs = Array(envelope.fetch("references", []))
+          targets = Records::Extension.referenced_ids(envelope.fetch("payload"), refs)
+          next unless targets.include?([BuildingVersions::REFERENCE_KIND, source_id])
+
+          raise CodedError.new("copy.rule_missing",
+                               "Shading mark #{entity.persistent_id} references Building Version #{source_id}, " \
+                               "which Duplicate cannot remap onto the copy.")
+        end
+      end
+      private_class_method :check_shading_mark_copy_references!
     end
   end
 end

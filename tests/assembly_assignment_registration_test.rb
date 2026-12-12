@@ -11,9 +11,11 @@ class AssemblyAssignmentRegistrationTest < PhComposerTestCase
     PhComposer::Registry.reset
     error = assert_raises(PhComposer::RegistrationError) { PhComposer::Registry.install([PhComposer::Zones]) }
     assert_includes error.diagnostics.map(&:code), "registration.missing_dependency"
-    PhComposer::Registry.install(PhComposer::FOUNDATION_FEATURES + [PhComposer::Assemblies, PhComposer::Zones])
+    PhComposer::Registry.install(PhComposer::FOUNDATION_FEATURES +
+                                 [PhComposer::Assemblies, PhComposer::BuildingVersions, PhComposer::Zones])
     registry = PhComposer::Registry.current
-    assert_equal ["ph_composer.assemblies"], registry.features.fetch("ph_composer.zones").requires
+    assert_equal ["ph_composer.assemblies", PhComposer::BuildingVersions::FEATURE_ID],
+                 registry.features.fetch("ph_composer.zones").requires
     target = registry.reference_targets.fetch(PhComposer::Zones::Faces::REFERENCE_KIND)
     assert_includes target.descriptor.references.map { |row| row.target_kind },
                     "ph_composer.assemblies.assembly"

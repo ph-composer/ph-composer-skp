@@ -84,6 +84,17 @@ module PhComposer
                        :side_effects => "Removes the mark from each cleared entity.") do |request, proposal|
           Operations.clear(request, proposal, :targets => request.params.fetch("targets"))
         end
+        feature.transition_contributor(
+          "#{PREFIX}.check_version_copy_references",
+          :transition => BuildingVersions::TRANSITION_PATHS_CHANGED,
+          :refuses => %w[copy.rule_missing record.unreadable]
+        ) do |request, _proposal, description|
+          if description["reason"] == "duplicate" && description["source_id"]
+            Inventory.check_version_copy_references!(request.model, request.registry.catalog,
+                                                     description.fetch("source_id"))
+          end
+          []
+        end
         install_reads(feature)
       end
 

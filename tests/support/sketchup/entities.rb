@@ -130,6 +130,66 @@ module Sketchup
     end
   end
 
+  class Page
+    attr_accessor :name, :use_hidden_objects, :use_hidden_geometry
+    attr_reader :model
+
+    def initialize(name, model = nil)
+      @name = name
+      @model = model
+      @use_hidden_objects = true
+      @use_hidden_geometry = false
+    end
+  end
+
+  class Pages < ObservableCollection
+    attr_reader :model, :selected_page
+
+    class << self
+      def add_frame_change_observer(observer)
+        @next_frame_observer_id = (@next_frame_observer_id || 0) + 1
+        (@frame_change_observers ||= {})[@next_frame_observer_id] = observer
+        @next_frame_observer_id
+      end
+
+      def remove_frame_change_observer(observer_id)
+        (@frame_change_observers ||= {}).delete(observer_id)
+      end
+
+      def fire_frame_change(from_page, to_page, percent_done)
+        (@frame_change_observers || {}).values.dup.each do |observer|
+          observer.frameChange(from_page, to_page, percent_done) if observer.respond_to?(:frameChange)
+        end
+      end
+
+      def reset_frame_change_observers
+        @frame_change_observers = {}
+      end
+    end
+
+    def initialize(model = nil)
+      super()
+      @model = model
+      @values = []
+      @selected_page = nil
+    end
+
+    def add(name = "Scene #{@values.length + 1}")
+      Page.new(name, @model).tap { |page| @values << page }
+    end
+
+    def each(&block)
+      @values.each(&block)
+    end
+
+    def selected_page=(page)
+      previous = @selected_page
+      @selected_page = page
+      self.class.fire_frame_change(previous, page, 1.0)
+      page
+    end
+  end
+
   # SketchUp's tag collection. It knows its Model, so an observer can reach the session.
   class Layers < ObservableCollection
     include Enumerable
@@ -931,6 +991,12 @@ module Sketchup
       true
     end
 
+    def contains_entities_collection?(target)
+      return true if equal?(target)
+
+      @values.grep(Group).any? { |group| group.entities.contains_entities_collection?(target) }
+    end
+
     def add_observer(observer)
       @observers << observer
       true
@@ -1193,6 +1259,10 @@ module Sketchup
           entity.transform!(@transformation)
         end
         destination << entity
+      end
+      model = Sketchup.active_model
+      if model && model.entities.contains_entities_collection?(destination)
+        model.observers.dup.each { |observer| observer.onExplode(model) if observer.respond_to?(:onExplode) }
       end
       members
     end

@@ -1,0 +1,193 @@
+# frozen_string_literal: true
+
+module PhComposer
+  module BuildingVersions
+    # Public schemas, queries, and actions for Building Versions.
+    module Declarations
+      CONTRACT_VERSION = 1
+
+      module Shapes
+        extend SchemaShapes
+
+        VERSION_ID = described({ "type" => "string", "pattern" => "^bvr_[A-Za-z0-9]{12}$" },
+                               "Building Version id.").freeze
+        VERSION_NAME = described({ "type" => "string", "minLength" => 1 }, "Building Version name.").freeze
+        COUNT = { "type" => "integer", "minimum" => 0 }.freeze
+        PATH = list({ "type" => "integer" }, :description => "Root-to-Group persistent-id path.").freeze
+
+        VERSION_ROW = object({
+          "id" => { "type" => %w[string null] },
+          "name" => { "type" => %w[string null] },
+          "state" => { "type" => "string", "enum" => %w[group component unreadable] },
+          "active" => { "type" => "boolean" },
+          "existing" => { "type" => "boolean" },
+          "locked" => { "type" => "boolean" },
+          "copied_from_id" => { "type" => %w[string null] },
+          "copied_from_name" => { "type" => %w[string null] },
+          "path" => PATH,
+          "hidden" => { "type" => "boolean" }
+        }).freeze
+
+        LIST_RESULT = object({
+          "versioned" => { "type" => "boolean" },
+          "active_id" => { "type" => %w[string null] },
+          "visibility_agrees" => { "type" => "boolean" },
+          "outside_count" => COUNT,
+          "versions" => list(VERSION_ROW)
+        }).freeze
+
+        DUPLICATE_PARAMS = object({ "name" => VERSION_NAME, "source_id" => VERSION_ID },
+                                  :optional => ["source_id"]).freeze
+        DUPLICATE_RESULT = object({ "id" => VERSION_ID, "name" => VERSION_NAME,
+                                    "copied_from_id" => VERSION_ID }).freeze
+        SWITCH_PARAMS = object({ "version_id" => VERSION_ID }).freeze
+        SWITCH_RESULT = object({ "active_id" => VERSION_ID, "locked" => { "type" => "boolean" } }).freeze
+        DELETE_PARAMS = object({ "version_id" => VERSION_ID }).freeze
+        DELETE_RESULT = object({ "deleted_id" => VERSION_ID,
+                                 "active_id" => { "type" => %w[string null] } }).freeze
+        RENAME_PARAMS = object({ "version_id" => VERSION_ID, "name" => VERSION_NAME }).freeze
+        RENAME_RESULT = object({ "id" => VERSION_ID, "name" => VERSION_NAME }).freeze
+        REORDER_PARAMS = object({
+          "order" => described(list(VERSION_ID), "Complete list of Building Version ids in the desired display order.")
+        }).freeze
+        REORDER_RESULT = object({ "order" => list(VERSION_ID) }).freeze
+        SET_EXISTING_PARAMS = object({
+          "version_id" => VERSION_ID,
+          "existing" => described({ "type" => "boolean" },
+                                  "True to mark this version as the Existing building (clears any other); " \
+                                  "false to clear it.")
+        }).freeze
+        SET_EXISTING_RESULT = object({ "id" => VERSION_ID, "existing" => { "type" => "boolean" } }).freeze
+        SET_LOCKED_PARAMS = object({
+          "version_id" => VERSION_ID,
+          "locked" => described({ "type" => "boolean" },
+                                "True to lock this Building Version against edits; false to unlock it.")
+        }).freeze
+        SET_LOCKED_RESULT = object({ "id" => VERSION_ID, "locked" => { "type" => "boolean" } }).freeze
+      end
+
+      READ_REFUSES = %w[record.unreadable].freeze
+      TARGET_REFUSES = %w[record.unreadable target.ambiguous target.changed target.not_found target.wrong_kind].freeze
+      CONTEXT_REFUSES = (TARGET_REFUSES + ["session.inactive"]).freeze
+      DUPLICATE_REFUSES = (CONTEXT_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed",
+                                              "target.shared_definition", "copy.rule_missing",
+                                              "extension.invalid", "reference.invalid"]).freeze
+      SWITCH_REFUSES = CONTEXT_REFUSES
+      DELETE_REFUSES = (CONTEXT_REFUSES + ["target.locked", Codes::LAST_VERSION]).freeze
+      RENAME_REFUSES = (TARGET_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed"]).freeze
+      REORDER_REFUSES = TARGET_REFUSES
+      SET_LOCKED_REFUSES = CONTEXT_REFUSES
+
+      EXAMPLE_ID = "bvr_Ab12Cd34Ef56"
+      EXAMPLE_SOURCE_ID = "bvr_Zz12Cd34Ef56"
+
+      module_function
+
+      def install(feature)
+        validator = lambda do |record|
+          BuildingVersions.valid_record?(record) ? [] : ["Building Version record is invalid."]
+        end
+        feature.reference_target(Records::ReferenceTarget.new(
+          :id => REFERENCE_KIND, :label => "Building Version", :schema_version => SCHEMA_VERSION,
+          :records => Operations.method(:reference_entries), :validate => validator,
+          :home => :version, :scoped => true
+        ))
+        install_reads(feature)
+        install_lifecycle(feature)
+        install_metadata_actions(feature)
+      end
+
+      def install_reads(feature)
+        feature.query("#{FEATURE_ID}.list",
+                      :description => "List Building Versions in order, with active, Existing and Locked flags, " \
+                                      "copy origin, visibility agreement, and count of Zones outside every version.",
+                      :refuses => READ_REFUSES, :params => Shapes.object({}),
+                      :result => Shapes::LIST_RESULT, :examples => [{}]) do |request|
+          Operations.list(request)
+        end
+        feature.snapshot_section("#{FEATURE_ID}.versions", :query => "#{FEATURE_ID}.list", :dependencies => [:model])
+      end
+
+      def install_lifecycle(feature)
+        feature.action("#{FEATURE_ID}.duplicate",
+                       :description => "Copy a Building Version Group with all nested geometry and version-owned " \
+                                       "records, keeping every object id, and make the copy active.",
+                       :refuses => DUPLICATE_REFUSES, :transitions => [TRANSITION_PATHS_CHANGED],
+                       :params => Shapes::DUPLICATE_PARAMS, :result => Shapes::DUPLICATE_RESULT,
+                       :undo_name => "Duplicate Building Version", :user_only => true,
+                       :side_effects => "Copies the Building Group, updates visibility and locks, and activates " \
+                                        "the copy.",
+                       :examples => [{ "name" => "Option B" },
+                                     { "source_id" => EXAMPLE_ID, "name" => "Option B" }]) do |request, proposal|
+          Operations.duplicate(request, proposal, :name => request.params.fetch("name"),
+                                                  :source_id => request.params["source_id"])
+        end
+
+        feature.action("#{FEATURE_ID}.switch",
+                       :description => "Make the named Building Version active, showing it and hiding and locking " \
+                                       "every other version.",
+                       :refuses => SWITCH_REFUSES, :params => Shapes::SWITCH_PARAMS, :result => Shapes::SWITCH_RESULT,
+                       :undo_name => "Switch Building Version", :user_only => true,
+                       :side_effects => "Updates the active Building Version mark, visibility, and locks.",
+                       :examples => [{ "version_id" => EXAMPLE_ID }]) do |request, proposal|
+          Operations.switch(request, proposal, :version_id => request.params.fetch("version_id"))
+        end
+
+        feature.action("#{FEATURE_ID}.delete",
+                       :description => "Delete one unlocked Building Version and activate the next remaining one.",
+                       :refuses => DELETE_REFUSES, :params => Shapes::DELETE_PARAMS, :result => Shapes::DELETE_RESULT,
+                       :undo_name => "Delete Building Version", :user_only => true,
+                       :side_effects => "Erases the Building Group and its version-owned records, and updates " \
+                                        "the active version.",
+                       :examples => [{ "version_id" => EXAMPLE_ID }]) do |request, proposal|
+          Operations.delete(request, proposal, :version_id => request.params.fetch("version_id"))
+        end
+      end
+
+      def install_metadata_actions(feature)
+        feature.action("#{FEATURE_ID}.rename",
+                       :description => "Rename one Building Version, even when Locked.",
+                       :refuses => RENAME_REFUSES, :params => Shapes::RENAME_PARAMS, :result => Shapes::RENAME_RESULT,
+                       :undo_name => "Rename Building Version", :user_only => true,
+                       :side_effects => "Updates the Building Version name and its Group name.",
+                       :examples => [{ "version_id" => EXAMPLE_ID, "name" => "Option C" }]) do |request, proposal|
+          Operations.rename(request, proposal, :version_id => request.params.fetch("version_id"),
+                                               :name => request.params.fetch("name"))
+        end
+
+        feature.action("#{FEATURE_ID}.reorder",
+                       :description => "Set the display order of the Building Versions in the file.",
+                       :refuses => REORDER_REFUSES, :params => Shapes::REORDER_PARAMS,
+                       :result => Shapes::REORDER_RESULT,
+                       :undo_name => "Reorder Building Versions", :user_only => true,
+                       :side_effects => "Updates the Model's Building Version order.",
+                       :examples => [{ "order" => [EXAMPLE_ID, EXAMPLE_SOURCE_ID] }]) do |request, proposal|
+          Operations.reorder(request, proposal, :order => request.params.fetch("order"))
+        end
+
+        feature.action("#{FEATURE_ID}.set_existing",
+                       :description => "Mark or unmark a Building Version as the Existing building (at most one).",
+                       :refuses => TARGET_REFUSES, :params => Shapes::SET_EXISTING_PARAMS,
+                       :result => Shapes::SET_EXISTING_RESULT, :undo_name => "Mark Existing Building Version",
+                       :user_only => true,
+                       :side_effects => "Updates Existing flags across the Building Versions.",
+                       :examples => [{ "version_id" => EXAMPLE_ID, "existing" => true }]) do |request, proposal|
+          Operations.set_existing(request, proposal, :version_id => request.params.fetch("version_id"),
+                                                     :existing => request.params.fetch("existing"))
+        end
+
+        feature.action("#{FEATURE_ID}.set_locked",
+                       :description => "Lock or unlock a Building Version.",
+                       :refuses => SET_LOCKED_REFUSES, :params => Shapes::SET_LOCKED_PARAMS,
+                       :result => Shapes::SET_LOCKED_RESULT, :undo_name => "Lock Building Version",
+                       :user_only => true,
+                       :side_effects => "Updates the version lock flag and Group lock (closing an open edit " \
+                                        "context when locking the active version).",
+                       :examples => [{ "version_id" => EXAMPLE_ID, "locked" => true }]) do |request, proposal|
+          Operations.set_locked(request, proposal, :version_id => request.params.fetch("version_id"),
+                                                   :locked => request.params.fetch("locked"))
+        end
+      end
+    end
+  end
+end

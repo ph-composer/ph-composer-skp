@@ -63,14 +63,15 @@ module PhComposer
       # The collections' reads count occupancy uses, which reads the Zones (OccupancyState).
       USES = %w[geometry.invalid record.unreadable target.wrong_kind validation.failed].freeze
       READ = %w[record.unreadable].freeze
-      CREATE = %w[record.unreadable reference.invalid target.ambiguous target.not_found target.wrong_kind
-                  validation.failed].freeze
-      EDIT = %w[record.unreadable reference.invalid target.ambiguous target.changed target.not_found
+      CREATE = %w[record.unreadable reference.invalid target.ambiguous target.locked target.not_found
+                  target.wrong_kind validation.failed].freeze
+      EDIT = %w[record.unreadable reference.invalid target.ambiguous target.changed target.locked target.not_found
                 target.wrong_kind validation.failed].freeze
       DUPLICATE = %w[copy.rule_missing extension.invalid record.unreadable reference.invalid target.ambiguous
-                     target.not_found target.wrong_kind validation.failed].freeze
+                     target.locked target.not_found target.wrong_kind validation.failed].freeze
       DELETE = %w[copy.rule_missing programs.default_in_use record.unreadable reference.in_use reference.invalid
-                  target.ambiguous target.changed target.not_found target.wrong_kind validation.failed].freeze
+                  target.ambiguous target.changed target.locked target.not_found target.wrong_kind
+                  validation.failed].freeze
       # A Program's or Equipment Set's delete with a replacement stages the Zones and Segments naming it through
       # Zones, which refuses as any Zone write does.
       DELETE_STAGED = (DELETE + USES +

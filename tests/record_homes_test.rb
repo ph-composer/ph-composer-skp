@@ -533,7 +533,7 @@ class RecordHomesTest < PhComposerTestCase
     v2 = Sketchup::Group.new(20, Sketchup::Entities.new, {
       BV::VERSION_DICTIONARY => {
         "record" => JSON.generate("id" => "bvr_222222222222", "schema_version" => 1, "name" => "Option B",
-                                  "existing" => false, "locked" => true, "copied_from_id" => "bvr_111111111111")
+                                  "existing" => false, "locked" => false, "copied_from_id" => "bvr_111111111111")
       }
     }, :name => "Option B")
     v2.hidden = true

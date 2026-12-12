@@ -23,6 +23,7 @@ module PhComposer
       "participant" => (ANY_OPERATION + %w[operation.proposal_required operation.participant_cycle
                                            proposal.foreign_write proposal.contribution_replaced]).freeze,
       "approval" => %w[access.user_required request.cancelled].freeze,
+      "user_only" => %w[access.user_required].freeze,
       "location" => %w[location.unknown location.revoked location.used location.kind_mismatch location.unavailable
                        location.setup_unreadable location.setup_unavailable].freeze
     }.freeze
@@ -49,7 +50,8 @@ module PhComposer
       "operation.participant_cycle" => "A participant was asked to call itself, directly or through another.",
       "proposal.foreign_write" => "A participant or library callback staged a write to a kind its owner does not own.",
       "proposal.contribution_replaced" => "A contributor removed or changed what an earlier one proposed.",
-      "access.user_required" => "The operation needs a location only the user can choose; ask the user to approve one.",
+      "access.user_required" => "The operation requires the user in SketchUp (a chosen file location or a " \
+                                "user-only action).",
       "request.cancelled" => "The user dismissed the dialog that would have approved the request.",
       "location.unknown" => "No approved location has that id.",
       "location.revoked" => "The user revoked that approved location.",
@@ -119,6 +121,7 @@ module PhComposer
       approval = declaration.respond_to?(:approval) && declaration.approval
       sets << "approval" if approval
       sets << "location" if approval && !approval.standing
+      sets << "user_only" if declaration.is_a?(Declarations::Action) && declaration.user_only
       sets
     end
 

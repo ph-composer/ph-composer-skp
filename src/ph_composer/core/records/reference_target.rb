@@ -4,7 +4,7 @@ module PhComposer
   module Records
     # A detached, typed occurrence. Keys identify storage occurrences, not UUIDs: two copied
     # entities can have the same UUID while occupying different paths.
-    ReferenceEntry = Struct.new(:kind, :key, :record, :version_id, :version_name, keyword_init: true)
+    ReferenceEntry = Struct.new(:kind, :key, :record, :version_id, :version_name, :opaque, keyword_init: true)
 
     # Removal names an existing storage occurrence and its complete expected record, never a
     # nil-record tombstone or a UUID-wide exclusion that could hide another copied occurrence.
@@ -56,7 +56,8 @@ module PhComposer
           end
 
           ReferenceEntry.new(:kind => id, :key => DeepCopy.call(entry.key), :record => DeepCopy.call(entry.record),
-                             :version_id => entry.version_id, :version_name => entry.version_name)
+                             :version_id => entry.version_id, :version_name => entry.version_name,
+                             :opaque => entry.opaque)
         end
       end
 
@@ -115,7 +116,7 @@ module PhComposer
 
         @entries = entries.map do |entry|
           ReferenceEntry.new(:kind => DeepCopy.call(entry.kind), :key => DeepCopy.call(entry.key),
-                             :record => DeepCopy.call(entry.record))
+                             :record => DeepCopy.call(entry.record), :opaque => entry.opaque)
         end.freeze
         @removals = removals.map do |removal|
           ReferenceRemoval.new(:kind => DeepCopy.call(removal.kind), :key => DeepCopy.call(removal.key),

@@ -22,7 +22,7 @@ module Sketchup
       @overlays = OverlaysManager.new
       @active_view = View.new(self)
       @layers = Layers.new(self)
-      @pages = ObservableCollection.new
+      @pages = Pages.new(self)
       @active_path = nil
       @operations = []
       @operation_starts = []
@@ -484,6 +484,7 @@ module Sketchup
 
     def reset
       Http::Request.reset
+      Pages.reset_frame_change_observers
       @version_value = nil
       @active_model = Model.new
       @registered_extensions ||= []
