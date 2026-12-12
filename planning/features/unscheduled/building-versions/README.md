@@ -18,7 +18,8 @@ time, and the panel, the checks and the export read only that one.
 5. [MEASUREMENT.md](MEASUREMENT.md): file size and speed.
 6. [RESEARCH.md](RESEARCH.md): what the code does today that this feature must account for.
 7. [SPIKES.md](SPIKES.md): the SketchUp checks the storage decision rested on, and their [results](evidence/host-spikes.md).
-8. [STATUS.md](STATUS.md): where the packet stands.
+8. [HOST-CHECKS.md](HOST-CHECKS.md): BV-S1's scope, the SketchUp checks still open.
+9. [STATUS.md](STATUS.md): where the packet stands.
 
 ## Related
 
