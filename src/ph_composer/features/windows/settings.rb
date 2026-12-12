@@ -41,7 +41,8 @@ module PhComposer
             JsonSchema.validate(record.reject { |key, _| key == "id" }, VALUES)
         },
         :references => [Records::Reference.new(:key => "default_psi_install_id", :target_kind => PSI_INSTALL_KIND,
-                                               :cardinality => "one")]
+                                               :cardinality => "one")],
+        :home => :model
       )
 
       # A record proposal only; the action and library assignment reach it through Windows::Authoring,

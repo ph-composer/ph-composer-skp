@@ -22,6 +22,7 @@ module PhComposer
 
         RECORD_KIND = R::RecordKind.new(
           :id => KIND_ID, :label => "Attached zone", :schema_version => 1, :id_prefix => "atz", :store => STORE,
+          :home => :version,
           :fields => [
             R::Field.new(:key => "name", :schema => { "type" => "string", "minLength" => 1 }, :required => true),
             R::Field.new(:key => "kind", :schema => { "type" => "string", "enum" => KINDS }, :required => true),

@@ -34,7 +34,7 @@ module PhComposer
 
         KIND = Records::RecordKind.new(
           :id => KIND_ID, :label => "Heat Pump Outdoor Unit", :schema_version => 1, :id_prefix => "hou",
-          :fields => FIELDS,
+          :fields => FIELDS, :home => :version,
           :validate => lambda { |values|
             Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA)
           }
@@ -68,7 +68,7 @@ module PhComposer
 
         KIND = Records::RecordKind.new(
           :id => KIND_ID, :label => "Heat Pump Indoor Unit", :schema_version => 1, :id_prefix => "hiu",
-          :fields => FIELDS,
+          :fields => FIELDS, :home => :version,
           :validate => lambda { |values|
             Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA)
           }

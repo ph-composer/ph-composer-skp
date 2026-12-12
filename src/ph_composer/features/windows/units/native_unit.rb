@@ -93,6 +93,11 @@ module PhComposer
         def changed!(message)
           raise CodedError.new("target.changed", "#{message} Nothing was written.")
         end
+
+        def type_engine(model)
+          @type_catalog ||= Records::Catalog.new(:kinds => [Types::KIND])
+          Records::Engine.new(Scope.file(model), @type_catalog)
+        end
       end
     end
   end

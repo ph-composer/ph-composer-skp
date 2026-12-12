@@ -53,10 +53,10 @@ module PhComposer
       [sequence, expected_revision, proposal_digest]
     end
 
-    def request_for(session, params, declaration, proposal = nil, approval: nil, snapshot_reads: nil)
+    def request_for(session, params, declaration, proposal = nil, approval: nil, snapshot_reads: nil, scope: nil)
       HandlerRequest.for(session, :owner => declaration.owner, :name => declaration.name, :registry => @registry,
                                   :params => params, :proposal => proposal, :approval => approval,
-                                  :snapshot_reads => snapshot_reads)
+                                  :snapshot_reads => snapshot_reads, :scope => scope)
     end
   end
 end

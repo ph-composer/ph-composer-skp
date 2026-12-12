@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 124
+    MINOR = 125
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -758,7 +758,12 @@ module PhComposer
                     "zones.update_field targets and zones.create_segment targets require building_segment_id and " \
                     "level_id in expected_values; zones.update_field.value continues to resolve existing option " \
                     "names. zones.all display and mechanical.serves rows add building_segment_source for unadopted " \
-                    "copies." }
+                    "copies." },
+      { "minor" => 125, "date" => "2026-12-12",
+        "change" => "Catalog record kinds publish home (model or version) in discover and describe. Building " \
+                    "Segments, Levels, Zone option settings, Attached zones, Dwellings and installed mechanical " \
+                    "equipment belong to the building version; heat pump equipment models and shared catalog " \
+                    "definitions stay on the Model." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
@@ -807,7 +812,7 @@ module PhComposer
         "participants" => registry.proposal_participants.values.map { |participant| summary(participant) },
         "record_kinds" => registry.record_kinds.values.map do |kind|
           { "id" => kind.id, "owner" => registry.owner_of(kind.id), "label" => kind.label,
-            "schema_version" => kind.schema_version }
+            "schema_version" => kind.schema_version, "home" => kind.home.to_s }
         end,
         "reference_targets" => registry.reference_targets.values.map do |target|
           { "id" => target.id, "owner" => registry.owner_of(target.id), "label" => target.label }

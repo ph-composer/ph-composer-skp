@@ -106,17 +106,16 @@ module PhComposer
                         "message" => left_out_message(counts), "blocks_export" => false }
         end
         named = zones.map { |zone| zone.record["building_segment_id"] }
-        findings + empty_segments(live_segments(request.model), named).map do |id, record|
+        findings + empty_segments(live_segments(request.engine), named).map do |id, record|
           { "code" => "zone.segment_empty", "section" => SECTION, "object_id" => id,
             "message" => empty_segment_message(record), "blocks_export" => false }
         end
       end
 
-      # The Model's Building Segments by id, as stored; one that cannot be read is left to its own findings.
-      def live_segments(model)
-        store = Options::SEGMENTS.store
-        store.ids(model).to_h do |id|
-          [id, store.read(model, id)]
+      # The version's Building Segments by id, as stored; one that cannot be read is left to its own findings.
+      def live_segments(engine)
+        engine.ids(Options::SEGMENTS.id).to_h do |id|
+          [id, engine.raw_read(Options::SEGMENTS.id, id)]
         rescue JSON::ParserError
           [id, nil]
         end
@@ -279,11 +278,11 @@ module PhComposer
         end
       end
 
-      # The Model's Building-Segment and Level options by kind id, read once per export.
+      # The version's Building-Segment and Level options by kind id, read once per export.
       def option_choices(reader)
         reader.projection(:zone_option_definitions) do
           CHOICE_KINDS.to_h do |kind|
-            dictionary = reader.snapshot.model_dictionaries.fetch(kind.store.dictionary, {})
+            dictionary = reader.snapshot.dictionaries_for(kind).fetch(kind.store.dictionary, {})
             [kind.id, dictionary.to_h { |id, text| [id, JSON.parse(text)] }]
           end
         end

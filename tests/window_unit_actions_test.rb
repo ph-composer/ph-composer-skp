@@ -465,6 +465,7 @@ class WindowUnitActionsTest < PhComposerTestCase
     item = U::Occurrences.all(@model).first
     kind = PhComposer::Records::RecordKind.new(
       :id => "probe.unit_link.record", :label => "Synthetic Unit link", :schema_version => 1, :id_prefix => "wpr",
+      :home => :version,
       :fields => [PhComposer::Records::AuthoringFields.field("unit_id", { "type" => "string" }, :required => true)],
       :references => [PhComposer::Records::Reference.new(:key => "unit_id", :target_kind => U::REFERENCE_KIND,
                                                          :cardinality => "one")]

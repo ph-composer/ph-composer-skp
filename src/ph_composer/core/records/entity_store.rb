@@ -124,6 +124,13 @@ module PhComposer
         end.sort_by { |row| [row.fetch("dictionary"), row.fetch("key")] }
       end
 
+      # Whether `entity` carries a store that stops the version walk (a Zone or a claiming store).
+      # Reads by presence, so damaged data still stops the walk cleanly.
+      def self.stops_version_walk?(entity)
+        stores = version_boundaries.values
+        stores.any? { |store| store.marks?(entity) }
+      end
+
       def self.claim(store)
         claiming[[store.dictionary, store.key]] = store
       end
@@ -134,6 +141,10 @@ module PhComposer
 
       def self.exclude(store)
         excluding[[store.dictionary, store.key]] = store
+      end
+
+      def self.stop_version_walk(store)
+        version_boundaries[[store.dictionary, store.key]] = store
       end
 
       def self.stores
@@ -151,15 +162,23 @@ module PhComposer
       end
       private_class_method :excluding
 
+      def self.version_boundaries
+        @version_boundaries ||= {}
+      end
+      private_class_method :version_boundaries
+
       # `claims_entity`: the record makes its entity the feature's own object (`claimed?`).
       # `excludes_from_envelope`: the record takes a Face, or the Faces inside a Group or component carrying it,
       # out of a Zone's envelope (`envelope_excluded?`).
-      def initialize(dictionary, key: "record", claims_entity: false, excludes_from_envelope: false)
+      # `stops_version_walk`: the record stops the Building Versions index walk (all claiming stores, plus Zones).
+      def initialize(dictionary, key: "record", claims_entity: false, excludes_from_envelope: false,
+                     stops_version_walk: claims_entity)
         @dictionary = Dictionaries.register(dictionary)
         @key = key
         self.class.register(self)
         self.class.claim(self) if claims_entity
         self.class.exclude(self) if excludes_from_envelope
+        self.class.stop_version_walk(self) if stops_version_walk
       end
 
       # Whether `entity` holds a record here, readable or not.
@@ -174,7 +193,12 @@ module PhComposer
 
       def read(entity)
         text = entity.get_attribute(dictionary, key)
-        text.nil? ? nil : JSON.parse(text)
+        return nil if text.nil?
+        unless text.is_a?(String)
+          raise CodedError.new("record.unreadable", "The #{dictionary} record is not valid JSON.")
+        end
+
+        JSON.parse(text)
       rescue JSON::ParserError
         raise CodedError.new("record.unreadable", "The #{dictionary} record is not valid JSON.")
       end

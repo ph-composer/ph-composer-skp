@@ -86,7 +86,7 @@ module PhComposer
             raise CodedError.new("window.rehost_parent",
                                  "Re-host requires a Face in the Window's existing parent storage.")
           end
-          unless Types::KIND.store.read(model, @type.fetch("id")) == @type
+          unless NativeUnit.type_engine(model).raw_read(Types::KIND.id, @type.fetch("id")) == @type
             NativeUnit.changed!("The authored Window Type changed after re-host preview.")
           end
           unless DefinitionGeometry.matches?(item.entity.definition, :type_id => @type.fetch("id"), :plan => @plan)

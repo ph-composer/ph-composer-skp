@@ -15,8 +15,11 @@ module PhComposer
     # request (HandlerRequest.for), so a preview and its invoke at one revision stage the same ids; an engine
     # built for a read or a repair check keeps the random default.
     class Engine
-      def initialize(model, catalog, identity: Identity.method(:mint))
-        @model = model
+      attr_reader :scope, :model, :identity
+
+      def initialize(model_or_scope, catalog, identity: Identity.method(:mint))
+        @scope = Scope.coerce(model_or_scope)
+        @model = @scope.model
         @catalog = catalog
         @identity = identity
       end
@@ -51,7 +54,17 @@ module PhComposer
       end
 
       def ids(kind_id)
-        @catalog.kind(kind_id).store.ids(@model)
+        kind = @catalog.kind(kind_id)
+        holder = @scope.read_holder_for(kind)
+        holder ? kind.store.ids(holder) : []
+      end
+
+      # Reads the stored hash directly from the kind's home without schema validation, or nil when absent.
+      # Propagates JSON::ParserError so preflight and export checks can report corrupt records distinctly.
+      def raw_read(kind_id, id)
+        kind = @catalog.kind(kind_id)
+        holder = @scope.read_holder_for(kind)
+        holder ? kind.store.read(holder, id) : nil
       end
 
       # The caller's view of a stored record: values apart from metadata, absent metadata as empty, and
@@ -80,6 +93,7 @@ module PhComposer
       def propose_create(kind_id, change_set, values:, user_data: nil)
         staging(change_set) do
           kind = @catalog.kind(kind_id)
+          @scope.write_holder_for(kind)
           id = Identity.fresh(kind.id_prefix, reserved_ids(kind, change_set), @identity)
           check_value_keys!(kind, values)
           record = { "id" => id, "schema_version" => kind.schema_version }.merge(DeepCopy.call(values))
@@ -104,6 +118,7 @@ module PhComposer
                          derived_part_maps: false)
         staging(change_set) do
           kind = @catalog.kind(kind_id)
+          @scope.write_holder_for(kind)
           before = find(kind_id, id)
           check_expected!(kind, before, expected_values)
           after = Metadata.updated(before, @catalog, :extension_payloads => extension_payloads)
@@ -123,6 +138,7 @@ module PhComposer
       def propose_metadata_update(kind_id, id, change_set, update)
         staging(change_set) do
           kind = @catalog.kind(kind_id)
+          @scope.write_holder_for(kind)
           staged = change_set.find(kind.id, id)
           before = find(kind_id, id, :change_set => change_set)
           after = DeepCopy.call(before)
@@ -130,6 +146,7 @@ module PhComposer
           target.replace(Metadata.planned(self, @catalog, target, update, label, :change_set => change_set))
           if staged
             check_valid!(kind, after)
+            check_references!(kind, after, change_set)
             change_set.restage(kind.id, id, :after => after)
           else
             propose(kind, change_set, before, after)
@@ -145,6 +162,7 @@ module PhComposer
       def propose_delete(kind_id, id, change_set, expected_values: {}, reference_plan: nil)
         staging(change_set) do
           kind = @catalog.kind(kind_id)
+          @scope.write_holder_for(kind)
           before = find(kind_id, id)
           check_expected!(kind, before, expected_values)
           change_set.delete(kind.id, :before => before)
@@ -161,6 +179,7 @@ module PhComposer
       def propose_duplicate(kind_id, ids, change_set)
         staging(change_set) do
           kind = @catalog.kind(kind_id)
+          @scope.write_holder_for(kind)
           originals = ids.uniq.map { |id| find(kind_id, id) }
           originals.each do |record|
             Extension.check_copy_rules!(record.fetch("extension_data", {}), @catalog, kind.label, record.fetch("id"))
@@ -198,6 +217,7 @@ module PhComposer
       def propose_migration(kind_id, ids, namespace, change_set)
         staging(change_set) do
           kind = @catalog.kind(kind_id)
+          @scope.write_holder_for(kind)
           extension = @catalog.extension(namespace)
           ids.uniq.to_h do |id|
             before = find(kind_id, id)
@@ -220,8 +240,10 @@ module PhComposer
 
       def apply(change_set)
         change_set.writes.each do |write|
-          store = @catalog.kind(write.kind).store
-          write.after ? store.write(@model, write.after) : store.delete(@model, write.id)
+          kind = @catalog.kind(write.kind)
+          holder = @scope.write_holder_for(kind)
+          store = kind.store
+          write.after ? store.write(holder, write.after) : store.delete(holder, write.id)
         end
       end
 
@@ -244,7 +266,8 @@ module PhComposer
       end
 
       def read(kind, id)
-        kind.store.read(@model, id)
+        holder = @scope.read_holder_for(kind)
+        holder ? kind.store.read(holder, id) : nil
       rescue JSON::ParserError
         raise CodedError.new("record.unreadable", "#{kind.label} #{id} is not valid JSON.")
       end
@@ -308,8 +331,19 @@ module PhComposer
           targets.concat(Extension.referenced_ids(envelope.fetch("payload"), envelope.fetch("references", [])))
         end
         targets.each do |target_kind, id|
+          if kind.home == :model && target_home(target_kind) == :version
+            raise CodedError.new("reference.invalid",
+                                 "#{kind.label} lives on the Model and cannot reference #{target_kind}.")
+          end
+
           resolve_reference(target_kind, id, :change_set => change_set)
         end
+      end
+
+      def target_home(kind_id)
+        return @catalog.kind(kind_id).home if @catalog.kind?(kind_id)
+
+        @catalog.reference_target(kind_id)&.home
       end
 
       # Puts each part's stored map back on `after`, by id path from the record down: a part whose path is
@@ -367,7 +401,7 @@ module PhComposer
       end
 
       def reserved_ids(kind, change_set)
-        kind.store.ids(@model) + change_set.writes.map(&:id)
+        ids(kind.id) + change_set.writes.select { |write| write.kind == kind.id }.map(&:id)
       end
     end
   end

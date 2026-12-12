@@ -20,7 +20,7 @@ module PhComposer
       # A delete scans every record for references to it, so an unreadable record anywhere refuses it. A System's
       # reads the Zones naming it, and the dispatcher adds the refusals of Zones' participant, which stages the moves.
       MEMBER_DELETE = %w[copy.rule_missing record.unreadable reference.in_use reference.invalid target.ambiguous
-                         target.changed target.not_found validation.failed].freeze
+                         target.changed target.not_found target.wrong_kind validation.failed].freeze
       SYSTEM_DELETE = VentilatorRegistration::DELETE
       SYSTEM_REFERENCE = "The Hot Water System it belongs to, which must exist."
       FINDINGS = ServesRegistration::FINDINGS
@@ -145,7 +145,7 @@ module PhComposer
                        :description => "Create one #{kind.label}. #{DESCRIPTIONS.fetch(kind.id)}",
                        :refuses => CREATE, :params => create_params(kind), :result => Shapes::RESULT,
                        :undo_name => "Create #{kind.label}", :preconditions => preconditions,
-                       :side_effects => "Creates one Model-owned definition.",
+                       :side_effects => "Creates one version-owned definition.",
                        :examples => [CREATE_EXAMPLES.fetch(kind.id)]) do |request, proposal|
           HotWater::Operations.create(request, proposal, kind.id, :values => request.params.fetch("values"),
                                                                   :user_data => request.params["user_data"])

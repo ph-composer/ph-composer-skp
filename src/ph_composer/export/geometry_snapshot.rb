@@ -55,15 +55,23 @@ module PhComposer
         end
       end
 
-      attr_reader :entries, :revision, :model_dictionaries
+      attr_reader :entries, :revision, :model_dictionaries, :version_dictionaries
 
       # A traversal resumed by UI timers. One slice bounds both entity count and elapsed host work;
       # a single native Face capture cannot be interrupted, so it remains the smallest work unit.
       class Cursor
-        attr_reader :entries, :count, :model_dictionaries
+        attr_reader :entries, :count, :model_dictionaries, :version_dictionaries
 
-        def initialize(model)
+        def initialize(scope_or_model)
+          scope = Scope.coerce(scope_or_model)
+          model = scope.model
           @model_dictionaries = GeometrySnapshot.read_dictionaries(model)
+          @version_dictionaries = if scope.versioned?
+                                    holder = %i[group component].include?(scope.state) ? scope.entry.entity : nil
+                                    holder ? GeometrySnapshot.read_dictionaries(holder) : {}.freeze
+                                  else
+                                    @model_dictionaries
+                                  end
           @walk = GeometrySnapshot.enum_for(:walk, model.entities, [], Geom::Transformation.new, {})
           @entries = []
           @count = 0
@@ -88,10 +96,11 @@ module PhComposer
         end
       end
 
-      def self.capture(model, revision:)
-        cursor = Cursor.new(model)
+      def self.capture(scope_or_model, revision:)
+        cursor = Cursor.new(scope_or_model)
         cursor.advance until cursor.done?
-        new(cursor.entries, revision, :model_dictionaries => cursor.model_dictionaries)
+        new(cursor.entries, revision, :model_dictionaries => cursor.model_dictionaries,
+                                      :version_dictionaries => cursor.version_dictionaries)
       end
 
       # Yields an Entry for each entity the snapshot keeps and nil as a progress tick: for an entity it does
@@ -184,10 +193,15 @@ module PhComposer
         end.freeze
       end
 
-      def initialize(entries, revision, model_dictionaries: {})
+      def initialize(entries, revision, model_dictionaries: {}, version_dictionaries: model_dictionaries)
         @entries = entries.freeze
         @revision = revision
         @model_dictionaries = model_dictionaries.freeze
+        @version_dictionaries = version_dictionaries.freeze
+      end
+
+      def dictionaries_for(kind)
+        kind.home == :version ? version_dictionaries : model_dictionaries
       end
 
       def records(dictionary, kind: nil)

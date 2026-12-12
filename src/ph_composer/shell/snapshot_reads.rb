@@ -25,6 +25,11 @@ module PhComposer
       @values = {}
       @section_failures = {}
       @pending = []
+      @active_scopes = {}.compare_by_identity
+    end
+
+    def active_scope(model)
+      @active_scopes[model] ||= Scope.active(model)
     end
 
     # Call between units of read work, after any native collection iteration has returned.
@@ -32,8 +37,8 @@ module PhComposer
       @checkpoint&.call(@pending.length <= 1)
     end
 
-    def key(name, params)
-      [name, CanonicalJson.generate(params)]
+    def key(name, params, scope: nil)
+      [name, scope&.cache_key, CanonicalJson.generate(params)]
     rescue JSON::GeneratorError, JSON::NestingError, Encoding::CompatibilityError
       # Keep the normal read path if the params cannot be serialized for sharing.
       nil
@@ -83,6 +88,7 @@ module PhComposer
     def close
       @values = nil
       @section_failures.clear
+      @active_scopes.clear
       @checkpoint = nil
     end
 

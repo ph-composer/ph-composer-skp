@@ -41,9 +41,10 @@ any section, a description or list longer than a row allows is cut, and the row 
 - `operations`: every query, action, view command, setup command and file export, with its kind,
   owner and description. Add `owner` for one feature's.
 - `features`: every installed feature, with its contract version and what it requires.
-- `record_kinds` and `reference_targets`: the catalog kinds stored in the Model's records and the
-  entity kinds stored on its geometry. `describe` one by id for its values, references and
-  occurrence reference.
+- `record_kinds` and `reference_targets`: the catalog kinds stored in records (`home` is `model` for
+  shared Model definitions or `version` for records stored on each Building Version) and the entity
+  kinds stored on geometry. `describe` one by id for its home, values, references and occurrence
+  reference.
 - `extensions`: installed extension namespaces, with what each status of stored extension data
   means. `describe` one by namespace for its version, references and export relevance. Data from an
   extension that is not installed is preserved and reads `unavailable`; it has no schema here.

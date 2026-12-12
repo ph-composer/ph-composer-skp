@@ -119,7 +119,7 @@ module PhComposer
         end
 
         def verify_type_and_identity!(model)
-          unless Types::KIND.store.read(model, @type.fetch("id")) == @type
+          unless NativeUnit.type_engine(model).raw_read(Types::KIND.id, @type.fetch("id")) == @type
             NativeUnit.changed!("The authored Window Type changed after preview.")
           end
           if Occurrences.all(model).any? { |item| item.record.fetch("id") == @record.fetch("id") }

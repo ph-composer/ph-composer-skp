@@ -101,7 +101,7 @@ module PhComposer
 
         def verify_source!(model)
           unless @source.is_a?(Hash) && Types::KIND.problems(@source).empty? &&
-                 Types::KIND.store.read(model, @source.fetch("id")) == @source
+                 NativeUnit.type_engine(model).raw_read(Types::KIND.id, @source.fetch("id")) == @source
             NativeUnit.changed!("Supply the unchanged authored source Window Type.")
           end
           unless @target.is_a?(Hash) && Types::KIND.problems(@target).empty?
@@ -111,7 +111,7 @@ module PhComposer
 
         def target_absent!(model)
           id = @target.fetch("id")
-          if Types::KIND.store.ids(model).include?(id) || DefinitionIndex.read(model).key?(id)
+          if NativeUnit.type_engine(model).ids(Types::KIND.id).include?(id) || DefinitionIndex.read(model).key?(id)
             NativeUnit.changed!("The new flipped Type identity is already in use.")
           end
         end

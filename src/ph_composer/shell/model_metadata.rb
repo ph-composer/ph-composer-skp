@@ -105,7 +105,7 @@ module PhComposer
       feature.reference_target(Records::ReferenceTarget.new(
         :id => REFERENCE_KIND, :label => "Model metadata", :records => method(:reference_entries),
         # SETTINGS.read refuses unreadable maps before an entry exists, so an entry has nothing left to find.
-        :validate => ->(_record) { [] }
+        :validate => ->(_record) { [] }, :home => :model
       ))
       feature.export_contributor(SECTION, :section_version => 1, :preflight => PREFLIGHT) do |reader|
         export_records(reader)
@@ -163,6 +163,13 @@ module PhComposer
       catalog = request.registry.catalog
       before = SETTINGS.read(request.model)
       planned = Records::Metadata.planned(request.engine, catalog, before.merge("id" => TARGET_ID), params, LABEL)
+      Records::Extension.envelope_targets(planned).each do |target_kind, _id|
+        target = catalog.kind?(target_kind) ? catalog.kind(target_kind) : catalog.reference_target(target_kind)
+        next unless target&.home == :version
+
+        raise CodedError.new("reference.invalid",
+                             "Model metadata lives on the Model and cannot reference #{target_kind}.")
+      end
       after = SETTINGS.propose(request.model, proposal, :values => planned.slice("user_data", "extension_data"),
                                                         :expected_values => before)
       { "extension_status" => Records::Metadata.status_map(after, catalog) }
