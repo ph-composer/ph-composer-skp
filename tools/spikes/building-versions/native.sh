@@ -90,8 +90,8 @@ on run argv
 					end repeat
 				else if mode is "button" then
 					set bname to item 2 of argv
-					set docw to first window whose name contains ".skp"
 					try
+						set docw to first window whose name contains ".skp"
 						click button bname of sheet 1 of docw
 						set result_text to "clicked sheet button " & bname & " on " & (name of docw)
 					on error
