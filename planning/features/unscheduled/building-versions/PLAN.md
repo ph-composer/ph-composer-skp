@@ -1,7 +1,7 @@
 # Building versions: plan
 
 DATE: 2026-12-11
-STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. BV-Q16 is answered as BV-55: the floor moves to SketchUp 2026. BV-Q17 is answered as BV-56: the limits are set and BV-S0 is done
+STATUS: Draft, rewritten 2026-12-11 for BV-13 to BV-33 and brought up to BV-54 the same day. No stage is authorized. BV-Q16 is answered as BV-55: the floor moves to SketchUp 2026. BV-Q17 is answered as BV-56: the limits are set and BV-S0 is done. BV-S1 measured Duplicate end to end and returned BV-24 and BV-37 to Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -131,9 +131,9 @@ never matches by geometry.
 
 | Case | Route | Measured |
 | --- | --- | --- |
-| The first Zone in a file (BV-13) | Make Zone groups the Faces as today, then groups the new Zone as the Building Group and writes the version record and the default Segment, in the same operation. Nothing is opened, so the user stays at the root | `add_group` over Zone Groups made earlier keeps every id, record and glue as one Undo step ([SP-4](evidence/host-spikes.md#sp-4-an-emptied-group-the-first-group-and-adoption)). Grouping a Zone in the operation that makes it is a BV-S1 check; if it fails, the grouping is a second operation joined to the first. An empty Group cannot be made ahead: it is deleted at commit ([host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#making-a-line-group)) |
+| The first Zone in a file (BV-13) | Make Zone groups the Faces as today, then groups the new Zone as the Building Group and writes the version record and the default Segment, in the same operation. Nothing is opened, so the user stays at the root | `add_group` over Zone Groups made earlier keeps every id, record and glue as one Undo step ([SP-4](evidence/host-spikes.md#sp-4-an-emptied-group-the-first-group-and-adoption)). Grouping a Zone in the operation that makes it, or in a transparent operation right after, is one Undo step and keeps the Zone's id ([BV-S1](evidence/bv-s1-host-checks.md#check-14-the-first-zone)). An empty Group cannot be made ahead: it is deleted at commit ([host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#making-a-line-group)) |
 | Make Zone at the root with a version present (BV-17) | Make the Zone, place its definition in the active version's Group, write its instance dictionaries, erase the original, then write its name | The order matters: writing the name before the erase gives every Face a new id (SP-4; [host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#re-placing-a-groups-definition)). One Undo step |
-| Pipes and ducts linked at the root (BV-17) | The same re-placing, for the new line group | Measured for a Zone with a glued Unit, not yet for a line group: a BV-S1 check |
+| Pipes and ducts linked at the root (BV-17) | The same re-placing, for the new line group | Measured for a Zone with a glued Unit and, in BV-S1, for a Piping group: its Edges and record kept, one Undo step ([BV-S1](evidence/bv-s1-host-checks.md#check-10-a-line-group-into-the-group)) |
 | Zones already at the root (BV-35) | One command, run only when the user asks. With a version present it re-places each root Zone, Space and line group into the active version. With none it groups them as the first version, and moves every version-home record from the Model's dictionaries onto the new Group. Either way it rewrites the pairs' paths | Grouping root Zones, a Space and a Piping group kept every id, record and glue as one Undo step; the pairs read unresolved until rewritten (SP-4) |
 
 The last row is also how a file made before this feature gains its Building Group. It needs no
@@ -146,10 +146,10 @@ Shading marked at the root is never moved. It is site shading (BV-08, BV-17).
 two Groups with one version id; the one remembered from before the commit is the original. Deferred work
 then runs Duplicate's steps 2 to 4 on the copy (make every level unique, write a new version record named
 as a copy, rewrite the pairs' paths), hides and locks it, and leaves the active id alone. Unlike
-Duplicate it does not make the copy active. Unmeasured, and part of the owed native-copy reading: whether
-the instance dictionaries arrive with the copy, what an array copy and a typed distance after the move do
-to a copy that deferred work has already hidden and locked, and the cost of finishing a large copy right
-after a native gesture. If the copy cannot be recognised as that version's copy, it is erased with a
+Duplicate it does not make the copy active. Measured in BV-S1 ([results](evidence/bv-s1-host-checks.md#part-2-the-native-gestures)): the copy arrives with its instance
+dictionaries and name and is recognised, but finishing it in deferred work ends the native Move, so a typed
+array count or distance after the move is lost; transparent, the finish undoes with the copy in one step. BV-37
+returns to Ed on that timing. If the copy cannot be recognised as that version's copy, it is erased with a
 notice that offers Duplicate. A locked Group cannot be copied natively ([SP-3](evidence/host-spikes.md#sp-3-lock)),
 so only the unlocked active version can be the source.
 
@@ -181,17 +181,20 @@ Features join through a transition, as they join a Zone's copy today
 source and copy paths, and names no feature. A feature whose data make-unique disturbs adds its own step:
 Zones rewrites the pairs, and Spaces and Windows add theirs if BV-S1 shows they need one.
 
-Not yet measured, and so checked in BV-S1 before any of this is built:
+Measured in BV-S1 on 2026-12-12 ([results](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)), with a prototype
+of the five steps and today's copy watchers kept off the copy:
 
-- Glued Window Units and protected Space Volumes after step 2. For one Zone the host record has it: Make
-  Unique gives each Unit a new instance, glued to the copy's walls
-  ([host record](../../../../context/SKETCHUP_HOST_BEHAVIOR.md#window-units-inside-a-copied-zone)). A version two Groups deep, with locked
-  Volumes, has not been run.
-- That every nested Group still carries its instance dictionaries after the whole recipe.
-- Whether the open version can be copied in place or must be closed first, which would add an Undo entry.
-- Its cost at 30 and 200 Zones ([MEASUREMENT](MEASUREMENT.md#timing-duplicate)).
+- Glued Window Units stay glued and coplanar to the copy's own Faces and Space Volumes stay locked, two Groups
+  deep, after step 2.
+- Every nested Group keeps its instance dictionaries, name, lock and visibility; only the pairs' stored paths
+  differ from the source.
+- The open version can be copied in place, but the edit path is left inside the source, which step 5 hides
+  and locks; closing first adds one Undo entry ("Close").
+- 14.4 to 14.8 s at 200 Zones, 90% of it in Make Unique; about 0.5 s at 30
+  ([MEASUREMENT](MEASUREMENT.md#timing-duplicate)).
 
-If any of these fails, Duplicate's route returns to Ed before BV-S3.
+Today's copy watchers re-id every Zone and Face of such a copy after its commit, which BV-19 forbids. BV-S2's
+narrowing of the watchers to one version is what keeps them off it.
 
 ## Switch, Delete, Locked and Scenes
 
@@ -220,8 +223,11 @@ restore a context with a locked Group on its path after a save (host record, sam
 the active version closes it first.
 
 **Scenes** (BV-24). No Scene observer is installed today. A new host event for a Scene change queues
-deferred work that applies version visibility again. Which callback reports the change, and whether
-the correction adds an Undo entry, is the owed Scene check. A Scene saved with hidden objects shows a
+deferred work that applies version visibility again. BV-S1 measured both
+([results](evidence/bv-s1-host-checks.md#scene-callback-bv-24)): `FrameChangeObserver#frameChange` reports every
+Scene change and reaches `percent_done` 1.0, and a Scene restores visibility but never the lock. A correction in a
+transparent operation joins the previous Undo entry, and one in its own operation adds an entry and clears Redo, so
+BV-24 returns to Ed. A Scene saved with hidden objects shows a
 hidden version again; one saved without does not
 ([SP-4](evidence/host-spikes.md#sp-4-an-emptied-group-the-first-group-and-adoption)).
 

@@ -1,7 +1,7 @@
 # Building versions: host spikes
 
 DATE: 2026-12-11
-STATUS: Run 2026-12-11 on SketchUp 26.1.188 with no crash. Results are in [evidence/host-spikes.md](evidence/host-spikes.md). Four native gestures are owed to a sitting with a held pointer
+STATUS: Run 2026-12-11 on SketchUp 26.1.188 with no crash. Results are in [evidence/host-spikes.md](evidence/host-spikes.md). The four owed native gestures ran in BV-S1's sitting on 2026-12-12 ([results](evidence/bv-s1-host-checks.md#part-2-the-native-gestures))
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

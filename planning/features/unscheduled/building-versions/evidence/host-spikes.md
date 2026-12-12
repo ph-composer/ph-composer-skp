@@ -1,7 +1,7 @@
 # Building versions: host spike results
 
 DATE: 2026-12-11
-STATUS: Measured in SketchUp 26.1.188; not yet folded into the host record
+STATUS: Measured in SketchUp 26.1.188; folded into the host record by BV-S1 on 2026-12-12, after Ed's read
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -161,7 +161,7 @@ closing a Group emptied while open.
 | Native Edit > Make Component on a Group replaces it by a ComponentInstance with a new persistent id that carries every instance dictionary; children keep their ids; one Undo restores the Group | A version found by its dictionaries can come back as a ComponentInstance |
 | `Group#make_unique` keeps the Group's id and dictionaries; its direct child Groups get new ids, deeper ones keep theirs | A reference by root-to-leaf path through a made-unique Group changes at the first child |
 | A dictionary write in an operation raises only `onTransactionStart` and `onTransactionCommit`; no entity callback | A record write on a root Group costs the session one revision and one coalesced container discovery |
-| `ModelObserver#onExplode` fires for a Group, native or Ruby, last in the transaction's callbacks, after the Group's `onEraseEntity`; not on Redo. Native Delete raises no `onExplode` and no `onElementAdded` | An explode is told from a delete by `onExplode` and the released children's `onElementAdded` |
+| `ModelObserver#onExplode` fires for a Group, native or Ruby, after the Group's `onEraseEntity`; not on Redo. For a native Explode it is the last callback of the transaction; for a Ruby `Group#explode` it comes inside `commit_operation`, before `onTransactionCommit`, the root's `onElementModified` and `onEraseEntities`. Native Delete raises no `onExplode` and no `onElementAdded` | An explode is told from a delete by `onExplode` and the released children's `onElementAdded` |
 | In every callback of an explode or delete, the Group is already invalid and its dictionaries unreadable, `onTransactionStart` included | What an explode lost can only be named from a copy kept before it |
 | Explode of a Group keeps the ids and dictionaries of its child Groups, the Faces inside those nested Groups and their glued Units; stored occurrence paths through the Group stop resolving | Records below the Group survive; references by path need rewriting |
 | Native Undo after a native or a Ruby explode of a root Group restored its id, dictionaries and every child id, with no crash, on 26.1.188 | Undo is a full recovery on this host; older hosts are unmeasured |

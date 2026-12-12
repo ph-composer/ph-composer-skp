@@ -45,7 +45,7 @@ Large was built with 1 and 2 versions only, since one copy's repair took 18.7 mi
 | Stage | Scope | State |
 | --- | --- | --- |
 | BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); limits set 2026-12-12 (BV-56). Done |
-| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Ed's go 2026-12-12; BV-Q16 answered as BV-55; Part 1 under way ([HOST-CHECKS](HOST-CHECKS.md)) |
+| BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)): every check answered, the host record brought up to date. BV-24 and BV-37 return to Ed |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
 | BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
@@ -60,11 +60,11 @@ brought up to date the same day, and the mockup left the table when Ed finished 
 (BV-39 to BV-53). The two host rows that remained were moved into BV-S1 by BV-54, since BV-S0 depends
 on neither:
 
-- The four native gestures and the Scene-change check ([SPIKES.md](SPIKES.md#outcome)). BV-37 rests on the
-  first, the native copy of the Building Group, read with an array copy and a typed distance. They need
-  Ed at the Mac.
+- The four native gestures and the Scene-change check ([SPIKES.md](SPIKES.md#outcome)). Run in BV-S1's
+  sitting with Ed on 2026-12-12 ([results](evidence/bv-s1-host-checks.md#part-2-the-native-gestures)).
 - Folding [the spikes' rows](evidence/host-spikes.md#proposed-rows-for-the-host-record) into
-  `context/SKETCHUP_HOST_BEHAVIOR.md`, after a clean rerun of the re-lock reading. The spike script itself
+  `context/SKETCHUP_HOST_BEHAVIOR.md`, after a clean rerun of the re-lock reading. Done in BV-S1 with its own
+  rows, after Ed read them. The spike script itself
   was reviewed (four P3 findings, each declined on its thread as hardening beyond the runs as made) and merged to
   main on 2026-12-12 as `bfd33d34` ([#739](https://github.com/ph-composer/ph-composer-skp/pull/739)).
 
@@ -80,3 +80,17 @@ to their own bug, [#748](https://github.com/ph-composer/ph-composer-skp/issues/7
 BV-S1 is scoped in [HOST-CHECKS.md](HOST-CHECKS.md): a bridge-only part, then one sitting at the Mac. Ed gave
 his go on 2026-12-12 and answered BV-Q16 as BV-55: the compatibility floor moves to SketchUp 2026, where SP-2
 already answered check 11.
+
+BV-S1 is done ([results](evidence/bv-s1-host-checks.md)). Duplicate passes every native reading on 2, 30 and 200 Zones, the copy alone
+reads as its source on the 2-Zone baseline, and the large file takes 14.8 s. Two results return to Ed, as HOST-CHECKS's table says, and
+end the stage:
+
+- **BV-24.** A Scene restores visibility but never the lock. A correction after a Scene change in a transparent
+  operation joins the previous Undo entry, so one Undo takes back the user's last action and the correction
+  together; in its own operation it adds an entry and clears Redo.
+- **BV-37.** A native copy arrives with its dictionaries and name and is recognised, but finishing it in deferred
+  work ends the native Move: a typed array count or distance after the move is lost. Finished transparently it
+  undoes with the copy in one step; in its own operation, the first Undo leaves an unfinished copy.
+
+Also for BV-S3: copying the open version leaves the edit path inside the hidden, locked source; a locked Group
+cannot be opened by double-click or moved natively, so a version locked while closed cannot be entered.

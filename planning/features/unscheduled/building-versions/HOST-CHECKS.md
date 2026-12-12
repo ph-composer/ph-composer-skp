@@ -1,7 +1,7 @@
 # Building versions: BV-S1 host checks
 
 DATE: 2026-12-12
-STATUS: Ed's go 2026-12-12; BV-Q16 answered as BV-55. Part 1 under way. Part 2 needs him at the Mac
+STATUS: Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)). BV-24 and BV-37 return to Ed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

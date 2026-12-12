@@ -18,7 +18,9 @@ require "digest"
 # and throwaway prototypes; they name no shipping module they would change.
 module BuildingVersionsSpike
   REPO = File.expand_path("../../..", __dir__)
-  OUT = File.join(REPO, "_private", "host", "building-versions")
+  # Gitignored fixtures live in the main checkout; a worktree under .claude/worktrees/ has none of its own.
+  PRIVATE_ROOT = REPO.split("/.claude/worktrees/").first
+  OUT = File.join(PRIVATE_ROOT, "_private", "host", "building-versions")
   SEGMENT_KIND = "ph_composer.zones.building_segment"
   EQUIPMENT_KIND = "ph_composer.mechanical.ventilator"
   MARK = "ph_composer.spike_building_version"
@@ -50,7 +52,7 @@ module BuildingVersionsSpike
       model.add_observer(@model_watch)
       model.entities.add_observer(@root_watch)
       if building
-        @inner_entities = building.entities
+        @inner_entities = contents(building)
         @inner_entities.add_observer(@inner_watch)
         building.add_observer(@entity_watch)
         building.add_observer(@instance_watch)
@@ -87,6 +89,8 @@ module BuildingVersionsSpike
       end
       row
     rescue StandardError => error
+      return unless @log
+
       File.open(@log, "a") { |file| file.puts(JSON.generate("event" => "record_error", "error" => error.class.name)) }
     end
 
@@ -103,7 +107,7 @@ module BuildingVersionsSpike
       row["pid"] = attempt { group.persistent_id }
       row["dictionaries"] = attempt { (group.attribute_dictionaries || []).map(&:name).sort }
       row["segments"] = attempt { PhComposer::Records::DictionaryStore.new(SEGMENT_KIND).ids(group).length }
-      row["children"] = attempt { group.entities.length }
+      row["children"] = attempt { contents(group).length }
       row
     end
 
@@ -138,10 +142,15 @@ module BuildingVersionsSpike
 
         here = path + [entity.persistent_id]
         found << [entity, here]
-        contents = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
-        walk_groups(contents, here, found)
+        walk_groups(contents(entity), here, found)
       end
       found
+    end
+
+    # A Group's entities, or a ComponentInstance's definition's: Make Component and a native copy can leave
+    # the Building Group as an instance.
+    def contents(entity)
+      entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
     end
 
     def dictionaries_of(entity)
@@ -156,7 +165,9 @@ module BuildingVersionsSpike
       end
     end
 
-    def snapshot(label, model = Sketchup.active_model)
+    # `native: true` reads only the Model: no product read and no shipping resolver, for a file holding two
+    # versions whose ids repeat, where today's product would refuse or repair for reasons of its own.
+    def snapshot(label, model = Sketchup.active_model, native: false)
       building = find_building(model)
       tree = walk_groups(model.entities, []).map do |entity, path|
         row = { "path" => path, "class" => entity.class.name.split("::").last, "name" => entity.name,
@@ -180,7 +191,7 @@ module BuildingVersionsSpike
         "active_path" => Array(model.active_path).map(&:persistent_id), "selection" => model.selection.length,
         "building" => building && { "pid" => building.persistent_id, "name" => building.name,
                                     "locked" => building.locked?, "hidden" => building.hidden?,
-                                    "children" => building.entities.map(&:persistent_id),
+                                    "children" => contents(building).map(&:persistent_id),
                                     "record_counts" => record_counts(building),
                                     "dictionaries" => digest_dictionaries(building) },
         "root" => { "groups" => root.count { |e| e.is_a?(Sketchup::Group) },
@@ -191,8 +202,8 @@ module BuildingVersionsSpike
                     "group_pids" => root.select { |e| e.is_a?(Sketchup::Group) }.map(&:persistent_id) },
         "model_record_counts" => record_counts(model),
         "tree" => tree,
-        "pairs" => pairs(model),
-        "product" => product_reads
+        "pairs" => native ? native_pairs(model) : pairs(model),
+        "product" => native ? "not read (native)" : product_reads
       }
       File.write(File.join(OUT, "snap-#{label}.json"), JSON.pretty_generate(result))
       summary(result)
@@ -236,6 +247,53 @@ module BuildingVersionsSpike
         end
       end
       rows
+    end
+
+    # Every Face record with an adjacency pair, each endpoint's stored path walked from the root by persistent
+    # id without the shipping resolver: whether it reaches one Face carrying the endpoint's record id.
+    def native_pairs(model)
+      rows = []
+      walk_groups(model.entities, []).each do |entity, path|
+        next unless PhComposer::Zones::ZONE_STORE.marks?(entity)
+
+        entity.entities.grep(Sketchup::Face).each do |face|
+          record = attempt { PhComposer::Zones::Faces::FACE_STORE.read(face) }
+          next unless record.is_a?(Hash) && (adjacency = record["adjacency"])
+
+          rows << { "face" => path + [face.persistent_id], "id" => record["id"],
+                    "self" => walk_endpoint(model, adjacency["self"]),
+                    "counterpart" => walk_endpoint(model, adjacency["counterpart"]),
+                    "self_is_this_face" => adjacency.dig("self", "zone_path") == path &&
+                                           adjacency.dig("self", "entity_path") == [face.persistent_id] }
+        end
+      end
+      rows
+    end
+
+    def walk_endpoint(model, endpoint)
+      return "no endpoint" unless endpoint
+
+      found = walk_pids(model, endpoint["zone_path"] + endpoint["entity_path"])
+      return found if found.is_a?(String)
+
+      record = attempt { PhComposer::Zones::Faces::FACE_STORE.read(found) }
+      { "path" => endpoint["zone_path"] + endpoint["entity_path"],
+        "face_record" => record.is_a?(Hash) && record["id"] == endpoint["entity_id"] ? "matches" : "differs" }
+    end
+
+    # The entity at a path of persistent ids from the Model root, or why there is none: each id must name
+    # exactly one entity in the container the previous one opens.
+    def walk_pids(model, pids)
+      entities = model.entities
+      found = nil
+      pids.each_with_index do |pid, index|
+        matches = entities.select { |entity| entity.persistent_id == pid }
+        return "#{matches.length} entities with id #{pid} at depth #{index}" unless matches.length == 1
+
+        found = matches.first
+        entities = contents(found) if found.is_a?(Sketchup::Group) || found.is_a?(Sketchup::ComponentInstance)
+      end
+      found
     end
 
     def product_reads
@@ -286,7 +344,9 @@ module BuildingVersionsSpike
       a = index.call(before)
       b = index.call(after)
       name_of = ->(row) { row["name"].to_s.empty? ? row["path"].last.to_s : row["name"] }
-      without_revision = ->(snap) { snap["product"].reject { |k, _| k == "revision" } }
+      without_revision = lambda do |snap|
+        snap["product"].is_a?(Hash) ? snap["product"].reject { |k, _| k == "revision" } : nil
+      end
       by_name = ->(rows) { rows.values.to_h { |row| [name_of.call(row), row] } }
       changed = (a.keys & b.keys).filter_map do |path|
         diff = %w[class name definition locked hidden dictionaries faces unit].reject { |k| a[path][k] == b[path][k] }
@@ -331,6 +391,7 @@ module BuildingVersionsSpike
     end
 
     def zone_groups
+      require_fixture_helpers
       GestureCostWalkthrough.zone_groups.sort_by(&:name)
     end
 
@@ -383,6 +444,7 @@ module BuildingVersionsSpike
     # Step 5 (also the SP-4 add_group row): storey Group over the Zones, Building Group over the storey and
     # the Piping group, in one operation; nothing is ever an empty Group.
     def wrap(model = Sketchup.active_model)
+      require_fixture_helpers
       zones = zone_groups
       spaces = model.entities.grep(Sketchup::Group).select { |g| PhComposer::Spaces::SPACE_STORE.marks?(g) }
       piping = piping_group(model)
@@ -462,7 +524,8 @@ module BuildingVersionsSpike
 
   module SessionTap
     def host_event(kind, *arguments)
-      if (spike = instance_variable_get(:@spike_tap))
+      # Records only while the recorder is installed, and never raises into the session's own handling.
+      if (spike = instance_variable_get(:@spike_tap)) && spike.instance_variable_get(:@installed)
         spike.record("session_host_event", "kind" => kind.to_s,
                                            "argument" => arguments.first && spike.describe(arguments.first),
                                            "revision_before" => revision)

@@ -112,7 +112,8 @@ versions they read every set.
 | Viewport redraw, versions hidden; locked | 1.9 ms; 2.6 and 1.7 ms with 10 | 9.9 ms; 9.7 and 9.8 ms with 10 | 62 ms; 65 and 65 ms with 2 |
 | Memory after open, 1 and 10 versions (blank file 572 to 589 MB) | 589 and 597 MB | 595 and 686 MB | 679 MB, and 726 MB with 2 |
 | Today's copy repair per copy (not Duplicate's cost) | 0.3 to 1.2 s | 24 s to 2.0 min | 18.7 min |
-| Duplicate, Switch, Delete, shared-Type lookup | Not measured: BV-S1, S3 and S5 | | |
+| Duplicate (BV-S1's prototype, today's watchers kept off) | 0.5 s (30 Zones) | 14.4 to 14.8 s (200 Zones) | ([BV-S1](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)) |
+| Switch, Delete, shared-Type lookup | Not measured: BV-S3 and S5 | | |
 
 Large was built with 1 and 2 versions only: one copy's repair took 18.7 minutes and grows with each
 version. Windows reads past 100 s ran once, and the walk, preflight and panel refresh, which run that
@@ -179,9 +180,11 @@ then runs on the copy is deferred until after the commit, so it stays out of the
 as the caution above says. The script also counts the Groups made unique and the paths rewritten, so the
 time can be read per Zone.
 
-The recipe has not run end to end. Whether glued windows and protected Volumes survive step 2 is a
-BV-S1 check ([PLAN.md](PLAN.md#stages)), and the timing runs in the same sitting, after that check
-passes. If the large file takes minutes, Duplicate's route returns to Ed.
+BV-S1 ran it on 2026-12-12, three fresh runs on each of BV-S0's one-version files, after its native
+readings passed ([results](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)): 498 to 518 ms on `medium-v1` (411 Groups
+made unique, 108 endpoints rewritten) and 14.4 to 14.8 s on `large-v1` (2,721 Groups, 720 endpoints). Make
+Unique is 90% of the large time, 4.9 ms a Group, and the commit another 9%. That is under the 30 s limit, so
+Duplicate's route stands.
 
 ## Limits
 
@@ -195,7 +198,7 @@ Set by Ed on 2026-12-12 as drafted from the reads on main (BV-56, completing BV-
 | Panel refresh after an edit, with versions | The same rule: within 10% or 50 ms of the one-version file, from BV-S2 | 2.1 times with 2 medium versions and 16 times with 10. BV-S0: 3.7 times with 2 | No, as above |
 | File size | Under 1.1 times the one-version size, per added version | BV-S0, not run again: 0.05 (small), 0.36 (medium) and 0.75 (large) times per added version | Yes |
 | Switch, large | Under 2 s, from the click to a current panel | Not measurable until BV-S3 | Not yet measured |
-| Duplicate, large | Under 30 s, with progress shown | 14.4 to 14.8 s in BV-S1's Part 1 (on its branch, not yet published) | Yes, on that reading |
+| Duplicate, large | Under 30 s, with progress shown | 14.4 to 14.8 s in BV-S1 ([results](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)), with no progress shown: the prototype runs in one operation | The time, yes. Progress is BV-S3's to build |
 
 **Already too slow, with one building and no versions.** These are today's costs, not the versions', and no
 limit above gates them:
