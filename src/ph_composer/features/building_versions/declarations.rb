@@ -69,7 +69,9 @@ module PhComposer
       READ_REFUSES = %w[record.unreadable].freeze
       TARGET_REFUSES = %w[record.unreadable target.ambiguous target.changed target.not_found target.wrong_kind].freeze
       CONTEXT_REFUSES = (TARGET_REFUSES + ["session.inactive"]).freeze
-      DUPLICATE_REFUSES = (CONTEXT_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed"]).freeze
+      DUPLICATE_REFUSES = (CONTEXT_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed",
+                                              "target.shared_definition", "copy.rule_missing",
+                                              "extension.invalid", "reference.invalid"]).freeze
       SWITCH_REFUSES = CONTEXT_REFUSES
       DELETE_REFUSES = (CONTEXT_REFUSES + ["target.locked", Codes::LAST_VERSION]).freeze
       RENAME_REFUSES = (TARGET_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed"]).freeze
@@ -90,7 +92,7 @@ module PhComposer
       def install_reads(feature)
         feature.query("#{FEATURE_ID}.list",
                       :description => "List Building Versions in order, with active, Existing and Locked flags, " \
-                                      "copy origin, visibility agreement, and count of root Zones outside.",
+                                      "copy origin, visibility agreement, and count of Zones outside every version.",
                       :refuses => READ_REFUSES, :params => Shapes.object({}),
                       :result => Shapes::LIST_RESULT, :examples => [{}]) do |request|
           Operations.list(request)
@@ -104,7 +106,7 @@ module PhComposer
                                        "records, keeping every object id, and make the copy active.",
                        :refuses => DUPLICATE_REFUSES, :transitions => [TRANSITION_PATHS_CHANGED],
                        :params => Shapes::DUPLICATE_PARAMS, :result => Shapes::DUPLICATE_RESULT,
-                       :undo_name => "Duplicate Building Version",
+                       :undo_name => "Duplicate Building Version", :user_only => true,
                        :side_effects => "Copies the Building Group, updates visibility and locks, and activates " \
                                         "the copy.",
                        :examples => [{ "name" => "Option B" },
@@ -117,7 +119,7 @@ module PhComposer
                        :description => "Make the named Building Version active, showing it and hiding and locking " \
                                        "every other version.",
                        :refuses => SWITCH_REFUSES, :params => Shapes::SWITCH_PARAMS, :result => Shapes::SWITCH_RESULT,
-                       :undo_name => "Switch Building Version",
+                       :undo_name => "Switch Building Version", :user_only => true,
                        :side_effects => "Updates the active Building Version mark, visibility, and locks.",
                        :examples => [{ "version_id" => EXAMPLE_ID }]) do |request, proposal|
           Operations.switch(request, proposal, :version_id => request.params.fetch("version_id"))
@@ -126,7 +128,7 @@ module PhComposer
         feature.action("#{FEATURE_ID}.delete",
                        :description => "Delete one unlocked Building Version and activate the next remaining one.",
                        :refuses => DELETE_REFUSES, :params => Shapes::DELETE_PARAMS, :result => Shapes::DELETE_RESULT,
-                       :undo_name => "Delete Building Version",
+                       :undo_name => "Delete Building Version", :user_only => true,
                        :side_effects => "Erases the Building Group and its version-owned records, and updates " \
                                         "the active version.",
                        :examples => [{ "version_id" => EXAMPLE_ID }]) do |request, proposal|
@@ -138,7 +140,7 @@ module PhComposer
         feature.action("#{FEATURE_ID}.rename",
                        :description => "Rename one Building Version, even when Locked.",
                        :refuses => RENAME_REFUSES, :params => Shapes::RENAME_PARAMS, :result => Shapes::RENAME_RESULT,
-                       :undo_name => "Rename Building Version",
+                       :undo_name => "Rename Building Version", :user_only => true,
                        :side_effects => "Updates the Building Version name and its Group name.",
                        :examples => [{ "version_id" => EXAMPLE_ID, "name" => "Option C" }]) do |request, proposal|
           Operations.rename(request, proposal, :version_id => request.params.fetch("version_id"),
@@ -149,7 +151,7 @@ module PhComposer
                        :description => "Set the display order of the Building Versions in the file.",
                        :refuses => REORDER_REFUSES, :params => Shapes::REORDER_PARAMS,
                        :result => Shapes::REORDER_RESULT,
-                       :undo_name => "Reorder Building Versions",
+                       :undo_name => "Reorder Building Versions", :user_only => true,
                        :side_effects => "Updates the Model's Building Version order.",
                        :examples => [{ "order" => [EXAMPLE_ID, EXAMPLE_SOURCE_ID] }]) do |request, proposal|
           Operations.reorder(request, proposal, :order => request.params.fetch("order"))
@@ -159,6 +161,7 @@ module PhComposer
                        :description => "Mark or unmark a Building Version as the Existing building (at most one).",
                        :refuses => TARGET_REFUSES, :params => Shapes::SET_EXISTING_PARAMS,
                        :result => Shapes::SET_EXISTING_RESULT, :undo_name => "Mark Existing Building Version",
+                       :user_only => true,
                        :side_effects => "Updates Existing flags across the Building Versions.",
                        :examples => [{ "version_id" => EXAMPLE_ID, "existing" => true }]) do |request, proposal|
           Operations.set_existing(request, proposal, :version_id => request.params.fetch("version_id"),
@@ -169,6 +172,7 @@ module PhComposer
                        :description => "Lock or unlock a Building Version.",
                        :refuses => SET_LOCKED_REFUSES, :params => Shapes::SET_LOCKED_PARAMS,
                        :result => Shapes::SET_LOCKED_RESULT, :undo_name => "Lock Building Version",
+                       :user_only => true,
                        :side_effects => "Updates the version lock flag and Group lock (closing an open edit " \
                                         "context when locking the active version).",
                        :examples => [{ "version_id" => EXAMPLE_ID, "locked" => true }]) do |request, proposal|

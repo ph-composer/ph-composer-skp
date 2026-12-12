@@ -49,7 +49,8 @@ module PhComposer
       "operation.participant_cycle" => "A participant was asked to call itself, directly or through another.",
       "proposal.foreign_write" => "A participant or library callback staged a write to a kind its owner does not own.",
       "proposal.contribution_replaced" => "A contributor removed or changed what an earlier one proposed.",
-      "access.user_required" => "The operation needs a location only the user can choose; ask the user to approve one.",
+      "access.user_required" => "The operation requires the user in SketchUp (a chosen file location or a " \
+                                "user-only action).",
       "request.cancelled" => "The user dismissed the dialog that would have approved the request.",
       "location.unknown" => "No approved location has that id.",
       "location.revoked" => "The user revoked that approved location.",

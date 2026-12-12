@@ -34,7 +34,7 @@ module PhComposer
           "versioned" => !model_state.nil?,
           "active_id" => active_id,
           "visibility_agrees" => BuildingVersions.visibility_agrees?(model),
-          "outside_count" => BuildingVersions.outside_groups(model).length,
+          "outside_count" => BuildingVersions.outside_count(model),
           "versions" => rows
         }
       end
@@ -44,19 +44,26 @@ module PhComposer
         entries = BuildingVersions.ordered_entries(model)
         target_id = source_id || BuildingVersions.state(model)&.fetch("active_id", nil)
         source = find_editable_entry!(entries, target_id)
+        EditContext.shown!(model) if Steps.will_close_for_duplicate?(model)
         trimmed = checked_unique_name!(entries, name)
 
         existing_ids = entries.filter_map(&:id)
         new_id = Records::Identity.fresh(ID_PREFIX, existing_ids, request.engine.identity)
+        extension_data = Records::Extension.copy_data(
+          source.record.fetch("extension_data", {}), request.registry.catalog, "Building Version", source.id,
+          { source.id => new_id }, :engine => request.engine
+        )
         copy_record = BuildingVersions.build_record(
-          :id => new_id, :name => trimmed, :existing => false, :locked => false, :copied_from_id => source.id
+          :id => new_id, :name => trimmed, :existing => false, :locked => false, :copied_from_id => source.id,
+          :user_data => source.record.fetch("user_data", {}), :extension_data => extension_data
         )
         current_order = current_order(model, entries)
         next_order = current_order + [new_id]
 
         step = DuplicateStep.new(:source_id => source.id, :source_path => source.path,
                                  :copy_record => copy_record, :order => next_order, :slot_key => new_id)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(source.path[0...-1])])
+        scopes = [PhComposer::Operations::EntityScope.new(source.path[0...-1]), MutationScope.new]
+        proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(
           TRANSITION_PATHS_CHANGED,
           "slot_key" => new_id, "version_id" => new_id, "source_id" => source.id, "reason" => "duplicate"
@@ -65,10 +72,14 @@ module PhComposer
       end
 
       def switch(request, proposal, version_id:)
-        entries = BuildingVersions.ordered_entries(request.model)
+        model = request.model
+        entries = BuildingVersions.ordered_entries(model)
         target = find_editable_entry!(entries, version_id)
+        if Steps.will_close_for_switch?(model, target.entity, :locking => target.locked_flag? == true)
+          EditContext.shown!(model)
+        end
         step = SwitchStep.new(:target_id => target.id, :target_path => target.path)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([])])
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]), MutationScope.new])
         { "active_id" => target.id, "locked" => target.locked_flag? == true }
       end
 
@@ -81,7 +92,8 @@ module PhComposer
                                "Building Version \"#{target.name}\" is locked. Unlock it in Manage versions before " \
                                "deleting it.")
         end
-        if entries.length <= 1
+        group_entries = entries.select(&:group?)
+        if group_entries.length <= 1
           raise CodedError.new(Codes::LAST_VERSION, "Cannot delete the last Building Version.")
         end
 
@@ -89,16 +101,24 @@ module PhComposer
         position = order.index(target.id)
         next_order = order - [target.id]
         current_active = BuildingVersions.state(model)&.fetch("active_id", nil)
-        next_active = if current_active == target.id
-                        group_ids = entries.select(&:group?).filter_map(&:id) - [target.id]
+        changing_active = current_active == target.id
+        next_active = if changing_active
+                        group_ids = group_entries.filter_map(&:id) - [target.id]
                         next_group_id(next_order, group_ids, position)
                       else
                         current_active
                       end
+        if changing_active && next_active.nil?
+          raise CodedError.new(Codes::LAST_VERSION, "Cannot delete the last Building Version.")
+        end
 
+        if Steps.will_close_for_delete?(model, target.entity, :changing_active => changing_active)
+          EditContext.shown!(model)
+        end
         step = DeleteStep.new(:target_id => target.id, :target_path => target.path,
                               :next_active_id => next_active, :next_order => next_order)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(target.path[0...-1])])
+        scopes = [PhComposer::Operations::EntityScope.new(target.path[0...-1]), MutationScope.new]
+        proposal.add_step(step, :scopes => scopes)
         { "deleted_id" => target.id, "active_id" => next_active }
       end
 
@@ -112,7 +132,8 @@ module PhComposer
         BuildingVersions.validate_record!(after)
         step = RenameStep.new(:version_id => entry.id, :version_path => entry.path,
                               :before => entry.record, :after => after)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(entry.path[0...-1])])
+        scopes = [PhComposer::Operations::EntityScope.new(entry.path[0...-1]), MutationScope.new]
+        proposal.add_step(step, :scopes => scopes)
         { "id" => entry.id, "name" => trimmed }
       end
 
@@ -128,27 +149,25 @@ module PhComposer
         return { "order" => order } if order == expected
 
         step = ReorderStep.new(:expected_order => expected, :order => order)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([])])
+        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]), MutationScope.new])
         { "order" => order }
       end
 
       def set_existing(request, proposal, version_id:, existing:)
         entries = BuildingVersions.ordered_entries(request.model)
         target = find_editable_entry!(entries, version_id)
-        updates = []
-        entries.each do |entry|
-          next unless entry.group?
-
-          desired = entry.id == target.id ? existing : (existing ? false : entry.existing? == true)
-          next if (entry.existing? == true) == desired
-
-          after = DeepCopy.call(entry.record).merge("existing" => desired)
-          BuildingVersions.validate_record!(after)
-          updates << { "id" => entry.id, "path" => entry.path, "before" => entry.record, "after" => after }
+        if existing && (readonly_existing = entries.find do |entry|
+                          !entry.group? && entry.existing? == true && entry.id != target.id
+                        end)
+          label = readonly_existing.name ? "\"#{readonly_existing.name}\"" : readonly_existing.id
+          raise CodedError.new("target.wrong_kind",
+                               "Building Version #{label} is Existing and read-only, so its Existing mark cannot " \
+                               "be cleared.")
         end
+        updates = existing_updates(entries, target, existing)
         unless updates.empty?
           scopes = updates.map { |row| PhComposer::Operations::EntityScope.new(row.fetch("path")[0...-1]) }
-                          .uniq(&:path)
+                          .uniq(&:path) + [MutationScope.new]
           proposal.add_step(SetExistingStep.new(:updates => updates, :target_id => target.id),
                             :scopes => scopes)
         end
@@ -156,17 +175,20 @@ module PhComposer
       end
 
       def set_locked(request, proposal, version_id:, locked:)
-        entries = BuildingVersions.ordered_entries(request.model)
+        model = request.model
+        entries = BuildingVersions.ordered_entries(model)
         target = find_editable_entry!(entries, version_id)
         if (target.locked_flag? == true) == locked
           return { "id" => target.id, "locked" => locked }
         end
 
+        EditContext.shown!(model) if Steps.will_close_for_lock?(model, target.entity, :locking => locked)
         after = DeepCopy.call(target.record).merge("locked" => locked)
         BuildingVersions.validate_record!(after)
         step = SetLockedStep.new(:version_id => target.id, :version_path => target.path,
                                  :before => target.record, :after => after)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new(target.path[0...-1])])
+        scopes = [PhComposer::Operations::EntityScope.new(target.path[0...-1]), MutationScope.new]
+        proposal.add_step(step, :scopes => scopes)
         { "id" => target.id, "locked" => locked }
       end
 
@@ -212,12 +234,25 @@ module PhComposer
       end
       private_class_method :current_order
 
+      def existing_updates(entries, target, existing)
+        entries.filter_map do |entry|
+          next unless entry.group?
+
+          desired = entry.id == target.id ? existing : (existing ? false : entry.existing? == true)
+          next if (entry.existing? == true) == desired
+
+          after = DeepCopy.call(entry.record).merge("existing" => desired)
+          BuildingVersions.validate_record!(after)
+          { "id" => entry.id, "path" => entry.path, "before" => entry.record, "after" => after }
+        end
+      end
+      private_class_method :existing_updates
+
       def next_group_id(next_order, group_ids, position)
         after = position ? next_order.drop(position) : []
         (after.find { |id| group_ids.include?(id) }) ||
           next_order.reverse.find { |id| group_ids.include?(id) } ||
-          group_ids.first ||
-          (position && position < next_order.length ? next_order[position] : next_order.last)
+          group_ids.first
       end
       private_class_method :next_group_id
     end

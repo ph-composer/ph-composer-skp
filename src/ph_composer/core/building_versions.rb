@@ -211,6 +211,10 @@ module PhComposer
       unless [true, false].include?(record["existing"]) && [true, false].include?(record["locked"])
         raise CodedError.new("record.unreadable", "Building Version flags must be booleans.")
       end
+      if (record.key?("user_data") && !record["user_data"].is_a?(Hash)) ||
+         (record.key?("extension_data") && !record["extension_data"].is_a?(Hash))
+        raise CodedError.new("record.unreadable", "Building Version metadata must be objects.")
+      end
 
       record
     end
@@ -333,7 +337,7 @@ module PhComposer
 
         entity = entry.entity
         if active_id && entry.id == active_id
-          !entity.hidden? && entity.locked? == (entry.locked_flag? == true)
+          !entry.hidden && entity.locked? == (entry.locked_flag? == true)
         else
           entity.hidden? && entity.locked?
         end
@@ -348,6 +352,11 @@ module PhComposer
       found
     end
 
+    # Counts Zones outside every Building Group, including Zones inside plain Groups.
+    def outside_count(model)
+      count_outside_zones(model.entities)
+    end
+
     def collect_outside(entities, transform, found)
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group)
@@ -356,6 +365,8 @@ module PhComposer
         world = transform * entity.transformation
         if Records::EntityStore.stops_version_walk?(entity)
           found << [entity, world]
+        elsif Records::EntityStore.envelope_excluded?([entity])
+          next
         elsif adoptable_wrapper?(entity)
           found << [entity, world]
         else
@@ -365,20 +376,38 @@ module PhComposer
     end
     private_class_method :collect_outside
 
+    def count_outside_zones(entities)
+      count = 0
+      entities.each do |entity|
+        next unless entity.is_a?(Sketchup::Group)
+        next if VERSION_STORE.marks?(entity)
+
+        if Records::EntityStore.stops_version_walk?(entity)
+          count += 1 if Records::EntityStore.reports_outside_version?(entity)
+        elsif !Records::EntityStore.envelope_excluded?([entity])
+          count += count_outside_zones(entity.entities)
+        end
+      end
+      count
+    end
+    private_class_method :count_outside_zones
+
     def adoptable_wrapper?(group)
+      return false if Records::EntityStore.envelope_excluded?([group])
+
       has_adoptable = false
-      queue = group.entities.to_a.grep(Sketchup::Group)
+      queue = group.entities.to_a
       until queue.empty?
         child = queue.shift
         return false if VERSION_STORE.marks?(child)
+        return false if Records::EntityStore.envelope_excluded?([child])
+        next unless child.is_a?(Sketchup::Group)
 
         if Records::EntityStore.stops_version_walk?(child)
           has_adoptable = true
-          next
+        else
+          queue.concat(child.entities.to_a)
         end
-        return false if Records::EntityStore.envelope_excluded?([child])
-
-        queue.concat(child.entities.to_a.grep(Sketchup::Group))
       end
       has_adoptable
     end

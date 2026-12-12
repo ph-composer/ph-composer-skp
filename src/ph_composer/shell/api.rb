@@ -769,9 +769,11 @@ module PhComposer
                     "file-wide usage counts, lengths and affected versions across all Building Versions, while " \
                     "pipe_types and duct_types list and all keep active-version used_length_m." },
       { "minor" => 127, "date" => "2026-12-12",
-        "change" => "New ph_composer.building_versions feature adds list, duplicate, switch, delete, rename, " \
-                    "reorder, set_existing, set_locked, and transition ph_composer.building_versions.paths_changed; " \
-                    "all version-owned writes refuse target.locked when the active Building Version is Locked." }
+        "change" => "New ph_composer.building_versions feature adds list, user-only lifecycle actions (duplicate, " \
+                    "switch, delete, rename, reorder, set_existing, set_locked) with user_only metadata on " \
+                    "describe (refused to agent callers as access.user_required), transition " \
+                    "ph_composer.building_versions.paths_changed, and target.locked enforcement across active " \
+                    "Locked versions." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
@@ -1019,6 +1021,7 @@ module PhComposer
       terms["preconditions"] = preconditions unless preconditions.empty?
       terms["response"] = operation.response if operation.is_a?(Declarations::Query) && operation.response
       terms["while_busy"] = true if operation.is_a?(Declarations::Query) && operation.while_busy
+      terms["user_only"] = true if operation.is_a?(Declarations::Action) && operation.user_only
       terms
     end
 

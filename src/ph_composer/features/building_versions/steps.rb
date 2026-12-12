@@ -2,6 +2,33 @@
 
 module PhComposer
   module BuildingVersions
+    # Rollback verification scope covering the Model's Building Versions state dictionary, every indexed
+    # Building Version's flags/visibility/record/name, and the active edit path.
+    class MutationScope
+      def path
+        ["ph_composer.building_versions.state"]
+      end
+
+      def capture(model)
+        state_attr = model.attribute_dictionary(MODEL_DICTIONARY)&.[](MODEL_KEY)
+        versions = BuildingVersions.index(model).map do |entry|
+          entity = entry.entity
+          [entry.path, entry.state, entity.get_attribute(VERSION_DICTIONARY, VERSION_STORE.key),
+           entity.respond_to?(:name) ? entity.name : nil,
+           entity.respond_to?(:hidden?) ? entity.hidden? : nil,
+           entity.respond_to?(:locked?) ? entity.locked? : nil]
+        end
+        CanonicalJson.digest("state" => state_attr, "versions" => versions,
+                             "edit_path" => EditContext.current_ids(model))
+      end
+
+      def unchanged?(model, before)
+        capture(model) == before
+      rescue StandardError
+        false
+      end
+    end
+
     # Action steps for Building Versions. Each step resolves live entries by version id and path inside
     # apply, keeps rollback deterministic, and leaves no open edit context inside a Group being hidden,
     # locked, or erased.
@@ -16,11 +43,30 @@ module PhComposer
         entry
       end
 
-      def self.close_edit_context_inside!(model, target_entity = nil)
-        open = EditContext.current(model)
-        return if open.empty?
-        return if target_entity && open.none? { |entity| entity.equal?(target_entity) }
+      def self.will_close_for_duplicate?(model)
+        EditContext.current(model).any? { |entity| BuildingVersions.version_entity?(entity) }
+      end
 
+      def self.will_close_for_switch?(model, target_entity, locking:)
+        EditContext.current(model).any? do |entity|
+          (BuildingVersions.version_entity?(entity) && !entity.equal?(target_entity)) ||
+            (locking && entity.equal?(target_entity))
+        end
+      end
+
+      def self.will_close_for_delete?(model, target_entity, changing_active:)
+        if changing_active
+          will_close_for_duplicate?(model)
+        else
+          EditContext.current(model).any? { |entity| entity.equal?(target_entity) }
+        end
+      end
+
+      def self.will_close_for_lock?(model, target_entity, locking:)
+        locking && EditContext.current(model).any? { |entity| entity.equal?(target_entity) }
+      end
+
+      def self.close_edit_context!(model)
         EditContext.enter_root(model)
       end
     end
@@ -49,8 +95,7 @@ module PhComposer
 
       def apply(model, slots)
         source = Steps.find_entry!(model, @source_id, @source_path)
-        open = EditContext.current(model)
-        Steps.close_edit_context_inside!(model) if open.any? { |entity| BuildingVersions.version_entity?(entity) }
+        Steps.close_edit_context!(model) if Steps.will_close_for_duplicate?(model)
 
         copy = source.entity.copy
         copy.locked = false if copy.respond_to?(:locked=) && copy.locked?
@@ -86,7 +131,9 @@ module PhComposer
 
       def apply(model, _slots)
         target = Steps.find_entry!(model, @target_id, @target_path)
-        Steps.close_edit_context_inside!(model)
+        if Steps.will_close_for_switch?(model, target.entity, :locking => target.locked_flag? == true)
+          Steps.close_edit_context!(model)
+        end
         current = BuildingVersions.state(model)
         order = current ? current.fetch("order") : BuildingVersions.index(model).filter_map(&:id)
         BuildingVersions.write_state(model, :active_id => @target_id, :order => order)
@@ -117,8 +164,15 @@ module PhComposer
                                "Building Version \"#{target.name}\" is locked. Unlock it in Manage versions before " \
                                "deleting it.")
         end
-        if EditContext.current(model).any? { |entity| BuildingVersions.version_entity?(entity) }
-          Steps.close_edit_context_inside!(model)
+        if @next_active_id
+          next_entry = BuildingVersions.index(model).find { |row| row.id == @next_active_id }
+          unless next_entry&.group?
+            raise CodedError.new("target.changed", "The next Building Version disappeared before delete.")
+          end
+        end
+        changing_active = BuildingVersions.state(model)&.fetch("active_id", nil) == @target_id
+        if Steps.will_close_for_delete?(model, target.entity, :changing_active => changing_active)
+          Steps.close_edit_context!(model)
         end
 
         parent_entities = target.entity.parent.entities
@@ -198,6 +252,11 @@ module PhComposer
       end
 
       def apply(model, _slots)
+        if @updates.any? { |row| row.dig("after", "existing") == true } &&
+           BuildingVersions.index(model).any? { |entry| !entry.group? && entry.existing? == true }
+          raise CodedError.new("target.wrong_kind", "Another Building Version is Existing and read-only.")
+        end
+
         resolved = @updates.map do |row|
           entry = Steps.find_entry!(model, row.fetch("id"), row.fetch("path"))
           unless entry.record == row.fetch("before")
@@ -232,7 +291,9 @@ module PhComposer
           raise CodedError.new("target.changed", "Building Version #{@version_id} changed before lock update.")
         end
 
-        Steps.close_edit_context_inside!(model, entry.entity) if @after.fetch("locked")
+        if Steps.will_close_for_lock?(model, entry.entity, :locking => @after.fetch("locked"))
+          Steps.close_edit_context!(model)
+        end
         BuildingVersions.write_record(entry.entity, @after)
         entries = BuildingVersions.index(model)
         active_id = BuildingVersions.state(model)&.fetch("active_id", nil)

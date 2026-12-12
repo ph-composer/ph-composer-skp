@@ -119,12 +119,6 @@ module Sketchup
       @observers = []
     end
 
-    def contains_entities_collection?(target)
-      return true if equal?(target)
-
-      @values.grep(Group).any? { |group| group.entities.contains_entities_collection?(target) }
-    end
-
     def add_observer(observer)
       @observers << observer
       true
@@ -415,12 +409,6 @@ module Sketchup
       (@observers || []).each { |observer| observer.onViewChanged(self) if observer.respond_to?(:onViewChanged) }
     end
 
-    def contains_entities_collection?(target)
-      return true if equal?(target)
-
-      @values.grep(Group).any? { |group| group.entities.contains_entities_collection?(target) }
-    end
-
     def add_observer(observer)
       (@observers ||= []) << observer
       true
@@ -579,12 +567,6 @@ module Sketchup
 
     def hidden?
       @hidden
-    end
-
-    def contains_entities_collection?(target)
-      return true if equal?(target)
-
-      @values.grep(Group).any? { |group| group.entities.contains_entities_collection?(target) }
     end
 
     def add_observer(observer)
@@ -1379,12 +1361,6 @@ module Sketchup
         end
       end
       removed
-    end
-
-    def contains_entities_collection?(target)
-      return true if equal?(target)
-
-      @values.grep(Group).any? { |group| group.entities.contains_entities_collection?(target) }
     end
 
     def add_observer(observer)

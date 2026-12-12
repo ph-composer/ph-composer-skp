@@ -47,7 +47,7 @@ module PhComposer
           entities = resolve!(model, path)
           refusal = request.scope.site_path_refusal(entities)
           if refusal
-            if refusal.first != "target.wrong_kind"
+            unless %w[target.wrong_kind target.locked].include?(refusal.first)
               raise CodedError.new(refusal.first, "#{refusal.last} Nothing was written.")
             end
 

@@ -153,12 +153,16 @@ module PhComposer
       @kind == :file
     end
 
+    def readable?
+      @state == :root || @state == :group || @state == :component || @state == :file
+    end
+
     def writable?
       @state == :root || (@state == :group && !locked?) || @state == :file
     end
 
     def locked?
-      @state == :group && @entry&.locked_flag? == true
+      @state == :group && !@entry.nil? && (@entry.locked_flag? == true || @entry.locked_above == true)
     end
 
     def allow_version_lock?
@@ -361,6 +365,11 @@ module PhComposer
     end
 
     def locked_refusal_pair
+      if @entry&.locked_above && !@entry.locked_flag?
+        return ["target.locked",
+                "Building Version \"#{version_name}\" is inside a locked Group. Unlock that Group before editing it."]
+      end
+
       ["target.locked",
        "Building Version \"#{version_name}\" is locked. Unlock it in Manage versions before editing it."]
     end

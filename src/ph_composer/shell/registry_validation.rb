@@ -608,6 +608,9 @@ module PhComposer
         if operation.is_a?(Declarations::Query) && ![true, false].include?(operation.while_busy)
           problem(operation, "while_busy must be true or false")
         end
+        if operation.is_a?(Declarations::Action) && ![true, false].include?(operation.user_only)
+          problem(operation, "user_only must be true or false")
+        end
         if operation.is_a?(Declarations::ViewCommand) && !(operation.side_effects.nil? || text?(operation.side_effects))
           problem(operation, "side_effects must be a sentence when declared")
         end

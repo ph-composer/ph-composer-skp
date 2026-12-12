@@ -131,6 +131,12 @@ module PhComposer
         stores.any? { |store| store.marks?(entity) }
       end
 
+      # Whether `entity` carries a Zone store counted as an outside Zone when sitting outside every Building Group.
+      def self.reports_outside_version?(entity)
+        stores = outside_version_reporters.values
+        stores.any? { |store| store.marks?(entity) }
+      end
+
       def self.claim(store)
         claiming[[store.dictionary, store.key]] = store
       end
@@ -145,6 +151,10 @@ module PhComposer
 
       def self.stop_version_walk(store)
         version_boundaries[[store.dictionary, store.key]] = store
+      end
+
+      def self.report_outside_version(store)
+        outside_version_reporters[[store.dictionary, store.key]] = store
       end
 
       def self.stores
@@ -167,18 +177,25 @@ module PhComposer
       end
       private_class_method :version_boundaries
 
+      def self.outside_version_reporters
+        @outside_version_reporters ||= {}
+      end
+      private_class_method :outside_version_reporters
+
       # `claims_entity`: the record makes its entity the feature's own object (`claimed?`).
       # `excludes_from_envelope`: the record takes a Face, or the Faces inside a Group or component carrying it,
       # out of a Zone's envelope (`envelope_excluded?`).
       # `stops_version_walk`: the record stops the Building Versions index walk (all claiming stores, plus Zones).
+      # `reports_outside_version`: marks Zones outside Building Groups for `outside_count`.
       def initialize(dictionary, key: "record", claims_entity: false, excludes_from_envelope: false,
-                     stops_version_walk: claims_entity)
+                     stops_version_walk: claims_entity, reports_outside_version: false)
         @dictionary = Dictionaries.register(dictionary)
         @key = key
         self.class.register(self)
         self.class.claim(self) if claims_entity
         self.class.exclude(self) if excludes_from_envelope
         self.class.stop_version_walk(self) if stops_version_walk
+        self.class.report_outside_version(self) if reports_outside_version
       end
 
       # Whether `entity` holds a record here, readable or not.

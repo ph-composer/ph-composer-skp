@@ -10996,7 +10996,7 @@ What each common code means, as the agent connection's discover section `refusal
 | Code | Meaning |
 | --- | --- |
 | `access.revoked` | This caller's access was revoked; nothing ran. |
-| `access.user_required` | The operation needs a location only the user can choose; ask the user to approve one. |
+| `access.user_required` | The operation requires the user in SketchUp (a chosen file location or a user-only action). |
 | `location.kind_mismatch` | That approved location is for another kind of file or folder. |
 | `location.revoked` | The user revoked that approved location. |
 | `location.setup_unavailable` | This machine's location setup could not be read or saved. |
@@ -13829,7 +13829,7 @@ Example params:
 
 ### `ph_composer.building_versions.list`
 
-List Building Versions in order, with active, Existing and Locked flags, copy origin, visibility agreement, and count of root Zones outside. Owner: `ph_composer.building_versions`.
+List Building Versions in order, with active, Existing and Locked flags, copy origin, visibility agreement, and count of Zones outside every version. Owner: `ph_composer.building_versions`.
 
 Refuses: `record.unreadable`, and the `query` common set.
 
@@ -74129,7 +74129,7 @@ Copy a Building Version Group with all nested geometry and version-owned records
 
 Undo step: Duplicate Building Version. Copies the Building Group, updates visibility and locks, and activates the copy.
 
-Refuses: `building_version.duplicate_name`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `building_version.duplicate_name`, `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
@@ -133639,4 +133639,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.124 | 2026-12-09 | Zone schema 1 and string option inputs (building_segment and level) on ph_composer.zones.update are gone. Zone records and membership stamps require schema 2 or 3, and zones.update, zones.update_field targets and zones.create_segment targets require building_segment_id and level_id in expected_values; zones.update_field.value continues to resolve existing option names. zones.all display and mechanical.serves rows add building_segment_source for unadopted copies. |
 | 1.125 | 2026-12-12 | Catalog record kinds publish home (model or version) in discover and describe. Building Segments, Levels, Zone option settings, Attached zones, Dwellings and installed mechanical equipment belong to the building version; heat pump equipment models and shared catalog definitions stay on the Model. |
 | 1.126 | 2026-12-12 | ph_composer.piping.pipe_types.usage and ph_composer.ducting.duct_types.usage return file-wide usage counts, lengths and affected versions across all Building Versions, while pipe_types and duct_types list and all keep active-version used_length_m. |
-| 1.127 | 2026-12-12 | New ph_composer.building_versions feature adds list, duplicate, switch, delete, rename, reorder, set_existing, set_locked, and transition ph_composer.building_versions.paths_changed; all version-owned writes refuse target.locked when the active Building Version is Locked. |
+| 1.127 | 2026-12-12 | New ph_composer.building_versions feature adds list, user-only lifecycle actions (duplicate, switch, delete, rename, reorder, set_existing, set_locked) with user_only metadata on describe (refused to agent callers as access.user_required), transition ph_composer.building_versions.paths_changed, and target.locked enforcement across active Locked versions. |

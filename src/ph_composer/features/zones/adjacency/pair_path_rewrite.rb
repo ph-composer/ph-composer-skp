@@ -9,6 +9,36 @@ module PhComposer
       class RewritePairPathsStep
         attr_reader :affected
 
+        SHARED_MESSAGE = "Cannot duplicate a Building Version whose paired Surface Faces sit in shared storage " \
+                         "(a ComponentInstance or shared Group). Make unique or explode it first. Nothing was written."
+
+        def self.check_source!(model, source_id)
+          entry = BuildingVersions.index(model).find { |candidate| candidate.id == source_id }
+          return unless entry&.group?
+
+          zones = Occurrences.zones(Scope.for_entry(model, entry))
+          shared = zones.any? do |zone|
+            Occurrences.faces(zone).any? do |occurrence|
+              record = Faces::FACE_STORE.read(occurrence.entity)
+              record && record["adjacency"].is_a?(Hash) && shared_face_storage?(occurrence)
+            end
+          end
+          raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared
+        end
+
+        def self.shared_face_storage?(occurrence)
+          return true if occurrence.zone.shared_definition
+
+          entities = occurrence.zone.entity.entities
+          occurrence.path[0...-1].any? do |persistent_id|
+            child = entities.to_a.find { |item| item.persistent_id == persistent_id }
+            return true if child.nil? || Occurrences.shared_storage?(child)
+
+            entities = Occurrences.contents(child)
+            false
+          end
+        end
+
         def initialize(slot_key:)
           @slot_key = slot_key
           @affected = []
@@ -60,21 +90,25 @@ module PhComposer
         end
 
         def rewrite_faces(faces_by_id, zones_by_id)
-          rewritten = []
-          affected = []
+          updates = []
           faces_by_id.each_value do |occurrence, before|
             next unless before["adjacency"].is_a?(Hash)
 
             after = updated_record(before, zones_by_id, faces_by_id)
             next unless after
 
-            rewritten << [occurrence.entity, before]
-            Faces::FACE_STORE.write(occurrence.entity, after)
-            affected << { "kind" => Faces::REFERENCE_KIND, "id" => after.fetch("id"), "change" => "updated",
-                          "reference" => occurrence.reference(after.fetch("id")) }
+            if self.class.shared_face_storage?(occurrence)
+              raise CodedError.new("target.shared_definition", SHARED_MESSAGE)
+            end
+
+            updates << [occurrence, before, after]
           end
-          @rewritten = rewritten
-          @affected = affected
+          @rewritten = updates.map { |occurrence, before, _after| [occurrence.entity, before] }
+          @affected = updates.map do |occurrence, _before, after|
+            Faces::FACE_STORE.write(occurrence.entity, after)
+            { "kind" => Faces::REFERENCE_KIND, "id" => after.fetch("id"), "change" => "updated",
+              "reference" => occurrence.reference(after.fetch("id")) }
+          end
         end
 
         def updated_record(before, zones_by_id, faces_by_id)

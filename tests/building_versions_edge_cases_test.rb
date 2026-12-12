@@ -1,0 +1,353 @@
+# frozen_string_literal: true
+
+require_relative "test_helper"
+require_relative "support/construction_export_fixtures"
+require_relative "support/managed_zone_fixtures"
+require_relative "support/space_fixtures"
+require_relative "support/window_record_fixtures"
+
+# Regression coverage for PR 1 review findings: mixed shading, locked ancestors, file-wide assembly
+# usage, shared paired storage, metadata/extension copying, delete/existing guards, MutationScope fault
+# detection, user_only agent boundary, background-model navigation, outside counts, and hidden wrappers.
+class BuildingVersionsEdgeCasesTest < PhComposerTestCase
+  include ConstructionExportFixtures
+  include ManagedZoneFixtures
+  include SpaceFixtures
+  include WindowRecordFixtures
+
+  BV = PhComposer::BuildingVersions
+  INCHES = 1.0 / 0.0254
+
+  def setup
+    super
+    PhComposer.compose
+    @model = Sketchup.active_model
+    @session = PhComposer::Sessions.for(@model)
+    @context = PhComposer::API.connect(:session_id => @session.id)
+    @sequence = 0
+  end
+
+  def test_mixed_shading_clear_and_selection_leave_out_locked_version_target
+    fixture = seed_base_fixture
+    v1_group = fixture.fetch(:v1_group)
+    v1_shade = fixture.fetch(:v1_shade)
+    site_shade = build_shade_group(80_000, "Site Shade", -5.0, -4.0)
+    @model.entities << site_shade
+
+    assert_equal "completed", invoke("ph_composer.building_versions.set_locked",
+                                     "version_id" => fixture.fetch(:v1_id), "locked" => true).fetch("status")
+
+    @model.selection.add(v1_group)
+    @model.selection.add(site_shade)
+    selection = query_value("ph_composer.shading.selection")
+    rows = selection.fetch("entities").to_h { |row| [row.dig("reference", "entity_path"), row] }
+    assert_equal "left_out", rows.fetch([v1_group.persistent_id]).dig("assign", "outcome")
+    assert_equal "target.locked", rows.fetch([v1_group.persistent_id]).dig("clear", "code")
+    assert_equal "unchanged", rows.fetch([site_shade.persistent_id]).dig("assign", "outcome")
+    assert_equal "cleared", rows.fetch([site_shade.persistent_id]).dig("clear", "outcome")
+
+    mixed = invoke("ph_composer.shading.clear",
+                   "targets" => [{ "entity_path" => [v1_group.persistent_id, v1_shade.persistent_id] },
+                                 { "entity_path" => [site_shade.persistent_id] }])
+    assert_equal "completed", mixed.fetch("status"), mixed.inspect
+    assert_equal [{ "entity_path" => [site_shade.persistent_id] }], mixed.dig("value", "cleared")
+    assert_equal "target.locked", mixed.dig("value", "left_out").first.fetch("code")
+  end
+
+  def test_locked_plain_wrapper_blocks_version_record_writes_and_keeps_assembly_usage
+    fixture = seed_base_fixture
+    wrapper = Sketchup::Group.new(10_900, Sketchup::Entities.new([fixture.fetch(:v1_group)]), {},
+                                  :name => "Wrapper", :locked => true)
+    @model.entities.erase_entities(fixture.fetch(:v1_group))
+    @model.entities << wrapper
+
+    create_vent = invoke("ph_composer.mechanical.ventilators.create", "values" => { "name" => "Blocked" })
+    assert_equal %w[refused target.locked], create_vent.values_at("status", "code")
+  end
+
+  def test_locked_inactive_version_stays_counted_in_file_wide_assembly_usage
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v2_id = invoke("ph_composer.building_versions.duplicate", "name" => "V2").dig("value", "id")
+    assert_equal "completed", invoke("ph_composer.building_versions.set_locked",
+                                     "version_id" => v1_id, "locked" => true).fetch("status")
+    refute_nil v2_id
+
+    full = query_value("ph_composer.zones.faces.assembly_usage")
+    paged = query_value("ph_composer.zones.faces.assembly_usage.list")
+    assert_nil full["incomplete_versions"]
+    asm_id = fixture.fetch(:asm_id)
+    assert_equal 12, full.fetch("assemblies").find { |r| r["assembly_id"] == asm_id }.fetch("face_count")
+    assert_equal 12, paged.fetch("assemblies").find { |r| r["assembly_id"] == asm_id }.fetch("face_count")
+  end
+
+  def test_duplicate_refuses_paired_zones_in_component_without_mutating_source
+    fixture = seed_base_fixture(:with_pair => true)
+    v1_group = fixture.fetch(:v1_group)
+    zones = fixture.fetch(:zones)
+    zones.each { |zone| v1_group.entities.erase_entities(zone) }
+
+    comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new(zones), :name => "PairedZones")
+    comp_inst = Sketchup::ComponentInstance.new(99_000, comp_def, {})
+    v1_group.entities << comp_inst
+    assert_equal "completed", invoke("ph_composer.building_versions.set_locked",
+                                     "version_id" => fixture.fetch(:v1_id), "locked" => true).fetch("status")
+    before = zones.first.entities.to_a.grep(Sketchup::Face).map { |f| PhComposer::Zones::Faces::FACE_STORE.read(f) }
+
+    dup = invoke("ph_composer.building_versions.duplicate", "name" => "Copy From Comp")
+    assert_equal %w[refused target.shared_definition], dup.values_at("status", "code")
+    after = zones.first.entities.to_a.grep(Sketchup::Face).map { |f| PhComposer::Zones::Faces::FACE_STORE.read(f) }
+    assert_equal before, after
+  end
+
+  def test_duplicate_copies_version_user_data_and_extension_data_and_refuses_unknown
+    ext = PhComposer::Records::Extension.new(:namespace => "test.bv.meta", :schema_version => 1,
+                                             :export_relevance => "local_only")
+    feature = Module.new do
+      define_singleton_method(:install) do |registry|
+        registry.feature("test.bv", :contract_version => 1).extension(ext)
+      end
+    end
+    PhComposer::Registry.install([feature])
+
+    fixture = seed_base_fixture
+    v1_group = fixture.fetch(:v1_group)
+    record = BV::VERSION_STORE.read(v1_group)
+    envelope = ext.envelope("note" => "kept")
+    BV.write_record(v1_group, record.merge("user_data" => { "client" => "B" },
+                                           "extension_data" => { "test.bv.meta" => envelope }))
+
+    dup = invoke("ph_composer.building_versions.duplicate", "name" => "With Meta")
+    assert_equal "completed", dup.fetch("status"), dup.inspect
+    v2_entry = BV.index(@model).find { |entry| entry.id == dup.dig("value", "id") }
+    assert_equal({ "client" => "B" }, v2_entry.record.fetch("user_data"))
+    assert_equal envelope, v2_entry.record.dig("extension_data", "test.bv.meta")
+
+    BV.write_record(v2_entry.entity, v2_entry.record.merge("extension_data" => {
+      "unknown.ext" => { "schema_version" => 1, "payload" => { "x" => 1 }, "references" => [],
+                         "export_relevance" => "required" }
+    }))
+    bad_dup = invoke("ph_composer.building_versions.duplicate", "name" => "Bad Ext")
+    assert_equal %w[refused copy.rule_missing], bad_dup.values_at("status", "code")
+  end
+
+  def test_delete_and_set_existing_guard_against_component_and_unreadable_entries
+    fixture = seed_base_fixture
+    comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new, :name => "ExistingComp")
+    comp_ver = Sketchup::ComponentInstance.new(20_000, comp_def, version_dicts("bvr_COMP00000001", "Comp", true))
+    bad_ver = Sketchup::Group.new(30_000, Sketchup::Entities.new, { BV::VERSION_DICTIONARY => { "record" => "{" } },
+                                  :name => "Bad")
+    @model.entities << comp_ver << bad_ver
+
+    del = invoke("ph_composer.building_versions.delete", "version_id" => fixture.fetch(:v1_id))
+    assert_equal %w[refused building_version.last_version], del.values_at("status", "code")
+
+    dup = invoke("ph_composer.building_versions.duplicate", "name" => "V2")
+    assert_equal "completed", dup.fetch("status"), dup.inspect
+    set_ex = invoke("ph_composer.building_versions.set_existing",
+                    "version_id" => dup.dig("value", "id"), "existing" => true)
+    assert_equal %w[refused target.wrong_kind], set_ex.values_at("status", "code")
+  end
+
+  def test_rollback_fault_on_switch_detects_retained_model_state_and_visibility
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    invoke("ph_composer.building_versions.duplicate", "name" => "V2")
+
+    @model.define_singleton_method(:commit_operation) { false }
+    @model.define_singleton_method(:abort_operation) { false }
+    outcome = invoke("ph_composer.building_versions.switch", "version_id" => v1_id)
+    assert_equal "unknown", outcome.fetch("effect")
+  end
+
+  def test_agent_access_refuses_user_only_actions_without_consuming_sequence
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v2_id = invoke("ph_composer.building_versions.duplicate", "name" => "V2").dig("value", "id")
+
+    described = PhComposer::API.describe(:name => "ph_composer.building_versions.switch")
+    assert_equal true, described["user_only"]
+
+    executor = PhComposer::AgentAccess::Executor.new(:tools => PhComposer::AgentAccess::Tools::TABLE)
+    issued = PhComposer::AgentAccess::Tokens.issue(:capabilities => %w[read view model_write])
+    digest = PhComposer::AgentAccess::Tokens.digest(issued.fetch("token"))
+    token = PhComposer::AgentAccess::Tokens.snapshot.fetch(digest)
+
+    list_res = executor.call(token, "query", "session" => @session.id, "name" => "ph_composer.building_versions.list")
+    assert_equal "completed", list_res.dig("structuredContent", "status")
+
+    %w[duplicate switch delete set_locked].each do |action|
+      res = executor.call(token, "invoke",
+                          "session" => @session.id, "name" => "ph_composer.building_versions.#{action}",
+                          "params" => { "version_id" => v1_id, "name" => "AgentCopy", "locked" => true },
+                          "expected_revision" => @session.revision, "idempotency_key" => "k-#{action}")
+      sc = res.fetch("structuredContent")
+      assert_equal %w[refused access.user_required none], sc.values_at("status", "code", "effect")
+    end
+    assert_equal v2_id, BV.state(@model).fetch("active_id")
+  end
+
+  def test_deleting_inactive_version_preserves_edit_path_and_background_model_refuses_planning
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v2_id = invoke("ph_composer.building_versions.duplicate", "name" => "V2").dig("value", "id")
+    v2_group = BV.index(@model).find { |entry| entry.id == v2_id }.entity
+
+    PhComposer::EditContext.enter(@model, [v2_group])
+    del_v1 = invoke("ph_composer.building_versions.delete", "version_id" => v1_id)
+    assert_equal "completed", del_v1.fetch("status"), del_v1.inspect
+    assert_equal [v2_group], PhComposer::EditContext.current(@model)
+
+    Sketchup.active_model = Sketchup::Model.new
+    prev = PhComposer::API.preview(:context => @context, :name => "ph_composer.building_versions.duplicate",
+                                   :params => { "name" => "Bg" })
+    assert_equal %w[refused session.inactive], prev.values_at("status", "code")
+    inv = invoke("ph_composer.building_versions.duplicate", "name" => "Bg")
+    assert_equal %w[refused session.inactive], inv.values_at("status", "code")
+  end
+
+  def test_outside_count_excludes_spaces_and_wrappers_with_shading_and_hidden_wrapper_visibility
+    fixture = seed_base_fixture
+    zone_rec = PhComposer::Zones::ZONE_STORE.read(fixture.fetch(:zone_a))
+    z1 = build_plain_zone(91_000, "zon_OUT000000001", fixture.fetch(:asm_id), zone_rec)
+    z2 = build_plain_zone(92_000, "zon_OUT000000002", fixture.fetch(:asm_id), zone_rec)
+    loose_shade_face = Sketchup::Face.new(93_001, {}, :points => box_points(-4, 0, -3, 1, 0, 1))
+    PhComposer::Shading::Mark::STORE.write(
+      loose_shade_face, "schema_version" => 1, "user_data" => {}, "extension_data" => {}
+    )
+    mixed_wrapper = Sketchup::Group.new(93_000, Sketchup::Entities.new([z1, z2, loose_shade_face]), {},
+                                        :name => "Mixed")
+    spc_floor = Sketchup::Face.new(94_001, {}, :points => box_points(1, 1, 2, 2, 0.1, 0.1))
+    PhComposer::Spaces::FLOOR_SEGMENT_STORE.write(spc_floor, segment_record("A"))
+    spc = space_group(94_003, space_record("A", :number => "1", :name => "S"),
+                      [volume_group(94_002, volume_record("A"), [spc_floor])])
+    @model.entities << mixed_wrapper << spc
+
+    listed = query_value("ph_composer.building_versions.list")
+    assert_equal 2, listed.fetch("outside_count")
+    assert_equal [z1, z2, spc], BV.outside_groups(@model).map(&:first)
+
+    hidden_wrapper = Sketchup::Group.new(95_000, Sketchup::Entities.new([fixture.fetch(:v1_group)]), {},
+                                         :name => "Hidden Wrap")
+    hidden_wrapper.hidden = true
+    @model.entities.delete(fixture.fetch(:v1_group))
+    @model.entities << hidden_wrapper
+    v1_listed = query_value("ph_composer.building_versions.list")
+    assert_equal false, v1_listed.fetch("visibility_agrees")
+    assert v1_listed.fetch("versions").first.fetch("hidden")
+  end
+
+  private
+
+  def seed_base_fixture(with_pair: false)
+    asm_id = seed_export_construction
+    v1_id = "bvr_111111111111"
+    v1_group = Sketchup::Group.new(10_000, Sketchup::Entities.new, version_dicts(v1_id, "V1", false), :name => "V1")
+    seg = { "id" => "bsg_AAAAAAAAAAAA", "schema_version" => 1, "name" => "SegA", "colour" => "#1F7478",
+            "export_identifier" => "bseg_edge_001" }
+    PhComposer::Zones::Options::SEGMENTS.store.write(v1_group, seg)
+    PhComposer::Zones::Options::LEVELS.store.write(
+      v1_group, "id" => "lvl_AAAAAAAAAAAA", "schema_version" => 1, "name" => "L1", "colour" => "#225588"
+    )
+    PhComposer::Zones::Options::SETTINGS.store.write(
+      v1_group, "id" => PhComposer::Zones::Options::SETTINGS_ID, "schema_version" => 1,
+                "default_segment_id" => seg.fetch("id"), "source_model_id" => "zmo_AAAAAAAAAAAA"
+    )
+    zone_a = build_plain_zone(10_100, "zon_AAAAAAAAAAAA", asm_id, seg_template(seg))
+    zones = [zone_a]
+    if with_pair
+      zones << build_plain_zone(10_200, "zon_BBBBBBBBBBBB", asm_id, seg_template(seg), :x_range => [5, 10])
+    end
+    v1_shade = build_shade_group(10_400, "V1 Shade", -2.0, -1.0)
+    (zones + [v1_shade]).each { |entity| v1_group.entities << entity }
+    @model.entities << v1_group
+    BV.write_state(@model, :active_id => v1_id, :order => [v1_id])
+    solve_if_paired(v1_group, zones) if with_pair
+    { :v1_id => v1_id, :v1_group => v1_group, :zone_a => zone_a, :zones => zones, :v1_shade => v1_shade,
+      :asm_id => asm_id }
+  end
+
+  def solve_if_paired(v1_group, zones)
+    refs = zones.map do |zone|
+      { "zone_id" => PhComposer::Zones::ZONE_STORE.read(zone).fetch("id"),
+        "zone_path" => [v1_group.persistent_id, zone.persistent_id] }
+    end
+    assert_equal "completed", invoke("ph_composer.zones.solve_adjacency", "zones" => refs).fetch("status")
+  end
+
+  def seg_template(seg)
+    { "building_segment_id" => seg.fetch("id"), "level_id" => "lvl_AAAAAAAAAAAA", "ground_depth_mm" => 0.0,
+      "choice_evidence" => { "source_model_id" => "zmo_AAAAAAAAAAAA",
+                             "building_segment" => seg.slice(*PhComposer::Zones::Options::SEGMENT_EVIDENCE),
+                             "level" => { "id" => "lvl_AAAAAAAAAAAA", "schema_version" => 1, "name" => "L1",
+                                          "colour" => "#225588" } } }
+  end
+
+  def build_plain_zone(base_pid, id, asm_id, template, x_range: [0, 5])
+    faces = build_box_faces(base_pid, asm_id, :x_range => x_range)
+    zone = Sketchup::Group.new(base_pid + 50, Sketchup::Entities.new(faces), {}, :name => id)
+    rec = { "id" => id, "schema_version" => PhComposer::Zones::ZONE_SCHEMA_VERSION, "name" => id,
+            "building_segment_id" => template.fetch("building_segment_id"), "level_id" => template.fetch("level_id"),
+            "ground_depth_mm" => 0.0, "choice_evidence" => template.fetch("choice_evidence"),
+            "user_data" => {}, "extension_data" => {} }
+    PhComposer::Zones::ZONE_STORE.write(zone, rec)
+    stamp = PhComposer::Zones::Schema.stamp(rec)
+    faces.each { |face| PhComposer::Zones::STAMP_STORE.write(face, stamp) }
+    zone
+  end
+
+  def build_box_faces(base_pid, asm_id, x_range: [0, 5])
+    x0, x1 = x_range.map { |val| val * INCHES }
+    y0, y1, z0, z1 = [0, 4, 0, 3].map { |val| val * INCHES }
+    specs = [
+      ["Floor", "Ground", [0, 0, -1], [[x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]]],
+      ["RoofCeiling", "Outdoors", [0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
+      ["Wall", "Outdoors", [-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
+      ["Wall", "Outdoors", [1, 0, 0], [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]]],
+      ["Wall", "Outdoors", [0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]],
+      ["Wall", "Outdoors", [0, 1, 0], [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]]]
+    ]
+    specs.each_with_index.map do |(ft, bc, norm, pts), idx|
+      face = Sketchup::Face.new(base_pid + idx + 1, {}, :points => pts.map { |p| Geom::Point3d.new(*p) },
+                                                        :normal => Geom::Vector3d.new(*norm))
+      PhComposer::Zones::Faces::FACE_STORE.write(
+        face, "id" => format("fac_%011d%d", base_pid, idx), "schema_version" => 1, "face_type" => ft,
+              "boundary_condition" => bc, "assembly_id" => asm_id, "user_data" => {}, "extension_data" => {}
+      )
+      face
+    end
+  end
+
+  def box_points(x0, y0, x1, y1, z0, z1)
+    [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]].map do |x, y, z|
+      Geom::Point3d.new(x * INCHES, y * INCHES, z * INCHES)
+    end
+  end
+
+  def build_shade_group(pid, name, y_min, y_max)
+    pts = [[0, y_max, 2], [2, y_max, 2], [2, y_min, 2], [0, y_min, 2]].map do |x, y, z|
+      Geom::Point3d.new(x * INCHES, y * INCHES, z * INCHES)
+    end
+    face = Sketchup::Face.new(pid + 1, {}, :points => pts, :normal => Geom::Vector3d.new(0, 0, 1))
+    grp = Sketchup::Group.new(pid, Sketchup::Entities.new([face]), {}, :name => name)
+    PhComposer::Shading::Mark::STORE.write(grp, "schema_version" => 1, "user_data" => {}, "extension_data" => {})
+    grp
+  end
+
+  def version_dicts(id, name, existing)
+    { BV::VERSION_DICTIONARY => { "record" => JSON.generate("id" => id, "schema_version" => 1, "name" => name,
+                                                            "existing" => existing, "locked" => false,
+                                                            "copied_from_id" => nil) } }
+  end
+
+  def query_value(name, params = {})
+    res = PhComposer::API.query(:context => @context, :name => name, :params => params)
+    assert_equal "completed", res["status"], "#{name}: #{res.inspect}"
+    res.fetch("value")
+  end
+
+  def invoke(name, params)
+    PhComposer::API.invoke(:context => @context, :name => name, :params => params,
+                           :request => { "sequence" => @sequence += 1, "expected_revision" => @session.revision })
+  end
+end

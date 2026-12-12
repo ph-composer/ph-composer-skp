@@ -123,7 +123,7 @@ module PhComposer
 
       def inactive_assembly_rows(version_scope, incomplete)
         label = version_scope.version_name || version_scope.version_id || "unreadable"
-        unless version_scope.writable? || version_scope.state == :component
+        unless version_scope.readable?
           incomplete << label
           return []
         end

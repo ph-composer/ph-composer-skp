@@ -487,6 +487,13 @@ dialog opens, so an unattended call cannot block SketchUp. The refusal names whe
 that kind of location (`LocationCommands::WHERE`; the Export tab too for `approve_destination`, and
 the extension a file export needs), so an agent can tell them.
 
+Implemented (API 1.127): an Action registered with `user_only: true` publishes `"user_only": true` in
+`describe` (for example `ph_composer.building_versions` lifecycle actions: `duplicate`, `switch`,
+`delete`, `rename`, `reorder`, `set_existing`, `set_locked`). External agent callers invoking a `user_only`
+action through `AgentAccess::Tools.invoke` are refused immediately with `access.user_required` (consuming
+no action sequence) so version switching, deletion and visibility stay under the user's control in
+SketchUp while remaining callable from Ruby and the panel.
+
 Replacing what an approved destination holds is consent to what the caller reviewed. The preview
 (`ph_composer.library.export_preview` or `API.export_preflight`, each with `location`) reports
 `destination: { exists, state }`, and `export_preflight` adds `problem`, the refusal `start_export` gives
@@ -1145,6 +1152,15 @@ The following public operations have panel-closed walkthroughs.
   [Site walkthrough](../tools/examples/climate/site_walkthrough.rb),
   [climate walkthrough](../tools/examples/climate/climate_walkthrough.rb), whose `run_attach` is the
   agent guide's recipe.
+
+- **`ph_composer.building_versions`** (`list`, API 1.127): lists every Building Version in display order
+  with its id, name, state (`group`, `component`, `unreadable`), active/existing/locked flags, provenance, path,
+  hidden state, `visibility_agrees`, and `outside_count` (count of Zones outside every version). All lifecycle
+  mutations (`duplicate`, `switch`, `delete`, `rename`, `reorder`, `set_existing`, `set_locked`) declare
+  `user_only: true` and refuse external agent callers with `access.user_required`. Writes to entities inside a
+  Locked Building Version (or a version inside a locked Group) and writes to `:version`-home records while the
+  active version is Locked refuse with `target.locked`, while `:model`-home shared Type updates and Site
+  Shading outside versions remain writable.
 
 Discovery also lists read-only `reference_targets`; description returns their descriptor: ID, owner,
 label, schema version, values schema, occurrence-reference schema and declared core references.
