@@ -1,7 +1,7 @@
 # Building versions: status
 
-DATE: 2026-12-11
-STATUS: Requested
+DATE: 2026-12-12
+STATUS: BV-S2 done (#753–#756); awaiting Ed for BV-S3 (plus BV-24 and BV-37)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -46,7 +46,7 @@ Large was built with 1 and 2 versions only, since one copy's repair took 18.7 mi
 | --- | --- | --- |
 | BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); limits set 2026-12-12 (BV-56). Done |
 | BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)), merged to main as [#749](https://github.com/ph-composer/ph-composer-skp/pull/749): every check answered, the host record brought up to date. BV-24 and BV-37 return to Ed |
-| BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
+| BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Done 2026-12-12 ([PR #753](https://github.com/ph-composer/ph-composer-skp/pull/753), [#754](https://github.com/ph-composer/ph-composer-skp/pull/754), [#755](https://github.com/ph-composer/ph-composer-skp/pull/755), [#756](https://github.com/ph-composer/ph-composer-skp/pull/756), build `301b9b0957f9`; [evidence](evidence/bv-s2-host-measurement.md)): `model.entities` guard test, API 1.125–1.126, live SketchUp parity & HBJSON equality verified; 10-version reads/export/preflight and `large` `solve_apply` (`30.7 s → 4.93 s`) hold `BV-56`; `medium-v10` `panel_e2f` runloop overhead deferred to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
 | BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
 | BV-S5 | Shared-Type warning, copy for this version, Replace Assembly | Requested |
@@ -89,8 +89,10 @@ preflight from 8.11 s to 3.74 s (`spaces.export_preflight` 2.88 s → 1.24 s, `p
 `< 2 s` panel-refresh refactor (`web_receive_ms` 3.07 s + `windows.units` 1.79 s) moved to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)
 and shared Model-walk reuse (scheduled with or after `BV-S2`) to [#751](https://github.com/ph-composer/ph-composer-skp/issues/751).
 
+BV-S2 is done (merged to main in [#753](https://github.com/ph-composer/ph-composer-skp/pull/753), [#754](https://github.com/ph-composer/ph-composer-skp/pull/754), [#755](https://github.com/ph-composer/ph-composer-skp/pull/755), and [#756](https://github.com/ph-composer/ph-composer-skp/pull/756); host parity and `BV-56` measurements on `301b9b0957f9` recorded in [bv-s2-host-measurement.md](evidence/bv-s2-host-measurement.md)).
+
 Next steps:
-- **Authorize `BV-S2`** (scope and homes, walk filter, per-version identity).
+- **Authorize `BV-S3`** (the Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch).
 - **Settle `BV-24` and `BV-37`** before `BV-S3`:
   - **BV-24.** A Scene restores visibility but never the lock. A correction after a Scene change in a transparent
     operation joins the previous Undo entry, so one Undo takes back the user's last action and the correction

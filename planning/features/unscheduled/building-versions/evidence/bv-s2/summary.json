@@ -1,0 +1,1091 @@
+{
+  "sketchup": "26.1.188",
+  "build": "301b9b0957f9",
+  "commit": "e72f62908ba7",
+  "commit_matches_head": true,
+  "parity": {
+    "identical_v2": {
+      "v1_zone_ids": [
+        "zon_864d342694e8",
+        "zon_d94403e1d3ea",
+        "zon_5ed3dfccc1bf"
+      ],
+      "v2_zone_ids": [
+        "zon_864d342694e8",
+        "zon_d94403e1d3ea",
+        "zon_5ed3dfccc1bf"
+      ],
+      "v1_first_zone_path": [
+        49291,
+        49289,
+        48881
+      ],
+      "v2_first_zone_path": [
+        49295,
+        49294,
+        49297
+      ],
+      "preflight_total": 22,
+      "table_counts": {
+        "zones": 3,
+        "faces": 18,
+        "spaces": 18,
+        "windows": 36,
+        "thermal_bridges": 0,
+        "shading": 0,
+        "piping": 0,
+        "ducting": 0,
+        "ventilators": 0,
+        "hws": 0,
+        "options": 1
+      },
+      "v1_export_zones_match_v2": true
+    },
+    "root_vs_v1": {
+      "root_publishable": true,
+      "ver_publishable": true,
+      "extraction_sections_equal_normalized_paths": true,
+      "canonical_hbjson_equal": true,
+      "root_summary": {
+        "objects": 93,
+        "unavailable": 0,
+        "findings": 0,
+        "publishable": true
+      },
+      "ver_summary": {
+        "objects": 93,
+        "unavailable": 0,
+        "findings": 0,
+        "publishable": true
+      }
+    }
+  },
+  "files": {
+    "small-root": {
+      "bytes": 184786,
+      "sha256": "97c6c16c39863d1e929c7233daad78cb6caf2facbfd685db1a3073d4f903dd60",
+      "versions_count": 0,
+      "definitions": {
+        "groups": 40,
+        "components": 2
+      },
+      "faces": 78,
+      "resident_kb": 598240,
+      "reads": {
+        "zones": {
+          "median_ms": 4.9,
+          "min_ms": 3.2,
+          "max_ms": 6.3,
+          "runs": 3,
+          "rows": 3
+        },
+        "faces": {
+          "median_ms": 4.3,
+          "min_ms": 3.2,
+          "max_ms": 23.1,
+          "runs": 3,
+          "rows": 18
+        },
+        "spaces": {
+          "median_ms": 9.8,
+          "min_ms": 9.4,
+          "max_ms": 10.8,
+          "runs": 3,
+          "rows": 18
+        },
+        "thermal_bridges": {
+          "median_ms": 0.4,
+          "min_ms": 0.3,
+          "max_ms": 0.6,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 1.1,
+          "min_ms": 0.9,
+          "max_ms": 2.3,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 0.7,
+          "min_ms": 0.7,
+          "max_ms": 1.1,
+          "runs": 3,
+          "rows": 0
+        },
+        "ducting": {
+          "median_ms": 3.1,
+          "min_ms": 2.8,
+          "max_ms": 6.7,
+          "runs": 3,
+          "rows": 0
+        },
+        "windows": {
+          "median_ms": 28.1,
+          "min_ms": 27.8,
+          "max_ms": 30.8,
+          "runs": 3,
+          "rows": 36
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 3,
+        "preview": {
+          "median_ms": 2.6,
+          "min_ms": 2.6,
+          "max_ms": 2.7,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 17.2,
+          "min_ms": 16.9,
+          "max_ms": 38.7,
+          "runs": 3
+        },
+        "retired_faces": 4
+      },
+      "export_walk": {
+        "median_ms": 30.8,
+        "min_ms": 27.6,
+        "max_ms": 30.9,
+        "runs": 3,
+        "completed": true,
+        "records_total": 92
+      },
+      "preflight": {
+        "median_ms": 52.1,
+        "min_ms": 51.7,
+        "max_ms": 55.3,
+        "runs": 3,
+        "findings": 22,
+        "blocking": 14
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 105.9,
+        "e2f_min_ms": 98.5,
+        "e2f_max_ms": 124.0,
+        "snapshot_ms": 63.7,
+        "snap_min_ms": 58.2,
+        "snap_max_ms": 83.1,
+        "web_receive_ms": 19.5,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "small-v1": {
+      "bytes": 188270,
+      "sha256": "e0ded721d095764a93ad95fb9d65feec703221a64f59436adc0b95d71a991c56",
+      "versions_count": 1,
+      "definitions": {
+        "groups": 42,
+        "components": 2
+      },
+      "faces": 78,
+      "resident_kb": 590784,
+      "reads": {
+        "zones": {
+          "median_ms": 4.1,
+          "min_ms": 3.2,
+          "max_ms": 10.4,
+          "runs": 3,
+          "rows": 3
+        },
+        "faces": {
+          "median_ms": 6.6,
+          "min_ms": 3.0,
+          "max_ms": 13.0,
+          "runs": 3,
+          "rows": 18
+        },
+        "spaces": {
+          "median_ms": 11.4,
+          "min_ms": 10.8,
+          "max_ms": 25.6,
+          "runs": 3,
+          "rows": 18
+        },
+        "thermal_bridges": {
+          "median_ms": 1.2,
+          "min_ms": 1.0,
+          "max_ms": 1.8,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 4.1,
+          "min_ms": 3.5,
+          "max_ms": 4.2,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 0.8,
+          "min_ms": 0.8,
+          "max_ms": 1.3,
+          "runs": 3,
+          "rows": 0
+        },
+        "ducting": {
+          "median_ms": 8.2,
+          "min_ms": 6.7,
+          "max_ms": 9.8,
+          "runs": 3,
+          "rows": 0
+        },
+        "windows": {
+          "median_ms": 38.3,
+          "min_ms": 37.2,
+          "max_ms": 49.1,
+          "runs": 3,
+          "rows": 36
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 3,
+        "preview": {
+          "median_ms": 2.7,
+          "min_ms": 2.4,
+          "max_ms": 2.7,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 18.1,
+          "min_ms": 17.2,
+          "max_ms": 18.2,
+          "runs": 3
+        },
+        "retired_faces": 4
+      },
+      "export_walk": {
+        "median_ms": 41.5,
+        "min_ms": 41.2,
+        "max_ms": 42.8,
+        "runs": 3,
+        "completed": true,
+        "records_total": 92
+      },
+      "preflight": {
+        "median_ms": 67.0,
+        "min_ms": 63.1,
+        "max_ms": 67.4,
+        "runs": 3,
+        "findings": 22,
+        "blocking": 14
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 123.1,
+        "e2f_min_ms": 108.2,
+        "e2f_max_ms": 133.1,
+        "snapshot_ms": 65.6,
+        "snap_min_ms": 64.8,
+        "snap_max_ms": 85.7,
+        "web_receive_ms": 21.4,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "small-v10": {
+      "bytes": 277319,
+      "sha256": "92b7d83acd505e86a8fcdfba567baa6ea53fd301f85b4d9852aa3d3d2cda31f4",
+      "versions_count": 10,
+      "definitions": {
+        "groups": 411,
+        "components": 2
+      },
+      "faces": 726,
+      "resident_kb": 597216,
+      "reads": {
+        "zones": {
+          "median_ms": 14.4,
+          "min_ms": 3.5,
+          "max_ms": 22.1,
+          "runs": 3,
+          "rows": 3
+        },
+        "faces": {
+          "median_ms": 8.3,
+          "min_ms": 4.8,
+          "max_ms": 9.1,
+          "runs": 3,
+          "rows": 18
+        },
+        "spaces": {
+          "median_ms": 10.6,
+          "min_ms": 9.9,
+          "max_ms": 23.0,
+          "runs": 3,
+          "rows": 18
+        },
+        "thermal_bridges": {
+          "median_ms": 1.4,
+          "min_ms": 1.4,
+          "max_ms": 1.9,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 4.3,
+          "min_ms": 3.9,
+          "max_ms": 4.4,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 1.0,
+          "min_ms": 0.9,
+          "max_ms": 1.5,
+          "runs": 3,
+          "rows": 0
+        },
+        "ducting": {
+          "median_ms": 9.5,
+          "min_ms": 2.9,
+          "max_ms": 11.0,
+          "runs": 3,
+          "rows": 0
+        },
+        "windows": {
+          "median_ms": 42.0,
+          "min_ms": 40.9,
+          "max_ms": 45.8,
+          "runs": 3,
+          "rows": 36
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 3,
+        "preview": {
+          "median_ms": 2.6,
+          "min_ms": 2.6,
+          "max_ms": 2.8,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 16.5,
+          "min_ms": 16.0,
+          "max_ms": 18.2,
+          "runs": 3
+        },
+        "retired_faces": 4
+      },
+      "export_walk": {
+        "median_ms": 39.8,
+        "min_ms": 38.7,
+        "max_ms": 40.7,
+        "runs": 3,
+        "completed": true,
+        "records_total": 92
+      },
+      "preflight": {
+        "median_ms": 65.7,
+        "min_ms": 65.7,
+        "max_ms": 70.8,
+        "runs": 3,
+        "findings": 22,
+        "blocking": 14
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 126.5,
+        "e2f_min_ms": 120.7,
+        "e2f_max_ms": 142.7,
+        "snapshot_ms": 62.2,
+        "snap_min_ms": 60.6,
+        "snap_max_ms": 82.7,
+        "web_receive_ms": 18.9,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "medium-root": {
+      "bytes": 282080,
+      "sha256": "2249773c980597354098e60259fc036dbd8d2c1061ce9a1c0e1ad77026f2a4ef",
+      "versions_count": 0,
+      "definitions": {
+        "groups": 411,
+        "components": 2
+      },
+      "faces": 726,
+      "resident_kb": 603280,
+      "reads": {
+        "zones": {
+          "median_ms": 35.3,
+          "min_ms": 35.2,
+          "max_ms": 39.2,
+          "runs": 3,
+          "rows": 30
+        },
+        "faces": {
+          "median_ms": 33.1,
+          "min_ms": 32.3,
+          "max_ms": 33.4,
+          "runs": 3,
+          "rows": 180
+        },
+        "spaces": {
+          "median_ms": 102.2,
+          "min_ms": 102.1,
+          "max_ms": 103.4,
+          "runs": 3,
+          "rows": 180
+        },
+        "thermal_bridges": {
+          "median_ms": 3.3,
+          "min_ms": 3.0,
+          "max_ms": 4.2,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 10.6,
+          "min_ms": 10.5,
+          "max_ms": 12.0,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 5.2,
+          "min_ms": 5.1,
+          "max_ms": 6.7,
+          "runs": 3,
+          "rows": 10
+        },
+        "ducting": {
+          "median_ms": 43.8,
+          "min_ms": 42.2,
+          "max_ms": 45.0,
+          "runs": 3,
+          "rows": 10
+        },
+        "windows": {
+          "median_ms": 295.5,
+          "min_ms": 294.3,
+          "max_ms": 303.2,
+          "runs": 3,
+          "rows": 360
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 30,
+        "preview": {
+          "median_ms": 97.0,
+          "min_ms": 96.7,
+          "max_ms": 97.5,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 244.9,
+          "min_ms": 242.9,
+          "max_ms": 246.9,
+          "runs": 3
+        },
+        "retired_faces": 54
+      },
+      "export_walk": {
+        "median_ms": 271.0,
+        "min_ms": 264.4,
+        "max_ms": 271.9,
+        "runs": 3,
+        "completed": true,
+        "records_total": 835
+      },
+      "preflight": {
+        "median_ms": 536.0,
+        "min_ms": 533.1,
+        "max_ms": 571.0,
+        "runs": 3,
+        "findings": 180,
+        "blocking": 126
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 822.6,
+        "e2f_min_ms": 790.1,
+        "e2f_max_ms": 855.6,
+        "snapshot_ms": 562.9,
+        "snap_min_ms": 553.8,
+        "snap_max_ms": 564.9,
+        "web_receive_ms": 137.9,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "medium-v1": {
+      "bytes": 286842,
+      "sha256": "c64a5b9fcf15eb35071d20489be58a15ca834ef8f93938c05364b702b66bae18",
+      "versions_count": 1,
+      "definitions": {
+        "groups": 413,
+        "components": 2
+      },
+      "faces": 726,
+      "resident_kb": 599504,
+      "reads": {
+        "zones": {
+          "median_ms": 36.9,
+          "min_ms": 36.1,
+          "max_ms": 53.1,
+          "runs": 3,
+          "rows": 30
+        },
+        "faces": {
+          "median_ms": 32.7,
+          "min_ms": 32.7,
+          "max_ms": 34.4,
+          "runs": 3,
+          "rows": 180
+        },
+        "spaces": {
+          "median_ms": 105.4,
+          "min_ms": 104.9,
+          "max_ms": 106.9,
+          "runs": 3,
+          "rows": 180
+        },
+        "thermal_bridges": {
+          "median_ms": 4.0,
+          "min_ms": 3.2,
+          "max_ms": 4.8,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 12.7,
+          "min_ms": 12.7,
+          "max_ms": 18.1,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 6.5,
+          "min_ms": 5.9,
+          "max_ms": 16.8,
+          "runs": 3,
+          "rows": 10
+        },
+        "ducting": {
+          "median_ms": 45.5,
+          "min_ms": 42.7,
+          "max_ms": 51.9,
+          "runs": 3,
+          "rows": 10
+        },
+        "windows": {
+          "median_ms": 302.6,
+          "min_ms": 302.3,
+          "max_ms": 302.9,
+          "runs": 3,
+          "rows": 360
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 30,
+        "preview": {
+          "median_ms": 94.5,
+          "min_ms": 94.0,
+          "max_ms": 97.4,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 239.4,
+          "min_ms": 237.4,
+          "max_ms": 247.2,
+          "runs": 3
+        },
+        "retired_faces": 54
+      },
+      "export_walk": {
+        "median_ms": 268.7,
+        "min_ms": 263.9,
+        "max_ms": 275.0,
+        "runs": 3,
+        "completed": true,
+        "records_total": 835
+      },
+      "preflight": {
+        "median_ms": 567.9,
+        "min_ms": 550.5,
+        "max_ms": 568.1,
+        "runs": 3,
+        "findings": 180,
+        "blocking": 126
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 837.8,
+        "e2f_min_ms": 824.5,
+        "e2f_max_ms": 916.5,
+        "snapshot_ms": 561.3,
+        "snap_min_ms": 554.7,
+        "snap_max_ms": 609.2,
+        "web_receive_ms": 145.9,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "medium-v10": {
+      "bytes": 1201463,
+      "sha256": "7af2159da8a34fb4ab035158386d61c87e3503a7a44bdb2eac0b00882d5cdaa4",
+      "versions_count": 10,
+      "definitions": {
+        "groups": 4121,
+        "components": 2
+      },
+      "faces": 7206,
+      "resident_kb": 661456,
+      "reads": {
+        "zones": {
+          "median_ms": 37.8,
+          "min_ms": 37.4,
+          "max_ms": 43.1,
+          "runs": 3,
+          "rows": 30
+        },
+        "faces": {
+          "median_ms": 34.9,
+          "min_ms": 34.1,
+          "max_ms": 37.5,
+          "runs": 3,
+          "rows": 180
+        },
+        "spaces": {
+          "median_ms": 113.2,
+          "min_ms": 111.2,
+          "max_ms": 131.3,
+          "runs": 3,
+          "rows": 180
+        },
+        "thermal_bridges": {
+          "median_ms": 3.4,
+          "min_ms": 3.0,
+          "max_ms": 5.6,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 12.0,
+          "min_ms": 11.6,
+          "max_ms": 14.3,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 9.5,
+          "min_ms": 9.5,
+          "max_ms": 11.6,
+          "runs": 3,
+          "rows": 10
+        },
+        "ducting": {
+          "median_ms": 48.7,
+          "min_ms": 47.5,
+          "max_ms": 51.5,
+          "runs": 3,
+          "rows": 10
+        },
+        "windows": {
+          "median_ms": 325.2,
+          "min_ms": 322.4,
+          "max_ms": 341.1,
+          "runs": 3,
+          "rows": 360
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 30,
+        "preview": {
+          "median_ms": 109.1,
+          "min_ms": 105.9,
+          "max_ms": 130.2,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 303.9,
+          "min_ms": 296.7,
+          "max_ms": 310.4,
+          "runs": 3
+        },
+        "retired_faces": 54
+      },
+      "export_walk": {
+        "median_ms": 275.5,
+        "min_ms": 267.2,
+        "max_ms": 290.8,
+        "runs": 3,
+        "completed": true,
+        "records_total": 835
+      },
+      "preflight": {
+        "median_ms": 584.1,
+        "min_ms": 573.0,
+        "max_ms": 586.8,
+        "runs": 3,
+        "findings": 180,
+        "blocking": 126
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 989.1,
+        "e2f_min_ms": 982.9,
+        "e2f_max_ms": 1009.0,
+        "snapshot_ms": 628.5,
+        "snap_min_ms": 605.5,
+        "snap_max_ms": 643.7,
+        "web_receive_ms": 148.8,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "large-root": {
+      "bytes": 869902,
+      "sha256": "fce5047cdfd681cdeecabaa242378df4b8e001d85e441fbbe0a830e3273b63f9",
+      "versions_count": 0,
+      "definitions": {
+        "groups": 2721,
+        "components": 2
+      },
+      "faces": 4806,
+      "resident_kb": 686976,
+      "reads": {
+        "zones": {
+          "median_ms": 277.0,
+          "min_ms": 271.6,
+          "max_ms": 278.8,
+          "runs": 3,
+          "rows": 200
+        },
+        "faces": {
+          "median_ms": 258.1,
+          "min_ms": 246.1,
+          "max_ms": 271.6,
+          "runs": 3,
+          "rows": 1200
+        },
+        "spaces": {
+          "median_ms": 789.8,
+          "min_ms": 776.7,
+          "max_ms": 801.9,
+          "runs": 3,
+          "rows": 1200
+        },
+        "thermal_bridges": {
+          "median_ms": 24.0,
+          "min_ms": 19.7,
+          "max_ms": 45.3,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 76.5,
+          "min_ms": 75.4,
+          "max_ms": 77.8,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 29.0,
+          "min_ms": 27.1,
+          "max_ms": 33.5,
+          "runs": 3,
+          "rows": 60
+        },
+        "ducting": {
+          "median_ms": 308.7,
+          "min_ms": 300.1,
+          "max_ms": 321.7,
+          "runs": 3,
+          "rows": 60
+        },
+        "windows": {
+          "median_ms": 2185.6,
+          "min_ms": 2165.7,
+          "max_ms": 2210.0,
+          "runs": 3,
+          "rows": 2400
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 200,
+        "preview": {
+          "median_ms": 3489.5,
+          "min_ms": 3417.5,
+          "max_ms": 3530.5,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 4636.2,
+          "min_ms": 4627.6,
+          "max_ms": 4844.4,
+          "runs": 3
+        },
+        "retired_faces": 360
+      },
+      "export_walk": {
+        "median_ms": 1720.3,
+        "min_ms": 1668.2,
+        "max_ms": 1934.6,
+        "runs": 3,
+        "completed": true,
+        "records_total": 5475
+      },
+      "preflight": {
+        "median_ms": 3712.3,
+        "min_ms": 3651.2,
+        "max_ms": 3722.1,
+        "runs": 3,
+        "findings": 1174,
+        "blocking": 840
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 7157.9,
+        "e2f_min_ms": 7115.0,
+        "e2f_max_ms": 7564.9,
+        "snapshot_ms": 3875.5,
+        "snap_min_ms": 3830.6,
+        "snap_max_ms": 4173.9,
+        "web_receive_ms": 2517.9,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "large-v1": {
+      "bytes": 874589,
+      "sha256": "c44b034491d6f03336ba1464b5118bf823ddb25c139325206f20fb097ee1b80d",
+      "versions_count": 1,
+      "definitions": {
+        "groups": 2723,
+        "components": 2
+      },
+      "faces": 4806,
+      "resident_kb": 694256,
+      "reads": {
+        "zones": {
+          "median_ms": 280.8,
+          "min_ms": 277.3,
+          "max_ms": 288.6,
+          "runs": 3,
+          "rows": 200
+        },
+        "faces": {
+          "median_ms": 263.6,
+          "min_ms": 259.5,
+          "max_ms": 288.0,
+          "runs": 3,
+          "rows": 1200
+        },
+        "spaces": {
+          "median_ms": 816.4,
+          "min_ms": 814.3,
+          "max_ms": 838.1,
+          "runs": 3,
+          "rows": 1200
+        },
+        "thermal_bridges": {
+          "median_ms": 25.0,
+          "min_ms": 24.5,
+          "max_ms": 27.8,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 85.8,
+          "min_ms": 83.5,
+          "max_ms": 87.0,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 49.5,
+          "min_ms": 44.2,
+          "max_ms": 50.6,
+          "runs": 3,
+          "rows": 60
+        },
+        "ducting": {
+          "median_ms": 344.3,
+          "min_ms": 338.6,
+          "max_ms": 373.5,
+          "runs": 3,
+          "rows": 60
+        },
+        "windows": {
+          "median_ms": 2092.0,
+          "min_ms": 2063.8,
+          "max_ms": 2114.0,
+          "runs": 3,
+          "rows": 2400
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 200,
+        "preview": {
+          "median_ms": 3575.2,
+          "min_ms": 3535.6,
+          "max_ms": 3591.5,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 4929.6,
+          "min_ms": 4839.4,
+          "max_ms": 4994.6,
+          "runs": 3
+        },
+        "retired_faces": 360
+      },
+      "export_walk": {
+        "median_ms": 1784.1,
+        "min_ms": 1762.2,
+        "max_ms": 1866.2,
+        "runs": 3,
+        "completed": true,
+        "records_total": 5475
+      },
+      "preflight": {
+        "median_ms": 3896.5,
+        "min_ms": 3883.7,
+        "max_ms": 3911.0,
+        "runs": 3,
+        "findings": 1174,
+        "blocking": 840
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 7881.3,
+        "e2f_min_ms": 7788.7,
+        "e2f_max_ms": 8264.3,
+        "snapshot_ms": 4016.8,
+        "snap_min_ms": 3911.5,
+        "snap_max_ms": 4280.5,
+        "web_receive_ms": 3067.8,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    },
+    "large-v2": {
+      "bytes": 1529848,
+      "sha256": "4b84871566b9dca78a987c0648ed6ef702a54b058f7b8b4efb4047a52b2648d4",
+      "versions_count": 2,
+      "definitions": {
+        "groups": 5445,
+        "components": 2
+      },
+      "faces": 9606,
+      "resident_kb": 736192,
+      "reads": {
+        "zones": {
+          "median_ms": 292.7,
+          "min_ms": 288.0,
+          "max_ms": 321.5,
+          "runs": 3,
+          "rows": 200
+        },
+        "faces": {
+          "median_ms": 273.9,
+          "min_ms": 252.3,
+          "max_ms": 277.1,
+          "runs": 3,
+          "rows": 1200
+        },
+        "spaces": {
+          "median_ms": 840.7,
+          "min_ms": 824.7,
+          "max_ms": 861.1,
+          "runs": 3,
+          "rows": 1200
+        },
+        "thermal_bridges": {
+          "median_ms": 28.1,
+          "min_ms": 27.8,
+          "max_ms": 30.8,
+          "runs": 3,
+          "rows": 0
+        },
+        "shading": {
+          "median_ms": 90.1,
+          "min_ms": 87.4,
+          "max_ms": 91.7,
+          "runs": 3,
+          "rows": 0
+        },
+        "piping": {
+          "median_ms": 76.1,
+          "min_ms": 69.0,
+          "max_ms": 77.5,
+          "runs": 3,
+          "rows": 60
+        },
+        "ducting": {
+          "median_ms": 384.4,
+          "min_ms": 369.8,
+          "max_ms": 443.3,
+          "runs": 3,
+          "rows": 60
+        },
+        "windows": {
+          "median_ms": 2267.2,
+          "min_ms": 2240.6,
+          "max_ms": 2398.9,
+          "runs": 3,
+          "rows": 2400
+        }
+      },
+      "runs": {},
+      "solve": {
+        "zones": 200,
+        "preview": {
+          "median_ms": 3463.5,
+          "min_ms": 3408.1,
+          "max_ms": 3522.4,
+          "runs": 3
+        },
+        "apply": {
+          "median_ms": 4788.5,
+          "min_ms": 4717.3,
+          "max_ms": 4975.3,
+          "runs": 3
+        },
+        "retired_faces": 360
+      },
+      "export_walk": {
+        "median_ms": 1932.9,
+        "min_ms": 1876.0,
+        "max_ms": 1940.4,
+        "runs": 3,
+        "completed": true,
+        "records_total": 5475
+      },
+      "preflight": {
+        "median_ms": 3946.0,
+        "min_ms": 3935.3,
+        "max_ms": 4114.3,
+        "runs": 3,
+        "findings": 1174,
+        "blocking": 840
+      },
+      "panel": {
+        "edit_to_last_frame_ms": 8336.7,
+        "e2f_min_ms": 8269.3,
+        "e2f_max_ms": 8392.9,
+        "snapshot_ms": 4246.8,
+        "snap_min_ms": 4240.1,
+        "snap_max_ms": 4255.8,
+        "web_receive_ms": 3169.1,
+        "runs": 3,
+        "inventory_handlers": 32,
+        "incomplete_snapshots": 0
+      }
+    }
+  }
+}

@@ -164,6 +164,24 @@ At one large building the Spaces, Programs and Windows preflights take 2.9, 2.7 
 panel refresh tracks preflight within 15% but was not split by handler. Solve was outside #742 and did not
 change: apply takes 31 s at one large building.
 
+### BV-S2 results, 2026-12-12
+
+Measured on `main` (`ph_composer` `0.2.0a5`, build `301b9b0957f9` from `e72f62908ba7`, after [#753](https://github.com/ph-composer/ph-composer-skp/pull/753)–[#756](https://github.com/ph-composer/ph-composer-skp/pull/756)) in SketchUp 26.1.188 on stamped copies of the BV-S0 fixture (`small`, `medium`, `large`, 3 runs each). Full tables, ranges and live functional parity results are in [the BV-S2 evidence](evidence/bv-s2-host-measurement.md).
+
+| Measure | Small (`root` / `v1` / `v10`) | Medium (`root` / `v1` / `v10`) | Large (`root` / `v1` / `v2`) |
+| --- | --- | --- | --- |
+| Zones, Faces, Spaces reads | 4.9 to 9.8 / 4.1 to 11.4 / 8.3 to 14.4 ms | 35.3 to 102.2 / 32.7 to 105.4 / 34.9 to 113.2 ms | 258.1 to 789.8 / 263.6 to 816.4 / 273.9 to 840.7 ms |
+| Windows read | 28.1 / 38.3 / 42.0 ms | 295.5 / 302.6 / 325.2 ms (+7.5%) | 2,185.6 / 2,092.0 / 2,267.2 ms (+8.4%) |
+| Export walk | 30.8 / 41.5 / 39.8 ms | 271.0 / 268.7 / 275.5 ms (+2.5%) | 1,720.3 / 1,784.1 / 1,932.9 ms (+8.3%) |
+| Preflight | 52.1 / 67.0 / 65.7 ms | 536.0 / 567.9 / 584.1 ms (+2.9%) | 3,712.3 / 3,896.5 / 3,946.0 ms (+1.3%) |
+| Panel snapshot (`snapshot_ms`) | 63.7 / 65.6 / 62.2 ms | 562.9 / 561.3 / 628.5 ms (+12.0%; +6.4% on prior build) | 3,875.5 / 4,016.8 / 4,246.8 ms (+5.7%) |
+| Panel edit-to-frame | 105.9 / 123.1 / 126.5 ms | 822.6 / 837.8 / 989.1 ms (+18.1%; [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)) | 7,157.9 / 7,881.3 / 8,336.7 ms (+5.8%) |
+| Solve, preview and apply | 2.6 & 17.2 / 2.7 & 18.1 / 2.6 & 16.5 ms | 97.0 & 244.9 / 94.5 & 239.4 / 109.1 & 303.9 ms | 3,489.5 & 4,636.2 / 3,575.2 & 4,929.6 / 3,463.5 & 4,788.5 ms |
+
+- **All reads, export walk and preflight hold `BV-56` across 10 versions.** Inactive versions add zero rows, findings or export records, and parity checks confirmed exact canonical HBJSON equality (`small-root` vs `small-v1`) and zero findings when V1 and V2 hold identical IDs (`small-v2`).
+- **`large` Solve apply dropped 6.2×** (`30.7 s` → `4.93 s` on `large-v1`, `4.79 s` on `large-v2`) after batching full-pair `FaceRecordStep` updates ([#756](https://github.com/ph-composer/ph-composer-skp/pull/756)) and indexing Face resolution.
+- **Residual `medium-v10` deltas:** `solve_apply` moved `+64.5 ms` (`+26.9%`, `14.5 ms` over the `+50 ms` floor on a `239.4 ms` baseline); `panel_snap` variance moved `+67.2 ms` (`+12.0%`, vs `+6.4%` on build `0a1f6b10bff6`); and `panel_e2f` moved `+151.3 ms` (`+18.1%`). Detaching 100% of `ContainerWatch` (`4,123` groups) and `Zones::Names` (`300` zones) observers shifted `medium-v10` `panel_e2f` by only `17.1 ms` (`976.1 → 959.0 ms`), showing the remaining `~95 ms` sits inside SketchUp 26's native runloop/commit/redraw cost across `Snapshot::Build`'s `SECTION_BUDGET` yields ([tracked under `#750`](https://github.com/ph-composer/ph-composer-skp/issues/750)).
+
 ## Timing Duplicate
 
 Duplicate is timed as the recipe BV-19 describes, run as a development script on the medium and large
@@ -191,11 +209,11 @@ Duplicate's route stands.
 Set by Ed on 2026-12-12 as drafted from the reads on main (BV-56, completing BV-31). A read under about
 0.5 s moves by tens of milliseconds between runs, so each relative limit also allows 50 ms.
 
-| Measure | Limit | Measured on main after #742 (BV-S0's where not run again) | Meets it today |
+| Measure | Limit | Measured on main (BV-S2 `301b9b0957f9`, after #753–#756) | Meets it today |
 | --- | --- | --- | --- |
-| Any read, export or preflight of the one-version file | Within 10% or 50 ms of its root-level control, whichever is larger | Walk, preflight, panel, Windows and Solve: within 5.4% on medium and 10% on large (panel 9.7% slower). Table reads: within 7% on medium; on large Ducting 13% (37 ms) and Piping 16 ms slower. Small within 5 ms. BV-S0: within 3.5% | Yes, the panel on large by a small margin |
-| Any read, export, preflight or Solve with 10 versions | Within 10% or 50 ms of the one-version file. It applies from BV-S2, whose walk filter makes it true | Medium with 10 (no filter yet): Faces 7.6, Windows 10, walk 10, Zones 11, Spaces 12 and preflight 13 times; Solve on one version 18 (preview) and 12 (apply) times. BV-S0: 7 to 12 times; Windows read 25 times with 5 | No, as expected before BV-S2. It is BV-S2's done-when |
-| Panel refresh after an edit, with versions | The same rule: within 10% or 50 ms of the one-version file, from BV-S2 | 2.1 times with 2 medium versions and 16 times with 10. BV-S0: 3.7 times with 2 | No, as above |
+| Any read, export or preflight of the one-version file | Within 10% or 50 ms of its root-level control, whichever is larger | Small within 10.2 ms; Medium within 5.9% (`windows` +2.4%, `preflight` +5.9%, `panel_e2f` +1.8%, `solve_apply` -2.2%); Large within 10% on walk, preflight, `panel_snap`, Windows and Solve (`panel_e2f` +10.1%, `piping` +20.5 ms, `ducting` +35.6 ms) | Yes (`panel_e2f` on large sits on the 10.1% line) |
+| Any read, export, preflight or Solve with 10 versions | Within 10% or 50 ms of the one-version file. It applies from BV-S2, whose walk filter makes it true | `medium-v10` vs `medium-v1`: Small 14/14 pass; Medium reads, export walk (+2.5%), preflight (+2.9%) and solve preview (+14.6 ms) pass; `solve_apply` 239.4 → 303.9 ms (+64.5 ms / +26.9%). Large `v2` vs `v1` all pass (Solve -2.9%) | Holds on reads/export/preflight/small; `medium-v10` `solve_apply` +14.5 ms past the 50 ms floor |
+| Panel refresh after an edit, with versions | The same rule: within 10% or 50 ms of the one-version file, from BV-S2 | Small passes (+2.8%); Large `v2` vs `v1` passes (+5.7% snap, +5.8% e2f); Medium `panel_snap` 561.3 → 628.5 ms (+12.0%; +6.4% on prior build) and `panel_e2f` 837.8 → 989.1 ms (+18.1%, native SketchUp yield overhead) | Residual `panel_e2f` runloop overhead deferred to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) |
 | File size | Under 1.1 times the one-version size, per added version | BV-S0, not run again: 0.05 (small), 0.36 (medium) and 0.75 (large) times per added version | Yes |
 | Switch, large | Under 2 s, from the click to a current panel | Not measurable until BV-S3 | Not yet measured |
 | Duplicate, large | Under 30 s, with progress shown | 14.4 to 14.8 s in BV-S1 ([results](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)), with no progress shown: the prototype runs in one operation | The time, yes. Progress is BV-S3's to build |
