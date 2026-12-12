@@ -1,7 +1,7 @@
 # Building versions: BV-S0 baseline on today's build
 
 DATE: 2026-12-11
-STATUS: Measured in SketchUp 26.1.188. Awaiting Ed's limits (BV-31)
+STATUS: Measured in SketchUp 26.1.188. Its reads were run again on main after #742 the same day ([bv-s0-main.md](bv-s0-main.md)). Awaiting Ed's limits (BV-31)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 

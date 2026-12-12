@@ -35,12 +35,16 @@ versions, and the Windows read, with the export walk, preflight and panel refres
 slow at one building: 4.5 s per edit at 30 Zones and 46 s at 200, growing with the Window Units in the file
 and with those sharing a wall plane, which every version does. That Windows cost has since been fixed on
 main ([#742](../../../bugs/windows-read-neighbour-cost/README.md)): large-root `units.all` about 40 s to 2.0 s and the export walk to 1.6 s, with the same results.
-BV-S0's reads have not been run again on main.
+BV-S0's reads were run again on main the same day ([results](MEASUREMENT.md#reads-on-main-after-742),
+[evidence](evidence/bv-s0-main.md)), with the same results as BV-S0 on every file. The Windows read and export
+walk now grow in step with the versions. Preflight and the panel refresh after an edit are now the slowest
+reads, at 8.0 s and 7.8 s for one large building. They grow faster than the versions, 13 and 16 times with 10
+medium versions, mostly in the Spaces and Programs preflights.
 Large was built with 1 and 2 versions only, since one copy's repair took 18.7 minutes.
 
 | Stage | Scope | State |
 | --- | --- | --- |
-| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11; fixture merged (#741); awaiting Ed's limits (BV-31) |
+| BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); awaiting Ed's limits (BV-31) |
 | BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Ed's go 2026-12-12; BV-Q16 answered as BV-55; Part 1 under way ([HOST-CHECKS](HOST-CHECKS.md)) |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Requested |
 | BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
@@ -68,8 +72,8 @@ An empty table authorizes nothing by itself: each stage still needs Ed's yes.
 
 ## Next step
 
-Ed sets the limits from BV-S0's numbers (BV-31); the [Limits](MEASUREMENT.md#limits) table shows the
-starting point beside each reading, and none is decided. The fixture PR,
+Ed sets the limits (BV-31) from the reads measured on main after #742, with BV-S0's size figures. The
+[Limits](MEASUREMENT.md#limits) table shows the starting point beside each reading, and none is decided. The fixture PR,
 [#741](https://github.com/ph-composer/ph-composer-skp/pull/741), merged on 2026-12-12.
 BV-S1 is scoped in [HOST-CHECKS.md](HOST-CHECKS.md): a bridge-only part, then one sitting at the Mac. Ed gave
 his go on 2026-12-12 and answered BV-Q16 as BV-55: the compatibility floor moves to SketchUp 2026, where SP-2
