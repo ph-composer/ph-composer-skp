@@ -1,7 +1,7 @@
 # Windows read: every Unit's findings test every other Unit
 
 DATE: 2026-12-11
-STATUS: Scoped. Stage 0 measured on the host 2026-12-11; stage 1 awaits Ed's go; no implementation authorized
+STATUS: In progress. Stage 0 measured on the host 2026-12-11; stage 1 implemented on branch `perf/windows-read-neighbour-cost-s1`, in review
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#742](https://github.com/ph-composer/ph-composer-skp/issues/742)
 
@@ -200,7 +200,7 @@ version it reads. That is a correctness need, independent of this fix.
 | Stage | What | Needs |
 | --- | --- | --- |
 | 0 | **Done 2026-12-11.** Host timing and parity capture. One read-only run in a fresh SketchUp process on the installed build, on medium-root and large-root. It times `units.all`, the preflight and the export walk, with a prepended timing wrapper splitting `Fit.check!`, the rest of `State.findings`, `ReadContext#polygon`, `ReadContext#host` and `DefinitionIndex`. It also records a SHA-256 of each result's canonical JSON, the "before" side of parity, adding small-v10 and a stacked-copies file where every Unit overlaps. No saves. Per the `ph-composer-native-acceptance` skill | Ed's yes, given 2026-12-11 |
-| 1 | **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
+| 1 | **Implemented on branch** `perf/windows-read-neighbour-cost-s1` (Ed's go 2026-12-11; `make ci` passed: Ruby suite 3,818 runs, 0 failures). Host parity owed on the reviewed head. **The index and the two lookups (PR).** `Placement::OutlineIndex` used by the read and the export assessment; the per-read definition lookup; the nested-Unit path set; tests below. Rerun stage 0's driver on the new build for parity and times. Through `pr-loop`, no `--merge` | Ed's go |
 | 2 | **The remaining per-Unit floor.** About 1.3 ms a Unit after stage 1, linear: `DefinitionGeometry.matches?` twice a Unit, the host read, two `Plane`s. Not worth a stage unless BV's limits need it | Ed decides after stage 1 |
 | 3 | **Batch mutations.** `swap_type`, `reset_to_type`, the Type change in `changes.rb` and the Type retargeter copy every other outline into each row (`DeepCopy` in `swap_step.rb` and `type_change_step.rb`). Each row's fit check then tests all of them: rows × Units again. A Type change across a large building pays this. Filtering a row's list by its host Face's box is exact, because `Fit` refuses an outline outside its host before it tests overlap. The step's preview payload carries the list, though, so the change shows in previews. Single-Unit actions (Place, Rehost, Flip, Restore, Return) build the list once and stay linear | Ed scopes |
 

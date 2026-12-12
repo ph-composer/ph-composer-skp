@@ -141,6 +141,28 @@ class WindowExportTest < PhComposerTestCase
     assert_includes codes, "geometry.invalid"
   end
 
+  def test_overlap_is_found_beside_a_distant_unit_on_the_same_plane
+    shifted = @unit.transformation * Geom::Transformation.translation([0.3 / 0.0254, 0, 0])
+    distant = @unit.transformation * Geom::Transformation.translation([4.5 / 0.0254, 0, 0])
+    { "wun_BBBBBBBBBBBB" => shifted, "wun_CCCCCCCCCCCC" => distant }.each do |id, transform|
+      copy = @group.entities.add_instance(@definition, transform)
+      copy.glued_to = @face
+      U.write(copy, U.read(@unit).merge("id" => id))
+    end
+    overlapping = assess.findings.select { |row| row["code"] == "window.overlap" }.map { |row| row["object_id"] }
+    assert_equal %w[wun_AAAAAAAAAAAA wun_BBBBBBBBBBBB], overlapping.sort
+  end
+
+  def test_a_unit_inside_another_unit_reads_nested_and_its_container_does_not
+    holder = @model.definitions.add("Holder")
+    inner = holder.entities.add_instance(@definition, Geom::Transformation.new)
+    U.write(inner, U.read(@unit).merge("id" => "wun_BBBBBBBBBBBB"))
+    outer = @group.entities.add_instance(holder, Geom::Transformation.translation([5.0 / 0.0254, 0, 0]))
+    U.write(outer, U.read(@unit).merge("id" => "wun_CCCCCCCCCCCC"))
+    nested = assess.findings.select { |row| row["code"] == "window.nested_units" }.map { |row| row["object_id"] }
+    assert_equal ["wun_BBBBBBBBBBBB"], nested
+  end
+
   def test_detached_definition_geometry_and_extra_edges_refuse_before_emission
     detached = U::DefinitionWriter.create(:model => @model, :type => @type, :plan => @plan)
     @unit.definition = detached

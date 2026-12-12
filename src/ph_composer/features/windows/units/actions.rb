@@ -42,10 +42,11 @@ module PhComposer
           check_fields!(params["fields"])
           reads = ReadContext.new(request)
           id_counts = reads.occurrences.group_by { |item| item.record.fetch("id") }.transform_values(&:length)
-          polygons = polygons(reads)
+          # Every outline is read before any row, so a malformed Unit refuses the whole read.
+          reads.outline_index
           items = reads.occurrences.sort_by(&:path)
           items = items.select { |item| params.fetch("ids").include?(item.record.fetch("id")) } if params.key?("ids")
-          build = ->(item) { unit_row(request, reads, item, polygons, id_counts) }
+          build = ->(item) { unit_row(request, reads, item, id_counts) }
           return { "units" => items.map(&build) } unless paged
 
           summary = params["metadata"] == "summary"
@@ -62,7 +63,8 @@ module PhComposer
           item = Occurrences.resolve(request.model, reference)
           reads = ReadContext.new(request)
           id_counts = reads.occurrences.count { |other| other.record.fetch("id") == item.record.fetch("id") }
-          row = unit_row(request, reads, item, polygons(reads), item.record.fetch("id") => id_counts)
+          reads.outline_index
+          row = unit_row(request, reads, item, item.record.fetch("id") => id_counts)
           { "unit_id" => reference.fetch("unit_id") }
             .merge(Fragments.detail(request, DETAIL, row, request.params.fetch("path"), :parts => DETAIL_PARTS))
         end
@@ -70,13 +72,6 @@ module PhComposer
         def check_fields!(fields)
           unknown = Array(fields) - RECORD_KIND.fields.map(&:key)
           raise CodedError.new("params.invalid", "A Window unit has no field #{unknown.first}.") unless unknown.empty?
-        end
-
-        def polygons(reads)
-          reads.occurrences.filter_map do |item|
-            polygon = reads.read_polygon(item)
-            [item.path, polygon] if polygon
-          end.to_h
         end
 
         def project(row, fields, summary)
@@ -87,13 +82,14 @@ module PhComposer
           RecordQueries.summarize(row, values).merge(OccurrencePath.bounded_names(row.slice("name")))
         end
 
-        # One Unit occurrence as the list shows it, with the findings its Type, host and neighbours raise.
-        def unit_row(request, reads, item, polygons, id_counts)
+        # One Unit occurrence as the list shows it, with the findings its Type, host and neighbours raise. Its
+        # outline is tested only against the outlines the read's index finds beside it.
+        def unit_row(request, reads, item, id_counts)
           host = reads.host(item, :writable => false)
-          canonical = primary(request.model, item.record.fetch("window_type_id"))
-          others = polygons.reject { |path, _polygon| path == item.path }.values
+          canonical = reads.primary_definition(item.record.fetch("window_type_id"))
+          neighbours = ->(outline_m) { reads.outline_index.near(outline_m, :except => item.path) }
           findings = State.findings(item, :type => reads.type(item), :canonical_definition => canonical,
-                                          :host_geometry => host&.geometry, :existing_polygons_m => others,
+                                          :host_geometry => host&.geometry, :neighbour_outlines => neighbours,
                                           :host_values => host ? host.values : {},
                                           :host_state => host ? host.zone_state : nil,
                                           :shared_id => id_counts.fetch(item.record.fetch("id")) > 1)
@@ -106,15 +102,7 @@ module PhComposer
             "findings" => findings }
         end
 
-        def primary(model, type_id)
-          DefinitionIndex.resolve(model, type_id)
-        rescue CodedError => error
-          raise unless error.code == "window.definition_missing"
-
-          nil
-        end
-
-        private_class_method :primary, :unit_row, :check_fields!, :polygons, :project
+        private_class_method :unit_row, :check_fields!, :project
       end
     end
   end

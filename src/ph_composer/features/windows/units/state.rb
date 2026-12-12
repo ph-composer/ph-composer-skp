@@ -27,8 +27,12 @@ module PhComposer
 
         module_function
 
+        NO_NEIGHBOURS = ->(_outline_m) { [] }
+
+        # `neighbour_outlines` answers, for the outline being tested, the other Unit outlines (metres) it must
+        # not overlap; by default there are none.
         def findings(occurrence, type:, canonical_definition:, host_geometry: nil,
-                     existing_polygons_m: [], shared_id: false, host_values: {}, host_state: "found")
+                     neighbour_outlines: NO_NEIGHBOURS, shared_id: false, host_values: {}, host_state: "found")
           codes = []
           codes << "window.copy_id_pending" if shared_id
           # A host read is a Face in a Zone, so its Zone state is reported below rather than as unclassified.
@@ -47,7 +51,7 @@ module PhComposer
             codes << "window.geometry_differs" unless DefinitionGeometry.matches?(definition,
                                                                                   :type_id => type.fetch("id"),
                                                                                   :plan => plan)
-            hosted(codes, occurrence, plan, host_geometry, existing_polygons_m)
+            hosted(codes, occurrence, plan, host_geometry, neighbour_outlines)
           elsif !occurrence.entity.glued_to || !host_geometry
             codes << "window.unhosted"
           end
@@ -69,7 +73,7 @@ module PhComposer
             "params" => SINGLE_UNIT_REPAIRS.include?(action) ? { "unit" => unit } : { "units" => [unit] } }
         end
 
-        def hosted(codes, occurrence, plan, host_geometry, existing_polygons_m)
+        def hosted(codes, occurrence, plan, host_geometry, neighbour_outlines)
           unless occurrence.entity.glued_to && host_geometry
             codes << "window.unhosted"
             return
@@ -80,7 +84,7 @@ module PhComposer
             codes << "window.off_host"
             return
           end
-          Placement::Fit.check!(host_geometry, polygon, :existing_polygons_m => existing_polygons_m)
+          Placement::Fit.check!(host_geometry, polygon, :existing_polygons_m => neighbour_outlines.call(polygon))
         rescue CodedError => error
           raise unless %w[window.overhang window.overlap].include?(error.code)
 
