@@ -1,0 +1,44 @@
+{"step":"launch","size":"large","at":"2026-12-11T22:52:17Z","head":"5d02fe25","scripts":{"tools/hostkit/versions_fixture.rb":"8a46f01b1de5a2fe","tools/hostkit/versions_check.rb":"991d283ae1b322ed","tools/hostkit/interaction_fixture.rb":"0f2e517ce177e9e3"}}
+{"size": "large", "steps": 526}
+{"done": false, "remaining": 510}
+{"done": false, "remaining": 473}
+{"done": false, "remaining": 450}
+{"done": false, "remaining": 432}
+{"done": false, "remaining": 417}
+{"done": false, "remaining": 403}
+{"done": false, "remaining": 391}
+{"done": false, "remaining": 380}
+{"done": false, "remaining": 369}
+{"done": false, "remaining": 359}
+{"done": false, "remaining": 349}
+{"done": false, "remaining": 340}
+{"done": false, "remaining": 331}
+{"done": false, "remaining": 322}
+{"done": false, "remaining": 294}
+{"done": false, "remaining": 268}
+{"done": false, "remaining": 246}
+{"done": false, "remaining": 226}
+{"done": false, "remaining": 208}
+{"done": false, "remaining": 191}
+{"done": false, "remaining": 175}
+{"done": false, "remaining": 161}
+{"done": false, "remaining": 148}
+{"done": false, "remaining": 134}
+{"done": false, "remaining": 121}
+{"done": false, "remaining": 120}
+{"done": false, "remaining": 105}
+{"done": false, "remaining": 90}
+{"done": false, "remaining": 75}
+{"done": false, "remaining": 59}
+{"done": false, "remaining": 44}
+{"done": false, "remaining": 29}
+{"done": false, "remaining": 14}
+{"done": true, "build_s": {"geometry": 0.1, "make_zones": 30.1, "classify": 26.8, "solve": 18.3, "window_type": 0.0, "windows": 1247.6, "spaces": 1012.5, "equipment": 111.9, "ducting": 421.6, "piping": 305.3}, "counts": {"zones": 200, "faces": 1200, "surface_faces": 360, "window_units": 2400, "spaces": 1200, "ventilators": 60, "ducting_groups": 60, "piping_groups": 60, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "large-root.skp", "bytes": 869902, "save_ms": 131.8}
+{"building": 74285, "storey": 74283, "records": {"ph_composer.records.ph_composer.zones.building_segment": 1, "ph_composer.records.ph_composer.zones.option_settings": 1, "ph_composer.records.ph_composer.mechanical.ventilator": 60, "ph_composer.records.ph_composer.mechanical.hot_water_system": 1}, "counts": {"zones": 200, "faces": 1200, "surface_faces": 360, "window_units": 2400, "spaces": 1200, "ventilators": 60, "ducting_groups": 60, "piping_groups": 60, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "large-v1.skp", "bytes": 873786, "save_ms": 139.2}
+{"versions": 2, "made": [{"version": 2, "groups_made_unique": 2721, "records": 63, "operation_ms": 13440.6}], "session": "a7566f62-5026-4e73-863c-f29fbe4c6edf"}
+{"step":"repair","versions":2,"timings":{"zones": {"passes": 1, "total_ms": 432623.3}, "spaces": {"passes": 1, "total_ms": 692013.2}}}
+{"step":"counts","versions":2,"counts":{"zones": 400, "faces": 2400, "surface_faces": 360, "window_units": 4800, "spaces": 2400, "ventilators": 60, "ducting_groups": 120, "piping_groups": 120, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "large-v2.skp", "bytes": 1529801, "save_ms": 204.1}
+{"step":"done","at":"2026-12-12T00:05:57Z"}

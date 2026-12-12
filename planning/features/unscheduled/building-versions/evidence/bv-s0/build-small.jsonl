@@ -1,0 +1,31 @@
+{"step":"launch","size":"small","at":"2026-12-11T22:24:29Z","head":"5d02fe25","scripts":{"tools/hostkit/versions_fixture.rb":"8a46f01b1de5a2fe","tools/hostkit/versions_check.rb":"991d283ae1b322ed","tools/hostkit/interaction_fixture.rb":"0f2e517ce177e9e3"}}
+{"size": "small", "steps": 11}
+{"done": true, "build_s": {"geometry": 0.0, "make_zones": 0.0, "classify": 0.0, "solve": 0.0, "window_type": 0.0, "windows": 0.5, "spaces": 0.2}, "counts": {"zones": 3, "faces": 18, "surface_faces": 4, "window_units": 36, "spaces": 18, "ventilators": 0, "ducting_groups": 0, "piping_groups": 0, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "small-root.skp", "bytes": 184786, "save_ms": 72.7}
+{"building": 49291, "storey": 49289, "records": {"ph_composer.records.ph_composer.zones.building_segment": 1, "ph_composer.records.ph_composer.zones.option_settings": 1}, "counts": {"zones": 3, "faces": 18, "surface_faces": 4, "window_units": 36, "spaces": 18, "ventilators": 0, "ducting_groups": 0, "piping_groups": 0, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "small-v1.skp", "bytes": 185398, "save_ms": 77.6}
+{"versions": 2, "made": [{"version": 2, "groups_made_unique": 40, "records": 2, "operation_ms": 40.2}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":2,"timings":{"zones": {"passes": 1, "total_ms": 99.5}, "spaces": {"passes": 1, "total_ms": 184.2}}}
+{"step":"counts","versions":2,"counts":{"zones": 6, "faces": 36, "surface_faces": 4, "window_units": 72, "spaces": 36, "ventilators": 0, "ducting_groups": 0, "piping_groups": 0, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "small-v2.skp", "bytes": 195822, "save_ms": 79.9}
+{"versions": 3, "made": [{"version": 3, "groups_made_unique": 40, "records": 2, "operation_ms": 49.4}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":3,"timings":{"zones": {"passes": 1, "total_ms": 158.9}, "spaces": {"passes": 1, "total_ms": 244.7}}}
+{"versions": 4, "made": [{"version": 4, "groups_made_unique": 40, "records": 2, "operation_ms": 81.6}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":4,"timings":{"zones": {"passes": 1, "total_ms": 179.0}, "spaces": {"passes": 1, "total_ms": 347.8}}}
+{"versions": 5, "made": [{"version": 5, "groups_made_unique": 40, "records": 2, "operation_ms": 72.9}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":5,"timings":{"zones": {"passes": 1, "total_ms": 234.9}, "spaces": {"passes": 1, "total_ms": 403.2}}}
+{"step":"counts","versions":5,"counts":{"zones": 15, "faces": 90, "surface_faces": 4, "window_units": 180, "spaces": 90, "ventilators": 0, "ducting_groups": 0, "piping_groups": 0, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "small-v5.skp", "bytes": 225631, "save_ms": 78.4}
+{"versions": 6, "made": [{"version": 6, "groups_made_unique": 40, "records": 2, "operation_ms": 73.7}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":6,"timings":{"zones": {"passes": 1, "total_ms": 267.5}, "spaces": {"passes": 1, "total_ms": 487.5}}}
+{"versions": 7, "made": [{"version": 7, "groups_made_unique": 40, "records": 2, "operation_ms": 91.0}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":7,"timings":{"zones": {"passes": 1, "total_ms": 300.9}, "spaces": {"passes": 1, "total_ms": 571.2}}}
+{"versions": 8, "made": [{"version": 8, "groups_made_unique": 40, "records": 2, "operation_ms": 97.4}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":8,"timings":{"zones": {"passes": 1, "total_ms": 335.1}, "spaces": {"passes": 1, "total_ms": 646.7}}}
+{"versions": 9, "made": [{"version": 9, "groups_made_unique": 40, "records": 2, "operation_ms": 110.3}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":9,"timings":{"zones": {"passes": 1, "total_ms": 373.0}, "spaces": {"passes": 1, "total_ms": 717.4}}}
+{"versions": 10, "made": [{"version": 10, "groups_made_unique": 40, "records": 2, "operation_ms": 124.5}], "session": "829b4242-3312-4d53-99a7-0389c0e393e5"}
+{"step":"repair","versions":10,"timings":{"zones": {"passes": 1, "total_ms": 425.5}, "spaces": {"passes": 1, "total_ms": 806.8}}}
+{"step":"counts","versions":10,"counts":{"zones": 30, "faces": 180, "surface_faces": 4, "window_units": 360, "spaces": 180, "ventilators": 0, "ducting_groups": 0, "piping_groups": 0, "repeated_ids": {"zones": 0, "window_units": 0, "spaces": 0}, "findings": {}}}
+{"file": "small-v10.skp", "bytes": 274999, "save_ms": 74.9}
+{"step":"done","at":"2026-12-11T22:25:41Z"}

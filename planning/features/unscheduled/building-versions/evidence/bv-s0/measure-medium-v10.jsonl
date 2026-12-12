@@ -1,0 +1,22 @@
+{"step":"launch","file":"medium-v10","runs":3,"at":"2026-12-11T22:50:22Z","head":"5d02fe25","scripts":{"tools/hostkit/versions_measure.rb":"36cd06b557405532","tools/hostkit/versions_check.rb":"991d283ae1b322ed","tools/hostkit/interaction_probe.rb":"dca435154f082ec8"}}
+{"step":"identity","value":{"file": "medium-v10.skp", "bytes": 1199325, "sha256": "4915706e8c8acb884bc3a72ddf035f269d59ed01abe6523fd052d71418b3b655", "sketchup": "26.1.188", "extension": "0.2.0a5", "build": {"build": "d018196dab09", "commit": "2b4cf1fc7b26"}, "versions": [{"name": "Building Version 1", "hidden": false, "locked": false}, {"name": "Building Version 2", "hidden": true, "locked": false}, {"name": "Building Version 3", "hidden": true, "locked": false}, {"name": "Building Version 4", "hidden": true, "locked": false}, {"name": "Building Version 5", "hidden": true, "locked": false}, {"name": "Building Version 6", "hidden": true, "locked": false}, {"name": "Building Version 7", "hidden": true, "locked": false}, {"name": "Building Version 8", "hidden": true, "locked": false}, {"name": "Building Version 9", "hidden": true, "locked": false}, {"name": "Building Version 10", "hidden": true, "locked": false}], "definitions": {"groups": 4121, "components": 2}, "faces": 7206, "resident_kb": 702352}}
+{"step":"read","table":"zones","value":{"median_ms": 349.4, "min_ms": 347.7, "max_ms": 384.3, "runs": 3, "rows": 300}}
+{"step":"read","table":"faces","value":{"median_ms": 218.7, "min_ms": 214.2, "max_ms": 264.8, "runs": 3, "rows": 1800}}
+{"step":"read","table":"spaces","value":{"median_ms": 1216.2, "min_ms": 1202.8, "max_ms": 1243.9, "runs": 3, "rows": 1800}}
+{"step":"read","table":"thermal_bridges","value":{"median_ms": 36.3, "min_ms": 30.4, "max_ms": 55.0, "runs": 3, "rows": 0}}
+{"step":"read","table":"shading","value":{"median_ms": 114.7, "min_ms": 111.9, "max_ms": 134.7, "runs": 3, "rows": 0}}
+{"step":"read","table":"piping","value":{"median_ms": 79.4, "min_ms": 77.3, "max_ms": 99.0, "runs": 3, "rows": 100}}
+{"step":"read","table":"ducting","value":{"median_ms": 457.4, "min_ms": 441.5, "max_ms": 468.4, "runs": 3, "rows": 100}}
+{"step":"read_windows","not_run":"medium-v5's single Windows read passed 100 s; this file has twice its Window Units"}
+{"step":"windows_dependent_not_run","steps":["export_walk","preflight","panel"]}
+{"step":"orbit","value":{"hidden": {"median_ms": 9.7, "min_ms": 8.8, "max_ms": 36.8, "runs": 36}, "hidden_and_locked": {"median_ms": 9.8, "min_ms": 8.8, "max_ms": 35.2, "runs": 36}, "all_versions_framed": {"median_ms": 9.6, "min_ms": 8.6, "max_ms": 37.0, "runs": 36}, "selection": {"median_ms": 11.1, "min_ms": 10.3, "max_ms": 14.2, "runs": 10}}}
+{"step":"save","run":1,"value":{"ok": true, "bytes": 1191619, "save_ms": 130.8}}
+{"step":"save","run":2,"value":{"ok": true, "bytes": 1191619, "save_ms": 133.5}}
+{"step":"save","run":3,"value":{"ok": true, "bytes": 1191619, "save_ms": 147.3}}
+{"step":"memory_end","resident_kb":817904}
+{"step":"solve","value":{"zones": 30, "runs": [{"retired_faces": 54, "effect": "committed"}, {"retired_faces": 54, "effect": "committed"}, {"retired_faces": 54, "effect": "committed"}], "preview": {"median_ms": 1637.2, "min_ms": 1617.2, "max_ms": 1666.9, "runs": 3}, "apply": {"median_ms": 8631.0, "min_ms": 8559.7, "max_ms": 8803.7, "runs": 3}}}
+{"step":"blank_memory","resident_kb":596288}
+{"step":"open","run":1,"value":{"ok": true, "open_ms": 1992.6, "sessions_before": 1, "sessions_after": 2}}
+{"step":"open","run":2,"value":{"ok": true, "open_ms": 2052.5, "sessions_before": 1, "sessions_after": 2}}
+{"step":"open","run":3,"value":{"ok": true, "open_ms": 2077.9, "sessions_before": 1, "sessions_after": 2}}
+{"step":"done","at":"2026-12-11T22:52:01Z"}

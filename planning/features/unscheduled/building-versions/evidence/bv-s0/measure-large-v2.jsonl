@@ -1,0 +1,22 @@
+{"step":"launch","file":"large-v2","runs":3,"at":"2026-12-12T00:38:30Z","head":"5d02fe25","scripts":{"tools/hostkit/versions_measure.rb":"36cd06b557405532","tools/hostkit/versions_check.rb":"991d283ae1b322ed","tools/hostkit/interaction_probe.rb":"dca435154f082ec8"}}
+{"step":"identity","value":{"file": "large-v2.skp", "bytes": 1529801, "sha256": "d244cd879380ee243edb8362c38b2169ee4d4f5285cc43fbcddef3e4036314c3", "sketchup": "26.1.188", "extension": "0.2.0a5", "build": {"build": "d018196dab09", "commit": "2b4cf1fc7b26"}, "versions": [{"name": "Building Version 1", "hidden": false, "locked": false}, {"name": "Building Version 2", "hidden": true, "locked": false}], "definitions": {"groups": 5445, "components": 2}, "faces": 9606, "resident_kb": 742912}}
+{"step":"read","table":"zones","value":{"median_ms": 526.8, "min_ms": 492.4, "max_ms": 545.6, "runs": 3, "rows": 400}}
+{"step":"read","table":"faces","value":{"median_ms": 400.1, "min_ms": 378.4, "max_ms": 430.1, "runs": 3, "rows": 2400}}
+{"step":"read","table":"spaces","value":{"median_ms": 1729.1, "min_ms": 1692.0, "max_ms": 1734.8, "runs": 3, "rows": 2400}}
+{"step":"read","table":"thermal_bridges","value":{"median_ms": 42.3, "min_ms": 38.5, "max_ms": 65.0, "runs": 3, "rows": 0}}
+{"step":"read","table":"shading","value":{"median_ms": 143.6, "min_ms": 143.1, "max_ms": 154.2, "runs": 3, "rows": 0}}
+{"step":"read","table":"piping","value":{"median_ms": 115.8, "min_ms": 114.2, "max_ms": 116.2, "runs": 3, "rows": 120}}
+{"step":"read","table":"ducting","value":{"median_ms": 663.0, "min_ms": 618.0, "max_ms": 664.0, "runs": 3, "rows": 120}}
+{"step":"read_windows","value":{"median_ms": 166906.6, "min_ms": 166906.6, "max_ms": 166906.6, "runs": 1, "rows": 4800}}
+{"step":"windows_dependent_not_run","steps":["export_walk","preflight","panel"]}
+{"step":"orbit","value":{"hidden": {"median_ms": 65.3, "min_ms": 58.4, "max_ms": 92.1, "runs": 36}, "hidden_and_locked": {"median_ms": 65.2, "min_ms": 58.4, "max_ms": 106.0, "runs": 36}, "all_versions_framed": {"median_ms": 71.8, "min_ms": 64.1, "max_ms": 116.5, "runs": 36}, "selection": {"median_ms": 81.4, "min_ms": 78.5, "max_ms": 83.7, "runs": 10}}}
+{"step":"save","run":1,"value":{"ok": true, "bytes": 1562190, "save_ms": 198.0}}
+{"step":"save","run":2,"value":{"ok": true, "bytes": 1562192, "save_ms": 181.5}}
+{"step":"save","run":3,"value":{"ok": true, "bytes": 1562190, "save_ms": 187.2}}
+{"step":"memory_end","resident_kb":1107840}
+{"step":"solve","value":{"zones": 200, "runs": [{"retired_faces": 360, "effect": "committed"}, {"retired_faces": 360, "effect": "committed"}, {"retired_faces": 360, "effect": "committed"}], "preview": {"median_ms": 9624.3, "min_ms": 9546.2, "max_ms": 9739.3, "runs": 3}, "apply": {"median_ms": 64621.2, "min_ms": 62504.1, "max_ms": 66558.4, "runs": 3}}}
+{"step":"blank_memory","resident_kb":588432}
+{"step":"open","run":1,"value":{"ok": true, "open_ms": 2587.3, "sessions_before": 1, "sessions_after": 2}}
+{"step":"open","run":2,"value":{"ok": true, "open_ms": 2817.4, "sessions_before": 1, "sessions_after": 2}}
+{"step":"open","run":3,"value":{"ok": true, "open_ms": 2960.1, "sessions_before": 1, "sessions_after": 2}}
+{"step":"done","at":"2026-12-12T00:46:39Z"}

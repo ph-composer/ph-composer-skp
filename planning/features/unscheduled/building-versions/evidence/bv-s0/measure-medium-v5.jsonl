@@ -1,0 +1,23 @@
+{"step":"launch","file":"medium-v5","runs":3,"at":"2026-12-11T22:45:27Z","head":"5d02fe25","scripts":{"tools/hostkit/versions_measure.rb":"36cd06b557405532","tools/hostkit/versions_check.rb":"991d283ae1b322ed","tools/hostkit/interaction_probe.rb":"dca435154f082ec8"}}
+{"step":"identity","value":{"file": "medium-v5.skp", "bytes": 685119, "sha256": "6ff0ed973a3757773299bdbe1aa824f74480642473b3afc92955f0fa403cc25d", "sketchup": "26.1.188", "extension": "0.2.0a5", "build": {"build": "d018196dab09", "commit": "2b4cf1fc7b26"}, "versions": [{"name": "Building Version 1", "hidden": false, "locked": false}, {"name": "Building Version 2", "hidden": true, "locked": false}, {"name": "Building Version 3", "hidden": true, "locked": false}, {"name": "Building Version 4", "hidden": true, "locked": false}, {"name": "Building Version 5", "hidden": true, "locked": false}], "definitions": {"groups": 2061, "components": 2}, "faces": 3606, "resident_kb": 653440}}
+{"step":"read","table":"zones","value":{"median_ms": 164.3, "min_ms": 163.3, "max_ms": 186.7, "runs": 3, "rows": 150}}
+{"step":"read","table":"faces","value":{"median_ms": 112.3, "min_ms": 107.6, "max_ms": 126.6, "runs": 3, "rows": 900}}
+{"step":"read","table":"spaces","value":{"median_ms": 555.3, "min_ms": 528.5, "max_ms": 558.8, "runs": 3, "rows": 900}}
+{"step":"read","table":"thermal_bridges","value":{"median_ms": 19.5, "min_ms": 17.8, "max_ms": 25.3, "runs": 3, "rows": 0}}
+{"step":"read","table":"shading","value":{"median_ms": 54.7, "min_ms": 53.7, "max_ms": 68.4, "runs": 3, "rows": 0}}
+{"step":"read","table":"piping","value":{"median_ms": 31.6, "min_ms": 30.1, "max_ms": 45.4, "runs": 3, "rows": 50}}
+{"step":"read","table":"ducting","value":{"median_ms": 217.2, "min_ms": 197.8, "max_ms": 217.8, "runs": 3, "rows": 50}}
+{"step":"read_windows","value":{"median_ms": 98867.8, "min_ms": 98867.8, "max_ms": 98867.8, "runs": 1, "rows": 1800}}
+{"step":"read_windows","value":{"median_ms": 100598.7, "min_ms": 100598.7, "max_ms": 100598.7, "runs": 1, "rows": 1800}}
+{"step":"windows_dependent_not_run","steps":["export_walk","preflight","panel"]}
+{"step":"orbit","value":{"hidden": {"median_ms": 10.8, "min_ms": 9.4, "max_ms": 21.6, "runs": 36}, "hidden_and_locked": {"median_ms": 10.1, "min_ms": 8.8, "max_ms": 24.2, "runs": 36}, "all_versions_framed": {"median_ms": 10.0, "min_ms": 8.6, "max_ms": 22.9, "runs": 36}, "selection": {"median_ms": 11.1, "min_ms": 9.5, "max_ms": 13.7, "runs": 10}}}
+{"step":"save","run":1,"value":{"ok": true, "bytes": 680062, "save_ms": 100.0}}
+{"step":"save","run":2,"value":{"ok": true, "bytes": 680062, "save_ms": 105.3}}
+{"step":"save","run":3,"value":{"ok": true, "bytes": 680062, "save_ms": 103.9}}
+{"step":"memory_end","resident_kb":781280}
+{"step":"solve","value":{"zones": 30, "runs": [{"retired_faces": 54, "effect": "committed"}, {"retired_faces": 54, "effect": "committed"}, {"retired_faces": 54, "effect": "committed"}], "preview": {"median_ms": 739.5, "min_ms": 732.3, "max_ms": 809.1, "runs": 3}, "apply": {"median_ms": 4010.3, "min_ms": 3956.7, "max_ms": 4079.3, "runs": 3}}}
+{"step":"blank_memory","resident_kb":599232}
+{"step":"open","run":1,"value":{"ok": true, "open_ms": 1106.7, "sessions_before": 1, "sessions_after": 2}}
+{"step":"open","run":2,"value":{"ok": true, "open_ms": 1097.7, "sessions_before": 1, "sessions_after": 2}}
+{"step":"open","run":3,"value":{"ok": true, "open_ms": 1068.7, "sessions_before": 1, "sessions_after": 2}}
+{"step":"done","at":"2026-12-11T22:50:22Z"}

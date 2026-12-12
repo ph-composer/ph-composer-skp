@@ -1,7 +1,7 @@
 # Building versions: file size and speed
 
 DATE: 2026-12-11
-STATUS: Plan, brought up to date with BV-13 to BV-33 on 2026-12-11. Nothing has been measured beyond the host spikes. Every SketchUp run needs Ed's yes first
+STATUS: Plan, brought up to date with BV-13 to BV-33 on 2026-12-11. The first run (BV-S0) was measured on 2026-12-11; its limits await Ed (BV-31). Every SketchUp run needs Ed's yes first
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -88,6 +88,42 @@ It cannot measure Switch. Three cautions:
   recorded on its own line and is not a forecast.
 - A version's own records are written by the fixture script, since today's build keeps them on the Model.
 
+### Results, 2026-12-11
+
+SketchUp 26.1.188 on a MacBook Pro (M1 Max, 64 GB, macOS 26.7.1); `ph_composer` 0.2.0a5, build
+`d018196dab09` from `2b4cf1fc7b26`; fixture and driver from [#741](https://github.com/ph-composer/ph-composer-skp/pull/741)
+at `5d02fe25`. Medians of three runs. Every table, range and file hash is in
+[the BV-S0 evidence](evidence/bv-s0-baseline.md). Today's reads have no filter, so with several
+versions they read every set.
+
+| Measure | Small (3 Zones) | Medium (30 Zones) | Large (200 Zones) |
+| --- | --- | --- | --- |
+| File size, one version | 185 KB | 284 KB | 874 KB |
+| File size, each added version | +10 KB | +102 KB | +656 KB (2 versions) |
+| Save, 1 and 10 versions | 74 and 84 ms | 81 and 134 ms | 124 ms, and 187 ms with 2 |
+| Open, 1 and 10 versions | 157 and 301 ms | 309 ms and 2.1 s | 1.3 s, and 2.8 s with 2 |
+| One Group of depth (one version against its root-level control) | within 11 ms | within 3.5% on walk, preflight, panel, Windows and Solve | within 3.5% on the same |
+| Zones, Faces, Spaces reads, 1 and 10 versions | 5 to 14 ms; 24 to 82 ms | 32 to 99 ms; 219 ms to 1.2 s | 251 to 819 ms; 400 ms to 1.7 s with 2 |
+| Windows read, 1, 2, 5, 10 versions | 132 ms, 458 ms, 2.7 s, 10.4 s | 4.0 s, 16.6 s, 99.7 s, not run | 41.8 s, and 167 s with 2 |
+| Export walk, 1 and 10 versions | 132 ms and 11.1 s | 4.0 s; 16.1 s with 2 | 42.6 s |
+| Preflight, 1 and 10 versions | 188 ms and 11.4 s | 4.7 s; 18.0 s with 2 | 47.7 s |
+| Panel refresh after an edit (Ruby edit to last frame), 1 and 10 versions | 214 ms and 11.1 s | 4.5 s; 16.6 s with 2 | 45.9 s |
+| Solve on one version, preview and apply, 1 and 10 versions | 3 and 17 ms; 28 and 125 ms | 89 and 727 ms; 1.6 and 8.6 s | 3.2 and 28.9 s; 9.6 and 64.6 s with 2 |
+| Viewport redraw, versions hidden; locked | 1.9 ms; 2.6 and 1.7 ms with 10 | 9.9 ms; 9.7 and 9.8 ms with 10 | 62 ms; 65 and 65 ms with 2 |
+| Memory after open, 1 and 10 versions (blank file 572 to 589 MB) | 589 and 597 MB | 595 and 686 MB | 679 MB, and 726 MB with 2 |
+| Today's copy repair per copy (not Duplicate's cost) | 0.3 to 1.2 s | 24 s to 2.0 min | 18.7 min |
+| Duplicate, Switch, Delete, shared-Type lookup | Not measured: BV-S1, S3 and S5 | | |
+
+Large was built with 1 and 2 versions only: one copy's repair took 18.7 minutes and grows with each
+version. Windows reads past 100 s ran once, and the walk, preflight and panel refresh, which run that
+read, were not run on those files.
+
+**Already too slow on today's build, with no versions.** The Windows read compares every Window Unit with
+every other one in the file, so it grows with the square of the Unit count: 4.0 s at 360 Units and 42 s at
+2,400. The export walk, preflight and every panel refresh after an edit run it, so a 200-Zone building
+waits 46 s after each edit. Solve applies in 29 s at 200 Zones. A second version doubles the Units and so
+about quadruples the Windows read and everything that runs it, until BV-S2's filter reads one version.
+
 ## Timing Duplicate
 
 Duplicate is timed as the recipe BV-19 describes, run as a development script on the medium and large
@@ -110,16 +146,17 @@ passes. If the large file takes minutes, Duplicate's route returns to Ed.
 
 ## Limits
 
-Ed sets these from the first run's numbers (BV-31). A starting point:
+Ed sets these from the first run's numbers (BV-31). A starting point, with what BV-S0 measured beside it.
+None is decided:
 
-| Measure | Proposed limit |
-| --- | --- |
-| Any read or export of the one-version file | Within 10% of its root-level control |
-| Any read or export with 10 versions | Within 10% of the one-version file |
-| Panel refresh | No slower than the one-version file, within noise |
-| File size | Under 1.1 times the one-version size, per version |
-| Switch, large | Under 2 seconds |
-| Duplicate, large | Under 30 seconds, with progress shown |
+| Measure | Proposed limit | BV-S0 on today's build |
+| --- | --- | --- |
+| Any read or export of the one-version file | Within 10% of its root-level control | Within 3.5% on medium and large; small reads within 11 ms |
+| Any read or export with 10 versions | Within 10% of the one-version file | 7 to 12 times on medium with 10; Windows read 25 times with 5 (no filter yet) |
+| Panel refresh | No slower than the one-version file, within noise | 3.7 times with 2 medium versions; the one-version file itself takes 4.5 s (medium) and 46 s (large) |
+| File size | Under 1.1 times the one-version size, per version | 0.05 (small), 0.36 (medium) and 0.75 (large) times per added version |
+| Switch, large | Under 2 seconds | Not measurable until BV-S3 |
+| Duplicate, large | Under 30 seconds, with progress shown | Not measured until BV-S1; today's Ruby copy and make-unique took 13.4 s for the second large version |
 
 ## Watching it
 
