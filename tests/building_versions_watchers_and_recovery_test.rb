@@ -745,6 +745,38 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Undo left") })
   end
 
+  def test_wrapper_copy_pre_drain_undo_and_redo_warn_without_mutating_model
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Wrap V1", true)
+    wrapper1 = @model.entities.add_group([v1])
+    @model.commit_operation
+    BV::CopyWatch.state(@session).reset
+
+    2.times do |idx|
+      @model.start_operation("Copy Wrapper #{idx + 1}", true)
+      @model.commit_operation
+      copy = Sketchup::Group.new(
+        Sketchup::Entities.allocate_persistent_id, wrapper1.entities, {}, :name => "Wrapper Copy #{idx + 1}"
+      )
+      @model.entities << copy
+    end
+
+    @model.undo
+    refute BV::CopyWatch.state(@session).pending?
+    assert_equal :ambiguous, Scope.active(@model).state
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Undo left") })
+
+    @model.undo
+    assert_equal :group, Scope.active(@model).state
+
+    @notices.clear
+    @model.redo
+    refute BV::CopyWatch.state(@session).pending?
+    assert_equal :ambiguous, Scope.active(@model).state
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Redo restored") })
+  end
+
   def test_loss_watch_survives_transparent_zone_name_restore_before_undo_rebuild
     seed_versioned_complete_building
     PhComposer::Zones::Names.state(@session).baseline

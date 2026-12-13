@@ -38,6 +38,7 @@ module PhComposer
           @running = false
           @known_pids = {}
           @tracked_copies = {}
+          @tracked_wrappers = {}
           refresh_known
         end
 
@@ -66,6 +67,9 @@ module PhComposer
           end
 
           job.fetch(:new_copies).each { |pid, id| @tracked_copies[pid] = id }
+          job.fetch(:wrapper_copies).each do |wpid, id|
+            @tracked_wrappers[wpid] = (@tracked_wrappers[wpid] || []) | [id]
+          end
           @work.queue(:added, job) { |queued, more| merge_jobs(queued, more) }
         rescue StandardError => error
           Diagnostics.exception("building_versions_copy_watch_added", error) unless
@@ -81,7 +85,7 @@ module PhComposer
           return if @running || @session.mutating?
 
           reset
-          return if @tracked_copies.empty? || !@session.valid?
+          return if (@tracked_copies.empty? && @tracked_wrappers.empty?) || !@session.valid?
 
           entries = safe_index(@session.model)
           counts = entries.filter_map(&:id).tally
@@ -103,6 +107,7 @@ module PhComposer
           @work.detach
           @known_pids.clear
           @tracked_copies.clear
+          @tracked_wrappers.clear
         end
 
         private
@@ -208,8 +213,10 @@ module PhComposer
 
         def unfinished_tracked_copies(entries, counts)
           entries.select do |entry|
-            entry.group? && @tracked_copies[entry.entity.persistent_id] == entry.id &&
-              counts.fetch(entry.id, 0) > 1
+            next false unless entry.group? && counts.fetch(entry.id, 0) > 1
+
+            @tracked_copies[entry.entity.persistent_id] == entry.id ||
+              entry.path[0...-1].any? { |pid| @tracked_wrappers[pid]&.include?(entry.id) }
           end
         end
 
