@@ -20,11 +20,21 @@ module PhComposer
         EditContext.current(model).any? { |entity| BuildingVersions.version_entity?(entity) }
       end
 
-      def self.will_close_for_switch?(model, target_entity, locking:)
-        EditContext.current(model).any? do |entity|
+      def self.will_close_for_switch?(model, target_entity, locking:, erase_parent_path: nil, erase_child_ids: [])
+        closed_version = EditContext.current(model).any? do |entity|
           (BuildingVersions.version_entity?(entity) && !entity.equal?(target_entity)) ||
             (locking && entity.equal?(target_entity))
         end
+        closed_version || loose_target_open?(model, erase_parent_path, erase_child_ids)
+      end
+
+      def self.loose_target_open?(model, erase_parent_path, erase_child_ids)
+        return false if erase_child_ids.empty? || erase_parent_path.nil?
+
+        open_path = EditContext.current(model).map(&:persistent_id)
+        open_path.length > erase_parent_path.length &&
+          open_path[0, erase_parent_path.length] == erase_parent_path &&
+          erase_child_ids.include?(open_path[erase_parent_path.length])
       end
 
       def self.will_close_for_delete?(model, target_entity, changing_active:)
@@ -124,7 +134,10 @@ module PhComposer
 
       def apply(model, _slots)
         target = Steps.find_entry!(model, @target_id, @target_path)
-        if Steps.will_close_for_switch?(model, target.entity, :locking => target.locked_flag? == true)
+        if Steps.will_close_for_switch?(model, target.entity,
+                                        :locking => target.locked_flag? == true,
+                                        :erase_parent_path => @erase_parent_path,
+                                        :erase_child_ids => @erase_child_ids)
           Steps.close_edit_context!(model)
         end
         Steps.erase_loose_children!(model, @erase_parent_path, @erase_child_ids, "switching") unless
@@ -511,6 +524,9 @@ module PhComposer
         source = Steps.find_entry!(model, @source_id, @source_path)
         copy_entry = BuildingVersions.index(model).find { |entry| entry.path == @copy_path && entry.group? }
         raise CodedError.new("target.changed", "Copied Building Group disappeared before apply.") unless copy_entry
+        if EditContext.current(model).any? { |entity| entity.equal?(copy_entry.entity) }
+          raise CodedError.new("target.changed", "Close the copied Building Group before finishing it as a version.")
+        end
 
         @copy_entity = copy_entry.entity
         capture_copy_preimage(@copy_entity, copy_entry)
@@ -559,8 +575,6 @@ module PhComposer
         BuildingVersions.write_record(copy, @copy_record)
         copy.name = @copy_record.fetch("name") if copy.respond_to?(:name=)
         BuildingVersions.write_state(model, :active_id => @active_id, :order => @order)
-        return if EditContext.current(model).any? { |entity| entity.equal?(copy) }
-
         copy.hidden = true if copy.respond_to?(:hidden=)
         copy.locked = true if copy.respond_to?(:locked=)
       end

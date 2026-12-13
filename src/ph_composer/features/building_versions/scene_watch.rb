@@ -16,7 +16,7 @@ module PhComposer
       end
 
       def install(feature)
-        feature.on_host_event(:scene_changed) { |session, _from, _to| state(session).scene_changed }
+        feature.on_host_event(:scene_changed) { |session, _from, to_page| state(session).scene_changed(to_page) }
         feature.on_host_event(:transaction_undone) { |session| state(session).reset }
         feature.on_host_event(:transaction_redone) { |session| state(session).reset }
       end
@@ -28,8 +28,9 @@ module PhComposer
           @running = false
         end
 
-        def scene_changed
+        def scene_changed(to_page = nil)
           return if @running || @session.mutating? || !@session.valid?
+          return unless scene_restores_hidden?(to_page)
           return if BuildingVersions.hidden_agrees?(@session.model)
 
           @work.queue(:scene, true) { |_queued, _more| true }
@@ -85,6 +86,14 @@ module PhComposer
             end
           end
           @session.changed(:building_versions, :scene_watch)
+        end
+
+        def scene_restores_hidden?(page)
+          return true if page.nil?
+          return page.use_hidden_objects? if page.respond_to?(:use_hidden_objects?)
+          return page.use_hidden_objects if page.respond_to?(:use_hidden_objects)
+
+          true
         end
 
         def safe_state(model)

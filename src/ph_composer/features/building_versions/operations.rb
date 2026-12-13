@@ -101,7 +101,10 @@ module PhComposer
         model_state = BuildingVersions.state(model)
         prune_ids = missing_order_ids(model_state, entries)
         erase_parent_path, erase_child_ids = resolve_loose_delete(model, loose_action)
-        if Steps.will_close_for_switch?(model, target.entity, :locking => target.locked_flag? == true)
+        if Steps.will_close_for_switch?(model, target.entity,
+                                        :locking => target.locked_flag? == true,
+                                        :erase_parent_path => erase_parent_path,
+                                        :erase_child_ids => erase_child_ids)
           EditContext.shown!(model)
         end
         step = SwitchStep.new(:target_id => target.id, :target_path => target.path, :prune_ids => prune_ids,
@@ -335,6 +338,10 @@ module PhComposer
 
         entries = BuildingVersions.ordered_entries(model)
         copy_entry = find_native_copy_entry!(entries, copy_path, source_id)
+        if EditContext.current(model).any? { |entity| entity.equal?(copy_entry.entity) }
+          raise CodedError.new("target.changed", "Close the copied Building Group before finishing it as a version.")
+        end
+
         source = find_native_source_entry!(entries, source_id, copy_entry.path)
         copy_name = next_copy_name(entries, source.name)
         source_engine = Records::Engine.new(Scope.for_entry(model, source), request.registry.catalog)
@@ -347,7 +354,8 @@ module PhComposer
           :copy_record => copy_record, :active_id => model_state.fetch("active_id"),
           :order => next_order, :slot_key => new_id
         )
-        proposal.add_step(step, :scopes => [])
+        scopes = [PhComposer::Operations::EntityScope.new(copy_entry.path[0...-1]), MutationScope.new]
+        proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(
           TRANSITION_PATHS_CHANGED,
           "slot_key" => new_id, "version_id" => new_id, "source_id" => source.id,

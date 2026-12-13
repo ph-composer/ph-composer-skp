@@ -74263,7 +74263,7 @@ Clear a lost Building Version when no other versions remain, returning the file 
 
 Undo step: Discard Lost Building Version. Clears the Building Versions state record and optionally deletes loose exploded geometry.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, and the `action` and `user_only` common sets.
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74800,7 +74800,7 @@ Make the named Building Version active, showing it and hiding and locking every 
 
 Undo step: Switch Building Version. Updates the active Building Version mark, visibility, and locks, and optionally keeps or deletes loose Zones from an exploded version.
 
-Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.wrong_kind`, and the `action` and `user_only` common sets.
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 

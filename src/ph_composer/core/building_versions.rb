@@ -485,23 +485,25 @@ module PhComposer
       return true unless active_entry
 
       entries.all? do |entry|
-        !entry.group? || entry.entity.hidden? == !entry.entity.equal?(active_entry.entity)
+        next true unless entry.group?
+
+        entry.entity.equal?(active_entry.entity) ? !entry.hidden : entry.entity.hidden?
       end
     end
 
     def restore_hidden_visibility(model, active_entry, entries = index(model))
       open_entities = Array(model.active_path)
+      Array(OccurrencePath.along(model, active_entry.path)).each do |ancestor|
+        ancestor.hidden = false if ancestor.respond_to?(:hidden=) && ancestor.hidden?
+      end
       entries.each do |entry|
         next unless entry.group?
 
         entity = entry.entity
-        next unless entity.respond_to?(:hidden=)
+        next unless entity.respond_to?(:hidden=) && !entity.equal?(active_entry.entity)
+        next if open_entities.any? { |open| open.equal?(entity) }
 
-        if entity.equal?(active_entry.entity)
-          entity.hidden = false
-        elsif open_entities.none? { |open| open.equal?(entity) }
-          entity.hidden = true
-        end
+        entity.hidden = true
       end
     end
 

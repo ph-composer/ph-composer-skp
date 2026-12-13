@@ -347,6 +347,256 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     assert_agent_user_only_refusals
   end
 
+  def test_camera_only_scene_ignores_mismatched_hidden_flags_and_keeps_redo
+    seed_versioned_complete_building
+    v1_id = BV.state(@model).fetch("active_id")
+    invoke("ph_composer.building_versions.duplicate", { "name" => "V2" })
+    invoke("ph_composer.building_versions.switch", { "version_id" => v1_id })
+    v1 = BV.index(@model).find { |e| e.id == v1_id }.entity
+    v1.hidden = true
+    @model.pages.selected_page = @model.pages.add("Hidden Scene")
+    UI.run_timers
+    @model.undo
+    refute_empty @model.instance_variable_get(:@redo_stack)
+
+    cam = @model.pages.add("Cam Only")
+    cam.use_hidden_objects = false
+    rev_before = @session.revision
+    @model.pages.selected_page = cam
+    refute BV::SceneWatch.state(@session).pending?
+    UI.run_timers
+    assert_equal rev_before, @session.revision
+    assert @model.redo
+  end
+
+  def test_scene_watch_unhides_wrapper_hiding_active_building_group
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Wrap Building", true)
+    wrapper = @model.entities.add_group([v1])
+    @model.commit_operation
+    wrapper.hidden = true
+
+    refute BV.hidden_agrees?(@model)
+    @model.pages.selected_page = @model.pages.add("Show Wrapper")
+    assert BV::SceneWatch.state(@session).pending?
+    UI.run_timers
+
+    refute wrapper.hidden?
+    refute v1.hidden?
+    assert BV.hidden_agrees?(@model)
+    assert query("ph_composer.building_versions.list").dig("value", "visibility_agrees")
+  end
+
+  def test_grouping_existing_ambiguous_or_mixed_versions_keeps_originals
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    v2_id = invoke("ph_composer.building_versions.duplicate", { "name" => "V2" }).dig("value", "id")
+    v2 = BV.index(@model).find { |e| e.id == v2_id }.entity
+    v1.locked = false
+    dup = Sketchup::Group.new(88_100, v1.entities, BV.snapshot_dictionaries(v1), :name => "Building")
+    @model.entities << dup
+    treat_duplicates_as_existing
+
+    @model.start_operation("Group Existing Versions", true)
+    @model.entities.add_group([v1, dup, v2])
+    @model.commit_operation
+    refute BV::CopyWatch.state(@session).pending?
+    UI.run_timers
+
+    ids = BV.index(@model).map(&:id)
+    assert_equal [BV.state(@model).fetch("order").first, BV.state(@model).fetch("order").first, v2_id].sort, ids.sort
+    assert_empty(@notices.select { |_msg, tone| tone == :warning })
+  end
+
+  def test_open_copy_neither_aborts_native_step_nor_leaves_visible_inactive_version
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+
+    events = []
+    orig_abort = @model.method(:abort_operation)
+    @model.define_singleton_method(:abort_operation) do
+      events << :abort
+      orig_abort.call
+    end
+
+    copy = simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    PhComposer::EditContext.enter(@model, [copy])
+    UI.run_timers
+
+    refute_includes events, :abort
+    assert_equal 2, BV.index(@model).length
+    assert_equal 1, BV.state(@model).fetch("order").length
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("open for editing") })
+  end
+
+  def test_copy_watch_erase_failure_commits_without_aborting_native_step
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    wrap_one_paired_face_in_component!(v1)
+    events = []
+    orig_abort = @model.method(:abort_operation)
+    @model.define_singleton_method(:abort_operation) do
+      events << :abort
+      orig_abort.call
+    end
+
+    simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    BV.stub(:erase_group, ->(_target) { raise ArgumentError, "injected erase failure" }) do
+      UI.run_timers
+    end
+
+    refute_includes events, :abort
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Could not finish or remove") })
+  end
+
+  def test_copied_wrapper_removal_handles_single_vs_multi_child_safely
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Wrap V1", true)
+    wrapper1 = @model.entities.add_group([v1])
+    @model.commit_operation
+    BV::CopyWatch.state(@session).reset
+
+    copy_wrapper = Sketchup::Group.new(
+      Sketchup::Entities.allocate_persistent_id, wrapper1.entities, {}, :name => "Wrapper Copy"
+    )
+    @model.entities << copy_wrapper
+    UI.run_timers
+    assert_equal 1, BV.index(@model).length
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Removed unrecognised") })
+
+    # Adding an extra child inside wrapper makes automatic removal unsafe; leaves geometry + honest warning.
+    @notices.clear
+    wrapper1.entities << box_group(99_100)
+    multi_copy = Sketchup::Group.new(
+      Sketchup::Entities.allocate_persistent_id, wrapper1.entities, {}, :name => "Multi Copy"
+    )
+    @model.entities << multi_copy
+    UI.run_timers
+    assert_equal 2, BV.index(@model).length
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Could not finish or remove") })
+  end
+
+  def test_finish_native_copy_dispatch_reports_unverified_rollback_on_host_failure
+    seed_versioned_complete_building
+    v1_id = BV.state(@model).fetch("active_id")
+    v1 = BV.index(@model).first.entity
+    copy = simulate_native_copy(v1, Geom::Transformation.translation([25.0, 0.0, 0.0]))
+    BV::CopyWatch.state(@session).reset
+
+    @model.define_singleton_method(:commit_operation) { false }
+    @model.define_singleton_method(:abort_operation) { true }
+    res = invoke("ph_composer.building_versions.finish_native_copy",
+                 { "copy_path" => [copy.persistent_id], "source_id" => v1_id })
+    assert_equal %w[failed operation.rollback_unverified unknown], res.values_at("status", "code", "effect")
+  end
+
+  def test_switch_loose_action_delete_closes_open_loose_zone_and_undoes
+    seed_versioned_complete_building
+    v1_id = BV.state(@model).fetch("active_id")
+    v2_id = invoke("ph_composer.building_versions.duplicate", { "name" => "V2" }).dig("value", "id")
+    invoke("ph_composer.building_versions.switch", { "version_id" => v1_id })
+    @model.start_operation("Explode V1", true)
+    BV.index(@model).find { |e| e.id == v1_id }.entity.explode
+    @model.commit_operation
+
+    loose_zone = @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+    PhComposer::EditContext.enter(@model, [loose_zone])
+    sw = invoke("ph_composer.building_versions.switch", { "version_id" => v2_id, "loose_action" => "delete" })
+    assert_equal %w[completed committed], sw.values_at("status", "effect")
+    assert_empty PhComposer::EditContext.current(@model)
+    assert_nil @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+
+    @model.undo
+    refute_nil @model.entities.to_a.find { |e| e.persistent_id == 10_100 }
+  end
+
+  def test_loss_watch_survives_activation_history_and_unrelated_explodes
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Unrelated Explode", true)
+    other = box_group(94_100)
+    @model.entities << other
+    @model.commit_operation
+    @session.host_event(:model_exploded)
+
+    @model.start_operation("Delete Building", true)
+    @model.entities.erase_entities(v1)
+    @model.commit_operation
+    assert_equal "deleted", query("ph_composer.building_versions.list").dig("value", "lost", "cause")
+    @model.undo
+
+    v1_live = BV.index(@model).first.entity
+    @model.start_operation("Explode Building", true)
+    v1_live.explode
+    @model.commit_operation
+    @session.host_event(:model_activated)
+    lost = query("ph_composer.building_versions.list").dig("value", "lost")
+    assert_equal "exploded", lost.fetch("cause")
+    assert lost.fetch("can_rebuild")
+  end
+
+  def test_loss_watch_preserves_original_snapshot_across_rebuild_and_can_undo_across_edits
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Explode Building", true)
+    v1.explode
+    @model.commit_operation
+
+    z_b = @model.entities.to_a.find { |e| e.persistent_id == 20_100 }
+    @model.start_operation("Delete Loose Zone", true)
+    @model.entities.erase_entities(z_b)
+    @model.commit_operation
+    @model.start_operation("Second Edit", true)
+    @model.entities << box_group(93_100)
+    @model.commit_operation
+    @model.undo
+    refute query("ph_composer.building_versions.list").dig("value", "lost", "can_undo")
+
+    invoke("ph_composer.building_versions.rebuild", {})
+    v1_rebuilt = BV.index(@model).first.entity
+    @model.start_operation("Delete Rebuilt", true)
+    @model.entities.erase_entities(v1_rebuilt)
+    @model.commit_operation
+    @model.undo
+    @model.undo
+    assert_operator query("ph_composer.building_versions.list").dig("value", "lost", "loose_child_count"), :>=, 3
+    @model.undo
+    assert_operator query("ph_composer.building_versions.list").dig("value", "lost", "loose_child_count"), :>=, 4
+    rebuilt_all = invoke("ph_composer.building_versions.rebuild", {})
+    assert_equal 0, query("ph_composer.building_versions.list").dig("value", "outside_count")
+    assert_operator rebuilt_all.dig("value", "regrouped_count"), :>=, 4
+  end
+
+  def test_switch_shared_loose_and_discard_lost_inactive_refusals_match_declarations
+    seed_versioned_complete_building
+    v1_id = BV.state(@model).fetch("active_id")
+    v2_id = invoke("ph_composer.building_versions.duplicate", { "name" => "V2" }).dig("value", "id")
+    invoke("ph_composer.building_versions.switch", { "version_id" => v1_id })
+    v1 = BV.index(@model).find { |e| e.id == v1_id }.entity
+    shared_ents = Sketchup::Entities.new
+    Sketchup::Group.new(92_100, shared_ents)
+    v1.entities << Sketchup::Group.new(92_101, shared_ents)
+    BV::LossWatch.state(@session).refresh_baseline
+    @model.start_operation("Explode V1", true)
+    v1.explode
+    @model.commit_operation
+
+    sw_refused = invoke("ph_composer.building_versions.switch",
+                        { "version_id" => v2_id, "loose_action" => "delete" })
+    assert_equal %w[refused target.shared_definition], sw_refused.values_at("status", "code")
+
+    invoke("ph_composer.building_versions.switch", { "version_id" => v2_id, "loose_action" => "keep" })
+    @model.start_operation("Explode V2", true)
+    BV.index(@model).find { |e| e.id == v2_id }.entity.explode
+    @model.commit_operation
+    PhComposer::EditContext.enter(@model, [@model.entities.to_a.find { |e| e.persistent_id == 10_100 }])
+    Sketchup.active_model = Sketchup::Model.new
+    discard_refused = invoke("ph_composer.building_versions.discard_lost", {})
+    assert_equal %w[refused session.inactive], discard_refused.values_at("status", "code")
+  end
+
   private
 
   def invoke(name, params, digest: nil)

@@ -109,7 +109,7 @@ module PhComposer
       DUPLICATE_REFUSES = (CONTEXT_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed",
                                               "target.shared_definition", "copy.rule_missing",
                                               "extension.invalid", "reference.invalid"]).freeze
-      SWITCH_REFUSES = (CONTEXT_REFUSES + ["target.locked"]).freeze
+      SWITCH_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition]).freeze
       DELETE_REFUSES = (CONTEXT_REFUSES + ["target.locked", Codes::LAST_VERSION]).freeze
       RENAME_REFUSES = (TARGET_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed"]).freeze
       REORDER_REFUSES = TARGET_REFUSES
@@ -118,7 +118,7 @@ module PhComposer
                                                     copy.rule_missing]).uniq.freeze
       REBUILD_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition validation.failed
                                               copy.rule_missing] + [Codes::NOT_REBUILDABLE]).uniq.freeze
-      DISCARD_LOST_REFUSES = (TARGET_REFUSES + ["target.locked", "target.shared_definition"]).freeze
+      DISCARD_LOST_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition]).freeze
       FINISH_NATIVE_COPY_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition validation.failed
                                                          copy.rule_missing extension.invalid
                                                          reference.invalid]).uniq.freeze
