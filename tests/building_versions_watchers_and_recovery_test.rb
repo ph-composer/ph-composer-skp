@@ -710,7 +710,7 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     assert_equal :group, Scope.active(@model).state
   end
 
-  def test_cross_transaction_coalesced_copies_warn_without_clearing_redo_and_second_undo_cleans_up
+  def test_cross_transaction_coalesced_copies_warn_on_undo_redo_and_before_drain
     seed_versioned_complete_building
     v1 = BV.index(@model).first.entity
     simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
@@ -721,11 +721,28 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     @model.undo
     refute BV::CopyWatch.state(@session).pending?
     refute_empty @model.instance_variable_get(:@redo_stack)
-    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Undo also took back finishing") })
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Undo left") })
 
     @model.undo
     assert_equal ["Building"], BV.ordered_entries(@model).map(&:name)
     assert_equal :group, Scope.active(@model).state
+
+    @notices.clear
+    @model.redo
+    refute BV::CopyWatch.state(@session).pending?
+    assert_equal :ambiguous, Scope.active(@model).state
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Redo restored") })
+  end
+
+  def test_undo_before_initial_timer_drain_warns_on_remaining_unfinished_copy
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    simulate_native_copy(v1, Geom::Transformation.translation([40.0, 0.0, 0.0]))
+
+    @model.undo
+    refute BV::CopyWatch.state(@session).pending?
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Undo left") })
   end
 
   def test_loss_watch_survives_transparent_zone_name_restore_before_undo_rebuild

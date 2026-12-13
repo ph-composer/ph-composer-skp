@@ -26,8 +26,8 @@ module PhComposer
           feature.on_host_event(event) { |session| state(session).refresh_known }
         end
         feature.on_host_event(:container_added) { |session, entity| state(session).added(entity) }
-        feature.on_host_event(:transaction_undone) { |session| state(session).undone }
-        feature.on_host_event(:transaction_redone) { |session| state(session).reset }
+        feature.on_host_event(:transaction_undone) { |session| state(session).history_changed(:undo) }
+        feature.on_host_event(:transaction_redone) { |session| state(session).history_changed(:redo) }
         Sessions.all.each { |session| state(session).refresh_known }
       end
 
@@ -37,7 +37,7 @@ module PhComposer
           @work = DeferredWork.new { |jobs| run(jobs.fetch(:added)) }
           @running = false
           @known_pids = {}
-          @repaired = {}
+          @tracked_copies = {}
           refresh_known
         end
 
@@ -65,6 +65,7 @@ module PhComposer
             return
           end
 
+          job.fetch(:new_copies).each { |pid, id| @tracked_copies[pid] = id }
           @work.queue(:added, job) { |queued, more| merge_jobs(queued, more) }
         rescue StandardError => error
           Diagnostics.exception("building_versions_copy_watch_added", error) unless
@@ -76,24 +77,18 @@ module PhComposer
           refresh_known unless @running
         end
 
-        def undone
+        def history_changed(direction)
           return if @running || @session.mutating?
 
           reset
-          return if @repaired.empty? || !@session.valid?
+          return if @tracked_copies.empty? || !@session.valid?
 
           entries = safe_index(@session.model)
           counts = entries.filter_map(&:id).tally
-          reverted = reverted_copies(entries, counts)
-          return if reverted.empty?
+          unfinished = unfinished_tracked_copies(entries, counts)
+          return if unfinished.empty?
 
-          count = reverted.length
-          label = count == 1 ? "a copied Building Group" : "#{count} copied Building Groups"
-          @session.notice(
-            "Undo also took back finishing #{label}, because it had joined a later change. " \
-            "Undo once more or delete the unfinished copy, and use Duplicate in PH-Composer.",
-            :tone => :warning
-          )
+          warn_unfinished_history(direction, unfinished.length)
         end
 
         def pending?
@@ -107,7 +102,7 @@ module PhComposer
         def detach
           @work.detach
           @known_pids.clear
-          @repaired.clear
+          @tracked_copies.clear
         end
 
         private
@@ -203,7 +198,7 @@ module PhComposer
           result = HostFollowUp.run(@session, FINISH_ACTION, [params])
           if result.fetch("status") == "completed"
             value = result.fetch("values").first
-            @repaired[copy_entry.path] = { :source_id => original.id, :assigned_id => value.fetch("id") }
+            @tracked_copies[copy_entry.entity.persistent_id] = original.id
             @session.changed(:building_versions, :copy_watch)
             @session.notice("Saved copy as Building Version \"#{value.fetch('name')}\".", :tone => :info)
           else
@@ -211,14 +206,23 @@ module PhComposer
           end
         end
 
-        def reverted_copies(entries, counts)
-          @repaired.filter_map do |path, info|
-            source_id = info.fetch(:source_id)
-            next unless counts.fetch(source_id, 0) > 1
-
-            entry = entries.find { |item| item.path == path && item.group? && item.id == source_id }
-            [entry.entity.persistent_id, source_id] if entry
+        def unfinished_tracked_copies(entries, counts)
+          entries.select do |entry|
+            entry.group? && @tracked_copies[entry.entity.persistent_id] == entry.id &&
+              counts.fetch(entry.id, 0) > 1
           end
+        end
+
+        def warn_unfinished_history(direction, count)
+          label = count == 1 ? "a copied Building Group" : "#{count} copied Building Groups"
+          message = if direction == :redo
+                      "Redo restored #{label} unfinished with a duplicate version id. " \
+                        "Redo again, undo, or delete the unfinished copy, and use Duplicate in PH-Composer."
+                    else
+                      "Undo left #{label} unfinished with a duplicate version id. " \
+                        "Undo once more or delete the unfinished copy, and use Duplicate in PH-Composer."
+                    end
+          @session.notice(message, :tone => :warning)
         end
 
         def matching_original(model_state, entries, copy_paths, copy_entry)
