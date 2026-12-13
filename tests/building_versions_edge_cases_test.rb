@@ -160,6 +160,79 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     assert_equal "unknown", outcome.fetch("effect")
   end
 
+  def test_mutation_scope_parent_paths_detects_unrolled_back_delete
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    invoke("ph_composer.building_versions.duplicate", "name" => "V2")
+
+    @model.define_singleton_method(:commit_operation) { false }
+    @model.define_singleton_method(:abort_operation) { false }
+    del_outcome = invoke("ph_composer.building_versions.delete", "version_id" => v1_id)
+    assert_equal %w[failed operation.rollback_unverified unknown],
+                 del_outcome.values_at("status", "code", "effect")
+  end
+
+  def test_mutation_scope_parent_paths_detects_unrolled_back_loose_erasure
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v2_id = invoke("ph_composer.building_versions.duplicate", "name" => "V2").fetch("value").fetch("id")
+
+    invoke("ph_composer.building_versions.switch", "version_id" => v1_id)
+    @model.start_operation("Explode V1", true)
+    BV.index(@model).find { |entry| entry.id == v1_id }.entity.explode
+    @model.commit_operation
+
+    @model.define_singleton_method(:commit_operation) { false }
+    @model.define_singleton_method(:abort_operation) { false }
+    sw_outcome = invoke("ph_composer.building_versions.switch",
+                        "version_id" => v2_id, "loose_action" => "delete")
+    assert_equal %w[failed operation.rollback_unverified unknown],
+                 sw_outcome.values_at("status", "code", "effect")
+  end
+
+  def test_version_operations_do_not_scan_building_group_entities_during_rollback_capture
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v1_group = fixture.fetch(:v1_group)
+    v2_id = invoke("ph_composer.building_versions.duplicate", "name" => "V2").fetch("value").fetch("id")
+    v2_group = BV.index(@model).find { |entry| entry.id == v2_id }.entity
+
+    capturing = false
+    group_entity_reads = 0
+    [v1_group, v2_group].each do |grp|
+      orig_entities = grp.method(:entities)
+      grp.define_singleton_method(:entities) do
+        group_entity_reads += 1 if capturing
+        orig_entities.call
+      end
+    end
+
+    orig_capture = PhComposer::Operations::Proposal.instance_method(:capture)
+    PhComposer::Operations::Proposal.define_method(:capture) do |model|
+      capturing = true
+      orig_capture.bind_call(self, model)
+    ensure
+      capturing = false
+    end
+
+    begin
+      [
+        ["ph_composer.building_versions.switch", { "version_id" => v1_id }],
+        ["ph_composer.building_versions.rename", { "version_id" => v1_id, "name" => "Renamed V1" }],
+        ["ph_composer.building_versions.set_locked", { "version_id" => v1_id, "locked" => true }],
+        ["ph_composer.building_versions.set_locked", { "version_id" => v1_id, "locked" => false }],
+        ["ph_composer.building_versions.delete", { "version_id" => v2_id }]
+      ].each do |action, params|
+        group_entity_reads = 0
+        res = invoke(action, params)
+        assert_equal %w[completed committed], res.values_at("status", "effect"), "#{action}: #{res.inspect}"
+        assert_equal 0, group_entity_reads, "#{action} read Building Group .entities during rollback capture"
+      end
+    ensure
+      PhComposer::Operations::Proposal.define_method(:capture, orig_capture)
+    end
+  end
+
   def test_agent_access_refuses_user_only_actions_without_consuming_sequence
     fixture = seed_base_fixture
     v1_id = fixture.fetch(:v1_id)

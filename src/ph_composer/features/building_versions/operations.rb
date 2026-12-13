@@ -85,7 +85,7 @@ module PhComposer
 
         step = DuplicateStep.new(:source_id => source.id, :source_path => source.path,
                                  :copy_record => copy_record, :order => next_order, :slot_key => new_id)
-        scopes = [PhComposer::Operations::EntityScope.new(source.path[0...-1]), MutationScope.new]
+        scopes = [MutationScope.new(:parent_paths => [source.path[0...-1]])]
         proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(
           TRANSITION_PATHS_CHANGED,
@@ -109,9 +109,8 @@ module PhComposer
         end
         step = SwitchStep.new(:target_id => target.id, :target_path => target.path, :prune_ids => prune_ids,
                               :erase_parent_path => erase_parent_path, :erase_child_ids => erase_child_ids)
-        scopes = [PhComposer::Operations::EntityScope.new([]), MutationScope.new]
-        scopes << PhComposer::Operations::EntityScope.new(erase_parent_path) if erase_parent_path
-        proposal.add_step(step, :scopes => scopes.uniq(&:path))
+        parent_paths = erase_parent_path ? [erase_parent_path] : []
+        proposal.add_step(step, :scopes => [MutationScope.new(:parent_paths => parent_paths)])
         { "active_id" => target.id, "locked" => target.locked_flag? == true,
           "erased_loose_count" => erase_child_ids.length }
       end
@@ -148,7 +147,7 @@ module PhComposer
         step = DeleteStep.new(:target_id => target.id, :target_path => target.path,
                               :next_active_id => next_active, :next_order => next_order,
                               :changing_active => changing_active)
-        scopes = [PhComposer::Operations::EntityScope.new(target.path[0...-1]), MutationScope.new]
+        scopes = [MutationScope.new(:parent_paths => [target.path[0...-1]])]
         proposal.add_step(step, :scopes => scopes)
         { "deleted_id" => target.id, "active_id" => next_active }
       end
@@ -163,7 +162,7 @@ module PhComposer
         BuildingVersions.validate_record!(after)
         step = RenameStep.new(:version_id => entry.id, :version_path => entry.path,
                               :before => entry.record, :after => after)
-        scopes = [PhComposer::Operations::EntityScope.new(entry.path[0...-1]), MutationScope.new]
+        scopes = [MutationScope.new]
         proposal.add_step(step, :scopes => scopes)
         { "id" => entry.id, "name" => trimmed }
       end
@@ -180,7 +179,7 @@ module PhComposer
         return { "order" => order } if order == expected
 
         step = ReorderStep.new(:expected_order => expected, :order => order)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]), MutationScope.new])
+        proposal.add_step(step, :scopes => [MutationScope.new])
         { "order" => order }
       end
 
@@ -197,10 +196,8 @@ module PhComposer
         end
         updates = existing_updates(entries, target, existing)
         unless updates.empty?
-          scopes = updates.map { |row| PhComposer::Operations::EntityScope.new(row.fetch("path")[0...-1]) }
-                          .uniq(&:path) + [MutationScope.new]
           proposal.add_step(SetExistingStep.new(:updates => updates, :target_id => target.id),
-                            :scopes => scopes)
+                            :scopes => [MutationScope.new])
         end
         { "id" => target.id, "existing" => existing }
       end
@@ -218,7 +215,7 @@ module PhComposer
         BuildingVersions.validate_record!(after)
         step = SetLockedStep.new(:version_id => target.id, :version_path => target.path,
                                  :before => target.record, :after => after)
-        scopes = [PhComposer::Operations::EntityScope.new(target.path[0...-1]), MutationScope.new]
+        scopes = [MutationScope.new]
         proposal.add_step(step, :scopes => scopes)
         { "id" => target.id, "locked" => locked }
       end
@@ -240,8 +237,7 @@ module PhComposer
         slot_key = "building_versions.adopt_outside.#{active.id}"
         step = AdoptOutsideStep.new(:outside_paths => entries.map(&:path), :slot_key => slot_key,
                                     :target_id => active.id, :target_path => active.path)
-        scopes = [PhComposer::Operations::EntityScope.new([]),
-                  PhComposer::Operations::EntityScope.new(active.path), MutationScope.new]
+        scopes = [MutationScope.new(:parent_paths => [[], active.path])]
         proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(TRANSITION_PATHS_CHANGED, "reason" => "adopt_outside", "slot_key" => slot_key)
         { "version_id" => active.id, "version_name" => active.name,
@@ -271,8 +267,7 @@ module PhComposer
         catalog = request.registry.catalog
         step = AdoptOutsideStep.new(:outside_paths => entries.map(&:path), :slot_key => slot_key,
                                     :create_record => create_record, :catalog => catalog)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]),
-                                            MutationScope.new(:catalog => catalog)])
+        proposal.add_step(step, :scopes => [MutationScope.new(:catalog => catalog, :parent_paths => [[]])])
         request.contribute_transition(TRANSITION_PATHS_CHANGED, "reason" => "adopt_outside", "slot_key" => slot_key)
         { "version_id" => version_id, "version_name" => version_name,
           "created_version" => true, "adopted_count" => entries.length }
@@ -300,7 +295,7 @@ module PhComposer
         step = RebuildStep.new(:version_id => loss.id, :name => loss.snapshot.name,
                                :parent_path => parent_path, :child_ids => child_ids,
                                :dictionaries => loss.snapshot.dictionaries, :slot_key => slot_key)
-        scopes = [PhComposer::Operations::EntityScope.new(parent_path), MutationScope.new]
+        scopes = [MutationScope.new(:parent_paths => [parent_path])]
         proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(
           TRANSITION_PATHS_CHANGED,
@@ -325,9 +320,8 @@ module PhComposer
         EditContext.shown!(model) unless EditContext.current(model).empty?
         step = DiscardLostStep.new(:lost_id => active_id, :erase_parent_path => erase_parent_path,
                                    :erase_child_ids => erase_child_ids)
-        scopes = [PhComposer::Operations::EntityScope.new([]), MutationScope.new]
-        scopes << PhComposer::Operations::EntityScope.new(erase_parent_path) if erase_parent_path
-        proposal.add_step(step, :scopes => scopes.uniq(&:path))
+        parent_paths = erase_parent_path ? [erase_parent_path] : []
+        proposal.add_step(step, :scopes => [MutationScope.new(:parent_paths => parent_paths)])
         { "discarded_id" => active_id, "erased_loose_count" => erase_child_ids.length }
       end
 
@@ -354,7 +348,7 @@ module PhComposer
           :copy_record => copy_record, :active_id => model_state.fetch("active_id"),
           :order => next_order, :slot_key => new_id
         )
-        scopes = [PhComposer::Operations::EntityScope.new(copy_entry.path[0...-1]), MutationScope.new]
+        scopes = [MutationScope.new(:parent_paths => [copy_entry.path[0...-1]])]
         proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(
           TRANSITION_PATHS_CHANGED,

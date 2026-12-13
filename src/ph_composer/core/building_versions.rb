@@ -25,11 +25,13 @@ module PhComposer
     OutsideEntry = Struct.new(:entity, :path, :transform, :locked, :shared, :component_wrapped, keyword_init: true)
 
     # Rollback verification scope covering the Model's Building Versions state dictionary, every indexed
-    # Building Version's flags/visibility/record/name, the active edit path, and (on first-version creation)
-    # any `:version`-home catalog dictionaries sitting on the Model before migration.
+    # Building Version's flags/visibility/record/name, the active edit path, optional direct child lists of
+    # mutated parent containers (without descending into Zones or inactive versions), and (on first-version
+    # creation) any `:version`-home catalog dictionaries sitting on the Model before migration.
     class MutationScope
-      def initialize(catalog: nil)
+      def initialize(catalog: nil, parent_paths: [])
         @catalog = catalog
+        @parent_paths = Array(parent_paths).map { |item| Array(item).map { |id| Integer(id) }.freeze }.uniq.freeze
       end
 
       def path
@@ -47,6 +49,7 @@ module PhComposer
         end
         payload = { "state" => state_attr, "versions" => versions,
                     "edit_path" => Array(model.active_path).map(&:persistent_id) }
+        payload["parent_children"] = parent_children(model) unless @parent_paths.empty?
         payload["model_version_records"] = model_version_records(model) if @catalog
         CanonicalJson.digest(payload)
       end
@@ -58,6 +61,14 @@ module PhComposer
       end
 
       private
+
+      def parent_children(model)
+        @parent_paths.map do |parent_path|
+          entities = OccurrencePath.resolve(model, parent_path).entities
+          rows = entities.to_a.map { |entity| [entity.persistent_id, entity.class.name] }.sort_by(&:first)
+          [parent_path, rows]
+        end
+      end
 
       def model_version_records(model)
         @catalog.kinds.select { |kind| kind.home == :version }.sort_by(&:id).map do |kind|
