@@ -26,12 +26,14 @@ module PhComposer
 
     # Rollback verification scope covering the Model's Building Versions state dictionary, every indexed
     # Building Version's flags/visibility/record/name, the active edit path, optional direct child lists of
-    # mutated parent containers (without descending into Zones or inactive versions), and (on first-version
-    # creation) any `:version`-home catalog dictionaries sitting on the Model before migration.
+    # mutated parent containers (without descending into Zones or inactive versions), optional direct
+    # `ph_composer.*` dictionaries on specific container entities (such as a native copy), and (on
+    # first-version creation) any `:version`-home catalog dictionaries sitting on the Model before migration.
     class MutationScope
-      def initialize(catalog: nil, parent_paths: [])
+      def initialize(catalog: nil, parent_paths: [], dictionary_paths: [])
         @catalog = catalog
-        @parent_paths = Array(parent_paths).map { |item| Array(item).map { |id| Integer(id) }.freeze }.uniq.freeze
+        @parent_paths = normalize_paths(parent_paths)
+        @dictionary_paths = normalize_paths(dictionary_paths)
       end
 
       def path
@@ -49,7 +51,9 @@ module PhComposer
         end
         payload = { "state" => state_attr, "versions" => versions,
                     "edit_path" => Array(model.active_path).map(&:persistent_id) }
-        payload["parent_children"] = parent_children(model) unless @parent_paths.empty?
+        lookup = OccurrencePath::Lookup.new(model) unless @parent_paths.empty? && @dictionary_paths.empty?
+        payload["parent_children"] = parent_children(model, lookup) unless @parent_paths.empty?
+        payload["entity_dictionaries"] = entity_dictionaries(model, lookup) unless @dictionary_paths.empty?
         payload["model_version_records"] = model_version_records(model) if @catalog
         CanonicalJson.digest(payload)
       end
@@ -62,12 +66,47 @@ module PhComposer
 
       private
 
-      def parent_children(model)
+      def normalize_paths(paths)
+        Array(paths).map { |item| Array(item).map { |id| Integer(id) }.freeze }.uniq.freeze
+      end
+
+      def parent_children(model, lookup)
         @parent_paths.map do |parent_path|
-          entities = OccurrencePath.resolve(model, parent_path).entities
+          entities = parent_entities(model, parent_path, lookup)
           rows = entities.to_a.map { |entity| [entity.persistent_id, entity.class.name] }.sort_by(&:first)
           [parent_path, rows]
         end
+      end
+
+      def parent_entities(model, parent_path, lookup)
+        return OccurrencePath.root_entities(model) if parent_path.empty?
+
+        parent = OccurrencePath.entity_at(model, parent_path, :lookup => lookup)
+        unless parent.is_a?(Sketchup::Group)
+          raise CodedError.new("target.not_found", "Parent #{parent_path.inspect} no longer resolves.")
+        end
+
+        parent.entities
+      end
+
+      def entity_dictionaries(model, lookup)
+        @dictionary_paths.map do |entity_path|
+          entity = OccurrencePath.entity_at(model, entity_path, :lookup => lookup)
+          raise CodedError.new("target.not_found", "Entity #{entity_path.inspect} no longer resolves.") unless entity
+
+          [entity_path, ph_dictionaries(entity)]
+        end
+      end
+
+      def ph_dictionaries(entity)
+        Array(entity.attribute_dictionaries)
+          .select { |dict| dict.name.start_with?("ph_composer.") }
+          .sort_by(&:name)
+          .to_h do |dict|
+            values = {}
+            dict.each { |key, value| values[key.to_s] = value }
+            [dict.name, values]
+          end
       end
 
       def model_version_records(model)

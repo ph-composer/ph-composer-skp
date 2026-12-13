@@ -15,9 +15,9 @@ module PhComposer
         end
 
         def capture(model)
+          lookup = OccurrencePath::Lookup.new(model)
           rows = @face_paths.map do |face_path|
-            parent = OccurrencePath.resolve(model, face_path[0...-1])
-            face = parent.entities.to_a.find { |entity| entity.persistent_id == face_path.last }
+            face = OccurrencePath.entity_at(model, face_path, :lookup => lookup)
             raise CodedError.new("target.not_found", "Face #{face_path.last} no longer resolves.") unless face
 
             record = Faces::FACE_STORE.read(face)

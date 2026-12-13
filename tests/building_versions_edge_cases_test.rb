@@ -316,6 +316,71 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     end
   end
 
+  def test_finish_native_copy_rollback_detects_retained_copy_dictionary_after_abort
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v1_group = fixture.fetch(:v1_group)
+    copy = Sketchup::Group.new(
+      95_000, v1_group.entities, version_dicts(v1_id, "V1", false),
+      :name => v1_group.name,
+      :transformation => Geom::Transformation.translation([25.0, 0.0, 0.0]) * v1_group.transformation
+    )
+    @model.entities << copy
+    BV::CopyWatch.state(@session).reset
+
+    orig_abort = @model.method(:abort_operation)
+    copy_pid = copy.persistent_id
+    model = @model
+    @model.define_singleton_method(:commit_operation) { false }
+    control = invoke("ph_composer.building_versions.finish_native_copy",
+                     "copy_path" => [copy_pid], "source_id" => v1_id)
+    assert_equal "rolled_back", control.fetch("effect"), control.inspect
+
+    @model.define_singleton_method(:abort_operation) do
+      orig_abort.call
+      live_copy = model.entities.to_a.find { |entity| entity.persistent_id == copy_pid }
+      PhComposer::Zones::Options::SEGMENTS.store.write(
+        live_copy, "id" => "bsg_RETAINED0001", "schema_version" => 1, "name" => "Retained",
+                   "colour" => "#1F7478", "export_identifier" => "bseg_ret_001"
+      )
+      true
+    end
+
+    outcome = invoke("ph_composer.building_versions.finish_native_copy",
+                     "copy_path" => [copy_pid], "source_id" => v1_id)
+    assert_equal %w[failed operation.rollback_unverified unknown],
+                 outcome.values_at("status", "code", "effect")
+  end
+
+  def test_pair_rewrite_and_parent_scopes_capture_linearly_without_rescanning_siblings
+    root_wrappers = Array.new(40) do |idx|
+      pid = 60_000 + (idx * 10)
+      child = Sketchup::Group.new(pid + 1, Sketchup::Entities.new, {}, :name => "C#{idx}")
+      Sketchup::Group.new(pid, Sketchup::Entities.new([child]), {}, :name => "W#{idx}")
+    end
+    root_wrappers.each { |wrapper| @model.entities << wrapper }
+    face_paths = root_wrappers.map { |wrapper| [wrapper.persistent_id, wrapper.entities.to_a.first.persistent_id] }
+    parent_paths = root_wrappers.map { |wrapper| [wrapper.persistent_id] }
+
+    root_to_a_calls = 0
+    entities = @model.entities
+    orig_to_a = entities.method(:to_a)
+    entities.define_singleton_method(:to_a) do
+      root_to_a_calls += 1
+      orig_to_a.call
+    end
+
+    pair_scope = PhComposer::Zones::Adjacency::PairRewriteScope.new(face_paths)
+    parent_scope = BV::MutationScope.new(:parent_paths => parent_paths)
+
+    pair_scope.capture(@model)
+    assert_operator root_to_a_calls, :<=, 2, "PairRewriteScope#capture rescanned root #{root_to_a_calls} times"
+
+    root_to_a_calls = 0
+    parent_scope.capture(@model)
+    assert_operator root_to_a_calls, :<=, 2, "MutationScope#capture rescanned root #{root_to_a_calls} times"
+  end
+
   def test_version_operations_do_not_scan_building_group_entities_during_rollback_capture
     fixture = seed_base_fixture
     v1_id = fixture.fetch(:v1_id)

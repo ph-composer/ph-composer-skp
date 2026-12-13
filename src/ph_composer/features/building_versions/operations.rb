@@ -351,7 +351,7 @@ module PhComposer
           :copy_record => copy_record, :active_id => model_state.fetch("active_id"),
           :order => next_order, :slot_key => new_id
         )
-        scopes = [MutationScope.new(:parent_paths => [copy_entry.path[0...-1]]),
+        scopes = [MutationScope.new(:parent_paths => [copy_entry.path[0...-1]], :dictionary_paths => [copy_entry.path]),
                   PhComposer::Operations::EntityScope.new(copy_entry.path)]
         proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(
