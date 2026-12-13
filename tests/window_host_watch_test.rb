@@ -203,7 +203,7 @@ class WindowHostWatchTest < PhComposerTestCase
                                            :transformation => Geom::Transformation.new(matrix_at(20, 20, 0)))
     copy.set_attribute(W::Units::STORE.dictionary, W::Units::STORE.key,
                        original.get_attribute(W::Units::STORE.dictionary, W::Units::STORE.key))
-    @model.entities << copy
+    assignment_building.entities << copy
     UI.run_timers
     assert_nil copy.glued_to
     assert_equal :warning, @notices.last.last

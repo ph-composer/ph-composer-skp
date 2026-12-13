@@ -75,11 +75,12 @@ class ZoneCuttingComponentsTest < PhComposerTestCase
     child = Sketchup::Group.new(401, Sketchup::Entities.new([Sketchup::Face.new(402)]))
     @definition.entities << child
     snapshot = PhComposer::Export::GeometrySnapshot.capture(@model, :revision => @session.revision)
-    entry = snapshot.entry_at([100, 201], :kind => "component_instance")
+    zone_path = @zone.dig("reference", "zone_path")
+    entry = snapshot.entry_at(zone_path + [201], :kind => "component_instance")
     assert_equal({ "id" => "unit-synthetic" }, entry.record(marker))
     assert_empty snapshot.descendants(entry, :kind => "face")
-    assert_equal [[100, 201, 401]], snapshot.descendants(entry).map(&:path)
-    assert_equal [[100, 101]], snapshot.entries.select { |row| row.kind == "face" }.map(&:path)
+    assert_equal [zone_path + [201, 401]], snapshot.descendants(entry).map(&:path)
+    assert_equal [zone_path + [101]], snapshot.entries.select { |row| row.kind == "face" }.map(&:path)
   end
 
   private

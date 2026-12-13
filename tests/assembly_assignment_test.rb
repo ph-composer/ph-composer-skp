@@ -14,7 +14,7 @@ class AssemblyAssignmentTest < PhComposerTestCase
   def test_classify_set_keep_clear_preserves_surface_pairs_and_metadata
     rows = assignment_pair(100)
     id = assignment_assembly("Wall", "type" => "Floor", "exterior_condition" => "Ground")
-    entity = @model.entities.to_a.first.entities.to_a.first
+    entity = assignment_building.entities.to_a.first.entities.to_a.first
     before = STORE.read(entity)
     before["user_data"] = { "firm.note" => ["retain"] }
     before["extension_data"] = { "other.feature" => { "schema_version" => 1, "payload" => { "x" => 7 } } }
@@ -135,7 +135,7 @@ class AssemblyAssignmentTest < PhComposerTestCase
     assert_equal "committed", accepted.fetch("effect"), accepted.inspect
     assert_equal preview.fetch("proposal_digest"), accepted.fetch("proposal_digest")
     @model.undo
-    current = @model.entities.to_a.first.entities.to_a
+    current = assignment_building.entities.to_a.first.entities.to_a
     current.last.define_singleton_method(:set_attribute) do |dictionary, key, value|
       raise "Injected Face write failure" if dictionary == PhComposer::Zones::Faces::FACE_DICTIONARY
 

@@ -276,7 +276,12 @@ the selection, edit path and authored records alone. Pass their paths and IDs to
    inside another Zone. `loose_faces` counts the loose Faces Make Zone can group instead; their ids come
    from `ph_composer.context.children` with `kinds` `["face", "edge"]`.
 2. If `open_required`, `ph_composer.context.open` with that path. Then `ph_composer.zones.make` with the
-   row's `make_zone` and an optional `name`; read the new Zone back with `ph_composer.zones.list`.
+   row's `make_zone` and an optional `name`. In an unversioned file, the first Zone wraps the new Zone in the first
+   Building Version Group `"Building"`, migrates any existing `:version`-home Model records onto it, leaves
+   pre-existing loose root Zones outside (`outside_count`), keeps the edit path at root, and returns `version_id`,
+   `version_name`, `created_version`, and `adopted_into_version`. In a versioned file, `zones.make` from the Model
+   root adopts the new Zone into the active Building Version (updating `zone_path` in `affected`). Read the live
+   Zone path back from `affected` or `ph_composer.zones.list`.
 3. Make Zone also classifies the new Zone's Faces while `ph_composer.zones.settings.get` reads
    `suggest_on_make` true, as it does unless the user turned it off; a Face in a locked or shared Group
    is left as it is. Each Face takes a face type by its
@@ -1354,11 +1359,13 @@ A Piping group is a SketchUp Group that holds pipes and names the Hot Water Syst
 user to draw the pipes as loose lines with the Line tool, outside every Zone, and select them. Read
 `ph_composer.piping.pipes.selection`: its `make_refusal` is null when the selected lines can become a group, or
 says what to select instead. Then `ph_composer.piping.groups.make` with `edge_paths`, every row's `path`, and
-`hot_water_system_id`: it wraps the lines in a new Group where they are drawn, in one Undo step, and the lines
-keep their ids and attributes; read its `group_id` and `name`, the first free "Piping group N". A Face the
+`hot_water_system_id`: it wraps the lines in a new Group in one Undo step, keeping their ids and attributes, and in
+a versioned file adopts lines drawn at the Model root into the active Building Version (returning
+`adopted_into_version`, `version_id`, and `version_name`; read the live group path from `ph_composer.piping.groups.list`).
+Read its `group_id` and `name`, the first free "Piping group N". A Face the
 selected lines alone close, as SketchUp fills a planar loop, is erased in the same Undo step, and
-`removed_faces` counts them. It leaves the edit path as it was, so open the group with
-`ph_composer.context.open` before selecting its lines to assign them. A line bounding a Face that also has an
+`removed_faces` counts them. It leaves the edit path as it was, so open the live group with
+`ph_composer.context.open` using its path from `ph_composer.piping.groups.list` before selecting its lines to assign them. A line bounding a Face that also has an
 unselected Edge, a line already in a Piping group or another feature's Group, or lines in two Groups are
 refused; for the Face, ask the user to erase it, keeping its lines, then make the group again. The user draws more pipes into
 a group by opening it (double-click) and drawing there. Read
@@ -1464,11 +1471,13 @@ A Ducting group is a SketchUp Group that holds ducts and names the Ventilator th
 user to draw the ducts as loose lines with the Line tool, outside every Zone, and select them. Read
 `ph_composer.ducting.ducts.selection`: its `make_refusal` is null when the selected lines can become a group, or
 says what to select instead. Then `ph_composer.ducting.groups.make` with `edge_paths`, every row's `path`, and
-`ventilator_id`: it wraps the lines in a new Group where they are drawn, in one Undo step, and the lines keep
-their ids and attributes; read its `group_id` and `name`, the first free "Ducting group N". A Face the
+`ventilator_id`: it wraps the lines in a new Group in one Undo step, keeping their ids and attributes, and in a
+versioned file adopts lines drawn at the Model root into the active Building Version (returning
+`adopted_into_version`, `version_id`, and `version_name`; read the live group path from `ph_composer.ducting.groups.list`).
+Read its `group_id` and `name`, the first free "Ducting group N". A Face the
 selected lines alone close is erased in the same Undo step, and `removed_faces` counts them. It leaves the
-edit path as it was, so open the group with `ph_composer.context.open` before selecting its lines to assign
-them. A line bounding a Face that also has an unselected Edge, a line already in a Ducting group or another
+edit path as it was, so open the live group with `ph_composer.context.open` using its path from
+`ph_composer.ducting.groups.list` before selecting its lines to assign them. A line bounding a Face that also has an unselected Edge, a line already in a Ducting group or another
 feature's Group, or lines in two Groups are refused; for the Face, ask the user to erase it, keeping its
 lines, then make the group again. The user draws more ducts into
 a group by opening it (double-click) and drawing there. Read
@@ -1667,10 +1676,10 @@ with nothing installed to export it, blocks the export.
 
 `ph_composer.building_versions.list` reads the file's Building Versions in display order (`active`,
 `existing`, `locked`, `state`, `path`, `hidden`, `visibility_agrees`, and `outside_count` for Zones
-outside every version). All version lifecycle actions (`duplicate`, `switch`, `delete`, `rename`,
-`reorder`, `set_existing`, `set_locked`) are declared `user_only: true` in `describe`: an external
+outside every version). All version lifecycle actions (`duplicate`, `switch`, `delete`, `adopt_outside`,
+`rename`, `reorder`, `set_existing`, `set_locked`) are declared `user_only: true` in `describe`: an external
 agent call to `invoke` refuses at once with `access.user_required` without consuming a sequence so
-version switching, duplication, and deletion stay with the user in SketchUp.
+version switching, duplication, adoption of outside geometry, and deletion stay with the user in SketchUp.
 
 When the active Building Version is Locked (or inside a locked Group), writes to entities inside it
 and writes to version-home records (`home` `"version"`) refuse with `target.locked` until the user

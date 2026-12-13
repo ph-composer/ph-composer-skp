@@ -38,7 +38,8 @@ class ZoneMenuTest < PhComposerTestCase
     assert_nil ZONES::ZONE_STORE.read(@model.entities.to_a.first)
     refute @model.undo
     assert @model.redo
-    assert_equal "Zone 1", ZONES::ZONE_STORE.read(@model.entities.to_a.first).fetch("name")
+    building = @model.entities.to_a.first
+    assert_equal "Zone 1", ZONES::ZONE_STORE.read(building.entities.to_a.first).fetch("name")
   end
 
   def test_loose_faces_and_edges_can_be_grouped_from_the_menu
@@ -51,7 +52,8 @@ class ZoneMenuTest < PhComposerTestCase
     result = @client.make
 
     assert_equal "completed", result.fetch("status")
-    zone = @model.entities.to_a.grep(Sketchup::Group).find { |group| ZONES::ZONE_STORE.read(group) }
+    building = PhComposer::Scope.active(@model).group
+    zone = building.entities.to_a.grep(Sketchup::Group).find { |group| ZONES::ZONE_STORE.read(group) }
     assert_equal [face, edge], zone.entities.to_a
     assert_equal 1, @model.operations.length
   end

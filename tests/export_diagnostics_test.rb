@@ -211,7 +211,7 @@ class ExportDiagnosticsTest < PhComposerTestCase
                       "quantity" => 1, "user_data" => {}, "extension_data" => { "test.req" => envelope("required") })
     definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([edge]))
     definition.behavior.cuts_opening = true
-    @model.entities << Sketchup::ComponentInstance.new(900, definition)
+    assignment_building.entities << Sketchup::ComponentInstance.new(900, definition)
     assert_empty blocking_codes, "an Edge inside a cutting component is not extracted, so its metadata cannot block"
     definition.behavior.cuts_opening = false
     assert_includes blocking_codes, "extension.unavailable"
@@ -358,7 +358,7 @@ class ExportDiagnosticsTest < PhComposerTestCase
   end
 
   def assignment_entity
-    @model.entities.to_a.find { |entity| entity.persistent_id == 800 }.entities.to_a.find do |entity|
+    assignment_building.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) }.entities.to_a.find do |entity|
       entity.is_a?(Sketchup::Face)
     end
   end

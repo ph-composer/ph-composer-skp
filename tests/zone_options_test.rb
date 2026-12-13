@@ -44,7 +44,7 @@ class ZoneOptionsTest < PhComposerTestCase
   def add_zone(id = 100, record = copied_zone)
     face = Sketchup::Face.new(id + 1)
     group = Sketchup::Group.new(id, Sketchup::Entities.new([face]))
-    @model.entities << group
+    (PhComposer::Scope.active(@model).group&.entities || @model.entities) << group
     Z::ZONE_STORE.write(group, record)
     Z::STAMP_STORE.write(face, Z::Schema.stamp(record))
     [group, face]

@@ -26,9 +26,10 @@ module PhComposer
           # The dispatcher applies on the session's Model, which is the planning request's Model.
           raise InternalError, "Suggest applies only to the Model it planned on." unless model.equal?(@request.model)
 
+          live_request = @request.with(:scope => Scope.active(model))
           suggestion = Operations::Proposal.new
-          Faces.auto_classify(@request, suggestion, :zone => slots.fetch(@zone_id), :skip_unwritable => true)
-          suggestion.apply(model, @request.engine)
+          Faces.auto_classify(live_request, suggestion, :zone => slots.fetch(@zone_id), :skip_unwritable => true)
+          suggestion.apply(model, live_request.engine)
           @affected = suggestion.affected
         end
       end

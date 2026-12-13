@@ -328,7 +328,7 @@ class WindowUnitActionsTest < PhComposerTestCase
     place(7.0)
     first, second = U::Occurrences.all(@model)
     assert_empty assignment_query("#{PREFIX}.units.selection").fetch("units")
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(first.entity)
     assert_equal [first.reference], assignment_query("#{PREFIX}.units.selection").fetch("units")
     @model.selection.add(second.entity)
@@ -418,11 +418,13 @@ class WindowUnitActionsTest < PhComposerTestCase
     place
     copy = Sketchup::Group.new(3000, @group.entities)
     PhComposer::Zones::ZONE_STORE.write(copy, PhComposer::Zones::ZONE_STORE.read(@group))
-    @model.entities << copy
+    assignment_building.entities << copy
     treat_duplicates_as_existing(@model)
     rows = units
     assert_equal 2, rows.length
-    assert_equal [[1000], [3000]], rows.map { |row| row.fetch("reference").fetch("entity_path")[0...-1] }.sort
+    building_path = PhComposer::Scope.active(@model).entry.path
+    assert_equal [assignment_zone_path(@group), building_path + [3000]],
+                 rows.map { |row| row.fetch("reference").fetch("entity_path")[0...-1] }.sort
     assert(rows.all? { |row| codes(row).include?("window.copy_id_pending") })
     assert(rows.all? { |row| codes(row).include?("window.host_zone_unresolved") })
   end
@@ -477,8 +479,8 @@ class WindowUnitActionsTest < PhComposerTestCase
       end
     end
     PhComposer::Registry.install([contribution])
-    kind.store.write(@model, "id" => "wpr_AAAAAAAAAAAA", "schema_version" => 1,
-                             "unit_id" => item.record.fetch("id"))
+    kind.store.write(assignment_building, "id" => "wpr_AAAAAAAAAAAA", "schema_version" => 1,
+                                          "unit_id" => item.record.fetch("id"))
     before = U::MutationScope.new.capture(@model)
     result = assignment_invoke("#{PREFIX}.units.remove", "units" => [item.reference])
     assert_equal "reference.in_use", result.fetch("code"), result.inspect
@@ -676,11 +678,11 @@ class WindowUnitActionsTest < PhComposerTestCase
   def test_a_restore_host_with_a_duplicated_zone_identity_is_not_offered
     exploded_pane
     copy = Sketchup::Group.new(Sketchup::Entities.allocate_persistent_id, Sketchup::Entities.new)
-    @model.entities << copy
+    assignment_building.entities << copy
     UI.run_timers
     PhComposer::Zones::ZONE_STORE.write(copy, PhComposer::Zones::ZONE_STORE.read(@group))
 
-    offer = assignment_query("#{PREFIX}.units.restore_candidates", "path" => [@group.persistent_id])
+    offer = assignment_query("#{PREFIX}.units.restore_candidates", "path" => assignment_zone_path(@group))
             .fetch("candidates").first
     refused = assignment_invoke("#{PREFIX}.units.restore", "host" => @face_reference, "type_id" => @type_id,
                                                            "pane_paths" => offer.fetch("pane_paths"))
@@ -691,12 +693,13 @@ class WindowUnitActionsTest < PhComposerTestCase
 
   def test_public_restore_replaces_exact_loose_panes_with_new_default_anchor_unit
     original, face = exploded_pane
-    scope = U::RestorePaneScope.new([@group.persistent_id], [face.persistent_id], type)
+    zone_path = assignment_zone_path(@group)
+    scope = U::RestorePaneScope.new(zone_path, [face.persistent_id], type)
     before = scope.capture(@model)
     # Found with no selection: the stamp names the Type and the one Zone Face holding the pane is its host.
-    offer = assignment_query("#{PREFIX}.units.restore_candidates", "path" => [@group.persistent_id])
+    offer = assignment_query("#{PREFIX}.units.restore_candidates", "path" => zone_path)
             .fetch("candidates").first
-    assert_equal [@type_id, [[@group.persistent_id, face.persistent_id]], @face_reference, nil, nil],
+    assert_equal [@type_id, [zone_path + [face.persistent_id]], @face_reference, nil, nil],
                  offer.values_at("type_id", "pane_paths", "host", "needs", "refusal")
     assert_equal before, scope.capture(@model)
     result = assignment_invoke("#{PREFIX}.units.restore", offer.slice("host", "type_id", "pane_paths"))

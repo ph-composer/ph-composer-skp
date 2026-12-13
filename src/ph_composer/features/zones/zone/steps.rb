@@ -6,21 +6,30 @@ module PhComposer
       attr_reader :affected
 
       # `regroup` always groups the members anew, as Restore does.
-      def initialize(parent_path:, entity_ids:, record:, regroup: false)
+      def initialize(parent_path:, entity_ids:, record:, regroup: false, first_version_record: nil, catalog: nil,
+                     adopt_version: nil)
         @parent_path = parent_path.freeze
         @entity_ids = entity_ids.freeze
         @record = DeepCopy.call(record).freeze
         @regroup = regroup
-        @affected = [{ "kind" => "zone", "id" => record.fetch("id"), "change" => "grouped" }]
+        @first_version_record = first_version_record && DeepCopy.frozen(first_version_record)
+        @catalog = catalog
+        @adopt_version = adopt_version && DeepCopy.frozen(adopt_version)
+        @affected = initial_affected
       end
 
       def descriptor
-        { "name" => "make_zone", "parent_path" => @parent_path, "entity_ids" => @entity_ids, "record" => @record,
-          "regroup" => @regroup }
+        base = { "name" => "make_zone", "parent_path" => @parent_path, "entity_ids" => @entity_ids,
+                 "record" => @record, "regroup" => @regroup }
+        base["first_version_record"] = @first_version_record if @first_version_record
+        base["adopt_version"] = @adopt_version if @adopt_version
+        base
       end
 
       def temporary_ids
-        [@record.fetch("id")]
+        ids = [@record.fetch("id")]
+        ids << @first_version_record.fetch("id") if @first_version_record
+        ids
       end
 
       def apply(model, slots)
@@ -29,28 +38,72 @@ module PhComposer
         selected = @entity_ids.map { |id| Occurrences.unique_entity(entities, id) }
         # Make Zone checked this while planning; Restore's regroup meets it only here.
         Zones.claim_refusal!(model, selected)
+        group = prepare_zone_group(entities, selected)
+        ZONE_STORE.write(group, @record)
+        write_regroup_stamps(group) if @regroup
+        group.name = @record.fetch("name") if group.respond_to?(:name=)
+        zone_path, extra = place_zone_group(model, entities, group)
+        reference = { "zone_id" => @record.fetch("id"), "zone_path" => zone_path }
+        slots[@record.fetch("id")] = reference
+        @affected = extra + [{ "kind" => "zone", "id" => @record.fetch("id"), "change" => "grouped",
+                               "reference" => reference }]
+      end
+
+      private
+
+      def initial_affected
+        extra = if @first_version_record
+                  [{ "kind" => "building_version", "id" => @first_version_record.fetch("id"), "change" => "created" }]
+                else
+                  []
+                end
+        extra + [{ "kind" => "zone", "id" => @record.fetch("id"), "change" => "grouped" }]
+      end
+
+      def prepare_zone_group(entities, selected)
         group = (existing_group(selected) unless @regroup) || entities.add_group(selected)
         if group.respond_to?(:locked?) && group.locked?
           raise CodedError.new("target.locked", "The selected Group is locked.")
         end
         raise CodedError.new("target.changed", "The selected Group is already a Zone.") if ZONE_STORE.read(group)
 
-        ZONE_STORE.write(group, @record)
-        if @regroup
-          stamp = Schema.stamp(@record)
-          group.entities.grep(Sketchup::Face).each do |face|
-            STAMP_STORE.write(face, stamp) if STAMP_STORE.read(face)
-          end
-        end
-        group.name = @record.fetch("name") if group.respond_to?(:name=)
-        Names.track(model, group)
-        reference = { "zone_id" => @record.fetch("id"), "zone_path" => @parent_path + [group.persistent_id] }
-        slots[@record.fetch("id")] = reference
-        @affected = [{ "kind" => "zone", "id" => @record.fetch("id"), "change" => "grouped",
-                       "reference" => reference }]
+        group
       end
 
-      private
+      def write_regroup_stamps(group)
+        stamp = Schema.stamp(@record)
+        group.entities.grep(Sketchup::Face).each do |face|
+          STAMP_STORE.write(face, stamp) if STAMP_STORE.read(face)
+        end
+      end
+
+      def place_zone_group(model, entities, group)
+        if @first_version_record
+          unless BuildingVersions.state(model).nil? && BuildingVersions.index(model).empty?
+            raise CodedError.new("target.changed", "Building Versions changed before First Zone apply.")
+          end
+
+          building = entities.add_group([group])
+          BuildingVersions.set_untagged(model, building)
+          BuildingVersions.write_record(building, @first_version_record)
+          building.name = @first_version_record.fetch("name") if building.respond_to?(:name=)
+          BuildingVersions.migrate_model_version_records(model, building, @catalog) if @catalog
+          version_id = @first_version_record.fetch("id")
+          BuildingVersions.write_state(model, :active_id => version_id, :order => [version_id])
+          Names.track(model, group)
+          return [@parent_path + [building.persistent_id, group.persistent_id],
+                  [{ "kind" => "building_version", "id" => version_id, "change" => "created" }]]
+        end
+        if @adopt_version
+          target = BuildingVersions.find_writable_entry!(model, @adopt_version.fetch(:id), @adopt_version.fetch(:path))
+          placed = BuildingVersions.adopt_group(target.entity, target.transform, group, group.transformation)
+          Names.track(model, placed)
+          return [target.path + [placed.persistent_id], []]
+        end
+
+        Names.track(model, group)
+        [@parent_path + [group.persistent_id], []]
+      end
 
       def existing_group(selected)
         return selected.first if selected.length == 1 && selected.first.is_a?(Sketchup::Group)

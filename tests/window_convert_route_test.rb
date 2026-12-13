@@ -56,7 +56,7 @@ class WindowConvertRouteTest < PhComposerTestCase
 
   def test_in_an_open_zone_it_is_offered_only_on_a_face_nested_in_another
     rectangle = zone_with([ring(2, 1, 1.2, 1.5)]).first
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(@host)
     refute ROUTE.available?(read), "the Face around the rectangle"
     @model.selection.add(rectangle)
@@ -79,7 +79,7 @@ class WindowConvertRouteTest < PhComposerTestCase
     @model.entities << @group
     made = assignment_invoke("ph_composer.zones.make", "parent_path" => [], "entity_ids" => [@group.persistent_id])
     assert_equal "completed", made.fetch("status"), made.inspect
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(first)
     refute ROUTE.available?(read)
   end
@@ -140,7 +140,7 @@ class WindowConvertRouteTest < PhComposerTestCase
 
   def test_it_reviews_the_selection_in_the_open_context_and_convert_replaces_the_rectangle_in_one_undo_step
     face = zone_with([ring(2, 1, 1.2, 1.5)]).first
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(face)
     @model.selection.add(@host)
     operations = @model.operations.length
@@ -152,7 +152,7 @@ class WindowConvertRouteTest < PhComposerTestCase
     pending = dialog
     assert_equal [[path(face)]],
                  pending.fetch("groups").map { |group| group.fetch("sources").map { |row| row.fetch("path") } }
-    assert_equal [[[@group.persistent_id, @host.persistent_id]]],
+    assert_equal [[path(@host)]],
                  pending.fetch("left_out").map { |row| row.fetch("paths") }
     assert_equal operations, @model.operations.length, "the review writes nothing"
 
@@ -165,19 +165,20 @@ class WindowConvertRouteTest < PhComposerTestCase
   def test_a_selection_in_a_nested_context_names_the_whole_path
     face = zone_with([ring(2, 1, 1.2, 1.5)]).first
     outer = Sketchup::Group.new(next_id, Sketchup::Entities.new([@group]))
-    @model.entities.delete(@group)
-    @model.entities << outer
-    @model.active_path = [outer, @group]
+    building = assignment_building
+    building.entities.delete(@group)
+    building.entities << outer
+    @model.active_path = [building, outer, @group]
     @model.selection.add(face)
     run_route
     listed = dialog.fetch("groups").flat_map { |group| group.fetch("sources").map { |row| row.fetch("path") } } +
              dialog.fetch("left_out").flat_map { |row| row.fetch("paths") }
-    assert_equal [[outer.persistent_id, @group.persistent_id, face.persistent_id]], listed
+    assert_equal [[building.persistent_id, outer.persistent_id, @group.persistent_id, face.persistent_id]], listed
   end
 
   def test_a_review_is_closed_only_by_its_own_token_and_a_new_one_replaces_it
     face = zone_with([ring(2, 1, 1.2, 1.5)]).first
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(face)
     run_route
     first = dialog.fetch("token")

@@ -202,7 +202,7 @@ class ClassifyToolTest < PhComposerTestCase
     tool.choose("face_type", "Wall")
     point_at([10, 10], @faces.fetch(0))
     press([10, 10])
-    @model.active_path = [@model.entities.grep(Sketchup::Group).first]
+    @model.active_path = [building, @zone_group]
     invalidations = @view.invalidations
 
     tool.onLButtonUp(0, 10, 10, @view)
@@ -528,7 +528,7 @@ class ClassifyToolTest < PhComposerTestCase
   # Native choices assign selected Faces immediately; the secondary palette remains independent.
   def test_the_menu_assigns_one_field_at_a_time_without_starting_the_tool
     zone(1_150)
-    @model.active_path = [@zone_group]
+    @model.active_path = [building, @zone_group]
     @model.selection.add(@faces.fetch(0))
     PhComposer::Commands.install
     home = extension_menu(UI.build_context_menu)
@@ -566,7 +566,7 @@ class ClassifyToolTest < PhComposerTestCase
     refute_includes submenu_names(extension_menu(UI.build_context_menu)), type_menu
 
     @model.selection.clear
-    @model.active_path = [@zone_group]
+    @model.active_path = [building, @zone_group]
     @model.selection.add(@faces.fetch(0))
 
     assert_includes submenu_names(extension_menu(UI.build_context_menu)), type_menu
@@ -839,7 +839,7 @@ class ClassifyToolTest < PhComposerTestCase
     @zone_group.entities << nested
     face = nested.entities.to_a.first
 
-    picked = PhComposer::Zones::Occurrences.occurrence_for_path([@zone_group, nested, face])
+    picked = PhComposer::Zones::Occurrences.occurrence_for_path([building, @zone_group, nested, face])
     walked = PhComposer::Zones::Occurrences.faces(
       PhComposer::Zones::Occurrences.zones(@model).first
     ).find { |occurrence| occurrence.entity.equal?(face) }
@@ -861,7 +861,7 @@ class ClassifyToolTest < PhComposerTestCase
     @zone_group.entities << nested
     face = nested.entities.to_a.first
 
-    picked = PhComposer::Zones::Occurrences.occurrence_for_path([@zone_group, nested, face])
+    picked = PhComposer::Zones::Occurrences.occurrence_for_path([building, @zone_group, nested, face])
     walked = PhComposer::Zones::Occurrences.faces(
       PhComposer::Zones::Occurrences.zones(@model).first
     ).find { |occurrence| occurrence.entity.equal?(face) }
@@ -879,11 +879,11 @@ class ClassifyToolTest < PhComposerTestCase
   def test_a_pick_inside_an_open_edit_context_still_names_the_zone
     zone(1_490)
     tool.choose("face_type", "Wall")
-    @model.active_path = [@zone_group]
+    @model.active_path = [building, @zone_group]
     # What the host returns inside the context: the Face, with no Group above it.
     @view.picks[[10, 10]] = [@faces.fetch(0)]
 
-    assert_equal [@zone_group, @faces.fetch(0)], PhComposer::Pick.face_path(@view, 10, 10)
+    assert_equal [building, @zone_group, @faces.fetch(0)], PhComposer::Pick.face_path(@view, 10, 10)
 
     click([10, 10])
 
@@ -905,12 +905,12 @@ class ClassifyToolTest < PhComposerTestCase
                                                                   "name" => "Inner"))
     @zone_group.entities << inner
 
-    picked = PhComposer::Zones::Occurrences.occurrence_for_path([@zone_group, inner, inner_face])
+    picked = PhComposer::Zones::Occurrences.occurrence_for_path([building, @zone_group, inner, inner_face])
 
-    assert_equal [1_490, 1_495], picked.zone.path
+    assert_equal [building.persistent_id, 1_490, 1_495], picked.zone.path
     assert picked.zone.nested
     tool.choose("face_type", "Wall")
-    @view.picks[[10, 10]] = [@zone_group, inner, inner_face]
+    @view.picks[[10, 10]] = [building, @zone_group, inner, inner_face]
 
     click([10, 10])
 
@@ -922,10 +922,10 @@ class ClassifyToolTest < PhComposerTestCase
   # pass the mutability check the walked one refuses.
   def test_a_picked_path_reports_shared_storage_the_way_a_walk_does
     zone(1_470)
-    @model.entities << Sketchup::Group.new(1_480, @zone_group.entities)
+    building.entities << Sketchup::Group.new(1_480, @zone_group.entities)
     face = @faces.fetch(0)
 
-    picked = PhComposer::Zones::Occurrences.occurrence_for_path([@zone_group, face])
+    picked = PhComposer::Zones::Occurrences.occurrence_for_path([building, @zone_group, face])
 
     assert picked.zone.shared_definition
   end
@@ -968,8 +968,12 @@ class ClassifyToolTest < PhComposerTestCase
     menu.validation_procs.fetch(index).call
   end
 
+  def building
+    PhComposer::Scope.active(@model).group
+  end
+
   def point_at(coordinates, face)
-    @view.picks[coordinates] = [@zone_group, face]
+    @view.picks[coordinates] = [building, @zone_group, face]
   end
 
   def press(coordinates)
@@ -1008,7 +1012,10 @@ class ClassifyToolTest < PhComposerTestCase
     @faces = count.times.map { |index| Sketchup::Face.new(persistent_id + index + 1, {}, :points => triangle(index)) }
     @zone_group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(@faces))
     @model.entities << @zone_group
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [persistent_id] })
+    result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [persistent_id] })
+    zone_path = result.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    @zone_group = PhComposer::OccurrencePath.entity_at(@model, zone_path)
+    @faces = @zone_group.entities.to_a
   end
 
   # Two coplanar Faces sharing an Edge, and a third sharing an Edge with the second but standing in
@@ -1024,7 +1031,10 @@ class ClassifyToolTest < PhComposerTestCase
     @faces = [first, second, upright]
     @zone_group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(@faces))
     @model.entities << @zone_group
-    invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [persistent_id] })
+    result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [persistent_id] })
+    zone_path = result.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    @zone_group = PhComposer::OccurrencePath.entity_at(@model, zone_path)
+    @faces = @zone_group.entities.to_a
   end
 
   def triangle(index)

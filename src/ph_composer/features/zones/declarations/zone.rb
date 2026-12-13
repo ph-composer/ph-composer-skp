@@ -140,6 +140,15 @@ module PhComposer
                          "reads them."
       ).freeze
       ZONE_ID_RESULT = Shapes.object({ "zone_id" => Shapes::ID }).freeze
+      MAKE_RESULT = Shapes.object(
+        ZONE_ID_RESULT.fetch("properties").merge(
+          "version_id" => { "type" => "string", "pattern" => "^bvr_[A-Za-z0-9]{12}$" },
+          "version_name" => { "type" => "string" },
+          "created_version" => { "type" => "boolean" },
+          "adopted_into_version" => { "type" => "boolean" }
+        ),
+        :optional => %w[version_id version_name created_version adopted_into_version]
+      ).freeze
 
       module_function
 
@@ -332,7 +341,7 @@ module PhComposer
         feature.action("#{FEATURE_ID}.make",
                        :description => "Make one Zone from explicit entities in one edit context.",
                        :refuses => (Options::Registration::REFUSALS + %w[target.edit_path_changed]).uniq,
-                       :params => MAKE_PARAMS, :result => ZONE_ID_RESULT, :undo_name => "Make Zone",
+                       :params => MAKE_PARAMS, :result => MAKE_RESULT, :undo_name => "Make Zone",
                        :examples => [{ "parent_path" => [], "entity_ids" => [1201] }],
                        :side_effects => "Groups loose geometry when needed and writes a Zone " \
                                         "record.") do |request, proposal|

@@ -22,8 +22,11 @@ module PhComposer
       MAKE_RESULT = object({
         "group_id" => TEXT,
         "name" => described(TEXT, "The new group's name, the first free \"<kind> group N\" of its kind."),
-        "removed_faces" => described(COUNT, "The Faces the lines alone closed, erased in the same Undo step.")
-      }).freeze
+        "removed_faces" => described(COUNT, "The Faces the lines alone closed, erased in the same Undo step."),
+        "adopted_into_version" => { "type" => "boolean" },
+        "version_id" => { "type" => "string", "pattern" => "^bvr_[A-Za-z0-9]{12}$" },
+        "version_name" => TEXT
+      }, :optional => %w[adopted_into_version version_id version_name]).freeze
       LOCATE_RESULT = object({ "path" => PATH.merge("description" => "The edit path afterwards."),
                                "selected" => COUNT }).freeze
       # One locate takes a whole run, however long, since a second call would replace the first selection. The bound

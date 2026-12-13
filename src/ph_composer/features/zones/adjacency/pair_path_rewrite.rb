@@ -9,6 +9,8 @@ module PhComposer
       class RewritePairPathsStep
         attr_reader :affected
 
+        LOCKED_MESSAGE = "Cannot rewrite adjacency records inside a locked Zone or Group. Unlock it first. " \
+                         "Nothing was written."
         SHARED_MESSAGE = "Cannot duplicate a Building Version whose paired Surface Faces sit in shared storage " \
                          "(a ComponentInstance or shared Group). Make unique or explode it first. Nothing was written."
 
@@ -17,13 +19,99 @@ module PhComposer
           return unless entry&.group?
 
           zones = Occurrences.zones(Scope.for_entry(model, entry))
-          shared = zones.any? do |zone|
-            Occurrences.faces(zone).any? do |occurrence|
+          shared = false
+          zones.each do |zone|
+            Occurrences.faces(zone).each do |occurrence|
+              next unless Faces::FACE_STORE.marks?(occurrence.entity)
+
               record = Faces::FACE_STORE.read(occurrence.entity)
-              record && record["adjacency"].is_a?(Hash) && shared_face_storage?(occurrence)
+              face_record_id!(record)
+              shared ||= record["adjacency"].is_a?(Hash) && shared_face_storage?(occurrence)
             end
           end
           raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared
+        end
+
+        def self.check_adopt_outside!(model)
+          scope = Scope.active(model)
+          outside = Occurrences.outside_zones(model)
+          active = scope.versioned? ? Occurrences.zones(scope) : []
+          all_zones = active + outside
+          zones_by_id = unique_zones_by_id(all_zones)
+          faces_by_id = unique_faces_by_id(all_zones)
+          moving_ids = outside.map { |z| z.record.fetch("id") }.select { |id| zones_by_id.key?(id) }
+          check_pair_rewrites!(faces_by_id, zones_by_id, moving_ids)
+        end
+
+        def self.check_pair_rewrites!(faces_by_id, zones_by_id, moving_ids)
+          faces_by_id.each_value do |occurrence, before|
+            adj = before["adjacency"]
+            next unless adj.is_a?(Hash)
+            next unless will_rewrite?(adj, zones_by_id, faces_by_id, moving_ids)
+
+            raise CodedError.new("target.locked", LOCKED_MESSAGE) if locked_face_storage?(occurrence)
+            raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared_face_storage?(occurrence)
+          end
+        end
+
+        def self.will_rewrite?(adjacency, zones_by_id, faces_by_id, moving_ids)
+          %w[self counterpart].any? do |side|
+            endpoint = adjacency[side]
+            next false unless endpoint.is_a?(Hash)
+
+            zone_id = endpoint["zone_id"]
+            zone_path = zones_by_id[zone_id]
+            target_face = faces_by_id[endpoint["entity_id"]]
+            next false unless zone_path && target_face
+
+            moving_ids.include?(zone_id) || endpoint["zone_path"] != zone_path ||
+              endpoint["entity_path"] != target_face.first.path
+          end
+        end
+
+        def self.unique_zones_by_id(zones)
+          counts = zones.map { |zone| zone.record.fetch("id") }.tally
+          zones.each_with_object({}) do |zone, map|
+            id = zone.record.fetch("id")
+            map[id] = zone.path if counts[id] == 1
+          end
+        end
+
+        def self.unique_faces_by_id(zones)
+          counts = Hash.new(0)
+          found = {}
+          zones.each do |zone|
+            Occurrences.faces(zone).each do |occurrence|
+              next unless Faces::FACE_STORE.marks?(occurrence.entity)
+
+              record = Faces::FACE_STORE.read(occurrence.entity)
+              id = face_record_id!(record)
+              counts[id] += 1
+              found[id] = [occurrence, record]
+            end
+          end
+          found.select { |id, _pair| counts[id] == 1 }
+        end
+
+        def self.face_record_id!(record)
+          id = record.is_a?(Hash) ? record["id"] : nil
+          return id if id.is_a?(String) && id.valid_encoding? && id.ascii_only? && Faces::ID_PATTERN.match?(id)
+
+          raise CodedError.new("record.unreadable", "A Face record has an invalid id.")
+        end
+        private_class_method :check_pair_rewrites!, :will_rewrite?, :face_record_id!
+
+        def self.locked_face_storage?(occurrence)
+          return true if occurrence.zone.locked_parent || occurrence.zone.entity.locked?
+
+          entities = occurrence.zone.entity.entities
+          occurrence.path[0...-1].any? do |persistent_id|
+            child = entities.to_a.find { |item| item.persistent_id == persistent_id }
+            return true if child.nil? || (child.respond_to?(:locked?) && child.locked?)
+
+            entities = OccurrencePath.contents(child)
+            false
+          end
         end
 
         def self.shared_face_storage?(occurrence)
@@ -39,8 +127,9 @@ module PhComposer
           end
         end
 
-        def initialize(slot_key:)
+        def initialize(slot_key:, check_locked: false)
           @slot_key = slot_key
+          @check_locked = check_locked
           @affected = []
           @rewritten = nil
         end
@@ -62,8 +151,8 @@ module PhComposer
 
           scope = Scope.for_entry(model, entry)
           zones = Occurrences.zones(scope)
-          zones_by_id = zones.to_h { |zone| [zone.record.fetch("id"), zone.path] }
-          faces_by_id = collect_faces(zones)
+          zones_by_id = self.class.unique_zones_by_id(zones)
+          faces_by_id = self.class.unique_faces_by_id(zones)
           rewrite_faces(faces_by_id, zones_by_id)
         end
 
@@ -76,19 +165,6 @@ module PhComposer
 
         private
 
-        def collect_faces(zones)
-          faces = {}
-          zones.each do |zone|
-            Occurrences.faces(zone).each do |occurrence|
-              record = Faces::FACE_STORE.read(occurrence.entity)
-              next unless record
-
-              faces[record.fetch("id")] = [occurrence, record]
-            end
-          end
-          faces
-        end
-
         def rewrite_faces(faces_by_id, zones_by_id)
           updates = []
           faces_by_id.each_value do |occurrence, before|
@@ -97,6 +173,9 @@ module PhComposer
             after = updated_record(before, zones_by_id, faces_by_id)
             next unless after
 
+            if @check_locked && self.class.locked_face_storage?(occurrence)
+              raise CodedError.new("target.locked", LOCKED_MESSAGE)
+            end
             if self.class.shared_face_storage?(occurrence)
               raise CodedError.new("target.shared_definition", SHARED_MESSAGE)
             end

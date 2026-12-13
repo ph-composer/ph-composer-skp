@@ -43,6 +43,8 @@ module WindowConvertFixtures
     @model.entities << @group
     result = assignment_invoke("ph_composer.zones.make", "parent_path" => [], "entity_ids" => [@group.persistent_id])
     assert_equal "completed", result.fetch("status"), result.inspect
+    zone_path = result.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
+    @group = PhComposer::OccurrencePath.entity_at(@model, zone_path)
     @host = host
     faces
   end
@@ -63,7 +65,7 @@ module WindowConvertFixtures
   end
 
   def path(face)
-    [@group.persistent_id, face.persistent_id]
+    (PhComposer::Scope.active(@model).entry&.path || []) + [@group.persistent_id, face.persistent_id]
   end
 
   def host_reference

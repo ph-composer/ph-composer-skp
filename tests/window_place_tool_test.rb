@@ -31,7 +31,8 @@ class WindowPlaceToolTest < PhComposerTestCase
     @view = @model.active_view
     @notices = []
     PhComposer::Sessions.on_notice { |session, message, tone| @notices << [message, tone] if session == @session }
-    @picked = { :path => [@group, @face], :point => Geom::Point3d.new(2 / 0.0254, 0, 1 / 0.0254) }
+    @picked = { :path => [assignment_building, @group, @face],
+                :point => Geom::Point3d.new(2 / 0.0254, 0, 1 / 0.0254) }
   end
 
   def choose(params = {})
@@ -341,28 +342,28 @@ class WindowPlaceToolTest < PhComposerTestCase
     menu = PhComposer::Registry.current.menu_items.fetch("#{W::FEATURE_ID}.place_tool.menu")
     read = PhComposer::HandlerRequest.for(@session, :owner => W::FEATURE_ID, :name => menu.name)
     assert menu.available.call(read), "an empty selection still offers the tool"
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(@face)
     assert menu.available.call(read), "a Zone Face keeps it"
     @model.active_path = []
     @model.selection.clear
     space = Sketchup::Group.new(1500, Sketchup::Entities.new([]))
     PhComposer::Spaces::SPACE_STORE.write(space, "id" => "spc_AAAAAAAAAAAA")
-    @model.entities << space
+    assignment_building.entities << space
     @model.selection.add(space)
     refute menu.available.call(read), "a Space"
     @model.selection.clear
     segment = Sketchup::Face.new(1502)
     PhComposer::Spaces::FLOOR_SEGMENT_STORE.write(segment, "id" => "fsg_AAAAAAAAAAAA")
     volume = Sketchup::Group.new(1501, Sketchup::Entities.new([segment]))
-    @model.entities << volume
-    @model.active_path = [volume]
+    assignment_building.entities << volume
+    @model.active_path = [assignment_building, volume]
     @model.selection.add(segment)
     refute menu.available.call(read), "a Floor Segment in an open Volume"
   end
 
   def test_selected_face_context_menu_routes_through_public_choose
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(@face)
     read = PhComposer::HandlerRequest.for(@session, :owner => W::FEATURE_ID,
                                                     :name => "#{W::FEATURE_ID}.place_tool.face_menu")
@@ -474,7 +475,7 @@ class WindowPlaceToolTest < PhComposerTestCase
     dictionary = "ph_composer.records.#{W::TYPE_KIND}"
     record = JSON.parse(@model.get_attribute(dictionary, @type_id)).merge("rows_m" => "broken")
     @model.set_attribute(dictionary, @type_id, JSON.generate(record))
-    @model.active_path = [@group]
+    @model.active_path = [assignment_building, @group]
     @model.selection.add(@face)
     menus = PhComposer::Commands.install_feature_menus(UI::Menu.new("Context"), :contextual => true)
     labels = menus.fetch(W::ViewportRegistration::MENU).entries.map(&:first)
@@ -565,11 +566,14 @@ class WindowPlaceToolTest < PhComposerTestCase
     first = units.first.fetch("reference")
     shared_group = Sketchup::Group.new(3000, @group.entities)
     shared_group.transformation = Geom::Transformation.translation([1000, 200, 0])
-    @model.entities << shared_group
-    second = first.merge("entity_path" => [3000, first.fetch("entity_path").last])
+    building = assignment_building
+    building.entities << shared_group
+    building_path = PhComposer::Scope.active(@model).entry.path
+    second = first.merge("entity_path" => building_path + [3000, first.fetch("entity_path").last])
     all = W::Units::Occurrences.all(@model)
     assert_same all[0].entity, all[1].entity
     refute_equal all[0].transform.to_a, all[1].transform.to_a
+    @model.active_path = [building]
     before = @model.operations.length
     revision = @session.revision
     [first, second].zip([@group, shared_group]).each do |reference, ancestor|
@@ -580,7 +584,7 @@ class WindowPlaceToolTest < PhComposerTestCase
       assert_equal [ancestor], @model.selection.to_a
       assert_equal [ancestor], @view.zoomed.last
     end
-    assert_nil @model.active_path
+    assert_equal [building], @model.active_path
     assert_equal before, @model.operations.length
     assert_equal revision, @session.revision
   end
@@ -593,17 +597,19 @@ class WindowPlaceToolTest < PhComposerTestCase
     unit = W::Units::Occurrences.resolve(@model, reference).entity
     shared_group = Sketchup::Group.new(3000, @group.entities)
     shared_group.transformation = Geom::Transformation.translation([1000, 0, 0])
-    @model.entities << shared_group
-    @model.active_path = [@group]
+    building = assignment_building
+    building.entities << shared_group
+    building_path = PhComposer::Scope.active(@model).entry.path
+    @model.active_path = [building, @group]
     own = W::Units::Locate.call(@model, [reference])
     assert_equal [reference], own.fetch("units")
     assert_equal [unit], @model.selection.to_a
     assert_equal [unit], @view.zoomed.last
-    other = reference.merge("entity_path" => [3000, reference.fetch("entity_path").last])
+    other = reference.merge("entity_path" => building_path + [3000, reference.fetch("entity_path").last])
     result = W::Units::Locate.call(@model, [other])
     assert_equal [other], result.fetch("units")
     assert_empty @model.selection.to_a
-    assert_equal [shared_group], @view.zoomed.last
-    assert_equal [@group], @model.active_path
+    assert_equal [building], @view.zoomed.last
+    assert_equal [building, @group], @model.active_path
   end
 end

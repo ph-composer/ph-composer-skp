@@ -9,19 +9,22 @@ module PhComposer
     class MakeStep
       attr_reader :affected
 
-      def initialize(spec:, record:, name:, parent_path:, edge_ids:, face_ids: [])
+      def initialize(spec:, record:, name:, parent_path:, edge_ids:, face_ids: [], adopt_version: nil)
         @spec = spec
         @record = DeepCopy.frozen(record)
         @name = name.dup.freeze
         @parent_path = parent_path.dup.freeze
         @edge_ids = edge_ids.dup.freeze
         @face_ids = face_ids.dup.freeze
+        @adopt_version = adopt_version && DeepCopy.frozen(adopt_version)
         @affected = [{ "kind" => spec.group_noun, "id" => @record.fetch("id"), "change" => "created" }]
       end
 
       def descriptor
-        { "name" => "make_#{@spec.group_noun}", "record" => @record, "group_name" => @name,
-          "parent_path" => @parent_path, "edge_ids" => @edge_ids, "face_ids" => @face_ids }
+        base = { "name" => "make_#{@spec.group_noun}", "record" => @record, "group_name" => @name,
+                 "parent_path" => @parent_path, "edge_ids" => @edge_ids, "face_ids" => @face_ids }
+        base["adopt_version"] = @adopt_version if @adopt_version
+        base
       end
 
       def temporary_ids
@@ -47,8 +50,17 @@ module PhComposer
         group = entities.add_group(lines)
         group.name = @name
         @spec.group_store.write(group, @record)
+        group_path = if @adopt_version
+                       target = BuildingVersions.find_writable_entry!(model, @adopt_version.fetch(:id),
+                                                                      @adopt_version.fetch(:path))
+                       placed = BuildingVersions.adopt_group(target.entity, target.transform, group,
+                                                             group.transformation)
+                       target.path + [placed.persistent_id]
+                     else
+                       @parent_path + [group.persistent_id]
+                     end
         @affected = [@affected.first.merge("reference" => { "group_id" => @record.fetch("id"),
-                                                            "group_path" => @parent_path + [group.persistent_id] })]
+                                                            "group_path" => group_path })]
       end
 
       private

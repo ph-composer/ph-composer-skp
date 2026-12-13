@@ -52,7 +52,7 @@ class WindowConvertReviewTest < PhComposerTestCase
     scope = PhComposer::Operations::EntityScope.new([])
     before = [scope.capture(@model), @model.selection.to_a, @model.active_path, @model.operations.length]
 
-    found = assignment_query("ph_composer.windows.units.convert_candidates", "path" => [@group.persistent_id])
+    found = assignment_query("ph_composer.windows.units.convert_candidates", "path" => assignment_zone_path(@group))
 
     assert_equal before, [scope.capture(@model), @model.selection.to_a, @model.active_path, @model.operations.length]
     rows = found.fetch("candidates")
@@ -65,7 +65,7 @@ class WindowConvertReviewTest < PhComposerTestCase
     assert_equal 0, assignment_query("ph_composer.windows.units.convert_candidates",
                                      "path" => [empty.persistent_id]).fetch("total")
     @group.locked = true
-    locked = assignment_query("ph_composer.windows.units.convert_candidates", "path" => [@group.persistent_id])
+    locked = assignment_query("ph_composer.windows.units.convert_candidates", "path" => assignment_zone_path(@group))
     assert_equal ["target.locked"] * 2, locked.fetch("candidates").map { |row| row.dig("refusal", "code") }
   end
 
@@ -101,7 +101,7 @@ class WindowConvertReviewTest < PhComposerTestCase
 
   def test_a_face_that_is_no_rectangle_and_a_missing_path_are_each_left_out
     face = zone_with([[[2, 1], [3, 1], [3, 2], [2.5, 3], [2, 2]]]).first
-    result = review(path(face), [@group.persistent_id, 999_999])
+    result = review(path(face), path(face)[0...-1] + [999_999])
     assert_equal %w[target.not_found window.not_rectangle].sort, left_out_codes(result).sort
   end
 
@@ -110,10 +110,12 @@ class WindowConvertReviewTest < PhComposerTestCase
     holed = Sketchup::Face.new(next_id, {}, :points => ring(5, 1, 2, 2).map { |point| inches(*point) },
                                             :holes => [ring(5.5, 1.5, 0.5, 0.5).map { |point| inches(*point) }])
     edge = Sketchup::Edge.new(next_id, inches(0, 0), inches(1, 0))
-    @model.entities << holed << edge
+    building = assignment_building
+    building.entities << holed << edge
     @group.locked = true
     assert_equal %w[target.locked target.wrong_kind window.not_rectangle],
-                 left_out_codes(review(path(face), [holed.persistent_id], [edge.persistent_id])).sort
+                 left_out_codes(review(path(face), [building.persistent_id, holed.persistent_id],
+                                       [building.persistent_id, edge.persistent_id])).sort
   end
 
   def test_the_review_reads_alike_in_any_order
@@ -156,8 +158,8 @@ class WindowConvertReviewTest < PhComposerTestCase
   def loose_rectangle(left, bottom, width, height, offset_y: 0.0)
     points = ring(left, bottom, width, height).map { |x, z| inches(x, z, offset_y) }
     face = Sketchup::Face.new(next_id, {}, :points => points)
-    @model.entities << face
-    [face.persistent_id]
+    (assignment_building&.entities || @model.entities) << face
+    (PhComposer::Scope.active(@model).entry&.path || []) + [face.persistent_id]
   end
 
   def test_a_rectangle_outside_every_zone_coplanar_and_within_finds_its_host_by_geometry
@@ -190,10 +192,11 @@ class WindowConvertReviewTest < PhComposerTestCase
     rings = [ring(5, 2, 0.6, 1.5), ring(5.6, 2, 0.6, 1.5)]
     faces = rings.zip(edges_of(rings, shared)).map do |points, edges|
       face = Sketchup::Face.new(next_id, {}, :points => points.map { |point| inches(*point) }, :edges => edges)
-      @model.entities << face
+      assignment_building.entities << face
       face
     end
-    groups = review(*faces.map { |face| [face.persistent_id] }).fetch("groups")
+    b_path = PhComposer::Scope.active(@model).entry.path
+    groups = review(*faces.map { |face| b_path + [face.persistent_id] }).fetch("groups")
     assert_equal [[0.6, 0.6]], groups.map { |group| group.fetch("columns_m") }
   end
 
@@ -238,8 +241,10 @@ class WindowConvertReviewTest < PhComposerTestCase
     face = Sketchup::Face.new(next_id, {}, :points => ring(5, 2, 1, 1).map { |point| inches(*point) })
     shared = Sketchup::Entities.new([face])
     original = Sketchup::Group.new(next_id, shared)
-    @model.entities << original << Sketchup::Group.new(next_id, shared)
-    assert_equal ["target.shared_definition"], left_out_codes(review([original.persistent_id, face.persistent_id]))
+    building = assignment_building
+    building.entities << original << Sketchup::Group.new(next_id, shared)
+    assert_equal ["target.shared_definition"],
+                 left_out_codes(review([building.persistent_id, original.persistent_id, face.persistent_id]))
   end
 
   def test_a_rectangle_on_a_face_filling_a_hole_is_hosted_by_that_face_alone
@@ -264,7 +269,8 @@ class WindowConvertReviewTest < PhComposerTestCase
 
   def test_surface_host_is_refused_with_placements_code
     assignment_pair(7000)
-    @group = @model.entities.to_a.find { |entity| entity.persistent_id == 7000 }
+    zone_path = assignment_query("ph_composer.zones.list").dig("zones", 0, "reference", "zone_path")
+    @group = PhComposer::OccurrencePath.entity_at(@model, zone_path)
     host = @group.entities.to_a.grep(Sketchup::Face).first
     points = [[1, 1], [2, 1], [2, 2], [1, 2]].map { |y, z| Geom::Point3d.new(0, y / 0.0254, z / 0.0254) }
     edges = points.each_with_index.map { |point, index| Sketchup::Edge.new(next_id, point, points[(index + 1) % 4]) }

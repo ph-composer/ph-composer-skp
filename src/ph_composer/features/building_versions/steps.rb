@@ -2,33 +2,6 @@
 
 module PhComposer
   module BuildingVersions
-    # Rollback verification scope covering the Model's Building Versions state dictionary, every indexed
-    # Building Version's flags/visibility/record/name, and the active edit path.
-    class MutationScope
-      def path
-        ["ph_composer.building_versions.state"]
-      end
-
-      def capture(model)
-        state_attr = model.attribute_dictionary(MODEL_DICTIONARY)&.[](MODEL_KEY)
-        versions = BuildingVersions.index(model).map do |entry|
-          entity = entry.entity
-          [entry.path, entry.state, entity.get_attribute(VERSION_DICTIONARY, VERSION_STORE.key),
-           entity.respond_to?(:name) ? entity.name : nil,
-           entity.respond_to?(:hidden?) ? entity.hidden? : nil,
-           entity.respond_to?(:locked?) ? entity.locked? : nil]
-        end
-        CanonicalJson.digest("state" => state_attr, "versions" => versions,
-                             "edit_path" => EditContext.current_ids(model))
-      end
-
-      def unchanged?(model, before)
-        capture(model) == before
-      rescue StandardError
-        false
-      end
-    end
-
     # Action steps for Building Versions. Each step resolves live entries by version id and path inside
     # apply, keeps rollback deterministic, and leaves no open edit context inside a Group being hidden,
     # locked, or erased.
@@ -300,6 +273,88 @@ module PhComposer
         active_id = BuildingVersions.state(model)&.fetch("active_id", nil)
         active = active_id ? entries.find { |item| item.id == active_id } : nil
         BuildingVersions.apply_visibility(model, active, entries)
+      end
+    end
+
+    class AdoptOutsideStep
+      attr_reader :affected
+
+      def initialize(outside_paths:, slot_key:, create_record: nil, catalog: nil, target_id: nil, target_path: nil)
+        @outside_paths = outside_paths.map { |path| path.dup.freeze }.freeze
+        @slot_key = slot_key
+        @create_record = create_record && DeepCopy.frozen(create_record)
+        @catalog = catalog
+        @target_id = target_id
+        @target_path = target_path&.dup&.freeze
+        @affected = initial_affected
+      end
+
+      def descriptor
+        base = { "name" => "adopt_outside_geometry", "outside_paths" => @outside_paths, "slot_key" => @slot_key }
+        base["create_record"] = @create_record if @create_record
+        base["target_id"] = @target_id if @target_id
+        base["target_path"] = @target_path if @target_path
+        base
+      end
+
+      def temporary_ids
+        @create_record ? [@create_record.fetch("id")] : []
+      end
+
+      def apply(model, slots)
+        Steps.close_edit_context!(model) unless EditContext.current(model).empty?
+        entries = BuildingVersions.outside_entries(model)
+        raise CodedError.new("target.changed", "Outside geometry changed before adoption.") unless
+          entries.map(&:path) == @outside_paths
+
+        BuildingVersions.check_outside_entries!(entries)
+
+        @create_record ? apply_create(model, entries, slots) : apply_into_existing(model, entries, slots)
+      end
+
+      private
+
+      def initial_affected
+        return [{ "kind" => "building_version", "id" => @target_id, "change" => "updated" }] if @target_id
+
+        [{ "kind" => "building_version", "id" => @create_record.fetch("id"), "change" => "created" }]
+      end
+
+      def apply_create(model, entries, slots)
+        unless BuildingVersions.state(model).nil? && BuildingVersions.index(model).empty?
+          raise CodedError.new("target.changed", "Building Versions changed before adoption.")
+        end
+
+        direct, nested = entries.partition { |entry| entry.path.length == 1 }
+        building = build_first_group(model, direct, nested)
+        nested.each do |entry|
+          BuildingVersions.adopt_group(building, building.transformation, entry.entity, entry.transform)
+        end
+        BuildingVersions.set_untagged(model, building)
+        BuildingVersions.write_record(building, @create_record)
+        building.name = @create_record.fetch("name") if building.respond_to?(:name=)
+        BuildingVersions.migrate_model_version_records(model, building, @catalog) if @catalog
+        version_id = @create_record.fetch("id")
+        BuildingVersions.write_state(model, :active_id => version_id, :order => [version_id])
+        slots[@slot_key] = { "version_id" => version_id, "group_path" => [building.persistent_id] }
+      end
+
+      def build_first_group(model, direct, nested)
+        root = OccurrencePath.root_entities(model)
+        return root.add_group(direct.map(&:entity)) unless direct.empty?
+
+        first = nested.shift
+        placed_first = BuildingVersions.re_place_group(root, Geom::Transformation.new,
+                                                       first.entity, first.transform)
+        root.add_group([placed_first])
+      end
+
+      def apply_into_existing(model, entries, slots)
+        target = BuildingVersions.find_writable_entry!(model, @target_id, @target_path)
+        entries.each do |entry|
+          BuildingVersions.adopt_group(target.entity, target.transform, entry.entity, entry.transform)
+        end
+        slots[@slot_key] = { "version_id" => target.id, "group_path" => target.path }
       end
     end
   end

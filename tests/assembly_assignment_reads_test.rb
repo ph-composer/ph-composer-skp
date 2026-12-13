@@ -94,8 +94,8 @@ class AssemblyAssignmentReadsTest < PhComposerTestCase
   end
 
   def assignment_entity(row)
-    group = @model.entities.to_a.find { |entity| entity.persistent_id == row.dig("reference", "zone_path").last }
-    group.entities.to_a.find { |entity| entity.persistent_id == row.dig("reference", "entity_path").last }
+    ref = row.fetch("reference")
+    PhComposer::OccurrencePath.entity_at(@model, ref.fetch("zone_path") + [ref.fetch("entity_path").last])
   end
 
   def test_colour_mode_uses_effective_read_colour_and_marks_absent_and_dangling
@@ -133,7 +133,7 @@ class AssemblyAssignmentReadsTest < PhComposerTestCase
     assignment_classify(assignment_faces, "face_type" => { "mode" => "set", "value" => "Wall" })
     assignment_assembly("A floor", "type" => "Floor")
     wall = assignment_assembly("Z wall", "type" => "Wall")
-    @model.active_path = [group]
+    @model.active_path = [assignment_building, group]
     @model.selection.add(entities.first)
     selection = assignment_query("#{FACE_PREFIX}.selection")
     assert_equal assignment_faces.first.fetch("values"), selection.fetch("targets").first.fetch("expected_values")

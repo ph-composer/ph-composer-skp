@@ -57,7 +57,7 @@ class WindowConvertTest < PhComposerTestCase
 
   # The Zone Group as the Model holds it now: a native Undo restores a copy of the entities.
   def zone_group
-    @model.entities.to_a.find { |entity| entity.persistent_id == @group.persistent_id }
+    assignment_building.entities.to_a.find { |entity| entity.persistent_id == @group.persistent_id }
   end
 
   def live_faces
@@ -124,9 +124,9 @@ class WindowConvertTest < PhComposerTestCase
     outside = Sketchup::Face.new(next_id, {}, :points => points, :edges => edges)
     neighbour = Sketchup::Face.new(next_id, {}, :points => ring(6, 1, 1, 1).map { |point| inches(*point) },
                                                 :edges => [edges[1]])
-    edges.each { |edge| @model.entities << edge }
-    @model.entities << outside << neighbour
-    review_result = review([outside.persistent_id])
+    edges.each { |edge| assignment_building.entities << edge }
+    assignment_building.entities << outside << neighbour
+    review_result = review([assignment_building.persistent_id, outside.persistent_id])
     assert_empty review_result.fetch("left_out")
     groups = groups_from(review_result)
     before = @model.operations.length
@@ -136,9 +136,9 @@ class WindowConvertTest < PhComposerTestCase
     outside.transform!(Geom::Transformation.new([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -39.37, 0, 0, 1]))
     value = converted(groups)
     assert_equal 1, value.fetch("units").length
-    assert_empty @model.entities.to_a.grep(Sketchup::Face).map(&:persistent_id) & [outside.persistent_id]
+    assert_empty assignment_building.entities.to_a.grep(Sketchup::Face).map(&:persistent_id) & [outside.persistent_id]
     # The Edge it shares with an unconverted loose Face stays; its other three go.
-    assert_equal [edges[1].persistent_id], edge_ids(@model.entities) & edges.map(&:persistent_id)
+    assert_equal [edges[1].persistent_id], edge_ids(assignment_building.entities) & edges.map(&:persistent_id)
     assert_equal host_reference, units.first.fetch("host")
     assert_equal 1, live_host.loops.length
   end
@@ -268,8 +268,8 @@ class WindowConvertTest < PhComposerTestCase
     end
     face = Sketchup::Face.new(next_id, {}, :points => points, :edges => edges)
     group = Sketchup::Group.new(next_id, Sketchup::Entities.new([face] + edges))
-    @model.entities << group
-    [group.persistent_id, face.persistent_id]
+    assignment_building.entities << group
+    [assignment_building.persistent_id, group.persistent_id, face.persistent_id]
   end
 
   def test_overlapping_rectangles_in_separate_groups_are_refused_and_nothing_changes

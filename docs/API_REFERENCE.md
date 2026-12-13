@@ -74075,6 +74075,79 @@ Example params:
 }
 ```
 
+### `ph_composer.building_versions.adopt_outside`
+
+Adopt root Zones, Spaces, and line groups outside every Building Group into the active Building Version, or group them into the first Building Version in an unversioned file, leaving site Shading outside. Owner: `ph_composer.building_versions`.
+
+Undo step: Adopt Outside Geometry. Re-places or groups outside building geometry into the active Building Group and rewrites internal adjacency pair paths.
+
+Refuses: `copy.rule_missing`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version_id",
+    "version_name",
+    "created_version",
+    "adopted_count"
+  ],
+  "properties": {
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "version_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    },
+    "created_version": {
+      "type": "boolean"
+    },
+    "adopted_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+Example params:
+
+```json
+{
+  "name": "Building"
+}
+```
+
 ### `ph_composer.building_versions.delete`
 
 Delete one unlocked Building Version and activate the next remaining one. Owner: `ph_composer.building_versions`.
@@ -74142,7 +74215,7 @@ Copy a Building Version Group with all nested geometry and version-owned records
 
 Undo step: Duplicate Building Version. Copies the Building Group, updates visibility and locks, and activates the copy.
 
-Refuses: `building_version.duplicate_name`, `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
+Refuses: `building_version.duplicate_name`, `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -80828,6 +80901,16 @@ Result:
       "type": "integer",
       "minimum": 0,
       "description": "The Faces the lines alone closed, erased in the same Undo step."
+    },
+    "adopted_into_version": {
+      "type": "boolean"
+    },
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$"
+    },
+    "version_name": {
+      "type": "string"
     }
   }
 }
@@ -93867,6 +93950,16 @@ Result:
       "type": "integer",
       "minimum": 0,
       "description": "The Faces the lines alone closed, erased in the same Undo step."
+    },
+    "adopted_into_version": {
+      "type": "boolean"
+    },
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$"
+    },
+    "version_name": {
+      "type": "string"
     }
   }
 }
@@ -122317,6 +122410,19 @@ Result:
   "properties": {
     "zone_id": {
       "type": "string"
+    },
+    "version_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$"
+    },
+    "version_name": {
+      "type": "string"
+    },
+    "created_version": {
+      "type": "boolean"
+    },
+    "adopted_into_version": {
+      "type": "boolean"
     }
   }
 }
@@ -133653,3 +133759,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.125 | 2026-12-12 | Catalog record kinds publish home (model or version) in discover and describe. Building Segments, Levels, Zone option settings, Attached zones, Dwellings and installed mechanical equipment belong to the building version; heat pump equipment models and shared catalog definitions stay on the Model. |
 | 1.126 | 2026-12-12 | ph_composer.piping.pipe_types.usage and ph_composer.ducting.duct_types.usage return file-wide usage counts, lengths and affected versions across all Building Versions, while pipe_types and duct_types list and all keep active-version used_length_m. |
 | 1.127 | 2026-12-12 | New ph_composer.building_versions feature adds list, user-only lifecycle actions (duplicate, switch, delete, rename, reorder, set_existing, set_locked) with user_only metadata on describe (refused to agent callers as access.user_required), transition ph_composer.building_versions.paths_changed, and target.locked enforcement across active Locked versions. |
+| 1.128 | 2026-12-12 | First Zone wraps in "Building" and migrates version-home records; root zones.make, piping.groups.make, and ducting.groups.make adopt into the active Building Version; new user-only ph_composer.building_versions.adopt_outside groups or adopts outside geometry leaving site Shading outside. |

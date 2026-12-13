@@ -203,7 +203,7 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
     assert_equal 1, result.fetch("removed_extensions_total")
     refute_includes segment_ids, annex_id
     @model.undo
-    restored = O::SEGMENTS.store.read(@model, annex_id)
+    restored = O::SEGMENTS.store.read(PhComposer::Scope.active(@model).group, annex_id)
     assert_equal({ "note" => "settings" }, restored.dig("extension_data", extension.namespace, "payload"))
 
     default_id = query("#{O::PREFIX}.all").fetch("default_segment_id")
@@ -211,7 +211,8 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
                                                     "target_id" => default_id))
     assert_equal [[{ "id" => annex_id, "namespaces" => [extension.namespace] }], 1],
                  merged.values_at("removed_extensions", "removed_extensions_total")
-    assert_empty O::SEGMENTS.store.read(@model, default_id).fetch("extension_data", {}), "settings are never merged"
+    assert_empty O::SEGMENTS.store.read(PhComposer::Scope.active(@model).group, default_id).fetch("extension_data", {}),
+                 "settings are never merged"
   end
 
   def test_an_option_rewrite_leaves_the_zone_and_its_stamps_at_schema_three
@@ -243,13 +244,15 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
     completed(set_segment([zone_row(joined)], nil))
     group = group_of(joined)
     members = group.entities.to_a
-    @model.entities.delete(group)
-    members.each { |face| @model.entities << face }
+    building = PhComposer::Scope.active(@model).group
+    building.entities.delete(group)
+    members.each { |face| building.entities << face }
     offer = query("#{Z::FEATURE_ID}.list").fetch("restorable").first
     assert_equal joined, offer.fetch("zone_id")
     assert_nil offer.fetch("building_segment")
 
-    completed(invoke("#{Z::FEATURE_ID}.restore", "parent_path" => [], "zone_id" => joined))
+    @model.active_path = [building]
+    completed(invoke("#{Z::FEATURE_ID}.restore", "parent_path" => [building.persistent_id], "zone_id" => joined))
     assert_equal [3, nil], record(joined).values_at("schema_version", "building_segment_id")
   end
 
@@ -355,7 +358,8 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
 
   # The stub's Undo restores a copy of the entities, so a Zone is found again by id after each step.
   def group_of(zone_id)
-    @model.entities.grep(Sketchup::Group).find { |group| Z::ZONE_STORE.read(group)&.fetch("id") == zone_id }
+    container = PhComposer::Scope.active(@model).group&.entities || @model.entities
+    container.grep(Sketchup::Group).find { |group| Z::ZONE_STORE.read(group)&.fetch("id") == zone_id }
   end
 
   def record(zone_id)

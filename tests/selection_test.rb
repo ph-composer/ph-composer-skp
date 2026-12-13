@@ -20,6 +20,7 @@ class SelectionTest < PhComposerTestCase
     @level_id = create_zone_option("level", "L2")
     create_zone_option("level", "L3")
     @groups = [make_zone(100), make_zone(200)]
+    @model.active_path = [building]
     select(*@groups)
     @operation_count = @model.operations.length
   end
@@ -27,7 +28,9 @@ class SelectionTest < PhComposerTestCase
   def test_zone_query_is_detached_and_batch_changes_one_attribute_with_one_undo
     read = query("ph_composer.zones.selection")
     rows = read.dig("value", "zones")
-    assert_equal [[100], [200]], rows.map { |row| row.dig("reference", "zone_path") }
+    assert_equal [[building.persistent_id, @groups.first.persistent_id],
+                  [building.persistent_id, @groups.last.persistent_id]],
+                 rows.map { |row| row.dig("reference", "zone_path") }
     assert_equal %w[Zone\ 1 Zone\ 2], rows.map { |row| row.dig("values", "name") }
     before = @groups.map { |group| ZONES::ZONE_STORE.read(group) }
     before.first["user_data"] = { "test.note" => "retain" }
@@ -41,13 +44,13 @@ class SelectionTest < PhComposerTestCase
     assert_equal ["Edit Selected Zones", true, :committed], @model.operations.last
     assert_equal @operation_count + 1, @model.operations.length
     assert @model.undo
-    assert @model.entities.grep(Sketchup::Group).all? { |group| ZONES::ZONE_STORE.read(group).fetch("level_id").nil? }
+    assert building.entities.grep(Sketchup::Group).all? { |group| ZONES::ZONE_STORE.read(group).fetch("level_id").nil? }
     assert @model.redo
-    assert @model.entities.grep(Sketchup::Group).all? { |group|
+    assert building.entities.grep(Sketchup::Group).all? { |group|
              ZONES::ZONE_STORE.read(group).fetch("level_id") == @level_id
            }
     rows.first.fetch("values")["name"] = "detached"
-    refute_equal "detached", ZONES::ZONE_STORE.read(@model.entities.grep(Sketchup::Group).first).fetch("name")
+    refute_equal "detached", ZONES::ZONE_STORE.read(building.entities.grep(Sketchup::Group).first).fetch("name")
   end
 
   def test_empty_selection_chooses_the_secondary_paint_tool_without_a_model_write
@@ -85,7 +88,9 @@ class SelectionTest < PhComposerTestCase
   end
 
   def test_mixed_locked_shared_and_ambiguous_selected_zone_sets_refuse
-    select(@groups.first, @groups.last.entities.to_a.first)
+    plain = Sketchup::Group.new(299, Sketchup::Entities.new)
+    building.entities << plain
+    select(@groups.first, plain)
     assert_equal "selection.invalid", query("ph_composer.zones.selection").fetch("code")
     select(*@groups)
     @groups.last.locked = true
@@ -98,9 +103,9 @@ class SelectionTest < PhComposerTestCase
     ZONES::ZONE_STORE.write(@groups.last, duplicate.merge("id" => "zon_123456789abc"))
     definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([@groups.first]))
     instances = [Sketchup::ComponentInstance.new(800, definition), Sketchup::ComponentInstance.new(900, definition)]
-    instances.each { |instance| @model.entities << instance }
+    instances.each { |instance| building.entities << instance }
     treat_duplicates_as_existing(@model)
-    @model.active_path = [instances.first]
+    @model.active_path = [building, instances.first]
     select(@groups.first)
     assert_equal "target.ambiguous", query("ph_composer.zones.selection").fetch("code")
     assert_equal @operation_count, @model.operations.length
@@ -265,9 +270,9 @@ class SelectionTest < PhComposerTestCase
     assert_nil @model.active_tool
     assert_equal @operation_count + 1, @model.operations.length
     assert @model.undo
-    assert @model.entities.grep(Sketchup::Group).first.entities.all? { |face| FACES::FACE_STORE.read(face).nil? }
+    assert building.entities.grep(Sketchup::Group).first.entities.all? { |face| FACES::FACE_STORE.read(face).nil? }
     assert @model.redo
-    assert_equal 2, @model.entities.grep(Sketchup::Group).first.entities.count { |face| FACES::FACE_STORE.read(face) }
+    assert_equal 2, building.entities.grep(Sketchup::Group).first.entities.count { |face| FACES::FACE_STORE.read(face) }
   end
 
   def test_face_selection_rejects_over_limit_mixed_root_locked_and_shared
@@ -422,6 +427,10 @@ class SelectionTest < PhComposerTestCase
     end
   end
 
+  def building
+    PhComposer::Scope.active(@model).group
+  end
+
   def make_zone(id)
     faces = 3.times.map do |index|
       Sketchup::Face.new(id + index + 1, {},
@@ -432,7 +441,8 @@ class SelectionTest < PhComposerTestCase
     @model.entities << group
     result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [id] })
     assert_equal "completed", result.fetch("status")
-    group
+    zone_entry = result.fetch("affected").find { |row| row["kind"] == "zone" }
+    PhComposer::OccurrencePath.entity_at(@model, zone_entry.dig("reference", "zone_path"))
   end
 
   def query(name)
@@ -460,7 +470,7 @@ class SelectionTest < PhComposerTestCase
   end
 
   def inside_zone
-    @model.active_path = [@groups.first]
+    @model.active_path = [building, @groups.first]
   end
 
   def context_menus

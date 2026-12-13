@@ -57,7 +57,7 @@ class AttachedZoneTest < PhComposerTestCase
 
     assert_equal "resolved", faces.first.fetch("attached_zone_state")
 
-    KIND_STORE.delete(@model, id)
+    KIND_STORE.delete(PhComposer::Scope.active(@model).group, id)
 
     assert_equal "dangling", faces.first.fetch("attached_zone_state")
   end
@@ -169,7 +169,8 @@ class AttachedZoneTest < PhComposerTestCase
     assign(faces.last, garage)
     orphan = Sketchup::Face.new(900)
     FACE_STORE.write(orphan, FACE_STORE.read(zone_face(0)).merge("id" => "fac_000000000999"))
-    @model.entities << orphan
+    building = PhComposer::Scope.active(@model).group
+    building.entities << orphan
     before = [records, faces, FACE_STORE.read(orphan)]
     operation_count = @model.operations.length
 
@@ -180,7 +181,8 @@ class AttachedZoneTest < PhComposerTestCase
 
         assert_equal %w[refused reference.in_use none], result.values_at("status", "code", "effect")
         assert_match(/Restore its Zone/, result.fetch("message"))
-        assert_equal [{ "id" => "fac_000000000999", "path" => [900], "reason" => "outside_zone" }],
+        assert_equal [{ "id" => "fac_000000000999", "path" => [building.persistent_id, 900],
+                        "reason" => "outside_zone" }],
                      result.dig("detail", "faces")
       end
     assert_equal before, [records.reject { |record| record.dig("values", "name") == "Attic" }, faces,
@@ -194,11 +196,13 @@ class AttachedZoneTest < PhComposerTestCase
     garage = create_zone_record("Garage")
     assign(faces.first, garage)
     zone_id = faces.first.dig("reference", "zone_id")
-    @model.entities.to_a.first.explode
+    building = PhComposer::Scope.active(@model).group
+    @model.active_path = [building]
+    building.entities.to_a.first.explode
     replacement = { "mode" => "boundary_condition", "boundary_condition" => "Outdoors" }
 
     refused = invoke("#{KIND}.delete", { "id" => garage, "replacement" => replacement })
-    restored = invoke("ph_composer.zones.restore", { "parent_path" => [], "zone_id" => zone_id })
+    restored = invoke("ph_composer.zones.restore", { "parent_path" => [building.persistent_id], "zone_id" => zone_id })
     deleted = invoke("#{KIND}.delete", { "id" => garage, "replacement" => replacement })
 
     assert_equal %w[refused reference.in_use none], refused.values_at("status", "code", "effect")
@@ -214,7 +218,8 @@ class AttachedZoneTest < PhComposerTestCase
     garage = create_zone_record("Garage")
     record = FACE_STORE.read(zone_face(0)) || {}
     shared = Sketchup::Entities.new([Sketchup::Face.new(801)])
-    zone = @model.entities.to_a.first
+    building = PhComposer::Scope.active(@model).group
+    zone = building.entities.to_a.first
     zone.entities << Sketchup::Group.new(810, shared) << Sketchup::Group.new(820, shared)
     FACE_STORE.write(shared.to_a.first, record.merge(
       "id" => "fac_000000000801", "schema_version" => 1, "face_type" => "Wall",
@@ -296,9 +301,10 @@ class AttachedZoneTest < PhComposerTestCase
   # blocks it; the preflight lists the same blocking row first.
   def test_an_attached_zone_holding_data_nothing_exports_blocks_the_preflight_as_it_blocks_extraction
     garage = create_zone_record("Garage")
-    stored = KIND_STORE.read(@model, garage)
+    holder = PhComposer::Scope.active(@model).group
+    stored = KIND_STORE.read(holder, garage)
     envelope = { "schema_version" => 1, "payload" => {}, "references" => [], "export_relevance" => "required" }
-    KIND_STORE.write(@model, stored.merge("extension_data" => { "example.review" => envelope }))
+    KIND_STORE.write(holder, stored.merge("extension_data" => { "example.review" => envelope }))
     preflight = API.export_preflight(:context => @context).dig("value", "findings")
                    .select { |row| row["object_id"] == garage }
     section = PhComposer::Zones::Faces::ExportProjection::SECTION
@@ -346,7 +352,7 @@ class AttachedZoneTest < PhComposerTestCase
   end
 
   def zone_face(index)
-    @model.entities.to_a.first.entities.to_a.fetch(index)
+    PhComposer::Scope.active(@model).group.entities.to_a.first.entities.to_a.fetch(index)
   end
 
   def make_box_zone(base, face_count)

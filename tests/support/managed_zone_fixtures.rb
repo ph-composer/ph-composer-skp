@@ -5,17 +5,24 @@
 module ManagedZoneFixtures
   module_function
 
+  def option_holder(model)
+    return model unless model.is_a?(Sketchup::Model)
+
+    PhComposer::Scope.active(model).group || model
+  end
+
   def ensure_zone_option(model, kind, name, export_identifier: nil)
     return nil if name.nil?
 
+    holder = option_holder(model)
     store = kind.store
     key = PhComposer::Zones::Options.name_key(name)
-    existing = store.ids(model).filter_map { |id| store.read(model, id) }
+    existing = store.ids(holder).filter_map { |id| store.read(holder, id) }
                     .find { |row| PhComposer::Zones::Options.name_key(row.fetch("name")) == key }
     return existing if existing
 
     id = PhComposer::Records::Identity.derived(kind.id_prefix, "name" => name)
-    occupied = store.read(model, id)
+    occupied = store.read(holder, id)
     if occupied
       raise ArgumentError,
             "#{kind.id_prefix} #{id.inspect} derived for #{name.inspect} is already occupied by " \
@@ -24,14 +31,15 @@ module ManagedZoneFixtures
 
     record = { "id" => id, "schema_version" => 1, "name" => name, "colour" => "#1F7478" }
     record["export_identifier"] = export_identifier if export_identifier
-    store.write(model, record)
+    store.write(holder, record)
     record
   end
 
   def ensure_zone_settings(model, segment)
+    holder = option_holder(model)
     settings_kind = PhComposer::Zones::Options::SETTINGS
     settings_id = PhComposer::Zones::Options::SETTINGS_ID
-    existing = settings_kind.store.read(model, settings_id)
+    existing = settings_kind.store.read(holder, settings_id)
     return existing if existing
 
     default_name = PhComposer::Zones::Occurrences::DEFAULT_SEGMENT
@@ -45,7 +53,7 @@ module ManagedZoneFixtures
       "default_segment_id" => default_segment.fetch("id"),
       "source_model_id" => PhComposer::Records::Identity.derived("zmo", "model" => model.guid)
     }
-    settings_kind.store.write(model, record)
+    settings_kind.store.write(holder, record)
     record
   end
 

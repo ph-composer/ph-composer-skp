@@ -21,8 +21,7 @@ module PhComposer
         shared = context_refusal(model, container.path)
         shared ||= ContextCommands.open_refusal(model, container.path) unless open
         build = lambda do |rows|
-          zones = rows.empty? || shared ? [] : Occurrences.zones(model)
-          rows.map { |group| row(model, container, group, shared, zones) }
+          rows.map { |group| row(model, container, group, shared) }
         end
         page, next_cursor = Pages.bounded(request, QUERY, groups, :key => ->(group) { [group.persistent_id] },
                                                                   :prepare => build)
@@ -42,8 +41,8 @@ module PhComposer
         error
       end
 
-      def row(model, container, group, shared, zones)
-        refusal = shared || Zones.make_refusal(model, container.instances, [group], :zones => zones)
+      def row(model, container, group, shared)
+        refusal = shared || Zones.make_refusal(model, container.instances, [group])
         row = { "path" => container.path + [group.persistent_id], "name" => group.name.to_s,
                 "hidden" => OccurrencePath.hidden?(group),
                 "make_zone" => { "parent_path" => container.path, "entity_ids" => [group.persistent_id] },
