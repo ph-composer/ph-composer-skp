@@ -65,21 +65,24 @@ module PhComposer
         return false unless volume && valid?(volume) && !volume.locked?
 
         session = Sessions.for(model)
-        session.operating do
-          started = !session.mutating? && model.start_operation("Protect Volume", true, false, true)
-          begin
-            volume.locked = true
-          rescue StandardError => error
-            Diagnostics.exception("space_protect", error)
+        runner = proc do
+          session.operating do
+            started = !session.mutating? && model.start_operation("Protect Volume", true, false, true)
             begin
-              volume.locked = false
-            rescue StandardError
-              nil
+              volume.locked = true
+            rescue StandardError => error
+              Diagnostics.exception("space_protect", error)
+              begin
+                volume.locked = false
+              rescue StandardError
+                nil
+              end
+            ensure
+              model.commit_operation if started
             end
-          ensure
-            model.commit_operation if started
           end
         end
+        session.mutating? ? runner.call : session.joining_undo_step(&runner)
         true
       end
 
@@ -88,14 +91,17 @@ module PhComposer
       def release(model, volume)
         return false unless volume && valid?(volume) && volume.locked?
 
-        Sessions.for(model).operating do
-          started = model.start_operation("Unprotect Volume", true, false, true)
-          begin
-            volume.locked = false
-          rescue StandardError => error
-            Diagnostics.exception("space_release", error)
-          ensure
-            model.commit_operation if started
+        session = Sessions.for(model)
+        session.joining_undo_step do
+          session.operating do
+            started = model.start_operation("Unprotect Volume", true, false, true)
+            begin
+              volume.locked = false
+            rescue StandardError => error
+              Diagnostics.exception("space_release", error)
+            ensure
+              model.commit_operation if started
+            end
           end
         end
         !volume.locked?

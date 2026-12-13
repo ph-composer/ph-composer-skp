@@ -688,6 +688,45 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
 
     assert_equal ["Building", "Building copy", "Building copy 2"], BV.ordered_entries(@model).map(&:name)
     assert_empty(@notices.select { |_msg, tone| tone == :warning })
+
+    @model.undo
+    UI.run_timers
+    entries = BV.ordered_entries(@model)
+    assert_equal ["Building", "Building copy"], entries.map(&:name)
+    assert_equal 2, entries.map(&:id).uniq.length
+    assert entries.last.entity.hidden?
+    assert entries.last.entity.locked?
+    assert_equal :group, Scope.active(@model).state
+
+    @model.undo
+    assert_equal ["Building"], BV.ordered_entries(@model).map(&:name)
+    @model.redo
+    assert_equal ["Building", "Building copy"], BV.ordered_entries(@model).map(&:name)
+    assert_equal :group, Scope.active(@model).state
+  end
+
+  def test_loss_watch_survives_transparent_zone_name_restore_before_undo_rebuild
+    seed_versioned_complete_building
+    PhComposer::Zones::Names.state(@session).baseline
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Explode Building", true)
+    v1.explode
+    @model.commit_operation
+    invoke("ph_composer.building_versions.rebuild", {})
+
+    zone_group = BV.index(@model).first.entity.entities.to_a.find { |e| e.persistent_id == 10_100 }
+    @model.start_operation("Clear Zone Name", true)
+    zone_group.name = ""
+    @model.commit_operation
+    UI.run_timers
+    assert_equal "Zone A", BV.index(@model).first.entity.entities.to_a.find { |e| e.persistent_id == 10_100 }.name
+
+    @model.undo
+    @model.undo
+    lost = query("ph_composer.building_versions.list").dig("value", "lost")
+    assert_equal "exploded", lost.fetch("cause")
+    assert lost.fetch("can_rebuild")
+    assert_operator lost.fetch("loose_child_count"), :>=, 2
   end
 
   def test_loss_watch_ignores_transparent_followup_depth_and_owned_aborts

@@ -21,7 +21,7 @@ module PhComposer
           feature.on_host_event(event) { |session| state(session).refresh_known }
         end
         feature.on_host_event(:container_added) { |session, entity| state(session).added(entity) }
-        feature.on_host_event(:transaction_undone) { |session| state(session).reset }
+        feature.on_host_event(:transaction_undone) { |session| state(session).undone }
         feature.on_host_event(:transaction_redone) { |session| state(session).reset }
         Sessions.all.each { |session| state(session).refresh_known }
       end
@@ -32,6 +32,7 @@ module PhComposer
           @work = DeferredWork.new { |jobs| run(jobs.fetch(:added)) }
           @running = false
           @known_pids = {}
+          @repaired = {}
           refresh_known
         end
 
@@ -70,6 +71,23 @@ module PhComposer
           refresh_known unless @running
         end
 
+        def undone
+          return if @running || @session.mutating?
+
+          reset
+          return if @repaired.empty? || !@session.valid?
+
+          entries = safe_index(@session.model)
+          counts = entries.filter_map(&:id).tally
+          reverted = reverted_copies(entries, counts)
+          return if reverted.empty?
+
+          reverted.each { |pid, _id| @known_pids.delete(pid) }
+          @work.queue(:added, :new_copies => reverted, :wrapper_copies => []) do |queued, more|
+            merge_jobs(queued, more)
+          end
+        end
+
         def pending?
           @work.pending?
         end
@@ -81,6 +99,7 @@ module PhComposer
         def detach
           @work.detach
           @known_pids.clear
+          @repaired.clear
         end
 
         private
@@ -176,10 +195,21 @@ module PhComposer
           result = HostFollowUp.run(@session, FINISH_ACTION, [params])
           if result.fetch("status") == "completed"
             value = result.fetch("values").first
+            @repaired[copy_entry.path] = { :source_id => original.id, :assigned_id => value.fetch("id") }
             @session.changed(:building_versions, :copy_watch)
             @session.notice("Saved copy as Building Version \"#{value.fetch('name')}\".", :tone => :info)
           else
             remove_unrecognised(model, copy_entry, :reason => result["message"], :job => job)
+          end
+        end
+
+        def reverted_copies(entries, counts)
+          @repaired.filter_map do |path, info|
+            source_id = info.fetch(:source_id)
+            next unless counts.fetch(source_id, 0) > 1
+
+            entry = entries.find { |item| item.path == path && item.group? && item.id == source_id }
+            [entry.entity.persistent_id, source_id] if entry
           end
         end
 
