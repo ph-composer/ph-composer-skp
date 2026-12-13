@@ -182,12 +182,138 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     BV.index(@model).find { |entry| entry.id == v1_id }.entity.explode
     @model.commit_operation
 
+    orig_erase = BV::Steps.method(:erase_loose_children!)
+    BV::Steps.define_singleton_method(:erase_loose_children!) do |model, parent_path, child_ids, label|
+      orig_erase.call(model, parent_path, child_ids, label)
+      raise "injected loose erasure fault"
+    end
+
+    begin
+      control = invoke("ph_composer.building_versions.switch",
+                       "version_id" => v2_id, "loose_action" => "delete")
+      assert_equal "rolled_back", control.fetch("effect"), control.inspect
+
+      @model.define_singleton_method(:abort_operation) { true }
+      partial = invoke("ph_composer.building_versions.switch",
+                       "version_id" => v2_id, "loose_action" => "delete")
+      assert_equal %w[failed operation.rollback_unverified unknown],
+                   partial.values_at("status", "code", "effect")
+    ensure
+      BV::Steps.define_singleton_method(:erase_loose_children!, orig_erase)
+    end
+  end
+
+  def test_adopt_outside_rollback_detects_nested_wrapper_erasure
+    fixture = seed_base_fixture
+    zone_rec = PhComposer::Zones::ZONE_STORE.read(fixture.fetch(:zone_a))
+    z_out = build_plain_zone(91_000, "zon_OUT000000001", fixture.fetch(:asm_id), zone_rec)
+    loose_shade = build_shade_group(93_500, "Loose Wrapper Shade", -3.0, -2.0)
+    mixed_wrapper = Sketchup::Group.new(93_000, Sketchup::Entities.new([z_out, loose_shade]), {}, :name => "Mixed")
+    @model.entities << mixed_wrapper
+
+    orig_abort = @model.method(:abort_operation)
+    wrapper_pid = mixed_wrapper.persistent_id
+    zone_pid = z_out.persistent_id
+    model = @model
     @model.define_singleton_method(:commit_operation) { false }
-    @model.define_singleton_method(:abort_operation) { false }
-    sw_outcome = invoke("ph_composer.building_versions.switch",
-                        "version_id" => v2_id, "loose_action" => "delete")
+    control = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal "rolled_back", control.fetch("effect"), control.inspect
+
+    @model.define_singleton_method(:abort_operation) do
+      orig_abort.call
+      live_wrapper = model.entities.to_a.find { |entity| entity.persistent_id == wrapper_pid }
+      live_zone = live_wrapper.entities.to_a.find { |entity| entity.persistent_id == zone_pid }
+      live_wrapper.entities.delete(live_zone)
+      true
+    end
+
+    outcome = invoke("ph_composer.building_versions.adopt_outside", {})
     assert_equal %w[failed operation.rollback_unverified unknown],
-                 sw_outcome.values_at("status", "code", "effect")
+                 outcome.values_at("status", "code", "effect")
+  end
+
+  def test_adopt_outside_rollback_detects_retained_adjacency_pair_rewrite
+    za, paired_face = seed_paired_root_zones
+
+    orig_abort = @model.method(:abort_operation)
+    zone_pid = za.persistent_id
+    face_pid = paired_face.persistent_id
+    model = @model
+    @model.define_singleton_method(:commit_operation) { false }
+    control = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal "rolled_back", control.fetch("effect"), control.inspect
+
+    @model.define_singleton_method(:abort_operation) do
+      orig_abort.call
+      live_zone = model.entities.to_a.find { |entity| entity.persistent_id == zone_pid }
+      live_face = live_zone.entities.to_a.find { |entity| entity.persistent_id == face_pid }
+      rec = PhComposer::DeepCopy.call(PhComposer::Zones::Faces::FACE_STORE.read(live_face))
+      rec["adjacency"]["self"]["zone_path"] = [99_999, zone_pid]
+      PhComposer::Zones::Faces::FACE_STORE.write(live_face, rec)
+      true
+    end
+
+    outcome = invoke("ph_composer.building_versions.adopt_outside", {})
+    assert_equal %w[failed operation.rollback_unverified unknown],
+                 outcome.values_at("status", "code", "effect")
+  end
+
+  def seed_paired_root_zones
+    asm_id = seed_export_construction
+    seg = { "id" => "bsg_AAAAAAAAAAAA", "schema_version" => 1, "name" => "SegA", "colour" => "#1F7478",
+            "export_identifier" => "bseg_edge_001" }
+    PhComposer::Zones::Options::SEGMENTS.store.write(@model, seg)
+    PhComposer::Zones::Options::LEVELS.store.write(
+      @model, "id" => "lvl_AAAAAAAAAAAA", "schema_version" => 1, "name" => "L1", "colour" => "#225588"
+    )
+    PhComposer::Zones::Options::SETTINGS.store.write(
+      @model, "id" => PhComposer::Zones::Options::SETTINGS_ID, "schema_version" => 1,
+              "default_segment_id" => seg.fetch("id"), "source_model_id" => "zmo_AAAAAAAAAAAA"
+    )
+    za = build_plain_zone(10_100, "zon_AAAAAAAAAAAA", asm_id, seg_template(seg))
+    zb = build_plain_zone(10_200, "zon_BBBBBBBBBBBB", asm_id, seg_template(seg), :x_range => [5, 10])
+    @model.entities << za << zb
+    refs = [{ "zone_id" => "zon_AAAAAAAAAAAA", "zone_path" => [za.persistent_id] },
+            { "zone_id" => "zon_BBBBBBBBBBBB", "zone_path" => [zb.persistent_id] }]
+    assert_equal "completed", invoke("ph_composer.zones.solve_adjacency", "zones" => refs).fetch("status")
+    paired = za.entities.grep(Sketchup::Face).find do |face|
+      PhComposer::Zones::Faces::FACE_STORE.read(face)["boundary_condition"] == "Surface"
+    end
+    refute_nil paired
+    [za, paired]
+  end
+
+  def test_finish_native_copy_rollback_detects_post_make_unique_deep_changes
+    fixture = seed_base_fixture
+    v1_id = fixture.fetch(:v1_id)
+    v1_group = fixture.fetch(:v1_group)
+    copy = Sketchup::Group.new(
+      95_000, v1_group.entities, version_dicts(v1_id, "V1", false),
+      :name => v1_group.name,
+      :transformation => Geom::Transformation.translation([25.0, 0.0, 0.0]) * v1_group.transformation
+    )
+    @model.entities << copy
+    BV::CopyWatch.state(@session).reset
+
+    orig_unique = BV.method(:make_unique_deep)
+    BV.define_singleton_method(:make_unique_deep) do |root|
+      orig_unique.call(root)
+      raise "injected post make_unique fault"
+    end
+
+    begin
+      control = invoke("ph_composer.building_versions.finish_native_copy",
+                       "copy_path" => [copy.persistent_id], "source_id" => v1_id)
+      assert_equal "rolled_back", control.fetch("effect"), control.inspect
+
+      @model.define_singleton_method(:abort_operation) { true }
+      outcome = invoke("ph_composer.building_versions.finish_native_copy",
+                       "copy_path" => [copy.persistent_id], "source_id" => v1_id)
+      assert_equal %w[failed operation.rollback_unverified unknown],
+                   outcome.values_at("status", "code", "effect")
+    ensure
+      BV.define_singleton_method(:make_unique_deep, orig_unique)
+    end
   end
 
   def test_version_operations_do_not_scan_building_group_entities_during_rollback_capture

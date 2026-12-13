@@ -3,6 +3,36 @@
 module PhComposer
   module Zones
     module Adjacency
+      # Rollback verification scope for existing paired Faces whose stored `adjacency` paths are
+      # rewritten during `adopt_outside` or `rebuild`. Resolves only those pre-action Face paths.
+      class PairRewriteScope
+        def initialize(face_paths)
+          @face_paths = Array(face_paths).map { |item| Array(item).map { |id| Integer(id) }.freeze }.uniq.freeze
+        end
+
+        def path
+          ["ph_composer.zones.adjacency.pair_rewrite"] + @face_paths
+        end
+
+        def capture(model)
+          rows = @face_paths.map do |face_path|
+            parent = OccurrencePath.resolve(model, face_path[0...-1])
+            face = parent.entities.to_a.find { |entity| entity.persistent_id == face_path.last }
+            raise CodedError.new("target.not_found", "Face #{face_path.last} no longer resolves.") unless face
+
+            record = Faces::FACE_STORE.read(face)
+            [face_path, record && record["adjacency"]]
+          end
+          CanonicalJson.digest(rows)
+        end
+
+        def unchanged?(model, before)
+          capture(model) == before
+        rescue StandardError
+          false
+        end
+      end
+
       # Rewrites stored persistent-id paths (`zone_path`, `entity_path`) on Surface adjacency endpoints
       # inside a Building Version whose paths moved (Duplicate, Rebuild, or adopting root geometry),
       # matching by durable Zone and Face record ids (context/CONTRACTS.md, "Adjacency pair").
@@ -61,6 +91,7 @@ module PhComposer
         private_class_method :check_rebuild_or_adopt!
 
         def self.check_pair_rewrites!(faces_by_id, zones_by_id, moving_ids)
+          rewritable_paths = []
           faces_by_id.each_value do |occurrence, before|
             adj = before["adjacency"]
             next unless adj.is_a?(Hash)
@@ -68,7 +99,10 @@ module PhComposer
 
             raise CodedError.new("target.locked", LOCKED_MESSAGE) if locked_face_storage?(occurrence)
             raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared_face_storage?(occurrence)
+
+            rewritable_paths << (occurrence.zone.path + occurrence.path)
           end
+          rewritable_paths
         end
 
         def self.will_rewrite?(adjacency, zones_by_id, faces_by_id, moving_ids)

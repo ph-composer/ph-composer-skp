@@ -237,7 +237,8 @@ module PhComposer
         slot_key = "building_versions.adopt_outside.#{active.id}"
         step = AdoptOutsideStep.new(:outside_paths => entries.map(&:path), :slot_key => slot_key,
                                     :target_id => active.id, :target_path => active.path)
-        scopes = [MutationScope.new(:parent_paths => [[], active.path])]
+        source_parents = entries.map { |entry| entry.path[0...-1] }
+        scopes = [MutationScope.new(:parent_paths => [[], active.path, *source_parents])]
         proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(TRANSITION_PATHS_CHANGED, "reason" => "adopt_outside", "slot_key" => slot_key)
         { "version_id" => active.id, "version_name" => active.name,
@@ -267,7 +268,9 @@ module PhComposer
         catalog = request.registry.catalog
         step = AdoptOutsideStep.new(:outside_paths => entries.map(&:path), :slot_key => slot_key,
                                     :create_record => create_record, :catalog => catalog)
-        proposal.add_step(step, :scopes => [MutationScope.new(:catalog => catalog, :parent_paths => [[]])])
+        source_parents = entries.map { |entry| entry.path[0...-1] }
+        proposal.add_step(step, :scopes => [MutationScope.new(:catalog => catalog,
+                                                              :parent_paths => [[], *source_parents])])
         request.contribute_transition(TRANSITION_PATHS_CHANGED, "reason" => "adopt_outside", "slot_key" => slot_key)
         { "version_id" => version_id, "version_name" => version_name,
           "created_version" => true, "adopted_count" => entries.length }
@@ -348,7 +351,8 @@ module PhComposer
           :copy_record => copy_record, :active_id => model_state.fetch("active_id"),
           :order => next_order, :slot_key => new_id
         )
-        scopes = [MutationScope.new(:parent_paths => [copy_entry.path[0...-1]])]
+        scopes = [MutationScope.new(:parent_paths => [copy_entry.path[0...-1]]),
+                  PhComposer::Operations::EntityScope.new(copy_entry.path)]
         proposal.add_step(step, :scopes => scopes)
         request.contribute_transition(
           TRANSITION_PATHS_CHANGED,
