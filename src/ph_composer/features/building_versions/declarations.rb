@@ -28,11 +28,21 @@ module PhComposer
           "hidden" => { "type" => "boolean" }
         }).freeze
 
+        LOST_VERSION = object({
+          "id" => VERSION_ID,
+          "name" => { "type" => %w[string null] },
+          "cause" => { "type" => "string", "enum" => %w[exploded deleted emptied unknown] },
+          "can_undo" => { "type" => "boolean" },
+          "can_rebuild" => { "type" => "boolean" },
+          "loose_child_count" => COUNT
+        }).freeze
+
         LIST_RESULT = object({
           "versioned" => { "type" => "boolean" },
           "active_id" => { "type" => %w[string null] },
           "visibility_agrees" => { "type" => "boolean" },
           "outside_count" => COUNT,
+          "lost" => LOST_VERSION.merge("type" => %w[object null]).freeze,
           "versions" => list(VERSION_ROW)
         }).freeze
 
@@ -40,8 +50,28 @@ module PhComposer
                                   :optional => ["source_id"]).freeze
         DUPLICATE_RESULT = object({ "id" => VERSION_ID, "name" => VERSION_NAME,
                                     "copied_from_id" => VERSION_ID }).freeze
-        SWITCH_PARAMS = object({ "version_id" => VERSION_ID }).freeze
-        SWITCH_RESULT = object({ "active_id" => VERSION_ID, "locked" => { "type" => "boolean" } }).freeze
+        LOOSE_ACTION = described(
+          { "type" => "string", "enum" => %w[keep delete] },
+          "What to do with loose geometry from an exploded active Building Version (keep at root or delete)."
+        ).freeze
+
+        SWITCH_PARAMS = object({
+          "version_id" => VERSION_ID,
+          "loose_action" => LOOSE_ACTION
+        }, :optional => ["loose_action"]).freeze
+        SWITCH_RESULT = object({
+          "active_id" => VERSION_ID, "locked" => { "type" => "boolean" }, "erased_loose_count" => COUNT
+        }).freeze
+        REBUILD_RESULT = object({
+          "id" => VERSION_ID, "name" => VERSION_NAME, "regrouped_count" => COUNT
+        }).freeze
+        DISCARD_LOST_PARAMS = object({
+          "loose_action" => LOOSE_ACTION
+        }, :optional => ["loose_action"]).freeze
+        DISCARD_LOST_RESULT = object({
+          "discarded_id" => VERSION_ID, "erased_loose_count" => COUNT
+        }).freeze
+        FINISH_NATIVE_COPY_PARAMS = object({ "copy_path" => PATH, "source_id" => VERSION_ID }).freeze
         DELETE_PARAMS = object({ "version_id" => VERSION_ID }).freeze
         DELETE_RESULT = object({ "deleted_id" => VERSION_ID,
                                  "active_id" => { "type" => %w[string null] } }).freeze
@@ -79,13 +109,19 @@ module PhComposer
       DUPLICATE_REFUSES = (CONTEXT_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed",
                                               "target.shared_definition", "copy.rule_missing",
                                               "extension.invalid", "reference.invalid"]).freeze
-      SWITCH_REFUSES = CONTEXT_REFUSES
+      SWITCH_REFUSES = (CONTEXT_REFUSES + ["target.locked"]).freeze
       DELETE_REFUSES = (CONTEXT_REFUSES + ["target.locked", Codes::LAST_VERSION]).freeze
       RENAME_REFUSES = (TARGET_REFUSES + [Codes::DUPLICATE_NAME, "validation.failed"]).freeze
       REORDER_REFUSES = TARGET_REFUSES
       SET_LOCKED_REFUSES = CONTEXT_REFUSES
       ADOPT_OUTSIDE_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition validation.failed
                                                     copy.rule_missing]).uniq.freeze
+      REBUILD_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition validation.failed
+                                              copy.rule_missing] + [Codes::NOT_REBUILDABLE]).uniq.freeze
+      DISCARD_LOST_REFUSES = (TARGET_REFUSES + ["target.locked", "target.shared_definition"]).freeze
+      FINISH_NATIVE_COPY_REFUSES = (CONTEXT_REFUSES + %w[target.locked target.shared_definition validation.failed
+                                                         copy.rule_missing extension.invalid
+                                                         reference.invalid]).uniq.freeze
 
       EXAMPLE_ID = "bvr_Ab12Cd34Ef56"
       EXAMPLE_SOURCE_ID = "bvr_Zz12Cd34Ef56"
@@ -137,9 +173,12 @@ module PhComposer
                                        "every other version.",
                        :refuses => SWITCH_REFUSES, :params => Shapes::SWITCH_PARAMS, :result => Shapes::SWITCH_RESULT,
                        :undo_name => "Switch Building Version", :user_only => true,
-                       :side_effects => "Updates the active Building Version mark, visibility, and locks.",
-                       :examples => [{ "version_id" => EXAMPLE_ID }]) do |request, proposal|
-          Operations.switch(request, proposal, :version_id => request.params.fetch("version_id"))
+                       :side_effects => "Updates the active Building Version mark, visibility, and locks, and " \
+                                        "optionally keeps or deletes loose Zones from an exploded version.",
+                       :examples => [{ "version_id" => EXAMPLE_ID },
+                                     { "version_id" => EXAMPLE_ID, "loose_action" => "delete" }]) do |request, proposal|
+          Operations.switch(request, proposal, :version_id => request.params.fetch("version_id"),
+                                               :loose_action => request.params["loose_action"])
         end
 
         feature.action("#{FEATURE_ID}.delete",
@@ -166,6 +205,45 @@ module PhComposer
                                         "Group and rewrites internal adjacency pair paths.",
                        :examples => [{}, { "name" => "Building" }]) do |request, proposal|
           Operations.adopt_outside(request, proposal, :name => request.params["name"])
+        end
+        install_recovery(feature)
+      end
+
+      def install_recovery(feature)
+        feature.action("#{FEATURE_ID}.rebuild",
+                       :description => "Regroup the remembered geometry of an exploded active Building Version, " \
+                                       "restore its version records from memory, and rewrite internal adjacency pairs.",
+                       :refuses => REBUILD_REFUSES, :transitions => [TRANSITION_PATHS_CHANGED],
+                       :params => Shapes.object({}), :result => Shapes::REBUILD_RESULT,
+                       :undo_name => "Rebuild Building Version", :user_only => true,
+                       :side_effects => "Groups the exploded version's children back into a Building Group.",
+                       :examples => [{}]) do |request, proposal|
+          Operations.rebuild(request, proposal)
+        end
+
+        feature.action("#{FEATURE_ID}.discard_lost",
+                       :description => "Clear a lost Building Version when no other versions remain, returning the " \
+                                       "file to its unversioned state.",
+                       :refuses => DISCARD_LOST_REFUSES, :params => Shapes::DISCARD_LOST_PARAMS,
+                       :result => Shapes::DISCARD_LOST_RESULT, :undo_name => "Discard Lost Building Version",
+                       :user_only => true,
+                       :side_effects => "Clears the Building Versions state record and optionally deletes loose " \
+                                        "exploded geometry.",
+                       :examples => [{}, { "loose_action" => "delete" }]) do |request, proposal|
+          Operations.discard_lost(request, proposal, :loose_action => request.params.fetch("loose_action", "keep"))
+        end
+
+        feature.action("#{FEATURE_ID}.finish_native_copy",
+                       :description => "Finish a natively copied Building Group as a hidden, locked inactive " \
+                                       "Building Version.",
+                       :refuses => FINISH_NATIVE_COPY_REFUSES, :transitions => [TRANSITION_PATHS_CHANGED],
+                       :params => Shapes::FINISH_NATIVE_COPY_PARAMS, :result => Shapes::DUPLICATE_RESULT,
+                       :undo_name => "Finish Copied Building Version", :user_only => true,
+                       :side_effects => "Isolates nested Groups inside the copy, writes a copy version record, " \
+                                        "rewrites internal adjacency pairs, and hides and locks the copy.",
+                       :examples => [{ "copy_path" => [200], "source_id" => EXAMPLE_ID }]) do |request, proposal|
+          Operations.finish_native_copy(request, proposal, :copy_path => request.params.fetch("copy_path"),
+                                                           :source_id => request.params.fetch("source_id"))
         end
       end
 

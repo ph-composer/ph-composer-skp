@@ -46,6 +46,7 @@ module PhComposer
           "active_id" => active_id,
           "visibility_agrees" => BuildingVersions.visibility_agrees?(model),
           "outside_count" => BuildingVersions.outside_count(model),
+          "lost" => LossWatch.state(Sessions.for(model)).lost_info(model),
           "versions" => rows
         }
       end
@@ -93,16 +94,23 @@ module PhComposer
         { "id" => new_id, "name" => trimmed, "copied_from_id" => source.id }
       end
 
-      def switch(request, proposal, version_id:)
+      def switch(request, proposal, version_id:, loose_action: nil)
         model = request.model
         entries = BuildingVersions.ordered_entries(model)
         target = find_editable_entry!(entries, version_id)
+        model_state = BuildingVersions.state(model)
+        prune_ids = missing_order_ids(model_state, entries)
+        erase_parent_path, erase_child_ids = resolve_loose_delete(model, loose_action)
         if Steps.will_close_for_switch?(model, target.entity, :locking => target.locked_flag? == true)
           EditContext.shown!(model)
         end
-        step = SwitchStep.new(:target_id => target.id, :target_path => target.path)
-        proposal.add_step(step, :scopes => [PhComposer::Operations::EntityScope.new([]), MutationScope.new])
-        { "active_id" => target.id, "locked" => target.locked_flag? == true }
+        step = SwitchStep.new(:target_id => target.id, :target_path => target.path, :prune_ids => prune_ids,
+                              :erase_parent_path => erase_parent_path, :erase_child_ids => erase_child_ids)
+        scopes = [PhComposer::Operations::EntityScope.new([]), MutationScope.new]
+        scopes << PhComposer::Operations::EntityScope.new(erase_parent_path) if erase_parent_path
+        proposal.add_step(step, :scopes => scopes.uniq(&:path))
+        { "active_id" => target.id, "locked" => target.locked_flag? == true,
+          "erased_loose_count" => erase_child_ids.length }
       end
 
       def delete(request, proposal, version_id:)
@@ -268,6 +276,86 @@ module PhComposer
       end
       private_class_method :adopt_outside_into_first
 
+      def rebuild(request, proposal)
+        model = request.model
+        loss = LossWatch.state(Sessions.for(model)).lost_record(model)
+        unless loss && loss.cause == "exploded"
+          raise CodedError.new(Codes::NOT_REBUILDABLE, "No exploded active Building Version can be rebuilt.")
+        end
+
+        children = LossWatch.state(Sessions.for(model)).live_children(model, loss.snapshot)
+        if children.empty?
+          raise CodedError.new(Codes::NOT_REBUILDABLE, "No released geometry remains from the exploded version.")
+        end
+
+        parent_path = loss.snapshot.parent_path
+        check_loose_container!(model, parent_path, children)
+        EditContext.shown!(model) unless EditContext.current(model).empty?
+
+        child_ids = children.map(&:persistent_id)
+        slot_key = "building_versions.rebuild.#{loss.id}"
+        step = RebuildStep.new(:version_id => loss.id, :name => loss.snapshot.name,
+                               :parent_path => parent_path, :child_ids => child_ids,
+                               :dictionaries => loss.snapshot.dictionaries, :slot_key => slot_key)
+        scopes = [PhComposer::Operations::EntityScope.new(parent_path), MutationScope.new]
+        proposal.add_step(step, :scopes => scopes)
+        request.contribute_transition(
+          TRANSITION_PATHS_CHANGED,
+          "reason" => "rebuild", "slot_key" => slot_key, "parent_path" => parent_path, "child_ids" => child_ids
+        )
+        { "id" => loss.id, "name" => loss.snapshot.name, "regrouped_count" => child_ids.length }
+      end
+
+      def discard_lost(request, proposal, loose_action: "keep")
+        model = request.model
+        model_state = BuildingVersions.state(model)
+        active_id = model_state&.fetch("active_id", nil)
+        entries = BuildingVersions.index(model)
+        if active_id.nil? || entries.any? { |entry| entry.id == active_id }
+          raise CodedError.new("target.not_found", "No Building Version is currently lost.")
+        end
+        unless entries.empty?
+          raise CodedError.new("target.wrong_kind", "Other Building Versions exist; switch to one of them instead.")
+        end
+
+        erase_parent_path, erase_child_ids = resolve_loose_delete(model, loose_action)
+        EditContext.shown!(model) unless EditContext.current(model).empty?
+        step = DiscardLostStep.new(:lost_id => active_id, :erase_parent_path => erase_parent_path,
+                                   :erase_child_ids => erase_child_ids)
+        scopes = [PhComposer::Operations::EntityScope.new([]), MutationScope.new]
+        scopes << PhComposer::Operations::EntityScope.new(erase_parent_path) if erase_parent_path
+        proposal.add_step(step, :scopes => scopes.uniq(&:path))
+        { "discarded_id" => active_id, "erased_loose_count" => erase_child_ids.length }
+      end
+
+      def finish_native_copy(request, proposal, copy_path:, source_id:)
+        model = request.model
+        model_state = BuildingVersions.state(model)
+        raise CodedError.new("target.not_found", "This Model has no active Building Versions state.") unless model_state
+
+        entries = BuildingVersions.ordered_entries(model)
+        copy_entry = find_native_copy_entry!(entries, copy_path, source_id)
+        source = find_native_source_entry!(entries, source_id, copy_entry.path)
+        copy_name = next_copy_name(entries, source.name)
+        source_engine = Records::Engine.new(Scope.for_entry(model, source), request.registry.catalog)
+        new_id = Records::Identity.fresh(ID_PREFIX, entries.filter_map(&:id), request.engine.identity)
+        copy_record = copied_record_for(source, source_engine, request.registry.catalog, new_id, copy_name)
+        next_order = current_order(model, entries) + [new_id]
+
+        step = FinishNativeCopyStep.new(
+          :source_id => source.id, :source_path => source.path, :copy_path => copy_entry.path,
+          :copy_record => copy_record, :active_id => model_state.fetch("active_id"),
+          :order => next_order, :slot_key => new_id
+        )
+        proposal.add_step(step, :scopes => [])
+        request.contribute_transition(
+          TRANSITION_PATHS_CHANGED,
+          "slot_key" => new_id, "version_id" => new_id, "source_id" => source.id,
+          "source_path" => source.path, "reason" => "native_copy"
+        )
+        { "id" => new_id, "name" => copy_name, "copied_from_id" => source.id }
+      end
+
       def find_editable_entry!(entries, version_id)
         raise CodedError.new("target.not_found", "No Building Version is active.") unless version_id
 
@@ -379,6 +467,104 @@ module PhComposer
           group_ids.first
       end
       private_class_method :next_group_id
+
+      def missing_order_ids(model_state, entries)
+        return [] unless model_state
+
+        live_ids = entries.filter_map(&:id)
+        model_state.fetch("order", []).reject { |id| live_ids.include?(id) }
+      end
+      private_class_method :missing_order_ids
+
+      def resolve_loose_delete(model, loose_action)
+        return [nil, []] unless loose_action == "delete"
+
+        loss = LossWatch.state(Sessions.for(model)).lost_record(model)
+        return [nil, []] unless loss && loss.cause == "exploded"
+
+        children = LossWatch.state(Sessions.for(model)).live_children(model, loss.snapshot)
+        return [nil, []] if children.empty?
+
+        parent_path = loss.snapshot.parent_path
+        check_loose_container!(model, parent_path, children)
+        [parent_path, children.map(&:persistent_id)]
+      end
+      private_class_method :resolve_loose_delete
+
+      def check_loose_container!(model, parent_path, children)
+        parent_chain = OccurrencePath.along(model, parent_path) || []
+        if parent_chain.any? { |entity| entity.respond_to?(:locked?) && entity.locked? } ||
+           children.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+          raise CodedError.new("target.locked", "Unlock loose entities before modifying them.")
+        end
+        return unless parent_chain.any? { |entity| OccurrencePath.shared?(entity) } ||
+                      children.any? { |entity| OccurrencePath.shared?(entity) }
+
+        raise CodedError.new("target.shared_definition",
+                             "Loose entities sit inside or share a definition; make them unique first.")
+      end
+      private_class_method :check_loose_container!
+
+      def find_native_copy_entry!(entries, copy_path, source_id)
+        entry = entries.find { |candidate| candidate.path == copy_path }
+        raise CodedError.new("target.not_found", "Copied Building Group was not found.") unless entry
+        unless entry.group? && entry.id == source_id
+          raise CodedError.new("target.wrong_kind", "Copied entity is not a matching Building Group.")
+        end
+        raise CodedError.new("target.locked", "Copied Building Group sits inside a locked container.") if
+          entry.locked_above
+        raise CodedError.new("target.shared_definition", "Copied Building Group sits inside a shared container.") if
+          entry.shared_above
+
+        entry
+      end
+      private_class_method :find_native_copy_entry!
+
+      def find_native_source_entry!(entries, source_id, copy_path)
+        matches = entries.select { |entry| entry.group? && entry.id == source_id && entry.path != copy_path }
+        return matches.first if matches.length == 1
+
+        code = matches.empty? ? "target.not_found" : "target.ambiguous"
+        raise CodedError.new(code, "Could not identify the original Building Version for the copy.")
+      end
+      private_class_method :find_native_source_entry!
+
+      def next_copy_name(entries, source_name)
+        taken = entries.filter_map(&:name).map { |entry_name| entry_name.strip.downcase }
+        base = source_name.to_s.strip
+        first = "#{base} copy"
+        return first unless taken.include?(first.downcase)
+
+        suffix = 2
+        loop do
+          candidate = "#{base} copy #{suffix}"
+          return candidate unless taken.include?(candidate.downcase)
+
+          suffix += 1
+        end
+      end
+      private_class_method :next_copy_name
+
+      def copied_record_for(source, source_engine, catalog, new_id, copy_name)
+        copy_record_base = BuildingVersions.build_record(
+          :id => new_id, :name => copy_name, :existing => false, :locked => false, :copied_from_id => source.id,
+          :user_data => source.record["user_data"] || {}, :extension_data => {}
+        )
+        copy_plan = Records::ReferencePlan.new(
+          :entries => [Records::ReferenceEntry.new(:kind => REFERENCE_KIND, :key => source.path,
+                                                   :record => copy_record_base)]
+        )
+        extension_data = Records::Extension.copy_data(
+          source.record["extension_data"] || {}, catalog, "Building Version", source.id, { source.id => new_id },
+          :engine => source_engine, :reference_plan => copy_plan, :mapping_kind => REFERENCE_KIND
+        )
+        check_nested_version_references!(source_engine, source)
+        BuildingVersions.build_record(
+          :id => new_id, :name => copy_name, :existing => false, :locked => false, :copied_from_id => source.id,
+          :user_data => source.record["user_data"] || {}, :extension_data => extension_data
+        )
+      end
+      private_class_method :copied_record_for
     end
   end
 end

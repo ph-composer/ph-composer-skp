@@ -415,6 +415,7 @@ class BuildingVersionsParityTest < PhComposerTestCase
                                   version_dicts(fixture.fetch(:v1_id), "V1"), :name => "V1")
     w2 = Sketchup::Group.new(95_002, Sketchup::Entities.new([v1_copy]), {}, :name => "Wrap 2")
     @model.entities << w1 << w2
+    treat_duplicates_as_existing
     write_model_state(fixture.fetch(:v1_id), [fixture.fetch(:v1_id)])
 
     pipe_usage = query_value("ph_composer.piping.pipe_types.usage", "id" => ppt_id)

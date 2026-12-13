@@ -108,6 +108,7 @@ class PhComposerTestCase < Minitest::Test
   # automatically.
   def treat_duplicates_as_existing(model = Sketchup.active_model)
     session = PhComposer::Sessions.for(model)
+    PhComposer::BuildingVersions::CopyWatch.state(session).reset
     PhComposer::Zones::CopyWatch.state(session).reset
     PhComposer::Spaces::CopyWatch.state(session).reset
   end

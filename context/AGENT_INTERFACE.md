@@ -1153,19 +1153,25 @@ The following public operations have panel-closed walkthroughs.
   [climate walkthrough](../tools/examples/climate/climate_walkthrough.rb), whose `run_attach` is the
   agent guide's recipe.
 
-- **`ph_composer.building_versions`** (`list`, API 1.127–1.128): lists every Building Version in display order
+- **`ph_composer.building_versions`** (`list`, API 1.127–1.129): lists every Building Version in display order
   with its id, name, state (`group`, `component`, `unreadable`), active/existing/locked flags, provenance, path,
-  hidden state, `visibility_agrees`, and `outside_count` (count of Zones outside every version). All lifecycle
-  mutations (`duplicate`, `switch`, `delete`, `adopt_outside`, `rename`, `reorder`, `set_existing`, `set_locked`)
-  declare `user_only: true` and refuse external agent callers with `access.user_required`; `adopt_outside` groups
-  root building geometry into `"Building"` in an unversioned file or adopts outside Zones, Spaces, and line groups
-  into the active Building Version, leaving site Shading at root and rewriting internal adjacency paths. Unversioned
-  `zones.make` creates the first Building Version `"Building"` (migrating `:version`-home records and leaving
-  pre-existing loose root Zones outside), while versioned root `zones.make`, `piping.groups.make`, and
-  `ducting.groups.make` adopt the new Group into the active Building Version (returning `version_id`, `version_name`,
-  and `adopted_into_version`). Writes to entities inside a Locked Building Version (or a version inside a locked
-  Group) and writes to `:version`-home records while the active version is Locked refuse with `target.locked`, while
-  `:model`-home shared Type updates and Site Shading outside versions remain writable.
+  hidden state, `visibility_agrees`, `outside_count` (count of Zones outside every version), and `lost`
+  (lost-version details when `active_id` has no live Building Group, including `cause`, `can_undo`, `can_rebuild`,
+  and `loose_child_count`). All lifecycle and recovery actions (`duplicate`, `switch`, `delete`, `adopt_outside`,
+  `rebuild`, `discard_lost`, `finish_native_copy`, `rename`, `reorder`, `set_existing`, `set_locked`) declare
+  `user_only: true` and refuse external agent callers with `access.user_required`; `switch` accepts optional
+  `loose_action` (`"keep"` / `"delete"`) and returns `erased_loose_count`. `adopt_outside` groups root building
+  geometry into `"Building"` in an unversioned file or adopts outside Zones, Spaces, and line groups into the
+  active Building Version, leaving site Shading at root and rewriting internal adjacency paths; `rebuild` regroups
+  an exploded active version's remembered children, restores its records, and rewrites pair paths, while
+  `discard_lost` clears a lost state when no other versions remain. Unversioned `zones.make` creates the first
+  Building Version `"Building"` (migrating `:version`-home records and leaving pre-existing loose root Zones
+  outside), while versioned root `zones.make`, `piping.groups.make`, and `ducting.groups.make` adopt the new
+  Group into the active Building Version (returning `version_id`, `version_name`, and `adopted_into_version`).
+  Writes to entities inside a Locked Building Version (or a version inside a locked Group) and writes to
+  `:version`-home records while the active version is Locked refuse with `target.locked`, while `:model`-home
+  shared Type updates and Site Shading outside versions remain writable. While an active Building Version is lost
+  and none is active, version-owned writes and root Make Zone / line-group creation refuse with `target.not_found`.
 
 Discovery also lists read-only `reference_targets`; description returns their descriptor: ID, owner,
 label, schema version, values schema, occurrence-reference schema and declared core references.

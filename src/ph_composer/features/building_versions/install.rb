@@ -3,6 +3,9 @@
 # Manages Building Versions in one SketchUp Model: listing, duplicating, switching, deleting, renaming,
 # reordering, Existing/Locked marks, and emitting path-change transitions for downstream features.
 require_relative "codes"
+require_relative "scene_watch"
+require_relative "loss_watch"
+require_relative "copy_watch"
 require_relative "steps"
 require_relative "operations"
 require_relative "declarations"
@@ -16,6 +19,9 @@ module PhComposer
                                              :requires => [])
       Codes.install(feature)
       Declarations.install(feature)
+      SceneWatch.install(feature)
+      LossWatch.install(feature)
+      CopyWatch.install(feature)
     end
   end
 end
