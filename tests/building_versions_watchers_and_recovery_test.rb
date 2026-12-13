@@ -682,26 +682,49 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
   def test_coalesced_native_copies_before_one_timer_drain_save_both_copies
     seed_versioned_complete_building
     v1 = BV.index(@model).first.entity
-    simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
-    simulate_native_copy(v1, Geom::Transformation.translation([40.0, 0.0, 0.0]))
+    @model.start_operation("Copy Pair", true)
+    @model.commit_operation
+    2.times do |idx|
+      copy = Sketchup::Group.new(
+        Sketchup::Entities.allocate_persistent_id, v1.entities, BV.snapshot_dictionaries(v1),
+        :name => v1.name.to_s, :transformation => Geom::Transformation.translation([20.0 * (idx + 1), 0.0, 0.0])
+      )
+      @model.entities << copy
+    end
     UI.run_timers
 
     assert_equal ["Building", "Building copy", "Building copy 2"], BV.ordered_entries(@model).map(&:name)
     assert_empty(@notices.select { |_msg, tone| tone == :warning })
 
     @model.undo
-    UI.run_timers
-    entries = BV.ordered_entries(@model)
-    assert_equal ["Building", "Building copy"], entries.map(&:name)
-    assert_equal 2, entries.map(&:id).uniq.length
-    assert entries.last.entity.hidden?
-    assert entries.last.entity.locked?
+    refute BV::CopyWatch.state(@session).pending?
+    assert_equal ["Building"], BV.ordered_entries(@model).map(&:name)
     assert_equal :group, Scope.active(@model).state
+    refute_empty @model.instance_variable_get(:@redo_stack)
+
+    @model.redo
+    redone = BV.ordered_entries(@model)
+    assert_equal ["Building", "Building copy", "Building copy 2"], redone.map(&:name)
+    assert_equal 3, redone.map(&:id).uniq.length
+    assert redone[1..].all? { |entry| entry.entity.hidden? && entry.entity.locked? }
+    assert_equal :group, Scope.active(@model).state
+  end
+
+  def test_cross_transaction_coalesced_copies_warn_without_clearing_redo_and_second_undo_cleans_up
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    simulate_native_copy(v1, Geom::Transformation.translation([40.0, 0.0, 0.0]))
+    UI.run_timers
+    assert_equal ["Building", "Building copy", "Building copy 2"], BV.ordered_entries(@model).map(&:name)
+
+    @model.undo
+    refute BV::CopyWatch.state(@session).pending?
+    refute_empty @model.instance_variable_get(:@redo_stack)
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Undo also took back finishing") })
 
     @model.undo
     assert_equal ["Building"], BV.ordered_entries(@model).map(&:name)
-    @model.redo
-    assert_equal ["Building", "Building copy"], BV.ordered_entries(@model).map(&:name)
     assert_equal :group, Scope.active(@model).state
   end
 

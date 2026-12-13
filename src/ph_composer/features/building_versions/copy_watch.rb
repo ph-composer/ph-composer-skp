@@ -7,6 +7,11 @@ module PhComposer
     # copy as an inactive version while leaving the active version unchanged. Unrecognised copied Building
     # Groups are removed transparently without aborting the joined native Undo step when safe, or left with
     # an accurate warning when removal would disturb open or multi-child containers.
+    #
+    # Undo and Redo drop any pending pass and never mutate the Model (matching Zones::CopyWatch and
+    # Spaces::CopyWatch so Redo is never discarded on the real host). If Undo reverses a finisher that joined
+    # a later transaction while leaving an unfinished copy behind, `undone` warns so the user can Undo once
+    # more or delete the unfinished copy.
     module CopyWatch
       FINISH_ACTION = "#{FEATURE_ID}.finish_native_copy"
 
@@ -82,10 +87,13 @@ module PhComposer
           reverted = reverted_copies(entries, counts)
           return if reverted.empty?
 
-          reverted.each { |pid, _id| @known_pids.delete(pid) }
-          @work.queue(:added, :new_copies => reverted, :wrapper_copies => []) do |queued, more|
-            merge_jobs(queued, more)
-          end
+          count = reverted.length
+          label = count == 1 ? "a copied Building Group" : "#{count} copied Building Groups"
+          @session.notice(
+            "Undo also took back finishing #{label}, because it had joined a later change. " \
+            "Undo once more or delete the unfinished copy, and use Duplicate in PH-Composer.",
+            :tone => :warning
+          )
         end
 
         def pending?
