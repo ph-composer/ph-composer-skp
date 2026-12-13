@@ -74433,6 +74433,13 @@ Params:
       "type": "string",
       "pattern": "^bvr_[A-Za-z0-9]{12}$",
       "description": "Building Version id."
+    },
+    "source_path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Root-to-Group persistent-id path."
     }
   }
 }

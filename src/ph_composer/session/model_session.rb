@@ -46,6 +46,7 @@ module PhComposer
       @own_commits_pending = 0
       @exclusive = false
       @committing = false
+      @joining_undo_step = false
       @refresh = CoalescedTimer.new
       @refresh_generation = 0
       @observers = Observers.new
@@ -145,6 +146,18 @@ module PhComposer
     # True inside #mutate: an extension operation is open on the Model, and work done now joins it.
     def mutating?
       @committing
+    end
+
+    def joining_undo_step
+      previous = @joining_undo_step
+      @joining_undo_step = true
+      yield
+    ensure
+      @joining_undo_step = previous
+    end
+
+    def joining_undo_step?
+      @joining_undo_step ? true : false
     end
 
     # Runs the block as an operation the extension opens outside a change request, such as deferred

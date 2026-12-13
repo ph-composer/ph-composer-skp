@@ -42,7 +42,7 @@ module PhComposer
           return @known_pids.clear if safe_state(model).nil?
 
           @known_pids = safe_index(model).each_with_object({}) do |entry, map|
-            map[entry.entity.persistent_id] = true
+            entry.path.each { |pid| map[pid] = true }
           end
         end
 
@@ -55,7 +55,7 @@ module PhComposer
 
           job = detect_copy_job(entity, pairs)
           if job.nil?
-            pairs.each { |version_entity, _| @known_pids[version_entity.persistent_id] = true }
+            remember_added_container(entity, pairs)
             return
           end
 
@@ -89,27 +89,34 @@ module PhComposer
           return false unless @running || @session.mutating?
 
           if BuildingVersions.version_entity?(entity) || !safe_state(@session.model).nil?
-            version_pairs(entity).each { |version_entity, _| @known_pids[version_entity.persistent_id] = true }
+            remember_added_container(entity, version_pairs(entity))
           end
           true
         end
 
+        def remember_added_container(entity, pairs)
+          @known_pids[entity.persistent_id] = true
+          pairs.each { |version_entity, _| @known_pids[version_entity.persistent_id] = true }
+        end
+
         def detect_copy_job(entity, pairs)
           counts = safe_index(@session.model).filter_map(&:id).tally
-          new_pids = pairs.filter_map do |version_entity, id|
+          new_copies = pairs.filter_map do |version_entity, id|
             pid = version_entity.persistent_id
-            pid if !@known_pids.key?(pid) && counts.fetch(id, 0) > 1
+            [pid, id] if !@known_pids.key?(pid) && counts.fetch(id, 0) > 1
           end
           wrapper_copies = wrapper_copies_for(entity, pairs, counts)
-          return nil if new_pids.empty? && wrapper_copies.empty?
+          return nil if new_copies.empty? && wrapper_copies.empty?
 
-          { :new_pids => new_pids, :wrapper_copies => wrapper_copies }
+          { :new_copies => new_copies, :wrapper_copies => wrapper_copies }
         end
 
         def wrapper_copies_for(entity, pairs, counts)
           return [] if BuildingVersions.version_entity?(entity) || !OccurrencePath.shared?(entity)
 
           wrapper_pid = entity.persistent_id
+          return [] if @known_pids.key?(wrapper_pid)
+
           pairs.filter_map do |_version_entity, id|
             [wrapper_pid, id] if counts.fetch(id, 0) > 1
           end.uniq
@@ -117,7 +124,7 @@ module PhComposer
 
         def merge_jobs(queued, more)
           {
-            :new_pids => (queued.fetch(:new_pids) | more.fetch(:new_pids)),
+            :new_copies => (queued.fetch(:new_copies) | more.fetch(:new_copies)),
             :wrapper_copies => (queued.fetch(:wrapper_copies) | more.fetch(:wrapper_copies))
           }
         end
@@ -127,12 +134,13 @@ module PhComposer
 
           @running = true
           model = @session.model
-          entries = BuildingVersions.index(model)
-          copy_entries = selected_copy_entries(entries, job)
-          copy_paths = copy_entries.map(&:path)
-          copy_entries.each do |target|
+          targets = selected_copy_targets(BuildingVersions.index(model), job)
+          copy_paths = targets.map(&:first)
+          targets.each do |path, observed_id|
             live_entries = BuildingVersions.index(model)
-            copy_entry = live_entries.find { |entry| entry.path == target.path }
+            next unless live_entries.count { |entry| entry.id == observed_id } > 1
+
+            copy_entry = live_entries.find { |entry| entry.path == path && entry.id == observed_id }
             next unless copy_entry
 
             process_entry(model, safe_state(model), live_entries, copy_paths, copy_entry, job)
@@ -146,12 +154,14 @@ module PhComposer
           refresh_known
         end
 
-        def selected_copy_entries(entries, job)
-          new_pids = job.fetch(:new_pids)
+        def selected_copy_targets(entries, job)
+          new_copies = job.fetch(:new_copies)
           wrapper_copies = job.fetch(:wrapper_copies)
-          entries.select do |entry|
-            new_pids.include?(entry.entity.persistent_id) ||
-              wrapper_copies.any? { |wrapper_pid, id| entry.id == id && entry.path.include?(wrapper_pid) }
+          entries.filter_map do |entry|
+            next unless new_copies.include?([entry.entity.persistent_id, entry.id]) ||
+                        wrapper_copies.any? { |wrapper_pid, id| entry.id == id && entry.path.include?(wrapper_pid) }
+
+            [entry.path, entry.id]
           end
         end
 
@@ -162,8 +172,8 @@ module PhComposer
           original = matching_original(model_state, entries, copy_paths, copy_entry)
           return remove_unrecognised(model, copy_entry, :job => job) unless original
 
-          result = HostFollowUp.run(@session, FINISH_ACTION,
-                                    [{ "copy_path" => copy_entry.path, "source_id" => original.id }])
+          params = { "copy_path" => copy_entry.path, "source_id" => original.id, "source_path" => original.path }
+          result = HostFollowUp.run(@session, FINISH_ACTION, [params])
           if result.fetch("status") == "completed"
             value = result.fetch("values").first
             @session.changed(:building_versions, :copy_watch)
@@ -221,23 +231,37 @@ module PhComposer
           return false if open_in_edit_path?(model, target)
 
           removed = false
-          @session.exclusive do
-            @session.mutate do
-              started = model.start_operation("Remove Copied Building Group", true, false, true)
-              raise ModelOperation::OperationError, "SketchUp refused to remove copied Building Group." unless started
-
-              begin
-                BuildingVersions.erase_group(target)
-                removed = true
-              rescue StandardError => error
-                Diagnostics.exception("building_versions_copy_watch_remove", error)
-              ensure
-                model.commit_operation
-              end
-              true
+          @session.joining_undo_step do
+            @session.exclusive do
+              @session.mutate { perform_transparent_erase(model, target).tap { |ok| removed = ok } }
             end
           end
           removed
+        end
+
+        def perform_transparent_erase(model, target)
+          started = model.start_operation("Remove Copied Building Group", true, false, true)
+          raise ModelOperation::OperationError, "SketchUp refused to remove copied Building Group." unless started
+
+          was_locked = target.respond_to?(:locked?) && target.locked?
+          erased = false
+          begin
+            BuildingVersions.erase_group(target)
+            erased = true
+          rescue StandardError => error
+            Diagnostics.exception("building_versions_copy_watch_remove", error)
+            restore_target_lock(target, was_locked)
+          ensure
+            committed = model.commit_operation
+          end
+          erased && committed
+        end
+
+        def restore_target_lock(target, was_locked)
+          return unless was_locked && target.respond_to?(:locked=)
+          return if target.respond_to?(:valid?) && !target.valid?
+
+          target.locked = true
         end
 
         def removal_notice(removed, reason)

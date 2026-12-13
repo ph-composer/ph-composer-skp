@@ -331,7 +331,7 @@ module PhComposer
         { "discarded_id" => active_id, "erased_loose_count" => erase_child_ids.length }
       end
 
-      def finish_native_copy(request, proposal, copy_path:, source_id:)
+      def finish_native_copy(request, proposal, copy_path:, source_id:, source_path: nil)
         model = request.model
         model_state = BuildingVersions.state(model)
         raise CodedError.new("target.not_found", "This Model has no active Building Versions state.") unless model_state
@@ -342,7 +342,7 @@ module PhComposer
           raise CodedError.new("target.changed", "Close the copied Building Group before finishing it as a version.")
         end
 
-        source = find_native_source_entry!(entries, source_id, copy_entry.path)
+        source = find_native_source_entry!(entries, source_id, copy_entry.path, :source_path => source_path)
         copy_name = next_copy_name(entries, source.name)
         source_engine = Records::Engine.new(Scope.for_entry(model, source), request.registry.catalog)
         new_id = Records::Identity.fresh(ID_PREFIX, entries.filter_map(&:id), request.engine.identity)
@@ -528,8 +528,11 @@ module PhComposer
       end
       private_class_method :find_native_copy_entry!
 
-      def find_native_source_entry!(entries, source_id, copy_path)
-        matches = entries.select { |entry| entry.group? && entry.id == source_id && entry.path != copy_path }
+      def find_native_source_entry!(entries, source_id, copy_path, source_path: nil)
+        matches = entries.select do |entry|
+          entry.group? && entry.id == source_id && entry.path != copy_path &&
+            (source_path.nil? || entry.path == source_path)
+        end
         return matches.first if matches.length == 1
 
         code = matches.empty? ? "target.not_found" : "target.ambiguous"

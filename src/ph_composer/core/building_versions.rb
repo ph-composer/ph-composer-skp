@@ -487,8 +487,12 @@ module PhComposer
       entries.all? do |entry|
         next true unless entry.group?
 
-        entry.entity.equal?(active_entry.entity) ? !entry.hidden : entry.entity.hidden?
+        entry.entity.equal?(active_entry.entity) ? !any_entity_hidden?(model, entry.path) : entry.entity.hidden?
       end
+    end
+
+    def any_entity_hidden?(model, path)
+      Array(OccurrencePath.along(model, path)).any? { |entity| entity.respond_to?(:hidden?) && entity.hidden? }
     end
 
     def restore_hidden_visibility(model, active_entry, entries = index(model))

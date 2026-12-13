@@ -442,12 +442,29 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     end
 
     simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
-    BV.stub(:erase_group, ->(_target) { raise ArgumentError, "injected erase failure" }) do
-      UI.run_timers
+    orig_erase = @model.entities.method(:erase_entities)
+    @model.entities.define_singleton_method(:erase_entities) do |*_args|
+      raise ArgumentError, "injected erase failure after unlock"
     end
+    copy_grp = BV.index(@model).last.entity
+    copy_grp.locked = true
+    UI.run_timers
 
     refute_includes events, :abort
+    assert copy_grp.locked?
     assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Could not finish or remove") })
+
+    @model.entities.define_singleton_method(:erase_entities) { |*args| orig_erase.call(*args) }
+    @notices.clear
+    BV::CopyWatch.state(@session).reset
+    simulate_native_copy(v1, Geom::Transformation.translation([40.0, 0.0, 0.0]))
+    orig_commit = @model.method(:commit_operation)
+    @model.define_singleton_method(:commit_operation) do
+      @current_operation&.name == "Remove Copied Building Group" ? false : orig_commit.call
+    end
+    UI.run_timers
+    assert(@notices.any? { |msg, tone| tone == :warning && msg.include?("Could not finish or remove") })
+    refute(@notices.any? { |msg, _tone| msg.include?("Removed unrecognised") })
   end
 
   def test_copied_wrapper_removal_handles_single_vs_multi_child_safely
@@ -595,6 +612,144 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     Sketchup.active_model = Sketchup::Model.new
     discard_refused = invoke("ph_composer.building_versions.discard_lost", {})
     assert_equal %w[refused session.inactive], discard_refused.values_at("status", "code")
+  end
+
+  def test_hidden_tag_or_tag_folder_does_not_trigger_scene_correction_or_clear_redo
+    seed_versioned_complete_building
+    v1_id = BV.state(@model).fetch("active_id")
+    invoke("ph_composer.building_versions.duplicate", { "name" => "V2" })
+    invoke("ph_composer.building_versions.switch", { "version_id" => v1_id })
+    v1 = BV.index(@model).find { |e| e.id == v1_id }.entity
+
+    @model.start_operation("Prior Step", true)
+    @model.entities << box_group(91_500)
+    @model.commit_operation
+    @model.undo
+    refute_empty @model.instance_variable_get(:@redo_stack)
+    UI.run_timers
+
+    [Sketchup::Tag.new("Hidden", false),
+     Sketchup::Tag.new("InHiddenFolder", true, Sketchup::LayerFolder.new("Hidden folder", false))].each do |tag|
+      v1.layer = tag
+      assert BV.hidden_agrees?(@model)
+      @model.pages.selected_page = @model.pages.add("Tag #{tag.name}")
+      refute BV::SceneWatch.state(@session).pending?
+      UI.run_timers
+    end
+    assert @model.redo
+  end
+
+  def test_exploding_outer_group_around_existing_shared_wrappers_keeps_both_wrappers
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Wrap Existing", true)
+    w1 = @model.entities.add_group([v1])
+    @model.commit_operation
+    w2 = Sketchup::Group.new(Sketchup::Entities.allocate_persistent_id, w1.entities, {}, :name => "W2")
+    @model.entities << w2
+    treat_duplicates_as_existing
+
+    @model.start_operation("Outer Group", true)
+    outer = @model.entities.add_group([w1, w2])
+    @model.commit_operation
+    @model.start_operation("Explode Outer", true)
+    outer.explode
+    @model.commit_operation
+    refute BV::CopyWatch.state(@session).pending?
+    UI.run_timers
+
+    assert_equal 2, BV.index(@model).length
+  end
+
+  def test_deferred_cleanup_ignores_queued_copy_when_original_gone_or_reided
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    copy = simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    @model.entities.erase_entities(v1)
+    UI.run_timers
+    assert_equal 1, BV.index(@model).length
+
+    # Replacing queued copy record with a distinct valid id also leaves it untouched.
+    v_sole = BV.index(@model).first.entity
+    BV::LossWatch.state(@session).refresh_baseline
+    copy2 = simulate_native_copy(v_sole, Geom::Transformation.translation([40.0, 0.0, 0.0]))
+    rec = BV::VERSION_STORE.read(copy2).merge("id" => "bvr_REIDED000001", "name" => "Distinct")
+    BV.write_record(copy2, rec)
+    UI.run_timers
+    assert_equal 2, BV.index(@model).length
+  end
+
+  def test_coalesced_native_copies_before_one_timer_drain_save_both_copies
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    simulate_native_copy(v1, Geom::Transformation.translation([40.0, 0.0, 0.0]))
+    UI.run_timers
+
+    assert_equal ["Building", "Building copy", "Building copy 2"], BV.ordered_entries(@model).map(&:name)
+    assert_empty(@notices.select { |_msg, tone| tone == :warning })
+  end
+
+  def test_loss_watch_ignores_transparent_followup_depth_and_owned_aborts
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Explode Building", true)
+    v1.explode
+    @model.commit_operation
+    invoke("ph_composer.building_versions.rebuild", {})
+    v1_rebuilt = BV.index(@model).first.entity
+    simulate_native_copy(v1_rebuilt, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    UI.run_timers
+
+    @model.undo
+    @model.undo
+    lost = query("ph_composer.building_versions.list").dig("value", "lost")
+    assert_equal "exploded", lost.fetch("cause")
+    assert lost.fetch("can_rebuild")
+
+    invoke("ph_composer.building_versions.rebuild", {})
+    @model.start_operation("Explode Again", true)
+    BV.index(@model).first.entity.explode
+    @model.commit_operation
+    @model.start_operation("Edit After Explode", true)
+    @model.entities << box_group(90_400)
+    @model.commit_operation
+    refute query("ph_composer.building_versions.list").dig("value", "lost", "can_undo")
+
+    @model.define_singleton_method(:commit_operation) { false }
+    invoke("ph_composer.building_versions.rebuild", {})
+    refute query("ph_composer.building_versions.list").dig("value", "lost", "can_undo")
+  end
+
+  def test_loss_watch_preserves_recovery_and_redo_across_activation_and_reverse_explode
+    seed_versioned_complete_building
+    v1 = BV.index(@model).first.entity
+    @model.start_operation("Explode Building", true)
+    v1.explode
+    @model.commit_operation
+    invoke("ph_composer.building_versions.rebuild", {})
+    @session.host_event(:model_activated)
+    @model.undo
+    assert_equal "exploded", query("ph_composer.building_versions.list").dig("value", "lost", "cause")
+
+    @model.undo
+    @session.host_event(:model_activated)
+    @model.redo
+    assert_equal "exploded", query("ph_composer.building_versions.list").dig("value", "lost", "cause")
+    invoke("ph_composer.building_versions.rebuild", {})
+
+    # Delete followed by unrelated Ruby Group#explode stays "deleted".
+    @model.start_operation("Delete Building", true)
+    @model.entities.erase_entities(BV.index(@model).first.entity)
+    @model.commit_operation
+    @model.start_operation("Unrelated Ruby Explode", true)
+    unrelated = box_group(90_800)
+    @model.entities << unrelated
+    unrelated.explode
+    @model.commit_operation
+    del_lost = query("ph_composer.building_versions.list").dig("value", "lost")
+    assert_equal "deleted", del_lost.fetch("cause")
+    refute del_lost.fetch("can_rebuild")
   end
 
   private

@@ -88,13 +88,19 @@ module PhComposer
         def activated
           return unless @session.valid?
 
+          @saw_explode = false
+          clear_active_cache!
           model = @session.model
-          if @loss && LossWatch.safe_state(model)&.fetch("active_id", nil) == @loss.id &&
-             LossWatch.safe_index(model).none? { |entry| entry.id == @loss.id }
+          model_state = LossWatch.safe_state(model)
+          entries = model_state ? LossWatch.safe_index(model) : []
+          active_id = model_state&.fetch("active_id", nil)
+          if @loss && active_id == @loss.id && entries.none? { |entry| entry.id == active_id }
             return track_edit_path
           end
 
-          refresh_baseline
+          @loss = nil
+          snapshot_active_group(model, model_state, entries) if model_state
+          track_edit_path
         rescue StandardError => error
           Diagnostics.exception("building_versions_loss_watch", error)
         end
@@ -116,15 +122,17 @@ module PhComposer
         end
 
         # Native `onExplode` arrives after `onTransactionCommit`; Ruby `Group#explode` arrives before it while
-        # the exploded Group is already missing. Ignore explodes of unrelated Groups while active stays live.
+        # the exploded Group is already missing. Require released children to upgrade an existing Delete so an
+        # unrelated Group#explode cannot relabel a prior Delete in the same revision.
         def exploded
-          if @loss && @loss.revision == @session.revision && @loss.cause != "exploded"
+          if @loss && @loss.revision == @session.revision && @loss.cause == "deleted" &&
+             !live_children(@session.model, @loss.snapshot).empty?
             @loss.cause = "exploded"
             @session.changed(:building_versions, :loss_watch)
             return
           end
 
-          return unless @session.valid? && active_missing_now?(@session.model)
+          return unless @loss.nil? && @session.valid? && active_missing_now?(@session.model)
 
           @saw_explode = true
         end
@@ -139,7 +147,7 @@ module PhComposer
           return record_discarded_state if model_state.nil?
 
           if (record = active_group_live_record(model, model_state["active_id"]))
-            increment_recovery_depth
+            increment_recovery_depth unless @session.joining_undo_step?
             return snapshot_entity(@active_entity, record, @active_parent_path)
           end
 
@@ -152,7 +160,7 @@ module PhComposer
         end
 
         def undone
-          return unless @session.valid?
+          return if !@session.valid? || @session.mutating?
 
           apply_history_transition(:undo)
         rescue StandardError => error
@@ -160,7 +168,7 @@ module PhComposer
         end
 
         def redone
-          return unless @session.valid?
+          return if !@session.valid? || @session.mutating?
 
           apply_history_transition(:redo)
         rescue StandardError => error
@@ -229,7 +237,7 @@ module PhComposer
           if active_id && entries.none? { |entry| entry.id == active_id }
             clear_active_cache!
             if @loss && @loss.id == active_id
-              @loss.steps_since_loss += 1
+              @loss.steps_since_loss += 1 unless @session.joining_undo_step?
             else
               record_new_loss(active_id)
             end
@@ -246,7 +254,7 @@ module PhComposer
           elsif @loss && @loss.id != active_id
             drop_switched_loss(@loss.id)
             @loss = nil
-          else
+          elsif !@session.joining_undo_step?
             increment_recovery_depth
           end
         end

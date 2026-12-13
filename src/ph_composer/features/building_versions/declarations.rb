@@ -71,7 +71,10 @@ module PhComposer
         DISCARD_LOST_RESULT = object({
           "discarded_id" => VERSION_ID, "erased_loose_count" => COUNT
         }).freeze
-        FINISH_NATIVE_COPY_PARAMS = object({ "copy_path" => PATH, "source_id" => VERSION_ID }).freeze
+        FINISH_NATIVE_COPY_PARAMS = object(
+          { "copy_path" => PATH, "source_id" => VERSION_ID, "source_path" => PATH },
+          :optional => ["source_path"]
+        ).freeze
         DELETE_PARAMS = object({ "version_id" => VERSION_ID }).freeze
         DELETE_RESULT = object({ "deleted_id" => VERSION_ID,
                                  "active_id" => { "type" => %w[string null] } }).freeze
@@ -243,7 +246,8 @@ module PhComposer
                                         "rewrites internal adjacency pairs, and hides and locks the copy.",
                        :examples => [{ "copy_path" => [200], "source_id" => EXAMPLE_ID }]) do |request, proposal|
           Operations.finish_native_copy(request, proposal, :copy_path => request.params.fetch("copy_path"),
-                                                           :source_id => request.params.fetch("source_id"))
+                                                           :source_id => request.params.fetch("source_id"),
+                                                           :source_path => request.params["source_path"])
         end
       end
 
