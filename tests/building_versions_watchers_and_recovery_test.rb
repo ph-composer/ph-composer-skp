@@ -619,7 +619,6 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     v1_id = BV.state(@model).fetch("active_id")
     invoke("ph_composer.building_versions.duplicate", { "name" => "V2" })
     invoke("ph_composer.building_versions.switch", { "version_id" => v1_id })
-    v1 = BV.index(@model).find { |e| e.id == v1_id }.entity
 
     @model.start_operation("Prior Step", true)
     @model.entities << box_group(91_500)
@@ -628,9 +627,11 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
     refute_empty @model.instance_variable_get(:@redo_stack)
     UI.run_timers
 
+    v1 = BV.index(@model).find { |e| e.id == v1_id }.entity
     [Sketchup::Tag.new("Hidden", false),
      Sketchup::Tag.new("InHiddenFolder", true, Sketchup::LayerFolder.new("Hidden folder", false))].each do |tag|
       v1.layer = tag
+      assert BV.index(@model).find { |e| e.id == v1_id }.hidden
       assert BV.hidden_agrees?(@model)
       @model.pages.selected_page = @model.pages.add("Tag #{tag.name}")
       refute BV::SceneWatch.state(@session).pending?
