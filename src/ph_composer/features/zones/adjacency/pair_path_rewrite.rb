@@ -14,19 +14,22 @@ module PhComposer
         SHARED_MESSAGE = "Cannot duplicate a Building Version whose paired Surface Faces sit in shared storage " \
                          "(a ComponentInstance or shared Group). Make unique or explode it first. Nothing was written."
 
-        def self.check_source!(model, source_id)
-          entry = BuildingVersions.index(model).find { |candidate| candidate.id == source_id }
+        def self.check_source!(model, source_id, source_path: nil, ignore_version_sharing: false)
+          entry = BuildingVersions.index(model).find do |candidate|
+            candidate.id == source_id && (source_path.nil? || candidate.path == source_path)
+          end
           return unless entry&.group?
 
           zones = Occurrences.zones(Scope.for_entry(model, entry))
           shared = false
           zones.each do |zone|
+            zone_shared = ignore_version_sharing ? shared_within_version?(entry, zone) : zone.shared_definition
             Occurrences.faces(zone).each do |occurrence|
               next unless Faces::FACE_STORE.marks?(occurrence.entity)
 
               record = Faces::FACE_STORE.read(occurrence.entity)
               face_record_id!(record)
-              shared ||= record["adjacency"].is_a?(Hash) && shared_face_storage?(occurrence)
+              shared ||= record["adjacency"].is_a?(Hash) && (zone_shared || shared_below_zone?(occurrence))
             end
           end
           raise CodedError.new("target.shared_definition", SHARED_MESSAGE) if shared
@@ -36,12 +39,26 @@ module PhComposer
           scope = Scope.active(model)
           outside = Occurrences.outside_zones(model)
           active = scope.versioned? ? Occurrences.zones(scope) : []
-          all_zones = active + outside
+          check_rebuild_or_adopt!(active, outside)
+        end
+
+        def self.check_rebuild!(model, parent_path, child_ids)
+          outside = Occurrences.outside_zones(model).select do |zone|
+            zone.path.length > parent_path.length &&
+              zone.path[0, parent_path.length] == parent_path &&
+              child_ids.include?(zone.path[parent_path.length])
+          end
+          check_rebuild_or_adopt!([], outside)
+        end
+
+        def self.check_rebuild_or_adopt!(active, moving)
+          all_zones = active + moving
           zones_by_id = unique_zones_by_id(all_zones)
           faces_by_id = unique_faces_by_id(all_zones)
-          moving_ids = outside.map { |z| z.record.fetch("id") }.select { |id| zones_by_id.key?(id) }
+          moving_ids = moving.map { |z| z.record.fetch("id") }.select { |id| zones_by_id.key?(id) }
           check_pair_rewrites!(faces_by_id, zones_by_id, moving_ids)
         end
+        private_class_method :check_rebuild_or_adopt!
 
         def self.check_pair_rewrites!(faces_by_id, zones_by_id, moving_ids)
           faces_by_id.each_value do |occurrence, before|
@@ -114,9 +131,24 @@ module PhComposer
           end
         end
 
-        def self.shared_face_storage?(occurrence)
-          return true if occurrence.zone.shared_definition
+        def self.shared_within_version?(entry, zone)
+          return true if entry.shared_above
 
+          entities = entry.entity.entities
+          zone.path[entry.path.length..].any? do |persistent_id|
+            child = entities.to_a.find { |item| item.persistent_id == persistent_id }
+            return true if child.nil? || Occurrences.shared_storage?(child)
+
+            entities = OccurrencePath.contents(child)
+            false
+          end
+        end
+
+        def self.shared_face_storage?(occurrence)
+          occurrence.zone.shared_definition || shared_below_zone?(occurrence)
+        end
+
+        def self.shared_below_zone?(occurrence)
           entities = occurrence.zone.entity.entities
           occurrence.path[0...-1].any? do |persistent_id|
             child = entities.to_a.find { |item| item.persistent_id == persistent_id }
@@ -149,7 +181,7 @@ module PhComposer
             raise CodedError.new("target.changed", "The target Building Version disappeared before rewriting pairs.")
           end
 
-          scope = Scope.for_entry(model, entry)
+          scope = Scope.for_entry(model, entry).allowing_version_lock
           zones = Occurrences.zones(scope)
           zones_by_id = self.class.unique_zones_by_id(zones)
           faces_by_id = self.class.unique_faces_by_id(zones)

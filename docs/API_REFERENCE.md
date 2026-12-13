@@ -13868,6 +13868,7 @@ Result:
     "active_id",
     "visibility_agrees",
     "outside_count",
+    "lost",
     "versions"
   ],
   "properties": {
@@ -13886,6 +13887,53 @@ Result:
     "outside_count": {
       "type": "integer",
       "minimum": 0
+    },
+    "lost": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "cause",
+        "can_undo",
+        "can_rebuild",
+        "loose_child_count"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^bvr_[A-Za-z0-9]{12}$",
+          "description": "Building Version id."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cause": {
+          "type": "string",
+          "enum": [
+            "exploded",
+            "deleted",
+            "emptied",
+            "unknown"
+          ]
+        },
+        "can_undo": {
+          "type": "boolean"
+        },
+        "can_rebuild": {
+          "type": "boolean"
+        },
+        "loose_child_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "versions": {
       "type": "array",
@@ -74209,6 +74257,72 @@ Example params:
 }
 ```
 
+### `ph_composer.building_versions.discard_lost`
+
+Clear a lost Building Version when no other versions remain, returning the file to its unversioned state. Owner: `ph_composer.building_versions`.
+
+Undo step: Discard Lost Building Version. Clears the Building Versions state record and optionally deletes loose exploded geometry.
+
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, and the `action` and `user_only` common sets.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "loose_action": {
+      "type": "string",
+      "enum": [
+        "keep",
+        "delete"
+      ],
+      "description": "What to do with loose geometry from an exploded active Building Version (keep at root or delete)."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "discarded_id",
+    "erased_loose_count"
+  ],
+  "properties": {
+    "discarded_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "erased_loose_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+Example params:
+
+```json
+{
+  "loose_action": "delete"
+}
+```
+
 ### `ph_composer.building_versions.duplicate`
 
 Copy a Building Version Group with all nested geometry and version-owned records, keeping every object id, and make the copy active. Owner: `ph_composer.building_versions`.
@@ -74287,6 +74401,145 @@ Example params:
   "source_id": "bvr_Ab12Cd34Ef56",
   "name": "Option B"
 }
+```
+
+### `ph_composer.building_versions.finish_native_copy`
+
+Finish a natively copied Building Group as a hidden, locked inactive Building Version. Owner: `ph_composer.building_versions`.
+
+Undo step: Finish Copied Building Version. Isolates nested Groups inside the copy, writes a copy version record, rewrites internal adjacency pairs, and hides and locks the copy.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "copy_path",
+    "source_id"
+  ],
+  "properties": {
+    "copy_path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Root-to-Group persistent-id path."
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "source_path": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Root-to-Group persistent-id path."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "copied_from_id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    },
+    "copied_from_id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "copy_path": [
+    200
+  ],
+  "source_id": "bvr_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.building_versions.rebuild`
+
+Regroup the remembered geometry of an exploded active Building Version, restore its version records from memory, and rewrite internal adjacency pairs. Owner: `ph_composer.building_versions`.
+
+Undo step: Rebuild Building Version. Groups the exploded version's children back into a Building Group.
+
+Refuses: `building_version.not_rebuildable`, `copy.rule_missing`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` and `user_only` common sets.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "regrouped_count"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bvr_[A-Za-z0-9]{12}$",
+      "description": "Building Version id."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Building Version name."
+    },
+    "regrouped_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
 ```
 
 ### `ph_composer.building_versions.rename`
@@ -74552,9 +74805,9 @@ Example params:
 
 Make the named Building Version active, showing it and hiding and locking every other version. Owner: `ph_composer.building_versions`.
 
-Undo step: Switch Building Version. Updates the active Building Version mark, visibility, and locks.
+Undo step: Switch Building Version. Updates the active Building Version mark, visibility, and locks, and optionally keeps or deletes loose Zones from an exploded version.
 
-Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.not_found`, `target.wrong_kind`, and the `action` and `user_only` common sets.
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, and the `action` and `user_only` common sets.
 
 Params:
 
@@ -74570,6 +74823,14 @@ Params:
       "type": "string",
       "pattern": "^bvr_[A-Za-z0-9]{12}$",
       "description": "Building Version id."
+    },
+    "loose_action": {
+      "type": "string",
+      "enum": [
+        "keep",
+        "delete"
+      ],
+      "description": "What to do with loose geometry from an exploded active Building Version (keep at root or delete)."
     }
   }
 }
@@ -74583,7 +74844,8 @@ Result:
   "additionalProperties": false,
   "required": [
     "active_id",
-    "locked"
+    "locked",
+    "erased_loose_count"
   ],
   "properties": {
     "active_id": {
@@ -74593,6 +74855,10 @@ Result:
     },
     "locked": {
       "type": "boolean"
+    },
+    "erased_loose_count": {
+      "type": "integer",
+      "minimum": 0
     }
   }
 }
@@ -74603,6 +74869,15 @@ Example params:
 ```json
 {
   "version_id": "bvr_Ab12Cd34Ef56"
+}
+```
+
+Example params:
+
+```json
+{
+  "version_id": "bvr_Ab12Cd34Ef56",
+  "loose_action": "delete"
 }
 ```
 
@@ -133760,3 +134035,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.126 | 2026-12-12 | ph_composer.piping.pipe_types.usage and ph_composer.ducting.duct_types.usage return file-wide usage counts, lengths and affected versions across all Building Versions, while pipe_types and duct_types list and all keep active-version used_length_m. |
 | 1.127 | 2026-12-12 | New ph_composer.building_versions feature adds list, user-only lifecycle actions (duplicate, switch, delete, rename, reorder, set_existing, set_locked) with user_only metadata on describe (refused to agent callers as access.user_required), transition ph_composer.building_versions.paths_changed, and target.locked enforcement across active Locked versions. |
 | 1.128 | 2026-12-12 | First Zone wraps in "Building" and migrates version-home records; root zones.make, piping.groups.make, and ducting.groups.make adopt into the active Building Version; new user-only ph_composer.building_versions.adopt_outside groups or adopts outside geometry leaving site Shading outside. |
+| 1.129 | 2026-12-13 | ph_composer.building_versions.list adds lost status; switch adds optional loose_action and erased_loose_count; new user-only rebuild, discard_lost, and finish_native_copy actions plus Scene visibility, lost-version, and native Building Group copy watchers. |

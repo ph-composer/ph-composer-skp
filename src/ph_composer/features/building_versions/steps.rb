@@ -20,11 +20,21 @@ module PhComposer
         EditContext.current(model).any? { |entity| BuildingVersions.version_entity?(entity) }
       end
 
-      def self.will_close_for_switch?(model, target_entity, locking:)
-        EditContext.current(model).any? do |entity|
+      def self.will_close_for_switch?(model, target_entity, locking:, erase_parent_path: nil, erase_child_ids: [])
+        closed_version = EditContext.current(model).any? do |entity|
           (BuildingVersions.version_entity?(entity) && !entity.equal?(target_entity)) ||
             (locking && entity.equal?(target_entity))
         end
+        closed_version || loose_target_open?(model, erase_parent_path, erase_child_ids)
+      end
+
+      def self.loose_target_open?(model, erase_parent_path, erase_child_ids)
+        return false if erase_child_ids.empty? || erase_parent_path.nil?
+
+        open_path = EditContext.current(model).map(&:persistent_id)
+        open_path.length > erase_parent_path.length &&
+          open_path[0, erase_parent_path.length] == erase_parent_path &&
+          erase_child_ids.include?(open_path[erase_parent_path.length])
       end
 
       def self.will_close_for_delete?(model, target_entity, changing_active:)
@@ -41,6 +51,17 @@ module PhComposer
 
       def self.close_edit_context!(model)
         EditContext.enter_root(model)
+      end
+
+      def self.erase_loose_children!(model, parent_path, child_ids, label)
+        parent = OccurrencePath.resolve(model, parent_path)
+        by_id = parent.entities.to_a.each_with_object({}) { |entity, map| map[entity.persistent_id] = entity }
+        targets = child_ids.map { |id| by_id[id] }
+        raise CodedError.new("target.changed", "Loose geometry changed before #{label}.") if targets.any?(&:nil?)
+        raise CodedError.new("target.locked", "Unlock loose entities before deleting them.") if
+          targets.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+
+        parent.entities.erase_entities(*targets)
       end
     end
 
@@ -92,23 +113,37 @@ module PhComposer
     class SwitchStep
       attr_reader :affected
 
-      def initialize(target_id:, target_path:)
+      def initialize(target_id:, target_path:, prune_ids: [], erase_parent_path: nil, erase_child_ids: [])
         @target_id = target_id
         @target_path = target_path.dup.freeze
+        @prune_ids = prune_ids.dup.freeze
+        @erase_parent_path = erase_parent_path&.dup&.freeze
+        @erase_child_ids = erase_child_ids.dup.freeze
         @affected = [{ "kind" => "building_version", "id" => @target_id, "change" => "updated" }]
       end
 
       def descriptor
-        { "name" => "switch_building_version", "target_id" => @target_id, "target_path" => @target_path }
+        base = { "name" => "switch_building_version", "target_id" => @target_id, "target_path" => @target_path }
+        base["prune_ids"] = @prune_ids unless @prune_ids.empty?
+        unless @erase_child_ids.empty?
+          base["erase_parent_path"] = @erase_parent_path
+          base["erase_child_ids"] = @erase_child_ids
+        end
+        base
       end
 
       def apply(model, _slots)
         target = Steps.find_entry!(model, @target_id, @target_path)
-        if Steps.will_close_for_switch?(model, target.entity, :locking => target.locked_flag? == true)
+        if Steps.will_close_for_switch?(model, target.entity,
+                                        :locking => target.locked_flag? == true,
+                                        :erase_parent_path => @erase_parent_path,
+                                        :erase_child_ids => @erase_child_ids)
           Steps.close_edit_context!(model)
         end
+        Steps.erase_loose_children!(model, @erase_parent_path, @erase_child_ids, "switching") unless
+          @erase_child_ids.empty?
         current = BuildingVersions.state(model)
-        order = current ? current.fetch("order") : BuildingVersions.index(model).filter_map(&:id)
+        order = (current ? current.fetch("order") : BuildingVersions.index(model).filter_map(&:id)) - @prune_ids
         BuildingVersions.write_state(model, :active_id => @target_id, :order => order)
         BuildingVersions.apply_visibility(model, target)
       end
@@ -355,6 +390,204 @@ module PhComposer
           BuildingVersions.adopt_group(target.entity, target.transform, entry.entity, entry.transform)
         end
         slots[@slot_key] = { "version_id" => target.id, "group_path" => target.path }
+      end
+    end
+
+    class RebuildStep
+      attr_reader :affected
+
+      def initialize(version_id:, name:, parent_path:, child_ids:, dictionaries:, slot_key:)
+        @version_id = version_id
+        @name = name
+        @parent_path = parent_path.dup.freeze
+        @child_ids = child_ids.dup.freeze
+        @dictionaries = DeepCopy.frozen(dictionaries)
+        @slot_key = slot_key
+        @affected = [{ "kind" => "building_version", "id" => @version_id, "change" => "updated" }]
+      end
+
+      def descriptor
+        { "name" => "rebuild_building_version", "version_id" => @version_id, "parent_path" => @parent_path,
+          "child_ids" => @child_ids, "slot_key" => @slot_key }
+      end
+
+      def apply(model, slots)
+        Steps.close_edit_context!(model) unless EditContext.current(model).empty?
+        unless BuildingVersions.state(model)&.fetch("active_id", nil) == @version_id &&
+               BuildingVersions.index(model).none? { |entry| entry.id == @version_id }
+          raise CodedError.new("target.changed", "Building Version #{@version_id} is no longer lost before rebuild.")
+        end
+
+        children = resolve_children!(model)
+        parent = OccurrencePath.resolve(model, @parent_path)
+        rebuilt = parent.entities.add_group(children)
+        BuildingVersions.set_untagged(model, rebuilt)
+        BuildingVersions.write_dictionaries(rebuilt, @dictionaries)
+        rebuilt.name = @name if rebuilt.respond_to?(:name=)
+        write_active_state!(model, rebuilt)
+        slots[@slot_key] = { "version_id" => @version_id, "group_path" => @parent_path + [rebuilt.persistent_id] }
+      end
+
+      private
+
+      def resolve_children!(model)
+        parent = OccurrencePath.resolve(model, @parent_path)
+        parent_chain = OccurrencePath.along(model, @parent_path) || []
+        by_id = parent.entities.to_a.each_with_object({}) { |entity, map| map[entity.persistent_id] = entity }
+        children = @child_ids.map { |id| by_id[id] }
+        if children.any?(&:nil?) || children.any? { |entity| BuildingVersions.version_entity?(entity) }
+          raise CodedError.new("target.changed", "Released geometry changed before rebuild.")
+        end
+        if parent_chain.any? { |entity| entity.respond_to?(:locked?) && entity.locked? } ||
+           children.any? { |entity| entity.respond_to?(:locked?) && entity.locked? }
+          raise CodedError.new("target.locked", "Unlock released geometry before rebuilding.")
+        end
+        if parent_chain.any? { |entity| OccurrencePath.shared?(entity) } ||
+           children.any? { |entity| OccurrencePath.shared?(entity) }
+          raise CodedError.new("target.shared_definition",
+                               "Released geometry shares a definition; make it unique before rebuilding.")
+        end
+
+        children
+      end
+
+      def write_active_state!(model, rebuilt)
+        current = BuildingVersions.state(model)
+        order = current ? current.fetch("order").dup : BuildingVersions.index(model).filter_map(&:id)
+        order << @version_id unless order.include?(@version_id)
+        BuildingVersions.write_state(model, :active_id => @version_id, :order => order)
+        entries = BuildingVersions.index(model)
+        active = entries.find { |entry| entry.entity.equal?(rebuilt) }
+        BuildingVersions.apply_visibility(model, active, entries)
+      end
+    end
+
+    class DiscardLostStep
+      attr_reader :affected
+
+      def initialize(lost_id:, erase_parent_path: nil, erase_child_ids: [])
+        @lost_id = lost_id
+        @erase_parent_path = erase_parent_path&.dup&.freeze
+        @erase_child_ids = erase_child_ids.dup.freeze
+        @affected = [{ "kind" => "building_version", "id" => @lost_id, "change" => "deleted" }]
+      end
+
+      def descriptor
+        base = { "name" => "discard_lost_building_version", "lost_id" => @lost_id }
+        unless @erase_child_ids.empty?
+          base["erase_parent_path"] = @erase_parent_path
+          base["erase_child_ids"] = @erase_child_ids
+        end
+        base
+      end
+
+      def apply(model, _slots)
+        Steps.close_edit_context!(model) unless EditContext.current(model).empty?
+        current = BuildingVersions.state(model)
+        unless current && current["active_id"] == @lost_id && BuildingVersions.index(model).empty?
+          raise CodedError.new("target.changed", "Building Versions changed before discarding lost version.")
+        end
+
+        Steps.erase_loose_children!(model, @erase_parent_path, @erase_child_ids, "discarding lost version") unless
+          @erase_child_ids.empty?
+        BuildingVersions.delete_state(model)
+      end
+    end
+
+    class FinishNativeCopyStep
+      attr_reader :affected
+
+      def initialize(source_id:, source_path:, copy_path:, copy_record:, active_id:, order:, slot_key:)
+        @source_id = source_id
+        @source_path = source_path.dup.freeze
+        @copy_path = copy_path.dup.freeze
+        @copy_record = DeepCopy.frozen(copy_record)
+        @active_id = active_id
+        @order = order.dup.freeze
+        @slot_key = slot_key
+        @affected = [{ "kind" => "building_version", "id" => @copy_record.fetch("id"), "change" => "created" }]
+        @copy_entity = nil
+      end
+
+      def descriptor
+        { "name" => "finish_native_copy_building_version", "source_id" => @source_id, "source_path" => @source_path,
+          "copy_path" => @copy_path, "new_id" => @copy_record.fetch("id"), "order" => @order, "slot_key" => @slot_key }
+      end
+
+      def temporary_ids
+        [@copy_record.fetch("id")]
+      end
+
+      def apply(model, slots)
+        @model = model
+        @before_state = DeepCopy.frozen(BuildingVersions.state(model))
+        source = Steps.find_entry!(model, @source_id, @source_path)
+        copy_entry = BuildingVersions.index(model).find { |entry| entry.path == @copy_path && entry.group? }
+        raise CodedError.new("target.changed", "Copied Building Group disappeared before apply.") unless copy_entry
+        if EditContext.current(model).any? { |entity| entity.equal?(copy_entry.entity) }
+          raise CodedError.new("target.changed", "Close the copied Building Group before finishing it as a version.")
+        end
+
+        @copy_entity = copy_entry.entity
+        capture_copy_preimage(@copy_entity, copy_entry)
+        write_copy_version(model, source, @copy_entity)
+        slots[@slot_key] = { "version_id" => @copy_record.fetch("id"), "group_path" => @copy_path }
+      end
+
+      def restore
+        return unless @copy_entity && (!@copy_entity.respond_to?(:valid?) || @copy_entity.valid?)
+
+        @copy_entity.locked = false if @copy_entity.respond_to?(:locked?) && @copy_entity.locked?
+        restore_model_state(@model)
+        @added_dicts.each do |name|
+          dict = @copy_entity.attribute_dictionary(name, false)
+          dict&.keys&.each { |key| dict.delete_key(key) }
+        end
+        BuildingVersions.write_record(@copy_entity, @before_record) if @before_record
+        @copy_entity.name = @before_name if @before_name && @copy_entity.respond_to?(:name=)
+        @copy_entity.hidden = @before_hidden unless @before_hidden.nil? || !@copy_entity.respond_to?(:hidden=)
+        @copy_entity.locked = @before_locked unless @before_locked.nil? || !@copy_entity.respond_to?(:locked=)
+        @copy_entity = nil
+      end
+
+      private
+
+      def capture_copy_preimage(copy, copy_entry)
+        @before_record = copy_entry.record && DeepCopy.frozen(copy_entry.record)
+        @before_name = copy.respond_to?(:name) ? copy.name.to_s : nil
+        @before_hidden = copy.respond_to?(:hidden?) ? copy.hidden? : nil
+        @before_locked = copy.respond_to?(:locked?) ? copy.locked? : nil
+        @added_dicts = []
+      end
+
+      def write_copy_version(model, source, copy)
+        copy.locked = false if copy.respond_to?(:locked=) && copy.locked?
+        BuildingVersions.make_unique_deep(copy)
+        Array(source.entity.attribute_dictionaries).each do |dictionary|
+          name = dictionary.name
+          next if name.start_with?("SU_") || name == VERSION_DICTIONARY
+          next if copy.attribute_dictionary(name, false)
+
+          @added_dicts << name
+          dictionary.each { |key, value| copy.set_attribute(name, key, DeepCopy.call(value)) }
+        end
+        BuildingVersions.set_untagged(model, copy)
+        BuildingVersions.write_record(copy, @copy_record)
+        copy.name = @copy_record.fetch("name") if copy.respond_to?(:name=)
+        BuildingVersions.write_state(model, :active_id => @active_id, :order => @order)
+        copy.hidden = true if copy.respond_to?(:hidden=)
+        copy.locked = true if copy.respond_to?(:locked=)
+      end
+
+      def restore_model_state(model)
+        return unless model
+
+        if @before_state
+          BuildingVersions.write_state(model, :active_id => @before_state.fetch("active_id"),
+                                              :order => @before_state.fetch("order"))
+        else
+          BuildingVersions.delete_state(model)
+        end
       end
     end
   end

@@ -55,17 +55,30 @@ module PhComposer
           :transition => BuildingVersions::TRANSITION_PATHS_CHANGED,
           :refuses => %w[record.unreadable target.locked target.shared_definition target.changed]
         ) do |request, proposal, description|
-          if description["reason"] == "duplicate" && description["source_id"]
-            Adjacency::RewritePairPathsStep.check_source!(request.model, description.fetch("source_id"))
-          elsif description["reason"] == "adopt_outside"
-            Adjacency::RewritePairPathsStep.check_adopt_outside!(request.model)
-          end
+          check_version_pair_rewrite(request, description)
           step = Adjacency::RewritePairPathsStep.new(
             :slot_key => description.fetch("slot_key"),
-            :check_locked => description["reason"] == "adopt_outside"
+            :check_locked => %w[adopt_outside rebuild].include?(description["reason"])
           )
           proposal.add_step(step, :scopes => [])
           []
+        end
+      end
+
+      def check_version_pair_rewrite(request, description)
+        if description["reason"] == "duplicate" && description["source_id"]
+          Adjacency::RewritePairPathsStep.check_source!(request.model, description.fetch("source_id"))
+        elsif description["reason"] == "native_copy" && description["source_id"]
+          Adjacency::RewritePairPathsStep.check_source!(
+            request.model, description.fetch("source_id"),
+            :source_path => description["source_path"], :ignore_version_sharing => true
+          )
+        elsif description["reason"] == "adopt_outside"
+          Adjacency::RewritePairPathsStep.check_adopt_outside!(request.model)
+        elsif description["reason"] == "rebuild"
+          Adjacency::RewritePairPathsStep.check_rebuild!(
+            request.model, description.fetch("parent_path"), description.fetch("child_ids")
+          )
         end
       end
     end

@@ -1675,16 +1675,20 @@ with nothing installed to export it, blocks the export.
 ## Building versions
 
 `ph_composer.building_versions.list` reads the file's Building Versions in display order (`active`,
-`existing`, `locked`, `state`, `path`, `hidden`, `visibility_agrees`, and `outside_count` for Zones
-outside every version). All version lifecycle actions (`duplicate`, `switch`, `delete`, `adopt_outside`,
-`rename`, `reorder`, `set_existing`, `set_locked`) are declared `user_only: true` in `describe`: an external
-agent call to `invoke` refuses at once with `access.user_required` without consuming a sequence so
-version switching, duplication, adoption of outside geometry, and deletion stay with the user in SketchUp.
+`existing`, `locked`, `state`, `path`, `hidden`, `visibility_agrees`, `outside_count` for Zones
+outside every version, and `lost` when `active_id` points to a lost version). All version lifecycle
+and recovery actions (`duplicate`, `switch`, `delete`, `adopt_outside`, `rebuild`, `discard_lost`,
+`finish_native_copy`, `rename`, `reorder`, `set_existing`, `set_locked`) are declared `user_only: true` in
+`describe`: an external agent call to `invoke` refuses at once with `access.user_required` without consuming
+a sequence so version switching, duplication, adoption of outside geometry, rebuild/recovery, and deletion stay
+with the user in SketchUp.
 
 When the active Building Version is Locked (or inside a locked Group), writes to entities inside it
 and writes to version-home records (`home` `"version"`) refuse with `target.locked` until the user
 unlocks that version. Shared catalog definitions (`home` `"model"`) and Site Shading outside every
-Building Version remain writable unless otherwise constrained.
+Building Version remain writable unless otherwise constrained. While an active Building Version is lost
+(exploded, deleted, or emptied) and none is active, version-owned writes and root Make Zone / line-group
+creation refuse with `target.not_found` until the user restores or switches versions.
 
 ## Text in the Model is data
 

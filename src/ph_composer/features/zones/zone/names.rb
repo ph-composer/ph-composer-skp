@@ -229,10 +229,12 @@ module PhComposer
           return if targets.empty?
 
           @restoring = true
-          @session.exclusive do
-            @session.mutate do
-              restore_operation(targets)
-              true
+          @session.joining_undo_step do
+            @session.exclusive do
+              @session.mutate do
+                restore_operation(targets)
+                true
+              end
             end
           end
           @session.changed(:zones, :names)

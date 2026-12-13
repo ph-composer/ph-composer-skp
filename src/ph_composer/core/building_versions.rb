@@ -299,6 +299,24 @@ module PhComposer
       model.attribute_dictionary(MODEL_DICTIONARY, false)&.delete_key(MODEL_KEY)
     end
 
+    def snapshot_dictionaries(entity)
+      return {} unless entity.respond_to?(:attribute_dictionaries) && entity.attribute_dictionaries
+
+      entity.attribute_dictionaries.each_with_object({}) do |dictionary, snapshot|
+        next if dictionary.name.start_with?("SU_")
+
+        snapshot[dictionary.name] = dictionary.each_with_object({}) do |(key, value), values|
+          values[key] = DeepCopy.call(value)
+        end
+      end
+    end
+
+    def write_dictionaries(target, snapshot)
+      snapshot.each do |name, values|
+        values.each { |key, value| target.set_attribute(name, key, DeepCopy.call(value)) }
+      end
+    end
+
     def ordered_entries(model)
       entries = index(model)
       current = state(model)
@@ -451,6 +469,50 @@ module PhComposer
           entity.hidden? && entity.locked?
         end
       end
+    end
+
+    def hidden_agrees?(model, active_entry = nil, entries = nil)
+      model_state = begin
+        state(model)
+      rescue CodedError
+        nil
+      end
+      return true unless model_state
+
+      entries ||= index(model)
+      active_id = model_state["active_id"]
+      active_entry ||= entries.find { |entry| entry.group? && entry.id == active_id } if active_id
+      return true unless active_entry
+
+      entries.all? do |entry|
+        next true unless entry.group?
+
+        entry.entity.equal?(active_entry.entity) ? !any_entity_hidden?(model, entry.path) : entry.entity.hidden?
+      end
+    end
+
+    def any_entity_hidden?(model, path)
+      Array(OccurrencePath.along(model, path)).any? { |entity| entity.respond_to?(:hidden?) && entity.hidden? }
+    end
+
+    def restore_hidden_visibility(model, active_entry, entries = index(model))
+      open_entities = Array(model.active_path)
+      Array(OccurrencePath.along(model, active_entry.path)).each do |ancestor|
+        ancestor.hidden = false if ancestor.respond_to?(:hidden=) && ancestor.hidden?
+      end
+      entries.each do |entry|
+        next unless entry.group?
+
+        entity = entry.entity
+        next unless entity.respond_to?(:hidden=) && !entity.equal?(active_entry.entity)
+        next if open_entities.any? { |open| open.equal?(entity) }
+
+        entity.hidden = true
+      end
+    end
+
+    def erase_group(entity)
+      erase_entity(entity)
     end
 
     # Walks Model root outside every Building Group for adoptable Zones/Spaces/line groups (and plain Groups

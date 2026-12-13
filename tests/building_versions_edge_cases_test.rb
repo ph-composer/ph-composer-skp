@@ -303,6 +303,7 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
                                                             "name" => "BadMeta", "extension_data" => []) }
     }, :name => "BadMeta")
     @model.entities << dup_b << dup_b2 << bad_meta
+    treat_duplicates_as_existing
 
     bad_entry = BV.index(@model).find { |entry| entry.entity.equal?(bad_meta) }
     assert_equal "unreadable", bad_entry.state
@@ -367,6 +368,7 @@ class BuildingVersionsEdgeCasesTest < PhComposerTestCase
     comp_def = Sketchup::ComponentDefinition.new(Sketchup::Entities.new, :name => "CompActive")
     comp_ver = Sketchup::ComponentInstance.new(29_000, comp_def, version_dicts("bvr_COMPACT00002", "Comp2", false))
     @model.entities << dup_b1 << dup_b2 << comp_ver
+    treat_duplicates_as_existing
     BV.write_state(@model, :active_id => "bvr_COMPACT00002",
                            :order => ["bvr_COMPACT00002", v1_id, "bvr_AMBIGTWO0001"])
     del_last_unique = invoke("ph_composer.building_versions.delete", "version_id" => v1_id)

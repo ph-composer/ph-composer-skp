@@ -43,10 +43,12 @@ module PhComposer
       end
 
       failure = nil
-      session.exclusive do
-        session.mutate do
-          failure = join(session.model, action.undo_name, proposal, engine)
-          true
+      session.joining_undo_step do
+        session.exclusive do
+          session.mutate do
+            failure = join(session.model, action.undo_name, proposal, engine)
+            true
+          end
         end
       end
       return { "status" => "completed", "values" => values } unless failure

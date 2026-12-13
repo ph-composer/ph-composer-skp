@@ -86,6 +86,7 @@ module PhComposer
         # carries a Zone record.
         def container_added(entity)
           return if @running || @session.mutating?
+          return if BuildingVersions.contains_version_entity?([entity])
           # A pass is already due and recomputes the copies itself: the rest of the gesture only adds ids.
           return queue(entity) if @work.pending?
 
