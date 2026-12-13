@@ -182,6 +182,21 @@ Measured on `main` (`ph_composer` `0.2.0a5`, build `301b9b0957f9` from `e72f6290
 - **`large` Solve apply dropped 6.2×** (`30.7 s` → `4.93 s` on `large-v1`, `4.79 s` on `large-v2`) after batching full-pair `FaceRecordStep` updates ([#756](https://github.com/ph-composer/ph-composer-skp/pull/756)) and indexing Face resolution.
 - **Residual `medium-v10` deltas:** `solve_apply` moved `+64.5 ms` (`+26.9%`, `14.5 ms` over the `+50 ms` floor on a `239.4 ms` baseline); `panel_snap` variance moved `+67.2 ms` (`+12.0%`, vs `+6.4%` on build `0a1f6b10bff6`); and `panel_e2f` moved `+151.3 ms` (`+18.1%`). Detaching 100% of `ContainerWatch` (`4,123` groups) and `Zones::Names` (`300` zones) observers shifted `medium-v10` `panel_e2f` by only `17.1 ms` (`976.1 → 959.0 ms`), showing the remaining `~95 ms` sits inside SketchUp 26's native runloop/commit/redraw cost across `Snapshot::Build`'s `SECTION_BUDGET` yields ([tracked under `#750`](https://github.com/ph-composer/ph-composer-skp/issues/750)).
 
+### BV-S3 results, 2026-12-13
+
+Measured on `main` (`ph_composer` `0.2.0a5`, build `b0e6f4633ff3` from `6defe85e170f`, after [#759](https://github.com/ph-composer/ph-composer-skp/pull/759)–[#762](https://github.com/ph-composer/ph-composer-skp/pull/762)) in SketchUp 26.1.188 across lifecycle operations (3 runs each), 10-switch memory, and all 9 BV-S2 benchmark stems. Full tables, ranges, pre- vs post-#762 numbers, and acceptance results are in [the BV-S3 evidence](evidence/bv-s3-host-measurement.md).
+
+| Operation | Small (`small-v1` / `small-v10`) | Medium (`medium-v1` / `medium-v10`) | Large (`large-v1` / `large-v2`) |
+| --- | ---: | ---: | ---: |
+| Duplicate (`v1 -> v2`, 0 shared defs) | 56.6 ms | 632.6 ms | 15,900.7 ms (`15.90 s`) |
+| Switch Ruby op (`MutationScope` `0.3 ms` on large) | 12.6 ms | 118.0 ms | 781.0 ms (`472.7 ms` in SketchUp `commit_operation`) |
+| Switch to-last-frame (with panel open) | 147.7 ms | 1,254.2 ms | 10,072.4 ms (`4,381.1 ms` snapshot + `4,295.2 ms` web receive, [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)) |
+| Delete (1 version removed) | 39.1 ms | 1,793.7 ms | 14,755.5 ms (`erase_entities` of 2,721 nested Groups) |
+| 10-switch resident memory delta | - | +6.4 MB (`657,728 -> 664,288 KB`) | +35.7 MB (`730,112 -> 766,704 KB`) |
+
+- **Rollback-scope optimization ([#762](https://github.com/ph-composer/ph-composer-skp/pull/762)):** Removing recursive `EntityScope.new([])` hashing across all versions cut `medium-v10` Switch Ruby time from `740.2 -> 118.0 ms` (`-84.1%`), 10-switch RSS growth from `+175,344 -> +6,560 KB` (26.7x), and `large-v2` Switch Ruby time from `1,462.7 -> 781.0 ms`.
+- **BV-S2 regression check:** All 9 benchmark files remained consistent with BV-S2 (`large-v2` export walk `1,862.9 ms` (`-3.6%`), preflight `4,040.2 ms` (`+2.4%`), `panel_e2f` `8,360.4 ms` (`+0.3%`); `medium-v10` vs `medium-v1` export walk `+9.4%`, preflight `+9.5%`, `panel_snap +3.7%`, `panel_e2f +7.1%`).
+
 ## Timing Duplicate
 
 Duplicate is timed as the recipe BV-19 describes, run as a development script on the medium and large
@@ -215,8 +230,8 @@ Set by Ed on 2026-12-12 as drafted from the reads on main (BV-56, completing BV-
 | Any read, export, preflight or Solve with 10 versions | Within 10% or 50 ms of the one-version file. It applies from BV-S2, whose walk filter makes it true | `medium-v10` vs `medium-v1`: Small 14/14 pass; Medium reads, export walk (+2.5%), preflight (+2.9%) and solve preview (+14.6 ms) pass; `solve_apply` 239.4 → 303.9 ms (+64.5 ms / +26.9%). Large `v2` vs `v1` all pass (Solve -2.9%) | Holds on reads/export/preflight/small; `medium-v10` `solve_apply` +14.5 ms past the 50 ms floor |
 | Panel refresh after an edit, with versions | The same rule: within 10% or 50 ms of the one-version file, from BV-S2 | Small passes (+2.8%); Large `v2` vs `v1` passes (+5.7% snap, +5.8% e2f); Medium `panel_snap` 561.3 → 628.5 ms (+12.0%; +6.4% on prior build) and `panel_e2f` 837.8 → 989.1 ms (+18.1%, native SketchUp yield overhead) | Residual `panel_e2f` runloop overhead deferred to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) |
 | File size | Under 1.1 times the one-version size, per added version | BV-S0, not run again: 0.05 (small), 0.36 (medium) and 0.75 (large) times per added version | Yes |
-| Switch, large | Under 2 s, from the click to a current panel | Not measurable until BV-S3 | Not yet measured |
-| Duplicate, large | Under 30 s, with progress shown | 14.4 to 14.8 s in BV-S1 ([results](evidence/bv-s1-host-checks.md#check-2-3-and-13-duplicate-end-to-end)), with no progress shown: the prototype runs in one operation | The time, yes. Progress is BV-S3's to build |
+| Switch, large | Under 2 s, from the click to a current panel | BV-S3 (`b0e6f4633ff3`): Switch Ruby op `781.0 ms` (`0.78 s`); full `switch_to_last_frame_ms` `10,072.4 ms` (`4,381.1 ms` `snapshot` + `4,295.2 ms` `web_receive` from [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)). Medium `1,254.2 ms` (`118.0 ms` Ruby) | Ruby op yes (`0.78 s < 2 s`); click-to-panel awaits [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) |
+| Duplicate, large | Under 30 s, with progress shown | BV-S3 (`b0e6f4633ff3`): `15,900.7 ms` (`15.90 s`, range `15.00–16.00 s`, 0 shared defs). Progress UI is BV-S4's to wire | Yes (`15.90 s < 30 s`); progress bar is BV-S4 |
 
 **Already too slow, with one building and no versions.** These are today's costs, not the versions', and no
 limit above gates them:

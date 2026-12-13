@@ -1,7 +1,7 @@
 # Building versions: status
 
-DATE: 2026-12-12
-STATUS: BV-S2 done (#753–#756); BV-24 (BV-57) and BV-37 (BV-58) settled; awaiting Ed's go for BV-S3
+DATE: 2026-12-13
+STATUS: BV-S3 done (#759–#762); awaiting Ed's go for BV-S4
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#740](https://github.com/ph-composer/ph-composer-skp/issues/740)
 
@@ -47,7 +47,7 @@ Large was built with 1 and 2 versions only, since one copy's repair took 18.7 mi
 | BV-S0 | Baseline measurements on today's build, with the building inside a Group | Measured 2026-12-11, reads re-run on main after #742 the same day; fixture merged (#741); limits set 2026-12-12 (BV-56). Done |
 | BV-S1 | Host checks, the Duplicate recipe and its timing, a throwaway prototype, the owed native gestures and Scene check, and the host-record rows (BV-54) | Done 2026-12-12 ([results](evidence/bv-s1-host-checks.md)), merged to main as [#749](https://github.com/ph-composer/ph-composer-skp/pull/749): every check answered, the host record brought up to date. BV-24 and BV-37 returned to Ed (settled 2026-12-12 as BV-57 and BV-58) |
 | BV-S2 | Scope and homes: the versions index, a home per record kind, the walk filter, identity inside a version | Done 2026-12-12 ([PR #753](https://github.com/ph-composer/ph-composer-skp/pull/753), [#754](https://github.com/ph-composer/ph-composer-skp/pull/754), [#755](https://github.com/ph-composer/ph-composer-skp/pull/755), [#756](https://github.com/ph-composer/ph-composer-skp/pull/756), build `301b9b0957f9`; [evidence](evidence/bv-s2-host-measurement.md)): `model.entities` guard test, API 1.125–1.126, live SketchUp parity & HBJSON equality verified; 10-version reads/export/preflight and `large` `solve_apply` (`30.7 s → 4.93 s`) hold `BV-56`; `medium-v10` `panel_e2f` runloop overhead deferred to [#750](https://github.com/ph-composer/ph-composer-skp/issues/750) |
-| BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, the lost-version watch | Requested |
+| BV-S3 | The Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, Scene correction, native copy finisher, and the lost-version watch | Done 2026-12-13 ([PR #759](https://github.com/ph-composer/ph-composer-skp/pull/759), [#760](https://github.com/ph-composer/ph-composer-skp/pull/760), [#761](https://github.com/ph-composer/ph-composer-skp/pull/761), [#762](https://github.com/ph-composer/ph-composer-skp/pull/762), API `1.127`–`1.129`, build `b0e6f4633ff3`; [evidence](evidence/bv-s3-host-measurement.md)): `adopt_outside` and `duplicate` HBJSON parity, First Zone & root adoption, Switch/Locked/Delete + 1-Undo, `SceneWatch` (`BV-57`), `LossWatch` (`Rebuild`/Switch/DiscardLost), `large-v1` Duplicate `15.90 s` (`< 30 s`), `large-v2` Switch Ruby op `0.78 s` (`10.07 s` full panel gated by [#750](https://github.com/ph-composer/ph-composer-skp/issues/750)), and 9-file BV-S2 regression parity verified; interactive native Copy/Paste gesture owed for BV-S4 sitting |
 | BV-S4 | The two-row tab bar with the Version row, switcher, Manage versions and the other screens | Requested |
 | BV-S5 | Shared-Type warning, copy for this version, Replace Assembly | Requested |
 | BV-S6 | Extension and agent reads, export of a named version | Requested |
@@ -95,8 +95,9 @@ BV-24 and BV-37 settled 2026-12-12 ([DECISIONS.md](DECISIONS.md#decided-by-ed-fo
 - **BV-24 (`BV-57`, Option A):** After a Scene change (`percent_done >= 1.0`), only if version visibility disagrees with the active mark, restore version visibility in its own named, non-transparent operation (`transparent: false`, clearing Redo rather than joining the prior Undo entry).
 - **BV-37 (`BV-58`, transparent + Option 1):** Finish a native copy immediately on drop in a deferred transparent operation (`transparent: true`, joining `"Copy"`/`"Paste"` so one Undo removes both), hiding and locking the copy; post-drop Move-tool distance/array typing is accepted as not applying, and the no-hide/lock host reading is closed as unnecessary.
 
-Next step:
-- **Authorize `BV-S3`** (the Building Group: first Zone, adoption, Duplicate, Switch, Delete, Locked, Scene correction, native copy finisher, and the lost-version watch).
+BV-S3 is done (merged to main in [#759](https://github.com/ph-composer/ph-composer-skp/pull/759), [#760](https://github.com/ph-composer/ph-composer-skp/pull/760), [#761](https://github.com/ph-composer/ph-composer-skp/pull/761), and [#762](https://github.com/ph-composer/ph-composer-skp/pull/762); API `1.127`–`1.129`; SketchUp `26.1.188` build `b0e6f4633ff3` host acceptance, lifecycle timings, and BV-S2 regression check recorded in [bv-s3-host-measurement.md](evidence/bv-s3-host-measurement.md)). Interactive native Copy/Paste gesture remains owed for a native sitting (covered offline in `tests/building_versions_watchers_and_recovery_test.rb` and for drop semantics in BV-S1).
 
-Also for BV-S3: copying the open version leaves the edit path inside the hidden, locked source; a locked Group
-cannot be opened by double-click or moved natively, so a version locked while closed cannot be entered.
+Next step:
+- **Authorize `BV-S4`** (the two-row tab bar with the Version row, switcher, Manage versions, corner-tick overlay, root/lost/outside banners, and export filename).
+
+Note for BV-S4 and release: copying the open version leaves the edit path inside the hidden, locked source; a locked Group cannot be opened by double-click or moved natively, so a version locked while closed cannot be entered. BV-S3 is not released without BV-S5.
