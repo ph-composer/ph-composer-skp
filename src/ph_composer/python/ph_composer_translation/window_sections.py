@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -21,6 +22,12 @@ WINDOW_CONSTRUCTION_SECTION_ID = "ph_composer.windows.export.window_construction
 APERTURE_SECTION_ID = "ph_composer.windows.export.apertures"
 #: The Face types an Aperture may sit in.
 HOST_FACE_TYPES = ("Wall", "RoofCeiling")
+#: How far an opening may pass its host Face's edge and still fit, and how far two may overlap: the preflight's
+#: tolerance (`Windows::Placement::Polygons::TOLERANCE_M`).
+FIT_TOLERANCE_M = 1e-6
+HOST_ANGLE_TOLERANCE_DEGREES = 0.001
+#: Just past the tolerance, so an opening that far over its Face's edge is drawn in to clearly inside it.
+CONTACT_INSET_M = 1.01 * FIT_TOLERANCE_M
 
 
 @dataclass(frozen=True)
@@ -108,8 +115,10 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
         lb_point = stack.load("ladybug_geometry.geometry3d.pointvector")
         try:
             geometry = lb_face.Face3D([lb_point.Point3D(*point) for point in record.polygon])
+            outline, *holes = ([lb_point.Point3D(*point) for point in loop] for loop in host.loops_m)
+            geometry = _clear_of_edges(geometry, lb_face.Face3D(outline, holes=holes or None))
             aperture = hb_aperture.Aperture(record.id, geometry, is_operable=record.is_operable)
-            aperture.check_planar(tolerance=1e-6)
+            aperture.check_planar(tolerance=FIT_TOLERANCE_M)
             if geometry.area <= 1e-10 or geometry.is_self_intersecting:
                 raise ValueError("aperture must have positive area and a simple polygon")
             aperture.display_name = record.name
@@ -128,8 +137,8 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
         try:
             for item in objects:
                 host.add_aperture(item.aperture)
-            host.check_apertures_valid(tolerance=1e-6, angle_tolerance=0.001)
-            host.check_sub_faces_overlapping(tolerance=1e-6)
+            host.check_apertures_valid(FIT_TOLERANCE_M, HOST_ANGLE_TOLERANCE_DEGREES)
+            host.check_sub_faces_overlapping(tolerance=FIT_TOLERANCE_M)
         except (AssertionError, ValueError) as error:
             host.remove_apertures()
             raise RecordError(f"aperture host {host.identifier} could not be built: {error}") from error
@@ -194,10 +203,10 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
             if face.apertures:
                 if face.boundary_condition.name != "Outdoors" or face.type.name not in HOST_FACE_TYPES:
                     raise ValueError("canonical aperture has an ineligible parent")
-                face.check_apertures_valid(tolerance=1e-6, angle_tolerance=0.001)
-                face.check_sub_faces_overlapping(tolerance=1e-6)
+                face.check_apertures_valid(FIT_TOLERANCE_M, HOST_ANGLE_TOLERANCE_DEGREES)
+                face.check_sub_faces_overlapping(tolerance=FIT_TOLERANCE_M)
             for aperture in face.apertures:
-                aperture.check_planar(tolerance=1e-6)
+                aperture.check_planar(tolerance=FIT_TOLERANCE_M)
                 construction = aperture.properties.energy.construction
                 g = construction.properties.ph.ph_glazing.g_value
                 if construction.materials[0].shgc != g:
@@ -226,3 +235,20 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
             declared[identifier] = g
         if declared != expected_endpoints:
             raise ValueError("Window schema exceptions do not match exact canonical endpoint values")
+
+
+def _clear_of_edges(opening: Any, host: Any) -> Any:
+    """The opening as drawn, or, when it fits its host Face only within the tolerance, drawn in by
+    CONTACT_INSET_M on every side.
+
+    honeybee takes a tolerance for the plane alone: an opening that so much as touches its Face's edge, as a
+    door on the floor line does, is not bounded by it. Every reader of the HBJSON makes that test, so the
+    opening moves rather than the test. One that is really outside comes back as drawn, for `attach` to refuse.
+    """
+    angle_tolerance = math.radians(HOST_ANGLE_TOLERANCE_DEGREES)
+    if host.is_sub_face(opening, FIT_TOLERANCE_M, angle_tolerance):
+        return opening
+    plane = opening.plane
+    inset = opening.polygon2d.offset(CONTACT_INSET_M)
+    moved = type(opening)([plane.xy_to_xyz(point) for point in inset], plane)
+    return moved if host.is_sub_face(moved, FIT_TOLERANCE_M, angle_tolerance) else opening
