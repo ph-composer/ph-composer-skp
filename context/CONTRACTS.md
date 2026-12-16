@@ -1836,12 +1836,20 @@ Create Space takes Faces loose in the open edit context: the root, a plain Group
 (`Spaces::CreateFaces`). It never nests: from an open Zone the Space Group is placed in the Zone's parent at the same
 world position (W6-2), and a Face in a Group within a Zone is left out. `create_preview` names the Zone to preselect: the open
 Zone, otherwise the first whose plan footprint holds the outlines' centroid and whose height range holds them
-(`Spaces::ZoneInference`), otherwise none. `create` takes a `zone` or none. Space and Volume Groups are Untagged and no
+(`Spaces::ZoneInference`), otherwise none. `create` takes a `zone` or none. In a file with Building Versions, a Space
+drawn outside every version moves into the active one at the same world position, in the same Undo step, as Make Zone
+and the line groups do; `BuildingPlacement` is the one rule for when that version can take it, and the preview leaves
+every Face out with the same reason. A context inside an inactive version (`target.not_found`) or inside a Zone outside
+the building (`target.wrong_hierarchy`) is refused. Space and Volume Groups are Untagged and no
 tag is created (W6-4). A closed solid is refused (W6-7). `create` takes the Faces the preview would accept and leaves
 the others out, never refusing for them alone; its result repeats the preview's `accepted` and `left_out`, and each
 Volume in it (and in `volumes.create`) names the `faces` it was made from, in `floor_segment_ids` order. The panel's
 review sends only the accepted Faces at the revision it read, so a changed Model refuses `revision.stale` rather than
 taking a different set; a caller binds a reviewed set the same way. No strict all-or-nothing mode exists.
+
+A Space already outside every Building Version, such as one drawn before the file had a version, is in no list and no
+export. `spaces.all`, `spaces.findings.list` and the preflight name each one as `space.outside_version`, which does not
+block export, and `ph_composer.spaces.adopt_outside` moves it into the active version with its record unchanged.
 
 Erasing or exploding Spaces structure (`delete`, `remove`, `volumes.delete`, `volumes.remove`) first checks whether
 another store's record sits on the Group or below it (`Records::EntityStore.check_subtree_removal!`) and refuses

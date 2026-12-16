@@ -70,11 +70,14 @@ module PhComposer
       # Selects and frames one Space, Volume or Floor Segment, and never unlocks anything. SketchUp opens
       # no locked Group and selects nothing outside the open context, so the path opens up to the first
       # locked Group on the way, a protected Volume included, and that Group is selected in place of the
-      # target; the target is still the one framed.
+      # target; the target is still the one framed. A Space outside every Building Version is found too, since
+      # its finding offers Locate.
       def locate(request, reference:)
         model = request.model
         EditContext.shown!(model)
-        occurrence = Resolve.occurrence(Occurrences.scan(request.scope), reference, :mutable => false)
+        scan = Occurrences.scan(request.scope)
+        scan.spaces.concat(Occurrences.outside(request.scope).spaces) if Resolve.kind_of(reference) == SPACE_KIND
+        occurrence = Resolve.occurrence(scan, reference, :mutable => false)
         entities = entities_for(model, occurrence.path[0...-1]) + [occurrence.entity]
         stop = entities[0...-1].index do |entity|
           entity.respond_to?(:locked?) && entity.locked?

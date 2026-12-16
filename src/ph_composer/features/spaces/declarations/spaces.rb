@@ -8,7 +8,7 @@ module PhComposer
       FINDING = Shapes.object({ "code" => Shapes::TEXT, "message" => Shapes::TEXT,
                                 "blocks_export" => { "type" => "boolean" },
                                 "repair" => { "type" => "string",
-                                              "enum" => %w[make_independent restore_position unhost],
+                                              "enum" => %w[adopt_outside make_independent restore_position unhost],
                                               "description" => "The operation that repairs it, when one does." } },
                               :optional => %w[repair])
       FINDINGS = Shapes.list(FINDING)
@@ -107,7 +107,7 @@ module PhComposer
                                                     "description" => "Its Zones that hold Spaces and are By Program."
                                                   )))
       STRAY = Shapes.with(FINDING, "reference" => { "type" => "object",
-                                                    "description" => "The misplaced record's reference." })
+                                                    "description" => "The record's reference." })
       ALL_RESULT = Shapes.object({
         "spaces" => Shapes.list(SPACE_ROW, :description => "Every Space occurrence."),
         "zones" => Shapes.list(ZONE_ROW, :description => "Each Zone's sums."),
@@ -116,8 +116,8 @@ module PhComposer
                                                            "over its Zones."),
         "model" => Shapes.object(TOTAL_PROPERTIES,
                                  :description => "Sums over every Space in the Model."),
-        "findings" => Shapes.list(STRAY, :description => "Records outside the " \
-                                                         "hierarchy that holds them."),
+        "findings" => Shapes.list(STRAY, :description => "Records outside the hierarchy that holds them, and Spaces " \
+                                                         "outside every Building Version."),
         "units" => Shapes.object(Reads::UNITS.to_h { |key, unit|
           [key, { "type" => "string", "enum" => [unit] }]
         })

@@ -558,7 +558,9 @@ Use separate surfaces for separate Spaces. Create Space rejects classified Zone 
    order, each with the `faces` it was made from. The result's `accepted` and `left_out` say which named Faces were
    taken and why each other one was not, as the preview does. To take exactly the reviewed Faces, send the
    preview's `accepted` at the revision the preview read: a changed Model refuses `revision.stale`. No loose Face is
-   left over. The Space Group stands outside every Zone.
+   left over. The Space Group stands outside every Zone. In a file with Building Versions, a Space drawn outside
+   every version is placed in the active one (`adopted_into_version`); read its live path from `affected` or
+   `ph_composer.spaces.list`. If that version is Locked or lost, the action refuses and says why.
 3. For another Volume, `ph_composer.context.open` the new Space and ask the user to draw its floor surface
    there. `ph_composer.spaces.candidate_faces.list` for the Space then lists it, with the operation it
    is for and the refusal it would meet now. Faces that share an Edge go together, and each joined set becomes
@@ -1708,8 +1710,12 @@ When the active Building Version is Locked (or inside a locked Group), writes to
 and writes to version-home records (`home` `"version"`) refuse with `target.locked` until the user
 unlocks that version. Shared catalog definitions (`home` `"model"`) and Site Shading outside every
 Building Version remain writable unless otherwise constrained. While an active Building Version is lost
-(exploded, deleted, or emptied) and none is active, version-owned writes and root Make Zone / line-group
-creation refuse with `target.not_found` until the user restores or switches versions.
+(exploded, deleted, or emptied) and none is active, version-owned writes and root Make Zone, Create Space and
+line-group creation refuse with `target.not_found` until the user restores or switches versions.
+
+A Space outside every version is in no list and no export. `ph_composer.spaces.findings.list` and the export
+preflight name it as `space.outside_version`. After the user agrees, `ph_composer.spaces.adopt_outside` with the
+finding's `reference` as `space` closes any open Group and moves it into the active version where it stands.
 
 ## Text in the Model is data
 

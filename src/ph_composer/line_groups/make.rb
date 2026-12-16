@@ -70,8 +70,9 @@ module PhComposer
       # them, so the containment read takes an Edge's own path.
       def placement_refusal(spec, model, containers, edges, contained, scope: nil)
         scope ||= Scope.active(model)
-        vref = version_refusal(spec, scope, containers)
-        return vref if vref
+        version_refusal = BuildingPlacement.refusal(scope, containers)
+        return coded(*version_refusal) if version_refusal
+
         if containers.any? { |entity| spec.group?(entity) }
           return coded(spec.code(:group_nested), "The lines are already in a #{spec.label}.")
         end
@@ -99,39 +100,10 @@ module PhComposer
               "The lines sit inside a Zone; a #{spec.label} sits outside every Zone, so move them out first.")
       end
 
-      def version_refusal(spec, scope, containers)
-        unless scope.versioned?
-          if !BuildingVersions.index(scope.model).empty?
-            return coded("record.unreadable", "The file has Building Groups without a Building Versions state record.")
-          end
-          if containers.any? { |entity| BuildingVersions.version_entity?(entity) }
-            return coded("target.wrong_hierarchy",
-                         "The lines sit inside a Building Group without a Building Versions state record.")
-          end
-
-          return nil
-        end
-
-        scope.require_writable!
-        marked = containers.select { |entity| BuildingVersions.version_entity?(entity) }
-        if marked.empty?
-          BuildingVersions.find_writable_entry!(scope.model, scope.entry.id, scope.entry.path)
-          return nil
-        end
-
-        refusal = scope.site_path_refusal(containers)
-        return coded(refusal.first, refusal.last) if refusal
-        return nil unless scope.entry.entity.respond_to?(:locked?) && scope.entry.entity.locked?
-
-        coded("target.locked", "Building Version \"#{scope.entry.name}\" is locked.")
-      rescue CodedError => error
-        coded(error.code, error.message)
-      end
-
       def coded(code, message)
         { "code" => code, "message" => message }
       end
-      private_class_method :shape_refusal, :placement_refusal, :zone_refusal, :version_refusal, :coded
+      private_class_method :shape_refusal, :placement_refusal, :zone_refusal, :coded
     end
   end
 end

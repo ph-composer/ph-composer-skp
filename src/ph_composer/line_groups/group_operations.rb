@@ -39,7 +39,7 @@ module PhComposer
         parent_path = containers.map(&:persistent_id)
         name = free_name(spec, request.scope)
         faces = Make.closed_faces(edges)
-        adopting = request.scope.versioned? && containers.none? { |entity| entity.equal?(request.scope.entry.entity) }
+        adopting = BuildingPlacement.adopts?(request.scope, containers)
         plan = make_step_plan(request, parent_path, adopting)
         proposal.add_step(MakeStep.new(:spec => spec, :record => record, :name => name, :parent_path => parent_path,
                                        :edge_ids => edges.map(&:persistent_id),

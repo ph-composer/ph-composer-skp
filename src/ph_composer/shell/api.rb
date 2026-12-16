@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 130
+    MINOR = 131
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -791,7 +791,13 @@ module PhComposer
                     "of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and " \
                     "heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment " \
                     "(electric_heaters), and ph_composer.mechanical.preflight adds " \
-                    "mechanical.segment_heating_coverage." }
+                    "mechanical.segment_heating_coverage." },
+      { "minor" => 131, "date" => "2026-12-16",
+        "change" => "In a file with Building Versions, ph_composer.spaces.create places a Space drawn outside every " \
+                    "version in the active one, returns adopted_into_version, version_id and version_name, and " \
+                    "refuses, as zones.make does, where that version cannot take it. Spaces reads and the export " \
+                    "preflight report a Space left outside as space.outside_version, and the new " \
+                    "ph_composer.spaces.adopt_outside moves it in." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

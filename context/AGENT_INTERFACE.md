@@ -1173,6 +1173,8 @@ The following public operations have panel-closed walkthroughs.
   Building Version `"Building"` (migrating `:version`-home records and leaving pre-existing loose root Zones
   outside), while versioned root `zones.make`, `piping.groups.make`, and `ducting.groups.make` adopt the new
   Group into the active Building Version (returning `version_id`, `version_name`, and `adopted_into_version`).
+  Since API 1.131 `spaces.create` does the same, and `spaces.adopt_outside`, which an agent may call, moves one Space
+  a `space.outside_version` finding names into the active version.
   Writes to entities inside a Locked Building Version (or a version inside a locked Group) and writes to
   `:version`-home records while the active version is Locked refuse with `target.locked`, while `:model`-home
   shared Type updates and Site Shading outside versions remain writable. While an active Building Version is lost

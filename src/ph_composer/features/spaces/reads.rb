@@ -96,7 +96,7 @@ module PhComposer
           space_row(space, zones, ids, catalog, request.model, counts, modes, :zone_index => zone_index)
         end
         flag_duplicate_numbers(rows)
-        [rows, zone_rows(zones, rows), stray_findings(scan, counts)]
+        [rows, zone_rows(zones, rows), stray_findings(scan, counts) + outside_findings(request.scope)]
       end
 
       # The row of the Volume outside every Space at `path`, if there is one, so its Floor Segments read by
@@ -263,6 +263,13 @@ module PhComposer
         { "zones" => zones.map { |zone| zone.reject { |key, _value| key == :building_segment } },
           "building_segments" => segments,
           "model" => Metrics.sums(rows.map { |row| row.fetch("metrics") }, Metrics::TOTALS) }
+      end
+
+      # One finding per Space outside every Building Version, with its reference.
+      def outside_findings(scope)
+        Occurrences.outside(scope).spaces.sort_by(&:path).map do |space|
+          Findings.outside_version(space.record, scope.version_name).merge("reference" => space.reference)
+        end
       end
 
       def stray_findings(scan, counts)

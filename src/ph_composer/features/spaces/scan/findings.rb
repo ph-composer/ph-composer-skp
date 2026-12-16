@@ -6,6 +6,7 @@ module PhComposer
     # so a row and the export preflight cannot disagree about it.
     module Findings
       BLOCKS_EXPORT = {
+        "space.outside_version" => false,
         "space.outside_zone" => true, "space.zone_missing" => true, "space.empty" => false,
         "space.volume_empty" => false,
         "space.height_missing" => true, "space.number_duplicate" => false, "space.floor_projected" => false,
@@ -99,6 +100,14 @@ module PhComposer
                     "This #{label} shares its identity with a copy. Use Make independent on the copy."
                   end
         finding("space.duplicate_identity", message, :repair => repeated || ancestor ? nil : "make_independent")
+      end
+
+      # A Space outside every Building Version: no list shows it and no export carries it. It warns, as Zones
+      # outside the building do, since a user may keep one there on purpose.
+      def outside_version(record, version_name)
+        finding("space.outside_version", "#{label('values' => record)} is outside the Building Group, so it is not " \
+                                         "listed or exported. Move it into \"#{version_name}\".",
+                :repair => "adopt_outside")
       end
 
       def orphan_volume

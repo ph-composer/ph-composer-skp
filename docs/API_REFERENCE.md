@@ -44344,6 +44344,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -44562,6 +44563,7 @@ Result:
                       "repair": {
                         "type": "string",
                         "enum": [
+                          "adopt_outside",
                           "make_independent",
                           "restore_position",
                           "unhost"
@@ -44707,6 +44709,7 @@ Result:
                             "repair": {
                               "type": "string",
                               "enum": [
+                                "adopt_outside",
                                 "make_independent",
                                 "restore_position",
                                 "unhost"
@@ -44967,6 +44970,7 @@ Result:
           "repair": {
             "type": "string",
             "enum": [
+              "adopt_outside",
               "make_independent",
               "restore_position",
               "unhost"
@@ -44975,11 +44979,11 @@ Result:
           },
           "reference": {
             "type": "object",
-            "description": "The misplaced record's reference."
+            "description": "The record's reference."
           }
         }
       },
-      "description": "Records outside the hierarchy that holds them."
+      "description": "Records outside the hierarchy that holds them, and Spaces outside every Building Version."
     },
     "units": {
       "type": "object",
@@ -46046,6 +46050,7 @@ Result:
           "repair": {
             "type": "string",
             "enum": [
+              "adopt_outside",
               "make_independent",
               "restore_position",
               "unhost"
@@ -46319,6 +46324,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -47272,6 +47278,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -47685,6 +47692,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -102911,6 +102919,92 @@ Example params:
 }
 ```
 
+### `ph_composer.spaces.adopt_outside`
+
+Move one Space from outside every Building Version into the active one, the repair for a space.outside_version finding. It stays where it stands in the Model and keeps its record, its Volumes and its Zone. Owner: `ph_composer.spaces`.
+
+Undo step: Move Space into Building. Closes any open Group, then places the Space Group in the active Building Version at the same world position.
+
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space"
+  ],
+  "properties": {
+    "space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space_id",
+        "entity_path"
+      ],
+      "properties": {
+        "space_id": {
+          "type": "string"
+        },
+        "entity_path": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "The root-to-entity persistent-id path."
+        }
+      },
+      "description": "The Space, as the space.outside_version finding's reference names it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space_id",
+    "adopted_into_version"
+  ],
+  "properties": {
+    "space_id": {
+      "type": "string"
+    },
+    "adopted_into_version": {
+      "type": "boolean",
+      "description": "Whether it moved from outside every Building Version into the active one; affected carries its live path."
+    },
+    "version_id": {
+      "type": "string",
+      "description": "The Building Version holding it; absent in a file with none."
+    },
+    "version_name": {
+      "type": "string"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "space": {
+    "space_id": "spc_Ab12Cd34Ef56",
+    "entity_path": [
+      1300
+    ]
+  }
+}
+```
+
 ### `ph_composer.spaces.batch_update`
 
 Change many Spaces, Volumes and Floor Segments in one all-or-nothing step. Owner: `ph_composer.spaces`.
@@ -103320,7 +103414,7 @@ Example params:
 
 ### `ph_composer.spaces.create`
 
-Make one new Space from a floor surface: explicit Faces loose in the open edit context, each becoming a Floor Segment. Faces joined by a shared Edge, a step included, share one Volume; Faces meeting only at a corner, or not at all, make separate Volumes. Works at the root, in a plain Group and in an open Zone, whose Space Group is placed outside the Zone at the same world position. Owner: `ph_composer.spaces`.
+Make one new Space from a floor surface: explicit Faces loose in the open edit context, each becoming a Floor Segment. Faces joined by a shared Edge, a step included, share one Volume; Faces meeting only at a corner, or not at all, make separate Volumes. Works at the root, in a plain Group and in an open Zone, whose Space Group is placed outside the Zone at the same world position. In a file with Building Versions, a Space drawn outside every version is placed in the active one. Owner: `ph_composer.spaces`.
 
 Undo step: Create Space. Groups each set of joined Faces as a Volume, the Volumes as the Space, and writes the Space, Volume and Floor Segment records.
 
@@ -103401,7 +103495,8 @@ Result:
     "space_id",
     "volumes",
     "accepted",
-    "left_out"
+    "left_out",
+    "adopted_into_version"
   ],
   "properties": {
     "space_id": {
@@ -103483,6 +103578,17 @@ Result:
         }
       },
       "description": "The named Faces not taken, each with its reason, as create_preview leaves them out."
+    },
+    "adopted_into_version": {
+      "type": "boolean",
+      "description": "Whether it moved from outside every Building Version into the active one; affected carries its live path."
+    },
+    "version_id": {
+      "type": "string",
+      "description": "The Building Version holding it; absent in a file with none."
+    },
+    "version_name": {
+      "type": "string"
     }
   }
 }
@@ -133886,6 +133992,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `space.nothing_to_create` | None of the Faces given can become a Space. |
 | `space.number_duplicate` | Two Spaces in one Zone share a number. |
 | `space.offset_from_zone` | A Space's Floor Segments lie outside its Zone's extents; it exports as drawn. |
+| `space.outside_version` | A Space is outside every Building Version, so no list shows it and no export carries it. ph_composer.spaces.adopt_outside moves it into the active version. |
 | `space.outside_zone` | A Space is hosted in no Zone. |
 | `space.position_unknown` | The Volume has no stored position to restore. |
 | `space.same_zone` | The Space is already in that Zone. |
@@ -134174,3 +134281,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.128 | 2026-12-12 | First Zone wraps in "Building" and migrates version-home records; root zones.make, piping.groups.make, and ducting.groups.make adopt into the active Building Version; new user-only ph_composer.building_versions.adopt_outside groups or adopts outside geometry leaving site Shading outside. |
 | 1.129 | 2026-12-13 | ph_composer.building_versions.list adds lost status; switch adds optional loose_action and erased_loose_count; new user-only rebuild, discard_lost, and finish_native_copy actions plus Scene visibility, lost-version, and native Building Group copy watchers. |
 | 1.130 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump is new (heating_coverage, 0 to 1 or null), saved through ph_composer.zones.save_segment_settings and read by the new ph_composer.mechanical.segment_heat_pump.get. A blended heat pump now exports what its Segment's Electric Heaters leave of the space heating, or the share entered, instead of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment (electric_heaters), and ph_composer.mechanical.preflight adds mechanical.segment_heating_coverage. |
+| 1.131 | 2026-12-16 | In a file with Building Versions, ph_composer.spaces.create places a Space drawn outside every version in the active one, returns adopted_into_version, version_id and version_name, and refuses, as zones.make does, where that version cannot take it. Spaces reads and the export preflight report a Space left outside as space.outside_version, and the new ph_composer.spaces.adopt_outside moves it in. |
