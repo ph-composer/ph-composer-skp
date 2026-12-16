@@ -410,6 +410,41 @@ class QuitTest(unittest.TestCase):
             self.assertEqual(result.stdout.split(), expected, model)
 
 
+class SaveTest(unittest.TestCase):
+    """`Model#save` makes the user's next save warn that another application changed the file."""
+
+    def save(self, *, action: str, path: str = "Dir.pwd + '/a.skp'") -> subprocess.CompletedProcess[str]:
+        stub = (
+            f'class M; def path; {path}; end; def save(*); raise "Model#save was called"; end; end; '
+            "module Sketchup; def self.active_model; $model ||= M.new; end; "
+            f"def self.send_action(name); $action = name; {action}; true; end; end; "
+        )
+        with TemporaryDirectory() as folder:
+            (Path(folder) / "a.skp").write_text("before")
+            script = f"{stub}value = ({hb.SAVE_ACTIVE}); puts value.inspect, $action"
+            return subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=False, cwd=folder)
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the save step")
+    def test_it_saves_through_the_menu_action_and_never_model_save(self) -> None:
+        done = self.save(action='File.write("a.skp", "after it")')
+
+        self.assertEqual(done.stdout.split(), [":saved", "saveDocument:"], done.stderr)
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the save step")
+    def test_a_save_that_wrote_nothing_fails(self) -> None:
+        done = self.save(action="nil")
+
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("SketchUp did not save a.skp", done.stderr)
+
+    @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the save step")
+    def test_a_model_with_no_file_is_refused_before_the_action(self) -> None:
+        done = self.save(action='warn "acted"', path="''")
+
+        self.assertIn("no file yet", done.stderr)
+        self.assertNotIn("acted", done.stderr)
+
+
 class LaunchTest(unittest.TestCase):
     def setUp(self) -> None:
         self.directory = TemporaryDirectory()
