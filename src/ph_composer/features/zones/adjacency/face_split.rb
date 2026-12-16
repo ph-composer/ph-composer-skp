@@ -2,7 +2,7 @@
 
 module PhComposer
   module Zones
-    # Drawing one outline onto one Face, inside its own Zone, and reporting what the host made of
+    # Cutting one Face along planned outlines, inside its own Zone, and reporting what the host made of
     # it. This is the only place the solver touches geometry.
     #
     # It does not decide the result: SketchUp decides how a Face splits, including whether the
@@ -26,31 +26,46 @@ module PhComposer
         apply_many(occurrence, [polygon_m])
       end
 
-      # Capture the original plane before drawing. The native Face may change shape after the
-      # first outline, so measuring it again would exclude later pieces from the result.
+      # Capture the original before drawing: its plane finds the pieces, and its whole boundary plans the
+      # lines. The native Face may change shape with the first line.
       def apply_many(occurrence, polygons_m)
         if occurrence.entity.get_glued_instances.any?
           raise CodedError.new("adjacency.glued_instances", "A Face with glued instances cannot be cut.")
         end
 
         entities = container(occurrence.entity)
-        original = FaceCapture.call(occurrence.entity, occurrence.transform)
-        original_persistent_id = occurrence.entity.persistent_id
-        before = coplanar_faces(entities, occurrence.transform, original)
-        normal = occurrence.entity.normal
-        original_normal = [normal.x, normal.y, normal.z]
-        polygons_m.each do |polygon|
-          entities.add_face(oriented_local_points(polygon, occurrence.transform, original_normal))
-        end
-        pieces = coplanar_faces(entities, occurrence.transform, original)
+        transform = occurrence.transform
+        original = FaceCapture.call(occurrence.entity, transform)
+        # Anything coplanar that is already there and is not the Face being cut is somebody else's.
+        unrelated = coplanar_faces(entities, transform, original).map(&:persistent_id) -
+                    [occurrence.entity.persistent_id]
+        draw(entities, CutLines.call(polygons_m, original.loops_m, Adjacency::POINT_TOLERANCE_M), transform)
+
+        pieces = coplanar_faces(entities, transform, original)
+                 .reject { |piece| unrelated.include?(piece.persistent_id) }
         if pieces.length < 2
           raise CodedError.new("geometry.split_failed",
                                "The host did not split the Face along the shared outline.")
         end
 
-        # Anything coplanar that was already there and is not the Face being cut is somebody else's.
-        unrelated = before.map(&:persistent_id) - [original_persistent_id]
-        pieces.reject { |piece| unrelated.include?(piece.persistent_id) }
+        pieces.map { |piece| facing(piece, original, transform) }
+      end
+
+      # A line that closes a part of the Face cuts it. A loop that touches no boundary cuts nothing by
+      # itself: its lines still bound fewer than two Faces, and `find_faces` makes the Face inside it.
+      def draw(entities, lines_m, transform)
+        edges = lines_m.filter_map { |line| entities.add_line(*local_points(line, transform)) }
+        edges.each { |edge| edge.find_faces if edge.valid? && edge.faces.length < 2 }
+      end
+
+      # The piece, turned to face the way the original did. A Face the host makes from a loop of lines
+      # takes its own direction, and a pair needs its two Faces to oppose.
+      def facing(piece, original, transform)
+        return piece if Vector3.dot(piece.geometry.normal, original.normal).positive?
+
+        piece.entity.reverse!
+        Piece.new(:entity => piece.entity, :persistent_id => piece.persistent_id,
+                  :geometry => FaceCapture.call(piece.entity, transform))
       end
 
       # Every Face in the container sharing the original's plane and orientation. A Zone holds the
@@ -77,20 +92,11 @@ module PhComposer
         end
       end
 
-      def local_points(polygon_m, transform)
+      def local_points(points_m, transform)
         inverse = transform.inverse
-        polygon_m.map do |point|
+        points_m.map do |point|
           Geom::Point3d.new(point[0] / INCH_TO_M, point[1] / INCH_TO_M, point[2] / INCH_TO_M).transform(inverse)
         end
-      end
-
-      def oriented_local_points(polygon_m, transform, original_normal)
-        points = local_points(polygon_m, transform)
-        # The whole outline decides its winding: at a notch, three corners turn the other way.
-        origin = points.first
-        arms = points.map { |point| [point.x - origin.x, point.y - origin.y, point.z - origin.z] }
-        turned = arms.each_cons(2).sum { |from, to| Vector3.dot(Vector3.cross(from, to), original_normal) }
-        turned.negative? ? points.reverse : points
       end
 
       # A Face in a Group reaches its collection through its definition; the offline stub tracks the
@@ -100,7 +106,7 @@ module PhComposer
 
         face.parent_entities
       end
-      private_class_method :coplanar_faces, :same_plane?, :local_points, :oriented_local_points, :container
+      private_class_method :draw, :facing, :coplanar_faces, :same_plane?, :local_points, :container
     end
   end
 end

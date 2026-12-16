@@ -365,6 +365,7 @@ hold a number per fuel in their place and `energy_factor_source`, `ph_composer.c
 `certification.energy_factor_not_published`.
 Since API 1.138 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
+A pair's `adjacency_state` stays `current` when a straight edge of either Face gains or loses a vertex.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

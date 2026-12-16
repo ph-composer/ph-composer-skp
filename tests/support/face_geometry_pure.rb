@@ -48,6 +48,18 @@ class FaceGeometryPureTest < Minitest::Test
     refute_equal base.digest, build([rectangle(0, 2, 0, 3)], [-1.0, 0.0, 0.0]).digest
   end
 
+  # The digest of the corners is the digest itself until a straight edge has a vertex on it.
+  def test_the_outline_digest_ignores_a_vertex_on_a_straight_edge
+    whole = build([rectangle(0, 4, 0, 3), rectangle(1, 2, 1, 2).reverse])
+    divided = build([[[0.0, 2, 0], [0.0, 4, 0], [0.0, 4, 3], [0.0, 0, 3], [0.0, 0, 0]], rectangle(1, 2, 1, 2).reverse])
+    bent = build([rectangle(0, 4, 0, 3).insert(1, [0.0, 2, -0.001]), rectangle(1, 2, 1, 2).reverse])
+
+    assert_equal whole.digest, G.outline_digest(whole)
+    refute_equal whole.digest, divided.digest
+    assert_equal whole.digest, G.outline_digest(divided)
+    refute_equal whole.digest, G.outline_digest(bent)
+  end
+
   def test_world_normal_under_scaled_reflected_and_singular_matrices
     scaled = [2.0, 0, 0, 0, 0, 3.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0]
     normal = G.world_normal([1.0, 1.0, 0.0], scaled)

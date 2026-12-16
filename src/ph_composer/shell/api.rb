@@ -836,7 +836,8 @@ module PhComposer
                     "per separate region two Faces share, so pair_ids can hold several for two Faces. " \
                     "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \
                     "geometry.split_failed names the Zones and Faces in its message and carries their references " \
-                    "as zones and faces in its detail." }
+                    "as zones and faces in its detail. adjacency_state stays current when a straight edge of a " \
+                    "paired Face gains or loses a vertex; stored pairs need no change." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

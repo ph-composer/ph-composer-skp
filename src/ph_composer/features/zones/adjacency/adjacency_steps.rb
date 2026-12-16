@@ -187,8 +187,8 @@ module PhComposer
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => @pair_id,
             "self" => endpoint(side), "counterpart" => endpoint(counterpart),
-            "self_geometry" => stamp(side.fetch(:shared)),
-            "counterpart_geometry" => stamp(counterpart.fetch(:shared))
+            "self_geometry" => Adjacency.geometry_stamp(side.fetch(:shared).geometry),
+            "counterpart_geometry" => Adjacency.geometry_stamp(counterpart.fetch(:shared).geometry)
           }
           Faces::Schema.validate!(record)
         end
@@ -214,10 +214,6 @@ module PhComposer
       # own persistent id.
       def path_to(piece, occurrence)
         occurrence.path[0...-1] + [piece.persistent_id]
-      end
-
-      def stamp(piece)
-        { "digest" => piece.geometry.digest, "area_m2" => piece.geometry.area_m2 }
       end
 
       def write(side)
@@ -360,7 +356,8 @@ module PhComposer
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => pair_id,
             "self" => region_endpoint(side, piece), "counterpart" => region_endpoint(other, other_piece),
-            "self_geometry" => stamp(piece), "counterpart_geometry" => stamp(other_piece)
+            "self_geometry" => Adjacency.geometry_stamp(piece.geometry),
+            "counterpart_geometry" => Adjacency.geometry_stamp(other_piece.geometry)
           }
           Faces::Schema.validate!(record)
         end

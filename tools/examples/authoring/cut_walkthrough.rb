@@ -20,8 +20,9 @@ module CutWalkthrough
   COURTYARD = [[4, 3], [6, 3], [6, 7], [4, 7]].freeze
 
   # Stacked Zones for the cuts the offline split model only assumes: each case is the lower Zone's
-  # plan and the upper Zone's, in metres, as loops with the outer one first. `expected_m2` is what
-  # `solve_plates` should find on the shared plane, as [lower, upper], Surface areas and then the rest.
+  # plan and then the plan of each Zone above it, in metres, as loops with the outer one first.
+  # `expected_m2` is what `solve_plates` should find on the shared plane, one row per plan in the same
+  # order: Surface areas and then the rest.
   PLATES = {
     "l_on_rectangle" => { "plans" => [[L_PLAN], [[[0, 0], [6, 0], [6, 8], [0, 8]]]],
                           "expected_m2" => [[[36.0], [8.0]], [[36.0], [12.0]]] },
@@ -33,17 +34,34 @@ module CutWalkthrough
     "courtyard_under_solid" => { "plans" => [[SQUARE, COURTYARD], [SQUARE]],
                                  "expected_m2" => [[[92.0], []], [[92.0], [8.0]]] },
     "courtyard_both" => { "plans" => [[SQUARE, COURTYARD], [[[0, 0], [8, 0], [8, 10], [0, 10]], COURTYARD]],
-                          "expected_m2" => [[[72.0], [20.0]], [[72.0], []]] }
+                          "expected_m2" => [[[72.0], [20.0]], [[72.0], []]] },
+    # Two of the regions meet the third along parts of one side, and a strip is left over.
+    "touching_regions" => { "plans" => [[[[0, 0], [12, 0], [12, 8], [0, 8]]], [[[0, 0], [6, 0], [6, 8], [0, 8]]],
+                                        [[[6, 0], [10, 0], [10, 3], [6, 3]]], [[[6, 3], [10, 3], [10, 8], [6, 8]]]],
+                            "expected_m2" => [[[12.0, 20.0, 48.0], [16.0]], [[48.0], []], [[12.0], []], [[20.0], []]] }
   }.freeze
 
   module_function
 
+  # Every setup clears the whole Model first, so it runs only in a new, unsaved file.
+  def unsaved_model
+    Sketchup.active_model.tap do |model|
+      raise "Open a new, unsaved file for this walkthrough." unless model.path.empty?
+    end
+  end
+
+  # Nothing from the last case stays, its Building Version included.
+  def start_over(model)
+    model.entities.clear!
+    PhComposer::BuildingVersions.delete_state(model)
+  end
+
   # Two boxes meeting on the x = 5 m plane, offset in y so their shared wall is a partial overlap:
   # A spans y 0..4, B spans y 2..6, so they share y 2..4 over the full 3 m height.
   def setup
-    model = Sketchup.active_model
+    model = unsaved_model
     model.start_operation("Cut walkthrough geometry", true)
-    model.entities.erase_entities(zone_groups) unless zone_groups.empty?
+    start_over(model)
     AuthoringExample.box(model.entities, "#{PREFIX}west", [0, 0, 0], 5000.mm, 4000.mm)
     AuthoringExample.box(model.entities, "#{PREFIX}east", [5000.mm, 2000.mm, 0], 4000.mm, 4000.mm)
     raise "SketchUp refused the walkthrough geometry." unless model.commit_operation
@@ -54,9 +72,9 @@ module CutWalkthrough
   # A box whose shared wall sits wholly inside the other's: C spans y 1..3 and z 0.5..2.5 against
   # the same plane, so the region it shares is an island in the larger wall.
   def setup_contained
-    model = Sketchup.active_model
+    model = unsaved_model
     model.start_operation("Contained cut walkthrough geometry", true)
-    model.entities.erase_entities(zone_groups) unless zone_groups.empty?
+    start_over(model)
     AuthoringExample.box(model.entities, "#{PREFIX}west", [0, 0, 0], 5000.mm, 4000.mm)
     inner = AuthoringExample.box(model.entities, "#{PREFIX}east", [5000.mm, 1000.mm, 500.mm], 4000.mm, 2000.mm, 2000.mm)
     inner.name = "#{PREFIX}east"
@@ -65,16 +83,14 @@ module CutWalkthrough
     author
   end
 
-  # Clears the whole Model first: run it only in a new, empty file.
+  # The lower Zone is `west`; the Zones above it are `east_1` and on, in the order of their plans.
   def setup_plates(name)
-    model = Sketchup.active_model
-    raise "Open a new, unsaved file for this walkthrough." unless model.path.empty?
-
+    model = unsaved_model
     model.start_operation("Stacked plates walkthrough geometry", true)
-    model.entities.clear!
-    PLATES.fetch(name).fetch("plans").zip(%w[west east]).each_with_index do |(loops, side), storey|
-      prism(model.entities, "#{PREFIX}#{side}", loops, storey * 3000.mm)
-    end
+    start_over(model)
+    lower, *above = PLATES.fetch(name).fetch("plans")
+    prism(model.entities, "#{PREFIX}west", lower, 0)
+    above.each_with_index { |loops, index| prism(model.entities, "#{PREFIX}east_#{index + 1}", loops, 3000.mm) }
     raise "SketchUp refused the walkthrough geometry." unless model.commit_operation
 
     author
@@ -105,29 +121,32 @@ module CutWalkthrough
       "areas_m2" => plate_areas, "as_expected" => plate_areas == expected }
   end
 
-  # Per Zone, lower first: the Surface areas on the z = 3 m plane, then every other area there.
+  # Per Zone, in the order of the plans: the Surface areas on the z = 3 m plane, then every other area there.
   def plate_areas
-    groups = Sketchup.active_model.entities.grep(Sketchup::Group).flat_map { |group| plate_zones(group) }
-    groups.sort_by { |group, base| [base, group.persistent_id] }.map do |group, base|
+    lower, above = placed_zones.partition { |group, _placed| group.name.end_with?("west") }
+    (lower + above.sort_by { |group, _placed| group.name }).map do |group, placed|
       on_plane = group.entities.grep(Sketchup::Face).select do |face|
-        face.vertices.all? { |vertex| (vertex.position.z + base - 3000.mm).abs < 0.001 }
+        face.vertices.all? { |vertex| (vertex.position.transform(placed).z - 3000.mm).abs < 0.001 }
       end
       paired, rest = on_plane.partition { |face| FACE_STORE.read(face)&.fetch("boundary_condition", nil) == "Surface" }
       [paired, rest].map { |faces| faces.map { |face| (face.area * 0.0254 * 0.0254).round(4) }.sort }
     end
   end
 
-  # The walkthrough's Zone Groups with their height, whether or not Make Zone moved them into a Building.
-  def plate_zones(group, base = 0)
-    height = base + group.transformation.origin.z
-    return [[group, height]] if %w[west east].include?(group.name)
+  # The walkthrough's Zone Groups, each with its placement in the Model. The first Make Zone moves them
+  # into a Building Group, so they are looked for at every depth.
+  def placed_zones(entities = Sketchup.active_model.entities, outside = Geom::Transformation.new)
+    entities.grep(Sketchup::Group).flat_map do |group|
+      placed = outside * group.transformation
+      next [[group, placed]] if group.name.delete_prefix(PREFIX).match?(/\A(west|east)(_\d+)?\z/)
 
-    group.entities.grep(Sketchup::Group).flat_map { |child| plate_zones(child, height) }
+      placed_zones(group.entities, placed)
+    end
   end
 
   def author
     client = Client.new
-    zone_groups.each do |group|
+    placed_zones.each do |group, _placed|
       target = { "parent_path" => [], "entity_ids" => [group.persistent_id],
                  "name" => group.name.sub(PREFIX, "") }
       preview = client.preview("ph_composer.zones.make", target)
@@ -215,17 +234,11 @@ module CutWalkthrough
 
   # Faces on the x = 5 m plane, in either Zone: the wall the solver cuts and whatever it becomes.
   def shared_plane_faces
-    zone_groups.flat_map do |group|
-      offset = group.transformation.origin.x
+    placed_zones.flat_map do |group, placed|
       group.entities.grep(Sketchup::Face).select do |face|
-        face.vertices.all? { |vertex| ((vertex.position.x + offset) - 5000.mm).abs < 0.001 }
+        face.vertices.all? { |vertex| (vertex.position.transform(placed).x - 5000.mm).abs < 0.001 }
       end
     end
-  end
-
-  def zone_groups
-    Sketchup.active_model.entities.grep(Sketchup::Group)
-            .select { |group| group.name.start_with?(PREFIX) || %w[west east].include?(group.name) }
   end
 
   class Client < AuthoringExample::Client; end

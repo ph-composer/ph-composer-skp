@@ -431,7 +431,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     wall(694, 0, 2, 6, 0, 3, :west)
     author
     doomed = @zones.fetch(694)
-    doomed.entities.define_singleton_method(:add_face) { |_points| raise IOError, "the host refused the cut" }
+    doomed.entities.define_singleton_method(:add_line) { |_from, _to| raise IOError, "the host refused the cut" }
 
     result = solve(all_references)
 
@@ -630,13 +630,13 @@ class ZoneSolveScopeTest < PhComposerTestCase
     author
     snapshot = faces
     zone = @zones.fetch(756)
-    original_add = zone.entities.method(:add_face)
+    original_add = zone.entities.method(:add_line)
     calls = 0
-    zone.entities.define_singleton_method(:add_face) do |points|
+    zone.entities.define_singleton_method(:add_line) do |from, to|
       calls += 1
       raise IOError, "the host refused the second cut" if calls == 2
 
-      original_add.call(points)
+      original_add.call(from, to)
     end
 
     result = solve(all_references)
@@ -730,7 +730,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
   end
 
-  # Only the strip beside the smaller plate is drawn, so no outline runs round the courtyard.
+  # Only the line beside the smaller plate is drawn, so nothing runs round the courtyard.
   def test_a_courtyard_both_floors_have_is_left_open_by_a_cut_beside_it
     courtyard = rectangle(4, 3, 6, 7)
     plate(840, rectangle(0, 0, 10, 10), :up, :hole => courtyard)
@@ -738,14 +738,14 @@ class ZoneSolveScopeTest < PhComposerTestCase
     author
     drawn = []
     entities = @zones.fetch(840).entities
-    original_add = entities.method(:add_face)
-    entities.define_singleton_method(:add_face) do |points|
-      drawn << points.map { |point| [point.x * 0.0254, point.y * 0.0254].map { |value| value.round(6) } }.sort
-      original_add.call(points)
+    original_add = entities.method(:add_line)
+    entities.define_singleton_method(:add_line) do |from, to|
+      drawn << [from, to].map { |point| [point.x, point.y].map { |value| (value * 0.0254).round(6) } }.sort
+      original_add.call(from, to)
     end
 
     assert_equal %w[completed committed], solve(all_references).values_at("status", "effect")
-    assert_equal [rectangle(8, 0, 10, 10).map { |point| point.map(&:to_f) }.sort], drawn
+    assert_equal [[[8.0, 0.0], [8.0, 10.0]]], drawn
     assert_equal({ 840 => [["Outdoors", 20.0], ["Surface", 72.0]], 850 => [["Surface", 72.0]] }, areas_by_zone)
   end
 
@@ -782,10 +782,9 @@ class ZoneSolveScopeTest < PhComposerTestCase
   # five corners against the planned four, and Solve stopped with "0 Faces matching".
   def test_a_subdivided_edge_on_either_side_does_not_stop_a_cut
     subdivided = [[1, 0], [2, 0], [3, 0], [3, 3], [1, 3]]
-    wall(870, 0, 0, 6, 0, 3, :east)
+    upright(870, [[0, 0], [1.5, 0], [6, 0], [6, 3], [0, 3]], :east)
     upright(880, subdivided, :west)
     author
-    subdivide_edges_after_a_cut(870, [0, 1.5, 0])
 
     result = solve(all_references)
 
@@ -796,14 +795,101 @@ class ZoneSolveScopeTest < PhComposerTestCase
   end
 
   def test_a_subdivided_edge_does_not_stop_a_partition
-    wall(870, 0, 0, 12, 0, 3, :east)
+    upright(870, [[0, 0], [1, 0], [12, 0], [12, 3], [0, 3]], :east)
     upright(880, [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]], :west)
     wall(890, 0, 8, 12, 0, 3, :west)
     author
-    subdivide_edges_after_a_cut(870, [0, 1, 0])
 
     assert_equal %w[completed committed], solve(all_references).values_at("status", "effect")
     assert_equal 4, paired_faces.length
+  end
+
+  # Regions that touch share a side, which SketchUp must be given only once. The strip left over is 20 mm.
+  def test_three_touching_regions_and_a_thin_strip_cut_one_face
+    wall(892, 0, 0, 12, 0, 3, :east)
+    [[0, 4], [4, 8], [8, 11.98]].each_with_index { |(low, high), index| wall(894 + index, 0, low, high, 0, 3, :west) }
+    author
+
+    result = solve(all_references)
+
+    assert_equal %w[completed committed], result.values_at("status", "effect"), result.fetch("message")
+    assert_empty result.fetch("findings")
+    assert_equal 3, result.dig("value", "pair_ids").length
+    assert_equal [["Outdoors", 0.06], ["Surface", 11.94], ["Surface", 12.0], ["Surface", 12.0]], areas_by_zone[892]
+    assert_equal ["current"], paired_faces.map { |face| face.fetch("adjacency_state") }.uniq
+    assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
+  end
+
+  def test_a_region_that_meets_two_others_along_parts_of_one_side_is_cut
+    plate(840, rectangle(0, 0, 12, 8), :up)
+    plate(850, rectangle(0, 0, 6, 8), :down)
+    plate(860, rectangle(6, 0, 10, 3), :down)
+    plate(870, rectangle(6, 3, 10, 8), :down)
+    author
+    before = faces
+
+    result = solve(all_references)
+
+    assert_equal %w[completed committed], result.values_at("status", "effect"), result.fetch("message")
+    assert_equal [["Outdoors", 16.0], ["Surface", 12.0], ["Surface", 20.0], ["Surface", 48.0]], areas_by_zone[840]
+    assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
+
+    @model.undo
+    assert_equal before, faces
+  end
+
+  # Every ceiling is cut across by the Zones above it, and each cut ends on the top edge of a wall that
+  # is paired in the same Solve.
+  def test_a_storey_across_another_reads_current_after_one_solve
+    3.times { |index| box_zone(900 + index, [index * 4, 0, 0], [(index + 1) * 4, 9, 3]) }
+    3.times { |index| box_zone(910 + index, [0, index * 3, 3], [12, (index + 1) * 3, 6]) }
+    author
+
+    result = solve(all_references)
+
+    assert_equal %w[completed committed], result.values_at("status", "effect"), result.fetch("message")
+    assert_empty result.fetch("findings")
+    assert_equal 13, result.dig("value", "pair_ids").length
+    assert_equal 26, paired_faces.length
+    assert_equal ["current"], paired_faces.map { |face| face.fetch("adjacency_state") }.uniq
+    assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
+  end
+
+  def test_a_coplanar_face_beside_the_cut_one_is_left_alone
+    beside = rectangle(6, 0, 12, 3).reverse
+    wall(892, 0, 0, 6, 0, 3, :east)
+    other = face_of(beside.map { |y, z| [0, y, z] }.reverse, [1, 0, 0])
+    @zones.fetch(892).entities << other
+    wall(894, 0, 2, 6, 0, 3, :west)
+    author
+    id = PhComposer::Zones::Faces::FACE_STORE.read(other).fetch("id")
+
+    assert_equal %w[completed committed], solve(all_references).values_at("status", "effect")
+    assert_equal [["Outdoors", 6.0], ["Outdoors", 18.0], ["Surface", 12.0]], areas_by_zone[892]
+    assert_equal id, PhComposer::Zones::Faces::FACE_STORE.read(other).fetch("id")
+  end
+
+  def test_dividing_an_edge_of_a_paired_face_keeps_the_pair_current
+    left, = paired_walls
+    PhComposerStub.divide_sides!(left.entities.grep(Sketchup::Face), metres([0, 1, 0]))
+
+    assert_equal %w[current current], faces.map { |face| face.fetch("adjacency_state") }
+    assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
+  end
+
+  # Pairs solved by earlier versions were stamped with every vertex, the ones on straight edges included.
+  def test_a_stamp_of_every_vertex_still_reads_current
+    2.times do |index|
+      upright(920 + index, [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]], index.zero? ? :east : :west)
+    end
+    author
+    stub_name = PhComposer::FaceGeometry.method(:outline_digest)
+    PhComposer::FaceGeometry.define_singleton_method(:outline_digest, &:digest)
+    solve(all_references)
+    PhComposer::FaceGeometry.define_singleton_method(:outline_digest, stub_name)
+
+    assert_equal %w[current current], faces.map { |face| face.fetch("adjacency_state") }
+    assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
   end
 
   # The native answer a cut cannot plan for: an outline that comes back somewhere else.
@@ -1242,7 +1328,7 @@ class ZoneSolveScopeTest < PhComposerTestCase
     _left, right = paired_walls
     right.transformation = Geom::Transformation.translation([0, 2 / 0.0254, 0])
     before = faces
-    right.entities.define_singleton_method(:add_face) { |_points| raise IOError, "the host refused the cut" }
+    right.entities.define_singleton_method(:add_line) { |_from, _to| raise IOError, "the host refused the cut" }
 
     result = solve(all_references)
 
@@ -1602,34 +1688,12 @@ class ZoneSolveScopeTest < PhComposerTestCase
     zone_of(persistent_id, [points], [facing == :east ? 1 : -1, 0, 0])
   end
 
-  # What the host does when a cut meets an edge another Face shares: the edge gains a vertex, so the
-  # piece drawn along it has one too.
-  def subdivide_edges_after_a_cut(persistent_id, corner)
-    entities = @zones.fetch(persistent_id).entities
-    original_add = entities.method(:add_face)
-    vertex = metres(corner)
-    entities.define_singleton_method(:add_face) do |points|
-      face = original_add.call(points)
-      outline = face.outer_loop.vertices.map(&:position)
-      edge = outline.zip(outline.rotate).index do |from, to|
-        [from, to].all? { |point| (point.z - vertex.z).abs < 1.0e-6 } &&
-          vertex.y.between?(*[from.y, to.y].minmax)
-      end
-      face.replace_outline!(outline.insert(edge + 1, vertex)) if edge
-      face
-    end
-  end
-
   def assert_stop_names_both_faces
     snapshot = faces
     entities = @zones.fetch(880).entities
-    original_add = entities.method(:add_face)
-    entities.define_singleton_method(:add_face) do |points|
-      original_add.call(points).tap do |face|
-        corners = face.outer_loop.vertices.map(&:position)
-        corners[0] = Geom::Point3d.new(corners[0].x, corners[0].y + 1, corners[0].z)
-        face.replace_outline!(corners)
-      end
+    original_add = entities.method(:add_line)
+    entities.define_singleton_method(:add_line) do |*ends|
+      original_add.call(*ends.map { |point| Geom::Point3d.new(point.x, point.y + 1, point.z) })
     end
 
     result = solve(all_references)
@@ -1654,10 +1718,37 @@ class ZoneSolveScopeTest < PhComposerTestCase
   end
 
   def zone_of(persistent_id, loops, normal)
-    outer, *holes = loops.map { |loop| loop.map { |point| metres(point) } }
-    face = Sketchup::Face.new(@next_id += 1, {}, :points => outer, :holes => holes,
-                                                 :normal => Geom::Vector3d.new(*normal))
-    @model.entities << Sketchup::Group.new(persistent_id, Sketchup::Entities.new([face]))
+    outer, *holes = loops
+    zone_with(persistent_id, [face_of(outer, normal, holes)])
+  end
+
+  # One Zone that is a whole box between two corners, so a cut in one Face ends on the edge of another.
+  def box_zone(persistent_id, low, high)
+    sides = [0, 1, 2].product([low, high]).map do |axis, corner|
+      across = [0, 1, 2] - [axis]
+      loop = [[low, low], [high, low], [high, high], [low, high]].map do |first, second|
+        point = corner.dup
+        point[across[0]] = first[across[0]]
+        point[across[1]] = second[across[1]]
+        point
+      end
+      outward = [0, 0, 0]
+      outward[axis] = corner.equal?(high) ? 1 : -1
+      # Round x and z the loop turns against +y; round the other two it turns with the third axis.
+      turns_outward = (axis == 1 ? -1 : 1) == outward[axis]
+      face_of(turns_outward ? loop : loop.reverse, outward)
+    end
+    zone_with(persistent_id, sides)
+  end
+
+  def face_of(outer, normal, holes = [])
+    Sketchup::Face.new(@next_id += 1, {}, :points => outer.map { |point| metres(point) },
+                                          :holes => holes.map { |hole| hole.map { |point| metres(point) } },
+                                          :normal => Geom::Vector3d.new(*normal))
+  end
+
+  def zone_with(persistent_id, children)
+    @model.entities << Sketchup::Group.new(persistent_id, Sketchup::Entities.new(children))
     result = invoke("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [persistent_id] })
     path = result.fetch("affected").find { |row| row["kind"] == "zone" }.dig("reference", "zone_path")
     @zones[persistent_id] = PhComposer::OccurrencePath.entity_at(@model, path)

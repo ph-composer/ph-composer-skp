@@ -2030,7 +2030,7 @@ on every cut side before the first split. Native split primitives check it again
 Full-outline comparisons use the corners of the outer and inner loops. Subdividing a straight
 edge leaves its outline and the full-match minimum edge check unchanged. A piece of a native cut is
 matched to its planned outline by the same corners, because cutting a neighbouring Face up to a shared
-edge adds a vertex to it. The solver retains the captured vertices for geometry stamps.
+edge adds a vertex to it. Geometry stamps use the corners for the same reason.
 
 **What Solve cuts.** Two Faces may have any outline without a self-crossing, concave or with holes, and may
 share several separate regions. Each region becomes one Surface pair. The first region's `pair_id`
@@ -2039,6 +2039,10 @@ least 0.01 m2 and nowhere narrower than 0.01 m, or the whole pair is skipped as
 `adjacency.sliver_skipped`. Outlines coincide within roundoff (1e-9 m); a wider mismatch is a strip of
 its own and is judged as one. Solve reports `adjacency.unsupported_shape` where a region touches itself
 at a point, and where the cut would be drawn round a hole the Face already has.
+
+A Face is cut with lines, whether into one region or several. Every outline is broken at each corner
+that lies on it, each stretch is drawn once, and nothing is drawn along the Face's own boundary
+([why](SKETCHUP_HOST_BEHAVIOR.md#cutting-one-face-into-regions-that-touch)).
 
 A cut the host does not make as planned stops Solve with `geometry.split_failed` and retains nothing.
 The message names the Faces it stopped on with their Zones, and the detail lists the references as
@@ -2055,10 +2059,13 @@ endpoints:
   "counterpart_geometry": { "digest": "sha256:...", "area_m2": 12.0 } }
 ```
 
-The geometry digest covers the world plane, oriented normal and every outer and inner loop vertex,
-in SI, with negative zero normalized and coordinates quantized to 0.001 mm. Each loop is rotated to
-its lexicographically smallest vertex with its direction kept, and holes are sorted by their
-canonical vertex sequence. A digest detects change; it never locates or substitutes a target.
+The geometry digest covers the world plane, oriented normal and the corners of every outer and inner
+loop, in SI, with negative zero normalized and coordinates quantized to 0.001 mm. Each loop is rotated
+to its lexicographically smallest corner with its direction kept, and holes are sorted by their
+canonical corner sequence. A vertex on a straight edge is no corner, so a cut beside a paired Face, or a
+user dividing its edge, leaves the pair `current`. Stamps written before API 1.138 cover every vertex.
+Both forms are accepted, and they are the same digest for a Face with no such vertex, so no stored pair
+goes stale and nothing is migrated. A digest detects change; it never locates or substitutes a target.
 Face area is the world-space outer-loop area minus actual inner-loop areas. Glued component
 cutouts that do not create inner loops do not reduce this gross area. SDK `Face#area` is not
 the source for this value.

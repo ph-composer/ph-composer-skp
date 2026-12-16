@@ -395,8 +395,8 @@ module PhComposer
         other_record = Faces::FACE_STORE.read(counterpart.entity)
         return "unresolved" unless other_record && reciprocal?(record, Faces::Schema.validate!(other_record))
 
-        digests = [occurrence, counterpart].map { |side| FaceCapture.call(side.entity, side.transform).digest }
-        geometry_current?(record, other_record, *digests) ? "current" : "stale"
+        geometries = [occurrence, counterpart].map { |side| FaceCapture.call(side.entity, side.transform) }
+        geometry_current?(record, other_record, *geometries) ? "current" : "stale"
       rescue CodedError
         "unresolved"
       end
@@ -407,7 +407,7 @@ module PhComposer
         reciprocal?(left_record, right_record) &&
           endpoint_path(left_record.dig("adjacency", "self")) == left_entry.path &&
           endpoint_path(right_record.dig("adjacency", "self")) == right_entry.path &&
-          geometry_current?(left_record, right_record, left_entry.geometry.digest, right_entry.geometry.digest)
+          geometry_current?(left_record, right_record, left_entry.geometry, right_entry.geometry)
       end
 
       # Whether two Face records are the two ends of one Surface pair: both Surface, one pair id, and
@@ -423,16 +423,25 @@ module PhComposer
           right.dig("counterpart", "entity_id") == left_record["id"]
       end
 
-      # Whether both ends' geometry stamps, of themselves and of each other, match these digests.
-      def geometry_current?(left_record, right_record, left_digest, right_digest)
+      # Whether both ends' geometry stamps, of themselves and of each other, match these Faces.
+      def geometry_current?(left_record, right_record, left_geometry, right_geometry)
         left = left_record["adjacency"]
         right = right_record["adjacency"]
-        left.dig("self_geometry", "digest") == left_digest &&
-          left.dig("counterpart_geometry", "digest") == right_digest &&
-          right.dig("self_geometry", "digest") == right_digest &&
-          right.dig("counterpart_geometry", "digest") == left_digest
+        stamped?(left_geometry, left.dig("self_geometry", "digest"), right.dig("counterpart_geometry", "digest")) &&
+          stamped?(right_geometry, right.dig("self_geometry", "digest"), left.dig("counterpart_geometry", "digest"))
       end
-      private_class_method :geometry_current?
+
+      # A stamp names a Face by its corners. Earlier versions stamped every vertex, so that digest still
+      # counts; the two differ only where a straight edge has a vertex on it.
+      def stamped?(geometry, *stored)
+        stored.uniq == [geometry.digest] || stored.uniq == [FaceGeometry.outline_digest(geometry)]
+      end
+      private_class_method :geometry_current?, :stamped?
+
+      # What a pair stores of one Face, to tell later whether its outline has changed.
+      def geometry_stamp(geometry)
+        { "digest" => FaceGeometry.outline_digest(geometry), "area_m2" => geometry.area_m2 }
+      end
 
       # The two FaceRecordUpdates that retire a Surface pair: this Face's, then its counterpart's.
       def retirement_pair(model, occurrence, record, index: nil)
@@ -505,7 +514,7 @@ module PhComposer
         reciprocal?(left_record, right_record) &&
           left_record.dig("adjacency", "self") == left_reference &&
           right_record.dig("adjacency", "self") == right_reference &&
-          geometry_current?(left_record, right_record, left.fetch(:geometry).digest, right.fetch(:geometry).digest)
+          geometry_current?(left_record, right_record, left.fetch(:geometry), right.fetch(:geometry))
       end
       private_class_method :current_pair?
 
@@ -523,11 +532,6 @@ module PhComposer
         Faces::Schema.validate!(result)
       end
       private_class_method :with_pair
-
-      def geometry_stamp(geometry)
-        { "digest" => geometry.digest, "area_m2" => geometry.area_m2 }
-      end
-      private_class_method :geometry_stamp
 
       def retired(record)
         result = Faces::Schema.leave_pair!(DeepCopy.call(record))
