@@ -33,8 +33,12 @@ def test_ruby_gives_honeybees_room_volume(case: dict[str, Any]) -> None:
 
 
 def test_ruby_gives_none_where_honeybees_number_is_not_the_volume() -> None:
-    """Each is the 60 m³ box with a Face missing, added or turned in. honeybee sums what is there, unchecked."""
+    """Each leaves a gap, or holds a Face that honeybee takes as drawn. It sums what is there, unchecked."""
     unknown = {case["name"]: case["faces"] for case in CASES if case["volume_m3"] is None and case["faces"]}
-    assert len(unknown) == 5
+    solids = {
+        "two boxes, one split, the other turned inside out": 120.0,
+        "a void drawn as a solid beside a split wall": 59.0,
+    }
+    assert len(unknown) == 8
     for name, faces in unknown.items():
-        assert room_volume(faces) < 41, name
+        assert room_volume(faces) != pytest.approx(solids.get(name, 60.0), rel=0.01), name

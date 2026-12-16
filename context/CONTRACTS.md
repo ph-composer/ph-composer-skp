@@ -866,7 +866,7 @@ Segment-level occupancy finding, opens that Building Segment's settings instead)
 | `programs.set_points_inverted` | yes | A Program's heating set point is above its cooling one, read through its temperature Schedules |
 | `programs.no_floor_area` | no | A Dwelling on a Phius rule Program has no Floor Face area, so its rule loads export at 0 per m² (honeybee-ph's Set Residential Program refuses such Rooms) |
 | `programs.floor_area_short` | no | A Program sets a value per floor area on Zones with no Floor Face, where it exports as nothing, or with Spaces of more floor than their Floor Faces (a Zone of several storeys), where it counts only the Floor Faces. One row per Program and set of loads; lighting is left out, and ventilation for a detailed Zone |
-| `programs.zone_volume_open` | no | A Program sets air changes on Zones with Spaces whose written Faces do not enclose one volume with their fronts outward, so honeybee's Room volume and the airflow are wrong there. One row per Program; a detailed Zone is left out |
+| `programs.zone_volume_open` | no | A Program sets air changes on Zones with Spaces whose written Faces do not close with their fronts outward, so honeybee's Room volume and the airflow are wrong there. One row per Program; a detailed Zone is left out |
 | `programs.set_points_disagree` | no | A Segment's Zones' Programs give different set points; the row names the pair exported |
 | `programs.counts_missing` | no | A Dwelling on a Phius rule has no bedrooms or occupants, so it exports with none |
 | `programs.rule_without_dwelling` | no | A Zone of a Segment record in no Dwelling uses a rule Program |

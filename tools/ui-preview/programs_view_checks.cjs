@@ -163,7 +163,7 @@ check({ name: "programs_view", output }, async ({ newPage, step }) => {
   await open.scrollIntoViewIfNeeded();
   await page.waitForTimeout(150);
   await open.hover();
-  await page.getByRole("tooltip").filter({ hasText: /do not enclose one volume/ }).waitFor();
+  await page.getByRole("tooltip").filter({ hasText: /do not close/ }).waitFor();
   await page.screenshot({ path: path.join(output, "j4-volume-unknown.png") });
   await page.mouse.move(0, 0);
   assert.equal(await heading(page, "Apartments").locator(".col-room_volume_m3 .phc-programs-missing").count(), 1,

@@ -46,7 +46,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Merged 2026-12-16, [PR #803](https://github.com/ph-composer/ph-composer-skp/pull/803): Create Space outside the building places the Space in the active Building Version, as Make Zone does; a Space already left outside gets a finding and an action that moves it in. A panel button for that action is [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), P3 |
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Merged 2026-12-16, [PR #805](https://github.com/ph-composer/ph-composer-skp/pull/805): a **Number of floors** under Phius certification in the Segment's settings, exported to HBJSON, METr and WUFI-Passive and listed in the Export report; a preflight warning where it is blank and the Zones are on several Levels. honeybee-ph's description of the field is corrected (1.33.86); PHX's still says above-grade stories |
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Merged 2026-12-16, [PR #808](https://github.com/ph-composer/ph-composer-skp/pull/808): the Programs view works people and ventilation per floor area over the Zone's Floor Faces, the area honeybee and PHX use; the column, its tooltips and the Export report state it, and a preflight warning names a Zone whose Spaces have more floor |
-| A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | Not started; found while doing A5 |
+| A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | [PR #818](https://github.com/ph-composer/ph-composer-skp/pull/818): the Programs view works air changes over the Zone's gross volume, the one honeybee and PHX use; a **Gross volume** column, the Ventilation tooltip and the Export report state it, and a preflight warning names a Zone whose Faces leave a gap. No exported airflow changes. A mirrored Zone can export Faces that point inward: [#817](https://github.com/ph-composer/ph-composer-skp/issues/817) |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Not started |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Not started |
@@ -125,6 +125,9 @@ ships the published formulas and typed limits, and takes location values from th
 | #795 | A Zone of several storeys still exports its rate over its Floor Faces alone, now with a warning | Counting every storey needs a Program per Zone in the export. The warning says to make each storey a Zone or enter the airflows |
 | #795 | A Zone with no Spaces shows no ventilation, with the reason, instead of a number | PHX gives such a Zone none |
 | #795 | Air changes ([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)) and METr lighting ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)) are issues of their own | They use another volume and another area, and the fix may change exports. Lighting on screen keeps the Spaces' floor area, which METr matches where no Space is weighted |
+| #806 | The screen moved to the export's volume, the Zone's gross volume; no exported airflow changes, so the residential default's 0.4 air changes stay on gross volume | honeybee defines the value for the entire zone and works it over `Room.volume`; honeybee-ph and PHX follow. Phius 2024 gives no air change input: 0.3 on net volume is an informative recommendation (I-2.3, p. 191), and the requirement is airflow per person and per exhaust room (1.3.4.2, pp. 34-36). To veto: export each Zone's net-volume airflow instead, which lowers every export on the residential default |
+| #806 | A Zone whose Faces leave a gap shows "?" for its gross volume and its air changes, with a warning that does not block | honeybee gives such a Zone a number that depends on where the building stands. Blocking would stop models that export today |
+| #806 | The report states the volume honeybee measured on the exported Room, not PH-Composer's own | It is the number the airflow was worked out with. A shared golden holds the two to each other |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | #773 | A new Building Segment still starts at Phius 2021 CORE | A Segment with no settings stores nothing, so nothing tells a new one from an old one, and a newer default would change what existing Models export. Starting new ones at 2024 needs a value written when a Segment is made. The contract date decides the program (2024 Guidebook, 0.6), which PH-Composer does not know. The Export report now lists each Segment's program, so a Segment left at the default shows |
 | #773 | The Export report, the user guide and the agent guide say that a WUFI-Passive file made from the HBJSON names the 2021 program | PH-Composer has no WUFI-Passive export ([#764](https://github.com/ph-composer/ph-composer-skp/issues/764)), but PHX makes one from the same HBJSON and gives its warning in its own log only |
@@ -200,6 +203,20 @@ ships the published formulas and typed limits, and takes location values from th
   4. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
      undo it. The area follows both times, and the panel refreshes about as fast as it does on the Geometry view.
      Repeat with the Mechanical tab open.
+- #806, on a synthetic model with a Building Segment on the residential default, one Zone whose Space fills about half of
+  it, its Spaces with no airflows of their own, and a Site climate:
+  1. `ph_composer.programs.zones` gives that Zone a `room_volume_m3` equal to its width x depth x height, larger than its
+     `net_volume_m3` in `ph_composer.spaces.all`, and `ventilation_m3h` equal to 0.4 times it.
+  2. Zones tab, **Programs**: **Gross volume** shows that volume, and the tooltip on **Ventilation** names it.
+  3. Export HBJSON and METr. The report's **Floor area and volume for Program values** lists the same volume, and the
+     `dVFrSup` values of that Zone's rooms in the METr file sum to the airflow on screen.
+  4. Raise the Zone Group 1 m, then erase its roof Face. Both cells show "?", and
+     `ph_composer.programs.export_preflight` has one `programs.zone_volume_open` row. One Undo clears it.
+  5. Flip a copy of the Zone along X and Refresh. Note whether **Gross volume** shows the same number or "?", and for
+     [#817](https://github.com/ph-composer/ph-composer-skp/issues/817) whether `loops_m` of its Faces runs clockwise
+     seen from outside in the HBJSON. Then place the Zone with a split wall and look again.
+  6. On the largest model at hand, with the Programs view open, reclassify one Face: the panel refreshes about as fast as
+     before.
 - #774 and #674, the new PHX and honeybee-ph. Headless Chromium 137 already converts a synthetic model with the shipped
   wheels; these need SketchUp, then METr:
   1. In SketchUp, export METr from a small synthetic model with a named station and two Building Segments, and with one

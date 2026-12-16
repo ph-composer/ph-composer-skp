@@ -130,7 +130,7 @@ class ZonesProgramsViewTest < PhComposerTestCase
     faces.write(roof, faces.read(roof).reject { |key, _value| key == "boundary_condition" })
     living = zone_row("Living")
     assert_equal [nil, nil], living.values_at("room_volume_m3", "ventilation_m3h")
-    assert_match(/do not enclose one volume/, living.dig("missing", "room_volume_m3"))
+    assert_match(/do not close/, living.dig("missing", "room_volume_m3"))
     assert_equal living.dig("missing", "room_volume_m3"), living.dig("missing", "ventilation_m3h")
     sums = segment("House").fetch("sums")
     assert_equal %w[room_volume_m3 ventilation_m3h], sums.fetch("incomplete")

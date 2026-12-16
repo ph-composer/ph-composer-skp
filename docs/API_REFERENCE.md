@@ -134311,7 +134311,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `programs.text_left_out` | A name or comment that reads as a local file path stayed in the Model. |
 | `programs.unassigned_zone` | A Zone in a non-residential Building Segment has no Program of its own or from its Segment. |
 | `programs.value_missing` | A Program, or an Equipment Set, an exported Zone uses lacks a value its honeybee ProgramType needs, or is not in the Model. |
-| `programs.zone_volume_open` | A Zone whose Program sets air changes has Faces that do not enclose one volume with their fronts outward, so its airflow exports wrong. |
+| `programs.zone_volume_open` | A Zone whose Program sets air changes has Faces that do not close with their fronts outward, so its airflow exports wrong. |
 
 ### `ph_composer.shading`
 

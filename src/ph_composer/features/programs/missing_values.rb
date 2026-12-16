@@ -86,7 +86,7 @@ module PhComposer
 
       # Why a Zone's Room has no volume for its air changes to multiply.
       def no_volume(name)
-        "The Faces the export writes for #{name} do not enclose one volume with their fronts outward: give every " \
+        "The Faces the export writes for #{name} do not close with their fronts outward: give every " \
           "Face a Face Type and a Face Boundary, close any gap and reverse any Face drawn inside out."
       end
     end

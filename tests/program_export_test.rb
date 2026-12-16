@@ -348,11 +348,11 @@ class ProgramExportTest < PhComposerTestCase
 
     kitchen = zone_row("Kitchen")
     assert_equal [nil, nil], kitchen.values_at("room_volume_m3", "ventilation_m3h")
-    assert_match(/do not enclose one volume/, kitchen.dig("missing", "ventilation_m3h"))
+    assert_match(/do not close/, kitchen.dig("missing", "ventilation_m3h"))
     open = preflight.select { |finding| finding.fetch("code") == "programs.zone_volume_open" }
     assert_equal 1, open.length, open.inspect
     refute open.first.fetch("blocks_export")
-    assert_match(/for Kitchen do not enclose.*Residential default's air changes/, open.first.fetch("message"),
+    assert_match(/for Kitchen do not close.*Residential default's air changes/, open.first.fetch("message"),
                  "the Bedroom has airflows of its own")
     assert_includes extract.findings.map { |finding| finding.fetch("code") }, "programs.zone_volume_open",
                     "the export finds the same"

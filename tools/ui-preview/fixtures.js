@@ -1271,7 +1271,7 @@
   }
   var NO_BEDROOMS = "Enter the bedrooms of House: the Phius rule counts occupants from them.";
   // What Ruby says of a Zone whose exported Faces leave a gap.
-  var NO_VOLUME = "The Faces the export writes for Corridor do not enclose one volume with their fronts outward: " +
+  var NO_VOLUME = "The Faces the export writes for Corridor do not close with their fronts outward: " +
     "give every Face a Face Type and a Face Boundary, close any gap and reverse any Face drawn inside out.";
   // What Ruby says of a Zone with the residential default in no Dwelling (features/programs/missing_values.rb).
   function noDwelling(name) {

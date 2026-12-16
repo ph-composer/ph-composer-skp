@@ -230,7 +230,7 @@ module PhComposer
         end
         open.group_by(&:program_id).map do |id, used|
           warn("programs.zone_volume_open", id,
-               "The Faces the export writes for #{names(used)} do not enclose one volume with their fronts outward, " \
+               "The Faces the export writes for #{names(used)} do not close with their fronts outward, " \
                "so #{Words.possessive(used.first.program.fetch('name'))} air changes export a wrong airflow there. " \
                "Give every Face a Face Type and a Face Boundary, close any gap and reverse any Face drawn inside " \
                "out, or enter the airflows in Zones / Spaces.", used.map { |row| row.zone.id })

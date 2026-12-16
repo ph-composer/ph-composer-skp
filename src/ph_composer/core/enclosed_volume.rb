@@ -3,113 +3,260 @@
 require_relative "vector3"
 
 module PhComposer
-  # The volume a set of Faces encloses, m³, as honeybee measures a Room's (`Room.volume`, ladybug_geometry's
-  # `Polyface3D.volume`): the sum over Faces of first point · vector area / 3, from the world origin. Pure over
-  # world loops in metres, outer loop first.
+  # The volume a set of Faces encloses, m³, where honeybee measures the same for a Room of them (`Room.volume`,
+  # ladybug_geometry's `Polyface3D.volume`); nil where honeybee's number is not the volume. Pure over world loops in
+  # metres, outer loop first.
   #
-  # That sum is the volume only when the Faces close with their fronts outward, which honeybee does not check. It
-  # turns Faces outward itself, but only when every Edge is shared by exactly two Faces at the very same points. A
-  # wall split beside an unsplit floor, or a floor inside a Space Group, closes without meeting that. So this answers
-  # nil wherever honeybee's number would not be the volume.
+  # honeybee sums first point · vector area / 3 over the Faces it is given, whether or not they close. When every Edge
+  # is shared by exactly two Faces at the very same points it turns each Face outward first; otherwise it takes them as
+  # drawn. A wall split beside an unsplit floor, or a floor inside a Space Group, is the second case, and its sum is
+  # the volume only while the Faces close and are drawn outward. So both cases are told apart here as honeybee does.
   module EnclosedVolume
-    # How far apart, relative to the volume, the three directions may measure it and still count as closed.
-    CLOSED_TOLERANCE = 0.005
+    # How far apart two corners may be, or a corner from the Edge it stands on, and still meet.
+    TOLERANCE_M = 1.0e-4
+    CELL_M = TOLERANCE_M * 10
+    # A direction along no Face or Edge a building is likely to have, for the rays that find a void.
+    RAY = [0.5377, 0.6181, 0.5734].freeze
 
-    # One Face: its loops with each hole wound against the outline, its vector area and its share of the volume
-    # measured along x, y and z.
-    Part = Struct.new(:loops, :area, :shares, keyword_init: true)
+    # One Face: its loops, each hole wound against the outline; its vector area; and its term of honeybee's sum.
+    Part = Struct.new(:loops, :area, :volume, keyword_init: true)
+    # One Edge of a Face from corner `from` to corner `to`.
+    Edge = Struct.new(:face, :from, :to)
 
     module_function
 
     def m3(faces)
       parts = faces.map { |loops| part(loops) }
-      drawn_outward_m3(parts) || turned_outward_m3(parts)
+      return nil if parts.empty?
+
+      edges = edges(parts) { |point| point.map { |value| value + 0.0 } } # -0.0 and 0.0 are one corner
+      shared = edges.group_by { |edge| [edge.from, edge.to].sort }.values
+      if shared.all? { |uses| uses.length == 2 }
+        turned_m3(parts, shared)
+      else
+        drawn_m3(parts)
+      end
     end
+
+    # honeybee turns these Faces outward itself, so how they are drawn does not matter.
+    def turned_m3(parts, shared)
+      turns = shared.map { |left, right| [left.face, right.face, left.from == right.from ? -1 : 1] }
+      signs = matched_signs(parts.length, turns)
+      return nil unless signs
+
+      shells = shells(parts.length, turns)
+      volumes = shells.map { |shell| shell.sum(0.0) { |face| signs[face] * parts[face].volume }.abs }
+      volumes.zip(depths(parts, shells)).sum(0.0) { |volume, depth| depth.even? ? volume : -volume }
+    end
+
+    # honeybee sums these as drawn: the volume while they close, each shell drawn outward and each void into it.
+    def drawn_m3(parts)
+      links = closed_links(parts)
+      return nil unless links
+
+      shells = shells(parts.length, links)
+      volumes = shells.map { |shell| shell.sum(0.0) { |face| parts[face].volume } }
+      outward = volumes.zip(depths(parts, shells)).all? do |volume, depth|
+        depth.even? ? volume.positive? : volume.negative?
+      end
+      outward ? volumes.sum : nil
+    end
+
+    # ---------------------------------------------------------------- Faces and Edges
 
     def part(loops)
       outer, *holes = loops
       area = vector_area(outer)
       holes = holes.map { |hole| Vector3.dot(vector_area(hole), area).positive? ? hole.reverse : hole }
-      triangles = [outer, *holes].flat_map { |loop| fan(loop) }
-      areas = triangles.map { |triangle| vector_area(triangle) }
-      shares = [0, 1, 2].map do |axis|
-        triangles.zip(areas).sum(0.0) { |points, normal| points.sum { |point| point[axis] } / 3.0 * normal[axis] }
-      end
-      Part.new(:loops => [outer, *holes], :area => [0, 1, 2].map { |axis| areas.sum(0.0) { |row| row[axis] } },
-               :shares => shares)
+      area = holes.reduce(area) { |sum, hole| sum.zip(vector_area(hole)).map(&:sum) }
+      Part.new(:loops => [outer, *holes], :area => area, :volume => Vector3.dot(outer[0], area) / 3.0)
     end
 
-    def fan(loop)
-      (1..(loop.length - 2)).map { |index| [loop[0], loop[index], loop[index + 1]] }
-    end
-
-    # Half the cross products of a loop's corners about its first point: its area along its normal.
+    # A loop's area along its normal: half the cross products of its corners about the first.
     def vector_area(loop)
-      fan = loop.drop(1).map { |point| Vector3.subtract(point, loop[0]) }
-      fan.each_cons(2).map { |left, right| Vector3.cross(left, right) }
-         .reduce([0.0, 0.0, 0.0]) { |sum, row| sum.zip(row).map { |a, b| a + (b / 2.0) } }
+      spokes = loop.drop(1).map { |point| Vector3.subtract(point, loop[0]) }
+      spokes.each_cons(2).map { |left, right| Vector3.cross(left, right) }
+            .reduce([0.0, 0.0, 0.0]) { |sum, row| sum.zip(row).map { |a, b| a + (b / 2.0) } }
     end
 
-    # A closed surface with its fronts outward measures one volume along x, y and z; a gap or a Face turned in does
-    # not, unless it lies where it adds nothing to honeybee's sum either. Corners need not meet.
-    def drawn_outward_m3(parts)
-      along = [0, 1, 2].map { |axis| parts.sum(0.0) { |row| row.shares[axis] } }
-      volume = along.sum / 3.0
-      volume if volume.positive? && along.max - along.min <= volume * CLOSED_TOLERANCE
-    end
-
-    # Faces not all drawn outward, where every Edge is shared by two Faces at the same points: honeybee turns them.
-    # One solid only: whether a second one adds its volume or is a void in the first is not worked out.
-    def turned_outward_m3(parts)
-      signs = matched_signs(parts)
-      return nil unless signs
-
-      parts.zip(signs).sum(0.0) { |row, sign| sign * Vector3.dot(row.loops[0][0], row.area) / 3.0 }.abs
-    end
-
-    # 1 or -1 for each Face, so that neighbours run their shared Edge in opposite directions; nil when an Edge is not
-    # shared by exactly two, or the Faces are not one connected solid.
-    def matched_signs(parts)
-      edges = edges(parts)
-      return nil if edges.empty? || edges.any? { |uses| uses.length != 2 }
-
-      neighbours = Hash.new { |hash, index| hash[index] = [] }
-      edges.each do |(left, left_forward), (right, right_forward)|
-        turn = left_forward == right_forward ? -1 : 1
-        neighbours[left] << [right, turn]
-        neighbours[right] << [left, turn]
-      end
-      signs = { 0 => 1 }
-      queue = [0]
-      while (index = queue.shift)
-        neighbours[index].each do |other, turn|
-          sign = signs[index] * turn
-          queue << other unless signs.key?(other)
-          return nil if signs.fetch(other, sign) != sign
-
-          signs[other] = sign
-        end
-      end
-      signs.length == parts.length ? signs.sort.map(&:last) : nil
-    end
-
-    # Each Edge's uses, [Face index, whether the Face runs it from its lesser end].
+    # Every Face's Edges in the direction it runs them, each corner named by the block; none of no length.
     def edges(parts)
-      found = Hash.new { |hash, ends| hash[ends] = [] }
-      parts.each_with_index do |row, index|
-        row.loops.each do |loop|
-          # Adding 0.0 makes -0.0 and 0.0 one key.
-          points = loop.map { |point| point.map { |value| value + 0.0 } }
-          points.each_with_index do |point, at|
-            following = points[(at + 1) % points.length]
-            order = point <=> following
-            found[order.negative? ? [point, following] : [following, point]] << [index, order.negative?] unless
-              order.zero?
+      parts.each_with_index.flat_map do |row, face|
+        row.loops.flat_map do |loop|
+          corners = loop.map { |point| yield(point) }
+          corners.each_index.filter_map do |at|
+            following = corners[(at + 1) % corners.length]
+            Edge.new(face, corners[at], following) unless corners[at] == following
           end
         end
       end
-      found.values
     end
-    private_class_method :part, :fan, :vector_area, :drawn_outward_m3, :turned_outward_m3, :matched_signs, :edges
+
+    # ---------------------------------------------------------------- Closing, corners and Edges within the tolerance
+
+    # The Faces that meet along an Edge, as pairs, when every stretch of Edge is run as often one way as the other: the
+    # Faces then close and neighbours are drawn alike. Nil when any is not.
+    def closed_links(parts)
+      corners = []
+      edges = edges(parts, &corner_finder(corners))
+      links, left = cancelled(edges)
+      # What is left runs past a corner of its neighbour, as a wall's foot does where the floor has no corner.
+      ends = left.flat_map { |edge| [edge.from, edge.to] }.uniq
+      ends = [0, 1, 2].map { |axis| ends.sort_by { |corner| corners[corner][axis] } }
+      more, open = cancelled(left.flat_map { |edge| split(edge, ends, corners) })
+      links + more if open.empty?
+    end
+
+    # Pairs each Edge with one running the other way between the same corners: the Faces paired, and the Edges left.
+    def cancelled(edges)
+      links = []
+      left = edges.group_by { |edge| [edge.from, edge.to].sort }.values.flat_map do |uses|
+        uses.each_cons(2) { |one, other| links << [one.face, other.face] }
+        forward, back = uses.partition { |edge| edge.from < edge.to }
+        paired = [forward.length, back.length].min
+        forward.drop(paired) + back.drop(paired)
+      end
+      [links, left]
+    end
+
+    # An Edge as the stretches between the corners that stand on it. `ends` holds the corners to look among, in order
+    # along each axis, so an Edge looks only at those beside it.
+    def split(edge, ends, corners)
+      start = corners[edge.from]
+      run = Vector3.subtract(corners[edge.to], start)
+      length = Vector3.length(run)
+      axis = run.each_index.max_by { |index| run[index].abs }
+      near, far = [start[axis], start[axis] + run[axis]].minmax
+      first = ends[axis].bsearch_index { |corner| corners[corner][axis] >= near } || ends[axis].length
+      beside = ends[axis][first..].take_while { |corner| corners[corner][axis] <= far }
+      between = beside.filter_map do |corner|
+        next if corner == edge.from || corner == edge.to
+
+        offset = Vector3.subtract(corners[corner], start)
+        along = Vector3.dot(offset, run) / length
+        next unless along.positive? && along < length
+        next if Vector3.length(Vector3.cross(offset, run)) / length > TOLERANCE_M
+
+        [along, corner]
+      end
+      stops = [edge.from, *between.sort.map(&:last), edge.to]
+      stops.each_cons(2).map { |from, to| Edge.new(edge.face, from, to) }
+    end
+
+    # Names a point by its index in `corners`, the same for points within the tolerance of one another. The grid only
+    # finds candidates: a point near the side of a cell is looked up in both.
+    def corner_finder(corners)
+      cells = {}
+      named = {}
+      lambda do |point|
+        named[point] ||= begin
+          near = cells_of(point)
+          index = near.filter_map { |cell| cells[cell] }.flatten.find do |candidate|
+            Vector3.length(Vector3.subtract(corners[candidate], point)) <= TOLERANCE_M
+          end
+          unless index
+            index = corners.length
+            corners << point
+          end
+          near.each { |cell| (cells[cell] ||= []) << index }
+          index
+        end
+      end
+    end
+
+    def cells_of(point)
+      x, y, z = point.map do |value|
+        [value - TOLERANCE_M, value + TOLERANCE_M].map { |side| (side / CELL_M).floor }.uniq
+      end
+      x.product(y, z)
+    end
+
+    # ---------------------------------------------------------------- Shells
+
+    # 1 or -1 for each Face, so that neighbours run their shared Edge in opposite directions; nil when no choice does.
+    def matched_signs(count, turns)
+      neighbours = Hash.new { |hash, index| hash[index] = [] }
+      turns.each do |left, right, turn|
+        neighbours[left] << [right, turn]
+        neighbours[right] << [left, turn]
+      end
+      signs = {}
+      count.times do |first|
+        next if signs.key?(first)
+
+        signs[first] = 1
+        queue = [first]
+        while (index = queue.shift)
+          neighbours[index].each do |other, turn|
+            sign = signs[index] * turn
+            queue << other unless signs.key?(other)
+            return nil if signs.fetch(other, sign) != sign
+
+            signs[other] = sign
+          end
+        end
+      end
+      signs
+    end
+
+    # The Face indexes of each connected surface. Surfaces that touch along an Edge count as one.
+    def shells(count, links)
+      parent = (0...count).to_a
+      root = lambda do |index|
+        index = parent[index] = parent[parent[index]] while parent[index] != index
+        index
+      end
+      links.each { |left, right, _turn| parent[root.call(left)] = root.call(right) }
+      (0...count).group_by { |index| root.call(index) }.values
+    end
+
+    # How many other shells each shell lies inside: odd for a void.
+    def depths(parts, shells)
+      return [0] if shells.length == 1
+
+      shells.each_index.map do |index|
+        entry, crossings = first_entry(parts, shells, index)
+        next 0 unless entry
+
+        crossings.each_with_index.count do |hits, other|
+          other != index && hits.count { |hit| hit <= entry + TOLERANCE_M }.odd?
+        end
+      end
+    end
+
+    # Along a line through one shell: where it first enters that shell, and where it crosses every shell.
+    def first_entry(parts, shells, index)
+      shells[index].each do |face|
+        middle = parts[face].loops[0].first(3).transpose.map { |values| values.sum / 3.0 }
+        crossings = shells.map { |shell| shell.filter_map { |other| crossing(parts[other], middle) } }
+        return [crossings[index].min, crossings] if crossings[index].any?
+      end
+      nil
+    end
+
+    # How far along RAY from `point`, either way, a line crosses a Face; nil where it misses it.
+    def crossing(part, point)
+      slope = Vector3.dot(RAY, part.area)
+      return nil if slope.zero?
+
+      distance = Vector3.dot(Vector3.subtract(part.loops[0][0], point), part.area) / slope
+      distance if inside?(part, point.zip(RAY).map { |value, step| value + (step * distance) })
+    end
+
+    # Whether a point in a Face's plane lies within its outline and outside its holes, seen along its widest side.
+    def inside?(part, point)
+      dropped = part.area.each_index.max_by { |axis| part.area[axis].abs }
+      u, v = [0, 1, 2] - [dropped]
+      part.loops.sum do |loop|
+        loop.each_index.count do |at|
+          here = loop[at]
+          there = loop[at - 1]
+          (here[v] > point[v]) != (there[v] > point[v]) &&
+            point[u] < ((there[u] - here[u]) * (point[v] - here[v]) / (there[v] - here[v])) + here[u]
+        end
+      end.odd?
+    end
+    private_class_method :turned_m3, :drawn_m3, :part, :vector_area, :edges, :closed_links, :cancelled, :split,
+                         :corner_finder, :cells_of, :matched_signs, :shells, :depths, :first_entry, :crossing, :inside?
   end
 end

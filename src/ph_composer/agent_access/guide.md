@@ -556,7 +556,7 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    fixed. `programs.no_floor_area` means a Dwelling's rule loads export at 0 per m² until its Zones have a Floor
    Face. `programs.floor_area_short` names Zones whose Program sets a value per floor area that counts only their
    Floor Faces: a Zone with none, or one of several storeys whose Spaces have more floor than they do.
-   `programs.zone_volume_open` names Zones whose Faces do not enclose one volume, so a rate in air changes exports a
+   `programs.zone_volume_open` names Zones whose Faces do not close, so a rate in air changes exports a
    wrong airflow there: give every Face a type and a boundary, close any gap and reverse any Face drawn inside out. A
    `programs.counts_missing` row
    means a Dwelling exports with no bedrooms or occupants, `programs.set_points_disagree` names the set points its

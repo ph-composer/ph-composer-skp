@@ -16,6 +16,7 @@ class EnclosedVolumeTest < PhComposerTestCase
       "box" => [plain, 60.0],
       "box turned inside out" => [inside_out(plain), 60.0],
       "box with one Face turned in" => [turned(plain, 1), 60.0],
+      "cube about the origin, three Faces turned in" => [cube_turned_in, 64.0],
       "wall split beside an unsplit floor" => [split, 60.0],
       "split wall, turned inside out" => [inside_out(split), nil],
       "split wall, one Face turned in" => [turned(split, 1), nil],
@@ -23,7 +24,14 @@ class EnclosedVolumeTest < PhComposerTestCase
       "open at both ends" => [plain.first(2) + plain.last(2), nil],
       "a partition inside" => [plain + [[[[10, 22, 3], [14, 22, 3], [14, 22, 6], [10, 22, 6]]]], nil],
       "L-shaped in plan" => [prism([[10, 20], [14, 20], [14, 22], [12, 22], [12, 25], [10, 25]]), 42.0],
+      "only the three far Faces" => [[plain[1], plain[3], plain[5]], nil],
       "two boxes" => [plain + box(:x0 => 20.0), 120.0],
+      "two boxes, one turned inside out" => [plain + inside_out(box(:x0 => 20.0)), 120.0],
+      "two boxes, one split, the other turned inside out" => [split + inside_out(box(:x0 => 20.0)), nil],
+      "a void inside" => [plain + inside_out(void), 59.0],
+      "a void drawn as a solid" => [plain + void, 59.0],
+      "a void beside a split wall" => [split + inside_out(void), 59.0],
+      "a void drawn as a solid beside a split wall" => [split + void, nil],
       "a courtyard" => [courtyard, 48.0],
       "no Faces" => [[], nil]
     }
@@ -37,11 +45,15 @@ class EnclosedVolumeTest < PhComposerTestCase
 
   # Corners that differ in the last digit, as a floor inside a Space Group gives beside its Zone's walls, still close.
   def test_corners_that_do_not_meet_exactly_close_while_the_faces_are_drawn_outward
-    nudged = box.each_with_index.map do |loops, index|
-      index.zero? ? loops.map { |loop| loop.map { |x, y, z| [x + 1e-12, y - 1e-12, z] } } : loops
+    nudged = lambda do |by|
+      box.each_with_index.map do |loops, index|
+        index.zero? ? loops.map { |loop| loop.map { |x, y, z| [x + by, y - by, z] } } : loops
+      end
     end
-    assert_in_delta 60.0, PhComposer::EnclosedVolume.m3(nudged), 1e-6
-    assert_nil PhComposer::EnclosedVolume.m3(inside_out(nudged)), "honeybee would not turn these"
+    assert_in_delta 60.0, PhComposer::EnclosedVolume.m3(nudged.call(1e-12)), 1e-6
+    assert_in_delta 60.0, PhComposer::EnclosedVolume.m3(nudged.call(5e-5)), 1e-2
+    assert_nil PhComposer::EnclosedVolume.m3(nudged.call(1e-3)), "a gap of a millimetre"
+    assert_nil PhComposer::EnclosedVolume.m3(inside_out(nudged.call(1e-12))), "honeybee would not turn these"
   end
 
   private
@@ -69,6 +81,21 @@ class EnclosedVolumeTest < PhComposerTestCase
       [[ring[at], ring[following], top[following], top[at]]]
     end
     [[ring.reverse], [top], *walls]
+  end
+
+  # A 1 m cube within the box, touching nothing.
+  def void
+    prism([[11, 21], [12, 21], [12, 22], [11, 22]]).map do |loops|
+      loops.map { |loop| loop.map { |x, y, z| [x, y, z == 3.0 ? 4.0 : 5.0] } }
+    end
+  end
+
+  # Its sums along x, y and z agree as drawn, though they are not the volume.
+  def cube_turned_in
+    faces = prism([[-1, -1], [3, -1], [3, 3], [-1, 3]]).map do |loops|
+      loops.map { |loop| loop.map { |x, y, z| [x, y, z == 3.0 ? -1.0 : 3.0] } }
+    end
+    [0, 2, 5].reduce(faces) { |found, at| turned(found, at) }
   end
 
   # The box around a 2 × 2 m courtyard: its floor and roof have a hole, wound as their outlines are.
