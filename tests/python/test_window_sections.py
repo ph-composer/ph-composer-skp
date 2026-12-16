@@ -302,6 +302,16 @@ def test_an_opening_clear_of_its_hosts_edges_exports_exactly_as_drawn() -> None:
     assert corners(apertures[1]) == sorted((x, 0, z) for x, z in case["openings"][1])
 
 
+def test_a_warped_opening_on_its_hosts_edge_is_refused_not_flattened() -> None:
+    payload = on_host(
+        {"face_loops": [[[0, 0], [4, 0], [4, 3], [0, 3]]], "openings": [[[1, 0], [2, 0], [2, 2], [1, 2]]]}
+    )
+    payload["sections"][APERTURE_SECTION_ID]["records"][0]["polygon_m"][2][1] = 6e-6
+    output = result(payload)
+    assert withheld(output, "ap_0")
+    assert any("ap_0 could not be built" in row["message"] for row in output["findings"]), output["findings"]
+
+
 @pytest.mark.parametrize("g", [-0.01, 1.01, True, "0.5", float("inf")])
 def test_invalid_g_is_not_clamped(g: object) -> None:
     raw = windows()["sections"][WINDOW_CONSTRUCTION_SECTION_ID]["records"][0]

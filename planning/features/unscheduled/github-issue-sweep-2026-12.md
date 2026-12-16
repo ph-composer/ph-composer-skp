@@ -41,7 +41,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 
 | Order | Issue | Scope | Priority | State |
 | --- | --- | --- | --- | --- |
-| A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | Not started |
+| A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | PR [#800](https://github.com/ph-composer/ph-composer-skp/pull/800): the translation draws an opening that touches its Face's edge in by 0.00101 mm; the fit check no longer reads a rounding step between neighbours as an overlap. Host check owed |
 | A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | Not started |
 | A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Not started |
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Not started |

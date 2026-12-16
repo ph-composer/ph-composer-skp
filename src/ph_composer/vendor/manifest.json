@@ -1151,9 +1151,9 @@
       "sha256": "e0238baa07c7c66f6f02936b31ae9605236b4dba0494931ebcb0cb0ddef9bd38"
     },
     "python/ph_composer_translation/window_sections.py": {
-      "bytes": 13204,
+      "bytes": 15001,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "59d8d02cce2944eff997c406dad2717cddfa3fac951cfb01c1ae33d4c2d8dde5"
+      "sha256": "5a85e6a5f1b95f8f76f1f24e0400c5e9f1a22c01acbb3c1642c5c6df94201369"
     },
     "vendor/pyodide/pyodide-lock.json": {
       "bytes": 84412,

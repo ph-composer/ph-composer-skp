@@ -42,6 +42,8 @@ WINDOW_CONSTRUCTIONS = Requirement(WINDOW_CONSTRUCTION_SECTION_ID, TranslatedWin
 @dataclass(frozen=True)
 class TranslatedAperture:
     source: ApertureRecord
+    #: The opening's Face3D as extracted; `aperture` is drawn in from it where it meets its host's edge.
+    drawn: Any
     aperture: Any
     construction: TranslatedWindowConstruction
 
@@ -114,13 +116,13 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
         lb_face = stack.load("ladybug_geometry.geometry3d.face")
         lb_point = stack.load("ladybug_geometry.geometry3d.pointvector")
         try:
-            geometry = lb_face.Face3D([lb_point.Point3D(*point) for point in record.polygon])
-            outline, *holes = ([lb_point.Point3D(*point) for point in loop] for loop in host.loops_m)
-            geometry = _clear_of_edges(geometry, lb_face.Face3D(outline, holes=holes or None))
-            aperture = hb_aperture.Aperture(record.id, geometry, is_operable=record.is_operable)
-            aperture.check_planar(tolerance=FIT_TOLERANCE_M)
-            if geometry.area <= 1e-10 or geometry.is_self_intersecting:
+            drawn = lb_face.Face3D([lb_point.Point3D(*point) for point in record.polygon])
+            drawn.check_planar(FIT_TOLERANCE_M)
+            if drawn.area <= 1e-10 or drawn.is_self_intersecting:
                 raise ValueError("aperture must have positive area and a simple polygon")
+            outline, *holes = ([lb_point.Point3D(*point) for point in loop] for loop in host.loops_m)
+            geometry = _clear_of_edges(drawn, lb_face.Face3D(outline, holes=holes or None))
+            aperture = hb_aperture.Aperture(record.id, geometry, is_operable=record.is_operable)
             aperture.display_name = record.name
             if record.user_data:
                 aperture.user_data = dict(record.user_data)
@@ -129,7 +131,7 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
             aperture.properties.ph.install_depth = record.install_depth
         except (AssertionError, ValueError) as error:
             raise RecordError(f"aperture {record.id} could not be built: {error}") from error
-        return TranslatedAperture(record, aperture, translated)
+        return TranslatedAperture(record, drawn, aperture, translated)
 
     def attach(self, host: Any, objects: Sequence[TranslatedAperture]) -> None:
         """Adds a host Face's Apertures together, then checks they fit it and do not overlap. Each Aperture
@@ -139,6 +141,7 @@ class ApertureSection(Section[ApertureRecord, TranslatedAperture]):
                 host.add_aperture(item.aperture)
             host.check_apertures_valid(FIT_TOLERANCE_M, HOST_ANGLE_TOLERANCE_DEGREES)
             host.check_sub_faces_overlapping(tolerance=FIT_TOLERANCE_M)
+            _check_drawn_overlap(host, objects)
         except (AssertionError, ValueError) as error:
             host.remove_apertures()
             raise RecordError(f"aperture host {host.identifier} could not be built: {error}") from error
@@ -246,9 +249,39 @@ def _clear_of_edges(opening: Any, host: Any) -> Any:
     opening moves rather than the test. One that is really outside comes back as drawn, for `attach` to refuse.
     """
     angle_tolerance = math.radians(HOST_ANGLE_TOLERANCE_DEGREES)
-    if host.is_sub_face(opening, FIT_TOLERANCE_M, angle_tolerance):
+    if host.is_sub_face(opening, FIT_TOLERANCE_M, angle_tolerance) or not _corners_fit(opening, host):
         return opening
     plane = opening.plane
     inset = opening.polygon2d.offset(CONTACT_INSET_M)
     moved = type(opening)([plane.xy_to_xyz(point) for point in inset], plane)
     return moved if host.is_sub_face(moved, FIT_TOLERANCE_M, angle_tolerance) else opening
+
+
+def _corners_fit(opening: Any, host: Any) -> bool:
+    """Whether no drawn corner is past the host Face's edge, or into a hole, by more than the tolerance. The inset
+    alone would let a corner on a sloped edge pass it by more."""
+    outline, holes = host.boundary_polygon2d, host.hole_polygon2d or ()
+    corners = [host.plane.xyz_to_xy(point) for point in opening.boundary]
+    return all(_on_edge(corner, outline) or outline.is_point_inside_bound_rect(corner) for corner in corners) and all(
+        _on_edge(corner, hole) or not hole.is_point_inside_bound_rect(corner) for hole in holes for corner in corners
+    )
+
+
+def _on_edge(point: Any, polygon: Any) -> bool:
+    """The preflight's edge contact (`Polygons.on_edge?`): within the tolerance of an edge's line and of its bounds."""
+    reach = FIT_TOLERANCE_M
+    return any(
+        abs(edge.v.determinant(point - edge.p)) <= reach * edge.length
+        and edge.min.x - reach <= point.x <= edge.max.x + reach
+        and edge.min.y - reach <= point.y <= edge.max.y + reach
+        for edge in polygon.segments
+    )
+
+
+def _check_drawn_overlap(host: Any, objects: Sequence[TranslatedAperture]) -> None:
+    """Refuses openings that overlap as drawn, which drawing one of them in could hide."""
+    polygon = stack.load("ladybug_geometry.geometry2d.polygon").Polygon2D
+    plane = host.geometry.plane
+    drawn = [polygon([plane.xyz_to_xy(point) for point in item.drawn.boundary]) for item in objects]
+    if any(len(group) > 1 for group in polygon.group_by_overlap(drawn, FIT_TOLERANCE_M)):
+        raise ValueError("its Apertures overlap as drawn")

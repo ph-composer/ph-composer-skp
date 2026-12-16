@@ -164,6 +164,48 @@
         [[1, 0], [2.01, 0], [2.01, 2.4], [1, 2.4]]
       ],
       "fits": false
+    },
+    {
+      "name": "a sill 1.2 micrometres below the Face",
+      "face_loops": [
+        [[0, 0], [4, 0], [4, 3], [0, 3]]
+      ],
+      "openings": [
+        [[1, -1.2e-06], [2, -1.2e-06], [2, 2.1], [1, 2.1]],
+        [[2.5, 1.2], [3.5, 1.2], [3.5, 2.2], [2.5, 2.2]]
+      ],
+      "fits": false
+    },
+    {
+      "name": "an opening corner 1.15 micrometres past a sloped bottom edge",
+      "face_loops": [
+        [[0, 0.3], [4, 1.5], [4, 3.5], [0, 3.5]]
+      ],
+      "openings": [
+        [[0.7, 0.5999988], [1.0, 0.5999988], [1.0, 2.1], [0.7, 2.1]]
+      ],
+      "fits": false
+    },
+    {
+      "name": "a door on the floor line that a window overlaps by 1.5 micrometres",
+      "face_loops": [
+        [[0, 0], [4, 0], [4, 3], [0, 3]]
+      ],
+      "openings": [
+        [[2, 0], [3, 0], [3, 2.4], [2, 2.4]],
+        [[1, 1], [2.0000015, 1], [2.0000015, 2], [1, 2]]
+      ],
+      "fits": false
+    },
+    {
+      "name": "an opening in a Face corner, 0.9 micrometres past both edges",
+      "face_loops": [
+        [[0, 0], [4, 0], [4, 3], [0, 3]]
+      ],
+      "openings": [
+        [[-9e-07, -9e-07], [1, -9e-07], [1, 2.1], [-9e-07, 2.1]]
+      ],
+      "fits": true
     }
   ]
 }
