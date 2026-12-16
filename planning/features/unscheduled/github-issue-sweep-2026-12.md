@@ -45,7 +45,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | [PR #801](https://github.com/ph-composer/ph-composer-skp/pull/801): the blended heat pump takes what the electric heaters leave, or the share entered in the Segment's settings; a preflight warning where the total is not 100% |
 | A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | [PR #803](https://github.com/ph-composer/ph-composer-skp/pull/803): Create Space outside the building places the Space in the active Building Version, as Make Zone does; a Space already left outside gets a finding and an action that moves it in |
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | [PR #805](https://github.com/ph-composer/ph-composer-skp/pull/805): a **Number of floors** under Phius certification in the Segment's settings, exported to HBJSON, METr and WUFI-Passive and listed in the Export report; a preflight warning where it is blank and the Zones are on several Levels. The two upstream descriptions are still to correct |
-| A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Not started |
+| A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | [PR #PRNUM](https://github.com/ph-composer/ph-composer-skp/pull/PRNUM): the Programs view works people, lighting and ventilation per floor area over the Zone's Floor Faces, the area honeybee and PHX use; the column, its tooltips and the Export report state it, and a preflight warning names a Zone whose Spaces have more floor |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Not started |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Not started |
@@ -118,6 +118,10 @@ ships the published formulas and typed limits, and takes location values from th
 | #779 | The settings say how many Levels the Segment's Zones are on and never enter the number | A Level is not always a full-height floor |
 | #779 | Left blank, it exports as 1 as before; the warning does not block, and a number that differs from the Levels gets none | An entered number is the user's |
 | #779 | Settings saved before the field existed stay valid and read blank | Requiring the field would block the export of every existing model with certification settings |
+| #795 | The screen moved to the export's area, the Zone's gross Floor Faces; no exported airflow changes | honeybee defines the rate against that area and the column's tooltip already said gross. Phius 2024 sets no rate per floor area: 1.3.4.2 (pp. 34-36) asks for airflow per person and per room, and the local code for non-residential |
+| #795 | A Zone of several storeys still exports its rate over its Floor Faces alone, now with a warning | Counting every storey needs a Program per Zone in the export. The warning says to make each storey a Zone or enter the airflows |
+| #795 | A Zone with no Spaces shows no ventilation, with the reason, instead of a number | PHX gives such a Zone none |
+| #795 | Air changes ([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)) and METr lighting ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)) are issues of their own | There the exported number may be the wrong one, so the fix would change exports |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
@@ -157,6 +161,15 @@ ships the published formulas and typed limits, and takes location values from th
      Levels and the field is blank. Enter 3, Save. The warning goes; one Undo brings it back.
   3. Enter 3 again and export HBJSON and METr. The report's Building Segments section says 3, and the METr file has
      `nFloor` 3 for that Segment.
+- #795, on a model with a Zone whose Spaces cover less floor than its Floor Faces, its Program set to a ventilation
+  rate per floor area only, and its Spaces with no airflows of their own:
+  1. `ph_composer.programs.zones` gives that Zone `room_floor_area_m2` equal to the summed `area_m2` of its Floor rows
+     in `ph_composer.zones.faces.all`, larger than `floor_area_m2`, and `ventilation_m3h` equal to the rate times it.
+  2. Zones tab, **Programs**: **Floor area** shows that area, and the tooltip on **Ventilation** names it.
+  3. Export HBJSON and METr. The report's **Floor area for Program values** lists the same area, and the `dVFrSup`
+     values of that Zone's rooms in the METr file sum to the airflow on screen.
+  4. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
+     undo it. The area follows both times, and the panel refreshes about as fast as it does on the Geometry view.
 
 ## Resume
 

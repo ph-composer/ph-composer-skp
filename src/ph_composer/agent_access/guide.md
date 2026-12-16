@@ -531,11 +531,15 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    `ph_composer.programs.assign_library_program` with the Zones and `copy`: the row's `provider_id`, `kind`
    `programs`, `generation`, `library_id`, `record_id` and the `choice` its resolution allows (`create`, or
    `keep_local` with the local id once it is in the file). The copy and the assignment are one Undo step. A Zone row
-   whose `people`, `lighting_w` or `ventilation_m3h` is null says why in `missing`.
+   whose `people`, `lighting_w` or `ventilation_m3h` is null says why in `missing`. `room_floor_area_m2`, the area of
+   the Zone's Floor Faces, is what values per floor area multiply in the read and in the export; `floor_area_m2` and
+   `icfa_m2` are its Spaces'.
 7. Before exporting, read `ph_composer.programs.export_preflight`, or the whole `export_preflight`. A
    `programs.value_missing` or `programs.set_points_inverted` row blocks the export until the Program it names is
    fixed. `programs.no_floor_area` means a Dwelling's rule loads export at 0 per m² until its Zones have a Floor
-   Face. A `programs.counts_missing` row
+   Face. `programs.floor_area_short` names Zones whose Program sets a value per floor area that counts only their
+   Floor Faces: a Zone with none, or one of several storeys whose Spaces have more floor than they do. A
+   `programs.counts_missing` row
    means a Dwelling exports with no bedrooms or occupants, `programs.set_points_disagree` names the set points its
    Building Segment exports, `programs.rule_without_dwelling` names Zones in no Dwelling on the residential default,
    `programs.equipment_set_non_residential` a Set left out in a non-residential Segment, and `programs.text_left_out` a name that

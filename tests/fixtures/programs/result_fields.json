@@ -9,6 +9,8 @@
   "ph_composer.programs.export.rooms": {
     "rooms": [
       "zone_id",
+      "name",
+      "floor_area_m2",
       "program_type_id",
       "number_bedrooms",
       "number_people",

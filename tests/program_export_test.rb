@@ -265,6 +265,71 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal [0.0, 0.0], [type.dig("people", "people_per_area"), type.dig("lighting", "watts_per_area")]
   end
 
+  # The panel's ventilation per floor area is the export's: the rate over the Zone's Floor Faces, whatever its Spaces
+  # cover, weigh or stack (tests/python/test_program_phx_round_trip.py follows the same area into METr).
+  def test_a_value_per_floor_area_works_over_the_floor_faces_on_screen_and_in_the_export
+    @model.entities << box(1000, "P", "Part", "House", [0, 5, 0, 4], :space => false) <<
+      box(2000, "N", "None", "House", [6, 10, 0, 4], :space => false) <<
+      box(3000, "T", "Storeys", "House", [11, 14, 0, 4], :space => false)
+    add_spaces("Part", "P", [[rectangle(1, 1, 2, 3), 0.6]])
+    add_spaces("Storeys", "T", [[rectangle(11, 0, 3, 4), 1.0], [rectangle(11, 0, 3, 4, 1.5), 1.0]])
+    adopt_zone_options
+    switch_off("House")
+    zones = %w[Part None Storeys].map { |name| reference(name) }
+    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => zones, "choice" => "none"))
+    program = create_program("Shop", "people" => { "people_per_area" => 0.1 },
+                                     "lighting" => { "watts_per_area" => 5.0 },
+                                     "ventilation" => { "flow_per_area" => 0.001, "flow_per_person" => 0.01 })
+    completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => zones, "program_id" => program))
+
+    rooms = by_zone(extract.document.dig("sections", E::ROOMS, "records"))
+    { "Part" => [20.0, 6.0, 3.6], "None" => [16.0, 0.0, 0.0],
+      "Storeys" => [12.0, 24.0, 24.0] }.each do |name, (floor, spaces, icfa)|
+      row = zone_row(name)
+      [floor, spaces, icfa].zip(row.values_at("room_floor_area_m2", "floor_area_m2", "icfa_m2")) do |want, got|
+        assert_in_delta want, got, 1e-9, name
+      end
+      assert_in_delta floor, rooms.fetch(name).fetch("floor_area_m2"), 1e-9, "#{name} exports the area shown"
+      assert_in_delta 0.1 * floor, row.fetch("people"), 1e-9
+      assert_in_delta 5.0 * floor, row.fetch("lighting_w"), 1e-9
+    end
+    assert_in_delta ((0.001 * 20) + (0.01 * 2)) * 3600, zone_row("Part").fetch("ventilation_m3h"), 1e-9
+    assert_nil zone_row("None").fetch("ventilation_m3h"), "PHX gives a Room with no Space no ventilation"
+    assert_match(/no Space floor area/, zone_row("None").dig("missing", "ventilation_m3h"))
+
+    short = preflight.select { |finding| finding.fetch("code") == "programs.floor_area_short" }
+    assert_equal 1, short.length, short.inspect
+    refute short.first.fetch("blocks_export")
+    assert_match(/\AStoreys have more floor in their Spaces.*\(people, lighting, ventilation\)/, short.first["message"])
+  end
+
+  def test_a_detailed_zone_is_not_warned_for_ventilation_it_does_not_take
+    house_only
+    switch_off("House")
+    bedroom = [reference("Bedroom")]
+    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => bedroom, "choice" => "none"))
+    program = create_program("Store", "people" => { "people_per_area" => 0.0 },
+                                      "lighting" => { "watts_per_area" => 0.0 },
+                                      "service_hot_water" => { "flow_per_area" => 0.0 },
+                                      "ventilation" => { "flow_per_area" => 0.001 })
+    completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => bedroom, "program_id" => program))
+    zone_faces("Bedroom").each do |face|
+      record = Z::Faces::FACE_STORE.read(face)
+      Z::Faces::FACE_STORE.write(face, record.merge("face_type" => "Wall")) if record.fetch("face_type") == "Floor"
+    end
+    short = ->(rows) { rows.select { |finding| finding.fetch("code") == "programs.floor_area_short" } }
+    assert_match(/no Floor Face.*\(ventilation\)/, short.call(preflight).first.fetch("message"))
+    assert_match(/no Floor Face the export writes/, zone_row("Bedroom").dig("missing", "ventilation_m3h"))
+    notes = extract.findings.map { |finding| finding.fetch("code") }
+    assert_includes notes, "programs.floor_area_short", "the export finds the same"
+
+    space = box_group("Bedroom").entities.to_a.grep(Sketchup::Group).first
+    SpaceFixtures::SPACES::SPACE_STORE.write(space, SpaceFixtures::SPACES::SPACE_STORE.read(space)
+                                                                          .merge("v_sup_m3h" => 60.0))
+    assert_empty short.call(preflight)
+    refute_includes extract.findings.map { |finding| finding.fetch("code") }, "programs.floor_area_short"
+  end
+
   # A Floor the Faces section leaves out, one with no boundary condition, counts no area in the preflight either.
   def test_the_preflight_counts_only_floors_the_export_writes
     house_only
@@ -311,12 +376,17 @@ class ProgramExportTest < PhComposerTestCase
     result = { "set_points" => [{ "export_identifier" => "bseg_a", "name" => "House", "winter_c" => 20.0,
                                   "summer_c" => 25.0 }],
                "dwellings" => [{ "export_identifier" => "bseg_a", "name" => "House", "units" => 1, "bedrooms" => 3,
-                                 "occupants" => nil }] }
+                                 "occupants" => nil }],
+               "rooms" => [{ "zone_id" => "zon_a", "name" => "Living", "floor_area_m2" => 20.0 }] }
     si = P::ProgramReport.call(result, "SI").join
     assert_match(/Heating \(°C\)/, si)
     assert_match(%r{<td>20\.0</td>}, si)
     assert_match(%r{<td>3</td><td>\u2014</td>}, si, "an unknown count is a dash")
-    assert_match(%r{<td>68\.0</td>}, P::ProgramReport.call(result, "IP").join)
+    assert_match(%r{Gross floor area \(m²\).*<td>Living</td><td>20\.0</td>}m, si)
+    assert_match(/multiply each Zone's gross floor area, the area of its Floor Faces/, CGI.unescapeHTML(si))
+    ip = P::ProgramReport.call(result, "IP").join
+    assert_match(%r{<td>68\.0</td>}, ip)
+    assert_match(%r{Gross floor area \(ft²\).*<td>215\.3</td>}m, ip)
     assert_empty P::ProgramReport.call({ "set_points" => [] }, "SI")
   end
 
@@ -354,6 +424,24 @@ class ProgramExportTest < PhComposerTestCase
   end
 
   private
+
+  # Draws one Space per [floor loop, weighting factor] beside the box Zone `name` and hosted by it, so the Zone's
+  # Faces stay its six.
+  def add_spaces(name, letter, floors)
+    base = box_group(name).persistent_id + 500
+    spaces = floors.each_with_index.map do |(loop, weighting), index|
+      id = ("a".ord + index).chr + letter
+      floor = floor_face(base + (index * 10), loop, segment_record(letter, :weighting_factor => weighting)
+                                                      .merge("id" => "fsg_#{id * 6}"))
+      volume = volume_group(base + (index * 10) + 1, volume_record(letter)
+                                                       .merge("id" => "vol_#{id * 6}", "floor_id" => "flr_#{id * 6}"),
+                            [floor])
+      space_group(base + (index * 10) + 2, space_record(letter, :number => (index + 1).to_s, :name => name)
+                                             .merge("id" => "spc_#{id * 6}"), [volume])
+    end
+    host_children(spaces, "zon_#{letter * 12}")
+    spaces.each { |space| @model.entities << space }
+  end
 
   def house_only
     @model.entities << box(1000, "L", "Living", "House", [0, 5, 0, 4]) <<

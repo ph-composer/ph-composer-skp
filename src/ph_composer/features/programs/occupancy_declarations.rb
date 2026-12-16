@@ -44,7 +44,11 @@ module PhComposer
         "equipment_set_id" => Shapes.described({ "type" => %w[string null] }, "Its Dwelling's Set, or its own " \
                                                                               "when in none; null for the Model's " \
                                                                               "default."),
-        "floor_area_m2" => { "type" => "number", "x-unit" => "m2", "description" => "Its Spaces' floor area." },
+        "room_floor_area_m2" => { "type" => "number", "x-unit" => "m2",
+                                  "description" => "Its Floor Faces' area the export writes, which a Program's " \
+                                                   "values per floor area multiply here and in the export." },
+        "floor_area_m2" => { "type" => "number", "x-unit" => "m2",
+                             "description" => "Its Spaces' floor area, unweighted." },
         "icfa_m2" => { "type" => "number", "x-unit" => "m2", "description" => "Its Spaces' weighted area." },
         "people" => Shapes.described({ "type" => %w[number null] }, "Peak people; null while a value is missing."),
         "lighting_w" => { "type" => %w[number null], "x-unit" => "W", "description" => "Peak interior lighting." },
@@ -82,7 +86,7 @@ module PhComposer
         "single_dwelling_preview" => PREVIEW,
         "sums" => Shapes.described(Shapes.object({
           "bedrooms" => COUNT, "occupants" => COUNT,
-          "floor_area_m2" => AREA, "icfa_m2" => AREA,
+          "room_floor_area_m2" => AREA, "floor_area_m2" => AREA, "icfa_m2" => AREA,
           "people" => { "type" => %w[number null] }, "lighting_w" => { "type" => %w[number null], "x-unit" => "W" },
           "ventilation_m3h" => { "type" => %w[number null], "x-unit" => "m3/h" },
           "incomplete" => Shapes.list({ "type" => "string", "enum" => %w[people lighting_w ventilation_m3h] },

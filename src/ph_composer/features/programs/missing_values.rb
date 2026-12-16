@@ -30,7 +30,7 @@ module PhComposer
 
       def people(facts)
         name = facts.program.fetch("name")
-        return "#{name} sets no people per area." unless facts.program.dig("people", "rule")
+        return per_area(facts, "people", "people_per_area") unless facts.program.dig("people", "rule")
         return "#{facts.zone.name} is in no Dwelling, so the Phius occupancy rule has no occupants." unless
           facts.dwelling
         if facts.counts.nil? || facts.counts["occupants"].nil?
@@ -39,29 +39,49 @@ module PhComposer
 
         mean = facts.means["people"]
         return "#{name} has no occupancy Schedule, or it is never occupied." if mean.nil? || !mean.positive?
-        return "#{facts.zone.name} has no floor area: add its Spaces." unless facts.input.floor_area_m2.positive?
 
-        "#{facts.dwelling.fetch('name')} has no floor area to share its occupants over."
+        no_floor(facts)
       end
 
       def lighting(facts)
         name = facts.program.fetch("name")
-        return "#{name} sets no lighting per area." unless facts.program.dig("lighting", "rule")
+        return per_area(facts, "lighting", "watts_per_area") unless facts.program.dig("lighting", "rule")
         return "#{facts.zone.name} is in no Dwelling, so the Phius lighting rule has no units." unless facts.dwelling
 
         mean = facts.means["lighting"]
         return "#{name} has no lighting Schedule, or it is never on." if mean.nil? || !mean.positive?
-        return "#{facts.zone.name} has no iCFA: add its Spaces." unless facts.input.icfa_m2.positive?
+        return no_floor(facts) unless facts.input.room_floor_area_m2.positive?
 
-        "#{facts.dwelling.fetch('name')} has no iCFA to share its lighting over."
+        "#{facts.zone.name} has no iCFA: add its Spaces."
       end
 
-      # Ventilation is unknown when the Program sets no term, or sets a rate per person over people still unknown.
+      # A load the Program gives per floor area: its value is missing, or it has no floor.
+      def per_area(facts, load, field)
+        return no_floor(facts) if facts.program.dig(load, field)
+
+        "#{facts.program.fetch('name')} sets no #{load} per area."
+      end
+
+      # A value per floor area, or a Dwelling's rule, with no Floor Face to work over.
+      def no_floor(facts)
+        "#{facts.zone.name} has no Floor Face the export writes: give its floor a Face Type and a Face Boundary."
+      end
+
+      # Ventilation is unknown when the Program sets no term, when the Zone has no Space to take it, and when it
+      # sets a rate per person over people still unknown or per floor area over no floor.
       def ventilation(facts, people_reason)
-        per_person = facts.program.dig("ventilation", "flow_per_person").to_f
+        load = facts.program.fetch("ventilation")
+        name = facts.program.fetch("name")
+        return "#{name} sets no ventilation." if Derive::VENTILATION_TERMS.all? { |key| load[key].nil? }
+        unless facts.input.floor_area_m2.positive?
+          return "#{facts.zone.name} has no Space floor area, so WUFI-Passive and METr get no ventilation for it: " \
+                 "add its Spaces."
+        end
+
+        per_person = load["flow_per_person"].to_f
         return "Ventilation per person waits for the people. #{people_reason}" if people_reason && per_person.positive?
 
-        "#{facts.program.fetch('name')} sets no ventilation."
+        no_floor(facts)
       end
     end
   end

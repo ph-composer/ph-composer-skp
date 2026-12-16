@@ -22,12 +22,13 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
     bedrooms: "Per Zone in a Dwelling, totalled for the Dwelling. A Dwelling that holds its own count shows it " +
       "on each of its Zones.",
     occupants: "Average occupants. Left empty, the Dwelling uses the Phius rule: bedrooms + 1 per dwelling unit.",
-    floor_area_m2: "Gross Zone floor area: the basis per-area loads multiply.",
+    room_floor_area_m2: "Gross floor area: the area of the Zone's Floor Faces. A Program's values per floor area " +
+      "multiply it, here and in the export. Zones / Spaces shows the Spaces' floor area.",
     icfa_m2: "Weighted Space floor area (iCFA): the basis of the Phius residential rules.",
     people: "Peak people. The residential default shares its Dwelling's occupants over the presence schedule's " +
       "mean by gross floor area; any other Program multiplies its people per area by gross floor area.",
     lighting_w: "Peak interior lighting, W. The residential default works out the Phius interior lighting from its " +
-      "Dwelling's iCFA and units, shared by iCFA; any other Program multiplies its W per area by gross floor area.",
+      "Dwelling's iCFA and units, shared by gross floor area; any other Program multiplies its W per area by it.",
     ventilation_m3h: "From the Program (per person, per gross floor area, per Zone and air changes) for a Zone " +
       "By Program, or from its Spaces' detailed airflows, the larger of supply and extract. The Program's " +
       "schedule applies either way."
@@ -110,7 +111,8 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
 
   function columns(vs, settings) {
     return [["program", "Program"], ["dwelling", "Dwelling"], ["bedrooms", "Bedrooms"], ["occupants", "Occupants"],
-      ["equipment_set", "Equipment Set"], ["floor_area_m2", units.header("Floor area", AREA, settings)],
+      ["equipment_set", "Equipment Set"], ["room_floor_area_m2",
+        units.header("Floor area", AREA, settings)],
       ["icfa_m2", units.header("iCFA", AREA, settings)], ["people", "People"], ["lighting_w", "Lighting (W)"],
       ["ventilation_m3h", units.header("Ventilation", AIRFLOW, settings)]];
   }
@@ -118,21 +120,22 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
   function value(vs, row, field) {
     var zone = row.record.programs;
     if (!zone) return "";
-    if (field === "floor_area_m2" || field === "icfa_m2") return formatted(zone[field], AREA, 1);
+    if (field === "room_floor_area_m2" || field === "icfa_m2") return formatted(zone[field], AREA, 1);
     if (field === "people") return people(zone.people);
     if (field === "lighting_w") return watts(zone.lighting_w);
     if (field === "ventilation_m3h") return formatted(zone.ventilation_m3h, AIRFLOW);
     return "";
   }
 
-  /* A Zone's numbers carry their source in a tooltip: Ventilation says whether it is the Program's or the
-     Spaces' detailed airflows. */
+  /* A Zone's numbers carry their source in a tooltip: Ventilation says whether it is the Program's, with the floor
+     area its rate per floor area multiplies, or the Spaces' detailed airflows. */
   function decorate(vs, td, row, field) {
     var zone = row.record.programs;
     if (!zone || field !== "ventilation_m3h") return;
     ui.tooltip(td, zone.ventilation_m3h === null ? "" : zone.ventilation_source === "detailed" ? "Detailed " +
       "airflows from Zones / Spaces: the larger of its Spaces' supply and extract." : "From " + zone.program_name +
-      ": its rates per person, per floor area, per Zone and its air changes.");
+      ": its rates per person, per floor area (" + units.format(zone.room_floor_area_m2, AREA,
+      units.profile(AREA, profile()), { precision: 1 }) + " gross), per Zone and its air changes.");
   }
 
   function marker(vs, row) {
@@ -151,7 +154,7 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
       shown.bedrooms = sums.bedrooms === null ? "" : String(sums.bedrooms);
       shown.occupants = sums.occupants === null ? "" : people(sums.occupants);
     }
-    shown.floor_area_m2 = formatted(sums.floor_area_m2, AREA, 1);
+    shown.room_floor_area_m2 = formatted(sums.room_floor_area_m2, AREA, 1);
     shown.icfa_m2 = formatted(sums.icfa_m2, AREA, 1);
     shown.people = people(sums.people);
     shown.lighting_w = watts(sums.lighting_w);
@@ -190,9 +193,9 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
   var VIEW = {
     id: ID, label: "Programs", order: 30, sections: [SECTION], zoneFields: [],
     placeholder: "Zone, Program or Dwelling",
-    widths: { program: 172, dwelling: 120, bedrooms: 84, occupants: 92, equipment_set: 228, floor_area_m2: 104,
+    widths: { program: 172, dwelling: 120, bedrooms: 84, occupants: 92, equipment_set: 228, room_floor_area_m2: 104,
       icfa_m2: 88, people: 72, lighting_w: 96, ventilation_m3h: 128 },
-    sorted: ["floor_area_m2", "icfa_m2", "people", "lighting_w", "ventilation_m3h"],
+    sorted: ["room_floor_area_m2", "icfa_m2", "people", "lighting_w", "ventilation_m3h"],
     sortValue: function (vs, record, field) {
       var zone = record.programs;
       return zone && VIEW.sorted.indexOf(field) >= 0 ? zone[field] : undefined;

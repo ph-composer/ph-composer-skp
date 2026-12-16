@@ -127,6 +127,42 @@ def test_the_five_journeys_read_back_occupancy_devices_ventilation_and_set_point
         assert float(power) == pytest.approx(house["lighting"]["watts_per_area"])
 
 
+def test_a_rate_per_floor_area_reaches_metr_over_the_floor_faces_the_run_reports() -> None:
+    """PHX multiplies a rate per floor area by the Room's Floor Faces and shares the flow over its Spaces by their
+    unweighted floor. The Zone's total is then the rate over the one area the panel and the report state, whether its
+    Spaces cover it, part of it or several storeys of it, and whatever they weigh. A Room with no Space gets none."""
+    result = run(extraction())
+    reported = {row["name"]: row["floor_area_m2"] for row in result["ph_composer.programs.export.rooms"]["rooms"]}
+    model = json.loads(result["canonical_model"]["hbjson"])
+    for program in model["properties"]["energy"]["program_types"]:
+        program["ventilation"].update(flow_per_area=0.001, flow_per_person=0, flow_per_zone=0, air_changes_per_hour=0)
+    spaces = {room["display_name"]: room["properties"]["ph"]["spaces"] for room in model["rooms"]}
+    segment = spaces["Classroom"][0]["volumes"][0]["floor"]["floor_segments"][0]
+    segment["weighting_factor"] = 0.6
+    # The Classroom is 6 m deep in x: its Space now covers half of the Floor Face.
+    segment["geometry"]["boundary"] = [[min(x, 3.0), y, z] for x, y, z in segment["geometry"]["boundary"]]
+    upper = json.loads(json.dumps(spaces["Corridor"][0]))
+    upper.update(identifier=f"{upper['identifier']}_upper", name="Upper")
+    spaces["Corridor"].append(upper)
+    spaces["Lab"].clear()
+
+    hbjson = json.dumps(model)
+    _xml, metr = convert(dict(result, canonical_model=dict(result["canonical_model"], hbjson=hbjson)))
+    flows: dict[str, float] = {}
+    areas: dict[str, float] = {}
+    for block in metr_variants(metr).values():
+        for name, area, flow in re.findall(
+            r"\{'n': '\d+-([^']+)', 'tRoom': [^}]*?'area': ([\d.]+)[^}]*?'dVFrSup': ([\d.]+)", block
+        ):
+            flows[name], areas[name] = float(flow), float(area)
+    assert areas["Classroom"] == pytest.approx(9.0), "15 m² of Space weighted 0.6"
+    assert flows["Classroom"] == pytest.approx(3.6 * reported["Classroom"]) == pytest.approx(108.0)
+    assert flows["Corridor"] + flows["Upper"] == pytest.approx(3.6 * reported["Corridor"]) == pytest.approx(72.0)
+    assert "Lab" not in flows
+    for name in ("Living", "Kitchen", "Bedroom", "Laundry"):
+        assert flows[name] == pytest.approx(3.6 * reported[name]), name
+
+
 def test_the_interior_lighting_device_survives_whichever_room_comes_first() -> None:
     # PHX merges a Segment's Rooms; before 1.59.2 the merged Room kept only its first Room's Lighting, so the
     # Apartments lost the interior lighting device when a Room on a Program without the lighting rule came first

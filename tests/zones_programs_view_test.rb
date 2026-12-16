@@ -119,6 +119,12 @@ class ZonesProgramsViewTest < PhComposerTestCase
                     1e-9
     assert_empty zone_row("Living").fetch("missing")
 
+    # Without a Floor Face nothing multiplies the rules, so the export gives none and the view says why.
+    floor = @model.entities.to_a.find { |entity| entity.name == "Living" }.entities.to_a.grep(Sketchup::Face).first
+    faces = PhComposer::Zones::Faces::FACE_STORE
+    faces.write(floor, faces.read(floor).merge("face_type" => "Wall"))
+    assert_equal 0.0, zone_row("Living").fetch("room_floor_area_m2")
+
     completed(save("Apartments", SEGMENT_NAMESPACE => P::Occupancy::SEGMENT_DEFAULTS.merge("single_dwelling" => false)))
     read = query("#{P::FEATURE_ID}.zones")
     apartments = read.fetch("dwellings").find { |row| row.fetch("name") == "Apartments" }
@@ -156,8 +162,9 @@ class ZonesProgramsViewTest < PhComposerTestCase
                         [volume_group(base + 20, volume_record(letter),
                                       [floor_face(base + 30, rectangle(x0, y0, width, depth),
                                                   segment_record(letter))])])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new([space]), :name => name)
-    write_managed_zone(group, :id => "zon_#{letter * 12}", :name => name,
+    floor = zone_floor_face(base + 40, letter, [x0, y0, width, depth])
+    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, floor]), :name => name)
+    write_managed_zone(group, :faces => [floor], :id => "zon_#{letter * 12}", :name => name,
                               :building_segment => segment, :level => "L1")
     host_children([space], "zon_#{letter * 12}")
     group

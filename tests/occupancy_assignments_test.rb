@@ -9,7 +9,8 @@ require_relative "support/zone_options"
 # and Bath (2 × 2, its floor weighted 0.5, so the house has 36 m² of floor and 34 m² of iCFA); Apartments holds
 # Apt 1 (5 × 5), Apt 1 bed (5 × 5) and Corridor (2 × 10). Every Zone has one Space on its floor, 2.5 m high. The
 # assignment is the programs feature's extension on each Zone and the occupancy settings its extension on each
-# Segment; Zones stages both.
+# Segment; Zones stages both. Each Zone's Floor Face runs 0.125 m past its Space on every side, so the house has
+# 41.1875 m² of it (Living 22.3125, Bath 5.0625) and the Corridor 23.0625.
 class OccupancyAssignmentsTest < PhComposerTestCase
   include SpaceFixtures
   include ZoneOptionsSupport
@@ -497,12 +498,17 @@ class OccupancyAssignmentsTest < PhComposerTestCase
                    "equipment_set_id" => nil }, house.fetch("dwelling"))
     living = zone_row("Living")
     assert_equal [20.0, 20.0], living.values_at("floor_area_m2", "icfa_m2")
-    assert_in_delta 4 / PRESENCE_MEAN * 20 / 36, living.fetch("people"), 1e-9, "people share the floor area"
-    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 20 / 34, living.fetch("lighting_w"), 1e-6,
-                    "lighting shares the iCFA"
+    assert_in_delta 22.3125, living.fetch("room_floor_area_m2"), 1e-9
+    share = 22.3125 / 41.1875
+    assert_in_delta 4 / PRESENCE_MEAN * share, living.fetch("people"), 1e-9, "people share the Floor Faces"
+    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * share, living.fetch("lighting_w"), 1e-6,
+                    "the rule works over the iCFA, and its watts share the Floor Faces"
     bath = zone_row("Bath")
-    assert_in_delta 4 / PRESENCE_MEAN * 4 / 36, bath.fetch("people"), 1e-9
-    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 2 / 34, bath.fetch("lighting_w"), 1e-6
+    assert_equal [4.0, 2.0], bath.values_at("floor_area_m2", "icfa_m2"), "weighted 0.5"
+    share = 5.0625 / 41.1875
+    assert_in_delta 4 / PRESENCE_MEAN * share, bath.fetch("people"), 1e-9, "no weighting in the share"
+    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * share, bath.fetch("lighting_w"), 1e-6
+    assert_in_delta 41.1875, house.dig("sums", "room_floor_area_m2"), 1e-9
     assert_in_delta 0.4 * 50, living.fetch("ventilation_m3h"), 1e-9, "0.4 ACH over 50 m³"
     assert_equal "by_program", living.fetch("ventilation_source")
     assert_equal({ "heating_c" => 20.0, "cooling_c" => 25.0, "agree" => true }, house.fetch("set_points"))
@@ -516,9 +522,9 @@ class OccupancyAssignmentsTest < PhComposerTestCase
                                          "setpoint" => { "heating_c" => 18.0, "cooling_c" => 26.0 })
     completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => [reference("Corridor")], "program_id" => program))
     corridor = zone_row("Corridor")
-    assert_in_delta 0.05 * 20, corridor.fetch("people"), 1e-9
-    assert_in_delta 5.0 * 20, corridor.fetch("lighting_w"), 1e-9
-    assert_in_delta 0.0003 * 20 * 3600, corridor.fetch("ventilation_m3h"), 1e-9
+    assert_in_delta 0.05 * 23.0625, corridor.fetch("people"), 1e-9
+    assert_in_delta 5.0 * 23.0625, corridor.fetch("lighting_w"), 1e-9
+    assert_in_delta 0.0003 * 23.0625 * 3600, corridor.fetch("ventilation_m3h"), 1e-9
     assert_equal false, segments.fetch("Apartments").dig("set_points", "agree"), "the Zones' Programs disagree"
     assert_includes codes(segments.fetch("Apartments")), "programs.set_points_disagree"
     per_person = create_program("Lobby", "ventilation" => { "flow_per_person" => 0.01 })
@@ -542,7 +548,7 @@ class OccupancyAssignmentsTest < PhComposerTestCase
                                                     "occupants" => nil))
     assert_equal [3, 5, true], records.first.values_at("bedrooms", "occupants", "occupants_rule"),
                  "the Zones' bedrooms, and the Phius rule over two units"
-    assert_in_delta TWO_UNIT_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 20 / 34,
+    assert_in_delta TWO_UNIT_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 22.3125 / 41.1875,
                     zone_row("Living").fetch("lighting_w"), 1e-6
   end
 
@@ -589,8 +595,9 @@ class OccupancyAssignmentsTest < PhComposerTestCase
                         [volume_group(base + 20, volume_record(letter),
                                       [floor_face(base + 30, rectangle(x0, y0, width, depth),
                                                   segment_record(letter, :weighting_factor => weighting))])])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new([space]), :name => name)
-    write_managed_zone(group, :id => "zon_#{letter * 12}", :name => name,
+    floor = zone_floor_face(base + 40, letter, [x0, y0, width, depth])
+    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, floor]), :name => name)
+    write_managed_zone(group, :faces => [floor], :id => "zon_#{letter * 12}", :name => name,
                               :building_segment => segment, :level => "L1")
     host_children([space], "zon_#{letter * 12}")
     group

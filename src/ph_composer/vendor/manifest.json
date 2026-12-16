@@ -426,9 +426,9 @@
       "sha256": "4471fdd8cfca4c0a2ce844c2ccb90cf11c7c57bb4e6361f448ab5c12ba14e100"
     },
     "html/features/programs/zones_view.js": {
-      "bytes": 12511,
+      "bytes": 12848,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "8edec646ebee0398407c75ddb1866cbd045abc8d081708b78bafcc97c089cadb"
+      "sha256": "b47d810ee960d94b90353dddb2cd66879a07f04e2f6311bd42aa3091d518225f"
     },
     "html/features/spaces/actions.js": {
       "bytes": 18568,
@@ -1116,9 +1116,9 @@
       "sha256": "f2acd7636c34c99ed00bf31dcdd1bf5057b4224abd1ac0d20320b1d473de147b"
     },
     "python/ph_composer_translation/program_sections.py": {
-      "bytes": 31552,
+      "bytes": 32453,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "48589fd4e86921feea5510e1970c8947c9ac8c033140da25b5fbef43810ca2f4"
+      "sha256": "47e9a4c066c936111191a32f44c29008c6e9d42b12ec50cb373e04c983042fc1"
     },
     "python/ph_composer_translation/result.py": {
       "bytes": 3572,
