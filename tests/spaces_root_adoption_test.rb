@@ -158,6 +158,9 @@ class SpacesRootAdoptionTest < PhComposerTestCase
     assert_equal [@stranded], @model.selection.to_a
 
     repair = check.fetch("repairs").find { |entry| entry["action"] == "ph_composer.spaces.adopt_outside" }
+    whole = API.export_preflight(:context => @context)
+    assert_equal "completed", whole["status"], whole.inspect
+    assert_includes whole.dig("value", "repairs"), repair
     result = invoke(repair.fetch("action"), repair.fetch("params"))
     assert_equal %w[completed committed], result.values_at("status", "effect"), result.inspect
     assert_equal [["spc_KKKKKKKKKKKK", "zon_AAAAAAAAAAAA"]],

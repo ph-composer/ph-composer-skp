@@ -251,8 +251,8 @@ reported by preflight.
    A Zone with no Spaces shows an amber No Spaces row and exports with no iCFA, net volume or
    ventilation.
 
-A Space outside the building's Group is not listed or exported. The Export tab names it and offers to
-move it into the building.
+A Space outside the building's Group is not listed or exported. The Export tab names it. Check **Move the
+Space into the building** there to move it when you export; the export must have no blocking finding.
 
 Use the table to review iCFA, net volume and airflows. Locate an item from its row. **Move to Zone**
 changes a Space's Zone assignment and keeps its position. **Remove** returns its Floor Segments
