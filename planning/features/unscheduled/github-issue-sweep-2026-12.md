@@ -1,13 +1,23 @@
 # GitHub issue sweep, December 2026
 
 DATE: 2026-12-16
-STATUS: Scoped. Queue and rules below; no stage started. Ed's answers to the open questions decide Groups B and C.
+STATUS: In progress 2026-12-16. Ed authorized Groups A, B and C the same day; order is A, B, C, then what Group D allows.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: one per row below
 
 The first 27-Zone, 15-unit multifamily model built in PH-Composer 0.2.0a5 produced 34 issues on
 2026-12-15 and 2026-12-16 (#765 to #777, #779 to #799). On 2026-12-16 Ed asked for all of them that
 can be done without him to run through `implement-loop` and `pr-loop` from one session.
+
+## Ed's answers (2026-12-16)
+
+- **Upstream:** PRs in PHX and honeybee-ph may be opened, reviewed, merged and published to PyPI, limited to
+  this issue list.
+- **Group C:** "Build them all", on the conductor's recommended choices, merged, with every decision listed
+  below for Ed to veto. This replaces the plan-first default for these nine issues only.
+- **Display:** the Mac stays unlocked for this run through `caffeinate -d -i -t 86400`; no setting was changed.
+- **SketchUp:** this session has the only seat for the day. App access and full-screen control were approved at
+  09:28 EST and are kept until the last host step. Background clicks in the viewport and the panel both land.
 
 ## Rules for this run
 
@@ -21,7 +31,8 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
   check exits 2 until Codex 0.178.0 is a day old (2026-12-16, 17:19 EST); the model answered a probe.
 - A stage verifies the issue's cause against the code before it changes anything. An issue found wrong or
   already fixed is closed with the evidence.
-- Native rows a stage cannot run are recorded under "Host rows owed", not waited on.
+- Only the conductor drives SketchUp. A stage stops at "ready for host" when its issue has a native gesture;
+  rows that cannot be run are recorded under "Host rows owed", not waited on.
 - Client files are read only as copies under `_private/`. Issues, PRs, fixtures and this file name no client.
 - New defects found on the way become issues. They join the queue only if they block a row in it.
 - Every choice made on Ed's behalf goes in "Decisions taken for Ed".
@@ -49,22 +60,22 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 
 ## Group B: needs a change in honeybee-ph or PHX first
 
-A merge to `main` in either repository publishes a release to PyPI. Group B starts only with Ed's go for
-that. Each fix goes upstream, is released, and then the pins here move (now PHX 1.61.9 and honeybee-ph
+A merge to `main` in either repository publishes a release to PyPI; Ed gave the go on 2026-12-16. Each fix goes upstream, is released, and then the pins here move (now PHX 1.61.9 and honeybee-ph
 1.33.77, behind 1.61.15 and 1.33.80).
 
 | Order | Issue | Upstream part | Priority | State |
 | --- | --- | --- | --- | --- |
-| B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | Waits on Ed's go |
-| B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Waits on Ed's go |
-| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Waits on Ed's go |
-| B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Waits on Ed's go |
-| B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | Waits on Ed's go |
+| B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | Not started |
+| B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Not started |
+| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Not started |
+| B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Not started |
+| B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | Not started |
 
 ## Group C: new features with design choices
 
-The issue states the need, not the screen or the contract. The default is a PRD and a clickable mockup per
-row, then stop. Building them needs Ed's go.
+The issue states the need, not the screen or the contract. Each row gets a short PRD with its decisions, then
+is built in stages. No Phius workbook, calculator table or other licensed content enters a repository: #781
+ships the published formulas and typed limits, and takes location values from the user's own files.
 
 | Order | Issue | What has to be decided | Priority | State |
 | --- | --- | --- | --- | --- |
