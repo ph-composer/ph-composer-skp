@@ -2,7 +2,7 @@
 Segment settings"): the canonical HBJSON of the two-Segment extraction tests/segment_certification_test.rb writes,
 House residential and ADU non-residential with no default value on either, converted by the pinned PHX of the
 optional `phx` group. WUFI XML and METr JSON each carry two Variants, and each reads back its Segment's category,
-program, use, status, type and number of floors.
+program, use, status, type and number of floors. WUFI-Passive has no Phius 2024 program, so its file gets the 2021 one.
 Skipped without the group: `uv run --group phx pytest tests/python/test_certification_phx_round_trip.py`."""
 
 from __future__ import annotations
@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 
-from test_certification_sections import run
+from ph_composer_translation.certification_sections import CERTIFICATION_SECTION_ID
+from test_certification_sections import CHOICES, run
 from test_site_phx_round_trip import convert
 
 create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
@@ -81,3 +82,24 @@ def test_each_variant_reads_back_its_segments_six_values_in_wufi_xml_and_metr_js
 
     assert wufi_variants(xml) == EXPECTED
     assert metr_variants(metr) == EXPECTED
+
+
+def test_phius_2024_reaches_metr_as_itself_and_wufi_xml_as_2021_with_a_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    value = json.loads(FIXTURE.read_text())
+    programs = {"House": "phius_2024_core", "ADU": "phius_2024_zero"}
+    for record in value["sections"][CERTIFICATION_SECTION_ID]["records"]:
+        record["program"] = programs[record["name"]]
+    result = run(value)
+    assert result["summary"]["publishable"] is True, result["findings"]
+
+    xml, metr = convert(result)
+
+    assert {name: row[1] for name, row in metr_variants(metr).items()} == {"House": 9, "ADU": 10}
+    facts = json.loads(CHOICES.read_text())["programs"]
+    instead = {name: facts[facts[program]["wufi_passive"]]["honeybee_ph"] for name, program in programs.items()}
+    assert {name: row[1] for name, row in wufi_variants(xml).items()} == {
+        name: int(program.split("-")[0]) for name, program in instead.items()
+    }
+    assert "PHIUS_2024_CORE" in caplog.text and "PHIUS_2024_ZERO" in caplog.text

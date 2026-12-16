@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 134
+    MINOR = 135
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -815,7 +815,11 @@ module PhComposer
       { "minor" => 134, "date" => "2026-12-16",
         "change" => "mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 " \
                     "writes its flow times its quantity. The METr file names the Model's climate, and a Model with " \
-                    "no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York." }
+                    "no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York." },
+      { "minor" => 135, "date" => "2026-12-16",
+        "change" => "The Building Segment extension ph_composer.certification.segment takes phius_2024_core and " \
+                    "phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default " \
+                    "stays phius_2021_core." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

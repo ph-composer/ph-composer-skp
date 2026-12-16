@@ -19,7 +19,8 @@ from .sections import SEGMENT, Attachment, Inputs, Section
 
 CERTIFICATION_SECTION_ID = "ph_composer.certification.export.segments"
 #: Each record field, the `PhiusCertification` attribute it sets, and honeybee-ph's value for each of its values
-#: (honeybee_ph/phius.py). Ruby's `Certification::Segment::CHOICES` lists the same values.
+#: (honeybee_ph/phius.py). Ruby's `Certification::Segment::CHOICES` lists the same values, and
+#: its `Program::ALL` the same honeybee-ph program values.
 FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "category": (
         "building_category_type",
@@ -28,6 +29,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "program": (
         "certification_program",
         {
+            "phius_2024_core": "9-PHIUS 2024 CORE",
+            "phius_2024_zero": "10-PHIUS 2024 ZERO",
             "phius_2021_core": "7-PHIUS 2021 CORE",
             "phius_2021_zero": "8-PHIUS 2021 ZERO",
             "phius_2018_core": "5-PHIUS 2018 CORE",

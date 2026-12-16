@@ -217,6 +217,11 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   const onLevels = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
     .filter(entry => entry.id === "bsg_house")[0].usage.levels);
   assert.match(await certification.innerText(), new RegExp(`Its Zones are on ${onLevels} Level`));
+  const program = certification.getByRole("combobox", { name: "Certification program", exact: true });
+  assert.equal(await program.inputValue(), "phius_2021_core", "a Segment with no settings keeps the default");
+  assert.deepEqual((await program.locator("option").allInnerTexts()).slice(0, 3),
+    ["Phius 2024 CORE", "Phius 2024 ZERO", "Phius 2021 CORE"]);
+  await program.selectOption("phius_2024_zero");
   for (const [width, height] of PANEL_SIZES) {
     await setPanelSize(page, width, height);
     assert(await settings.evaluate(node => node.scrollWidth <= node.clientWidth),
@@ -234,7 +239,7 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await settings.waitFor({ state: "detached" });
   const certified = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
     .filter(entry => entry.id === "bsg_house")[0].extension_data["ph_composer.certification.segment"].payload);
-  assert.deepEqual(certified, { category: "residential", program: "phius_2021_core", use: "residential",
+  assert.deepEqual(certified, { category: "residential", program: "phius_2024_zero", use: "residential",
     status: "in_planning", type: "new_construction", number_of_floors: 3 });
 
   step("Mechanical: each number beside its unit, every panel size, six values in one Save");

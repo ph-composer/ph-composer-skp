@@ -367,8 +367,9 @@ A Segment's settings dialog saves through `ph_composer.zones.save_segment_settin
 ### Phius certification
 
 Each Building Segment carries its Phius certification settings as the `ph_composer.certification.segment`
-payload, six values: `category` (`residential`, `non_residential`), `program` (`phius_2021_core`,
-`phius_2021_zero`, `phius_2018_core`, `phius_2018_zero`, `phius_2018`, `phius_2015`), `use`
+payload, six values: `category` (`residential`, `non_residential`), `program` (`phius_2024_core`,
+`phius_2024_zero`, `phius_2021_core`, `phius_2021_zero`, `phius_2018_core`, `phius_2018_zero`, `phius_2018`,
+`phius_2015`), `use`
 (`residential`, `office_administrative`, `school`, `other`, `undefined_unfinished`), `status`
 (`in_planning`, `under_construction`, `complete`), `type` (`new_construction`, `retrofit`, `mixed`) and
 `number_of_floors` (the number of total full-height floors, a basement included: a whole number of 1 or
@@ -383,8 +384,11 @@ more, or null for none entered).
    allowed refuses `validation.failed` and writes nothing. The payload replaces the stored one, so leaving out
    `number_of_floors` clears it.
 3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment`, and
-   PHX carries them to the WUFI-Passive and METr Variant. A Segment no exported Zone names keeps its
-   settings in the Model. With no number of floors entered the Segment exports as 1, and
+   PHX carries them to the WUFI-Passive and METr Variant. WUFI-Passive has no Phius 2024 program, so there
+   PHX writes the Phius 2021 program of the same level and the export report says so; METr gets Phius 2024.
+   A Segment with no settings exports as Phius 2021 CORE, so set the program of a Phius 2024 project. Ask the
+   user which program applies: the date of the project's certification contract decides it. A Segment no
+   exported Zone names keeps its settings in the Model. With no number of floors entered the Segment exports as 1, and
    `ph_composer.certification.export_preflight` warns `certification.floors_not_set` where its Zones are on more
    than one Level; the warning never blocks. The Segment's `usage.levels` in `ph_composer.zones.options.list`
    is how many Levels its Zones are on. Ask the user before entering that number, because a Level is not always
