@@ -892,7 +892,9 @@ the source `derived` and a copy of the `user_data`; `delete` is the engine's gua
 - **Hot water** is three flat kinds (`features/mechanical/hot_water/`), each with the shared name, notes, datasheet
   links and source, `manufacturer` and `model`, `schema_version` 1. A **Hot Water System**
   (`ph_composer.mechanical.hot_water_system`, `hws_`) adds `number_tap_points` (integer, at least 1, or absent:
-  honeybee-ph reads 0 as unset and counts the piping instead), `piping_calc_method` (1 to 4, or absent) and
+  honeybee-ph reads 0 as unset and counts the piping instead), `piping_calc_method` (1 to 4, or absent),
+  `fixture_effectiveness` (`standard_flow`, `low_flow` or `user_defined`, or absent for no choice),
+  `fixture_effectiveness_value` (above 0 and up to 1, required by `user_defined` and refused with any other choice) and
   `fixture_route_allowances_m` (optional array of 1 to 250 positive lengths in metres, one per preliminary route).
   The array preserves order and repeats. A null update clears it. Tap points remain independent.
   honeybee-ph derives recirculation temperature and hours from recirculation piping.
@@ -1123,7 +1125,9 @@ pinned first, the family's columns, then Manufacturer, Model and Notes behind th
 actions in the shared form dialog; and Locate's narrowing by Tag. Hot Water › Systems, Heaters and Tanks
 (`hot_water.js`, `hot_water_heaters.js`, `hot_water_tanks.js`) are three of them. A System row shows its Serves
 chips, tap points, the Tags of the Heaters and Tanks naming it, its `piping_calc_method` with an info badge carrying
-`mechanical.hot_water_method_mixed`, then any columns another feature contributes to the table's section through
+`mechanical.hot_water_method_mixed`, its fixtures (a choice applied in place, **User defined** through the form that asks
+for its number, with a badge carrying `mechanical.hot_water_fixtures_not_exported`) and their effectiveness (editable
+under **User defined** only), then any columns another feature contributes to the table's section through
 `table_contributions` (piping's `Recirc.` temperature and hours, read only and muted at honeybee-ph's defaults), and
 beneath the table each Building Segment's `mechanical.hot_water_pooled` note once. A System's delete offers clearing
 only while no Heater or Tank names it (`ReplacementForm`'s `allowClear` as a function of the record). A Heater's
@@ -1189,17 +1193,29 @@ efficiencies, from the Python result, and one line of the `mechanical.item_unser
 `features/mechanical/hot_water_export.rb`) requires the Zones section and the Ventilator export, whose projection
 gives the Zones. `HotWaterPlan` (`features/mechanical/hot_water_plan.rb`) works it out in pure Ruby: one record per
 (Hot Water System, exported Zone) pair, id `<hws id>_<zon id>`, with `system_identifier` the System id, its name, tap
-points and `piping_calc_method`, each slot's Tank (or null) and the System's Heaters in name order, each Tank and
+points, `piping_calc_method`, `fixture_effectiveness` and its value, each slot's Tank (or null) and the System's Heaters in name order, each Tank and
 Heater under its own record's id with its values and `user_data`. A System's `user_data` is read without passing it
 through, so the reader notes `export.metadata_omitted`. The Python section (`HotWaterSection`, required for export)
 builds each pair's own `PhHotWaterSystem` with fresh tanks and heaters (the heater class by variant), sets
 `number_tap_points`, writes no piping, and attaches it with `set_hot_water_system`. A `piping_calc_method` becomes
 honeybee-ph's `piping_method`, the object `PhHwPipingMethodBuilder.from_calc_method` gives for it with honeybee-ph's
-defaults for the method's own inputs; a System with none writes no `piping_method`. PHX reads one method per Variant
+defaults for the method's own inputs, except the System's fixtures; a System with none writes no `piping_method`. PHX reads one method per Variant
 and ignores Systems with none; when the rest disagree it falls back to its default, the floor method (4), which METr
 gets as 3, so `HotWaterPlan` notes `mechanical.hot_water_method_mixed` on each served System of such a Building
-Segment that sets a method, not blocking. METr offers methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
-ids, the Zone's name, the identifier, tap points as stored, the heater identifiers, each slot's tank identifier
+Segment that sets a method, not blocking.
+
+Fixtures (`HotWater::Fixtures`, `features/mechanical/hot_water/fixtures.rb`) are carried by methods 3 and 4 alone
+(`PhHwPipingMethodCalculator`). PHX writes one setting per Variant: 1.0 for standard flow, 0.95 for low flow or the
+user's number, and low flow where no method carries one or the Systems' methods differ in anything, their fixtures
+included. So Systems of one method with different fixtures get `mechanical.hot_water_method_mixed` too, and each served
+System whose choice is not what its Segment is written with gets `mechanical.hot_water_fixtures_not_exported`, not
+blocking, naming what is written. A System with no choice exports as low flow, as every System did before the field
+existed, and gets no finding; the report's "Mechanical: Hot water fixtures" section (`HotWaterReport`) lists each
+Segment's setting from the Python result and says when it is the default, not a choice.
+
+METr offers methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
+ids, the Zone's name and Segment, the identifier, tap points as stored, the piping method and fixtures the system
+carries, the System's own `fixture_choice`, the heater identifiers, each slot's tank identifier
 and capacity, and `digest`, the SHA-256 of the system's `to_dict()` as translated, keys sorted. `conformance`
 compares each reloaded Room's system with its own row, digest included, since honeybee-ph reloads two systems
 sharing an identifier as the last one and would hide a difference; and no Room may hold a hot water system the run
@@ -2063,7 +2079,7 @@ The geometry digest covers the world plane, oriented normal and the corners of e
 loop, in SI, with negative zero normalized and coordinates quantized to 0.001 mm. Each loop is rotated
 to its lexicographically smallest corner with its direction kept, and holes are sorted by their
 canonical corner sequence. A vertex on a straight edge is no corner, so a cut beside a paired Face, or a
-user dividing its edge, leaves the pair `current`. Stamps written before API 1.138 cover every vertex.
+user dividing its edge, leaves the pair `current`. Stamps written before API 1.139 cover every vertex.
 Both forms are accepted, and they are the same digest for a Face with no such vertex, so nothing is
 migrated. The exception is an older stamp of a Face that already had such a vertex: it still goes `stale`
 when one is added or removed, and Solve replaces it. A digest detects change; it never locates or substitutes a target.

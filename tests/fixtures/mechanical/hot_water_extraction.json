@@ -137,6 +137,8 @@
       "records": [
         {
           "display_name": "HWS-1",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
           "heaters": [
             {
               "ambient_temp_1_c": null,
@@ -220,6 +222,8 @@
         },
         {
           "display_name": "HWS-1",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
           "heaters": [
             {
               "ambient_temp_1_c": null,

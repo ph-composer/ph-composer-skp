@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 138
+    MINOR = 139
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -832,6 +832,14 @@ module PhComposer
                     "leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; " \
                     "and certification.energy_factor_mismatch and certification.energy_factor_not_published are new." },
       { "minor" => 138, "date" => "2026-12-16",
+        "change" => "Hot Water System records add optional fixture_effectiveness (standard_flow, low_flow or " \
+                    "user_defined) and fixture_effectiveness_value, above 0 and up to 1. " \
+                    "ph_composer.mechanical.hot_water_systems.list and .all and ph_composer.mechanical.preflight add " \
+                    "mechanical.hot_water_fixtures_not_exported for a choice WUFI-Passive and METr do not get; " \
+                    "mechanical.hot_water_method_mixed also covers Systems of one method with different fixtures; " \
+                    "and the export's hot_water rows add segment, piping_calc_method, the fixtures written and " \
+                    "fixture_choice." },
+      { "minor" => 139, "date" => "2026-12-16",
         "change" => "ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair " \
                     "per separate region two Faces share, so pair_ids can hold several for two Faces. " \
                     "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \

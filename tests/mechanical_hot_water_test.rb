@@ -56,6 +56,34 @@ class MechanicalHotWaterTest < PhComposerTestCase
     refute values(SYSTEMS, id).key?(field)
   end
 
+  # A user-defined choice holds its number, above 0 and up to 1, and no other choice holds one; a change of choice
+  # nulls the number in the same guarded update.
+  def test_a_systems_fixtures_are_absent_until_chosen_and_only_a_user_defined_choice_holds_a_number
+    id = create(SYSTEMS, "name" => "HWS-1")
+    choice, number = HW::Systems::FIELDS.map(&:key).last(2)
+    refute values(SYSTEMS, id).key?(choice), "a new System has no choice"
+    set = lambda do |values, expected|
+      invoke("#{SYSTEMS}.update", "id" => id, "values" => values, "expected_values" => expected)
+    end
+    blank = { choice => nil }
+    [{ choice => "high_flow" }, { choice => "user_defined", number => 0 },
+     { choice => "user_defined", number => 1.01 }].each do |invalid|
+      assert_equal %w[refused params.invalid], set.call(invalid, blank).values_at("status", "code"), invalid.inspect
+    end
+    [{ choice => "user_defined" }, { choice => "low_flow", number => 0.9 }].each do |invalid|
+      assert_equal %w[refused validation.failed], set.call(invalid, blank).values_at("status", "code"), invalid.inspect
+    end
+
+    completed(set.call({ choice => "user_defined", number => 1 }, blank))
+    assert_equal ["user_defined", 1], values(SYSTEMS, id).values_at(choice, number)
+    stale = set.call({ choice => nil, number => nil }, { choice => "low_flow" })
+    assert_equal %w[refused target.changed], stale.values_at("status", "code")
+    completed(set.call({ choice => "standard_flow", number => nil }, { choice => "user_defined", number => 1 }))
+    assert_equal ["standard_flow", nil], values(SYSTEMS, id).values_at(choice, number)
+    completed(set.call(blank, { choice => "standard_flow" }))
+    refute values(SYSTEMS, id).key?(choice)
+  end
+
   def test_a_system_three_tanks_and_two_heaters_round_trip_with_their_defaults
     assert_equal %w[refused params.invalid],
                  invoke("#{SYSTEMS}.create", "values" => { "name" => "X", "number_tap_points" => 0 })

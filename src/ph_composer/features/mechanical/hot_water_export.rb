@@ -19,7 +19,10 @@ module PhComposer
       # One result row per pair: what conformance reads back. `digest` is the SHA-256 of the system's honeybee-ph
       # dictionary as translated, which conformance compares with each reloaded Room's own. The Python section's test
       # holds its rows to these keys (tests/fixtures/mechanical/result_fields.json).
-      ROW_FIELDS = (%w[id item_id zone_id zone_name display_name system_identifier number_tap_points
+      # `piping_calc_method`, `fixture_effectiveness` and its value are what the system carries; `fixture_choice` is the
+      # System's own, null for none.
+      ROW_FIELDS = (%w[id item_id zone_id zone_name segment display_name system_identifier number_tap_points
+                       piping_calc_method fixture_effectiveness fixture_effectiveness_value fixture_choice
                        heater_identifiers] + SLOT_FIELDS + %w[digest]).freeze
       RESULT_FIELDS = { "hot_water" => ROW_FIELDS }.freeze
       RESULT = RESULT_FIELDS.transform_values { |keys| [PhComposer::Export::Privacy.fields(keys)] }.freeze
@@ -30,7 +33,8 @@ module PhComposer
 
       def install(feature)
         feature.export_contributor(SECTION, :section_version => 1, :requires => [ZONES, VentilationExport::SECTION],
-                                            :result => RESULT) { |reader| records(reader) }
+                                            :result => RESULT,
+                                            :report => HotWaterReport.method(:report)) { |reader| records(reader) }
       end
 
       # The pairs, once the plan finds nothing blocking; every other finding but the preflight's own is a note.

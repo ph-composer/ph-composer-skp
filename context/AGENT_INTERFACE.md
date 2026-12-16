@@ -363,7 +363,7 @@ Since API 1.137 each Building Segment exports its program's source energy and CO
 hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
 `energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
 `certification.energy_factor_not_published`.
-Since API 1.138 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
+Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
 A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,
 unless its Faces already had such a vertex when it was solved.
@@ -1001,6 +1001,10 @@ API 1.118 adds `fixture_route_allowances_m` to Hot Water System catalog values. 
 metres per preliminary fixture route. A guarded update with null clears it. The
 `mechanical.fixture_route_allowances` finding reports the count and total in preflight and the export report.
 Allowances do not contribute pipes to the HBJSON. See [hot water authoring](../docs/AGENT_GUIDE.md#mechanical-hot-water).
+
+API 1.138 adds `fixture_effectiveness` and `fixture_effectiveness_value` to Hot Water System catalog values. A System row
+and the preflight note `mechanical.hot_water_fixtures_not_exported` where the choice is not what WUFI-Passive and METr
+get, and the export's `hot_water` rows give the method and fixtures each system carries.
 
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which

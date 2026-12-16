@@ -1,9 +1,10 @@
 /* Hot Water › Systems: the Model's Hot Water Systems as an equipment table (equipment_table.js). Tag, the Zones each
    serves, its tap points and fixture route allowances, the Heaters and Tanks that name it, its piping calculation
-   method, then Manufacturer, Model and Notes. Another feature may contribute columns (html/table_contributions.js). A
-   System serving Zones that another System also serves in one Building Segment is pooled downstream; that note, from
-   the rows' findings, sits beneath the table. Delete offers a replacement for the Zones, Heaters and Tanks that name
-   it, and clearing only while no Heater or Tank does.
+   method, its fixtures with the number a user-defined choice takes, then Manufacturer, Model and Notes. Another
+   feature may contribute columns (html/table_contributions.js). A System serving Zones that another System also
+   serves in one Building Segment is pooled downstream; that note, from the rows' findings, sits beneath the table.
+   Delete offers a replacement for the Zones, Heaters and Tanks that name it, and clearing only while no Heater or
+   Tank does.
 
    The Hot Water subtab's Heaters and Tanks pills (hot_water_heaters.js, hot_water_tanks.js) share `systemCell`, the
    System a Heater or Tank names, chosen in place. */
@@ -18,15 +19,30 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
   var BY_HOT_WATER_SYSTEM = FEATURE + ".by_hot_water_system";
   var POOLED = "mechanical.hot_water_pooled", METHOD_MIXED = "mechanical.hot_water_method_mixed";
   var ALLOWANCES = "fixture_route_allowances_m";
+  var FIXTURES = "fixture_effectiveness", EFFECTIVENESS = "fixture_effectiveness_value";
+  var FIXTURES_LOST = "mechanical.hot_water_fixtures_not_exported", USER_DEFINED = "user_defined";
   var ROUTE_LENGTH = fields.with(fields.LENGTH_M, { allowZero: false });
   // PHX's four piping calculation methods (PhxHotWaterPipingCalcMethod), stored as their numbers.
   var METHODS = [{ value: "", label: "None" }, { value: "1", label: "Individual pipes (simplified)" },
     { value: "2", label: "Hot water calculator (simplified)" }, { value: "3", label: "Piping per unit" },
     { value: "4", label: "Piping per floor" }];
+  /* The fixture choices (features/mechanical/hot_water/fixtures.rb) and the number PHX writes for each fixed one; no
+     choice exports as low flow. */
+  var FIXTURE_CHOICES = [{ value: "", label: "Low flow (default)", number: 0.95 },
+    { value: "standard_flow", label: "Standard flow", number: 1 },
+    { value: "low_flow", label: "Low flow", number: 0.95 },
+    { value: USER_DEFINED, label: "User defined" }];
+  var FIXTURE_NUMBER = fields.with(fields.FRACTION, { label: "Fixture effectiveness", allowZero: false, min: 0,
+    max: 1 });
   var columns = [["serves", "Serves"], ["number_tap_points", "Tap points"], [ALLOWANCES, "Fixture route allowances"],
     ["heaters", "Heaters"],
-    ["tanks", "Tanks"], ["piping_calc_method", "Calculation method"]];
+    ["tanks", "Tanks"], ["piping_calc_method", "Calculation method"], [FIXTURES, "Fixtures"],
+    [EFFECTIVENESS, "Fixture effectiveness"]];
 
+  function fixtureChoice(record) {
+    var chosen = equipment.stored(record, FIXTURES) || "";
+    return FIXTURE_CHOICES.filter(function (entry) { return entry.value === chosen; })[0] || FIXTURE_CHOICES[0];
+  }
   function names(records) {
     return records.map(function (record) { return record.values.name; }).sort(ui.compareText);
   }
@@ -128,16 +144,21 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
       notify: panel.notify, changed: function () { panel.repaint(); } });
     this.triggers = Object.create(null);
     this.allowances = new RouteAllowancesForm(session, send);
+    this.fixtures = new equipment.VariantForm(session, send, { section: SECTION, label: SECTION + "-fixtures",
+      key: FIXTURES, word: "Fixtures", choices: FIXTURE_CHOICES, positive: [EFFECTIVENESS],
+      values: { [EFFECTIVENESS]: { label: "Fixture effectiveness", field: FIXTURE_NUMBER } },
+      fields: { [USER_DEFINED]: [EFFECTIVENESS] }, none: "", changed: function () { panel.repaint(); } });
     var toggles = new colourBy.HeaderToggles({ serves: { mode: BY_HOT_WATER_SYSTEM } });
     var table = this.table = new equipment.EquipmentTable(root, context, {
       section: SECTION, label: LABEL, className: "mech-hot-water-systems", locate: "hot_water_system_ids",
-      columns: columns, editable: ["number_tap_points", "piping_calc_method"],
+      columns: columns, editable: ["number_tap_points", "piping_calc_method", EFFECTIVENESS],
       replacement: { replacement: true, usedOn: "Zone, Heater and Tank",
         // Heaters and Tanks need a System, so clearing is offered only while none names this one.
         allowClear: function (record) { return !record.heater_count && !record.tank_count; },
         usage: function (state, id) { return self.usage(id); } },
-      parts: [this.picker], forms: [this.allowances], repainted: function () { self.repainted(); },
+      parts: [this.picker], forms: [this.allowances, this.fixtures], repainted: function () { self.repainted(); },
       inventory: {
+        quantities: { [EFFECTIVENESS]: FIXTURE_NUMBER },
         selectFields: { piping_calc_method: METHODS },
         normalize: function (field, text) {
           if (field === "number_tap_points") return equipment.wholeNumber(text, 1, true);
@@ -153,16 +174,23 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
             function (zone) { return zone.name; })).filter(Boolean).join(" ");
         },
         defaultWidths: { serves: 220, number_tap_points: 100, [ALLOWANCES]: 180, heaters: 150, tanks: 150,
-          piping_calc_method: 250 },
+          piping_calc_method: 250, [FIXTURES]: 176, [EFFECTIVENESS]: 170 },
         columnMenus: { sort: ["name", "serves", "number_tap_points", "heaters", "tanks", "manufacturer", "model",
-          "notes"], filter: ["name", "piping_calc_method", "manufacturer", "model"] },
+          "notes"], filter: ["name", "piping_calc_method", FIXTURES, "manufacturer", "model"] },
+        readOnly: function (cell) {
+          return cell.field === EFFECTIVENESS && fixtureChoice(cell.row.record).value !== USER_DEFINED;
+        },
         headerActions: function (field, state) { return toggles.actions(state, field); },
         value: function (record, field) { return self.value(record, field); },
-        afterCell: function (td, row, field) { if (field === "piping_calc_method") self.methodBadge(td, row.record); }
+        afterCell: function (td, row, field) {
+          if (field === "piping_calc_method") self.badge(td, row.record, METHOD_MIXED);
+          if (field === EFFECTIVENESS) self.markEffectiveness(td, row.record);
+        }
       },
       cell: function (td, row, field) {
         if (field === "serves") { self.servesCell(td, row.record); return true; }
         if (field === ALLOWANCES) { self.allowancesCell(td, row.record); return true; }
+        if (field === FIXTURES) { self.fixturesCell(td, row.record); return true; }
         if (field === "heaters" || field === "tanks") { self.membersCell(td, row.record, field); return true; }
         return false;
       } });
@@ -179,6 +207,7 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
   Systems.prototype.value = function (record, field) {
     if (field === "serves") return (record.zones || []).map(function (zone) { return zone.name; }).join(", ");
     if (field === "heaters" || field === "tanks") return names(this.membersOf(record, field)).join(", ");
+    if (field === FIXTURES) return fixtureChoice(record).label;
     var stored = record.values[field];
     return field === "piping_calc_method" ? (stored === null || stored === undefined ? "" : String(stored)) : stored;
   };
@@ -232,10 +261,34 @@ function (panel, snapshot, ui, colourBy, systems, serves, equipment, fields, uni
     ui.tooltip(td, listed.length ? listed.join(", ") : "No " + (kind === "heaters" ? "Heater" : "Tank") +
       " names " + record.values.name + ".");
   };
-  /* A calculation method another System of its Building Segment disagrees with carries the findings' sentences, one
-     per such Segment, on an info badge in its cell. */
-  Systems.prototype.methodBadge = function (td, record) {
-    var found = findings(record, METHOD_MIXED).map(function (item) { return item.message; }).join(" ");
+  /* The fixtures are chosen in place: a fixed choice, or none, at once, dropping a user-defined number; user defined in
+     the form that asks for its number. */
+  Systems.prototype.fixturesCell = function (td, record) {
+    var self = this, table = this.table, current = equipment.stored(record, FIXTURES);
+    var number = equipment.stored(record, EFFECTIVENESS);
+    equipment.choiceCell(td, { choices: FIXTURE_CHOICES, value: fixtureChoice(record).value, disabled: table.busy(),
+      label: record.values.name + " Fixtures", choose: function (chosen) {
+        if (chosen === USER_DEFINED) {
+          if (table.allowed()) self.fixtures.open(record, chosen);
+          return;
+        }
+        var values = { [FIXTURES]: chosen || null }, expected = { [FIXTURES]: current };
+        if (number !== null) { values[EFFECTIVENESS] = null; expected[EFFECTIVENESS] = number; }
+        table.choose(record, values, expected);
+      } });
+    this.badge(td, record, FIXTURES_LOST);
+  };
+  /* The number is the user's under User defined; any other choice has its own, which the tooltip gives. */
+  Systems.prototype.markEffectiveness = function (td, record) {
+    var choice = fixtureChoice(record), fixed = choice.value !== USER_DEFINED;
+    td.classList.toggle("mech-inactive", fixed);
+    ui.tooltip(td, fixed ? choice.label + " is " + units.format(choice.number, FIXTURE_NUMBER,
+      units.profile(FIXTURE_NUMBER)) + ". Choose User defined to enter a number." : "");
+  };
+  /* A calculation method or a fixture choice the export does not write as chosen carries its findings' sentences, one
+     per Building Segment, on an info badge in its cell. */
+  Systems.prototype.badge = function (td, record, code) {
+    var found = findings(record, code).map(function (item) { return item.message; }).join(" ");
     var badge = td.querySelector(".mech-cell-badge");
     if (found && !badge) {
       badge = ui.glyph("info");

@@ -168,6 +168,40 @@ def test_a_piping_calculation_method_exports_as_its_method_object_with_no_findin
     check(result["canonical_model"], result, SECTIONS)
 
 
+@pytest.mark.parametrize(
+    ("method", "choice", "value", "written"),
+    [
+        (3, None, None, ("low_flow", None)),
+        (4, "standard_flow", None, ("standard_flow", None)),
+        (3, "low_flow", None, ("low_flow", None)),
+        (3, "user_defined", 0.9, ("user_defined", 0.9)),
+        (1, "standard_flow", None, (None, None)),
+        (None, "standard_flow", None, (None, None)),
+    ],
+)
+def test_a_fixture_choice_rides_on_the_methods_that_carry_it_and_the_row_reports_what_is_written(
+    method: int | None, choice: str | None, value: float | None, written: tuple[str | None, float | None]
+) -> None:
+    document_ = document()
+    for record in records(document_):
+        record.update(piping_calc_method=method, fixture_effectiveness=choice, fixture_effectiveness_value=value)
+    result = run(document_)
+    assert result["findings"] == []
+    check(result["canonical_model"], result, SECTIONS)
+    for row in result[HOT_WATER_SECTION_ID]["hot_water"]:
+        assert (row["piping_calc_method"], row["fixture_choice"], row["segment"]) == (method, choice, "Main")
+        assert (row["fixture_effectiveness"], row["fixture_effectiveness_value"]) == written
+
+
+def test_a_system_with_no_fixture_choice_exports_as_one_stored_before_the_field_existed() -> None:
+    before, now = document(), document()
+    for record in records(before) + records(now):
+        record["piping_calc_method"] = 3
+    for record in records(before):
+        del record["fixture_effectiveness"], record["fixture_effectiveness_value"]
+    assert run(before)[HOT_WATER_SECTION_ID] == run(now)[HOT_WATER_SECTION_ID], "each row's digest covers its system"
+
+
 def test_a_system_with_no_method_writes_no_piping_method() -> None:
     result = run(document())
     assert all(record["piping_calc_method"] is None for record in records(document()))
@@ -186,6 +220,9 @@ def test_a_system_with_no_method_writes_no_piping_method() -> None:
         (("heaters", 0, "variant"), "boiler", "variant"),
         (("number_tap_points",), 0, "number_tap_points"),
         (("piping_calc_method",), 5, "piping_calc_method"),
+        (("fixture_effectiveness",), "high_flow", "fixture_effectiveness"),
+        (("fixture_effectiveness",), "user_defined", "fixture_effectiveness_value"),
+        (("fixture_effectiveness_value",), 0.9, "fixture_effectiveness_value"),
     ],
 )
 def test_a_bad_record_value_is_a_record_error_that_blocks_its_pair(
