@@ -8,7 +8,8 @@ module PhComposer
     # constant.
     #
     # A part the record does not carry is null, and honeybee-ph supplies its own default for it, as its
-    # Grasshopper components do when nothing is connected (E1, E2):
+    # Grasshopper components do when nothing is connected (E1, E2). The Python section takes the name, New York, off
+    # that default climate:
     #
     #   the Model has                     location   climate    left out        finding
     #   no site, no climate               null       null       null            none

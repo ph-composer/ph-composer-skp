@@ -1,8 +1,9 @@
 """The Site section over an attached station record, which tests/climate_export_test.rb writes
 (tests/fixtures/climate/extraction.json), on the two-Zone reference model of the thermal-bridge golden: one
 honeybee-ph `Site` on every Building Segment, read back from the canonical HBJSON; a part the record does not
-carry is honeybee-ph's default; Cooling 2 repeats Cooling 1; no `source_uri`. The section's result is the
-golden the Ruby report test renders (tests/fixtures/climate/result.json): `make fixtures` rewrites it."""
+carry is honeybee-ph's default, its climate unnamed; Cooling 2 repeats Cooling 1; no `source_uri`. The section's
+result is the golden the Ruby report test renders (tests/fixtures/climate/result.json): `make fixtures` rewrites
+it."""
 
 from __future__ import annotations
 
@@ -96,8 +97,10 @@ def sites(result: dict[str, Any]) -> list[Any]:
 
 
 def default(part: str) -> Any:
+    """honeybee-ph's default part; a climate the record does not carry loses the default's name, New York."""
     site = stack.load("honeybee_ph.site")
-    return comparable(getattr(site, part)().to_dict())
+    value = comparable(getattr(site, part)().to_dict())
+    return {**value, "display_name": ""} if part == "Climate" else value
 
 
 def test_board_18_reloads_with_its_site_on_the_building_segment_and_owns_the_result_golden() -> None:

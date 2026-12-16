@@ -63,10 +63,14 @@ module PhComposer
         rows + metr_quantity_rows(plan.pairs, references)
       end
 
-      # One METr warning per exported Fan of quantity above 1: the pinned PHX writes METr's exhaust device with
-      # one Fan's flow and no quantity, and only the supportive device its Power makes keeps the quantity.
+      # One METr warning per exported kitchen hood or dryer of quantity above 1: the pinned PHX writes METr's exhaust
+      # device with one Fan's flow and no quantity, and only the supportive device its Power makes keeps the
+      # quantity. A user-defined Fan's flow reaches METr times its quantity, so nothing is lost and it has no row.
       def metr_quantity_rows(pairs, references)
-        pairs.uniq { |pair| pair.fetch("item_id") }.select { |pair| pair.fetch("quantity") > 1 }.map do |pair|
+        counted = pairs.uniq { |pair| pair.fetch("item_id") }.select do |pair|
+          pair.fetch("quantity") > 1 && pair.fetch("exhaust_type") != "user_defined"
+        end
+        counted.map do |pair|
           quantity = pair.fetch("quantity")
           power = pair.fetch("norm_energy_demand_w") ? " Its Power keeps quantity #{quantity}." : ""
           message = "#{Records::Names.titled('Fan', pair.fetch('display_name'), pair.fetch('item_id'))} has " \

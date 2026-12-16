@@ -5,8 +5,9 @@ and a named operation) on Zone A, converted by the pinned PHX of the
 optional `phx` group. PHX merges the Segment's Rooms into one Variant and reads each Room's exhaust ventilators and
 supportive devices, keying each by identifier. So one Fan record with Power becomes two PHX objects,
 an exhaust device on the simulated Zone and a supportive device in the Variant's mechanical collection, and one without
-Power becomes one. PHX 1.59.4 does not copy an exhaust ventilator's quantity (`create_hvac.build_phx_exh_vent_*`), so
-the quantity is asserted on the supportive device only. PHX 1.61.9 reads the fans of a Room with no Spaces too.
+Power becomes one. Both copy the quantity; WUFI-Passive and METr have none on an exhaust device, so PHX writes a
+user-defined Fan's flow times its quantity and a hood's or dryer's for one unit (PHX 1.61.14). The pinned PHX reads the
+fans of a Room with no Spaces too.
 Skipped without the group: `uv run --group phx pytest tests/python/test_fans_phx_round_trip.py`."""
 
 from __future__ import annotations
@@ -60,7 +61,7 @@ def test_one_fan_with_power_becomes_two_phx_objects_and_one_without_becomes_one(
     assert sorted(vents) == ["F-1", "F-2", "F-3"]
     hood, dryer = vents["F-1"], vents["F-2"]
     assert type(hood).__name__ == "PhxExhaustVentilatorRangeHood"
-    assert hood.params.exhaust_flow_rate_m3h == pytest.approx(250.0)
+    assert (hood.quantity, hood.params.exhaust_flow_rate_m3h) == (2, pytest.approx(250.0)), "one hood's flow"
     assert hood.params.annual_runtime_minutes == 10950.0
     assert type(dryer).__name__ == "PhxExhaustVentilatorDryer"
     assert (dryer.params.exhaust_flow_rate_m3h, dryer.params.annual_runtime_minutes) == (pytest.approx(100.0), 6000.0)
