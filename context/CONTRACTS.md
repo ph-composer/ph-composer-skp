@@ -1016,7 +1016,7 @@ it is 1. `HeatingCoverage` (`features/mechanical/heating_coverage.rb`, pure Ruby
 with a blend or an Electric Heater: the heaters' summed coverage, each heater once in each Segment it serves as PHX
 keys one device; `automatic`, 1 less that sum and never below 0; `entered`; the heat pump's share, the entered one else
 the automatic one, null when no blend exports; and the total. Shares are summed as the decimals entered and kept to
-fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.17 write each share to METr unrounded, so the sum METr reads
+fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.22 write each share to METr unrounded, so the sum METr reads
 is 1 to within a double's last place. Cooling coverage stays 1.0 whatever heaters serve the Segment. The entered share
 is the structured extension `ph_composer.mechanical.segment_heat_pump` (schema version 1, required) on the Segment
 record (`features/mechanical/segment/heat_pump.rb`): `heating_coverage`, 0 to 1 or null, and nothing else, staged by
@@ -1283,8 +1283,9 @@ power, operation and in conditioned space (its utilization factor and usage prof
 shared identifier does not collide. Its result rows (`fans`) carry the pair's ids, the Zone's name, the identifier, the
 exhaust values (flow in m3/s), the supportive device's (null without power), `digest` and `supportive_device_digest`;
 `conformance` compares each reloaded Room's fan objects with its own row, a Room may hold a supportive device under a
-Fan id only where its row has power, and no Room may hold a Fan-id object the run did not report. PHX 1.59.4 does not
-copy an exhaust ventilator's `quantity`.
+Fan id only where its row has power, and no Room may hold a Fan-id object the run did not report. WUFI-Passive and METr
+have no quantity on an exhaust device, so since 1.61.14 PHX writes a user-defined Fan's flow times its quantity, and a
+kitchen hood's or dryer's for one unit, whose yearly exhaust the target takes from its own usage pattern.
 
 **Building Segment mechanical settings.** Each Building Segment's mechanical settings are the structured extension
 `ph_composer.mechanical.segment` (schema version 1, required) on the Segment record, staged by Zones' settings Save
@@ -2537,7 +2538,7 @@ and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Pro
 By Program in one Undo step. Room ventilation is never written from Space rates. A Zone exported with no
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
-["metr"]`) on those rows: the pinned PHX 1.61.9 fails the conversion with `ZeroDivisionError` while it builds the
+["metr"]`) on those rows: the pinned PHX 1.61.22 fails the conversion with `ZeroDivisionError` while it builds the
 project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
@@ -2581,8 +2582,11 @@ honeybee-ph's fields, with a line saying Cooling 2 repeats Cooling 1) and `repor
 which Python passes to the result unchanged. Ruby decides every value, an unset climate zone written as 1
 (Not defined) and an unset UTC offset as null among them; Python builds `Location`, `Climate` with its
 `ClimateProvenance`, and `Site(location, climate)`, a null part becoming honeybee-ph's default, and sets
-that one `Site` on every distinct Building Segment. With both parts null it sets nothing. The Site
-attachment is optional. The same extraction record carries `true_north_deg` when nonzero, outside of
+that one `Site` on every distinct Building Segment. With both parts null it sets nothing. PHX writes the climate's
+`display_name` to METr as `n` and `nCli`, on every Variant. honeybee-ph names its default climate New York, so the
+section's finalizer clears the name of every climate it did not write (none of those has a `provenance`), also where the
+Site could not be built, and METr then gets PHX's own `User defined` and `Not defined`. honeybee-ph's default PHPP
+library codes stay as they are. The Site attachment is optional. The same extraction record carries `true_north_deg` when nonzero, outside of
 `location` and `climate`, with 0 as the default for older records. The section's finalizer rotates the
 Honeybee Model by the negative of this angle about the world origin, after envelope, opening, Shade and
 Space geometry has been attached. These azimuths then reference +Y as geographic north. Location and
@@ -2593,7 +2597,7 @@ stays in the Model with an `export.metadata_omitted` finding. Its result fields 
 climate's identity, the four peak-load temperatures, the limit check, the edited values with what the
 file read, the design temperatures, the count of Building Segments and a digest of the built `Site`;
 conformance finds that `Site` on every reloaded Building Segment, honeybee-ph's default for each part the
-record did not carry, Cooling 2 equal to Cooling 1 and no `source_uri`. Its `projection` is what another feature's
+record did not carry, its climate with no name, Cooling 2 equal to Cooling 1 and no `source_uri`. Its `projection` is what another feature's
 export section reads of the climate, through `reader.section` after naming the Site section in `requires:`: the
 stored monthly mean air temperatures (`monthly_air_c`, twelve values in °C, null with no climate) and both design
 temperatures (`heating_99_c`, `cooling_1_c`, null while not set), as stored and whatever the climate's state.
@@ -2770,8 +2774,9 @@ the Zones feature's Faces Locate with `zones`, every occurrence of the Zone up t
 their Faces when the user asks, so the preflight never walks a Zone's Faces for it. The climate row is the one whose reason
 the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
 `climate.missing`, a METr-only row, when the Model has none. The METr-only warnings `mechanical.fan_quantity_not_in_metr`
-(an exported Fan of quantity above 1: the pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no
-quantity, its Power keeping the quantity) and `thermal_bridge.quantity_not_in_metr` (a run whose quantity is not 1:
+(an exported kitchen hood or dryer of quantity above 1: the pinned PHX writes METr one exhaust device per Building Segment
+with one Fan's flow and no quantity, its Power keeping the quantity; a user-defined Fan's flow is written times its
+quantity and has no finding) and `thermal_bridge.quantity_not_in_metr` (a run whose quantity is not 1:
 PHX writes its length once with no quantity) say what a conversion of the pinned PHX shows
 (`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of quantity 1 at
 full length, which loses nothing, so it has no finding.

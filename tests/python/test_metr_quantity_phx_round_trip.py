@@ -1,9 +1,10 @@
 """What the pinned PHX writes to METr for a quantity above 1, through the METr exporter on the canonical HBJSON of
 three reference extractions. The preflight's METr warnings say what these show (context/CONTRACTS.md, "Translation
 sections and artifacts"), so a PHX that changes one fails here first. A duct run of quantity 2 is two elements of
-quantity 1 at full length, nothing lost; a Fan of quantity 2 is one exhaust device with one Fan's flow and no
-quantity; a lone thermal bridge of quantity 2 is its length once, with no quantity. Skipped without the optional
-`phx` group: `uv run --group phx pytest tests/python/test_metr_quantity_phx_round_trip.py`."""
+quantity 1 at full length, nothing lost; a kitchen hood of quantity 2 is one exhaust device with one Fan's flow and no
+quantity; a user-defined Fan of quantity 2 is one with both Fans' flow; a lone thermal bridge of quantity 2 is its
+length once, with no quantity. Skipped without the optional `phx` group:
+`uv run --group phx pytest tests/python/test_metr_quantity_phx_round_trip.py`."""
 
 from __future__ import annotations
 
@@ -46,7 +47,17 @@ def test_a_duct_run_of_quantity_2_is_two_rows_of_quantity_1_at_full_length() -> 
     ]
 
 
-def test_a_fan_of_quantity_2_is_one_exhaust_device_with_one_fans_flow() -> None:
+def test_a_user_defined_fan_of_quantity_2_is_one_exhaust_device_with_both_fans_flow() -> None:
+    value = fans.document()
+    for record in fans.records(value):
+        if record["item_id"] == fans.F_3:
+            record["quantity"] = 2
+    [fan] = [row for row in rows(metr(fans.run(value)), "lExhVent") if row["n"] == "F-3"]
+    assert (round(fan["ExhVfR"], 6), fan["runTU"]) == (80.0, 30000.0), "40 m3/h each, for one Fan's runtime"
+    assert "quantity" not in fan
+
+
+def test_a_kitchen_hood_of_quantity_2_is_one_exhaust_device_with_one_fans_flow() -> None:
     document = metr(fans.run(fans.document()))
     [hood] = [row for row in rows(document, "lExhVent") if row["n"] == "F-1"]
     assert round(hood["ExhVfR"], 6) == 250.0, "one Fan's flow, not two"

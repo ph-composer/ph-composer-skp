@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 134
+    MINOR = 135
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -813,6 +813,10 @@ module PhComposer
                     "ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export " \
                     "result rows gain name and floor_area_m2." },
       { "minor" => 134, "date" => "2026-12-16",
+        "change" => "mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 " \
+                    "writes its flow times its quantity. The METr file names the Model's climate, and a Model with " \
+                    "no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York." },
+      { "minor" => 135, "date" => "2026-12-16",
         "change" => "ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair " \
                     "per separate region two Faces share, so pair_ids can hold several for two Faces. " \
                     "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \

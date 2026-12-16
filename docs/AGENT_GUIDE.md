@@ -988,7 +988,8 @@ for a site written with those unset, `climate.outside_phius_limits` and `climate
 Model with no climate gives no climate notices for the HBJSON, with or without a site. The METr exporter needs
 the monthly data and peak loads, so one climate row carries `blocks: ["metr"]` whenever the export writes no
 climate: the left-out notice whose reason the export gives, or `climate.missing` when the Model has none, a row
-about the METr file alone (`exporters: ["metr"]`). The report's Climate section names the dataset
+about the METr file alone (`exporters: ["metr"]`). The METr file names a written climate by its `name`. Where the
+export writes no climate, the HBJSON's climate has no name. The report's Climate section names the dataset
 and station, never a folder.
 
 ### Mechanical: Ventilators
@@ -1340,15 +1341,16 @@ type names, under the fan's id, with its Tag, quantity, flow (in m3/s), runtime 
 with power also adds a supportive device of type 10 under the same id, with its quantity, power,
 operation and in conditioned space: one Fan, two honeybee-ph objects. Every Room one fan serves carries
 the same objects. PHX reads both from each Room, whether or not it has Spaces, and makes one of each
-per fan in each Building Segment it serves. The pinned PHX does not copy an exhaust
-ventilator's quantity; it copies the supportive device's.
+per fan in each Building Segment it serves. WUFI-Passive and METr hold no quantity on an exhaust device,
+so PHX writes a user-defined fan's flow times its quantity, and a kitchen hood's or dryer's flow for one
+fan. The supportive device keeps its quantity.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its fan rows name the Fan export as their
    `section`. `mechanical.item_missing` blocks: a Zone the export writes names a fan that is not in the
    Model. `mechanical.item_unserved`, `mechanical.zone_left_out` and `mechanical.item_across_segments` are as for
    Pumps; none of these blocks. A row about a fan carries
    `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
-   (`exporters: ["metr"]`), names an exported fan of quantity above 1: METr receives one exhaust device per Building
+   (`exporters: ["metr"]`), names an exported kitchen hood or dryer of quantity above 1: METr receives one exhaust device per Building
    Segment, each with one fan's flow, and its Power keeps the quantity.
 2. Export, then read back. The result gives `fans`, one row per (fan, Zone) pair: `identifier`,
    `display_name`, `exhaust_type`, `quantity`, `exhaust_flow_rate_m3s`, `annual_runtime_minutes`,
