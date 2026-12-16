@@ -319,7 +319,9 @@
         {
           "devices": [],
           "dwelling": null,
+          "floor_area_m2": 16.000000000000007,
           "id": "zon_AAAAAAAAAAAA",
+          "name": "Annex",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-zon_AAAAAAAAAAAA"
@@ -481,7 +483,9 @@
             "identifier": "bsg_FIXED0000002",
             "num_dwellings": 1
           },
+          "floor_area_m2": 20.000000000000007,
           "id": "zon_KKKKKKKKKKKK",
+          "name": "Kitchen",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002"
@@ -492,13 +496,15 @@
             "identifier": "bsg_FIXED0000002",
             "num_dwellings": 1
           },
+          "floor_area_m2": 20.0,
           "id": "zon_LLLLLLLLLLLL",
+          "name": "Living",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.programs.export.schedules": {
       "records": [

@@ -445,7 +445,9 @@
             "identifier": "bsg_FIXED0000004",
             "num_dwellings": 1
           },
+          "floor_area_m2": 20.0,
           "id": "zon_AAAAAAAAAAAA",
+          "name": "Zone A",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000004"
@@ -456,13 +458,15 @@
             "identifier": "bsg_FIXED0000004",
             "num_dwellings": 1
           },
+          "floor_area_m2": 16.0,
           "id": "zon_BBBBBBBBBBBB",
+          "name": "Zone B",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000004"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.programs.export.schedules": {
       "records": [

@@ -16,7 +16,13 @@ from ph_composer_translation.program_sections import (
     SetPointSection,
 )
 
-PROGRAM_SECTION_IDS = (SCHEDULES_SECTION_ID, PROGRAM_TYPES_SECTION_ID, ROOMS_SECTION_ID, SET_POINTS_SECTION_ID)
+#: Each Program section and the version it reads.
+PROGRAM_SECTIONS = {
+    SCHEDULES_SECTION_ID: 1,
+    PROGRAM_TYPES_SECTION_ID: 1,
+    ROOMS_SECTION_ID: 2,
+    SET_POINTS_SECTION_ID: 1,
+}
 #: Each Building-Segment section and the version it reads.
 SEGMENT_SECTIONS = {
     "ph_composer.certification.export.segments": 2,
@@ -27,7 +33,9 @@ SEGMENT_SECTIONS = {
 
 def without_programs(document: dict[str, Any]) -> dict[str, Any]:
     """`document` with every Program section present and empty."""
-    document["sections"].update({section: {"version": 1, "records": []} for section in PROGRAM_SECTION_IDS})
+    document["sections"].update(
+        {section: {"version": version, "records": []} for section, version in PROGRAM_SECTIONS.items()}
+    )
     return document
 
 

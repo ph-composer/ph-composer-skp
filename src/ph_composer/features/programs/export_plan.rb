@@ -23,16 +23,25 @@ module PhComposer
       # shower coefficient is 1.17 here to match the component implementation.
       HOT_WATER_PER_UNIT = 2.35 + 2.26 + 14.0 + 3.5 + 12.5
       HOT_WATER_PER_BEDROOM = 0.78 + 0.75 + 1.17 + 1.17 + 4.16
-      VENTILATION_TERMS = %w[flow_per_person flow_per_area flow_per_zone air_changes_per_hour].freeze
+      VENTILATION_TERMS = Derive::VENTILATION_TERMS
       RULES = { "people" => "phius_residential", "lighting" => "phius_interior",
                 "service_hot_water" => "building_america" }.freeze
+      # Each load's value per m² of Floor Face, and the words a finding names it by. Lighting is left out: PHX passes
+      # its density on, and WUFI-Passive and METr apply it to iCFA.
+      PER_FLOOR_AREA = { "people" => %w[people_per_area people],
+                         "electric_equipment" => %w[watts_per_area equipment],
+                         "gas_equipment" => %w[watts_per_area gas\ equipment],
+                         "service_hot_water" => %w[flow_per_area hot\ water],
+                         "ventilation" => %w[flow_per_area ventilation] }.freeze
+      # Spaces inside a one-storey Zone cannot have more floor than its Floor Faces; a hundredth over is drafting.
+      SPACES_OVER_FLOOR = 1.01
 
       # The records read: values by id (each with its "id") and the Model's two effective defaults.
       Catalog = Struct.new(:programs, :schedules, :equipment_sets, :default_program_id, :default_equipment_set_id,
                            keyword_init: true)
       # One exported Zone's areas: its Spaces' floor area and iCFA, and its Room's Floor Face area, which honeybee
-      # multiplies a per-area load by (nil in a preflight, which builds nothing).
-      Area = Struct.new(:floor_area_m2, :icfa_m2, :room_floor_area_m2, keyword_init: true)
+      # multiplies a per-area load by. `airflow_mode` is its Spaces': a detailed Zone takes no Program ventilation.
+      Area = Struct.new(:floor_area_m2, :icfa_m2, :room_floor_area_m2, :airflow_mode, keyword_init: true)
       # `state` holds the exported Zones only (OccupancyState::State); `export_identifiers` each exported Segment's.
       Input = Struct.new(:state, :catalog, :areas, :export_identifiers, keyword_init: true)
       # One row: `blocks` stops the export; `zone_ids` and `segment_id` are what a locate opens.
@@ -62,7 +71,8 @@ module PhComposer
                   :dwelling => Derive.dwelling(zone, segment, dwellings),
                   :input => Derive::Zone.new(:id => zone.id, :segment_id => zone.segment_id,
                                              :assignment => zone.assignment, :floor_area_m2 => area.floor_area_m2,
-                                             :icfa_m2 => area.icfa_m2))
+                                             :room_floor_area_m2 => area.room_floor_area_m2,
+                                             :icfa_m2 => area.icfa_m2, :airflow_mode => area.airflow_mode))
         end
       end
 
@@ -100,8 +110,8 @@ module PhComposer
       # Every row the export blocks or notes on, the same from the snapshot and live.
       def findings(input)
         rows = rows(input)
-        program_findings(rows, input.catalog) + dwelling_findings(input, rows) + segment_findings(input, rows) +
-          equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog)
+        program_findings(rows, input.catalog) + floor_findings(rows) + dwelling_findings(input, rows) +
+          segment_findings(input, rows) + equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog)
       end
 
       # Every name or device comment the export would write that reads as a local file path, which stays in the
@@ -160,6 +170,48 @@ module PhComposer
                           "Program of their own.", alone.map { |row| row.zone.id })
           end
           found
+        end
+      end
+
+      # The Zones whose Program sets a value per floor area that their Floor Faces do not stand for: no Floor Face at
+      # all, so the value exports as nothing, or Spaces with more floor than the Floor Faces, as in a Zone of several
+      # storeys, whose upper floors honeybee does not count. One finding per Program, cause and loads affected, so
+      # each names only Zones that take every load it lists. A Phius rule's loads are left out: they are worked out
+      # over the Dwelling first, so their totals hold whatever the area.
+      def floor_findings(rows)
+        short = rows.select { |row| row.program && !floor_loads(row).empty? }.group_by do |row|
+          floor = row.input.room_floor_area_m2
+          next :none unless floor.positive?
+
+          :several if row.input.floor_area_m2 > floor * SPACES_OVER_FLOOR
+        end
+        %i[none several].flat_map do |cause|
+          short.fetch(cause, []).group_by { |row| [row.program_id, floor_loads(row)] }.map do |(id, loads), used|
+            warn("programs.floor_area_short", id, floor_message(cause, used, loads.join(", ")),
+                 used.map { |row| row.zone.id })
+          end
+        end
+      end
+
+      def floor_message(cause, used, loads)
+        program = Words.possessive(used.first.program.fetch("name"))
+        if cause == :none
+          return "#{names(used)} have no Floor Face, so #{program} values per floor area (#{loads}) export as " \
+                 "nothing there."
+        end
+
+        "#{names(used)} have more floor in their Spaces than in their Floor Faces, and #{program} values per floor " \
+          "area (#{loads}) count only the Floor Faces. Make each storey a Zone of its own, or enter the airflows in " \
+          "Zones / Spaces."
+      end
+
+      # The words for each value per floor area a Zone's Program sets itself and the Zone takes.
+      def floor_loads(row)
+        PER_FLOOR_AREA.filter_map do |load, (field, words)|
+          next if row.program.dig(load, "rule") || !row.program.dig(load, field).to_f.positive?
+          next if load == "ventilation" && row.input.airflow_mode == Spaces::Metrics::DETAILED
+
+          words
         end
       end
 
@@ -254,8 +306,7 @@ module PhComposer
                           "Enter the bedrooms of #{dwelling.fetch('name')}: it exports with no " \
                           "#{missing.join(' or ')}, so WUFI-Passive and METr count none.", zone_ids, segment_id)
           end
-          floors = group.map { |row| input.areas.fetch(row.zone.id).room_floor_area_m2 }
-          if floors.none?(&:nil?) && !floors.sum.positive?
+          unless group.sum { |row| row.input.room_floor_area_m2 }.positive?
             found << warn("programs.no_floor_area", record_id,
                           "#{Words.possessive(dwelling.fetch('name'))} Zones have no Floor Face, so its Phius rule " \
                           "loads export at 0 per m² and EnergyPlus sees no people, lighting or hot water there.",
@@ -387,7 +438,7 @@ module PhComposer
       def rule_values(program, row, group, input)
         counts = counts_of(row, group)
         units = units_of(row)
-        floor = group.sum { |member| input.areas.fetch(member.zone.id).room_floor_area_m2.to_f }
+        floor = group.sum { |member| member.input.room_floor_area_m2 }
         icfa = group.sum { |member| member.input.icfa_m2 }
         per_floor = ->(value) { floor.positive? ? value / floor : 0.0 }
         schedules = input.catalog.schedules
@@ -495,26 +546,29 @@ module PhComposer
 
       # ---------------------------------------------------------------- Rooms
 
-      # One Room: its ProgramType, its People extension's counts and Dwelling, and its devices.
+      # One Room: its ProgramType, its People extension's counts and Dwelling, and its devices; its name and the
+      # Floor Face area its ProgramType's values per m² multiply, for the report.
       def room(row, group, type_id, input, text)
         counts = if row.dwelling
-                   room_counts(row, group, input)
+                   room_counts(row, group)
                  else
                    counts_of(row, group).slice("bedrooms", "occupants").transform_values(&:to_f)
                  end
         dwelling = row.dwelling && { "identifier" => dwelling_identifier(row), "num_dwellings" =>
           row.dwelling.fetch("units") }
-        { "id" => row.zone.id, "program_type_id" => type_id, "number_bedrooms" => counts.fetch("bedrooms"),
+        { "id" => row.zone.id, "name" => text.call(row.zone.name, row.zone.id),
+          "floor_area_m2" => row.input.room_floor_area_m2,
+          "program_type_id" => type_id, "number_bedrooms" => counts.fetch("bedrooms"),
           "number_people" => counts.fetch("occupants"), "dwelling" => dwelling,
           "devices" => devices(row, group, input, text) }
       end
 
       # A Zone's share of its Dwelling's counts, so its Rooms sum to the Dwelling's: each Zone's own while the
       # Dwelling's count is its Zones' sum; else, its own count or the Phius rule's, all on its largest Room.
-      def room_counts(row, group, input)
+      def room_counts(row, group)
         counts = counts(group)
         dwelling = row.dwelling
-        largest = largest(group, input).zone.id == row.zone.id
+        largest = largest(group).zone.id == row.zone.id
         bedrooms = (largest_share(largest, counts["bedrooms"]) if dwelling["bedrooms"] || dwelling.fetch("single"))
         occupants = if dwelling["occupants"] || dwelling.fetch("single") || counts.fetch("occupants_rule")
                       largest_share(largest, counts["occupants"])
@@ -528,8 +582,8 @@ module PhComposer
       end
 
       # A Dwelling's largest Room by Floor area, the first by Zone id among equals.
-      def largest(group, input)
-        group.min_by { |row| [-input.areas.fetch(row.zone.id).room_floor_area_m2.to_f, row.zone.id] }
+      def largest(group)
+        group.min_by { |row| [-row.input.room_floor_area_m2, row.zone.id] }
       end
 
       # A Dwelling's Set, once on its largest Room, each device's quantity times the Dwelling's units: PHX merges
@@ -540,7 +594,7 @@ module PhComposer
         catalog = input.catalog
         set_id = equipment_set_id(row, catalog)
         return [] unless set_id
-        return [] if largest(group, input).zone.id != row.zone.id
+        return [] if largest(group).zone.id != row.zone.id
         # PHX takes a non-residential Room's equipment from its Program's watts and its Process loads' watts, so a
         # device there would count twice.
         return [] if row.segment&.category == "non_residential"

@@ -42846,6 +42846,7 @@ Result:
           "single_dwelling",
           "dwelling_units",
           "equipment_set_id",
+          "room_floor_area_m2",
           "floor_area_m2",
           "icfa_m2",
           "people",
@@ -42935,10 +42936,15 @@ Result:
             ],
             "description": "Its Dwelling's Set, or its own when in none; null for the Model's default."
           },
+          "room_floor_area_m2": {
+            "type": "number",
+            "x-unit": "m2",
+            "description": "Its Floor Faces' area the export writes, which a Program's people and ventilation per floor area multiply here and in the export."
+          },
           "floor_area_m2": {
             "type": "number",
             "x-unit": "m2",
-            "description": "Its Spaces' floor area."
+            "description": "Its Spaces' floor area, unweighted."
           },
           "icfa_m2": {
             "type": "number",
@@ -42958,7 +42964,7 @@ Result:
               "null"
             ],
             "x-unit": "W",
-            "description": "Peak interior lighting."
+            "description": "Peak interior lighting, over its Spaces' floor area or the Phius rule's iCFA."
           },
           "ventilation_m3h": {
             "type": [
@@ -43241,6 +43247,7 @@ Result:
             "required": [
               "bedrooms",
               "occupants",
+              "room_floor_area_m2",
               "floor_area_m2",
               "icfa_m2",
               "people",
@@ -43262,6 +43269,10 @@ Result:
                   "null"
                 ],
                 "minimum": 0
+              },
+              "room_floor_area_m2": {
+                "type": "number",
+                "x-unit": "m2"
               },
               "floor_area_m2": {
                 "type": "number",
@@ -134131,6 +134142,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `programs.dwelling_across_segments` | A Dwelling holds Zones in more than one Building Segment. |
 | `programs.equipment_set_non_residential` | A Zone carries an Equipment Set in a non-residential Building Segment, where PHX drops the devices. |
 | `programs.equipment_watts_residential` | A Zone's Program has electric equipment watts in a residential Building Segment; PHX reads only Equipment Set devices there. |
+| `programs.floor_area_short` | A Zone whose Program sets a value per floor area has no Floor Face, or has Spaces with more floor than its Floor Faces, which are all the value multiplies. |
 | `programs.no_floor_area` | A Dwelling on a Phius rule Program has no Floor Face area, so its rule loads export at 0 per m². |
 | `programs.non_residential_dwellings` | A non-residential Building Segment holds Dwellings. |
 | `programs.residential_without_dwelling` | A residential Building Segment has no Dwelling. |
@@ -134464,3 +134476,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.130 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump is new (heating_coverage, 0 to 1 or null), saved through ph_composer.zones.save_segment_settings and read by the new ph_composer.mechanical.segment_heat_pump.get. A blended heat pump now exports what its Segment's Electric Heaters leave of the space heating, or the share entered, instead of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment (electric_heaters), and ph_composer.mechanical.preflight adds mechanical.segment_heating_coverage. |
 | 1.131 | 2026-12-16 | In a file with Building Versions, ph_composer.spaces.create places a Space drawn outside every version in the active one, returns adopted_into_version, version_id and version_name, and refuses, as zones.make does, where that version cannot take it. Spaces reads and the export preflight report a Space left outside as space.outside_version, and the new ph_composer.spaces.adopt_outside moves it in. |
 | 1.132 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment gains number_of_floors, a whole number of 1 or more or null, which a payload may leave out; the export writes it to honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The new ph_composer.certification.export_preflight warns certification.floors_not_set, and certification export result rows gain name, number_of_floors and number_of_floors_entered. |
+| 1.133 | 2026-12-16 | ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export result rows gain name and floor_area_m2. |

@@ -2095,12 +2095,12 @@
         Object.assign(row, { bedrooms: bedrooms, occupants: occupants, occupants_rule: rule,
           equipment_set_id: payload.equipment_set_id });
       });
-      var area = members.reduce(function (a, row) { return a + row.floor_area_m2; }, 0);
+      var area = members.reduce(function (a, row) { return a + row.room_floor_area_m2; }, 0);
       members.forEach(function (row) {
         row.equipment_set_id = payload.equipment_set_id;
         if (occupants === null) return;
-        row.people = Math.round(occupants * row.floor_area_m2 / area * 100) / 100;
-        row.ventilation_m3h = Math.round(row.people * 30 + row.floor_area_m2 * 1.08);
+        row.people = Math.round(occupants * row.room_floor_area_m2 / area * 100) / 100;
+        row.ventilation_m3h = Math.round(row.people * 30 + row.room_floor_area_m2 * 1.08);
         row.missing = {};
       });
     }

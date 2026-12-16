@@ -267,7 +267,11 @@ to plain geometry. **Delete** erases those Faces.
 1. Use **Zones > Programs** to see each Zone's Program, Dwelling, bedrooms, occupants and Equipment Set,
    with its floor area, iCFA and the peak people, lighting and ventilation the export writes. Each
    Building Segment's heading row sums them. A column header's tooltip names the area a value is
-   worked out on.
+   worked out on. **Gross floor area** is the area of the Zone's Floor Faces. A Program's people
+   and ventilation per floor area multiply it, and so does the export, whose report lists it for each
+   Zone. Lighting uses the Spaces' floor area. The Spaces' own floor area is under **Zones > Spaces**. A Zone of several storeys counts only
+   its Floor Faces, so the export checks warn when its Spaces have more floor: make each storey a Zone,
+   or enter the Spaces' airflows.
 2. A residential Building Segment starts as a single dwelling. Its Zones are one house with the
    residential default Program, and their cells are locked. Enter the house's bedrooms, and its
    occupants and Equipment Set if they differ from the defaults, on the Segment's heading row. The

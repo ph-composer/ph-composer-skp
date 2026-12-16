@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 132
+    MINOR = 133
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -804,7 +804,14 @@ module PhComposer
                     "honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in " \
                     "ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The " \
                     "new ph_composer.certification.export_preflight warns certification.floors_not_set, and " \
-                    "certification export result rows gain name, number_of_floors and number_of_floors_entered." }
+                    "certification export result rows gain name, number_of_floors and number_of_floors_entered." },
+      { "minor" => 133, "date" => "2026-12-16",
+        "change" => "ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of " \
+                    "a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, " \
+                    "instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no " \
+                    "Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. " \
+                    "ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export " \
+                    "result rows gain name and floor_area_m2." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
