@@ -1,7 +1,7 @@
 # Photovoltaic systems
 
 DATE: 2026-12-16
-STATUS: Scoped. Ready to build in five stages; none started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: Scoped. Five stages; PV-U1 is released, PV-01 and PV-02 are ready to build, and PV-U2 is held for Ed. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
@@ -21,8 +21,8 @@ and WUFI-Passive.
 | --- | --- | --- | --- |
 | PV-01 | here | The array record, its Segment, export and checks, on today's pins | Not started |
 | PV-02 | here | The Photovoltaics table and the user guide | Not started; needs PV-01 |
-| PV-U1 | honeybee-ph | Location, on-site method and off-site kind on the device; the array size's unit corrected | Not started |
-| PV-U2 | PHX | Read the three, and write them to the right METr keys | Not started; needs PV-U1 released |
+| PV-U1 | honeybee-ph | Location, on-site method and off-site kind on the device; the array size's unit corrected | Merged 2026-12-16, [honeybee_ph#165](https://github.com/PH-Tools/honeybee_ph/pull/165), 1.33.86 |
+| PV-U2 | PHX | Read the three, and write them to the right METr keys | Held for Ed: a WUFI XML that PHX wrote, converted to METr, would switch to METr's own PV calculator |
 | PV-03 | here | Location and method in the record, table, export and checks | Not started; needs PV-02 and PV-U2 released |
 
 PV-01 and PV-02 close most of #776 without waiting for a release: on-site arrays with a typed factor. PV-03 adds

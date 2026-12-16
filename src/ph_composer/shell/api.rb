@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 133
+    MINOR = 134
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -811,7 +811,11 @@ module PhComposer
                     "instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no " \
                     "Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. " \
                     "ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export " \
-                    "result rows gain name and floor_area_m2." }
+                    "result rows gain name and floor_area_m2." },
+      { "minor" => 134, "date" => "2026-12-16",
+        "change" => "mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 " \
+                    "writes its flow times its quantity. The METr file names the Model's climate, and a Model with " \
+                    "no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

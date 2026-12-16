@@ -4,8 +4,8 @@ Zones in one Building Segment, each with its Space, converted by the pinned PHX 
 a Room's ventilation system, builds one device per system key and adds every duct element with
 that device's id number, keyed by identifier. So the base case, ERV-1 on Zone A and ERV-2 on Zone B, gives two
 devices with ERV-1's two ducts and ERV-2's three; the shared case, ERV-1 on both, gives one device and DG-1's two
-ducts once. PHX 1.61.9 reads a Room's ventilation system even when the Room has no Spaces, so the base case gives the
-same devices and ducts with Zone B's Space or both removed. Skipped without the group:
+ducts once. The pinned PHX reads a Room's ventilation system even when the Room has no Spaces, so the base case gives
+the same devices and ducts with Zone B's Space or both removed. Skipped without the group:
 `uv run --group phx pytest tests/python/test_ducting_phx_round_trip.py`."""
 
 from __future__ import annotations
