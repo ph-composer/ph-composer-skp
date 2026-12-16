@@ -4,8 +4,10 @@
 One record per exported Building Segment, named by its `bseg_` export identifier, which is the identifier of the
 one `BldgSegment` its Rooms share. Ruby has applied the defaults; this maps each choice to honeybee-ph's
 `PhiusCertification` enum and sets it on that shared object, attached at `SEGMENT`, so the `Site` the Site
-section set is kept. The number of floors sets `num_floor_levels`, 1 where none was entered. Conformance reads the
-six values back from the reloaded model.
+section set is kept. The number of floors sets `num_floor_levels`, 1 where none was entered. The source energy and CO2e
+factors are on the `BldgSegment` too, not on the `Site`, so each Segment's Variant gets its own: Ruby has worked out
+each number, and PHX keeps its own default for every fuel no record names. Conformance reads the values back from the
+reloaded model.
 """
 
 from __future__ import annotations
@@ -14,7 +16,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .contract import JSONValue, RecordError, as_text, whole
+from . import stack
+from .contract import JSONValue, RecordError, as_number, as_text, whole
 from .sections import SEGMENT, Attachment, Inputs, Section
 
 CERTIFICATION_SECTION_ID = "ph_composer.certification.export.segments"
@@ -62,6 +65,23 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
 #: `Certification::Segment` names the same two.
 FLOORS = "number_of_floors"
 DEFAULT_FLOORS = 1
+#: The record field that holds one row of factors per fuel, and the note on where the entered ones come from.
+FACTORS = "energy_factors"
+FACTOR_NOTE = "energy_factor_source"
+#: Each fuel's name in PHX's factor tables (PHX/model/phx_site.py). PHX ignores a name it does not have.
+FUELS: dict[str, str] = {"electricity": "ELECTRICITY_MIX", "natural_gas": "NATURAL_GAS", "lpg": "LPG"}
+#: Each factor of a row, the `BldgSegment` collection it goes in, and the unit PHX writes with it.
+FACTOR_KINDS: dict[str, tuple[str, str]] = {
+    "source_energy": ("source_energy_factors", "kWh/kWh"),
+    "co2e_g_kwh": ("co2e_factors", "g/kWh"),
+}
+
+
+@dataclass(frozen=True)
+class FuelFactors:
+    fuel: str
+    #: Each factor and whether it was entered, by its name in `FACTOR_KINDS`.
+    values: tuple[tuple[str, float, bool], ...]
 
 
 @dataclass(frozen=True)
@@ -73,6 +93,8 @@ class CertificationRecord:
     values: tuple[tuple[str, str], ...]
     #: As entered, or None.
     floors: int | None
+    factors: tuple[FuelFactors, ...]
+    factor_note: str | None
 
 
 def _value(enum: Any) -> str:
@@ -80,14 +102,56 @@ def _value(enum: Any) -> str:
     return str(enum.value)
 
 
+def _factor_row(row: FuelFactors) -> JSONValue:
+    """One fuel's factors as the result reports them."""
+    fields: dict[str, JSONValue] = {"fuel": row.fuel}
+    for kind, value, entered in row.values:
+        fields[kind] = value
+        fields[f"{kind}_entered"] = entered
+    return fields
+
+
+def _check_factors(segment: Any, rows: JSONValue) -> None:
+    """Every reported factor is on the reloaded Building Segment."""
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            raise ValueError("a factor row is not an object")
+        for kind, (collection, _unit) in FACTOR_KINDS.items():
+            actual = getattr(segment, collection).get_factor(FUELS[str(row.get("fuel"))]).value
+            if actual != row.get(kind):
+                raise ValueError(
+                    f"Building Segment {segment.identifier} {row.get('fuel')} {kind} is {actual}, "
+                    f"not {row.get(kind)} as set"
+                )
+
+
 def _exported_floors(record: CertificationRecord) -> int:
     """The number of floors the Segment exports with."""
     return DEFAULT_FLOORS if record.floors is None else record.floors
 
 
+def _factors(raw: object, label: str) -> tuple[FuelFactors, ...]:
+    """One row for each fuel of `FUELS`, in any order."""
+    rows = []
+    for row in raw if isinstance(raw, list) else []:
+        fuel = row.get("fuel") if isinstance(row, dict) else None
+        if fuel not in FUELS:
+            raise RecordError(f"{label} fuel must be one of {', '.join(FUELS)}")
+        values = []
+        for kind in FACTOR_KINDS:
+            entered = row.get(f"{kind}_entered")
+            if not isinstance(entered, bool):
+                raise RecordError(f"{label} {fuel} {kind}_entered must be true or false")
+            values.append((kind, as_number(row.get(kind), f"{label} {fuel} {kind}"), entered))
+        rows.append(FuelFactors(fuel, tuple(values)))
+    if sorted(row.fuel for row in rows) != sorted(FUELS):
+        raise RecordError(f"{label} must hold one row for each of {', '.join(FUELS)}")
+    return tuple(rows)
+
+
 class CertificationSection(Section[CertificationRecord, CertificationRecord]):
     id = CERTIFICATION_SECTION_ID
-    versions = frozenset({2})
+    versions = frozenset({3})
     object_type = CertificationRecord
     attaches = Attachment(SEGMENT, lambda item: item.export_identifier)
 
@@ -105,14 +169,18 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
         entered = raw[FLOORS]
         floors = None if entered is None else whole(entered, f"certification {identifier} {FLOORS}", minimum=1)
         name = as_text(raw.get("name"), f"certification {identifier} name")
-        return CertificationRecord(identifier, export_identifier, name, tuple(values), floors)
+        factors = _factors(raw.get(FACTORS), f"certification {identifier} {FACTORS}")
+        note = raw.get(FACTOR_NOTE)
+        if note is not None and not isinstance(note, str):
+            raise RecordError(f"certification {identifier} {FACTOR_NOTE} must be text or null")
+        return CertificationRecord(identifier, export_identifier, name, tuple(values), floors, factors, note)
 
     def translate(self, record: CertificationRecord, inputs: Inputs) -> CertificationRecord:
         return record
 
     def attach(self, host: Any, objects: Sequence[CertificationRecord]) -> None:
-        """Sets the choices on the `PhiusCertification` of the one `BldgSegment` the Segment's Rooms share, and its
-        number of floors."""
+        """Sets the choices on the `PhiusCertification` of the one `BldgSegment` the Segment's Rooms share, its number
+        of floors and its factors."""
         if len(objects) != 1:
             raise RecordError(f"Building Segment {host.identifier} has more than one certification record")
         record = objects[0]
@@ -120,6 +188,14 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
         for field, value in record.values:
             setattr(certification, FIELDS[field][0], value)
         host.num_floor_levels = _exported_floors(record)
+        library = stack.load("honeybee_ph_standards.sourcefactors.factors")
+        for row in record.factors:
+            for kind, value, _entered in row.values:
+                collection, unit = FACTOR_KINDS[kind]
+                factor = library.Factor(FUELS[row.fuel], value)
+                # Factor's constructor would write the unit in capitals, and PHX copies it to the WUFI XML.
+                factor.unit = unit
+                getattr(host, collection).add_factor(factor)
 
     def result_fields(self, objects: Mapping[str, CertificationRecord]) -> Mapping[str, JSONValue]:
         rows: list[JSONValue] = [
@@ -129,13 +205,15 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
                 **dict(item.values),
                 FLOORS: _exported_floors(item),
                 f"{FLOORS}_entered": item.floors is not None,
+                FACTORS: [_factor_row(row) for row in item.factors],
+                FACTOR_NOTE: item.factor_note,
             }
             for _identifier, item in sorted(objects.items())
         ]
         return {"building_segments": rows}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
-        """Every reported Building Segment is in the reloaded model and carries the six values set."""
+        """Every reported Building Segment is in the reloaded model and carries the values set."""
         segments = {
             segment.identifier: segment for segment in (room.properties.ph.ph_bldg_segment for room in model.rooms)
         }
@@ -157,3 +235,4 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
                     f"Building Segment {segment.identifier} {FLOORS} is {segment.num_floor_levels}, "
                     f"not {row.get(FLOORS)} as set"
                 )
+            _check_factors(segment, row.get(FACTORS))

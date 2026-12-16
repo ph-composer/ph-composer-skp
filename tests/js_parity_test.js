@@ -59,6 +59,19 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
   var programs = cert.FIELDS.filter(function (field) { return field.key === "program"; })[0].values;
   programs.forEach(function (pair) { assert.equal(pair[1], certChoices.programs[pair[0]].label); });
   assert.deepStrictEqual(plain(cert.DEFAULTS), certChoices.defaults);
+  // What a blank factor shows is what Ruby exports for it.
+  Object.keys(certChoices.programs).forEach(function (program) {
+    var published = certChoices.programs[program].grid_electricity["United States"];
+    assert.strictEqual(cert.GRID_ELECTRICITY[program], published, program);
+  });
+  assert.strictEqual(cert.NOT_PUBLISHED, certChoices.factors.not_published);
+  cert.FUELS.forEach(function (fuel) {
+    var shown = Object.assign({}, fuel);
+    delete shown.key; delete shown.label;
+    assert.deepStrictEqual(plain(shown), certChoices.factors.common[fuel.key], fuel.key);
+  });
+  assert.deepStrictEqual(plain(cert.FUELS.map(function (fuel) { return fuel.key; })).sort(),
+    Object.keys(certChoices.factors.common).sort());
 
   var mech = modules["features/mechanical/segment_settings"];
   var mechChoices = readJson("tests/fixtures/segments/mechanical_choices.json");

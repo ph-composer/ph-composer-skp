@@ -367,22 +367,27 @@ A Segment's settings dialog saves through `ph_composer.zones.save_segment_settin
 ### Phius certification
 
 Each Building Segment carries its Phius certification settings as the `ph_composer.certification.segment`
-payload, six values: `category` (`residential`, `non_residential`), `program` (`phius_2024_core`,
+payload: `category` (`residential`, `non_residential`), `program` (`phius_2024_core`,
 `phius_2024_zero`, `phius_2021_core`, `phius_2021_zero`, `phius_2018_core`, `phius_2018_zero`, `phius_2018`,
 `phius_2015`), `use`
 (`residential`, `office_administrative`, `school`, `other`, `undefined_unfinished`), `status`
 (`in_planning`, `under_construction`, `complete`), `type` (`new_construction`, `retrofit`, `mixed`) and
 `number_of_floors` (the number of total full-height floors, a basement included: a whole number of 1 or
-more, or null for none entered).
+more, or null for none entered). It also holds the source energy and CO2e factors entered in place of the
+program's, each null while the program's applies: `electricity_source_energy`, `natural_gas_source_energy`
+and `lpg_source_energy` (kWh/kWh, greater than 0), `electricity_co2e_g_kwh`, `natural_gas_co2e_g_kwh` and
+`lpg_co2e_g_kwh` (g/kWh, 0 or more), and `energy_factor_source` (text, or null).
 
 1. Read one Segment's values with `ph_composer.certification.segment.get` and its `id`. A Segment with no
    payload reads the defaults (residential, Phius 2021 CORE, residential, in planning, new construction,
-   no number of floors) with `stored` false. So does one whose stored payload this version cannot read: check
+   no number of floors, no factor entered) with `stored` false. So does one whose stored payload this version cannot read: check
    `extension_status`, which is null with no payload and `understood` for a payload the values come from.
-2. Write them with `ph_composer.zones.save_segment_settings` (above), all six in
+   `energy_factors` in the same answer gives the factors the Segment exports, one row per fuel, and whether
+   each was entered.
+2. Write them with `ph_composer.zones.save_segment_settings` (above), all of them in
    `extension_payloads["ph_composer.certification.segment"]`. A missing choice, an extra field or a value not
    allowed refuses `validation.failed` and writes nothing. The payload replaces the stored one, so leaving out
-   `number_of_floors` clears it.
+   `number_of_floors` or a factor clears it.
 3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment`, and
    PHX carries them to the WUFI-Passive and METr Variant. WUFI-Passive has no Phius 2024 program, so there
    PHX writes the Phius 2021 program of the same level and the export report says so; METr gets Phius 2024.
@@ -394,6 +399,13 @@ more, or null for none entered).
    is how many Levels its Zones are on. Ask the user before entering that number, because a Level is not always
    a full-height floor. A stored payload this version cannot read blocks the export with its
    `extension.*` code, on any Building Segment, exported or not.
+4. Leave the factors null unless the user gives a number and its source. Grid electricity then exports as
+   2.014 for Phius 2024, 1.832 for Phius 2021 and 2.8 for Phius 2018, the factors Phius publishes for the
+   United States. For a site in another country, ask the user for the factor: Phius publishes 1.96 for Canada
+   and, for Phius 2021 and 2024, 2.77 for Japan. The same preflight warns
+   `certification.energy_factor_mismatch` where an entered factor is not the program's, and
+   `certification.energy_factor_not_published` for Phius 2015, which exports 1.8 until a factor is entered.
+   Phius publishes CO2e factors in g/kBtu; multiply by 3.412 for g/kWh.
 
 ### Airtightness
 

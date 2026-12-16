@@ -34,57 +34,121 @@
   },
   "defaults": {
     "category": "residential",
+    "electricity_co2e_g_kwh": null,
+    "electricity_source_energy": null,
+    "energy_factor_source": null,
+    "lpg_co2e_g_kwh": null,
+    "lpg_source_energy": null,
+    "natural_gas_co2e_g_kwh": null,
+    "natural_gas_source_energy": null,
     "number_of_floors": null,
     "program": "phius_2021_core",
     "status": "in_planning",
     "type": "new_construction",
     "use": "residential"
   },
+  "factors": {
+    "common": {
+      "electricity": {
+        "co2e_g_kwh": 680.0
+      },
+      "lpg": {
+        "co2e_g_kwh": 270.0,
+        "source_energy": 1.1
+      },
+      "natural_gas": {
+        "co2e_g_kwh": 250.0,
+        "source_energy": 1.1
+      }
+    },
+    "not_published": 1.8
+  },
   "programs": {
     "phius_2015": {
       "edition": 2015,
+      "factor_source": null,
+      "grid_electricity": {},
       "honeybee_ph": "2-PHIUS 2015",
       "label": "Phius 2015",
       "wufi_passive": null
     },
     "phius_2018": {
       "edition": 2018,
+      "factor_source": "Phius 2021 Standard Setting Documentation v1.1, section 4.3.2.2",
+      "grid_electricity": {
+        "Canada": 1.96,
+        "United States": 2.8
+      },
       "honeybee_ph": "3-PHIUS 2018",
       "label": "Phius 2018",
       "wufi_passive": null
     },
     "phius_2018_core": {
       "edition": 2018,
+      "factor_source": "Phius 2021 Standard Setting Documentation v1.1, section 4.3.2.2",
+      "grid_electricity": {
+        "Canada": 1.96,
+        "United States": 2.8
+      },
       "honeybee_ph": "5-PHIUS 2018 CORE",
       "label": "Phius 2018 CORE",
       "wufi_passive": null
     },
     "phius_2018_zero": {
       "edition": 2018,
+      "factor_source": "Phius 2021 Standard Setting Documentation v1.1, section 4.3.2.2",
+      "grid_electricity": {
+        "Canada": 1.96,
+        "United States": 2.8
+      },
       "honeybee_ph": "6-PHIUS 2018 ZERO",
       "label": "Phius 2018 ZERO",
       "wufi_passive": null
     },
     "phius_2021_core": {
       "edition": 2021,
+      "factor_source": "Phius Certification Guidebook v3.2, section 6.2.3",
+      "grid_electricity": {
+        "Canada": 1.96,
+        "Japan": 2.77,
+        "United States": 1.832
+      },
       "honeybee_ph": "7-PHIUS 2021 CORE",
       "label": "Phius 2021 CORE",
       "wufi_passive": null
     },
     "phius_2021_zero": {
       "edition": 2021,
+      "factor_source": "Phius Certification Guidebook v3.2, section 6.2.3",
+      "grid_electricity": {
+        "Canada": 1.96,
+        "Japan": 2.77,
+        "United States": 1.832
+      },
       "honeybee_ph": "8-PHIUS 2021 ZERO",
       "label": "Phius 2021 ZERO",
       "wufi_passive": null
     },
     "phius_2024_core": {
       "edition": 2024,
+      "factor_source": "Phius Certification Guidebook v25.1.0, section 1.4.4.2",
+      "grid_electricity": {
+        "Canada": 1.96,
+        "Japan": 2.77,
+        "United States": 2.014
+      },
       "honeybee_ph": "9-PHIUS 2024 CORE",
       "label": "Phius 2024 CORE",
       "wufi_passive": "phius_2021_core"
     },
     "phius_2024_zero": {
       "edition": 2024,
+      "factor_source": "Phius Certification Guidebook v25.1.0, section 1.4.4.2",
+      "grid_electricity": {
+        "Canada": 1.96,
+        "Japan": 2.77,
+        "United States": 2.014
+      },
       "honeybee_ph": "10-PHIUS 2024 ZERO",
       "label": "Phius 2024 ZERO",
       "wufi_passive": "phius_2021_zero"

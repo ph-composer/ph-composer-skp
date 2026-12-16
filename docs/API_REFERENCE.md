@@ -14019,7 +14019,7 @@ Example params:
 
 ### `ph_composer.certification.export_preflight`
 
-Phius certification export checks: a Building Segment with no number of floors whose Zones are on more than one Level. Never blocks. Owner: `ph_composer.certification`.
+Phius certification export checks: a Building Segment with no number of floors whose Zones are on more than one Level, and source energy and CO2e factors that are not the certification program's. Never blocks. Owner: `ph_composer.certification`.
 
 Refuses: only the `query` common set.
 
@@ -14160,7 +14160,7 @@ Example params:
 
 ### `ph_composer.certification.segment.get`
 
-One Building Segment's Phius certification settings, with the defaults where it has none. Owner: `ph_composer.certification`.
+One Building Segment's Phius certification settings, with the defaults where it has none, and the source energy and CO2e factors it exports. Owner: `ph_composer.certification`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 
@@ -14193,7 +14193,8 @@ Result:
     "id",
     "values",
     "stored",
-    "extension_status"
+    "extension_status",
+    "energy_factors"
   ],
   "properties": {
     "id": {
@@ -14210,7 +14211,14 @@ Result:
         "use",
         "status",
         "type",
-        "number_of_floors"
+        "number_of_floors",
+        "electricity_source_energy",
+        "electricity_co2e_g_kwh",
+        "natural_gas_source_energy",
+        "natural_gas_co2e_g_kwh",
+        "lpg_source_energy",
+        "lpg_co2e_g_kwh",
+        "energy_factor_source"
       ],
       "properties": {
         "category": {
@@ -14266,9 +14274,70 @@ Result:
           ],
           "minimum": 1,
           "description": "The number of total full-height floors, a basement included; null while none is entered, which exports as 1."
+        },
+        "electricity_source_energy": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "kWh/kWh",
+          "exclusiveMinimum": 0,
+          "description": "The source energy factor of grid electricity entered in place of the certification program's; null while the program's applies."
+        },
+        "electricity_co2e_g_kwh": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "g/kWh",
+          "minimum": 0,
+          "description": "The CO2e factor of grid electricity entered in place of the certification program's; null while the program's applies."
+        },
+        "natural_gas_source_energy": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "kWh/kWh",
+          "exclusiveMinimum": 0,
+          "description": "The source energy factor of natural gas entered in place of the certification program's; null while the program's applies."
+        },
+        "natural_gas_co2e_g_kwh": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "g/kWh",
+          "minimum": 0,
+          "description": "The CO2e factor of natural gas entered in place of the certification program's; null while the program's applies."
+        },
+        "lpg_source_energy": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "kWh/kWh",
+          "exclusiveMinimum": 0,
+          "description": "The source energy factor of LPG entered in place of the certification program's; null while the program's applies."
+        },
+        "lpg_co2e_g_kwh": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "g/kWh",
+          "minimum": 0,
+          "description": "The CO2e factor of LPG entered in place of the certification program's; null while the program's applies."
+        },
+        "energy_factor_source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entered factors come from, as free text; null when there is no note."
         }
       },
-      "description": "The six settings: the stored payload when it is understood, else the defaults."
+      "description": "The settings: the stored payload when it is understood, else the defaults."
     },
     "stored": {
       "type": "boolean",
@@ -14280,6 +14349,43 @@ Result:
         "null"
       ],
       "description": "The stored envelope's status, as a record read reports it; null when the Segment has none."
+    },
+    "energy_factors": {
+      "type": "array",
+      "description": "The factors the Segment exports, one row per fuel: the certification program's for a site in the United States, or the number entered.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fuel",
+          "source_energy",
+          "co2e_g_kwh",
+          "source_energy_entered",
+          "co2e_g_kwh_entered"
+        ],
+        "properties": {
+          "fuel": {
+            "type": "string",
+            "enum": [
+              "electricity",
+              "natural_gas",
+              "lpg"
+            ]
+          },
+          "source_energy": {
+            "type": "number"
+          },
+          "co2e_g_kwh": {
+            "type": "number"
+          },
+          "source_energy_entered": {
+            "type": "boolean"
+          },
+          "co2e_g_kwh_entered": {
+            "type": "boolean"
+          }
+        }
+      }
     }
   }
 }
@@ -134053,6 +134159,8 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
+| `certification.energy_factor_mismatch` | A Building Segment has an entered source energy or CO2e factor that is not its certification program's. It exports as entered. |
+| `certification.energy_factor_not_published` | A Building Segment has no grid electricity source energy factor entered, and PH-Composer knows no published one for its certification program, so it exports PHX's default. |
 | `certification.floors_not_set` | A Building Segment has no number of floors and its Zones are on more than one Level, so it exports as one floor. |
 
 ### `ph_composer.climate`
@@ -134481,3 +134589,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.133 | 2026-12-16 | ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export result rows gain name and floor_area_m2. |
 | 1.134 | 2026-12-16 | mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 writes its flow times its quantity. The METr file names the Model's climate, and a Model with no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York. |
 | 1.135 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment takes phius_2024_core and phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default stays phius_2021_core. |
+| 1.136 | 2026-12-16 | Each Building Segment exports the source energy and CO2e factors of its certification program, where PHX's defaults were written before: grid electricity is 2.014 for Phius 2024, 1.832 for Phius 2021 and 2.8 for Phius 2018. The extension ph_composer.certification.segment gains a number per fuel to enter in their place and energy_factor_source, each of which a payload may leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; and certification.energy_factor_mismatch and certification.energy_factor_not_published are new. |

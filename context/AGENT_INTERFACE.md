@@ -357,6 +357,10 @@ Since API 1.134 `mechanical.fan_quantity_not_in_metr` names kitchen hoods and dr
 user-defined Fan's flow times its quantity.
 Since API 1.135 the certification payload's `program` may be `phius_2024_core` or `phius_2024_zero`; the default is still
 `phius_2021_core`.
+Since API 1.136 each Building Segment exports its program's source energy and CO2e factors. The certification payload may
+hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
+`energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
+`certification.energy_factor_not_published`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

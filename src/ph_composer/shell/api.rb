@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 135
+    MINOR = 136
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -819,7 +819,14 @@ module PhComposer
       { "minor" => 135, "date" => "2026-12-16",
         "change" => "The Building Segment extension ph_composer.certification.segment takes phius_2024_core and " \
                     "phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default " \
-                    "stays phius_2021_core." }
+                    "stays phius_2021_core." },
+      { "minor" => 136, "date" => "2026-12-16",
+        "change" => "Each Building Segment exports the source energy and CO2e factors of its certification program, " \
+                    "where PHX's defaults were written before: grid electricity is 2.014 for Phius 2024, 1.832 for " \
+                    "Phius 2021 and 2.8 for Phius 2018. The extension ph_composer.certification.segment gains a " \
+                    "number per fuel to enter in their place and energy_factor_source, each of which a payload may " \
+                    "leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; " \
+                    "and certification.energy_factor_mismatch and certification.energy_factor_not_published are new." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

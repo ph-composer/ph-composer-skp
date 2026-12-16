@@ -113,6 +113,10 @@ module PhComposer
       "volume_l" => {
         :si_label => "L", :ip_label => "gal", :si_precision => 1, :ip_precision => 1, :factor => 1 / LITRES_PER_GALLON
       },
+      # A fuel's CO2e per unit of site energy: grams per kilowatt-hour, or per thousand Btu, as WUFI-Passive shows it.
+      "co2e_factor" => {
+        :si_label => "g/kWh", :ip_label => "g/kBtu", :si_precision => 1, :ip_precision => 1, :factor => 1 / BTU_H_PER_W
+      },
       # A pump's electrical input and the thousands of hours it runs a year, the same in both systems.
       "electric_power" => { :si_label => "W", :ip_label => "W", :si_precision => 1, :ip_precision => 1,
                             :factor => 1.0 },

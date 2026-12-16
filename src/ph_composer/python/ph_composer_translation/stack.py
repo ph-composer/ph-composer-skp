@@ -19,6 +19,7 @@ PACKAGES = frozenset(
         "honeybee",
         "honeybee_energy",
         "honeybee_ph",
+        "honeybee_ph_standards",
         "honeybee_phhvac",
         "honeybee_energy_ph",
         "ladybug",

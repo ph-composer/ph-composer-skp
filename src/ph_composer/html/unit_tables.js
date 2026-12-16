@@ -127,6 +127,9 @@ PhComposerUI.define("unit_tables", [], function () {
     /* A heat pump's rated capacity: kilowatts, or thousands of Btu per hour, as the Phius estimator takes it. */
     capacity: { label: "capacity", factor: BTU_H_PER_W, precision: { SI: 2, IP: 1 }, si: unit("kw", "kW"),
     ip: unit("kbtu_h", "kBtu/h", ["kbtuh", "mbh"]) },
+    /* A fuel's CO2e per unit of site energy: grams per kilowatt-hour, or per thousand Btu, as WUFI-Passive shows it. */
+    co2e_factor: { label: "CO2e factor", factor: 1 / BTU_H_PER_W, min: 0, precision: { SI: 1, IP: 1 },
+    si: unit("g_kwh", "g/kWh"), ip: unit("g_kbtu", "g/kBtu") },
     /* A pump's electrical input and the thousands of hours it runs a year: watts and kilohours in both systems, as
        WUFI-Passive and METr take them, so only the regional number format applies. */
     electric_power: { label: "power", factor: 1, precision: { SI: 1, IP: 1 }, si: unit("w", "W"), ip: unit("w", "W") },

@@ -145,6 +145,12 @@
 .phc-segment-settings-dialog .phc-segment-settings-row { display: grid; align-items: center; gap: 4px 12px;
   grid-template-columns: minmax(120px, 2fr) minmax(0, 3fr); min-height: 32px; }
 .phc-segment-settings-dialog .phc-segment-settings-label { color: var(--muted-strong); }
+/* Several numbers on one line of a settings row, in equal columns under their headings. */
+.phc-segment-settings-values { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.phc-segment-settings-values > * { flex: 1 1 0; min-width: 0; text-align: right; }
+.phc-form-dialog .phc-segment-settings-values input:not([type=checkbox]):not([type=color]) { width: auto;
+  font-variant-numeric: tabular-nums; }
+.phc-segment-settings-heading { padding-right: 10px; font-size: 12px; color: var(--muted); }
 .phc-segment-settings-dialog .phc-segment-colour { display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   min-width: 0; }
 .phc-form-dialog.phc-segment-settings-dialog .phc-segment-colour input { width: 84px; font-family: monospace; }
