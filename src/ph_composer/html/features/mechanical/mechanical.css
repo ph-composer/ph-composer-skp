@@ -62,10 +62,11 @@
 /* A Tank its Role has no free slot for: amber, as a value the user must act on. */
 .phc-workspace .phc-table td.is-unslotted { background: var(--warning-surface); color: var(--warning-ink); }
 
-/* A cell's info badge (a calculation method another System of its Building Segment disagrees with) sits inside
-   the cell's right edge, before the choice's chevron, so the row never grows. */
+/* A cell's info badge (a calculation method another System of its Building Segment disagrees with, fixtures the export
+   does not write) sits inside the cell's right edge, before the choice's chevron, so the row never grows. The choice
+   fills the cell, so a short one keeps its chevron clear of the badge. */
 .phc-workspace .phc-table td.has-badge { position: relative; }
-.phc-workspace .phc-table td.has-badge .phc-enum-cell { padding-right: 44px; }
+.phc-workspace .phc-table td.has-badge .phc-enum-cell { width: calc(100% - 8px); padding-right: 44px; }
 .mech-cell-badge { position: absolute; top: 50%; right: 28px; display: inline-flex; color: var(--muted);
   transform: translateY(-50%); }
 

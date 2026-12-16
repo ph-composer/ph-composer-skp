@@ -213,10 +213,16 @@ class HeaterValues:
         )
 
 
+#: Each fixture choice and its honeybee-ph `PhHwFixtureEffectiveness` number.
+FIXTURE_CHOICES = {"standard_flow": 1, "low_flow": 2, "user_defined": 3}
+USER_DEFINED_FIXTURES = "user_defined"
+
+
 @dataclass(frozen=True)
 class HotWaterRecord:
-    """One (Hot Water System, Zone) pair: the System's identifier (its id), name, tap points and piping calculation
-    method, its Tanks by slot (None for an empty slot) and its Heaters in name order."""
+    """One (Hot Water System, Zone) pair: the System's identifier (its id), name, tap points, piping calculation
+    method and fixture choice (None for no choice) with a user-defined choice's number, its Tanks by slot (None for an
+    empty slot) and its Heaters in name order."""
 
     id: str
     item_id: str
@@ -225,6 +231,8 @@ class HotWaterRecord:
     system_identifier: str
     number_tap_points: int | None
     piping_calc_method: int | None
+    fixture_effectiveness: str | None
+    fixture_effectiveness_value: float | None
     tanks: dict[str, TankValues | None]
     heaters: tuple[HeaterValues, ...]
 
@@ -234,6 +242,7 @@ class HotWaterRecord:
         label = f"hot water {identifier}"
         taps = optional_whole(raw.get("number_tap_points"), f"{label} number_tap_points", 1, None)
         method = optional_whole(raw.get("piping_calc_method"), f"{label} piping_calc_method", 1, 4)
+        fixtures, effectiveness = fixture_choice(raw, label)
         heaters = raw.get("heaters")
         if not isinstance(heaters, list):
             raise RecordError(f"{label} heaters must be a list")
@@ -245,12 +254,27 @@ class HotWaterRecord:
             as_text(raw.get("system_identifier"), f"{label} system_identifier"),
             taps,
             method,
+            fixtures,
+            effectiveness,
             {
                 slot: None if raw.get(slot) is None else TankValues.read(raw.get(slot), f"{label} {slot}")
                 for slot in TANK_SLOTS
             },
             tuple(HeaterValues.read(heater, f"{label} heater") for heater in heaters),
         )
+
+
+def fixture_choice(raw: Mapping[str, object], label: str) -> tuple[str | None, float | None]:
+    """A System's fixture choice and, for a user-defined one alone, its number."""
+    choice, value = raw.get("fixture_effectiveness"), raw.get("fixture_effectiveness_value")
+    if choice is not None and (not isinstance(choice, str) or choice not in FIXTURE_CHOICES):
+        raise RecordError(f"{label} fixture_effectiveness must be one of {', '.join(FIXTURE_CHOICES)}")
+    if choice == USER_DEFINED_FIXTURES:
+        number = positive(value, f"{label} fixture_effectiveness_value")
+        return choice, fraction(number, f"{label} fixture_effectiveness_value")
+    if value is not None:
+        raise RecordError(f"{label} takes a fixture_effectiveness_value with {USER_DEFINED_FIXTURES} fixtures only")
+    return choice, None
 
 
 def non_negative(value: object, label: str) -> float:

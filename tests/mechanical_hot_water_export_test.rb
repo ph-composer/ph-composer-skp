@@ -186,6 +186,9 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
     assert_equal [false, false], preflight_rows.map { |row| row.fetch("blocks_export") }
   end
 
+  FIXTURES_LOST = "mechanical.hot_water_fixtures_not_exported"
+  SETTING = %w[piping_calc_method fixture_effectiveness fixture_effectiveness_value].freeze
+
   # Each pair carries its System's method; two served Systems of one Segment that set different methods are each
   # noted, not blocking, and a System setting none agrees with any.
   def test_two_systems_of_one_segment_setting_different_methods_are_each_noted
@@ -208,6 +211,73 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
     mixed = preflight_rows.select { |row| row.fetch("code") == "mechanical.hot_water_method_mixed" }
     assert_equal [[hws, false], [two, false]].sort, mixed.map { |row| row.values_at("object_id", "blocks_export") }.sort
     assert_equal [[hws], [two]].sort, mixed.map { |row| row.dig("locate", "params", "hot_water_system_ids") }.sort
+  end
+
+  # Only a method that carries fixtures exports the choice: without one, or with one that takes none, the System is
+  # noted with what WUFI-Passive and METr get instead.
+  def test_a_fixture_choice_exports_with_the_per_unit_and_per_floor_methods_and_is_noted_with_any_other
+    reference
+    hws = @ids.fetch("HWS-1")
+    set_fixtures(hws, "fixture_effectiveness" => "standard_flow")
+    assert_equal [[FIXTURES_LOST, hws]], notes(extract)
+    row = preflight_rows.fetch(0)
+    assert_equal [FIXTURES_LOST, hws, false], row.values_at("code", "object_id", "blocks_export")
+    assert_equal "HWS-1 has standard flow (1.0) fixtures, but WUFI-Passive and METr get low flow (0.95) for Building " \
+                 "Segment Main. It sets no calculation method. Choose Piping per unit (3) or Piping per floor (4).",
+                 row.fetch("message")
+    set_fixtures(hws, "piping_calc_method" => 1)
+    assert_match(/Its calculation method \(1\) takes no fixtures\./, preflight_rows.fetch(0).fetch("message"))
+
+    [3, 4].each do |method|
+      set_fixtures(hws, "piping_calc_method" => method)
+      extraction = extract
+      assert_empty notes(extraction)
+      assert_equal [[method, "standard_flow", nil]] * 2, hot_water(extraction).map { |pair| pair.values_at(*SETTING) }
+    end
+    set_fixtures(hws, "piping_calc_method" => nil, "fixture_effectiveness" => "low_flow")
+    assert_empty notes(extract), "low flow is written with no method too"
+  end
+
+  def test_two_systems_of_one_method_with_different_fixtures_are_noted_and_both_get_low_flow
+    reference
+    hws = @ids.fetch("HWS-1")
+    two = create(SYSTEMS, "name" => "HWS-2", "piping_calc_method" => 3)
+    completed(assign(%w[B], two, :replace => true))
+    set_fixtures(hws, "piping_calc_method" => 3, "fixture_effectiveness" => "low_flow")
+    codes = ->(extraction) { notes(extraction).reject { |code, _id| code == "mechanical.hot_water_pooled" } }
+    assert_empty codes.call(extract), "a chosen low flow agrees with the default"
+
+    set_fixtures(hws, "fixture_effectiveness" => "user_defined", "fixture_effectiveness_value" => 0.9)
+    extraction = extract
+    mixed = "mechanical.hot_water_method_mixed"
+    assert_equal [[mixed, hws], [mixed, two], [FIXTURES_LOST, hws]].sort, codes.call(extraction).sort
+    message = extraction.findings.find { |row| row["code"] == mixed }.fetch("message")
+    assert_equal "HWS-1 (3, user defined (0.9)), HWS-2 (3, low flow (0.95)) serve Building Segment Main with " \
+                 "different fixtures; WUFI-Passive gets the floor method (4) and METr the unit method (3), both with " \
+                 "low flow (0.95) fixtures.", message
+    set_fixtures(two, "fixture_effectiveness" => "user_defined", "fixture_effectiveness_value" => 0.9)
+    assert_empty codes.call(extract)
+  end
+
+  # One row per Building Segment, over the rows the Python section reports, and whether the setting was chosen.
+  def test_the_report_gives_each_building_segments_fixtures_and_says_when_they_are_the_default
+    row = { "item_id" => "hws_A", "segment" => "Main", "display_name" => "HWS-1", "piping_calc_method" => nil,
+            "fixture_effectiveness" => nil, "fixture_effectiveness_value" => nil, "fixture_choice" => nil }
+    assert_includes report([row, row]),
+                    "<td>Main</td><td>HWS-1</td><td>Low flow (0.95), the default, not a choice</td>"
+    unit = row.merge("piping_calc_method" => 3, "fixture_effectiveness" => "low_flow")
+    assert_includes report([unit]), "<td>Low flow (0.95), the default, not a choice</td>"
+    assert_includes report([unit.merge("fixture_choice" => "low_flow")]), "<td>Low flow (0.95)</td>"
+    own = unit.merge("item_id" => "hws_B", "display_name" => "HWS-2", "segment" => "Annex",
+                     "fixture_effectiveness" => "user_defined", "fixture_effectiveness_value" => 0.9,
+                     "fixture_choice" => "user_defined")
+    html = report([unit, own])
+    assert_includes html, "<tr><td>Annex</td><td>HWS-2</td><td>User defined (0.9)</td></tr><tr><td>Main</td>"
+    lost = report([unit, own.merge("segment" => "Main")],
+                  [{ "code" => FIXTURES_LOST, "message" => "HWS-2 has user defined (0.9) fixtures" }])
+    assert_includes lost, "<td>HWS-1, HWS-2</td><td>Low flow (0.95), the default, not a choice</td>"
+    assert_includes lost, "<p>HWS-2 has user defined (0.9) fixtures</p>"
+    assert_equal "", report([])
   end
 
   # A hot water item's row opens its own Mechanical table on it, and the Locate command takes each item's ids.
@@ -339,6 +409,22 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
 
   def create(prefix, values)
     @ids[values.fetch("name")] = completed(invoke("#{prefix}.create", "values" => values)).fetch("id")
+  end
+
+  # One guarded update of a System, its guard what it stores now.
+  def set_fixtures(id, values)
+    stored = query("#{SYSTEMS}.list", "ids" => [id]).fetch("records").fetch(0).fetch("values")
+    completed(invoke("#{SYSTEMS}.update", "id" => id, "values" => values,
+                                          "expected_values" => values.keys.to_h { |key| [key, stored[key]] }))
+  end
+
+  # The report's section over `rows` as the Python result gives them.
+  def report(rows, findings = [])
+    contributor = PhComposer::Registry.current.export_contributors.fetch(X::SECTION)
+    findings = findings.map { |found| found.merge("section" => X::SECTION) }
+    contributor.report.call(PhComposer::Export::ResultView.new({ "findings" => findings,
+                                                                 X::SECTION => { "hot_water" => rows } },
+                                                               contributor), "SI").join
   end
 
   def zone_id(letter)

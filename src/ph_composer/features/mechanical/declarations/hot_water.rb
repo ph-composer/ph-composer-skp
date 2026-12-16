@@ -40,7 +40,8 @@ module PhComposer
         })
       }.freeze
       DESCRIPTIONS = {
-        SYSTEMS.id => "Unless values give them, its tap points and piping calculation method are absent.",
+        SYSTEMS.id => "Unless values give them, its tap points, piping calculation method and fixtures " \
+                      "are absent. With no fixture choice it exports as low flow.",
         HEATERS.id => "Unless values give them, it is an electric heater covering all the System's hot water, in " \
                       "conditioned space. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at " \
                       "8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat " \
@@ -107,7 +108,7 @@ module PhComposer
         case kind
         when SYSTEMS then ", with export readiness, the Zones each serves, its Heater and Tank counts and findings, " \
                           "among them the Building Segment pooling note and piping calculation methods that disagree " \
-                          "within one Building Segment"
+                          "within one Building Segment and fixture choices the export does not write"
         when TANKS then ", with export readiness and the System tank slot each fills"
         else ", with export readiness and any missing annual performance finding"
         end
@@ -128,8 +129,8 @@ module PhComposer
         members = HotWater::Reads.system_extra(request)
         systems = HotWater::Reads.members(request.engine, SYSTEMS.id).to_h { |record| [record.fetch("id"), record] }
         exported = ExportZones.live(zones).select(&:exported)
-        noted = (HotWaterPlan.pooled(exported, systems) + HotWaterPlan.mixed_methods(exported, systems))
-                .group_by(&:record_id)
+        noted = (HotWaterPlan.pooled(exported, systems) + HotWaterPlan.mixed_methods(exported, systems) +
+                 HotWaterPlan.fixtures_not_exported(exported, systems)).group_by(&:record_id)
         lambda do |record|
           notes = noted.fetch(record.fetch("id"), []).map { |found| Codes.finding(found.code, "info", found.message) }
           served = usage.call(record)

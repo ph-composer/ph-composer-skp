@@ -11,7 +11,8 @@
 #
 #   ventilators/    the Ventilator kind, its operations and its reads
 #   catalog_operations.rb  create, update, duplicate and delete, which every flat catalog shares
-#   hot_water/      the Hot Water System, Heater and Tank kinds, their operations and reads, and the pure tank slotting
+#   hot_water/      the Hot Water System, Heater and Tank kinds, their operations and reads, the pure tank slotting and
+#                   the fixture setting a Building Segment's Systems give
 #   heat_pumps/     the outdoor and indoor models and units, their operations and reads, and the pure blend
 #   electric_heaters/  the Electric Heater kind and its reads (its operations are the shared catalog's)
 #   pumps/          the Pump kind, the usage profile its type gives, and its reads (its operations are the shared
@@ -27,6 +28,7 @@
 #   export.rb            the Ventilator export section, which claims the Serves payload for the feature, and its report
 #   hot_water_plan.rb    the hot water export worked out in pure Ruby: its pairs, tank slots and findings
 #   hot_water_export.rb  the hot water export section
+#   hot_water_report.rb  the export report's Hot water fixtures section
 #   heat_pump_plan.rb    the blended heat pump per Building Segment worked out in pure Ruby: its pairs and findings
 #   heat_pump_reads.rb   the heat pump tables' Zones, counts and findings, and the Blended result
 #   heat_pump_export.rb  the heat pump export section
@@ -49,6 +51,7 @@ require_relative "ventilators/schema"
 require_relative "ventilators/operations"
 require_relative "ventilators/reads"
 require_relative "catalog_operations"
+require_relative "hot_water/fixtures"
 require_relative "hot_water/systems"
 require_relative "hot_water/heaters"
 require_relative "hot_water/tanks"
@@ -79,6 +82,7 @@ require_relative "export_zones"
 require_relative "ventilation_plan"
 require_relative "export"
 require_relative "hot_water_plan"
+require_relative "hot_water_report"
 require_relative "hot_water_export"
 require_relative "declarations/electric_heaters"
 require_relative "electric_heater_plan"

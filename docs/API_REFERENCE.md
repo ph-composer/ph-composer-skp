@@ -2788,6 +2788,29 @@ Values:
               "minimum": 1,
               "maximum": 4,
               "description": "The piping calculation method, 1 to 4; absent for none."
+            },
+            "fixture_effectiveness": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "standard_flow",
+                "low_flow",
+                "user_defined",
+                null
+              ],
+              "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+            },
+            "fixture_effectiveness_value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "x-unit": "fraction",
+              "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
             }
           }
         },
@@ -2847,6 +2870,29 @@ Values:
       "minimum": 1,
       "maximum": 4,
       "description": "The piping calculation method, 1 to 4; absent for none."
+    },
+    "fixture_effectiveness": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "standard_flow",
+        "low_flow",
+        "user_defined",
+        null
+      ],
+      "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+    },
+    "fixture_effectiveness_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "x-unit": "fraction",
+      "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
     }
   }
 }
@@ -28670,7 +28716,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.all`
 
-Every Hot Water System, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment, for the panel snapshot. Owner: `ph_composer.mechanical`.
+Every Hot Water System, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment and fixture choices the export does not write, for the panel snapshot. Owner: `ph_composer.mechanical`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.mechanical.hot_water_systems.list` instead.
 
@@ -28852,6 +28898,29 @@ Result:
                         "minimum": 1,
                         "maximum": 4,
                         "description": "The piping calculation method, 1 to 4; absent for none."
+                      },
+                      "fixture_effectiveness": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "standard_flow",
+                          "low_flow",
+                          "user_defined",
+                          null
+                        ],
+                        "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                      },
+                      "fixture_effectiveness_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "x-unit": "fraction",
+                        "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                       }
                     }
                   },
@@ -28911,6 +28980,29 @@ Result:
                 "minimum": 1,
                 "maximum": 4,
                 "description": "The piping calculation method, 1 to 4; absent for none."
+              },
+              "fixture_effectiveness": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "standard_flow",
+                  "low_flow",
+                  "user_defined",
+                  null
+                ],
+                "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+              },
+              "fixture_effectiveness_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "x-unit": "fraction",
+                "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
               }
             }
           },
@@ -29062,7 +29154,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.list`
 
-One bounded page of Hot Water Systems in id order, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment. Owner: `ph_composer.mechanical`.
+One bounded page of Hot Water Systems in id order, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment and fixture choices the export does not write. Owner: `ph_composer.mechanical`.
 
 Refuses: `geometry.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -29272,6 +29364,29 @@ Result:
                         "minimum": 1,
                         "maximum": 4,
                         "description": "The piping calculation method, 1 to 4; absent for none."
+                      },
+                      "fixture_effectiveness": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "standard_flow",
+                          "low_flow",
+                          "user_defined",
+                          null
+                        ],
+                        "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                      },
+                      "fixture_effectiveness_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "x-unit": "fraction",
+                        "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                       }
                     }
                   },
@@ -29331,6 +29446,29 @@ Result:
                 "minimum": 1,
                 "maximum": 4,
                 "description": "The piping calculation method, 1 to 4; absent for none."
+              },
+              "fixture_effectiveness": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "standard_flow",
+                  "low_flow",
+                  "user_defined",
+                  null
+                ],
+                "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+              },
+              "fixture_effectiveness_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "x-unit": "fraction",
+                "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
               }
             }
           },
@@ -89348,7 +89486,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.create`
 
-Create one Hot Water System. Unless values give them, its tap points and piping calculation method are absent. Owner: `ph_composer.mechanical`.
+Create one Hot Water System. Unless values give them, its tap points, piping calculation method and fixtures are absent. With no fixture choice it exports as low flow. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Hot Water System. Creates one version-owned definition.
 
@@ -89493,6 +89631,29 @@ Params:
                   "minimum": 1,
                   "maximum": 4,
                   "description": "The piping calculation method, 1 to 4; absent for none."
+                },
+                "fixture_effectiveness": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "standard_flow",
+                    "low_flow",
+                    "user_defined",
+                    null
+                  ],
+                  "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                },
+                "fixture_effectiveness_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "x-unit": "fraction",
+                  "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                 }
               }
             },
@@ -89552,6 +89713,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "The new Hot Water System's values; name is required and every other value takes its default."
@@ -89755,6 +89939,29 @@ Params:
                   "minimum": 1,
                   "maximum": 4,
                   "description": "The piping calculation method, 1 to 4; absent for none."
+                },
+                "fixture_effectiveness": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "standard_flow",
+                    "low_flow",
+                    "user_defined",
+                    null
+                  ],
+                  "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                },
+                "fixture_effectiveness_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "x-unit": "fraction",
+                  "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                 }
               }
             },
@@ -89814,6 +90021,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -90068,6 +90298,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "The values to change; any not given stay. Null removes an optional value."
@@ -90208,6 +90461,29 @@ Params:
                   "minimum": 1,
                   "maximum": 4,
                   "description": "The piping calculation method, 1 to 4; absent for none."
+                },
+                "fixture_effectiveness": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "standard_flow",
+                    "low_flow",
+                    "user_defined",
+                    null
+                  ],
+                  "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                },
+                "fixture_effectiveness_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "x-unit": "fraction",
+                  "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                 }
               }
             },
@@ -90267,6 +90543,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -134205,8 +134504,9 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | --- | --- |
 | `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
+| `mechanical.hot_water_fixtures_not_exported` | A Hot Water System's fixture choice does not reach WUFI-Passive and METr, because its calculation method carries none or another System of its Building Segment differs; the finding gives what they get. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
-| `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods; PHX then falls back to its default, so WUFI-Passive gets the floor method (4) and METr the unit method (3). |
+| `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods, or one method with different fixtures; PHX then falls back to its default, so WUFI-Passive gets the floor method (4) and METr the unit method (3), both with low flow fixtures. |
 | `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters. |
 | `mechanical.hp_climate_missing` | Heat pumps serve Zones, and the Model's climate lacks its monthly mean air temperatures or its two design temperatures, so the blended heat pump is left out. |
 | `mechanical.hp_cooling_over_200kw` | A Building Segment's blended cooling is over 200 kW (682 kBtu/h); PH-Composer exports it as one system and PHX splits it for WUFI-Passive. |
@@ -134591,3 +134891,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.135 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment takes phius_2024_core and phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default stays phius_2021_core. |
 | 1.136 | 2026-12-16 | A piping run's display_name starts with its Piping group's name, as Unit A Trunk 1, in ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, not per Hot Water System. Identifiers are unchanged. |
 | 1.137 | 2026-12-16 | Each Building Segment exports the source energy and CO2e factors of its certification program, where PHX's defaults were written before: grid electricity is 2.014 for Phius 2024, 1.832 for Phius 2021 and 2.8 for Phius 2018. The extension ph_composer.certification.segment gains a number per fuel to enter in their place and energy_factor_source, each of which a payload may leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; and certification.energy_factor_mismatch and certification.energy_factor_not_published are new. |
+| 1.138 | 2026-12-16 | Hot Water System records add optional fixture_effectiveness (standard_flow, low_flow or user_defined) and fixture_effectiveness_value, above 0 and up to 1. ph_composer.mechanical.hot_water_systems.list and .all and ph_composer.mechanical.preflight add mechanical.hot_water_fixtures_not_exported for a choice WUFI-Passive and METr do not get; mechanical.hot_water_method_mixed also covers Systems of one method with different fixtures; and the export's hot_water rows add segment, piping_calc_method, the fixtures written and fixture_choice. |

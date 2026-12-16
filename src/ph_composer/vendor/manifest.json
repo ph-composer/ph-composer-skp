@@ -236,9 +236,9 @@
       "sha256": "1fb995863730022a02d74d13d8cb12fb4e25a60a4e7dbcc6ea02e88e991d6976"
     },
     "html/features/mechanical/equipment_table.js": {
-      "bytes": 25024,
+      "bytes": 25059,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6bdfc81400c50791ada34a6b151e94c1afca317437c4f3e3b247b0f8e477ed66"
+      "sha256": "b257d7670ca3d4f906d0834a2bfe2bc790371884d4549ca74b49c0f64130b1e7"
     },
     "html/features/mechanical/fans.js": {
       "bytes": 8575,
@@ -261,9 +261,9 @@
       "sha256": "f7e22dec4511d3c2806dd8912de1b511434b80c5750fce518763c1d3b3a8f9a6"
     },
     "html/features/mechanical/hot_water.js": {
-      "bytes": 15765,
+      "bytes": 19258,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "3b0f37747e5edacb6fdc45cc7998858a3891fc25d5be0243de2cb075c1c1fa51"
+      "sha256": "5a327d3e2b5f69b35809c6d2452478a446e0702aa493de80936bf29019dbf1d9"
     },
     "html/features/mechanical/hot_water_heaters.js": {
       "bytes": 9195,
@@ -276,9 +276,9 @@
       "sha256": "24318afc58eb927c63add9a3c1dc82d7df8fc63ca58cd571c740583d9b1c20e9"
     },
     "html/features/mechanical/mechanical.css": {
-      "bytes": 7706,
+      "bytes": 7850,
       "mime": "text/css; charset=utf-8",
-      "sha256": "97a0e308761ce9b99bfe4868064e9b59cd0b0de417b65f48645db2ed6ed2a13a"
+      "sha256": "62287740fcf75176dd6bd255fc0fc1d10c5b2013f20026fed7df5f6ce6ec8472"
     },
     "html/features/mechanical/optional_values.js": {
       "bytes": 14523,
@@ -1031,9 +1031,9 @@
       "sha256": "d3c8ea8fd9885f3a10cc572a4829e4425b2d73e4a9e53b6013b9c25da2991845"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
-      "bytes": 20641,
+      "bytes": 21934,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "285330d0449382db3493665fd32b20a8cb5d041c8b438fd9a4a1586519638403"
+      "sha256": "c4338b1e7e958fac84457c106fa8527166e0450951c859369b13318b51f81f94"
     },
     "python/ph_composer_translation/contract/piping_records.py": {
       "bytes": 7613,
@@ -1086,9 +1086,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 42340,
+      "bytes": 43901,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "68832303907fa7cb4b1d7dfc17e55b90faf316310216d47d0d295fdfec95377e"
+      "sha256": "5ea31270752547fb3ea51960440cd2d72c372acd9eb171b5a09381c106211812"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,

@@ -56,8 +56,10 @@ from . import stack
 from .contract import JSONValue, RecordError
 from .contract.mechanical_records import (
     EXHAUST_CLASSES,
+    FIXTURE_CHOICES,
     TANK_SLOTS,
     UNIT_FIELDS,
+    USER_DEFINED_FIXTURES,
     ElectricHeaterRecord,
     FanRecord,
     HeaterValues,
@@ -264,6 +266,7 @@ HEATER_ATTRIBUTES = {
 class TranslatedHotWater:
     source: HotWaterRecord
     zone_name: str
+    segment: str
     system: Any
 
     @property
@@ -303,9 +306,33 @@ def hot_water_system(record: HotWaterRecord) -> Any:
     for heater in record.heaters:
         system.add_heater(hot_water_heater(heater))
     if record.piping_calc_method is not None:
-        methods = stack.load("honeybee_phhvac.hot_water_piping_method")
-        system.piping_method = methods.PhHwPipingMethodBuilder.from_calc_method(record.piping_calc_method)
+        system.piping_method = piping_method(record)
     return system
+
+
+def piping_method(record: HotWaterRecord) -> Any:
+    """honeybee-ph's object for the System's calculation method, with its fixture choice where the method carries one.
+    With no choice it keeps honeybee-ph's default, low flow."""
+    methods = stack.load("honeybee_phhvac.hot_water_piping_method")
+    built = methods.PhHwPipingMethodBuilder.from_calc_method(record.piping_calc_method)
+    if record.fixture_effectiveness is not None and hasattr(built, "fixture_effectiveness"):
+        number = FIXTURE_CHOICES[record.fixture_effectiveness]
+        built.fixture_effectiveness = methods.PhHwFixtureEffectiveness(number)
+        if record.fixture_effectiveness_value is not None:
+            built.fixture_effectiveness_value = record.fixture_effectiveness_value
+    return built
+
+
+def method_fields(method: Any) -> dict[str, JSONValue]:
+    """A piping method's number, and the fixture choice it carries with a user-defined choice's number: None for each
+    it does not have."""
+    selection = getattr(method, "fixture_effectiveness", None)
+    choice = None if selection is None else next(k for k, n in FIXTURE_CHOICES.items() if n == selection.number)
+    return {
+        "piping_calc_method": None if method is None else method.calc_method,
+        "fixture_effectiveness": choice,
+        "fixture_effectiveness_value": method.fixture_effectiveness_value if choice == USER_DEFINED_FIXTURES else None,
+    }
 
 
 def digest(system: Any) -> str:
@@ -326,7 +353,7 @@ class HotWaterSection(Section[HotWaterRecord, TranslatedHotWater]):
 
     def translate(self, record: HotWaterRecord, inputs: Inputs) -> TranslatedHotWater:
         zone = inputs.get(ZONES, record.zone_id)
-        return TranslatedHotWater(record, zone.source.name, hot_water_system(record))
+        return TranslatedHotWater(record, zone.source.name, zone.source.building_segment, hot_water_system(record))
 
     def attach(self, host: Any, objects: Sequence[TranslatedHotWater]) -> None:
         """A Room holds one hot water system, which Ruby's one Hot Water System per Zone makes structural."""
@@ -366,11 +393,13 @@ class HotWaterSection(Section[HotWaterRecord, TranslatedHotWater]):
 
 
 def system_fields(system: Any) -> dict[str, JSONValue]:
-    """What a row reports of its system and conformance reads back: identifiers, tap points as stored, each slot's
-    tank identifier and capacity, the heaters' identifiers in order, and the digest of the whole."""
+    """What a row reports of its system and conformance reads back: identifiers, tap points as stored, its piping
+    method and fixtures, each slot's tank identifier and capacity, the heaters' identifiers in order, and the digest
+    of the whole."""
     values: dict[str, JSONValue] = {
         "system_identifier": system.identifier,
         "number_tap_points": system._number_tap_points,
+        **method_fields(system.piping_method),
         "heater_identifiers": sorted(heater.identifier for heater in system.heaters),
     }
     for slot in TANK_SLOTS:
@@ -388,7 +417,9 @@ def hot_water_row(item: TranslatedHotWater) -> dict[str, JSONValue]:
         "item_id": record.item_id,
         "zone_id": record.zone_id,
         "zone_name": item.zone_name,
+        "segment": item.segment,
         "display_name": record.display_name,
+        "fixture_choice": record.fixture_effectiveness,
         **system_fields(item.system),
     }
 
