@@ -14017,6 +14017,147 @@ Example params:
 {}
 ```
 
+### `ph_composer.certification.export_preflight`
+
+Phius certification export checks: a Building Segment with no number of floors whose Zones are on more than one Level. Never blocks. Owner: `ph_composer.certification`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "repairs"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "section",
+          "object_id",
+          "message",
+          "blocks_export"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record the finding is about."
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocks_export": {
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "description": "A view command that shows what the finding is about.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "checked",
+          "action",
+          "params"
+        ],
+        "description": "An action the export workflow offers to run before exporting.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "action": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.certification.segment.get`
 
 One Building Segment's Phius certification settings, with the defaults where it has none. Owner: `ph_composer.certification`.
@@ -14068,7 +14209,8 @@ Result:
         "program",
         "use",
         "status",
-        "type"
+        "type",
+        "number_of_floors"
       ],
       "properties": {
         "category": {
@@ -14114,9 +14256,17 @@ Result:
             "retrofit",
             "mixed"
           ]
+        },
+        "number_of_floors": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "The number of total full-height floors, a basement included; null while none is entered, which exports as 1."
         }
       },
-      "description": "The five settings: the stored payload when it is understood, else the defaults."
+      "description": "The six settings: the stored payload when it is understood, else the defaults."
     },
     "stored": {
       "type": "boolean",
@@ -64675,6 +64825,11 @@ Result:
               "recoverable": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "levels": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
               }
             }
           }
@@ -64742,6 +64897,11 @@ Result:
               "recoverable": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "levels": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
               }
             }
           }
@@ -64928,6 +65088,11 @@ Result:
         "recoverable": {
           "type": "integer",
           "minimum": 0
+        },
+        "levels": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
         }
       }
     }
@@ -65038,6 +65203,11 @@ Result:
               "recoverable": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "levels": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
               }
             }
           }
@@ -65070,7 +65240,7 @@ Example params:
 
 ### `ph_composer.zones.options.usage`
 
-Live and recoverable Zone usage of one option. Owner: `ph_composer.zones`.
+Live and recoverable Zone usage of one option, and on a Building Segment how many Levels its Zones are on. Owner: `ph_composer.zones`.
 
 Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, `zone.option_duplicate`, `zone.option_export_conflict`, `zone.option_last_segment`, `zone.options_adoption_required`, `zone.options_conflict`, and the `query` common set.
 
@@ -65119,6 +65289,11 @@ Result:
     "recoverable": {
       "type": "integer",
       "minimum": 0
+    },
+    "levels": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
     }
   }
 }
@@ -133861,6 +134036,12 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `building_version.last_version` | Cannot delete the last Building Version. |
 | `building_version.not_rebuildable` | The lost Building Version cannot be rebuilt. |
 
+### `ph_composer.certification`
+
+| Code | Meaning |
+| --- | --- |
+| `certification.floors_not_set` | A Building Segment has no number of floors and its Zones are on more than one Level, so it exports as one floor. |
+
 ### `ph_composer.climate`
 
 | Code | Meaning |
@@ -134282,3 +134463,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.129 | 2026-12-13 | ph_composer.building_versions.list adds lost status; switch adds optional loose_action and erased_loose_count; new user-only rebuild, discard_lost, and finish_native_copy actions plus Scene visibility, lost-version, and native Building Group copy watchers. |
 | 1.130 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump is new (heating_coverage, 0 to 1 or null), saved through ph_composer.zones.save_segment_settings and read by the new ph_composer.mechanical.segment_heat_pump.get. A blended heat pump now exports what its Segment's Electric Heaters leave of the space heating, or the share entered, instead of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment (electric_heaters), and ph_composer.mechanical.preflight adds mechanical.segment_heating_coverage. |
 | 1.131 | 2026-12-16 | In a file with Building Versions, ph_composer.spaces.create places a Space drawn outside every version in the active one, returns adopted_into_version, version_id and version_name, and refuses, as zones.make does, where that version cannot take it. Spaces reads and the export preflight report a Space left outside as space.outside_version, and the new ph_composer.spaces.adopt_outside moves it in. |
+| 1.132 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment gains number_of_floors, a whole number of 1 or more or null, which a payload may leave out; the export writes it to honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The new ph_composer.certification.export_preflight warns certification.floors_not_set, and certification export result rows gain name, number_of_floors and number_of_floors_entered. |

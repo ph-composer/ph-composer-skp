@@ -60,13 +60,15 @@
           "category": "residential",
           "export_identifier": "bseg_2526c620c18174be",
           "id": "bsg_FIXED0000001",
+          "name": "House",
+          "number_of_floors": null,
           "program": "phius_2021_core",
           "status": "in_planning",
           "type": "new_construction",
           "use": "residential"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.climate.export.site": {
       "records": [

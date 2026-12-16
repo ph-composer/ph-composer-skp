@@ -2,9 +2,10 @@
 `features/certification/export.rb`; context/CONTRACTS.md, "Building Segment settings").
 
 One record per exported Building Segment, named by its `bseg_` export identifier, which is the identifier of the
-one `BldgSegment` its Rooms share. Ruby has applied the defaults; this maps each value to honeybee-ph's
+one `BldgSegment` its Rooms share. Ruby has applied the defaults; this maps each choice to honeybee-ph's
 `PhiusCertification` enum and sets it on that shared object, attached at `SEGMENT`, so the `Site` the Site
-section set is kept. Conformance reads the five values back from the reloaded model.
+section set is kept. The number of floors sets `num_floor_levels`, 1 where none was entered. Conformance reads the
+six values back from the reloaded model.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .contract import JSONValue, RecordError, as_text
+from .contract import JSONValue, RecordError, as_text, whole
 from .sections import SEGMENT, Attachment, Inputs, Section
 
 CERTIFICATION_SECTION_ID = "ph_composer.certification.export.segments"
@@ -54,14 +55,21 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
         {"new_construction": "1-NEW_CONSTRUCTION", "retrofit": "2-RETROFIT", "mixed": "3-MIXED"},
     ),
 }
+#: The record field that sets `num_floor_levels`, and what a Segment with none entered exports. Ruby's
+#: `Certification::Segment` names the same two.
+FLOORS = "number_of_floors"
+DEFAULT_FLOORS = 1
 
 
 @dataclass(frozen=True)
 class CertificationRecord:
     identifier: str
     export_identifier: str
-    #: Each field's honeybee-ph value, by record field.
+    name: str
+    #: Each choice's honeybee-ph value, by record field.
     values: tuple[tuple[str, str], ...]
+    #: As entered, or None.
+    floors: int | None
 
 
 def _value(enum: Any) -> str:
@@ -69,9 +77,14 @@ def _value(enum: Any) -> str:
     return str(enum.value)
 
 
+def _exported_floors(record: CertificationRecord) -> int:
+    """The number of floors the Segment exports with."""
+    return DEFAULT_FLOORS if record.floors is None else record.floors
+
+
 class CertificationSection(Section[CertificationRecord, CertificationRecord]):
     id = CERTIFICATION_SECTION_ID
-    versions = frozenset({1})
+    versions = frozenset({2})
     object_type = CertificationRecord
     attaches = Attachment(SEGMENT, lambda item: item.export_identifier)
 
@@ -84,28 +97,42 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
             if not isinstance(value, str) or value not in choices:
                 raise RecordError(f"certification {identifier} {field} must be one of {', '.join(choices)}")
             values.append((field, choices[value]))
-        return CertificationRecord(identifier, export_identifier, tuple(values))
+        if FLOORS not in raw:
+            raise RecordError(f"certification {identifier} {FLOORS} is missing")
+        entered = raw[FLOORS]
+        floors = None if entered is None else whole(entered, f"certification {identifier} {FLOORS}", minimum=1)
+        name = as_text(raw.get("name"), f"certification {identifier} name")
+        return CertificationRecord(identifier, export_identifier, name, tuple(values), floors)
 
     def translate(self, record: CertificationRecord, inputs: Inputs) -> CertificationRecord:
         return record
 
     def attach(self, host: Any, objects: Sequence[CertificationRecord]) -> None:
-        """Sets the five values on the `PhiusCertification` of the one `BldgSegment` the Segment's Rooms share."""
+        """Sets the choices on the `PhiusCertification` of the one `BldgSegment` the Segment's Rooms share, and its
+        number of floors."""
         if len(objects) != 1:
             raise RecordError(f"Building Segment {host.identifier} has more than one certification record")
+        record = objects[0]
         certification = host.phius_certification
-        for field, value in objects[0].values:
+        for field, value in record.values:
             setattr(certification, FIELDS[field][0], value)
+        host.num_floor_levels = _exported_floors(record)
 
     def result_fields(self, objects: Mapping[str, CertificationRecord]) -> Mapping[str, JSONValue]:
         rows: list[JSONValue] = [
-            {"export_identifier": item.export_identifier, **dict(item.values)}
+            {
+                "export_identifier": item.export_identifier,
+                "name": item.name,
+                **dict(item.values),
+                FLOORS: _exported_floors(item),
+                f"{FLOORS}_entered": item.floors is not None,
+            }
             for _identifier, item in sorted(objects.items())
         ]
         return {"building_segments": rows}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
-        """Every reported Building Segment is in the reloaded model and carries the five values set."""
+        """Every reported Building Segment is in the reloaded model and carries the six values set."""
         segments = {
             segment.identifier: segment for segment in (room.properties.ph.ph_bldg_segment for room in model.rooms)
         }
@@ -122,3 +149,8 @@ class CertificationSection(Section[CertificationRecord, CertificationRecord]):
                     raise ValueError(
                         f"Building Segment {segment.identifier} {field} is {actual}, not {row.get(field)} as set"
                     )
+            if segment.num_floor_levels != row.get(FLOORS):
+                raise ValueError(
+                    f"Building Segment {segment.identifier} {FLOORS} is {segment.num_floor_levels}, "
+                    f"not {row.get(FLOORS)} as set"
+                )

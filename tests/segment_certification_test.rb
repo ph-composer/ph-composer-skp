@@ -26,11 +26,11 @@ class SegmentCertificationTest < PhComposerTestCase
   FIXTURE = File.join(TESTS_ROOT, "fixtures", "segments", "certification_extraction.json")
   CHOICES = File.join(TESTS_ROOT, "fixtures", "segments", "certification_choices.json")
   HOUSE = { "category" => "residential", "program" => "phius_2018_zero", "use" => "other", "status" => "complete",
-            "type" => "mixed" }.freeze
+            "type" => "mixed", "number_of_floors" => 4 }.freeze
   ADU = { "category" => "non_residential", "program" => "phius_2021_zero", "use" => "school",
-          "status" => "under_construction", "type" => "retrofit" }.freeze
+          "status" => "under_construction", "type" => "retrofit", "number_of_floors" => 2 }.freeze
   SPARE = { "category" => "non_residential", "program" => "phius_2015", "use" => "office_administrative",
-            "status" => "complete", "type" => "retrofit" }.freeze
+            "status" => "complete", "type" => "retrofit", "number_of_floors" => 3 }.freeze
 
   def setup
     super
@@ -46,7 +46,7 @@ class SegmentCertificationTest < PhComposerTestCase
   def test_the_choices_the_translation_and_the_section_map_are_these
     write_or_compare(CHOICES, { "choices" => C::Segment::CHOICES, "defaults" => C::Segment::DEFAULTS })
     assert_equal C::Segment::FIELDS, C::Segment::DEFAULTS.keys
-    assert(C::Segment::DEFAULTS.all? { |field, value| C::Segment::CHOICES.fetch(field).include?(value) })
+    assert(C::Segment::CHOICES.all? { |field, values| values.include?(C::Segment::DEFAULTS.fetch(field)) })
   end
 
   def test_a_segment_reads_the_defaults_until_saved_then_its_values_in_one_undo_step
@@ -73,7 +73,8 @@ class SegmentCertificationTest < PhComposerTestCase
     house = segment_id("House")
     revision = @session.revision
     [HOUSE.merge("program" => "phius_2024_core"), HOUSE.reject { |field, _| field == "type" },
-     HOUSE.merge("note" => "x")].each do |payload|
+     HOUSE.merge("note" => "x"), HOUSE.merge("number_of_floors" => 0), HOUSE.merge("number_of_floors" => 2.5),
+     HOUSE.merge("number_of_floors" => "3")].each do |payload|
       outcome = save(house, payload)
       assert_equal %w[refused validation.failed], outcome.values_at("status", "code"), outcome.inspect
     end
@@ -81,6 +82,20 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_equal false, query(C::READ, "id" => house).fetch("stored")
     assert_equal "target.not_found", API.query(:context => @context, :name => C::READ,
                                                :params => { "id" => "bsg_Ab12Cd34Ef56" }).fetch("code")
+  end
+
+  # Settings stored before the number of floors existed hold the five choices alone.
+  def test_a_payload_with_no_number_of_floors_is_understood_and_reads_null
+    reference
+    house = segment_id("House")
+    completed(save(house, HOUSE.reject { |field, _| field == "number_of_floors" }))
+
+    read = query(C::READ, "id" => house)
+    assert_equal "understood", read.fetch("extension_status")
+    assert_equal HOUSE.merge("number_of_floors" => nil), read.fetch("values")
+    assert_empty preflight.select { |row| row.fetch("blocks_export") }
+    row = extract.document.dig("sections", SECTION, "records").find { |record| record.fetch("id") == house }
+    assert_nil row.fetch("number_of_floors")
   end
 
   def test_the_settings_go_with_a_deleted_segment_and_a_merge_keeps_the_survivors_only
@@ -125,6 +140,41 @@ class SegmentCertificationTest < PhComposerTestCase
     refute_includes JSON.generate(extraction.document), "phius_2015", "Spare's settings stay in the Model"
     completed(save(segment_id("ADU"), ADU))
     write_or_compare(FIXTURE, stable(extract.document))
+  end
+
+  # House's Living and Kitchen are on two Levels; the ADU's one Zone is on one.
+  def test_the_preflight_warns_where_zones_are_on_several_levels_and_no_number_of_floors_is_entered
+    reference(:kitchen_level => "L2")
+    house = segment_id("House")
+    levels = query("#{O::PREFIX}.all").fetch("building_segments").to_h do |row|
+      [row.dig("values", "name"), row.dig("usage", "levels")]
+    end
+    assert_equal({ "ADU" => 1, "House" => 2, "Spare" => 0 }, levels)
+
+    rows = floors_rows
+    assert_equal [[house, SECTION, false]], rows.map { |row| row.values_at("object_id", "section", "blocks_export") }
+    assert_match(/House has no number of floors, so it exports as 1, and its Zones are on 2 Levels/,
+                 rows.first.fetch("message"))
+
+    completed(save(house, HOUSE.merge("number_of_floors" => 1)))
+    assert_empty floors_rows, "an entered number is the user's, whatever the Levels"
+  end
+
+  def test_the_preflight_leaves_out_zones_with_no_level
+    reference(:kitchen_level => nil)
+    assert_empty floors_rows
+  end
+
+  def test_the_report_gives_each_number_of_floors_and_marks_one_not_entered
+    row = { "export_identifier" => "bseg_1", "name" => "House <1>", "number_of_floors" => 4,
+            "number_of_floors_entered" => true }
+    html = C::SegmentExport.report(
+      { "building_segments" => [row, row.merge("name" => "ADU", "number_of_floors" => 1,
+                                               "number_of_floors_entered" => false)] }, "si"
+    ).join
+    assert_includes html, "<td>ADU</td><td>1 (not entered)</td>"
+    assert_includes html, "<td>House &lt;1&gt;</td><td>4</td>"
+    assert_empty C::SegmentExport.report({}, "si")
   end
 
   def test_an_invalid_stored_payload_blocks_the_preflight_and_the_export_on_any_segment
@@ -223,18 +273,19 @@ class SegmentCertificationTest < PhComposerTestCase
   # Living (x 0 to 5 m, y 0 to 4 m) and Kitchen (y 10 to 14 m) in House and Annex (x 10 to 14 m) in ADU, each
   # 3 m high with every Face classified and sharing none, then Spare, a third Segment no Zone names. Segment
   # names hold no space, which PHX's merge of a Segment's Rooms refuses.
-  def reference
+  def reference(kitchen_level: "L1")
     @model.entities << box(1000, "L", "Living", "House", [0, 5, 0, 4]) <<
-      box(3000, "K", "Kitchen", "House", [0, 5, 10, 14]) << box(2000, "A", "Annex", "ADU", [10, 14, 0, 4])
+      box(3000, "K", "Kitchen", "House", [0, 5, 10, 14], :level => kitchen_level) <<
+      box(2000, "A", "Annex", "ADU", [10, 14, 0, 4])
     adopt_zone_options
     create_zone_option("building_segment", "Spare")
   end
 
-  def box(base, letter, name, segment, (x0, x1, y0, y1))
+  def box(base, letter, name, segment, (x0, x1, y0, y1), level: "L1")
     faces = box_faces(base, letter, [x0, x1, y0, y1])
     group = Sketchup::Group.new(base, Sketchup::Entities.new(faces), :name => name)
     write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
-                              :building_segment => segment, :level => "L1")
+                              :building_segment => segment, :level => level)
     group
   end
 
@@ -310,6 +361,10 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def preflight
     completed(API.export_preflight(:context => @context)).fetch("findings")
+  end
+
+  def floors_rows
+    preflight.select { |row| row.fetch("code") == C::FLOORS_NOT_SET }
   end
 
   def extract

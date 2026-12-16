@@ -9,9 +9,10 @@
   ];
   var AUTHORING_OPTIONS = {
     building_segments: [{ id: "bsg_house", schema_version: 1, values: {
-      name: "House", colour: "#268589", export_identifier: "segment_house" }, usage: { live: 2, recoverable: 1 } },
+      name: "House", colour: "#268589", export_identifier: "segment_house" },
+      usage: { live: 2, recoverable: 1, levels: 2 } },
       { id: "bsg_annex", schema_version: 1, values: { name: "Annex", colour: "#5588BB",
-        export_identifier: "segment_annex" }, usage: { live: 0, recoverable: 0 } }],
+        export_identifier: "segment_annex" }, usage: { live: 0, recoverable: 0, levels: 0 } }],
     levels: [{ id: "lvl_ground", schema_version: 1, values: { name: "Ground", colour: "#9977AA" },
       usage: { live: 1, recoverable: 1 } },
       { id: "lvl_upper", schema_version: 1, values: { name: "Upper", colour: "#CB7854" },
@@ -1063,9 +1064,9 @@
     dense.zoneOptions = {
       building_segments: [
         { id: "bsg_block_a", schema_version: 1, values: { name: "Block A", colour: "#268589",
-          export_identifier: "segment_block_a" }, usage: { live: 8, recoverable: 0 } },
+          export_identifier: "segment_block_a" }, usage: { live: 8, recoverable: 0, levels: 3 } },
         { id: "bsg_block_b", schema_version: 1, values: { name: "Block B", colour: "#5588BB",
-          export_identifier: "segment_block_b" }, usage: { live: 4, recoverable: 0 } }],
+          export_identifier: "segment_block_b" }, usage: { live: 4, recoverable: 0, levels: 3 } }],
       levels: [
         { id: "lvl_ground", schema_version: 1, values: { name: "Ground", colour: "#9977AA" },
           usage: { live: 4, recoverable: 0 } },

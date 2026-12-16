@@ -348,7 +348,9 @@ Segment with Zones moved in. `ph_composer.certification.segment.get` reads one S
 certification payload with its defaults applied, the read other features take it from;
 `ph_composer.programs.airtightness.get` reads one Segment's airtightness test result and wind exposure
 the same way, `ph_composer.mechanical.segment.get` its mechanical settings and `ph_composer.mechanical.segment_heat_pump.get` its heat
-pump's heating coverage.
+pump's heating coverage. Since API 1.132 the certification payload holds `number_of_floors`,
+`ph_composer.certification.export_preflight` warns `certification.floors_not_set`, and a Building Segment's `usage` gives
+the `levels` its Zones are on.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

@@ -17,11 +17,12 @@ from ph_composer_translation.program_sections import (
 )
 
 PROGRAM_SECTION_IDS = (SCHEDULES_SECTION_ID, PROGRAM_TYPES_SECTION_ID, ROOMS_SECTION_ID, SET_POINTS_SECTION_ID)
-SEGMENT_SECTION_IDS = (
-    "ph_composer.certification.export.segments",
-    "ph_composer.programs.export.airtightness",
-    "ph_composer.mechanical.export.segments",
-)
+#: Each Building-Segment section and the version it reads.
+SEGMENT_SECTIONS = {
+    "ph_composer.certification.export.segments": 2,
+    "ph_composer.programs.export.airtightness": 1,
+    "ph_composer.mechanical.export.segments": 1,
+}
 
 
 def without_programs(document: dict[str, Any]) -> dict[str, Any]:
@@ -33,7 +34,9 @@ def without_programs(document: dict[str, Any]) -> dict[str, Any]:
 def without_segments(document: dict[str, Any]) -> dict[str, Any]:
     """`document` with Program and Building-Segment sections emptied for tests that rewrite Zones."""
     without_programs(document)
-    document["sections"].update({section: {"version": 1, "records": []} for section in SEGMENT_SECTION_IDS})
+    document["sections"].update(
+        {section: {"version": version, "records": []} for section, version in SEGMENT_SECTIONS.items()}
+    )
     return document
 
 

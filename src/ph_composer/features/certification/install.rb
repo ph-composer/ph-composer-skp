@@ -5,17 +5,20 @@
 # honeybee-ph BldgSegment. It requires Zones, which owns the Segment, its settings dialog and Save; no Zones file
 # names it (context/EXTENSIBILITY.md, "Building Segment settings").
 #
-#   segment.rb   the extension: its five fields, their values and defaults, and the read with defaults applied
-#   export.rb    the export section: one record per exported Building Segment
+#   segment.rb     the extension: its six fields, their values and defaults, and the read with defaults applied
+#   export.rb      the export section, one record per exported Building Segment, and its part of the report
+#   preflight.rb   the warning for a Segment on several Levels with no number of floors
 #
 # The panel half is html/features/certification/section.js.
 module PhComposer
   module Certification
     FEATURE_ID = "ph_composer.certification"
+    FLOORS_NOT_SET = "certification.floors_not_set"
   end
 end
 
 require_relative "segment"
+require_relative "preflight"
 require_relative "export"
 
 module PhComposer
@@ -25,10 +28,14 @@ module PhComposer
     SEGMENT_ID = SchemaShapes.id("bsg", "The Building Segment.").freeze
     VALUES = SchemaShapes.object(Segment::CHOICES.to_h do |field, values|
       [field, { "type" => "string", "enum" => values }]
-    end).freeze
+    end.merge(
+      Segment::FLOORS => { "type" => %w[integer null], "minimum" => 1,
+                           "description" => "The number of total full-height floors, a basement included; null while " \
+                                            "none is entered, which exports as #{Segment::DEFAULT_FLOORS}." }
+    )).freeze
     READ_RESULT = SchemaShapes.object({
       "id" => SEGMENT_ID,
-      "values" => SchemaShapes.described(VALUES, "The five settings: the stored payload when it is understood, " \
+      "values" => SchemaShapes.described(VALUES, "The six settings: the stored payload when it is understood, " \
                                                  "else the defaults."),
       "stored" => { "type" => "boolean", "description" => "Whether the values are a stored payload." },
       "extension_status" => { "type" => %w[string null],
@@ -48,6 +55,7 @@ module PhComposer
                           :examples => [{ "id" => "bsg_Ab12Cd34Ef56" }]) do |request|
         Segment.read(request, request.params.fetch("id"))
       end
+      Preflight.install(feature)
       SegmentExport.install(feature)
     end
   end

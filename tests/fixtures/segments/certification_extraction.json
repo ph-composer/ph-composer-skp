@@ -60,6 +60,8 @@
           "category": "non_residential",
           "export_identifier": "bseg_d6e6d36e20e0d1ed",
           "id": "bsg_FIXED0000001",
+          "name": "ADU",
+          "number_of_floors": 2,
           "program": "phius_2021_zero",
           "status": "under_construction",
           "type": "retrofit",
@@ -69,13 +71,15 @@
           "category": "residential",
           "export_identifier": "bseg_2526c620c18174be",
           "id": "bsg_FIXED0000002",
+          "name": "House",
+          "number_of_floors": 4,
           "program": "phius_2018_zero",
           "status": "complete",
           "type": "mixed",
           "use": "other"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.climate.export.site": {
       "records": [
