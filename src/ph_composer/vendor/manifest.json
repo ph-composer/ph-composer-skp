@@ -301,9 +301,9 @@
       "sha256": "03ed598105eb91f360a2e9535c32123ab08db04198f83e10c51c352394441fa3"
     },
     "html/features/mechanical/segment_settings.js": {
-      "bytes": 8894,
+      "bytes": 9105,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b87700cf2cfc09de02db08820414425e58f18616179c90d9fc076f7d6ebd4578"
+      "sha256": "18b90cc9b85bd8e5bc5745bcc387287574414532b6fef74a991ea25555af95f3"
     },
     "html/features/mechanical/serves.js": {
       "bytes": 17190,
@@ -316,9 +316,9 @@
       "sha256": "e96bd2c8e94a83789b7dc7e6c6d94881916c6c7ef158d2b806b584c2c6bfa01f"
     },
     "html/features/mechanical/ventilators.js": {
-      "bytes": 10050,
+      "bytes": 10625,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b1f410e5e479269353893963d6024c8fdbd3e9779174f2658fd8f4d92efd19d7"
+      "sha256": "7106591c46c32cee6a156eb60f5d33c7f348e7decf2f5423559d6d647c52f229"
     },
     "html/features/piping/assign_bar.js": {
       "bytes": 11065,
@@ -1031,9 +1031,9 @@
       "sha256": "d3c8ea8fd9885f3a10cc572a4829e4425b2d73e4a9e53b6013b9c25da2991845"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
-      "bytes": 21934,
+      "bytes": 22266,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "c4338b1e7e958fac84457c106fa8527166e0450951c859369b13318b51f81f94"
+      "sha256": "736df7164676963f16d24295a85b3c474435bc27b9c278623672998ba49b69d8"
     },
     "python/ph_composer_translation/contract/piping_records.py": {
       "bytes": 7613,
@@ -1086,9 +1086,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 43901,
+      "bytes": 44001,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "5ea31270752547fb3ea51960440cd2d72c372acd9eb171b5a09381c106211812"
+      "sha256": "4c4a2b489a96227f2c2fe9d8eaa22988d362ad072f5d0f45a412dd6a5fc33adf"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,

@@ -8,6 +8,7 @@ devices, and the shared case, ERV-1 on both, gives one, which every Space names.
 from __future__ import annotations
 
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 
@@ -46,6 +47,7 @@ def test_the_base_case_gives_two_ventilation_devices_each_named_by_its_rooms_spa
         assert device.params.sensible_heat_recovery == rows[name]["sensible_heat_recovery"]
         assert device.params.latent_heat_recovery == rows[name]["latent_heat_recovery"]
         assert device.params.electric_efficiency == rows[name]["electric_efficiency_wh_m3"]
+        assert device.params.has_summer_bypass is rows[name]["has_summer_bypass"]
     spaces = [space for zone in variant.building.zones for space in zone.spaces]
     assert len(spaces) == 2
     assert sorted(space.vent_unit_id_num for space in spaces) == sorted(device.id_num for device in devices.values())
@@ -53,6 +55,23 @@ def test_the_base_case_gives_two_ventilation_devices_each_named_by_its_rooms_spa
     xml = xml_builder.generate_WUFI_XML_from_object(project)
     assert xml.count("<Name>ERV-1</Name>") == 1 and xml.count("<Name>ERV-2</Name>") == 1
     assert sorted(name for name in metr_names(project) if name.startswith("ERV-")) == ["ERV-1", "ERV-2"]
+
+
+def test_a_summer_bypass_reaches_metr_and_wufi_passive() -> None:
+    """ERV-2 has none, entered; ERV-1 has no value, which exports as having one. Both files store the opposite."""
+    _value, project = converted(BASE)
+
+    metr = metr_builder.generate_metr_json_dict(project)
+    devices = [device for system in metr["lVariant"][0]["HVAC"]["lSystem"] for device in system["lDevice"]]
+    found = {device["n"]: device["noSByP"] for device in devices if device["n"].startswith("ERV-")}
+    assert found == {"ERV-1": False, "ERV-2": True}
+
+    root = ElementTree.fromstring(xml_builder.generate_WUFI_XML_from_object(project))
+    nodes = {str(node.findtext("Name")): node.find(".//NoSummerBypass") for node in root.iter("Device")}
+    assert {name: str(node.text).lower() for name, node in nodes.items() if node is not None} == {
+        "ERV-1": "false",
+        "ERV-2": "true",
+    }
 
 
 def test_the_shared_case_gives_one_ventilation_device_both_rooms_name() -> None:

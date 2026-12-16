@@ -948,7 +948,9 @@ naming the Zones. Since API 1.89 the export writes each served Zone's Room a ven
 `ph_composer.mechanical.preflight` lists the Ventilator export's findings before you export. Since API 1.90 the
 feature also requires Programs: each `ventilators.all` and `ventilators.list` row carries `balance`, the supply and
 extract summed over the Zones the export writes it to (a By Program Zone counts its Program's flow as both), and
-a preflight row about a Ventilator or a Zone carries `locate`, which `ph_composer.mechanical.locate` opens. `ph_composer.zones.occurrences`
+a preflight row about a Ventilator or a Zone carries `locate`, which `ph_composer.mechanical.locate` opens. API 1.139
+adds the Ventilator's optional `has_summer_bypass`, whether the unit has a summer bypass, and `summer_bypass_entered` on the
+export's rows; the Segment's `summer_bypass_mode` is the summer heat recovery mode. `ph_composer.zones.occurrences`
 reads every Zone occurrence without its Faces, for a feature that colours or assigns Zones. Since API 1.91 hot water
 is three more catalogs, `ph_composer.mechanical.hot_water_systems`, `hot_water_heaters` and `hot_water_tanks`, each
 with `list`, `all`, a snapshot section, `create`, `update`, `duplicate` and `delete`; a Heater or Tank names its

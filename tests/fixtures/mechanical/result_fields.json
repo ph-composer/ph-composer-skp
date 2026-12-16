@@ -13,8 +13,10 @@
     "electric_efficiency_wh_m3",
     "frost_protection_reqd",
     "temperature_below_defrost_used_c",
+    "has_summer_bypass",
     "in_conditioned_space",
     "subsoil_heat_exchange_efficiency",
-    "preheated_intake_temperature_c"
+    "preheated_intake_temperature_c",
+    "summer_bypass_entered"
   ]
 }
