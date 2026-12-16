@@ -23,6 +23,7 @@ module PhComposer
       HP_EQUIPMENT_INCOMPLETE = "mechanical.hp_equipment_incomplete"
       HP_COOLING_OVER_200KW = "mechanical.hp_cooling_over_200kw"
       SEGMENT_COOLING_MISMATCH = "mechanical.segment_cooling_mismatch"
+      SEGMENT_HEATING_COVERAGE = "mechanical.segment_heating_coverage"
       FAN_QUANTITY_NOT_IN_METR = "mechanical.fan_quantity_not_in_metr"
 
       DESCRIPTIONS = {
@@ -55,6 +56,9 @@ module PhComposer
                                  "exports it as one system and PHX splits it for WUFI-Passive.",
         SEGMENT_COOLING_MISMATCH => "A Building Segment's mechanical cooling switch disagrees with its blended heat " \
                                     "pump: on with no heat pump cooling in its export, or off with a blend that cools.",
+        SEGMENT_HEATING_COVERAGE => "A Building Segment's heat pump and electric heaters do not cover 100% of its " \
+                                    "space heating in all, so METr gives no results, or its electric heaters leave " \
+                                    "its heat pump nothing.",
         FAN_QUANTITY_NOT_IN_METR => "A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr " \
                                     "one exhaust device per Building Segment with one Fan's flow and no quantity; " \
                                     "its Power keeps the quantity. A METr export warning only."

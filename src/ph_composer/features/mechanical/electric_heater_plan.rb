@@ -8,8 +8,8 @@ module PhComposer
     #
     # One pair per (Electric Heater, exported Zone) whose heater list names it. Every pair of one heater carries the
     # same values under the heater's id, so honeybee-ph reloads one heating system for them all and PHX keys one
-    # device. A Zone may hold several heaters; their coverages are not summed or checked against each other or
-    # against a heat pump's. A heater that serves no Zone, and a Zone in no Building Segment, give no pair; each has
+    # device. A Zone may hold several heaters; HeatingCoverage sums their coverage per Building Segment beside the
+    # heat pump's. A heater that serves no Zone, and a Zone in no Building Segment, give no pair; each has
     # its finding.
     module ElectricHeaterPlan
       SLOT = "heater_ids"
@@ -37,6 +37,7 @@ module PhComposer
 
       def pair(item_id, item, zone)
         row = { "id" => "#{item_id}_#{zone.id}", "item_id" => item_id, "zone_id" => zone.id,
+                "segment" => zone.segment,
                 "identifier" => item_id, "display_name" => item.fetch("name"),
                 "percent_coverage" => item.fetch("percent_coverage") }
         item.key?("user_data") ? row.merge("user_data" => DeepCopy.call(item.fetch("user_data"))) : row

@@ -2,9 +2,9 @@
    coverage, the Zones it serves as chips with the Zone picker, then Manufacturer, Model and Notes, which the Columns
    menu can hide. Coverage is the share of the heating load the heater covers, stored as a fraction and shown and
    entered as a percentage (the `percent` quantity), so its drafts, guards and readback stay in the stored fraction.
-   A Zone may hold several heaters, so the picker adds a heater beside those a Zone holds and nothing is replaced;
-   coverages are not added up. Delete offers a replacement, or clearing, for the Zones it serves
-   (context/CONTRACTS.md, "Mechanical equipment"). */
+   A Zone may hold several heaters, so the picker adds a heater beside those a Zone holds and nothing is replaced.
+   Ruby adds up each Building Segment's coverages beside its heat pump's. Delete offers a replacement, or clearing,
+   for the Zones it serves (context/CONTRACTS.md, "Mechanical equipment"). */
 PhComposerUI.define("features/mechanical/electric_heaters", ["panel", "fields", "features/mechanical/systems",
   "features/mechanical/serves", "features/mechanical/equipment_table"],
 function (panel, fields, systems, serves, equipment) {

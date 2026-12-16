@@ -160,5 +160,6 @@ function (panel, ui, units, preferences, numbers, fields) {
     }
   });
 
-  return { NAMESPACE: NAMESPACE, BYPASS_MODES: BYPASS_MODES, DEFAULTS: DEFAULTS, rate: rate, temperature: temperature };
+  return { NAMESPACE: NAMESPACE, BYPASS_MODES: BYPASS_MODES, DEFAULTS: DEFAULTS, rate: rate, temperature: temperature,
+    row: row, number: number };
 });

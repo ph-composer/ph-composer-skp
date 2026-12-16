@@ -4,6 +4,7 @@
     "item_id",
     "zone_id",
     "zone_name",
+    "segment",
     "display_name",
     "identifier",
     "percent_coverage",

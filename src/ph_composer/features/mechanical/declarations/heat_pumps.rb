@@ -79,14 +79,26 @@ module PhComposer
         INDOOR_UNITS.id => { "values" => { "quantity" => 2 }, "expected_values" => { "quantity" => 1 } }
       }.freeze
       LIST_EXAMPLES = [{}, { "limit" => 20 }, { "fields" => %w[values export_ready] }].freeze
+      SHARE = { "type" => "number", "minimum" => 0 }.freeze
+      COVERAGE = Shapes.object({
+        "electric_heaters" => Shapes.described(SHARE, "The summed coverage of the Electric Heaters serving it."),
+        "automatic" => Shapes.described(SHARE, "What they leave, 0 when they cover it all or more."),
+        "entered" => Shapes.described({ "type" => %w[number null] }, "The share set in its heat pump settings; null " \
+                                                                     "for the automatic one."),
+        "heat_pump" => Shapes.described(SHARE, "The share its blended heat pump exports."),
+        "total" => Shapes.described(SHARE, "The sum METr reads, which must be 1.")
+      }).freeze
       SEGMENT = Shapes.object({
         "segment" => Shapes.described(Shapes::TEXT, "The Building Segment's name."),
+        "building_segment_id" => Shapes.described({ "type" => %w[string null] },
+                                                  "The Building Segment's record, whose settings hold its coverage."),
         "identifier" => Shapes.described(Shapes::TEXT, "The blended heat pump's identifier on every Room it is " \
                                                        "written to."),
         "display_name" => Shapes::TEXT,
         "zones" => Shapes.list(Shapes.object({ "zone_id" => Shapes::TEXT, "name" => Shapes::TEXT }),
                                :description => "The served Zones it is written to."),
         "outdoor_unit_ids" => Shapes.list(Shapes::TEXT, :description => "The outdoor units its indoor units name."),
+        "heating_coverage" => Shapes.described(COVERAGE, "Who covers the Segment's space heating, as fractions."),
         "result" => Shapes.described({ "type" => "object" },
                                      "The estimator's sections: climate (design temperatures in F, monthly means " \
                                      "and heating months), devices (each outdoor model's inputs in kBtu/h), weighted " \
@@ -95,7 +107,7 @@ module PhComposer
                                      "Energy Model) and export (the SI values the HBJSON carries).")
       }).freeze
       OBJECT_ID = Shapes.described({ "type" => %w[string null] }, "The record the finding is about; null for a " \
-                                                                  "Building Segment's or the climate's.").freeze
+                                                                  "Building Segment's cooling or the climate's.").freeze
       BLENDED_RESULT = Shapes.object({
         "climate" => Shapes.object({ "state" => { "type" => "string", "enum" => %w[complete missing] },
                                      "reason" => { "type" => %w[string null] } }),
@@ -258,8 +270,9 @@ module PhComposer
         feature.query(BLENDED, :description => "The blended air-source heat pump of each exported Building Segment, " \
                                                "read-only, in the Phius Heat Pump Performance Estimator's sections " \
                                                "(v25.1.2), from the outdoor models whose outdoor units have indoor " \
-                                               "units serving the Segment's Zones; with the climate it reads and " \
-                                               "every heat pump finding. Fans and pumps are left out.",
+                                               "units serving the Segment's Zones; with its heating coverage, " \
+                                               "the climate it reads and every heat pump finding. Fans and pumps " \
+                                               "are left out.",
                                :refuses => READ, :params => Shapes::NONE, :result => BLENDED_RESULT,
                                :examples => [{}]) { |request| HeatPumpReads.blended(request) }
         feature.snapshot_section(BLENDED_SECTION, :query => BLENDED, :dependencies => [:model])

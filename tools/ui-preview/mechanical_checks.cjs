@@ -420,6 +420,14 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.deepEqual(await blocks.locator(".mech-blend-title").allTextContents(), ["Apartments", "House"]);
   assert.deepEqual(await blocks.first().locator(".mech-blend-section").allTextContents(), ["Inputs for Energy Model",
     "Climate Information", "Pumps or Fans", "Performance Data", "Weighted Value Calculations"]);
+  assert.deepEqual(await blocks.locator(".mech-blend-lede").filter({ hasText: "Space heating" }).allTextContents(), [
+    "Space heating: heat pump 70 % (automatic), electric heaters 30 %, 100 % in all. Set the heat pump's share in the " +
+      "Building Segment's settings on the Zones tab.",
+    "Space heating: heat pump 50 % (entered), electric heaters 0 %, 50 % in all. Set the heat pump's share in the " +
+      "Building Segment's settings on the Zones tab."]);
+  assert.deepEqual(await blocks.locator("tr").filter({ hasText: "Space Heating Coverage" }).locator("td.is-number")
+    .allTextContents(), ["70 %", "50 %"]);
+  await pane.locator(".mech-blend-note").filter({ hasText: "House has 50% of its space heating covered" }).waitFor();
   await page.screenshot({ path: path.join(output, "heat-pumps-blended.png"), fullPage: true });
   await pane.getByRole("button", { name: "Copy the blended result's rows for the Phius estimator" }).click();
   await page.getByText("Copied the blended result for the Phius estimator.").waitFor();

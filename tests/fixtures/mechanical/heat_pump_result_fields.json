@@ -6,6 +6,7 @@
     "segment",
     "display_name",
     "system_identifier",
+    "percent_coverage",
     "cop_1",
     "cop_2",
     "cooling_used",

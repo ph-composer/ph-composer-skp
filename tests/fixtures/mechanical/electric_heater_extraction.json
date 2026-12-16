@@ -103,6 +103,7 @@
           "identifier": "ehr_FIXED0000001",
           "item_id": "ehr_FIXED0000001",
           "percent_coverage": 0.6,
+          "segment": "Main",
           "user_data": {
             "maker_ref": "EH-1-A"
           },
@@ -114,6 +115,7 @@
           "identifier": "ehr_FIXED0000001",
           "item_id": "ehr_FIXED0000001",
           "percent_coverage": 0.6,
+          "segment": "Main",
           "user_data": {
             "maker_ref": "EH-1-A"
           },
@@ -125,6 +127,7 @@
           "identifier": "ehr_FIXED0000002",
           "item_id": "ehr_FIXED0000002",
           "percent_coverage": 1.0,
+          "segment": "Main",
           "zone_id": "zon_AAAAAAAAAAAA"
         }
       ],

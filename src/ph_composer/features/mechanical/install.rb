@@ -36,9 +36,12 @@
 #   pump_export.rb       the Pump export section
 #   fan_plan.rb          the Fan export worked out in pure Ruby: its pairs and findings
 #   fan_export.rb        the Fan export section
-#   segment/             a Building Segment's mechanical settings: the extension on the Segment record, its
-#                        defaults and read, and whether its cooling switch agrees with its blended heat pump
-#   segment_export.rb    the Segment settings export section, and its findings
+#   heating_coverage.rb  who covers each Building Segment's space heating, its heat pump or its Electric Heaters
+#   heating_report.rb    the export report's Space heating section
+#   segment/             a Building Segment's mechanical settings and heat pump settings: each an extension on the
+#                        Segment record with its defaults and read, and whether the cooling switch agrees with the
+#                        blended heat pump
+#   segment_export.rb    the Segment settings export section, and the cooling and heating coverage findings
 #   locate.rb            the Locate view command, which opens the Mechanical tab on an item's table or the Zones tab
 #   preflight.rb         the one preflight query, each family's rows from its own plan
 #   colour_modes.rb      By ventilator: each served Zone in its item's colour
@@ -77,21 +80,24 @@ require_relative "ventilation_plan"
 require_relative "export"
 require_relative "hot_water_plan"
 require_relative "hot_water_export"
+require_relative "declarations/electric_heaters"
+require_relative "electric_heater_plan"
+require_relative "electric_heater_export"
+require_relative "segment/settings"
+require_relative "segment/heat_pump"
+require_relative "heating_coverage"
 require_relative "heat_pump_plan"
 require_relative "heat_pumps/reads"
 require_relative "heat_pump_reads"
 require_relative "declarations/heat_pumps"
+require_relative "heating_report"
 require_relative "heat_pump_export"
-require_relative "declarations/electric_heaters"
-require_relative "electric_heater_plan"
-require_relative "electric_heater_export"
 require_relative "declarations/pumps"
 require_relative "pump_plan"
 require_relative "pump_export"
 require_relative "declarations/fans"
 require_relative "fan_plan"
 require_relative "fan_export"
-require_relative "segment/settings"
 require_relative "segment/cooling"
 require_relative "declarations/segment"
 require_relative "segment_export"

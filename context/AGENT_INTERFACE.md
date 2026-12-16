@@ -347,7 +347,8 @@ step and emits `ph_composer.zones.segment_settings_saved`; `ph_composer.zones.cr
 Segment with Zones moved in. `ph_composer.certification.segment.get` reads one Segment's Phius
 certification payload with its defaults applied, the read other features take it from;
 `ph_composer.programs.airtightness.get` reads one Segment's airtightness test result and wind exposure
-the same way, and `ph_composer.mechanical.segment.get` its mechanical settings.
+the same way, `ph_composer.mechanical.segment.get` its mechanical settings and `ph_composer.mechanical.segment_heat_pump.get` its heat
+pump's heating coverage.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -955,7 +956,11 @@ its findings, and `locate` takes `hp_outdoor_equipment_ids`, `hp_outdoor_unit_id
 API 1.94 each Building Segment carries its mechanical settings as the `ph_composer.mechanical.segment` payload, saved
 with `ph_composer.zones.save_segment_settings` and read with its defaults by `ph_composer.mechanical.segment.get`;
 the export writes them to the Segment's `BldgSegment`, and the preflight warns, `mechanical.segment_cooling_mismatch`,
-where a Segment's mechanical cooling switch disagrees with its blended heat pump. Since API 1.95 Electric Heaters
+where a Segment's mechanical cooling switch disagrees with its blended heat pump. Since API 1.130 a blended heat pump exports what its
+Segment's Electric Heaters leave of the space heating, or the share entered as the
+`ph_composer.mechanical.segment_heat_pump` payload, saved the same way and read by
+`ph_composer.mechanical.segment_heat_pump.get`; `heat_pumps.blended` gives each Segment's split, and the preflight warns,
+`mechanical.segment_heating_coverage`, where it is not 100%. Since API 1.95 Electric Heaters
 are the catalog `ph_composer.mechanical.electric_heaters` (`list`, `all`, a snapshot section, `create`, `update`,
 `duplicate` and `delete` with `replacement_id`); they serve Zones through the list slot `heater_ids`, the export adds
 each to every Room it serves as a direct electric heating system, the preflight lists its findings, and `locate` takes

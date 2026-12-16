@@ -39,7 +39,8 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
   var modules = panelSource.start(context, [
     "features/programs/airtightness",
     "features/certification/section",
-    "features/mechanical/segment_settings"
+    "features/mechanical/segment_settings",
+    "features/mechanical/segment_heat_pump"
   ], { segment_settings: stub });
 
   var airtightness = modules["features/programs/airtightness"];
@@ -61,6 +62,8 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
   var mechChoices = readJson("tests/fixtures/segments/mechanical_choices.json");
   assert.deepStrictEqual(plain(mech.BYPASS_MODES.map(function (p) { return p[0]; })), mechChoices.bypass_modes);
   assert.deepStrictEqual(plain(mech.DEFAULTS), mechChoices.defaults);
+  assert.deepStrictEqual(plain(modules["features/mechanical/segment_heat_pump"].DEFAULTS),
+    mechChoices.heat_pump_defaults);
 });
 
 test("outline map borders decode the Python generator's encoded polyline rings", function () {

@@ -1547,6 +1547,20 @@
     "\"flow_rate_variable\": true}}}}], \"findings\": [{\"code\": \"mechanical.hp_unit_unpaired\", " +
     "\"severity\": \"warning\", \"message\": \"HP-3.2 serves no Zone, so the blend leaves it out.\", " +
     "\"blocks_export\": false, \"object_id\": \"hiu_Pp66Qq77Rr88\"}]}");
+  /* Their heating coverage: Apartments' heat pump takes what its heaters below leave, and House's has 50% entered
+     with no heater beside it, which the plan warns about. */
+  [{ electric_heaters: 0.3, automatic: 0.7, entered: null, heat_pump: 0.7, total: 1 },
+    { electric_heaters: 0, automatic: 1, entered: 0.5, heat_pump: 0.5, total: 0.5 }
+  ].forEach(function (coverage, index) {
+    var blend = BLENDED.segments[index];
+    blend.building_segment_id = ["bsg_apartments", "bsg_house"][index];
+    blend.heating_coverage = coverage;
+    blend.result.energy_model.heating_coverage = blend.result.export.percent_coverage = coverage.heat_pump;
+  });
+  BLENDED.findings.push({ code: "mechanical.segment_heating_coverage", severity: "warning", blocks_export: false,
+    object_id: "bsg_house", message: "Building Segment House has 50% of its space heating covered: its heat pump 50% " +
+      "as entered. METr calculates only at 100%. Enter 100% as its heat pump's heating coverage, or leave that " +
+      "blank." });
   FIXTURES.mechanical = Object.assign(copy(FIXTURES.programs), { mechanical: {
     ventilators: [
       ventilator("vnt_Aa11Bb22Cc33", "ERV-1", { sensible_heat_recovery: 0.85, latent_heat_recovery: 0.6,
@@ -1630,13 +1644,13 @@
       serves: { zon_apt1: ["hiu_Aa11Bb22Cc33", "hiu_Mm33Nn44Oo55"], zon_apt2: ["hiu_Dd44Ee55Ff66"],
         zon_corridor: ["hiu_Gg77Hh88Ii99"], zon_living: ["hiu_Jj00Kk11Ll22"] },
       blended: BLENDED },
-    /* Electric heating: EH-1 (25%) tops up both apartments beside their heat pumps, EH-2 Bath (100%) heats Apt 1 as
+    /* Electric heating: EH-1 (25%) tops up both apartments beside their heat pumps, EH-2 Bath (5%) heats Apt 1 as
        well, and EH-3 Spare serves nothing. */
     electricHeaters: {
       heaters: [
         heatPump("ehr_Aa11Bb22Cc33", "electric_heater", "EH-1", { percent_coverage: 0.25, manufacturer: "Kaltwerk",
           model: "Panel 750" }),
-        heatPump("ehr_Dd44Ee55Ff66", "electric_heater", "EH-2 Bath", { percent_coverage: 1, notes: "Towel rail" }),
+        heatPump("ehr_Dd44Ee55Ff66", "electric_heater", "EH-2 Bath", { percent_coverage: 0.05, notes: "Towel rail" }),
         heatPump("ehr_Gg77Hh88Ii99", "electric_heater", "EH-3 Spare", { percent_coverage: 1 })],
       serves: { zon_apt1: ["ehr_Aa11Bb22Cc33", "ehr_Dd44Ee55Ff66"], zon_apt2: ["ehr_Aa11Bb22Cc33"] } },
     /* Pumps: P-HW recirculates hot water for both apartments, P-HC circulates heating water in Apt 1 with half its

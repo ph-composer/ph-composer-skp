@@ -945,8 +945,8 @@ indoor unit's served `zones`, and the heat pump plan's `findings` about the reco
   the Ventilator's rules for names, guards and copies. A delete without `replacement_id` refuses `reference.in_use`
   while a Zone's `heater_ids` names it; with an id every Zone's list takes the replacement in its place (once, where
   the list holds it already), and with null the lists drop it. Rows add the served `zones` and `findings`
-  (`mechanical.item_unserved`, `mechanical.zone_left_out`). Coverages are not added up or checked against each other or
-  a heat pump's.
+  (`mechanical.item_unserved`, `mechanical.zone_left_out`). Each Building Segment's coverages are added up beside its
+  heat pump's ("Heating coverage", below).
 
 - **Pumps** are one flat kind (`features/mechanical/pumps/`), the **Pump** (`ph_composer.mechanical.pump`, `pmp_`,
   `schema_version` 1), honeybee-ph's `PhSupportiveDevice`: the shared name, notes, datasheet links and source,
@@ -979,7 +979,7 @@ cooling share, the weighted SEER derated for the 1% cooling design temperature b
 an IEER weighted and not derated; each row's cooling COP the mean of its EER and derated SEER, or its IEER, over 3.412;
 the blend's COPs the sums. The estimator's own expressions are kept, including its linear temperature terms. Fans
 and pumps are left out, so the monthly mean temperatures give only the Climate Information (heating months and their
-shares at or below 17 °F and 47 °F). `export` gives honeybee-ph's values: COPs at -8.333 °C and 8.333 °C, coverage 1.0,
+shares at or below 17 °F and 47 °F). `export` gives honeybee-ph's values: COPs at -8.333 °C and 8.333 °C, the heating coverage it is given (1.0 unless split, below),
 and recirculation cooling, used when the blend cools, with the whole capacity in kW, airflow at 300 cfm per ton of
 12 kBtu/h in m³/h, the weighted COP, `min_coil_temp` 12.0 °C, `single_speed` false and `flow_rate_variable` true.
 `HeatPumpPlan` (`features/mechanical/heat_pump_plan.rb`) picks, for each exported Building Segment, the complete
@@ -991,10 +991,26 @@ not stored, blocking), `mechanical.hp_unit_unpaired` (an indoor unit serving no 
 unit serving one), `mechanical.zone_left_out`, `mechanical.item_across_segments` (on the outdoor unit),
 `mechanical.hp_equipment_incomplete` (an outdoor model lacking a value, once; or a Segment whose models blend to no
 heating COP) and `mechanical.hp_cooling_over_200kw` (cooling above 682 kBtu/h: exported as one system, which PHX
-splits for WUFI-Passive). `ph_composer.mechanical.heat_pumps.blended` (also the snapshot section
+splits for WUFI-Passive). Each blend in the Blended result carries its `building_segment_id` and `heating_coverage`. `ph_composer.mechanical.heat_pumps.blended` (also the snapshot section
 `ph_composer.mechanical.heat_pumps_blended`) answers the climate's state, each Segment's blend and every finding with
 its `object_id`. The live reads take the climate from `ph_composer.climate.climate.get` and
 `ph_composer.climate.design_temperatures.get`; the export from the Site export's projection.
+
+**Heating coverage.** METr sums the space heating coverage of a Building Segment's devices and gives no results unless
+it is 1. `HeatingCoverage` (`features/mechanical/heating_coverage.rb`, pure Ruby) works out one row per exported Segment
+with a blend or an Electric Heater: the heaters' summed coverage, each heater once in each Segment it serves as PHX
+keys one device; `automatic`, 1 less that sum and never below 0; `entered`; the heat pump's share, the entered one else
+the automatic one, null when no blend exports; and the total. Shares are summed as the decimals entered and kept to
+fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.17 write each share to METr unrounded, so the sum METr reads
+is 1 to within a double's last place. Cooling coverage stays 1.0 whatever heaters serve the Segment. The entered share
+is the structured extension `ph_composer.mechanical.segment_heat_pump` (schema version 1, required) on the Segment
+record (`features/mechanical/segment/heat_pump.rb`): `heating_coverage`, 0 to 1 or null, and nothing else, staged by
+Zones' settings Save and read by `ph_composer.mechanical.segment_heat_pump.get`, null with none. It is apart from
+`ph_composer.mechanical.segment` because the heat pump export claims it, and the Segment settings export, which claims
+that one, requires the heat pump export. `mechanical.segment_heating_coverage`, which never blocks, names each Segment
+whose total is not 1, and each whose heaters leave its heat pump nothing with no share entered. The Segment settings
+export notes it, the preflight gives the same rows under that section, and the Blended result lists those of the
+Segments it blends. A Segment with no heating device has no row.
 
 **Serves.** What serves a Zone is the structured extension `ph_composer.mechanical.zone_serves` (schema version 6)
 on the Zone record, as Programs keeps a Zone's assignment ("Occupancy"): no record, id or reference target of its
@@ -1193,34 +1209,37 @@ exported Zones or has connected pipes. The Hot Water System pairs and Piping tra
 allowances. This keeps the authored pipe lengths as the sole contribution to HBJSON distribution piping.
 
 **Heat pump export.** `ph_composer.mechanical.export.heat_pumps` (section version 1,
-`features/mechanical/heat_pump_export.rb`) requires the Zones section, the Ventilator export (for the Zones) and
-Climate's `ph_composer.climate.export.site`, whose `projection` gives the monthly mean air temperatures and both
-design temperatures (the Site section, below). Its records are `HeatPumpPlan`'s
+`features/mechanical/heat_pump_export.rb`) requires the Zones section, the Ventilator export (for the Zones), the
+Electric Heater export (for the heaters' coverage) and Climate's `ph_composer.climate.export.site`, whose `projection` gives the monthly mean air temperatures and both
+design temperatures (the Site section, below). It claims `ph_composer.mechanical.segment_heat_pump` on the Building
+Segment kind. Its records are `HeatPumpPlan`'s
 pairs: id `<identifier>_<zon id>`, `segment`, `system_identifier`, `display_name` `Heat pumps: <segment>` and the
 blend's `export` values. It reads the outdoor models and units without passing `user_data` through, so each map is
 left out with `export.metadata_omitted`. The Python section (`HeatPumpSection`, required for export) builds each
 pair's own `PhHeatPumpRatedMonthly` with the blend's values and recirculation cooling, gives its four cooling
 parameter sets identifiers `<identifier>_<name>`, and adds it with `add_heat_pump_system`. Its result rows
-(`heat_pumps`) carry the pair's ids, the Zone's name, the Segment, the identifier, the COPs, `cooling_used`,
+(`heat_pumps`) carry the pair's ids, the Zone's name, the Segment, the identifier, `percent_coverage`, the COPs, `cooling_used`,
 `capacity_kw`, `flow_rate_m3_hr`, `annual_cop` and `digest`; `conformance` compares each reloaded Room's one heat pump
 with its own row, digest included, and no Room may hold a heat pump the run did not report. The preflight adds the
 heat pump rows under this section: a blocking row per unreadable outdoor model or unit and per metadata problem, then
 the plan's findings; an outdoor model's, an outdoor unit's or an indoor unit's row carries `locate` with
-`hp_outdoor_equipment_ids`, `hp_outdoor_unit_ids` or `hp_indoor_unit_ids`. Its `projection` is each exported
-blend's Segment, by name, and whether it cools, which the Segment settings export reads; the records and the
-projection come from one plan per export.
+`hp_outdoor_equipment_ids`, `hp_outdoor_unit_ids` or `hp_indoor_unit_ids`. Its `projection` is whether
+each exported blend cools, by its Segment's name, and the heating coverage rows, which the Segment settings export
+reads; the records and the projection come from one plan per export. Its report section, Mechanical: Space heating,
+gives each Segment's heat pump, electric heater and total coverage from the Python result.
 
 **Electric Heater export.** `ph_composer.mechanical.export.electric_heaters` (section version 1,
 `features/mechanical/electric_heater_export.rb`) requires the Zones section and the Ventilator export (for the Zones).
 Its records are `ElectricHeaterPlan`'s pairs, pure Ruby: one per (Electric Heater, exported Zone) whose `heater_ids`
-names it, id `<ehr id>_<zon id>`, `identifier` the heater's id, `display_name` its Tag, `percent_coverage` and
-`user_data`; a Zone holding two heaters gives two pairs. An exported Zone naming a heater that is not stored blocks with
+names it, id `<ehr id>_<zon id>`, `identifier` the heater's id, `segment` the Zone's Building Segment, `display_name`
+its Tag, `percent_coverage` and `user_data`; a Zone holding two heaters gives two pairs, and the pairs are its
+`projection`. An exported Zone naming a heater that is not stored blocks with
 `mechanical.item_missing`; a heater serving no Zone, a served Zone in no Building Segment and a heater on two Segments
 are notes (`mechanical.item_unserved`, `zone_left_out`, `item_across_segments`). A served Zone with no Spaces needs no
 finding: the pinned PHX reads a Room's heating systems, supportive devices and exhaust ventilators whether or not it has
 Spaces. The Python section (`ElectricHeaterSection`, required for export) builds each pair's own
 `PhHeatingDirectElectric` and adds every heater serving a Room with `add_heating_system`. Its result rows
-(`electric_heaters`) carry the pair's ids, the Zone's name, the identifier, the coverage and `digest`; honeybee-ph
+(`electric_heaters`) carry the pair's ids, the Zone's name, the Segment, the identifier, the coverage and `digest`; honeybee-ph
 reloads heating systems sharing an identifier by keeping the last, so `conformance` compares each reloaded Room's heater
 with its own row's digest, and no Room may hold a heating system the run did not report. The preflight adds the heater
 rows under this section: a blocking row per unreadable heater and per metadata problem, then the plan's findings, a
@@ -1264,7 +1283,8 @@ understand, reads honeybee-ph's defaults (`false`, 20.0, `always`, null, 0.0, 0.
 namespace on the Building Segment kind and requires the Zones section and the heat pump export: one record per
 exported Segment record in export identifier order, `{id, export_identifier, name}` and the six values, defaults
 written out. Where a Segment's switch is on and its exported blend has no recirculation cooling (no blend counts as
-none), or off and its blend cools, it notes `mechanical.segment_cooling_mismatch`, which never blocks; the preflight
+none), or off and its blend cools, it notes `mechanical.segment_cooling_mismatch`, which never blocks, and it notes
+`mechanical.segment_heating_coverage` ("Heating coverage", above); the preflight
 gives the same rows under this section from the live plan. The Python section (`MechanicalSegmentSection`,
 `mechanical_segment_sections.py`, required for export) attaches at `SEGMENT` and sets
 `set_points.mechanical_cooling`, `mech_room_temp` and the four `summer_ventilation` values on the shared
