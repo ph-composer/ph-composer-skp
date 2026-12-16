@@ -4,9 +4,9 @@
    namespace's payload, which Zones' Save sends with the dialog's other sections in one Undo step; the
    certification feature's validator checks it there too. A Segment with no settings shows the defaults, and Save
    sends all six once the user changes one. The values and defaults are Ruby's
-   (features/certification/segment.rb); this file only labels them. Under the number of floors it says how many
-   Levels the Segment's Zones are on, Zones' own count (`usage.levels`), and never enters it: a Level is not
-   always a full-height floor. */
+   (features/certification/segment.rb and program.rb); this file only labels them. Under the number of floors it
+   says how many Levels the Segment's Zones are on, Zones' own count (`usage.levels`), and never enters it: a
+   Level is not always a full-height floor. */
 PhComposerUI.define("features/certification/section", ["panel", "workspace"], function (panel, ui) {
   "use strict";
   var NAMESPACE = "ph_composer.certification.segment";
@@ -14,7 +14,8 @@ PhComposerUI.define("features/certification/section", ["panel", "workspace"], fu
   var FIELDS = [
     { key: "category", label: "Building category", values: [["residential", "Residential"],
       ["non_residential", "Non-residential"]] },
-    { key: "program", label: "Certification program", values: [["phius_2021_core", "Phius 2021 CORE"],
+    { key: "program", label: "Certification program", values: [["phius_2024_core", "Phius 2024 CORE"],
+      ["phius_2024_zero", "Phius 2024 ZERO"], ["phius_2021_core", "Phius 2021 CORE"],
       ["phius_2021_zero", "Phius 2021 ZERO"], ["phius_2018_core", "Phius 2018 CORE"],
       ["phius_2018_zero", "Phius 2018 ZERO"], ["phius_2018", "Phius 2018"], ["phius_2015", "Phius 2015"]] },
     { key: "use", label: "Building use", values: [["residential", "Residential"],

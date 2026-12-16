@@ -64,6 +64,7 @@ def test_every_value_ruby_offers_maps_to_a_value_the_pinned_honeybee_ph_enum_acc
             certification = phius.PhiusCertification()
             setattr(certification, attribute, mapped[value])
             assert getattr(certification, attribute).value == mapped[value]
+    assert FIELDS["program"][1] == {key: facts["honeybee_ph"] for key, facts in choices["programs"].items()}
     defaults = phius.PhiusCertification()
     assert choices["defaults"].pop(FLOORS) is None
     assert stack.load("honeybee_ph.bldg_segment").BldgSegment().num_floor_levels == 1

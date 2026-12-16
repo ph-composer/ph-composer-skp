@@ -45,16 +45,30 @@ module PhComposer
         end
       end
 
-      # The export report's Building Segments section: each one's number of floors as the Python result reports it.
+      # The export report's Building Segments section: each one's certification program and number of floors as the
+      # Python result reports them, and what WUFI-Passive gets for a program it does not have.
       def report(result, _display_units)
-        rows = result.fetch("building_segments", []).map do |row|
-          floors = row.fetch(Segment::FLOORS).to_s
-          [row.fetch("name"), row.fetch("number_of_floors_entered") ? floors : "#{floors} (not entered)"]
-        end
-        return [] if rows.empty?
+        segments = result.fetch("building_segments", [])
+        return [] if segments.empty?
 
-        [Export::ReportHtml.section("Building Segments",
-                                    Export::ReportHtml.table(["Building Segment", "Number of floors"], rows.sort))]
+        rows = segments.map do |row|
+          floors = row.fetch(Segment::FLOORS).to_s
+          [row.fetch("name"), Program.exported(row.fetch("program")).label,
+           row.fetch("number_of_floors_entered") ? floors : "#{floors} (not entered)"]
+        end
+        table = Export::ReportHtml.table(["Building Segment", "Certification program", "Number of floors"], rows.sort)
+        [Export::ReportHtml.section("Building Segments", table + wufi_passive_notes(segments))]
+      end
+
+      def wufi_passive_notes(segments)
+        programs = segments.map { |row| Program.exported(row.fetch("program")) }.uniq.select(&:wufi_passive)
+        programs.sort_by(&:label).map do |program|
+          Export::ReportHtml.paragraph(
+            "WUFI-Passive has no #{program.label}. A WUFI-Passive file that PHX makes from this HBJSON says " \
+            "#{Program::ALL.fetch(program.wufi_passive).label}, so the source energy target WUFI-Passive shows is " \
+            "not the Phius #{program.edition} one."
+          )
+        end.join
       end
     end
   end

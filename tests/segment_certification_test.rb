@@ -44,7 +44,9 @@ class SegmentCertificationTest < PhComposerTestCase
   # ---------------------------------------------------------------- the extension
 
   def test_the_choices_the_translation_and_the_section_map_are_these
-    write_or_compare(CHOICES, { "choices" => C::Segment::CHOICES, "defaults" => C::Segment::DEFAULTS })
+    write_or_compare(CHOICES, { "choices" => C::Segment::CHOICES, "defaults" => C::Segment::DEFAULTS,
+                                "programs" => C::Program::ALL.transform_values(&:to_h) })
+    assert_equal C::Program::ALL.keys, C::Segment::CHOICES.fetch("program")
     assert_equal C::Segment::FIELDS, C::Segment::DEFAULTS.keys
     assert(C::Segment::CHOICES.all? { |field, values| values.include?(C::Segment::DEFAULTS.fetch(field)) })
   end
@@ -72,7 +74,7 @@ class SegmentCertificationTest < PhComposerTestCase
     reference
     house = segment_id("House")
     revision = @session.revision
-    [HOUSE.merge("program" => "phius_2024_core"), HOUSE.reject { |field, _| field == "type" },
+    [HOUSE.merge("program" => "phius_2099_core"), HOUSE.reject { |field, _| field == "type" },
      HOUSE.merge("note" => "x"), HOUSE.merge("number_of_floors" => 0), HOUSE.merge("number_of_floors" => 2.5),
      HOUSE.merge("number_of_floors" => "3")].each do |payload|
       outcome = save(house, payload)
@@ -165,16 +167,22 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_empty floors_rows
   end
 
-  def test_the_report_gives_each_number_of_floors_and_marks_one_not_entered
-    row = { "export_identifier" => "bseg_1", "name" => "House <1>", "number_of_floors" => 4,
-            "number_of_floors_entered" => true }
-    html = C::SegmentExport.report(
-      { "building_segments" => [row, row.merge("name" => "ADU", "number_of_floors" => 1,
-                                               "number_of_floors_entered" => false)] }, "si"
-    ).join
-    assert_includes html, "<td>ADU</td><td>1 (not entered)</td>"
-    assert_includes html, "<td>House &lt;1&gt;</td><td>4</td>"
+  REPORT_ROW = { "export_identifier" => "bseg_1", "name" => "House <1>", "program" => "7-PHIUS 2021 CORE",
+                 "number_of_floors" => 4, "number_of_floors_entered" => true }.freeze
+
+  def test_the_report_gives_each_program_and_number_of_floors_and_marks_one_not_entered
+    html = report(REPORT_ROW, REPORT_ROW.merge("name" => "ADU", "number_of_floors" => 1,
+                                               "number_of_floors_entered" => false))
+    assert_includes html, "<td>ADU</td><td>Phius 2021 CORE</td><td>1 (not entered)</td>"
+    assert_includes html, "<td>House &lt;1&gt;</td><td>Phius 2021 CORE</td><td>4</td>"
+    refute_includes html, "WUFI-Passive"
     assert_empty C::SegmentExport.report({}, "si")
+  end
+
+  def test_the_report_says_which_program_wufi_passive_gets_for_phius_2024
+    html = report(REPORT_ROW.merge("program" => "10-PHIUS 2024 ZERO"))
+    assert_includes html, "<td>Phius 2024 ZERO</td>"
+    assert_match(/WUFI-Passive has no Phius 2024 ZERO\..* says Phius 2021 ZERO/, html)
   end
 
   def test_an_invalid_stored_payload_blocks_the_preflight_and_the_export_on_any_segment
@@ -357,6 +365,10 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def segment_name(id)
     query("#{O::PREFIX}.all").fetch("building_segments").find { |row| row.fetch("id") == id }.dig("values", "name")
+  end
+
+  def report(*rows)
+    C::SegmentExport.report({ "building_segments" => rows }, "si").join
   end
 
   def preflight
