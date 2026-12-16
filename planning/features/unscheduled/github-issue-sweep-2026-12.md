@@ -47,7 +47,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | [PR #805](https://github.com/ph-composer/ph-composer-skp/pull/805): a **Number of floors** under Phius certification in the Segment's settings, exported to HBJSON, METr and WUFI-Passive and listed in the Export report; a preflight warning where it is blank and the Zones are on several Levels. The two upstream descriptions are still to correct |
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | [PR #808](https://github.com/ph-composer/ph-composer-skp/pull/808): the Programs view works people and ventilation per floor area over the Zone's Floor Faces, the area honeybee and PHX use; the column, its tooltips and the Export report state it, and a preflight warning names a Zone whose Spaces have more floor |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
-| A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Not started |
+| A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. Not merged: the cuts have to be seen in SketchUp first |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Not started |
 | A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
 | A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | Not started |
@@ -171,6 +171,13 @@ ships the published formulas and typed limits, and takes location values from th
   4. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
      undo it. The area follows both times, and the panel refreshes about as fast as it does on the Geometry view.
      Repeat with the Mechanical tab open.
+
+- #787, before its PR merges, in a new unsaved file with `tools/examples/authoring/cut_walkthrough.rb` loaded:
+  1. For each key of `CutWalkthrough::PLATES`: `setup_plates(name)`, then in a later call `solve_plates(name)`. Each
+     answers `as_expected` true, `states` all `current`, no findings, and a second `solve_plates` has effect `none`.
+  2. After `courtyard_under_solid` and `courtyard_both`, the courtyard is still open in the Zone that has it.
+  3. After one case, `CutWalkthrough.undo`, then `plate_areas` in a later call: each plate is one Face again.
+  4. Run `setup`, then `solve`, and `setup_contained`, then `solve`: the rectangle cuts give the same Faces as before.
 
 ## Resume
 
