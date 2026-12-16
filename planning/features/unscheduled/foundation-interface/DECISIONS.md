@@ -1,0 +1,30 @@
+# Foundation interface: decisions
+
+DATE: 2026-12-16
+STATUS: Taken for Ed under his go of 2026-12-16. Each row is open to his veto.
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
+
+| Id | Decision | Rejected | Why |
+| --- | --- | --- | --- |
+| FI-D1 | The interfaces belong to the Building Segment | The Zone | Phius allows three per case, and PHX makes one case per Segment. On a Zone, a 20-Zone basement would need one entry repeated 20 times. honeybee-ph keeps them on a Room; PHX collects them from every Room of the Segment, so the export puts them on one Room |
+| FI-D2 | A new feature, `ph_composer.foundation_interface`, with its own extension on the Segment record | Adding them to Certification or Zones | The settings dialog already takes a section from any feature. Zones stays free of energy-model values |
+| FI-D3 | A blank value follows the Model at every export; a typed value stays as typed | Filling the numbers in once | The Model changes after the interface is added. The heat pump share (#769) already works this way |
+| FI-D4 | Three types: Heated basement, Slab on grade, Suspended floor | Also the unheated basement | Phius says never to use it (1.4.4.4) |
+| FI-D5 | Which floors an interface covers is worked out from Ground Walls, over floors that join at one level. Nothing is stored about Faces or Zones | A list of Zones on each interface | No file format carries it, and a stored list goes stale when a Zone is copied, split or added |
+| FI-D6 | The Model is taken as drawn to the outside of the envelope. Heated basement area and perimeter move in by the wall thickness | Exporting the outside numbers; asking the user which they drew | Phius asks for the inside there (1.4.4.4). The screen states the thickness it used, so a wrong assumption is visible |
+| FI-D7 | Mean depth is Ground Wall area divided by exposed perimeter | Ground elevation less slab elevation; the Zone's Ground depth | It gives the average Phius wants for a walk-out, because an open side adds perimeter and no Ground Wall. #792 will cut walls into Ground and Outdoors pieces, so the same sum gets better with no new contract, and a wall on an areaway stays Outdoors and counts as zero. Ground depth is a hint for the Classify tool and is 0 on most Zones |
+| FI-D8 | U-values export as numbers, never as "detect automatically" | Detect when one Assembly is assigned | PHX writes "detect" only for a slab on grade. Phius gives the same result either way (1.4.4.4), and one rule is easier to check |
+| FI-D9 | Perimeter insulation exports as undefined, with zeros | Fields for slab-edge insulation | Phius lists no such input for these types, and says to leave the heated basement's blank (1.4.4.4). 1.4.4.7 uses undefined when a neutral perimeter bridge is calculated. Edge losses go in as thermal bridges |
+| FI-D10 | An edge to an Attached zone counts as exposed | Leaving it out | Phius leaves out only conditioned space; an Attached zone is unconditioned or partly heated |
+| FI-D11 | A missing value leaves that interface out with a warning | Blocking the export; exporting a default | A default would look like a real number in METr. Blocking would stop work on everything else |
+| FI-D12 | A Segment with Ground Faces gets a warning, not an interface it did not ask for | Adding one automatically | The type is the consultant's call: a shallow conditioned crawlspace may be either type (I-3.6) |
+| FI-D13 | The suggestions are read when the dialog opens, not on every panel refresh | A snapshot section | It reads every Ground floor and its Walls. Panel refresh is already too slow on large Models (#750) |
+| FI-D14 | PHX writes foundations on the heated zone only (FI-U1) | Leaving the copy on each attached zone | PHX writes the whole list again on every attached zone, linked to that zone. What METr does with the copy is not known; a ground interface for the case belongs on the heated zone |
+| FI-D15 | The feature is named `foundation_interface` in ids, codes and folders | `foundations` | "Foundation" already means the core layer in this repository's contracts, codes and loader |
+| FI-D16 | The settings row and the number field with its unit move from Mechanical's section file to Zones' dialog module | Copying them; requiring Mechanical | Every settings section needs them, and Zones owns the dialog |
+
+## Not settled
+
+- What METr does today with the copy on an attached zone. SketchUp and METr were not available for this plan.
+  FI-U1 removes the copy either way, and row FI05 checks the result.
