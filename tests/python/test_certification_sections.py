@@ -76,7 +76,7 @@ def test_each_segment_carries_its_values_and_the_site_the_site_section_set() -> 
     value = document(annex=True)
     defaults = json.loads(CHOICES.read_text())["defaults"]
     value["sections"][CERTIFICATION_SECTION_ID] = {
-        "version": 1,
+        "version": 2,
         "records": [
             record("bsg_AAAAAAAAAAAA", "bseg_main_building", defaults),
             record("bsg_BBBBBBBBBBBB", "bseg_annex", ANNEX),
@@ -134,6 +134,15 @@ def test_a_record_for_no_exported_segment_or_with_an_unknown_value_withholds_the
         assert result["summary"]["publishable"] is False
         rows = [row for row in result["findings"] if row["section"] == CERTIFICATION_SECTION_ID]
         assert [row["blocks_export"] for row in rows] == [True], rows
+
+
+def test_version_1_records_which_hold_no_number_of_floors_are_not_read() -> None:
+    value = json.loads(EXTRACTION.read_text())
+    value["sections"][CERTIFICATION_SECTION_ID]["version"] = 1
+
+    result = run(value)
+
+    assert (result["state"], result["failure"]["code"]) == ("failed", "section.version_unsupported")
 
 
 @pytest.mark.parametrize(

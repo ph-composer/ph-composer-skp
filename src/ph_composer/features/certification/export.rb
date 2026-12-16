@@ -23,7 +23,7 @@ module PhComposer
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 1, :requires => [ZONES], :result => RESULT,
+        feature.export_contributor(SECTION, :section_version => 2, :requires => [ZONES], :result => RESULT,
                                             :entity_projections => [CLAIM], :preflight => Preflight::NAME,
                                             :report => method(:report),
                                             :projection => method(:records)) { |reader| records(reader) }

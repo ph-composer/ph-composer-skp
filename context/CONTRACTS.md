@@ -2572,7 +2572,7 @@ temperatures (`heating_99_c`, `cooling_1_c`, null while not set), as stored and 
 Mechanical's heat pump export reads it.
 
 Phius certification is the first section to attach at `SEGMENT`: `ph_composer.certification.export.segments`
-(Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
+(section version 2, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
 Building Segment record, `{id, export_identifier, name, category, program, use, status, type, number_of_floors}`, from the
 Segment's `ph_composer.certification.segment` settings, which it claims on the Building Segment kind
 (`entity_projections`, "Exporting a payload on another feature's entity", above), or their defaults where

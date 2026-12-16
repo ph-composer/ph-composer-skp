@@ -84,7 +84,7 @@ def _exported_floors(record: CertificationRecord) -> int:
 
 class CertificationSection(Section[CertificationRecord, CertificationRecord]):
     id = CERTIFICATION_SECTION_ID
-    versions = frozenset({1})
+    versions = frozenset({2})
     object_type = CertificationRecord
     attaches = Attachment(SEGMENT, lambda item: item.export_identifier)
 
