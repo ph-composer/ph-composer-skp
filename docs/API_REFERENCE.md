@@ -42955,6 +42955,7 @@ Result:
           "dwelling_units",
           "equipment_set_id",
           "room_floor_area_m2",
+          "room_volume_m3",
           "floor_area_m2",
           "icfa_m2",
           "people",
@@ -43049,6 +43050,14 @@ Result:
             "x-unit": "m2",
             "description": "Its Floor Faces' area the export writes, which a Program's people and ventilation per floor area multiply here and in the export."
           },
+          "room_volume_m3": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m3",
+            "description": "The volume its Faces the export writes enclose, which a Program's air changes multiply here and in the export; null where they do not close."
+          },
           "floor_area_m2": {
             "type": "number",
             "x-unit": "m2",
@@ -43097,7 +43106,7 @@ Result:
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Why each of people, lighting_w and ventilation_m3h that is null is unknown, keyed as the row keys it."
+            "description": "Why each of room_volume_m3, people, lighting_w and ventilation_m3h that is null is unknown, keyed as the row keys it."
           },
           "findings": {
             "type": "array",
@@ -43356,6 +43365,7 @@ Result:
               "bedrooms",
               "occupants",
               "room_floor_area_m2",
+              "room_volume_m3",
               "floor_area_m2",
               "icfa_m2",
               "people",
@@ -43381,6 +43391,13 @@ Result:
               "room_floor_area_m2": {
                 "type": "number",
                 "x-unit": "m2"
+              },
+              "room_volume_m3": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "x-unit": "m3"
               },
               "floor_area_m2": {
                 "type": "number",
@@ -43415,15 +43432,16 @@ Result:
                 "items": {
                   "type": "string",
                   "enum": [
+                    "room_volume_m3",
                     "people",
                     "lighting_w",
                     "ventilation_m3h"
                   ]
                 },
-                "description": "The loads some Zone lacks; their sums cover the others."
+                "description": "What some Zone lacks; the sum covers the others."
               }
             },
-            "description": "Its heading row: the counts of the Dwellings its Zones are in, their areas and loads."
+            "description": "Its heading row: the counts of the Dwellings its Zones are in, their areas, volume and loads."
           },
           "findings": {
             "type": "array",
@@ -61262,6 +61280,7 @@ Result:
   "required": [
     "faces",
     "units",
+    "zone_volumes",
     "assembly_usage"
   ],
   "properties": {
@@ -61503,6 +61522,33 @@ Result:
           ]
         }
       }
+    },
+    "zone_volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_path",
+          "volume_m3"
+        ],
+        "properties": {
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "volume_m3": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m3"
+          }
+        }
+      },
+      "description": "The volume each Zone's exported Faces enclose, honeybee's Room volume; null where they do not close, or are not all drawn outward."
     },
     "assembly_usage": {
       "type": "array",
@@ -134265,6 +134311,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `programs.text_left_out` | A name or comment that reads as a local file path stayed in the Model. |
 | `programs.unassigned_zone` | A Zone in a non-residential Building Segment has no Program of its own or from its Segment. |
 | `programs.value_missing` | A Program, or an Equipment Set, an exported Zone uses lacks a value its honeybee ProgramType needs, or is not in the Model. |
+| `programs.zone_volume_open` | A Zone whose Program sets air changes has Faces that do not enclose one volume with their fronts outward, so its airflow exports wrong. |
 
 ### `ph_composer.shading`
 

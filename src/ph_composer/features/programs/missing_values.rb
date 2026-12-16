@@ -65,7 +65,8 @@ module PhComposer
       end
 
       # Ventilation is unknown when the Program sets no term, when the Zone has no Space to take it, and when it
-      # sets a rate per person over people still unknown or per floor area over no floor.
+      # sets a rate per person over people still unknown, air changes over a volume that cannot be measured or a rate
+      # per floor area over no floor.
       def ventilation(facts, people_reason)
         load = facts.program.fetch("ventilation")
         name = facts.program.fetch("name")
@@ -77,8 +78,16 @@ module PhComposer
 
         per_person = load["flow_per_person"].to_f
         return "Ventilation per person waits for the people. #{people_reason}" if people_reason && per_person.positive?
+        return no_volume(facts.zone.name) if facts.input.room_volume_m3.nil? &&
+                                             load["air_changes_per_hour"].to_f.positive?
 
         no_floor(facts)
+      end
+
+      # Why a Zone's Room has no volume for its air changes to multiply.
+      def no_volume(name)
+        "The Faces the export writes for #{name} do not enclose one volume with their fronts outward: give every " \
+          "Face a Face Type and a Face Boundary, close any gap and reverse any Face drawn inside out."
       end
     end
   end

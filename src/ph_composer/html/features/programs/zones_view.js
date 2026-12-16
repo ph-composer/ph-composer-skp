@@ -1,8 +1,8 @@
 /* The Programs view of the Zones table (context/EXTENSIBILITY.md, "Zone views"; context/CONTRACTS.md,
    "Occupancy"): one row per Zone under its Building Segment's heading, with its Program, Dwelling, bedrooms, occupants,
-   Equipment Set, floor area, iCFA and the peak people, lighting and ventilation the export will write. Every value
-   comes from `ph_composer.programs.zones`, published as the `ph_composer.programs.occupancy` snapshot section; the
-   panel formats it and sums nothing. A value Ruby cannot work out is an amber "?" naming why; a Zone's findings
+   Equipment Set, floor area, volume, iCFA and the peak people, lighting and ventilation the export will write. Every
+   value comes from `ph_composer.programs.zones`, published as the `ph_composer.programs.occupancy` snapshot section;
+   the panel formats it and sums nothing. A value Ruby cannot work out is an amber "?" naming why; a Zone's findings
    are its row's flag. The heading rows show each Segment's sums, and a single dwelling's heading is the house row,
    whose bedrooms, occupants and Equipment Set are the only inputs for its Zones.
 
@@ -15,7 +15,7 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
   "use strict";
   var ID = "ph_composer.programs.zones";
   var SECTION = "ph_composer.programs.occupancy";
-  var AREA = fields.AREA_M2, AIRFLOW = fields.AIRFLOW_M3H;
+  var AREA = fields.AREA_M2, VOLUME = fields.VOLUME_M3, AIRFLOW = fields.AIRFLOW_M3H;
   var POWER = { quantity: "power", unit: "w" };
   // Each column header's tooltip names the calculation basis.
   var HELP = {
@@ -24,15 +24,17 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
     occupants: "Average occupants. Left empty, the Dwelling uses the Phius rule: bedrooms + 1 per dwelling unit.",
     room_floor_area_m2: "The area of the Zone's Floor Faces. A Program's people and ventilation per floor area " +
       "multiply it, here and in the export. Zones / Spaces shows the Spaces' floor area.",
+    room_volume_m3: "The volume the Zone's Faces enclose. A Program's air changes multiply it, here and in the " +
+      "export. Zones / Spaces shows the Spaces' net volume.",
     icfa_m2: "Weighted Space floor area (iCFA): the basis of the Phius residential rules.",
     people: "Peak people. The residential default shares its Dwelling's occupants over the presence schedule's " +
       "mean by gross floor area; any other Program multiplies its people per area by gross floor area.",
     lighting_w: "Peak interior lighting, W. The residential default works out the Phius interior lighting from its " +
       "Dwelling's iCFA and units, shared by iCFA; any other Program multiplies its W per area by its Spaces' " +
       "floor area.",
-    ventilation_m3h: "From the Program (per person, per gross floor area, per Zone and air changes) for a Zone " +
-      "By Program, or from its Spaces' detailed airflows, the larger of supply and extract. The Program's " +
-      "schedule applies either way."
+    ventilation_m3h: "From the Program (per person, per gross floor area, per Zone and air changes over the gross " +
+      "volume) for a Zone By Program, or from its Spaces' detailed airflows, the larger of supply and extract. The " +
+      "Program's schedule applies either way."
   };
 
   function occurrence(path) { return JSON.stringify(path || []); }
@@ -114,6 +116,7 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
     return [["program", "Program"], ["dwelling", "Dwelling"], ["bedrooms", "Bedrooms"], ["occupants", "Occupants"],
       ["equipment_set", "Equipment Set"], ["room_floor_area_m2",
         units.header("Gross floor area", AREA, settings)],
+      ["room_volume_m3", units.header("Gross volume", VOLUME, settings)],
       ["icfa_m2", units.header("iCFA", AREA, settings)], ["people", "People"], ["lighting_w", "Lighting (W)"],
       ["ventilation_m3h", units.header("Ventilation", AIRFLOW, settings)]];
   }
@@ -122,21 +125,27 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
     var zone = row.record.programs;
     if (!zone) return "";
     if (field === "room_floor_area_m2" || field === "icfa_m2") return formatted(zone[field], AREA, 1);
+    if (field === "room_volume_m3") return formatted(zone.room_volume_m3, VOLUME, 1);
     if (field === "people") return people(zone.people);
     if (field === "lighting_w") return watts(zone.lighting_w);
     if (field === "ventilation_m3h") return formatted(zone.ventilation_m3h, AIRFLOW);
     return "";
   }
 
+  function measure(value, field) {
+    return units.format(value, field, units.profile(field, profile()), { precision: 1 });
+  }
+
   /* A Zone's numbers carry their source in a tooltip: Ventilation says whether it is the Program's, with the floor
-     area its rate per floor area multiplies, or the Spaces' detailed airflows. */
+     area and the volume its rates multiply, or the Spaces' detailed airflows. */
   function decorate(vs, td, row, field) {
     var zone = row.record.programs;
     if (!zone || field !== "ventilation_m3h") return;
     ui.tooltip(td, zone.ventilation_m3h === null ? "" : zone.ventilation_source === "detailed" ? "Detailed " +
       "airflows from Zones / Spaces: the larger of its Spaces' supply and extract." : "From " + zone.program_name +
-      ": its rates per person, per floor area (" + units.format(zone.room_floor_area_m2, AREA,
-      units.profile(AREA, profile()), { precision: 1 }) + " gross), per Zone and its air changes.");
+      ": its rates per person, per floor area (" + measure(zone.room_floor_area_m2, AREA) +
+      " gross), per Zone and its air changes" + (zone.room_volume_m3 === null ? "" : " (" +
+      measure(zone.room_volume_m3, VOLUME) + " gross)") + ".");
   }
 
   function marker(vs, row) {
@@ -156,6 +165,7 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
       shown.occupants = sums.occupants === null ? "" : people(sums.occupants);
     }
     shown.room_floor_area_m2 = formatted(sums.room_floor_area_m2, AREA, 1);
+    shown.room_volume_m3 = formatted(sums.room_volume_m3, VOLUME, 1);
     shown.icfa_m2 = formatted(sums.icfa_m2, AREA, 1);
     shown.people = people(sums.people);
     shown.lighting_w = watts(sums.lighting_w);
@@ -163,13 +173,14 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
     return shown;
   }
 
-  /* The house row's inputs, and an amber "?" on a load some Zone lacks. */
+  /* The house row's inputs, and an amber "?" on a volume or load some Zone lacks. */
   function segmentCell(vs, td, group, field) {
     if (vs.cells.houseCell(td, group, field)) return true;
     var segment = group.segment && vs.data.segment(group.segment.id);
     if (!segment || !segment.sums || (segment.sums.incomplete || []).indexOf(field) < 0) return false;
     var known = field === "people" ? people(segment.sums[field]) : field === "lighting_w" ?
-      watts(segment.sums[field]) : formatted(segment.sums[field], AIRFLOW);
+      watts(segment.sums[field]) : field === "room_volume_m3" ? formatted(segment.sums[field], VOLUME, 1) :
+      formatted(segment.sums[field], AIRFLOW);
     return ZoneCells.missing(td, "A Zone in " + segment.name + " has no value" + (known ? "; the others sum to " +
       known : "") + ". Its row names why.", segment.name);
   }
@@ -195,8 +206,8 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
     id: ID, label: "Programs", order: 30, sections: [SECTION], zoneFields: [],
     placeholder: "Zone, Program or Dwelling",
     widths: { program: 172, dwelling: 120, bedrooms: 84, occupants: 92, equipment_set: 228, room_floor_area_m2: 152,
-      icfa_m2: 88, people: 72, lighting_w: 96, ventilation_m3h: 128 },
-    sorted: ["room_floor_area_m2", "icfa_m2", "people", "lighting_w", "ventilation_m3h"],
+      room_volume_m3: 132, icfa_m2: 88, people: 72, lighting_w: 96, ventilation_m3h: 128 },
+    sorted: ["room_floor_area_m2", "room_volume_m3", "icfa_m2", "people", "lighting_w", "ventilation_m3h"],
     sortValue: function (vs, record, field) {
       var zone = record.programs;
       return zone && VIEW.sorted.indexOf(field) >= 0 ? zone[field] : undefined;

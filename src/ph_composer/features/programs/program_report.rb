@@ -3,12 +3,13 @@
 module PhComposer
   module Programs
     # The Program export's part of the export report (ProgramExport): each Building Segment's set points, its
-    # Dwellings' counts and the floor area each Zone's values per floor area multiply, read from the Python result,
+    # Dwellings' counts and the floor area and volume each Zone's Program values multiply, read from the Python result,
     # never the Ruby records.
     module ProgramReport
       module_function
 
-      # Each Building Segment's set points and Dwellings, and each Zone's floor area, as the Python result reports them.
+      # Each Building Segment's set points and Dwellings, and each Zone's floor area and volume, as the Python result
+      # reports them.
       def call(result, display_units)
         points = result.fetch("set_points", [])
         return [] if points.empty?
@@ -34,24 +35,30 @@ module PhComposer
                                            end)
         end
         rooms = result.section(ProgramExport::ROOMS).fetch("rooms", [])
-        [Export::ReportHtml.section("Programs", html + floor_areas(rooms, display_units))]
+        [Export::ReportHtml.section("Programs", html + zone_measures(rooms, display_units))]
       end
 
-      # The one area a Program's people, ventilation and equipment per floor area multiply, in the Programs view and
-      # downstream, by Zone name.
-      def floor_areas(rooms, display_units)
+      # The one area a Program's people, ventilation and equipment per floor area multiply and the one volume its air
+      # changes do, in the Programs view and downstream, by Zone name. The volume is honeybee's own.
+      def zone_measures(rooms, display_units)
         return "" if rooms.empty?
 
+        columns = { "floor_area_m2" => "area", "volume_m3" => "volume" }
         rows = rooms.sort_by { |row| [row.fetch("name"), row.fetch("zone_id")] }.map do |row|
-          area = PhComposer::Units.to_display(row.fetch("floor_area_m2"), :quantity => "area",
-                                                                          :system => display_units)
-          [row.fetch("name"), format("%.1f", area)]
+          [row.fetch("name")] + columns.map do |field, quantity|
+            format("%.1f", PhComposer::Units.to_display(row.fetch(field), :quantity => quantity,
+                                                                          :system => display_units))
+          end
         end
-        unit = PhComposer::Units.label(:quantity => "area", :system => display_units)
-        Export::ReportHtml.heading(3, "Floor area for Program values") +
+        area, volume = columns.values.map do |quantity|
+          PhComposer::Units.label(:quantity => quantity, :system => display_units)
+        end
+        Export::ReportHtml.heading(3, "Floor area and volume for Program values") +
           Export::ReportHtml.paragraph("People, ventilation and equipment per floor area multiply each Zone's gross " \
-                                       "floor area, the area of its Floor Faces, not its Spaces' floor area or iCFA.") +
-          Export::ReportHtml.table(["Zone", "Gross floor area (#{unit})"], rows)
+                                       "floor area, the area of its Floor Faces, not its Spaces' floor area or iCFA. " \
+                                       "Air changes multiply its gross volume, the volume its Faces enclose, not its " \
+                                       "Spaces' net volume.") +
+          Export::ReportHtml.table(["Zone", "Gross floor area (#{area})", "Gross volume (#{volume})"], rows)
       end
 
       def count(value)

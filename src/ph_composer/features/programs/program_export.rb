@@ -34,8 +34,8 @@ module PhComposer
       # The rows each section's Python half adds to the result, by section and field: what conformance reads back
       # and, for the set points, what the report shows. The Python tests hold their rows to these keys.
       RESULT_FIELDS = {
-        ROOMS => { "rooms" => %w[zone_id name floor_area_m2 program_type_id number_bedrooms number_people
-                                 dwelling_identifier num_dwellings device_count] },
+        ROOMS => { "rooms" => %w[zone_id name floor_area_m2 volume_m3 program_type_id number_bedrooms
+                                 number_people dwelling_identifier num_dwellings device_count] },
         SCHEDULES => { "schedules" => %w[id days_per_week weeks_per_year period_count] },
         PROGRAM_TYPES => { "program_types" => %w[id people_per_area lighting_watts_per_area] },
         SET_POINTS => { "set_points" => %w[export_identifier name winter_c summer_c],
@@ -170,7 +170,7 @@ module PhComposer
                                                                    "Model cannot be exported. Nothing was written.")
       end
 
-      # Each exported Zone's Space totals and its Room's Floor Face area.
+      # Each exported Zone's Space totals and its Room's Floor Face area and volume.
       def areas(reader, rows)
         spaces = reader.section(SPACES).to_h { |row| [row.fetch("zone_id"), row] }
         rows.to_h do |row|
@@ -180,6 +180,7 @@ module PhComposer
           [id, ExportPlan::Area.new(:floor_area_m2 => totals.fetch("floor_area_m2", 0.0),
                                     :icfa_m2 => totals.fetch("weighted_area_m2", 0.0),
                                     :airflow_mode => totals["airflow_mode"],
+                                    :room_volume_m3 => Zones::Faces::ExportProjection.volume_m3(reader, entry),
                                     :room_floor_area_m2 => Zones::Faces::ExportProjection.floor_area_m2(reader,
                                                                                                         entry))]
         end

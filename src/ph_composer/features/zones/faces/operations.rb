@@ -88,18 +88,30 @@ module PhComposer
         load_catalog = AssemblyAssignment.catalog_reader(request)
         load_settings = settings_reader(request.model)
         zones = Zones::Occurrences.zones(request.scope, :index => index)
-        rows = zones.flat_map do |zone|
-          Zones::Occurrences.faces(zone, :index => index).map do |face|
+        rows = []
+        volumes = zones.map do |zone|
+          written = Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
             request.snapshot_reads&.checkpoint
-            face_view(request, face, :index => index, :load_catalog => load_catalog, :load_settings => load_settings)
+            measurements = Geometry.measure(face)
+            rows << face_view(request, face, :index => index, :load_catalog => load_catalog,
+                                             :load_settings => load_settings, :measurements => measurements)
+            measurements.loops_m if written?(rows.last)
           end
+          { "zone_path" => zone.path, "volume_m3" => EnclosedVolume.m3(written) }
         end
         generation = request.snapshot_reads&.model_generation
         if generation && generation == request.session.panel_generations.model_generation
           Selection.identities(request.session).remember(generation, zones, rows.map { |row| row.fetch("reference") })
         end
-        { "faces" => rows, "units" => { "area_m2" => "m2" },
+        { "faces" => rows, "units" => { "area_m2" => "m2" }, "zone_volumes" => volumes,
           "assembly_usage" => AssemblyAssignment.usage(rows) }
+      end
+
+      # Whether the Faces section writes the Face of an `all` row, as its extraction decides (`ExportProjection`): it
+      # has a boundary condition and, on a Surface, a current pair.
+      def written?(row)
+        boundary = row.dig("values", "boundary_condition")
+        !boundary.nil? && (boundary != "Surface" || row["adjacency_state"] == "current")
       end
 
       # File-wide Assembly usage across every readable version, isolating inactive version corruption into
@@ -371,12 +383,12 @@ module PhComposer
         -> { settings ||= Settings.read(model) }
       end
 
-      def face_view(request, occurrence, index:, load_catalog:, load_settings:)
+      def face_view(request, occurrence, index:, load_catalog:, load_settings:,
+                    measurements: Geometry.measure(occurrence))
         record = FACE_STORE.read(occurrence.entity)
         Schema.validate!(record) if record
         reference = occurrence.reference(record&.fetch("id", nil))
         zone_name = occurrence.zone.record.fetch("name")
-        measurements = Geometry.measure(occurrence)
         view = {
           "reference" => reference, "zone_name" => zone_name,
           "area_m2" => measurements.area_m2, "values" => record ? Schema.values(record) : {},

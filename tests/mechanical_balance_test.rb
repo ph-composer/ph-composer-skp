@@ -113,7 +113,7 @@ class MechanicalBalanceTest < PhComposerTestCase
     flow = completed(query("ph_composer.programs.zones")).fetch("zones")
                                                          .find { |row| row.fetch("name") == "Zone A" }
                                                          .fetch("ventilation_m3h")
-    refute_nil flow
+    assert_in_delta 0.4 * 5.25 * 4.25 * 3, flow, 1e-9, "the default's air changes over the Zone's volume"
     assert_equal [flow + 40.0, flow + 40.0, false], sums(ventilator_rows.fetch("ERV-1").fetch("balance"))
   end
 
@@ -190,8 +190,9 @@ class MechanicalBalanceTest < PhComposerTestCase
     space = space_group(base + 10, space_record(letter, :number => "1", :name => name, :airflows => airflows),
                         [volume_group(base + 20, volume_record(letter),
                                       [floor_face(base + 30, rectangle(0, 0, 5, 4), segment_record(letter))])])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new([space]), :name => name)
-    write_managed_zone(group, :id => "zon_#{letter * 12}", :name => name,
+    faces = zone_box_faces(base + 40, letter, [0, 0, 5, 4])
+    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, *faces]), :name => name)
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
                               :building_segment => "Apartments", :level => "L1")
     host_children([space], "zon_#{letter * 12}")
     group

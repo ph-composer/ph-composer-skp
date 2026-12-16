@@ -11,6 +11,7 @@
       "zone_id",
       "name",
       "floor_area_m2",
+      "volume_m3",
       "program_type_id",
       "number_bedrooms",
       "number_people",

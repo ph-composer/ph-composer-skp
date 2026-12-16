@@ -467,12 +467,14 @@ class RoomRecord:
     devices: tuple[RoomDevice, ...]
 
 
-@dataclass(frozen=True)
+@dataclass
 class TranslatedRoom:
     source: RoomRecord
     program_type: Any
     people: Any
     processes: tuple[Any, ...]
+    #: honeybee's `Room.volume`, which it and PHX multiply the ProgramType's air changes by, read once attached.
+    volume_m3: float = 0.0
 
 
 class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
@@ -560,6 +562,7 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
         energy.people = room.people
         for process in room.processes:
             energy.add_process_load(process)
+        room.volume_m3 = host.volume
 
     def result_fields(self, objects: Mapping[str, TranslatedRoom]) -> Mapping[str, JSONValue]:
         rows: list[JSONValue] = [
@@ -567,6 +570,7 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
                 "zone_id": item.source.zone_id,
                 "name": item.source.name,
                 "floor_area_m2": item.source.floor_area_m2,
+                "volume_m3": item.volume_m3,
                 "program_type_id": item.source.program_type_id,
                 "number_bedrooms": item.source.number_bedrooms,
                 "number_people": item.source.number_people,

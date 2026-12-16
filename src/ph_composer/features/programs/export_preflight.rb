@@ -64,12 +64,14 @@ module PhComposer
         raw_state = OccupancyState.read(request)
         state = exported(request, raw_state)
         sums = request.query(SPACES).fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
-        floors = RoomFloors.read(request)
+        rooms = RoomGeometry.read(request)
         areas = state.zones.to_h do |zone|
           totals = sums.fetch(zone.id, {})
+          room = rooms[zone.reference.fetch("zone_path")]
           [zone.id, ExportPlan::Area.new(:floor_area_m2 => totals.fetch("floor_area_m2", 0.0).to_f,
                                          :icfa_m2 => totals.fetch("weighted_area_m2", 0.0).to_f,
-                                         :room_floor_area_m2 => floors.fetch(zone.reference.fetch("zone_path"), 0.0),
+                                         :room_floor_area_m2 => room.floor_area_m2,
+                                         :room_volume_m3 => room.volume_m3,
                                          :airflow_mode => totals["airflow_mode"])]
         end
         input = ExportPlan::Input.new(:state => state, :catalog => catalog(request), :areas => areas,
@@ -78,7 +80,7 @@ module PhComposer
           row(finding.code, finding.record_id, finding.message, finding.blocks,
               locate_params(state, finding.zone_ids, finding.segment_id))
         end
-        rows += read_rows(request, state, :raw_state => raw_state, :sums => sums, :floors => floors)
+        rows += read_rows(request, state, :raw_state => raw_state, :sums => sums, :rooms => rooms)
         { "findings" => rows, "repairs" => [] }
       rescue CodedError => error
         # A read this one makes refused, so the export would stop on the same cause: one blocking row says so,
@@ -110,8 +112,8 @@ module PhComposer
 
       # The occupancy reads' findings on the exported Zones and their Segments, each a warning. The set points
       # finding is the plan's, which names the pair exported.
-      def read_rows(request, state, raw_state: nil, sums: nil, floors: nil)
-        read = OccupancyReads.build(request, :state => raw_state, :sums => sums, :floors => floors)
+      def read_rows(request, state, raw_state: nil, sums: nil, rooms: nil)
+        read = OccupancyReads.build(request, :state => raw_state, :sums => sums, :rooms => rooms)
         paths = state.zones.to_set { |zone| zone.reference.fetch("zone_path") }
         zones = read.zones.select { |row| paths.include?(row.dig("reference", "zone_path")) }
         zone_rows = zones.flat_map do |zone|
