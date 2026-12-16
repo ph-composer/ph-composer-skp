@@ -87,8 +87,8 @@ ships the published formulas and typed limits, and takes location values from th
 | C3 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Opaque doors and sleeves: a Window element or a new hosted type | P1 | Planned: [opaque-wall-elements](opaque-wall-elements/README.md). Upstream OE-U1 merged: [honeybee_ph#164](https://github.com/PH-Tools/honeybee_ph/pull/164) (1.33.85). OE-U2 is held for Ed, and the build needs PR #800 |
 | C4 | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) | Multifamily lighting and plug loads: inputs, common-area types, export form | P1 | Planned: [multifamily-loads](multifamily-loads/README.md), three stages, nothing upstream |
 | C5 | [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) | PV: on the Segment or a Zone; where capacity goes | P2 | Planned: [photovoltaics](photovoltaics/README.md). Upstream PV-U1 merged: [honeybee_ph#165](https://github.com/PH-Tools/honeybee_ph/pull/165) (1.33.86). PV-U2 is held for Ed; PV-01 and PV-02 need neither |
-| C6 | [#792](https://github.com/ph-composer/ph-composer-skp/issues/792) | Split walls at grade: plane or surface, areaway exemption (feeds C1) | P2 | Not started |
-| C7 | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Repeat PH-Navigator imports: how changes are shown and chosen | P2 | Not started |
+| C6 | [#792](https://github.com/ph-composer/ph-composer-skp/issues/792) | Split walls at grade: plane or surface, areaway exemption (feeds C1) | P2 | Planned: [grade-split](grade-split/README.md), four stages; only GS-01 can merge without SketchUp |
+| C7 | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Repeat PH-Navigator imports: how changes are shown and chosen | P2 | Planned: [ph-navigator-reimport](ph-navigator-reimport/README.md), six stages; RI-01 to RI-04 can merge without SketchUp |
 | C8 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | Window comfort and condensation checks | P3 | Not started |
 | C9 | [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) | CAD underlay import and placement | P3 | Not started |
 
