@@ -55,7 +55,7 @@ class MechanicalElectricHeaterExportTest < PhComposerTestCase
     second = pairs.find { |row| row.fetch("item_id") == two }
     assert_equal [two, 1.0, false], [second.fetch("identifier"), second.fetch("percent_coverage"),
                                      second.key?("user_data")]
-    assert_empty notes(extraction), "two heaters on Zone A sum to 160%: no coverage check"
+    assert_empty notes(extraction), "two heaters on Zone A sum to 160%, which the Segment settings section notes"
     assert_empty preflight_rows
     write_or_compare(GOLDEN, stable(extraction.document))
     write_or_compare(RESULT_FIELDS, X::RESULT_FIELDS)

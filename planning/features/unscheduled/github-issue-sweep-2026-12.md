@@ -42,7 +42,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | Order | Issue | Scope | Priority | State |
 | --- | --- | --- | --- | --- |
 | A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | Not started |
-| A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | Not started |
+| A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | [PR #801](https://github.com/ph-composer/ph-composer-skp/pull/801): the blended heat pump takes what the electric heaters leave, or the share entered in the Segment's settings; a preflight warning where the total is not 100% |
 | A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Not started |
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Not started |
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Not started |
@@ -107,6 +107,10 @@ ships the published formulas and typed limits, and takes location values from th
 | #774 | The class default stays on | It is public API; only models read from HBJSON change |
 | #771 | A ventilator without the new value exports as having a bypass, as before | Old files must not change |
 | #771 | Units merged into one device have a bypass only if every unit does | The export must not claim a bypass some units lack |
+| #769 | The heat pump's share is its own Segment extension, shown as a **Heat pump** section under Mechanical in the Segment settings | The heat pump export has to read it, and the Mechanical settings export already reads the heat pump export |
+| #769 | A Segment whose heaters cover 100% or more exports its heat pump at 0% heating, with a warning | A new heater starts at 100%, so the heat pump would otherwise lose its heating unseen |
+| #769 | A Segment with no heating device gets no warning | Nothing there sets a coverage, and a new model would warn on every Segment |
+| #769 | An entered share exports as entered, even where the total is then not 100% | The warning names the number to enter; changing a typed value would hide it |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
@@ -121,6 +125,14 @@ ships the published formulas and typed limits, and takes location values from th
 
 - #777: preflight and a HBJSON and METr export of a model with doors on the floor line. Tried 2026-12-16; SketchUp
   could not load the extension on a locked screen.
+- #769, on a model with a heat pump and an electric heater in one Segment (a copy of any multifamily model works):
+  1. `ph_composer.mechanical.heat_pumps.blended` gives the Segment's `heating_coverage` with a total of 1, and
+     `ph_composer.mechanical.preflight` has no `mechanical.segment_heating_coverage` row.
+  2. Zones tab, the Segment's settings, **Heat pump**: enter 50, Save. The Blended result reads 50 % (entered), the
+     Export tab warns, and one Undo returns it to automatic.
+  3. Set two heaters in that Segment to 10% and 20%, share automatic. Export METr, import the file and calculate: no
+     "Space heating, sum of coverage not equal 1". Repeat with 30% and 35%: those sum to 0.9999999999999999 in the
+     order PHX writes them, which shows whether METr has a tolerance.
 
 ## Resume
 

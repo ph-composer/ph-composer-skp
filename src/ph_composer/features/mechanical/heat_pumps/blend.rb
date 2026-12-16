@@ -45,14 +45,16 @@ module PhComposer
 
         # The blend of `rows` (Row values, each one outdoor model) under `climate`, as one Hash: the climate as the
         # estimator reads it, the performance rows, the weighted values, the totals, the inputs for the energy model
-        # and the SI values for export.
-        def call(rows, climate)
+        # and the SI values for export. `heating_coverage` is the share of the space heating it covers, the
+        # estimator's 1.0 unless the caller splits it (HeatingCoverage); cooling coverage does not follow it.
+        def call(rows, climate, heating_coverage: 1.0)
           climate_f = climate_information(climate)
           devices = rows.map { |row| device(row) }
           weighted = weigh(devices, climate_f)
           totals = totals(devices, weighted)
           { "climate" => climate_f, "devices" => devices, "weighted" => weighted, "totals" => totals,
-            "energy_model" => energy_model(totals), "export" => export(totals) }
+            "energy_model" => energy_model(totals, heating_coverage),
+            "export" => export(totals, heating_coverage) }
         end
 
         # ------------------------------------------------------------------ climate
@@ -220,24 +222,24 @@ module PhComposer
 
         # The estimator's Inputs for Energy Model. Above SYSTEM_LIMIT_KBTUH it would split cooling over several
         # systems; `systems_needed` says how many, and every other value is for the one system PH-Composer exports.
-        def energy_model(totals)
+        def energy_model(totals, heating_coverage)
           cooling = totals.fetch("cooling").fetch("capacity_kbtuh")
           systems = cooling.positive? ? [(cooling / SYSTEM_LIMIT_KBTUH).ceil, 1].max : nil
           { "systems_needed" => systems, "cooling_coverage" => cooling.positive? ? 1.0 : nil,
             "min_coil_temp_f" => fahrenheit(MIN_COIL_TEMP_C),
             "flow_rate_cfm" => cooling / KBTUH_PER_TON * CFM_PER_TON, "cooling_capacity_kbtuh" => cooling,
-            "cooling_cop" => totals.fetch("cooling").fetch("cop"), "heating_coverage" => 1.0,
+            "cooling_cop" => totals.fetch("cooling").fetch("cop"), "heating_coverage" => heating_coverage,
             "cop_1" => totals.fetch("heating_17f").fetch("cop"), "ambient_1_f" => RATING_17F,
             "cop_2" => totals.fetch("heating_47f").fetch("cop"), "ambient_2_f" => RATING_47F }
         end
 
         # What honeybee-ph's PhHeatPumpRatedMonthly and its PhHeatPumpCoolingParams_Recirculation take, in SI: COPs
-        # at -8.333 C and 8.333 C, full heating coverage, and recirculation cooling with the whole blended capacity
+        # at -8.333 C and 8.333 C, its heating coverage, and recirculation cooling with the whole blended capacity
         # in kW and its airflow in m3/h, used only when the blend cools.
-        def export(totals)
+        def export(totals, heating_coverage)
           cooling = totals.fetch("cooling")
           kbtuh = cooling.fetch("capacity_kbtuh")
-          { "percent_coverage" => 1.0, "cop_1" => totals.fetch("heating_17f").fetch("cop"),
+          { "percent_coverage" => heating_coverage, "cop_1" => totals.fetch("heating_17f").fetch("cop"),
             "ambient_temp_1_c" => AMBIENT_1_C, "cop_2" => totals.fetch("heating_47f").fetch("cop"),
             "ambient_temp_2_c" => AMBIENT_2_C,
             "cooling" => { "used" => kbtuh.positive? && cooling.fetch("cop").positive?,

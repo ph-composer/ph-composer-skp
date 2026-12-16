@@ -26,7 +26,8 @@ module PhComposer
                                             "Heater missing its performance ratio, and the heat pump blend's: a " \
                                             "climate it cannot read, an unpaired unit, an incomplete outdoor model " \
                                             "and cooling over 200 kW; and a Building Segment whose " \
-                                            "mechanical cooling switch disagrees with its blended heat pump.",
+                                            "mechanical cooling switch disagrees with its blended heat pump, or " \
+                                            "whose heating coverage is not 100%.",
                             :refuses => [], :params => Shapes::NONE,
                             :result => PhComposer::Export::PREFLIGHT_RESULT, :examples => [{}]) do |request|
           call(request)

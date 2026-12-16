@@ -21,6 +21,10 @@ function (panel, snapshot, ui, systems, heatPumps) {
       maximumFractionDigits: digits });
   }
   function percent(value) { return typeof value === "number" ? number(value * 100, 0) + " %" : DASH; }
+  /* A heating share with the decimals it was given, since the Segment's must add up to 100%. */
+  function share(value) {
+    return (value * 100).toLocaleString("en-US", { maximumFractionDigits: 13 }) + " %";
+  }
 
   /* The rows of one Segment's blend, section by section: each section a title, its column labels (or none for a
      label-value list) and its rows of [label or name, value...] cells already formatted, each with its plain copy. */
@@ -43,8 +47,8 @@ function (panel, snapshot, ui, systems, heatPumps) {
           [text("Recirculation Air Cooling Capacity"), cell(model.cooling_capacity_kbtuh, 1, "kBtu/h")],
           [text("Weighted Recirculation Cooling COP"), cell(model.cooling_cop, 2)]] },
         { caption: "Heat Pump · rated monthly COP: ASHP", rows: [
-          [text("Space Heating Coverage"), { text: percent(model.heating_coverage),
-            copy: number(model.heating_coverage, 2, true) }],
+          [text("Space Heating Coverage"), { text: share(model.heating_coverage),
+            copy: String(model.heating_coverage) }],
           [text("Weighted ASHP Heating COP 1"), cell(model.cop_1, 2)],
           [text("Ambient Temperature 1"), cell(model.ambient_1_f, 0, "°F")],
           [text("Weighted ASHP Heating COP 2"), cell(model.cop_2, 2)],
@@ -166,6 +170,12 @@ function (panel, snapshot, ui, systems, heatPumps) {
   Blended.prototype.guard = function () { return null; };
   Blended.prototype.dispose = function () {};
 
+  /* Who covers the Segment's space heating, and where its heat pump's share comes from. */
+  function coverageText(coverage) {
+    return "Space heating: heat pump " + share(coverage.heat_pump) + (coverage.entered === null ? " (automatic)" :
+      " (entered)") + ", electric heaters " + share(coverage.electric_heaters) + ", " + share(coverage.total) +
+      " in all. Set the heat pump's share in the Building Segment's settings on the Zones tab.";
+  }
   function segmentBlock(blend) {
     var block = ui.element("section", "mech-blend-segment");
     block.setAttribute("aria-label", "Blended heat pump of " + blend.segment);
@@ -173,6 +183,7 @@ function (panel, snapshot, ui, systems, heatPumps) {
     var zones = blend.zones.map(function (zone) { return zone.name; });
     block.appendChild(ui.element("p", "mech-blend-lede", "One heat pump, written to " + zones.length +
       (zones.length === 1 ? " Zone: " : " Zones: ") + zones.join(", ") + ". Values in the estimator's IP units."));
+    block.appendChild(ui.element("p", "mech-blend-lede", coverageText(blend.heating_coverage)));
     sections(blend).forEach(function (section) {
       block.appendChild(ui.element("h4", "mech-blend-section", section.title));
       if (section.note) block.appendChild(ui.element("p", "mech-muted", section.note));

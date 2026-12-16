@@ -13,13 +13,16 @@ module PhComposer
     # as the Phius estimator does (HeatPumps::Blend). One pair per (Segment's blend, served Zone), each carrying the
     # same values under the Segment's identifier, so honeybee-ph reloads one system on every served Room and PHX
     # keys one device. A Segment exports its blend whole, however large: PHX splits cooling over WUFI-Passive's
-    # limit, and the note says so.
+    # limit, and the note says so. Its heating coverage is what the Segment's Electric Heaters leave, or the share
+    # entered on the Segment (HeatingCoverage).
     module HeatPumpPlan
       SLOT = "hp_indoor_unit_ids"
       Finding = ExportZones::Finding
-      Plan = Struct.new(:blends, :pairs, :findings, keyword_init: true)
+      # `coverage` is one HeatingCoverage::Row per exported Segment with a blend or an Electric Heater, in name order.
+      Plan = Struct.new(:blends, :pairs, :coverage, :findings, keyword_init: true)
       ZoneEquipment = Struct.new(:zone, :outdoor_equipment_ids, keyword_init: true)
-      SegmentEquipment = Struct.new(:name, :served_zones, :outdoor_unit_ids, :outdoor_equipment_ids, keyword_init: true)
+      SegmentEquipment = Struct.new(:id, :name, :served_zones, :outdoor_unit_ids, :outdoor_equipment_ids,
+                                    keyword_init: true)
       # Above this the estimator would split cooling over more systems; 200 kW is WUFI-Passive's per-device limit.
       OVER_LIMIT_KBTUH = HeatPumps::Blend::SYSTEM_LIMIT_KBTUH
 
@@ -28,14 +31,17 @@ module PhComposer
       # `zones` are ExportZones::Zone values, one per Zone id. `outdoor_equipment`, `outdoor_units` and
       # `indoor_units` map each stored record's id to its values with its name. `climate` is a Blend::Climate, or
       # the sentence saying why the Model's climate cannot be read for a blend. `unreadable` are ids of stored
-      # records that cannot be read, which the caller reports itself.
-      def call(zones:, outdoor_equipment:, outdoor_units:, indoor_units:, climate:, unreadable: [])
+      # records that cannot be read, which the caller reports itself. `heater_pairs` are ElectricHeaterPlan's pairs,
+      # and `shares` the heating coverage entered on each Building Segment, by the Segment's id.
+      def call(zones:, outdoor_equipment:, outdoor_units:, indoor_units:, climate:, unreadable: [], heater_pairs: [],
+               shares: {})
         exported, left_out = zones.sort_by(&:id).partition(&:exported)
         found = zone_findings(exported, indoor_units, unreadable) + unit_findings(exported, left_out, outdoor_units,
                                                                                   indoor_units)
         segments = segments(exported, outdoor_units, indoor_units)
         found.concat(parents_missing(exported, outdoor_equipment, outdoor_units, indoor_units, unreadable))
         found.concat(incomplete(segments, outdoor_equipment))
+        heated = HeatingCoverage.electric_heaters(exported, heater_pairs)
         if segments.empty?
           blends = []
         elsif climate.is_a?(String)
@@ -43,10 +49,32 @@ module PhComposer
                                :message => "#{climate} The blended heat pump is left out of the export.")
           blends = []
         else
-          blends, more = blend_segments(segments, outdoor_equipment, outdoor_units, climate)
+          coverages = segments.to_h do |entry|
+            [entry.name, HeatingCoverage.heat_pump(heated.fetch(entry.name, 0.0), shares[entry.id])]
+          end
+          blends, more = blend_segments(segments, outdoor_equipment, outdoor_units, climate, coverages)
           found.concat(more)
         end
-        Plan.new(:blends => blends, :pairs => blends.flat_map { |blend| pairs(blend) }, :findings => found)
+        coverage = coverage(exported, blends, heated, shares)
+        by_segment = coverage.to_h { |row| [row.segment, row] }
+        blends = blends.map do |blend|
+          blend.merge("heating_coverage" => HeatingCoverage.read(by_segment.fetch(blend.fetch("segment"))))
+        end
+        Plan.new(:blends => blends, :pairs => blends.flat_map { |blend| pairs(blend) }, :coverage => coverage,
+                 :findings => found)
+      end
+
+      # Each exported Segment's heating coverage, for the ones a blend or an Electric Heater heats.
+      def coverage(exported, blends, heated, shares)
+        blended = blends.map { |blend| blend.fetch("segment") }
+        exported.uniq(&:segment).sort_by { |zone| zone.segment.to_s }.filter_map do |zone|
+          name = zone.segment
+          next unless blended.include?(name) || heated.key?(name)
+
+          HeatingCoverage.row(:segment => name, :segment_id => zone.segment_id,
+                              :electric_heaters => heated.fetch(name, 0.0), :entered => shares[zone.segment_id],
+                              :heat_pump => blended.include?(name))
+        end
       end
 
       # The Climate the blend reads, or why it cannot: twelve monthly mean air temperatures and both design
@@ -86,19 +114,21 @@ module PhComposer
                          .map { |id| indoor_units.fetch(id).fetch("outdoor_unit_id") }.uniq.select do |id|
             outdoor_units.key?(id)
           end
-          SegmentEquipment.new(:name => segment, :served_zones => served, :outdoor_unit_ids => outdoor.sort,
+          SegmentEquipment.new(:id => group.first.segment_id, :name => segment, :served_zones => served,
+                               :outdoor_unit_ids => outdoor.sort,
                                :outdoor_equipment_ids => served.flat_map(&:outdoor_equipment_ids).uniq)
         end
       end
 
-      # Each Segment's blend from the complete outdoor models its outdoor units install, and the notes it gives.
-      def blend_segments(segments, outdoor_equipment, outdoor_units, climate)
+      # Each Segment's blend from the complete outdoor models its outdoor units install, with its share of the
+      # heating from `coverages` by Segment name, and the notes it gives.
+      def blend_segments(segments, outdoor_equipment, outdoor_units, climate, coverages)
         notes = []
         blends = segments.filter_map do |entry|
           blend_rows = rows(entry.outdoor_unit_ids, outdoor_equipment, outdoor_units)
           next if blend_rows.empty?
 
-          result = HeatPumps::Blend.call(blend_rows, climate)
+          result = HeatPumps::Blend.call(blend_rows, climate, :heating_coverage => coverages.fetch(entry.name))
           blend = blend_entry(entry, blend_rows, result)
           heats = heating?(result)
           notes.concat(weightless(entry.name, result, heats))
@@ -129,7 +159,8 @@ module PhComposer
         zones = entry.served_zones.filter_map do |served|
           served.zone if (served.outdoor_equipment_ids & equipment_ids).any?
         end
-        { "segment" => segment, "identifier" => identifier(segment), "display_name" => "Heat pumps: #{segment}",
+        { "segment" => segment, "building_segment_id" => entry.id, "identifier" => identifier(segment),
+          "display_name" => "Heat pumps: #{segment}",
           "zones" => zones.map { |zone| { "zone_id" => zone.id, "name" => zone.label } },
           "outdoor_unit_ids" => entry.outdoor_unit_ids, "result" => result }
       end

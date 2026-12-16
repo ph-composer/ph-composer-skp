@@ -6,14 +6,16 @@ module PhComposer
     # heat pump, served Zone) pair, as HeatPumpPlan works it out, for the Python section that adds the heat pump to
     # each served Room (python/ph_composer_translation/mechanical_sections.py). It reads the Zones with their slots
     # from the Ventilator export, which claims the Serves payload for the feature, and the climate from Climate's
-    # Site export, which other features read through its projection (Climate CONTRACTS section 9).
+    # Site export, which other features read through its projection (Climate CONTRACTS section 9). It claims each
+    # Building Segment's heat pump settings (SegmentHeatPump) and reads the Electric Heater export's pairs, from which
+    # the plan works out the heating coverage each blend exports (HeatingCoverage).
     #
     # The blend is one object built from several records, so none of their `user_data` has an object of its own:
     # each map is left out with export.metadata_omitted.
     #
-    # The preflight's heat pump rows come from the same plan (`preflight_rows`). Its projection is each exported
-    # blend's Building Segment and whether it cools, which the Segment settings section compares with the Segment's
-    # mechanical cooling switch (SegmentExport).
+    # The preflight's heat pump rows come from the same plan (`preflight_rows`). Its projection is what the Segment
+    # settings section checks (SegmentExport): each exported blend's Building Segment and whether it cools, and each
+    # heated Segment's coverage. The report's Space heating section is HeatingReport's.
     module HeatPumpExport
       SECTION = "#{FEATURE_ID}.export.heat_pumps"
       ZONES = Zones::ExportProjection::SECTION
@@ -23,17 +25,23 @@ module PhComposer
       # One result row per pair: what conformance reads back. `digest` is the SHA-256 of the heat pump's honeybee-ph
       # dictionary as translated, which conformance compares with each reloaded Room's own. The Python section's
       # test holds its rows to these keys (tests/fixtures/mechanical/heat_pump_result_fields.json).
-      ROW_FIELDS = %w[id zone_id zone_name segment display_name system_identifier cop_1 cop_2 cooling_used
-                      capacity_kw flow_rate_m3_hr annual_cop digest].freeze
+      ROW_FIELDS = %w[id zone_id zone_name segment display_name system_identifier percent_coverage cop_1 cop_2
+                      cooling_used capacity_kw flow_rate_m3_hr annual_cop digest].freeze
       RESULT_FIELDS = { "heat_pumps" => ROW_FIELDS }.freeze
       RESULT = RESULT_FIELDS.transform_values { |keys| [PhComposer::Export::Privacy.fields(keys)] }.freeze
+
+      CLAIM = { "namespace" => SegmentHeatPump::NAMESPACE, "target_kind" => SegmentSettings::SEGMENT_KIND,
+                "source_section" => ZONES, "fields" => [SegmentHeatPump::FIELD] }.freeze
 
       module_function
 
       def install(feature)
         feature.export_contributor(SECTION, :section_version => 1,
-                                            :requires => [ZONES, VentilationExport::SECTION, CLIMATE],
-                                            :result => RESULT, :projection => method(:cooling)) do |reader|
+                                            :requires => [ZONES, VentilationExport::SECTION, CLIMATE,
+                                                          ElectricHeaterExport::SECTION],
+                                            :entity_projections => [CLAIM], :result => RESULT,
+                                            :projection => method(:segment_checks),
+                                            :report => HeatingReport.method(:report)) do |reader|
           records(reader)
         end
       end
@@ -46,12 +54,17 @@ module PhComposer
         found.pairs
       end
 
-      # Each exported blend's Building Segment, by name as the plan keys it, and whether the blend cools.
-      def cooling(reader)
-        plan(reader).blends.map do |blend|
-          { "segment" => blend.fetch("segment"),
-            "cooling" => blend.fetch("result").fetch("export").fetch("cooling").fetch("used") }
+      # What the Segment settings section checks: `cooling`, whether each exported blend cools, by its Building
+      # Segment's name as the plan keys it, and `coverage`, the plan's HeatingCoverage rows.
+      def segment_checks(reader)
+        checks(plan(reader))
+      end
+
+      def checks(plan)
+        cooling = plan.blends.to_h do |blend|
+          [blend.fetch("segment"), blend.fetch("result").fetch("export").fetch("cooling").fetch("used")]
         end
+        { "cooling" => cooling, "coverage" => plan.coverage }
       end
 
       # The plan over the export's snapshot, worked out once per export for the records and the projection.
@@ -63,8 +76,17 @@ module PhComposer
                             :outdoor_equipment => by_id.call(HP_OUTDOOR_EQUIPMENT_KIND),
                             :outdoor_units => by_id.call(HP_OUTDOOR_UNIT_KIND),
                             :indoor_units => by_id.call(HP_INDOOR_UNIT_KIND),
+                            :heater_pairs => reader.section(ElectricHeaterExport::SECTION),
+                            :shares => shares(reader),
                             :climate => HeatPumpPlan.climate(*climate.values_at("monthly_air_c", "heating_99_c",
                                                                                 "cooling_1_c")))
+        end
+      end
+
+      # The heating coverage entered on each exported Building Segment, by the Segment's id.
+      def shares(reader)
+        reader.entity_projection(CLAIM.fetch("namespace"), CLAIM.fetch("target_kind")).to_h do |row|
+          [row.fetch("id"), row.fetch("payload").fetch(SegmentHeatPump::FIELD)]
         end
       end
 

@@ -62,12 +62,12 @@ module PhComposer
         { "id" => id, "values" => values(payload), "stored" => !payload.nil?, "extension_status" => status }
       end
 
-      # A Segment record's understood payload, or nil, and its envelope's status.
-      def stored(request, record)
+      # A Segment record's understood payload under `namespace`, or nil, and its envelope's status.
+      def stored(request, record, namespace = NAMESPACE)
         data = record.fetch("extension_data", {})
-        installed = request.registry.catalog.extension(NAMESPACE)
-        status = data.key?(NAMESPACE) ? Records::Extension.status(data[NAMESPACE], installed) : nil
-        [status == "understood" ? data.fetch(NAMESPACE).fetch("payload") : nil, status]
+        installed = request.registry.catalog.extension(namespace)
+        status = data.key?(namespace) ? Records::Extension.status(data[namespace], installed) : nil
+        [status == "understood" ? data.fetch(namespace).fetch("payload") : nil, status]
       end
 
       # The six values, from an understood payload or the defaults.

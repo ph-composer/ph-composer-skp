@@ -173,8 +173,9 @@ to create the Groups and preserve the original Face identities.
 3. In each Segment's settings, set its **Occupancy** (Single dwelling, and the house's counts), its
    **Phius certification** (building category, program, use, status and type), its **Airtightness**
    (the blower-door result as n50 or q50, and the wind exposure), read its **Comfort** set points,
-   which come from its Zones' Programs, and set its **Mechanical** settings (whether the building has
-   mechanical cooling, the mechanical room temperature, and the summer bypass and summer air changes).
+   which come from its Zones' Programs, set its **Mechanical** settings (whether the building has
+   mechanical cooling, the mechanical room temperature, and the summer bypass and summer air changes), and
+   set its **Heat pump** heating coverage when the share its electric heaters leave is not the one you want.
    Save writes every section in one Undo step. With no blower-door result, the Zones keep their
    Program's infiltration. The export checks warn when mechanical cooling is switched on and no heat
    pump serving the Segment cools, or off while its heat pumps cool.
@@ -369,10 +370,13 @@ Hot water flow stays in L/h per m².
    that Segment and laid out in the estimator's sections. It needs the model's climate: the twelve
    monthly mean temperatures and both design temperatures. Without them, or while no outdoor model
    serving the Segment has the values the blend needs, there is no blend and the export writes no heat
-   pump for that Segment. **Copy for the estimator** copies its rows.
+   pump for that Segment. **Copy for the estimator** copies its rows. Under each Segment's name, a line
+   gives its space heating split: the heat pump covers what the Segment's electric heaters leave, or the
+   **Heating coverage** entered under **Heat pump** in the Segment's settings.
 6. The Export pane notes an indoor unit serving no Zone, an outdoor unit with no indoor unit serving
    one, an outdoor unit whose Zones sit in two Building Segments, and a Segment whose cooling passes
-   200 kW (682 kBtu/h), which is still exported as one heat pump. None of these stops the export. An exported Zone
+   200 kW (682 kBtu/h), which is still exported as one heat pump. It also warns when a Segment's heating
+   does not add up to 100%, or its electric heaters leave its heat pump nothing. None of these stops the export. An exported Zone
    naming an indoor unit that is no longer in the model does, and so does a served indoor unit whose
    outdoor unit, or that unit's outdoor model, is gone.
 7. Deleting a model or unit that another record or a Zone names asks which takes its place.
@@ -448,8 +452,9 @@ Hot water flow stays in L/h per m².
 
 1. Use **Mechanical > Electric Heating**. Its pill is **Heaters**.
 2. **+ New Electric Heater** asks for a Tag. **Coverage** is the share of the heating load the heater
-   covers, in percent, and starts at 100%. Coverages are not added up or checked against each other or
-   against a heat pump.
+   covers, in percent, and starts at 100%. In a Building Segment that also has heat pumps, lower it to the
+   part the heater covers: the heat pump takes what the Segment's heaters leave. METr calculates only when
+   each Segment adds up to 100%, and the Export tab warns when one does not.
 3. Click a row's **Serves** cell to choose its Zones, as for a Ventilator. A Zone may have several
    heaters, so assigning one never replaces another; unchecking a Zone takes only this heater off it.
 4. Deleting a heater that serves Zones asks which heater takes its place on them, or clears it from them.

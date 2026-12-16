@@ -7,7 +7,7 @@ module PhComposer
     # served Room as a PhHeatingDirectElectric (python/ph_composer_translation/mechanical_sections.py). The Serves
     # payload is claimed once, by the Ventilator export, whose projection gives every Zone with its slots; this
     # section requires that one and reads it. It reads each heater with its `user_data`, which the heating system
-    # carries.
+    # carries. Its projection is the pairs, whose coverage the heat pump export sums per Building Segment.
     #
     # The preflight's Electric Heater rows come from the same plan (`preflight_rows`).
     module ElectricHeaterExport
@@ -16,7 +16,7 @@ module PhComposer
       # One result row per pair: what conformance reads back. `digest` is the SHA-256 of the heating system's
       # honeybee-ph dictionary as translated, which conformance compares with each reloaded Room's own. The Python
       # section's test holds its rows to these keys (tests/fixtures/mechanical/electric_heater_result_fields.json).
-      ROW_FIELDS = %w[id item_id zone_id zone_name display_name identifier percent_coverage digest].freeze
+      ROW_FIELDS = %w[id item_id zone_id zone_name segment display_name identifier percent_coverage digest].freeze
       RESULT_FIELDS = { "electric_heaters" => ROW_FIELDS }.freeze
       RESULT = RESULT_FIELDS.transform_values { |keys| [PhComposer::Export::Privacy.fields(keys)] }.freeze
 
@@ -25,16 +25,26 @@ module PhComposer
       def install(feature)
         feature.export_contributor(SECTION, :section_version => 1,
                                             :requires => [ZONES, VentilationExport::SECTION],
-                                            :result => RESULT) { |reader| records(reader) }
+                                            :result => RESULT,
+                                            :projection => ->(reader) { plan(reader).pairs }) do |reader|
+          records(reader)
+        end
       end
 
       # The pairs, once the plan finds nothing blocking; every other finding is a note.
       def records(reader)
-        heaters = reader.records(ELECTRIC_HEATER_KIND, :user_data => true).to_h { |row| [row.fetch("id"), row] }
-        plan = ElectricHeaterPlan.call(:zones => reader.section(VentilationExport::SECTION), :heaters => heaters)
-        VentilationExport.raise_blocking!(plan.findings)
-        plan.findings.each { |finding| reader.note(finding.code, finding.record_id, finding.message) }
-        plan.pairs
+        found = plan(reader)
+        VentilationExport.raise_blocking!(found.findings)
+        found.findings.each { |finding| reader.note(finding.code, finding.record_id, finding.message) }
+        found.pairs
+      end
+
+      # The plan over the export's snapshot, worked out once per export for the records and the projection.
+      def plan(reader)
+        reader.projection([:mechanical_electric_heater_plan]) do
+          heaters = reader.records(ELECTRIC_HEATER_KIND, :user_data => true).to_h { |row| [row.fetch("id"), row] }
+          ElectricHeaterPlan.call(:zones => reader.section(VentilationExport::SECTION), :heaters => heaters)
+        end
       end
 
       # The preflight's Electric Heater rows: a blocking row for each unreadable heater and each metadata problem the

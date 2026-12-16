@@ -2,9 +2,10 @@
 
 module PhComposer
   module Mechanical
-    # What the Building Segment mechanical settings register: the extension on Zones' Segment record and the read of
-    # one Segment's values with the defaults applied. Zones owns the settings dialog and its Save; the panel section
-    # is html/features/mechanical/segment_settings.js and the export SegmentExport.
+    # What the Building Segment mechanical settings and heat pump settings register: each an extension on Zones'
+    # Segment record and a read of one Segment's values with the defaults applied. Zones owns the settings dialog and
+    # its Save; the panel sections are html/features/mechanical/segment_settings.js and segment_heat_pump.js, and the
+    # exports SegmentExport and HeatPumpExport.
     module SegmentRegistration
       READ = "#{SegmentSettings::NAMESPACE}.get"
       SEGMENT_ID = SchemaShapes.id("bsg", "The Building Segment.").freeze
@@ -21,15 +22,29 @@ module PhComposer
         "nighttime_window_ach" => { "type" => "number", "minimum" => 0,
                                     "description" => "Nighttime window ventilation air changes per hour." }
       }).freeze
-      READ_RESULT = SchemaShapes.object({
-        "id" => SEGMENT_ID,
-        "values" => SchemaShapes.described(VALUES, "The six settings: the stored payload when it is understood, " \
-                                                   "else the defaults."),
+      HEAT_PUMP_READ = "#{SegmentHeatPump::NAMESPACE}.get"
+      HEAT_PUMP_VALUES = SchemaShapes.object({
+        SegmentHeatPump::FIELD => { "type" => %w[number null], "minimum" => 0, "maximum" => 1,
+                                    "x-unit" => "fraction",
+                                    "description" => "The share of the Segment's space heating its blended heat pump " \
+                                                     "covers; null, the default, for what its Electric Heaters leave." }
+      }).freeze
+      STATUS = {
         "stored" => { "type" => "boolean", "description" => "Whether the values are a stored payload." },
         "extension_status" => { "type" => %w[string null],
                                 "description" => "The stored envelope's status, as a record read reports it; null " \
                                                  "when the Segment has none." }
-      }).freeze
+      }.freeze
+      READ_RESULT = SchemaShapes.object({
+        "id" => SEGMENT_ID,
+        "values" => SchemaShapes.described(VALUES, "The six settings: the stored payload when it is understood, " \
+                                                   "else the defaults.")
+      }.merge(STATUS)).freeze
+      HEAT_PUMP_READ_RESULT = SchemaShapes.object({
+        "id" => SEGMENT_ID,
+        "values" => SchemaShapes.described(HEAT_PUMP_VALUES, "The stored payload when it is understood, else the " \
+                                                             "default.")
+      }.merge(STATUS)).freeze
 
       module_function
 
@@ -42,6 +57,20 @@ module PhComposer
                             :refuses => %w[target.not_found record.unreadable],
                             :examples => [{ "id" => "bsg_Ab12Cd34Ef56" }]) do |request|
           SegmentSettings.read(request, request.params.fetch("id"))
+        end
+        install_heat_pump(feature)
+      end
+
+      def install_heat_pump(feature)
+        feature.extension(SegmentHeatPump::EXTENSION)
+        feature.query(HEAT_PUMP_READ, :description => "One Building Segment's heat pump settings: the share of its " \
+                                                      "space heating its blended heat pump covers, null while it " \
+                                                      "takes what the Electric Heaters leave.",
+                                      :params => SchemaShapes.object({ "id" => SEGMENT_ID }),
+                                      :result => HEAT_PUMP_READ_RESULT,
+                                      :refuses => %w[target.not_found record.unreadable],
+                                      :examples => [{ "id" => "bsg_Ab12Cd34Ef56" }]) do |request|
+          SegmentHeatPump.read(request, request.params.fetch("id"))
         end
       end
     end

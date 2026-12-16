@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 129
+    MINOR = 130
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -782,7 +782,16 @@ module PhComposer
       { "minor" => 129, "date" => "2026-12-13",
         "change" => "ph_composer.building_versions.list adds lost status; switch adds optional loose_action " \
                     "and erased_loose_count; new user-only rebuild, discard_lost, and finish_native_copy actions " \
-                    "plus Scene visibility, lost-version, and native Building Group copy watchers." }
+                    "plus Scene visibility, lost-version, and native Building Group copy watchers." },
+      { "minor" => 130, "date" => "2026-12-16",
+        "change" => "The Building Segment extension ph_composer.mechanical.segment_heat_pump is new " \
+                    "(heating_coverage, 0 to 1 or null), saved through ph_composer.zones.save_segment_settings and " \
+                    "read by the new ph_composer.mechanical.segment_heat_pump.get. A blended heat pump now exports " \
+                    "what its Segment's Electric Heaters leave of the space heating, or the share entered, instead " \
+                    "of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and " \
+                    "heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment " \
+                    "(electric_heaters), and ph_composer.mechanical.preflight adds " \
+                    "mechanical.segment_heating_coverage." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
