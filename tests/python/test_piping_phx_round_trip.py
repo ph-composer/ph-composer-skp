@@ -73,7 +73,28 @@ def test_two_rooms_one_system_give_the_tree_and_the_recirculation_once_with_ruby
     assert mechanical._distribution_num_hw_tap_points == 8
 
     xml = xml_builder.generate_WUFI_XML_from_object(converted(document()))
-    assert xml.count("<Name>Trunk 1</Name>") == 1
+    assert xml.count("<Name>PG-1 Trunk 1</Name>") == 1
+
+
+def test_each_runs_name_reaches_metr_and_wufi_whole() -> None:
+    """A run's name starts with a user's Group name, so it may hold markup or run long; neither writer cuts it."""
+    group = "Unit A & <B> \u00bd " + "long " * 60 + "end"
+    value = document()
+    [record] = records(value)
+    [trunk] = record["trunks"]
+    branch = trunk["branches"][0]
+    trunk["display_name"] = f"{group} Trunk 1"
+    branch["display_name"] = f"{group} Branch 1"
+    branch["twigs"][0]["display_name"] = f"{group} Twig 1"
+    names = {f"{group} {run}" for run in ("Trunk 1", "Branch 1", "Twig 1")}
+
+    project = converted(value)
+    [system] = metr_builder.generate_metr_json_dict(project)["lVariant"][0]["HVAC"]["lSystem"]
+    [metr] = system["distrib"]["lTruncW"]
+    twigs = [twig["n"] for part in metr["lBranchW"] for twig in part["lTwigW"]]
+    assert names <= {metr["n"], *(part["n"] for part in metr["lBranchW"]), *twigs}
+    root = ElementTree.fromstring(xml_builder.generate_WUFI_XML_from_object(project))
+    assert names <= {node.text for node in root.iter("Name")}
 
 
 def test_a_room_with_no_spaces_still_contributes_its_piping() -> None:

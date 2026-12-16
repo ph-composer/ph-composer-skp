@@ -1391,8 +1391,11 @@ pipe segment carries its pipe's.
   vertex with it, a twig's the branch run; of two, the one whose identifier sorts first. A tree lives in one Piping
   group. A run's `identifier` is `pipe_` and 16 hex digits of the digest of its container path, role, type, role values
   and micrometre-rounded points; a pipe's segment identifier is `pipe_seg_` and 16 hex digits of its Edge path and
-  sorted endpoints, so a split Edge, which shares its assignment id, is two segments. `display_name` is the role word
-  and a counter per Hot Water System and role, numbered by group path, then the run's smallest point. Schedule order
+  sorted endpoints, so a split Edge, which shares its assignment id, is two segments. `display_name` is the
+  Piping group's name (runs of white space as one space), the role word and a number, as "Unit A Trunk 1"; a group with
+  no name gives "Trunk 1". Numbers count in schedule order per role and group name, compared by `Records::Names.key`, so
+  groups or placements of one name never repeat a run's name. The pinned PHX writes it whole as METr's `n` and
+  WUFI-Passive's `Name`, and lists trunks in its order. Schedule order
   is System, group path, role, smallest point. Lengths are drawn length; a trunk's multiplier is never applied.
 - **Recirculation per Hot Water System** (`runs/recirculation.rb`): honeybee-ph's `recirc_temp` and `recirc_hours`
   copied step for step, so the values equal the export's after reload: each recirculation run is one element, its
@@ -2629,7 +2632,7 @@ which reads null), else the program's for a site in the United States. Only grid
 by program, and its facts are in `Program::Facts`: 2.014 for Phius 2024 (Guidebook v25.1.0, 1.4.4.2), 1.832 for Phius 2021
 (Guidebook v3.2, 6.2.3) and 2.8 for Phius 2018 (Phius 2021 Standard Setting Documentation v1.1, 4.3.2.2). Every other
 number is the same for all of them. PH-Composer knows no published factor for Phius 2015, so that program exports 1.8,
-PHX's default and what every export carried before API 1.136. A Segment with no settings is Phius 2021 CORE, so it exports
+PHX's default and what every export carried before API 1.137. A Segment with no settings is Phius 2021 CORE, so it exports
 1.832. A Model holds no country: a site outside the United States enters its factor, and the ones Phius publishes for Canada
 and Japan count as the program's. `energy_factor_source` is the user's note on the entered numbers, replaced where it names a
 file location.

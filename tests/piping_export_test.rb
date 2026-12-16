@@ -79,7 +79,7 @@ class PipingExportTest < PhComposerTestCase
     assert_equal [hws, hws], record.values_at("id", "system_id")
     assert_equal 1, record.fetch("trunks").length
     trunk, = record.fetch("trunks")
-    assert_equal [by_role.fetch("trunk").first.fetch("identifier"), "Trunk 1", 12, false],
+    assert_equal [by_role.fetch("trunk").first.fetch("identifier"), "PG-1 Trunk 1", 12, false],
                  trunk.values_at("identifier", "display_name", "multiplier", "demand_recirculation")
     assert_equal by_role.fetch("branch").map { |row| row.fetch("identifier") },
                  trunk.fetch("branches").map { |branch| branch.fetch("identifier") }
