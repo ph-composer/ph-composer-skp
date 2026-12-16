@@ -2617,13 +2617,21 @@ It is required for export: a record with a value it does not map, or naming no e
 the model. Its result fields list each Segment's export identifier, name, the five honeybee-ph values, the
 `number_of_floors` exported and `number_of_floors_entered`, and its
 conformance reads the values back from every reloaded Building Segment. The export report's Building Segments section
-lists each number of floors, marked when it was not entered. The section's preflight,
+lists each certification program and number of floors, the floors marked when none was entered. The section's preflight,
 `ph_composer.certification.export_preflight`, warns `certification.floors_not_set`, which never blocks, where none is
 entered and the Segment's exported Zones are on more than one Level; the Level count is Zones' own, also each Building
 Segment's `usage.levels`, and is never written as the number of floors. PHX writes the values to the WUFI XML
 (`BuildingCategory`, `PH_CertificateCriteria`, `OccupancyTypeResidential`, `BuildingStatus`,
 `BuildingType`, `CountStories`) and the METr JSON, the floors as `nFloor`
 (`tests/python/test_certification_phx_round_trip.py`).
+
+`Certification::Program` (`features/certification/program.rb`) holds the facts of each certification program: its label,
+the edition of its Phius standard, its honeybee-ph value and, for Phius 2024 CORE and ZERO, the 2021 program PHX writes to
+WUFI-Passive, which has no 2024 one (METr gets 9 and 10). A feature that depends on the program reads the Segment's id from
+`Certification::Segment.read` or, at export, from the `program` of this section's projection
+(`reader.section(Certification::SegmentExport::SECTION)`), and looks its facts up there, never by parsing the id or label. The
+report says where WUFI-Passive would get a 2021 program. The default stays Phius 2021 CORE, honeybee-ph's own: a Segment with no
+settings stores nothing that tells a new Segment from an old one, so a newer default would change what existing Models export.
 
 Airtightness attaches at `ROOM`: `ph_composer.programs.export.airtightness` (Ruby `features/programs/export.rb`,
 Python `airtightness_sections.py`) writes one record per exported Zone whose Building Segment stores

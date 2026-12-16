@@ -182,7 +182,11 @@ to create the Groups and preserve the original Face identities.
    pump serving the Segment cools, or off while its heat pumps cool. A Segment with no number of
    floors exports as one floor, and the checks warn when its Zones are on more than one Level. The
    settings say how many Levels its Zones are on, but do not enter that number, because a Level is not
-   always a full-height floor.
+   always a full-height floor. A new Segment starts at Phius 2021 CORE, so choose **Phius 2024 CORE** or
+   **Phius 2024 ZERO** where the project certifies under Phius 2024. The export report lists each Segment's
+   program. METr has both 2024 programs. WUFI-Passive has neither, so a WUFI-Passive file made from the HBJSON
+   names the Phius 2021 program of the same level, and the source energy target it shows is not the Phius
+   2024 one.
 4. Set Face Type, Face Boundary and Face Assembly from the context menu. To paint a value onto
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.

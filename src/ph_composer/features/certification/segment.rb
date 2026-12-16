@@ -7,15 +7,17 @@ module PhComposer
     # this feature writes no record. A Segment with no payload, or one this version does not understand, reads
     # the defaults, which are honeybee-ph's own (honeybee_ph/phius.py, PhiusCertification). The number of floors
     # (honeybee_ph/bldg_segment.py, num_floor_levels) is null until it is entered, and null exports as 1.
+    #
+    # The default program stays Phius 2021 CORE though Phius 2024 is newer: a Segment with no settings stores
+    # nothing to tell a new one from an old one, so a newer default would change what existing Models export.
     module Segment
       NAMESPACE = "#{FEATURE_ID}.segment"
       SEGMENT_KIND = Zones::Options::SEGMENT_KIND
       # Each field's values, in the order the section offers them. The translation maps each to honeybee-ph's
-      # PhiusCertification enums (python/ph_composer_translation/certification_sections.py). The programs are
-      # the Phius ones of the pinned honeybee-ph PhiusBuildingCertificationProgram, which stops at Phius 2021.
+      # PhiusCertification enums (python/ph_composer_translation/certification_sections.py).
       CHOICES = {
         "category" => %w[residential non_residential],
-        "program" => %w[phius_2021_core phius_2021_zero phius_2018_core phius_2018_zero phius_2018 phius_2015],
+        "program" => Program::ALL.keys,
         "use" => %w[residential office_administrative school other undefined_unfinished],
         "status" => %w[in_planning under_construction complete],
         "type" => %w[new_construction retrofit mixed]

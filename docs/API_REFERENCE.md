@@ -14223,6 +14223,8 @@ Result:
         "program": {
           "type": "string",
           "enum": [
+            "phius_2024_core",
+            "phius_2024_zero",
             "phius_2021_core",
             "phius_2021_zero",
             "phius_2018_core",
@@ -134478,4 +134480,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.132 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment gains number_of_floors, a whole number of 1 or more or null, which a payload may leave out; the export writes it to honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The new ph_composer.certification.export_preflight warns certification.floors_not_set, and certification export result rows gain name, number_of_floors and number_of_floors_entered. |
 | 1.133 | 2026-12-16 | ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export result rows gain name and floor_area_m2. |
 | 1.134 | 2026-12-16 | mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 writes its flow times its quantity. The METr file names the Model's climate, and a Model with no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York. |
-| 1.135 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. |
+| 1.135 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment takes phius_2024_core and phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default stays phius_2021_core. |
+| 1.136 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. |

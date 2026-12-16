@@ -5,6 +5,7 @@
 # honeybee-ph BldgSegment. It requires Zones, which owns the Segment, its settings dialog and Save; no Zones file
 # names it (context/EXTENSIBILITY.md, "Building Segment settings").
 #
+#   program.rb     the certification programs and the facts of each
 #   segment.rb     the extension: its six fields, their values and defaults, and the read with defaults applied
 #   export.rb      the export section, one record per exported Building Segment, and its part of the report
 #   preflight.rb   the warning for a Segment on several Levels with no number of floors
@@ -17,6 +18,7 @@ module PhComposer
   end
 end
 
+require_relative "program"
 require_relative "segment"
 require_relative "preflight"
 require_relative "export"

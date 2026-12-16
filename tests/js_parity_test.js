@@ -56,6 +56,8 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
     assert.deepStrictEqual(plain(field.values.map(function (p) { return p[0]; })), certChoices.choices[field.key],
       field.key);
   });
+  var programs = cert.FIELDS.filter(function (field) { return field.key === "program"; })[0].values;
+  programs.forEach(function (pair) { assert.equal(pair[1], certChoices.programs[pair[0]].label); });
   assert.deepStrictEqual(plain(cert.DEFAULTS), certChoices.defaults);
 
   var mech = modules["features/mechanical/segment_settings"];

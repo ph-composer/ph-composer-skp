@@ -69,7 +69,7 @@ moved them from PHX 1.61.9 and honeybee-ph 1.33.77 to 1.61.22 and 1.33.86, which
 | --- | --- | --- | --- | --- |
 | B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): the pins moved, and the distribution's value follows the trunks in METr and WUFI-Passive. Upstream [PHX#227](https://github.com/PH-Tools/PHX/pull/227), 1.61.16 |
 | B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Upstream merged: [honeybee_ph#159](https://github.com/PH-Tools/honeybee_ph/pull/159) (1.33.81) and [PHX#228](https://github.com/PH-Tools/PHX/pull/228) (1.61.17); pins moved. Open here until the panel has the field |
-| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18); pins moved. Open here until the list has both programs; done with B6 |
+| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18); pins moved. Here, [PR #811](https://github.com/ph-composer/ph-composer-skp/pull/811): Phius 2024 CORE and ZERO in the certification settings, in the panel and through Agent Access, exported to METr as 9 and 10 and named in the Export report. Each program's facts are in `features/certification/program.rb`, for B6 to read |
 | B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Upstream merged: [honeybee_ph#162](https://github.com/PH-Tools/honeybee_ph/pull/162) (1.33.83) and [PHX#231](https://github.com/PH-Tools/PHX/pull/231) (1.61.20), a user-defined heater with its own performance ratio and fuel factors; pins moved. Here: the entered UEF becomes EF first, for an electric tank |
 | B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): METr gets the climate's name for every Building Segment, and a climate the export does not write has none. Upstream [PHX#230](https://github.com/PH-Tools/PHX/pull/230), 1.61.19. Open until the name is seen in METr |
 | B6 | [#802](https://github.com/ph-composer/ph-composer-skp/issues/802) | None expected: the Site already carries the factors. The electricity source energy factor follows the certification program (1.8 now; Phius 2024 uses 2.014) | P1 | Not started; done with B3 |
@@ -126,6 +126,8 @@ ships the published formulas and typed limits, and takes location values from th
 | #795 | A Zone with no Spaces shows no ventilation, with the reason, instead of a number | PHX gives such a Zone none |
 | #795 | Air changes ([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)) and METr lighting ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)) are issues of their own | They use another volume and another area, and the fix may change exports. Lighting on screen keeps the Spaces' floor area, which METr matches where no Space is weighted |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
+| #773 | A new Building Segment still starts at Phius 2021 CORE | A Segment with no settings stores nothing, so nothing tells a new one from an old one, and a newer default would change what existing Models export. Starting new ones at 2024 needs a value written when a Segment is made. The contract date decides the program (2024 Guidebook, 0.6), which PH-Composer does not know. The Export report now lists each Segment's program, so a Segment left at the default shows |
+| #773 | The Export report, the user guide and the agent guide say that a WUFI-Passive file made from the HBJSON names the 2021 program | PH-Composer has no WUFI-Passive export ([#764](https://github.com/ph-composer/ph-composer-skp/issues/764)), but PHX makes one from the same HBJSON and gives its warning in its own log only |
 | #772 | The source energy and CO2e factors sit on the heater | METr and WUFI-Passive store them on the user-defined device, not on the Site |
 | #674 | In PHX a blank climate name keeps METr's old text, User defined and Not defined, and the name PHPP uses is untouched | PHPP picks its own climate block by that name, so changing it would change PHPP files |
 | #674 | A climate the export does not write has no name in the HBJSON, in place of honeybee-ph's default, New York | PHX now passes the name to METr, where New York would read as a real station. The other default values stay honeybee-ph's |
@@ -193,6 +195,15 @@ ships the published formulas and typed limits, and takes location values from th
   3. In the hot water distribution, demand recirculation is off. Calculate with it off and then on, under the unit
      method, and note whether the results differ: that tells what earlier exports got wrong.
   4. Turn Demand recirculation on for the trunk, export and load again. It is on for the distribution and the trunk.
+- #773, on a synthetic model with two Building Segments that have no certification settings:
+  1. `ph_composer.certification.segment.get` gives `program` `phius_2021_core` and `stored` false for both.
+  2. Zones tab, the first Segment's settings, **Phius certification**: **Certification program** lists Phius 2024 CORE and
+     Phius 2024 ZERO first. Choose Phius 2024 CORE, Save. The read gives `phius_2024_core`; one Undo returns the default
+     and one Redo brings it back. Set the second Segment to `phius_2024_zero` through
+     `ph_composer.zones.save_segment_settings`.
+  3. Export HBJSON and METr. The report's Building Segments section names both programs and says that WUFI-Passive gets the
+     Phius 2021 ones. In the METr file each case's `certCri` is 9 and 10.
+  4. Load that METr file by hand (do not store it). Each case shows PHIUS CORE 2024 and PHIUS ZERO 2024 as its program.
 
 - #787, before its PR merges, in a new unsaved file with `tools/examples/authoring/cut_walkthrough.rb` loaded:
   1. For each key of `CutWalkthrough::PLATES`: `setup_plates(name)`, then in a later call `solve_plates(name)`. Each
