@@ -55,7 +55,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
 | A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | Not started |
-| A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | PR_LINK: a run is named after its Piping group, its role and a number, as "Unit A Trunk 1", in the Schedule, the findings, HBJSON, METr and WUFI-Passive; identifiers are unchanged. A typed name for a twig's tap is [#812](https://github.com/ph-composer/ph-composer-skp/issues/812), P3 |
+| A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | [PR #813](https://github.com/ph-composer/ph-composer-skp/pull/813): a run is named after its Piping group, its role and a number, as "Unit A Trunk 1", in the Schedule, the findings, HBJSON, METr and WUFI-Passive; identifiers are unchanged. A typed name for a twig's tap is [#812](https://github.com/ph-composer/ph-composer-skp/issues/812), P3 |
 | A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | Not started |
 | A16 | [#794](https://github.com/ph-composer/ph-composer-skp/issues/794) | Zone or Space floor from an outline through the API | P3 | Not started |
 

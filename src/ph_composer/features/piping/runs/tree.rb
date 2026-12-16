@@ -70,7 +70,7 @@ module PhComposer
         def assign_names(ordered)
           counters = Hash.new(0)
           ordered.each do |run|
-            group_name = run.group["name"].to_s.split.join(" ")
+            group_name = run.group["name"].to_s.gsub(/[[:space:]]+/, " ").strip
             number = counters[[Records::Names.key(group_name), run.role]] += 1
             run.display_name = "#{group_name} #{ROLE_WORDS.fetch(run.role)} #{number}".lstrip
           end

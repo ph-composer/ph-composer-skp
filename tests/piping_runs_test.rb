@@ -229,7 +229,18 @@ class PipingRunsTest < Minitest::Test
                   "Unit B Trunk 1", "Unit B Branch 1", "Unit B Branch 2", "Unit B Branch 3"], runs.map(&:display_name)
     assert_equal named.call("", nil).map(&:identifier), runs.map(&:identifier)
     assert_equal ["Unit A Trunk 1", "unit A Trunk 2"], trunks.call(named.call("Unit A", " unit  A\n"))
-    assert_equal ["Trunk 1", "Trunk 2", "Unit A Trunk 1"], trunks.call(named.call("", nil, "Unit A"))
+    assert_equal ["Unit A Trunk 1", "Unit A Trunk 2"], trunks.call(named.call("Unit A", "Unit\u00a0A"))
+    assert_equal ["Trunk 1", "Trunk 2", "Trunk 3", "Unit A Trunk 1"],
+                 trunks.call(named.call("", nil, "\u3000", "Unit A"))
+  end
+
+  # METr lists the trunks of every Hot Water System together, so groups of one name count on across Systems.
+  def test_groups_of_one_name_on_two_hot_water_systems_share_one_count
+    facts = [HWS, "hws_HWS200000002"].each_with_index.flat_map do |system, index|
+      riser(:group => PG1.merge("group_path" => [500 + index], "hot_water_system_id" => system))
+    end
+    assert_equal [[HWS, "PG-1 Trunk 1"], ["hws_HWS200000002", "PG-1 Trunk 2"]],
+                 RUNS::Tree.call(facts).map { |run| [run.hot_water_system_id, run.display_name] }
   end
 
   # A branch drawn in another Piping group than its trunk stays under its own group's name and blocks the export.
