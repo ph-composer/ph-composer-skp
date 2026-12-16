@@ -609,8 +609,24 @@ def launch(version: str, model: Path, fresh_from: Path | None, timeout: float) -
     return state
 
 
+# Saves through the Save menu action. `Model#save` writes the file without updating the modification date its
+# macOS document remembers, so the user's next save warns that another application changed the file. The
+# action reports no failure of its own (a prompt, another document in front), so the file must have been
+# rewritten. `modified?` cannot say so: it stays true after a save inside an edit context.
+# The lambda keeps its names out of the binding every bridge request shares.
+SAVE_ACTIVE = (
+    "->(;m, stamp, before) { m = Sketchup.active_model; "
+    'raise "no Model is active" unless m; '
+    'raise "the Model has no file yet; save it once from SketchUp" if m.path.to_s.empty?; '
+    "stamp = -> { s = File.stat(m.path); [s.ino, s.mtime.to_r, s.size] }; before = stamp.call; "
+    'Sketchup.send_action("saveDocument:"); '
+    'raise "SketchUp did not save #{File.basename(m.path)}; a prompt may be open" if stamp.call == before; '
+    ":saved }.call"
+)
+
+
 def save(version: str) -> str:
-    return run_with_dialog_guard(version, "Sketchup.active_model.save; :saved")
+    return run_with_dialog_guard(version, SAVE_ACTIVE)
 
 
 def tail(path: Path, lines: int) -> str:
