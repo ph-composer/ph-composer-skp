@@ -187,6 +187,13 @@ to create the Groups and preserve the original Face identities.
    program. METr has both 2024 programs. WUFI-Passive has neither, so a WUFI-Passive file made from the HBJSON
    names the Phius 2021 program of the same level, and the source energy target it shows is not the Phius
    2024 one.
+   Each Segment exports the source energy and CO2e factors of its certification program. For grid electricity
+   the source energy factor is 2.014 under Phius 2024, 1.832 under Phius 2021 and 2.8 under Phius 2018, which
+   are the factors Phius publishes for the United States. **Factors by fuel** shows them in its blank fields.
+   To use another number, such as the factor for a site in Canada, enter it there and say where it comes from
+   in **Source of entered factors**. The export checks warn when an entered factor is not the program's, and
+   when a Segment is set to Phius 2015, for which no published factor is known and 1.8 is exported. The export
+   report lists every Segment's factors and their sources.
 4. Set Face Type, Face Boundary and Face Assembly from the context menu. To paint a value onto
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.
@@ -512,7 +519,12 @@ into the Hot Water System it belongs to. Scripts and assistants reach the same s
    SketchUp, one Undo step a gesture, until you click it again or press Escape there.
 4. The **Piping groups** table lists each group with its Hot Water System, chosen in place, and its pipe
    count. A group linked to no System, or one a Zone holds, says so.
-5. The **Schedule** shows one row per run: the connected lines of one role and Pipe Type. Each branch sits
+5. The **Schedule** shows one row per run: the connected lines of one role and Pipe Type. A run takes its
+   Piping group's name, its role and a number, such as **Unit A Trunk 1**, and HBJSON and METr exports carry
+   that name. Draw each dwelling's pipes in a group of their own and rename the group in SketchUp after the
+   unit type, so a reviewer can tell whose trunk it is; a group you do not rename gives names such as
+   **Piping group 1 Trunk 1**. Numbers start again in each group; groups with the
+   same name share one count, and a run in a group with no name reads **Trunk 1**. Each branch sits
    under the trunk it touches and each twig under its branch. A row's alert mark lists what keeps it from
    the export, such as a branch that reaches no trunk, each with a **Locate**. Click a row to select its
    lines in SketchUp. **Totals** sum the drawn length by role and by Hot Water System, with each System's

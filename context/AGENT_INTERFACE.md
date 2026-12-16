@@ -357,6 +357,12 @@ Since API 1.134 `mechanical.fan_quantity_not_in_metr` names kitchen hoods and dr
 user-defined Fan's flow times its quantity.
 Since API 1.135 the certification payload's `program` may be `phius_2024_core` or `phius_2024_zero`; the default is still
 `phius_2021_core`.
+Since API 1.136 a piping run's `display_name` starts with its Piping group's name, as "Unit A Trunk 1", numbered per
+group name and role.
+Since API 1.137 each Building Segment exports its program's source energy and CO2e factors. The certification payload may
+hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
+`energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
+`certification.energy_factor_not_published`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -992,7 +998,7 @@ metres per preliminary fixture route. A guarded update with null clears it. The
 `mechanical.fixture_route_allowances` finding reports the count and total in preflight and the export report.
 Allowances do not contribute pipes to the HBJSON. See [hot water authoring](../docs/AGENT_GUIDE.md#mechanical-hot-water).
 
-API 1.NNN adds `fixture_effectiveness` and `fixture_effectiveness_value` to Hot Water System catalog values. A System row
+API 1.138 adds `fixture_effectiveness` and `fixture_effectiveness_value` to Hot Water System catalog values. A System row
 and the preflight note `mechanical.hot_water_fixtures_not_exported` where the choice is not what WUFI-Passive and METr
 get, and the export's `hot_water` rows give the method and fixtures each system carries.
 

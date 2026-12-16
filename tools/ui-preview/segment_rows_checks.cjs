@@ -221,7 +221,12 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   assert.equal(await program.inputValue(), "phius_2021_core", "a Segment with no settings keeps the default");
   assert.deepEqual((await program.locator("option").allInnerTexts()).slice(0, 3),
     ["Phius 2024 CORE", "Phius 2024 ZERO", "Phius 2021 CORE"]);
+  const electricity = certification.getByRole("textbox", { name: "Grid electricity source energy factor", exact: true });
+  const gasCo2e = certification.getByRole("textbox", { name: "Natural gas CO2e factor", exact: true });
+  assert.deepEqual([await electricity.inputValue(), await electricity.getAttribute("placeholder")], ["", "1.832"],
+    "a blank factor shows its program's");
   await program.selectOption("phius_2024_zero");
+  assert.equal(await electricity.getAttribute("placeholder"), "2.014", "and follows the program chosen");
   for (const [width, height] of PANEL_SIZES) {
     await setPanelSize(page, width, height);
     assert(await settings.evaluate(node => node.scrollWidth <= node.clientWidth),
@@ -235,12 +240,33 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   }
   await settings.getByText("Enter the number of floors as a whole number of 1 or more").waitFor();
   await floors.fill("3");
+  for (const typed of ["0", "-1", "two"]) {
+    await electricity.fill(typed);
+    assert.equal(await applied.isDisabled(), true, `${typed} as a source energy factor holds Save`);
+  }
+  await settings.getByText("Enter the Grid electricity source energy factor as a number greater than 0").waitFor();
+  await electricity.fill("1.96");
+  await gasCo2e.fill("73.28 g/kBtu");
+  await certification.getByRole("textbox", { name: "Source of entered factors", exact: true }).fill(" Synthetic letter ");
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    const ends = await certification.locator(".phc-segment-settings-values").evaluateAll(lines =>
+      lines.map(line => Array.from(line.children).map(part => Math.round(part.getBoundingClientRect().right))));
+    assert.equal(ends.length, 4, "the headings and three fuels");
+    ends.forEach(line => assert.deepEqual(line, ends[0], `the factors line up at ${width} x ${height}`));
+    await certification.screenshot({ path: path.join(output, `certification-factors-${width}.png`) });
+  }
+  await setPanelSize(page, 1280, 800);
   await applied.click();
   await settings.waitFor({ state: "detached" });
   const certified = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
     .filter(entry => entry.id === "bsg_house")[0].extension_data["ph_composer.certification.segment"].payload);
+  assert.equal(Math.round(certified.natural_gas_co2e_g_kwh), 250, "a CO2e factor typed in g/kBtu is stored in g/kWh");
+  delete certified.natural_gas_co2e_g_kwh;
   assert.deepEqual(certified, { category: "residential", program: "phius_2024_zero", use: "residential",
-    status: "in_planning", type: "new_construction", number_of_floors: 3 });
+    status: "in_planning", type: "new_construction", number_of_floors: 3, electricity_source_energy: 1.96,
+    electricity_co2e_g_kwh: null, natural_gas_source_energy: null, lpg_source_energy: null, lpg_co2e_g_kwh: null,
+    energy_factor_source: "Synthetic letter" });
 
   step("Mechanical: each number beside its unit, every panel size, six values in one Save");
   await main.hover();

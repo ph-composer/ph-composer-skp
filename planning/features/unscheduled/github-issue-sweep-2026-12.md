@@ -51,11 +51,11 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Not started |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Not started |
 | A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
-| A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #NNN](https://github.com/ph-composer/ph-composer-skp/pull/NNN): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
+| A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #815](https://github.com/ph-composer/ph-composer-skp/pull/815): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
 | A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | Not started |
-| A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | Not started |
+| A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | [PR #813](https://github.com/ph-composer/ph-composer-skp/pull/813): a run is named after its Piping group, its role and a number, as "Unit A Trunk 1", in the Schedule, the findings, HBJSON, METr and WUFI-Passive; identifiers are unchanged. A typed name for a twig's tap is [#812](https://github.com/ph-composer/ph-composer-skp/issues/812), P3 |
 | A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | Not started |
 | A16 | [#794](https://github.com/ph-composer/ph-composer-skp/issues/794) | Zone or Space floor from an outline through the API | P3 | Not started |
 
@@ -72,7 +72,7 @@ moved them from PHX 1.61.9 and honeybee-ph 1.33.77 to 1.61.22 and 1.33.86, which
 | B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18); pins moved. Here, [PR #811](https://github.com/ph-composer/ph-composer-skp/pull/811): Phius 2024 CORE and ZERO in the certification settings, in the panel and through Agent Access, exported to METr as 9 and 10 and named in the Export report. Each program's facts are in `features/certification/program.rb`, for B6 to read |
 | B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Upstream merged: [honeybee_ph#162](https://github.com/PH-Tools/honeybee_ph/pull/162) (1.33.83) and [PHX#231](https://github.com/PH-Tools/PHX/pull/231) (1.61.20), a user-defined heater with its own performance ratio and fuel factors; pins moved. Here: the entered UEF becomes EF first, for an electric tank |
 | B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): METr gets the climate's name for every Building Segment, and a climate the export does not write has none. Upstream [PHX#230](https://github.com/PH-Tools/PHX/pull/230), 1.61.19. Open until the name is seen in METr |
-| B6 | [#802](https://github.com/ph-composer/ph-composer-skp/issues/802) | None expected: the Site already carries the factors. The electricity source energy factor follows the certification program (1.8 now; Phius 2024 uses 2.014) | P1 | Not started; done with B3 |
+| B6 | [#802](https://github.com/ph-composer/ph-composer-skp/issues/802) | None: honeybee-ph holds the factors on the Building Segment, not the Site, and PHX reads them there | P1 | [PR #814](https://github.com/ph-composer/ph-composer-skp/pull/814): each Segment exports its program's source energy and CO2e factors, 2.014 for grid electricity under Phius 2024 and 1.832 under Phius 2021 in place of PHX's 1.8. They can be entered with a source, in the settings and by an agent, are listed in the Export report, and an entered one that is not the program's gets a warning. Found on the way: [honeybee_ph#166](https://github.com/PH-Tools/honeybee_ph/issues/166), four numbers in honeybee-ph's own factor sets |
 
 ## Group C: new features with design choices
 
@@ -131,13 +131,27 @@ ships the published formulas and typed limits, and takes location values from th
 | #783 | A new System has no fixture choice, and one with none exports as low flow, as before; the panel and the Export report call it the default, not a choice | A value written for the user would read as a choice nobody made, and existing Models must not change |
 | #783 | No finding where nothing is chosen | It would add a row to every existing Model. The Export report and the table already say it is the default. Phius wants a fixture schedule behind Low flow (2024 Guidebook, 1.4.4.13, pp. 93-102), which the user guide and the agent guide say |
 | #783 | A typed effectiveness is above 0 and up to 1 | honeybee-ph's bound, without a 0 that would mean no hot water. The Guidebook gives no range and no numbers: 1.0 and 0.95 are what WUFI-Passive saves, and what METr expects beside the two fixed choices is not checked |
-| #783 | A choice on a System whose method carries none, or that differs from another System of its Segment, is kept and noted, not refused; no method is set for the user | Only Piping per unit and Piping per floor carry fixtures, and a method nobody chose could change which one PHX uses for the Segment |
+| #783 | A choice on a System whose method carries none, or that differs from another System of its Segment, is kept, not refused; it is noted where WUFI-Passive and METr get something else, so a choice of Low flow that they get anyway is not; no method is set for the user | Only Piping per unit and Piping per floor carry fixtures, and a method nobody chose could change which one PHX uses for the Segment |
 | #772 | The source energy and CO2e factors sit on the heater | METr and WUFI-Passive store them on the user-defined device, not on the Site |
 | #674 | In PHX a blank climate name keeps METr's old text, User defined and Not defined, and the name PHPP uses is untouched | PHPP picks its own climate block by that name, so changing it would change PHPP files |
 | #674 | A climate the export does not write has no name in the HBJSON, in place of honeybee-ph's default, New York | PHX now passes the name to METr, where New York would read as a real station. The other default values stay honeybee-ph's |
 | #674 | The issue stays open until a station name is seen in METr | Its "Done when" asks for what METr shows after import, and no METr file has been loaded since the fix |
 | #774 | The pins moved to honeybee-ph 1.33.86 and PHX 1.61.22 on the day they were released | The 24-hour rule covers pnpm packages only. Both are our own, and each wheel matches the hash in `uv.lock` |
 | #774 | The METr warning about a Fan's quantity now names kitchen hoods and dryers only | From 1.61.14 PHX writes a user-defined Fan's flow times its quantity to METr and WUFI-Passive, so exports of such Fans with a quantity above 1 change and nothing is lost |
+| #775 | The group's name is in the run's name everywhere, not only in the export | The Schedule, the findings and the Export report then name a run as METr does |
+| #775 | Numbers restart for each group name and role | "Unit B Trunk 1" reads as that unit's first trunk |
+| #775 | Two groups of one name, or two placements of one group, share one count, across Hot Water Systems too | METr lists a case's trunks together, so no two runs may read the same. Names are compared without case or extra spaces |
+| #775 | A run in a group with no name stays "Trunk 1" | There is no name to show, and an id would mean nothing to a reviewer |
+| #775 | A group never renamed exports under its default name, as "Piping group 1 Trunk 1" | It still tells the groups apart; the user guide says to rename each group after its unit type |
+| #775 | A tree across two groups needs no rule | It cannot export: a branch whose trunk is in another group already blocks as unconnected, and each run keeps its own group's name |
+| #775 | A long name is not cut | PHX writes the name whole to METr and WUFI-Passive and neither writer has a limit. Whether METr itself shortens one on loading is a host row |
+| #775 | A typed name for a twig's tap is its own issue, [#812](https://github.com/ph-composer/ph-composer-skp/issues/812) | As a role value it would make every stored twig invalid and change run identifiers |
+| #802 | The Certification Guidebooks' 2.014 and 1.832 for grid electricity, not the rounded 2.0 and 1.8 that other Phius documents and honeybee-ph's factor sets give | Guidebook v25.1.0 1.4.4.2 and v3.2 6.2.3 are where each edition states the factor for certification |
+| #802 | Phius 2018 exports 2.8. Phius 2015 keeps 1.8, with a warning to enter a factor | Phius states 2.8 for 2018 (2021 Standard Setting Documentation, 4.3.2.2); no document at hand gives one for 2015 |
+| #802 | A Segment with no certification settings exports 1.832, so every existing export changes from 1.8 | It exports as Phius 2021 CORE |
+| #802 | A site outside the United States gets the United States factor unless one is entered, and the Canada and Japan factors Phius publishes raise no warning | A Model holds no country, and latitude and longitude do not give one safely |
+| #802 | Electricity, natural gas and LPG only; PHX keeps its defaults for the other thirteen fuels | Those are the fuels an Equipment Set's devices can use |
+| #802 | An entered factor that is not the program's exports as entered; the warning does not block | The number is the user's |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -208,6 +222,25 @@ ships the published formulas and typed limits, and takes location values from th
   3. Export HBJSON and METr. The report's Building Segments section names both programs and says that WUFI-Passive gets the
      Phius 2021 ones. In the METr file each case's `certCri` is 9 and 10.
   4. Load that METr file by hand (do not store it). Each case shows PHIUS CORE 2024 and PHIUS ZERO 2024 as its program.
+- #775, on a synthetic model with one Hot Water System serving a Zone:
+  1. Make two Piping groups, each with a trunk, a branch and a twig, and rename them "Unit A" and "Unit B" in Entity Info.
+     After **Refresh**, the Schedule's runs are "Unit A Trunk 1" to "Unit B Twig 1", and
+     `ph_composer.piping.schedule` gives the same `display_name` values.
+  2. Note the `identifier` values, rename "Unit B" to "Unit A" and Refresh. Its trunk is "Unit A Trunk 2" and no identifier
+     changed. One Undo returns the name.
+  3. Export HBJSON and METr with the groups named "Unit A" and "Unit B". In the METr file the trunks' `n` values are
+     "Unit A Trunk 1" and "Unit B Trunk 1". Load the file by hand (do not store it): the hot water distribution lists
+     those names. Repeat with a group name of about 100 characters and note whether METr shortens it.
+- #802, on a model with a Site climate and two Building Segments, A and B, each with an exported Zone:
+  1. Zones tab, A's settings, **Phius certification**: choose Phius 2024 CORE. **Grid electricity** shows 2.014 in its blank
+     field and 1.832 when the program is set back to Phius 2021 CORE. Save A as Phius 2024 CORE and leave B alone.
+  2. `ph_composer.certification.segment.get` gives A an `energy_factors` electricity row of 2.014 and B one of 1.832,
+     neither entered.
+  3. Export HBJSON and METr. In the METr file A's `cliLoc.pEud[5]` is 2.014 and B's is 1.832, `pECO2` is 6 in both, and
+     the report lists both factors with their sources.
+  4. In B's settings enter 2.1 for Grid electricity with a source and Save. The Export tab warns
+     `certification.energy_factor_mismatch` and names 1.832; one Undo clears the warning.
+  5. Load the METr file by hand. Each case's source energy factors are at User defined with those numbers.
 - #783, on a synthetic model with one Hot Water System serving a Building Segment, no calculation method set:
   1. Mechanical tab, **Hot Water**, **Systems**: **Fixtures** reads Low flow (default). Choose Standard flow: the info mark
      says METr gets low flow. Set **Calculation method** to Piping per unit: the mark goes. Each is one Undo step.

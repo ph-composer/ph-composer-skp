@@ -214,7 +214,8 @@ class PipingScheduleTest < PhComposerTestCase
     # A long group name is cut in the row and named in truncated.
     @group.name = "G" * 400
     named = query("schedule").fetch("runs").first
-    assert_equal [256, ["group.name"]], [named.dig("group", "name").length, named.fetch("truncated")]
+    assert_equal [256, 256, ["display_name", "group.name"]],
+                 [named.dig("group", "name").length, named.fetch("display_name").length, named.fetch("truncated")]
   end
 
   # Every compact page and every details page fits one agent reply, whatever the names and however many unreadable

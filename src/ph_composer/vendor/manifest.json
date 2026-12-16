@@ -136,9 +136,9 @@
       "sha256": "9e8041546528ef8733c8da7b2359bd980cee349c3ed13ef3ebafc023a11a3479"
     },
     "html/features/certification/section.js": {
-      "bytes": 6630,
+      "bytes": 12826,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "e5a39c653d490fe64ed9c6e0f302bc3c06384cee7d1991153dfe6a4afa226b5f"
+      "sha256": "74d9235664a7c76a1ab0ed49acc4412384592a47c3ddc2bb891a51614dbfcb59"
     },
     "html/features/climate/attached.js": {
       "bytes": 35793,
@@ -343,7 +343,7 @@
     "html/features/piping/schedule.js": {
       "bytes": 6249,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "fc584f07935b320abee69895b1c75a395bc25b7dd43e36b164c7782c6dd0fa10"
+      "sha256": "cf5eacadca531d18163256b8ff49422c37b44f2e3a66cdc564af87452ed11d68"
     },
     "html/features/piping/section.js": {
       "bytes": 996,
@@ -651,9 +651,9 @@
       "sha256": "260284f4f31732e0639dda8579367b93bd13eaf7caa32dc984215663542b9f83"
     },
     "html/features/zones/zones.css": {
-      "bytes": 13204,
+      "bytes": 13711,
       "mime": "text/css; charset=utf-8",
-      "sha256": "9698d795e2d2031afa9dac5732125f52c0292492eaab2721f6a77a3a7e3de74f"
+      "sha256": "2eb71b0cf19d76cee01753e0c0c2136792710abf8f1b966047880a1323227071"
     },
     "html/feedback.css": {
       "bytes": 2829,
@@ -666,9 +666,9 @@
       "sha256": "ad295b0ea96fa6c589a7e5bc57408cc6dfce0a226463fa028af1ee85437dc0bc"
     },
     "html/fields.js": {
-      "bytes": 3520,
+      "bytes": 3664,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "fd74382638848d7ef61f7e8455696f10cf263780fa016beab5df07446dd8aba4"
+      "sha256": "b677447aba47be2d970069b386210e7cc564199425a4cff059924f99f751c2f6"
     },
     "html/icons.js": {
       "bytes": 12496,
@@ -961,9 +961,9 @@
       "sha256": "4a5d6e269f4f3200b35fca1aa381f705c61c5318a1eae6f70153a984da639dd3"
     },
     "html/unit_tables.js": {
-      "bytes": 16348,
+      "bytes": 16636,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "1871eb7d4c67f7ec4c922eab2bc70ff18fcc74004cfa84ef62a75a5d05cd8e79"
+      "sha256": "0115eb207400691a2d6a765ab36ebec9bf581df43c33466f77c6f3a5374e013b"
     },
     "html/units.js": {
       "bytes": 15575,
@@ -996,9 +996,9 @@
       "sha256": "3bf9fa3e3a9cc364e7e32e8b64833a70b3013a6dd8a2c12b17460cf6f0758259"
     },
     "python/ph_composer_translation/certification_sections.py": {
-      "bytes": 7261,
+      "bytes": 11547,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "35bb5dd921bae194f813c95c56401fdc5bbef14d8845405c298fb1b7408ce426"
+      "sha256": "e2664a6e7cbd7a27de69b9b765140351a5a7346661f1fb0711b3208cd3ba0750"
     },
     "python/ph_composer_translation/composition.py": {
       "bytes": 2165,
@@ -1146,9 +1146,9 @@
       "sha256": "2edd9370c79b197f92deda6696d8fa2383d31fcf999eff2c6dff0faa85cda47a"
     },
     "python/ph_composer_translation/stack.py": {
-      "bytes": 1451,
+      "bytes": 1484,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "3b7cd84562072b822abf17b2afa9c22d1c16bf5fb433d9442af0f997a7ebe94b"
+      "sha256": "eaf50a7ac5f6bf26d7c75a29636db5c373ae1c46b2428e0885db9a3393a1c477"
     },
     "python/ph_composer_translation/thermal_bridge_sections.py": {
       "bytes": 7682,

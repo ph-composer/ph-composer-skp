@@ -1,5 +1,5 @@
 """The Phius certification section (context/CONTRACTS.md, "Building Segment settings"): each exported Building
-Segment's six values reach the one honeybee-ph `BldgSegment` its Rooms share, attached at the `segment` host
+Segment's values and factors reach the one honeybee-ph `BldgSegment` its Rooms share, attached at the `segment` host
 after the Site section has set its `Site`, which stays; every value Ruby offers maps to a value the pinned
 honeybee-ph enum accepts; and a record naming no exported Segment, or holding an unknown value, is refused."""
 
@@ -13,7 +13,14 @@ from typing import Any, cast
 import pytest
 
 from ph_composer_translation import stack
-from ph_composer_translation.certification_sections import CERTIFICATION_SECTION_ID, FIELDS, FLOORS
+from ph_composer_translation.certification_sections import (
+    CERTIFICATION_SECTION_ID,
+    FACTOR_NOTE,
+    FACTORS,
+    FIELDS,
+    FLOORS,
+    FUELS,
+)
 from ph_composer_translation.composition import SECTIONS
 from ph_composer_translation.conformance import check
 from ph_composer_translation.coordinator import translate
@@ -48,8 +55,31 @@ def values(segment: Any) -> dict[str, str]:
     return {field: str(getattr(certification, attribute).value) for field, (attribute, _) in FIELDS.items()}
 
 
-def record(identifier: str, export_identifier: str, payload: dict[str, Any]) -> dict[str, Any]:
-    return {"id": identifier, "export_identifier": export_identifier, "name": export_identifier, **payload}
+def factor_rows(electricity: float = 1.832, entered: bool = False) -> list[dict[str, Any]]:
+    """One row per fuel, with the source energy factor of grid electricity given."""
+    return [
+        {
+            "fuel": fuel,
+            "source_energy": electricity if fuel == "electricity" else 1.1,
+            "source_energy_entered": entered and fuel == "electricity",
+            "co2e_g_kwh": 250.0,
+            "co2e_g_kwh_entered": False,
+        }
+        for fuel in FUELS
+    ]
+
+
+def record(identifier: str, export_identifier: str, payload: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    values = {key: payload[key] for key in (*FIELDS, FLOORS)}
+    factors = {FACTORS: factor_rows(), FACTOR_NOTE: None}
+    row = {"id": identifier, "export_identifier": export_identifier, "name": export_identifier}
+    return {**row, **values, **factors, **changes}
+
+
+def electricity(segment: Any) -> tuple[float, float]:
+    """The source energy and CO2e factors of grid electricity on one `BldgSegment`."""
+    fuel = FUELS["electricity"]
+    return segment.source_energy_factors.get_factor(fuel).value, segment.co2e_factors.get_factor(fuel).value
 
 
 def test_every_value_ruby_offers_maps_to_a_value_the_pinned_honeybee_ph_enum_accepts() -> None:
@@ -67,6 +97,8 @@ def test_every_value_ruby_offers_maps_to_a_value_the_pinned_honeybee_ph_enum_acc
     assert FIELDS["program"][1] == {key: facts["honeybee_ph"] for key, facts in choices["programs"].items()}
     defaults = phius.PhiusCertification()
     assert choices["defaults"].pop(FLOORS) is None
+    entered = [key for key in choices["defaults"] if key not in FIELDS]
+    assert all(choices["defaults"].pop(key) is None for key in entered), "no factor is entered"
     assert stack.load("honeybee_ph.bldg_segment").BldgSegment().num_floor_levels == 1
     assert {field: FIELDS[field][1][value] for field, value in choices["defaults"].items()} == values(
         type("Segment", (), {"phius_certification": defaults})()
@@ -77,10 +109,16 @@ def test_each_segment_carries_its_values_and_the_site_the_site_section_set() -> 
     value = document(annex=True)
     defaults = json.loads(CHOICES.read_text())["defaults"]
     value["sections"][CERTIFICATION_SECTION_ID] = {
-        "version": 2,
+        "version": 3,
         "records": [
             record("bsg_AAAAAAAAAAAA", "bseg_main_building", defaults),
-            record("bsg_BBBBBBBBBBBB", "bseg_annex", ANNEX),
+            record(
+                "bsg_BBBBBBBBBBBB",
+                "bseg_annex",
+                ANNEX,
+                energy_factors=factor_rows(2.9, entered=True),
+                energy_factor_source="Synthetic letter",
+            ),
         ],
     }
 
@@ -95,7 +133,12 @@ def test_each_segment_carries_its_values_and_the_site_the_site_section_set() -> 
     first, second = (found["Zone A"].site, found["Zone B"].site)
     assert first.location.latitude == second.location.latitude == 40.0
     assert comparable(first.to_dict()) == comparable(second.to_dict()), "the Site is kept on both"
+    assert (electricity(found["Zone A"]), electricity(found["Zone B"])) == ((1.832, 250.0), (2.9, 250.0))
     rows = result[CERTIFICATION_SECTION_ID]["building_segments"]
+    assert [(row[FACTORS][0]["source_energy_entered"], row[FACTOR_NOTE]) for row in rows] == [
+        (False, None),
+        (True, "Synthetic letter"),
+    ]
     assert [(row["name"], row[FLOORS], row["number_of_floors_entered"]) for row in rows] == [
         ("bseg_main_building", 1, False),
         ("bseg_annex", 3, True),
@@ -123,10 +166,24 @@ def test_the_ruby_extraction_reloads_with_both_segments_non_default_values() -> 
         "type": "2-RETROFIT",
     }
     assert (found["Living"].num_floor_levels, found["Annex"].num_floor_levels) == (4, 2)
+    assert (electricity(found["Living"]), electricity(found["Annex"])) == ((2.8, 680.0), (1.9, 680.0))
 
 
 def test_a_record_for_no_exported_segment_or_with_an_unknown_value_withholds_the_model() -> None:
-    for change in ({"export_identifier": "bseg_0000000000000000"}, {"use": "hotel"}, {FLOORS: 0}, {FLOORS: 2.5}):
+    for change in (
+        {"export_identifier": "bseg_0000000000000000"},
+        {"use": "hotel"},
+        {FLOORS: 0},
+        {FLOORS: 2.5},
+        {FACTORS: factor_rows()[:2]},
+        {FACTORS: [{**factor_rows()[0], "fuel": "coal"}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "fuel": []}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "fuel": {}}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "source_energy": None}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "source_energy": 0}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "co2e_g_kwh": -1}, *factor_rows()[1:]]},
+        {FACTOR_NOTE: 3},
+    ):
         value = json.loads(EXTRACTION.read_text())
         value["sections"][CERTIFICATION_SECTION_ID]["records"][0].update(change)
 
@@ -137,9 +194,21 @@ def test_a_record_for_no_exported_segment_or_with_an_unknown_value_withholds_the
         assert [row["blocks_export"] for row in rows] == [True], rows
 
 
-def test_version_1_records_which_hold_no_number_of_floors_are_not_read() -> None:
+def test_a_co2e_factor_of_zero_exports() -> None:
     value = json.loads(EXTRACTION.read_text())
-    value["sections"][CERTIFICATION_SECTION_ID]["version"] = 1
+    rows = [{**factor_rows()[0], "co2e_g_kwh": 0}, *factor_rows()[1:]]
+    for record in value["sections"][CERTIFICATION_SECTION_ID]["records"]:
+        record[FACTORS] = rows
+
+    result = run(value)
+
+    assert result["summary"]["publishable"] is True, result["findings"]
+    assert {electricity(segment) for segment in segments(result).values()} == {(1.832, 0.0)}
+
+
+def test_version_2_records_which_hold_no_factors_are_not_read() -> None:
+    value = json.loads(EXTRACTION.read_text())
+    value["sections"][CERTIFICATION_SECTION_ID]["version"] = 2
 
     result = run(value)
 
@@ -154,6 +223,10 @@ def test_version_1_records_which_hold_no_number_of_floors_are_not_read() -> None
             "type is",
         ),
         (lambda segment: segment.update(num_floor_levels=1), "number_of_floors is 1"),
+        (
+            lambda segment: segment["source_energy_factors"]["factors"][0].update(value=1.8),
+            "electricity source_energy is 1.8",
+        ),
     ],
 )
 def test_conformance_refuses_a_segment_whose_value_changed_after_assembly(
