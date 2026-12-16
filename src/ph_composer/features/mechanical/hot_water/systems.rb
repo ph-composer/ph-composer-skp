@@ -31,7 +31,17 @@ module PhComposer
                                           "the allowances." }),
           Fields.field("piping_calc_method", { "type" => %w[integer null], "minimum" => 1, "maximum" => 4,
                                                "description" => "The piping calculation method, 1 to 4; absent " \
-                                                                "for none." })
+                                                                "for none." }),
+          Fields.field("fixture_effectiveness",
+                       { "type" => %w[string null], "enum" => Fixtures::CHOICES + [nil],
+                         "description" => "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA " \
+                                          "WaterSense fixtures) or user_defined, with its number; absent for no " \
+                                          "choice, which exports as low flow. It is exported with piping " \
+                                          "calculation methods 3 and 4 only." }),
+          Fields.field("fixture_effectiveness_value",
+                       { "type" => %w[number null], "exclusiveMinimum" => 0, "maximum" => 1, "x-unit" => "fraction",
+                         "description" => "The effectiveness of user_defined fixtures, above 0 and up to 1; " \
+                                          "absent for any other choice." })
         ])
         SNAPSHOT_SCHEMA = Fields.source_snapshot_schema(FIELDS)
 
@@ -39,13 +49,15 @@ module PhComposer
           :id => KIND_ID, :label => "Hot Water System", :schema_version => 1, :id_prefix => "hws", :fields => FIELDS,
           :home => :version,
           :validate => lambda { |values|
-            Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA)
+            Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA) +
+              Fixtures.problems(values)
           }
         )
 
         module_function
 
-        # A new System's values: the shared defaults. Tap points, allowances and the calculation method stay absent.
+        # A new System's values: the shared defaults. Tap points, allowances, the calculation method and the fixtures
+        # stay absent.
         def defaults(values)
           Fields.defaults(values)
         end

@@ -157,11 +157,11 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
 
   function present(value) { return value !== null && value !== undefined; }
 
-  /* Change Type, for a kind whose variant takes its own values (a Hot Water Heater's Type, say): the
-     new variant's values and what the old variant's values were, sent as one guarded update with a
-     null for each old value, one Undo step. options: { section, label (request label), key (the variant field), word
-     ("Type"), choices ([{ value, label }]), values ({ field: { label, field } }), fields ({ variant: [field] }),
-     positive ([field] that must be above 0), none (said when the new variant takes no value), changed } */
+  /* Change Type, for a kind whose variant takes its own values (a Hot Water Heater's Type, say): the new variant's
+     values and what the old variant's values were, sent as one guarded update with a null for each old value, one
+     Undo step. A record may hold no variant yet. options: { section, label (request label), key (the variant field),
+     word ("Type"), choices ([{ value, label }]), values ({ field: { label, field } }), fields ({ variant: [field]
+     }), positive ([field] that must be above 0), none (said when the new variant takes no value), changed } */
   function VariantForm(session, send, options) {
     var word = options.word;
     RecordForm.call(this, session, send, { title: "Change " + word, action: options.section + ".update",
@@ -184,7 +184,7 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
      guarded by what the row showed. */
   VariantForm.prototype.change = function (record, variant, entered) {
     var key = this.options.key, values = {}, expected = {}, wanted = this.options.fields[variant];
-    values[key] = variant; expected[key] = record.values[key];
+    values[key] = variant; expected[key] = stored(record, key);
     Object.keys(this.options.values).forEach(function (field) {
       if (wanted.indexOf(field) >= 0) values[field] = entered[field];
       else if (present(record.values[field])) {

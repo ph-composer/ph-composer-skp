@@ -917,8 +917,9 @@
     });
   };
   /* Each Hot Water System with the Zones it serves, its Heater and Tank counts, honeybee-ph's recirculation
-     defaults and the host's findings: serving nothing, two Systems serving one Building Segment, and two such
-     Systems setting different piping calculation methods. */
+     defaults and the host's findings: serving nothing, two Systems serving one Building Segment, two such
+     Systems setting different piping calculation methods, and a fixture choice its calculation method does not carry
+     (the host also reports two such Systems with different fixtures). */
   Host.prototype.hotWaterSystemRows = function () {
     var hotWater = this.mechanical.hotWater, zones = this.zones, segments = {};
     this.zoneOptions.building_segments.forEach(function (segment) { segments[segment.id] = segment.values.name; });
@@ -962,6 +963,12 @@
         }).sort().join(", ") + " serve Building Segment " + segments[segment] + " with different piping " +
           "calculation methods; WUFI-Passive gets the floor method (4) and METr the unit method (3)."));
       });
+      var values = record.values, choice = values.fixture_effectiveness;
+      if (served.length && choice && choice !== "low_flow" && [3, 4].indexOf(values.piping_calc_method) < 0) {
+        found.push(finding("mechanical.hot_water_fixtures_not_exported", "info", values.name + " has " +
+          choice.replace("_", " ") + " (" + (values.fixture_effectiveness_value || "1.0") + ") fixtures, but " +
+          "WUFI-Passive and METr get low flow (0.95). Choose Piping per unit (3) or Piping per floor (4)."));
+      }
       return Object.assign(JSON.parse(JSON.stringify(record)), { findings: found,
         heater_count: count(hotWater.heaters), tank_count: count(hotWater.tanks),
         zones: served.map(function (zone) {

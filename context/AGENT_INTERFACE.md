@@ -992,6 +992,10 @@ metres per preliminary fixture route. A guarded update with null clears it. The
 `mechanical.fixture_route_allowances` finding reports the count and total in preflight and the export report.
 Allowances do not contribute pipes to the HBJSON. See [hot water authoring](../docs/AGENT_GUIDE.md#mechanical-hot-water).
 
+API 1.NNN adds `fixture_effectiveness` and `fixture_effectiveness_value` to Hot Water System catalog values. A System row
+and the preflight note `mechanical.hot_water_fixtures_not_exported` where the choice is not what WUFI-Passive and METr
+get, and the export's `hot_water` rows give the method and fixtures each system carries.
+
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which
 requires Mechanical and Zones. Its Pipe Types

@@ -412,6 +412,11 @@ Hot water flow stays in L/h per m².
    recirculation pipes, and read 60 °C and 24 h, muted, until one is drawn. A **Calculation method** is stored
    with the System and exported with it. When two Systems of one Building Segment store different methods,
    the info mark beside each says so: WUFI-Passive then gets Piping per floor and METr Piping per unit.
+   **Fixtures** are Standard flow (1.0), Low flow (0.95) or User defined, which asks for a **Fixture
+   effectiveness** above 0 and up to 1. Phius takes Low flow where the fixtures are low flow as EPA WaterSense
+   defines them, shown on a fixture schedule. They are exported when the Calculation method is Piping per unit or
+   Piping per floor, and the info mark says when a choice is not exported. Until you choose, the cell reads
+   Low flow (default). The export report lists each Building Segment's fixtures and says when they are the default.
 4. When two Systems serve one Building Segment, a note under the table says that WUFI-Passive and METr add
    their tanks and heaters together.
 5. **+ New Hot Water Heater** and **+ New Hot Water Tank** ask for a Tag and the System. In New Heater,

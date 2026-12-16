@@ -1,7 +1,7 @@
 /* The Mechanical tab in the preview: the Ventilation subtab and its Ventilators pill, in-place edits, electric
    efficiency in both unit systems, the Zone picker with its replace route, By ventilator from the Serves header,
    the optional values, the Columns menu and the record forms; then the Hot Water subtab's Systems, Heaters and
-   Tanks: the recirculation piping contributes, the method badge and the pooling note, Serves and By hot water system, a Heater's
+   Tanks: the recirculation piping contributes, the method badge and the pooling note, the fixtures and their number, Serves and By hot water system, a Heater's
    Type change, litres in US gallons, the export slot, the System delete and New Tank; then the Heat Pumps subtab's
    five pills: capacities in kBtu/h, a rating mode chosen in place, a lacking value, the indoor units grouped by
    outdoor unit with their list Serves slot and New with two parents, and the Blended result with its copy action;
@@ -232,6 +232,48 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   await routes.waitFor({ state: "hidden" });
   assert.deepEqual((await sent(PREFIX + "hot_water_systems.update")).pop().payload.params.values,
     { fixture_route_allowances_m: null });
+
+  step("Fixtures are chosen in place, User defined asks for its number, and a method without them says so");
+  const fixtures = systemRow(DHW1).locator(".col-fixture_effectiveness select");
+  const effectivenessCell = systemRow(DHW1).locator("td.col-fixture_effectiveness_value");
+  const effectiveness = effectivenessCell.locator("[data-record-field='fixture_effectiveness_value']");
+  const lastUpdate = async () => (await sent(PREFIX + "hot_water_systems.update")).pop().payload.params;
+  assert.equal(await fixtures.locator("option:checked").textContent(), "Low flow (default)");
+  assert.equal(await effectiveness.evaluate(node => node.readOnly), true, "a fixed choice has its own number");
+  assert.match(await effectivenessCell.getAttribute("data-tooltip"), /^Low flow \(default\) is 0\.95/);
+  await fixtures.selectOption("standard_flow");
+  await page.waitForFunction(() => window.previewHost.mechanical.hotWater.systems[0].values.fixture_effectiveness ===
+    "standard_flow");
+  assert.deepEqual(await lastUpdate(), { id: DHW1, values: { fixture_effectiveness: "standard_flow" },
+    expected_values: { fixture_effectiveness: null } });
+  const lost = systemRow(DHW1).locator(".col-fixture_effectiveness .mech-cell-badge");
+  await lost.waitFor();
+  const pill = await fixtures.boundingBox(), mark = await lost.boundingBox();
+  assert.ok(mark.x + mark.width <= pill.x + pill.width - 22, "the badge leaves the choice's chevron clear");
+  assert.match(await lost.getAttribute("aria-label"), /get low flow \(0\.95\)\. Choose Piping per unit/);
+  await fixtures.selectOption("user_defined");
+  const fixtureDialog = page.getByRole("dialog", { name: "Change DHW-1 Central to User defined" });
+  const typed = fixtureDialog.getByRole("textbox", { name: "Fixture effectiveness" });
+  await typed.fill("1.2");
+  await fixtureDialog.getByRole("button", { name: "Change Fixtures", exact: true }).click();
+  await fixtureDialog.getByText(/between 0 and 1/).waitFor();
+  await typed.fill("0.9");
+  await page.screenshot({ path: path.join(output, "hot-water-fixtures-user-defined.png") });
+  await fixtureDialog.getByRole("button", { name: "Change Fixtures", exact: true }).click();
+  await fixtureDialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await lastUpdate(), { id: DHW1,
+    values: { fixture_effectiveness: "user_defined", fixture_effectiveness_value: 0.9 },
+    expected_values: { fixture_effectiveness: "standard_flow" } });
+  assert.equal(await effectiveness.inputValue(), "0.9");
+  assert.equal(await effectiveness.evaluate(node => node.closest("td").classList.contains("mech-inactive")), false);
+  await fixtures.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(output, "hot-water-fixtures.png") });
+  await fixtures.selectOption("");
+  await page.waitForFunction(() =>
+    window.previewHost.mechanical.hotWater.systems[0].values.fixture_effectiveness === undefined);
+  assert.deepEqual(await lastUpdate(), { id: DHW1,
+    values: { fixture_effectiveness: null, fixture_effectiveness_value: null },
+    expected_values: { fixture_effectiveness: "user_defined", fixture_effectiveness_value: 0.9 } });
 
   step("Serves on a System assigns on the hot water slot, and By hot water system colours from its header");
   await clickSettled(page, systemRow(DHW3).locator(".mech-serves-cell"));

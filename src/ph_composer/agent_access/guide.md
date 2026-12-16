@@ -1104,6 +1104,13 @@ Send null as the new value to clear the allowances. Preflight and the export rep
 and total under `mechanical.fixture_route_allowances`. They stay on the System when connected
 routes are drawn. HBJSON distribution piping comes from the authored network.
 
+Set the System's fixtures with `fixture_effectiveness`: `standard_flow` (1.0), `low_flow` (0.95) or
+`user_defined` with `fixture_effectiveness_value`, a number above 0 and up to 1. Choose `low_flow` where the
+fixtures are low flow as EPA WaterSense defines them, and keep the fixture schedule that shows it (Phius 2024
+Certification Guidebook, 1.4.4.13). The choice is exported when `piping_calc_method` is 3 (per unit) or 4
+(per floor). With no choice a System exports as low flow. To leave `user_defined`, set
+`fixture_effectiveness_value` to null in the same update.
+
 A Tank's `role` is `storage`, `buffer` or `solar`, and decides the slot it fills at export: storage
 Tanks fill `tank_1` then `tank_2`, in name order ignoring case; a buffer Tank `tank_buffer`; a solar Tank
 `tank_solar`. A Tank with no free slot of its role reads `slot` null and
@@ -1138,9 +1145,10 @@ temperature and hours come from its recirculation pipes: read them with `ph_comp
 `findings` add
 `mechanical.hot_water_pooled`, info, when two served Systems share a Building Segment: WUFI-Passive
 and METr pool their tanks and heaters; and `mechanical.hot_water_method_mixed`,
-info, when served Systems of one Building Segment set different `piping_calc_method` values (1 to 4):
-WUFI-Passive then gets the floor method (4) and METr the unit
-method (3). The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
+info, when served Systems of one Building Segment set different `piping_calc_method` values (1 to 4), or
+one method with different fixtures: WUFI-Passive then gets the floor method (4) and METr the unit
+method (3), with low flow fixtures. `mechanical.hot_water_fixtures_not_exported`, info, names a System whose
+fixture choice is not the one its Building Segment is written with, and says what to change. The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
 `user_data` is not
 exported, since honeybee-ph's hot water system has none; a Tank's and a Heater's ride on their
 objects.
@@ -1158,15 +1166,19 @@ once.
    System, `mechanical.item_unserved` a System that serves no Zone, `mechanical.zone_left_out` a
    served Zone in no Building Segment, `mechanical.item_across_segments` a System on Zones in two
    Building Segments, `mechanical.tank_unslotted` a Tank left out and
-   `mechanical.hot_water_pooled` two Systems in one Building Segment. An annual draft adds
+   `mechanical.hot_water_pooled` two Systems in one Building Segment.
+   `mechanical.hot_water_fixtures_not_exported` names a fixture choice that is not written. An annual draft adds
    `mechanical.hot_water_heater_incomplete` on its Heater. It blocks when the System serves an
    exported Zone. A row about a Zone carries `locate` to the Zones tab; a row about a System, Heater or Tank carries
    `locate` with `hot_water_system_ids`, `hot_water_heater_ids` or `hot_water_tank_ids`, which opens
    that table on the Mechanical tab narrowed to it. Name one item kind per Locate; two are refused as
    `params.invalid`.
 2. Export, then read back. The result gives `hot_water`, one row per (System, Zone) pair:
-   `system_identifier`, `number_tap_points`, `heater_identifiers`, each slot's tank identifier and
-   capacity in litres, and `digest`. In the HBJSON each of those Rooms has
+   `system_identifier`, `number_tap_points`, `piping_calc_method`, `fixture_effectiveness` and
+   `fixture_effectiveness_value` as the HBJSON carries them, `fixture_choice` (the System's own choice,
+   null for none), `heater_identifiers`, each slot's tank identifier and
+   capacity in litres, and `digest`. The export report lists the fixtures WUFI-Passive and METr get for
+   each Building Segment, and says when they are the default. In the HBJSON each of those Rooms has
    `properties.ph_hvac.hot_water_system` with that identifier, the Tanks in `tank_1`, `tank_2`,
    `tank_buffer` and `tank_solar`, and the Heaters under `heaters`. A System that sets a
    `piping_calc_method` carries `piping_method`, whose `type` names the method; one that sets none

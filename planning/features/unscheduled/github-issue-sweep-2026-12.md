@@ -51,7 +51,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Not started |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Not started |
 | A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
-| A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | Not started |
+| A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #NNN](https://github.com/ph-composer/ph-composer-skp/pull/NNN): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
 | A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | Not started |
@@ -128,6 +128,10 @@ ships the published formulas and typed limits, and takes location values from th
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | #773 | A new Building Segment still starts at Phius 2021 CORE | A Segment with no settings stores nothing, so nothing tells a new one from an old one, and a newer default would change what existing Models export. Starting new ones at 2024 needs a value written when a Segment is made. The contract date decides the program (2024 Guidebook, 0.6), which PH-Composer does not know. The Export report now lists each Segment's program, so a Segment left at the default shows |
 | #773 | The Export report, the user guide and the agent guide say that a WUFI-Passive file made from the HBJSON names the 2021 program | PH-Composer has no WUFI-Passive export ([#764](https://github.com/ph-composer/ph-composer-skp/issues/764)), but PHX makes one from the same HBJSON and gives its warning in its own log only |
+| #783 | A new System has no fixture choice, and one with none exports as low flow, as before; the panel and the Export report call it the default, not a choice | A value written for the user would read as a choice nobody made, and existing Models must not change |
+| #783 | No finding where nothing is chosen | It would add a row to every existing Model. The Export report and the table already say it is the default. Phius wants a fixture schedule behind Low flow (2024 Guidebook, 1.4.4.13, pp. 93-102), which the user guide and the agent guide say |
+| #783 | A typed effectiveness is above 0 and up to 1 | honeybee-ph's bound, without a 0 that would mean no hot water. The Guidebook gives no range and no numbers: 1.0 and 0.95 are what WUFI-Passive saves, and what METr expects beside the two fixed choices is not checked |
+| #783 | A choice on a System whose method carries none, or that differs from another System of its Segment, is kept and noted, not refused; no method is set for the user | Only Piping per unit and Piping per floor carry fixtures, and a method nobody chose could change which one PHX uses for the Segment |
 | #772 | The source energy and CO2e factors sit on the heater | METr and WUFI-Passive store them on the user-defined device, not on the Site |
 | #674 | In PHX a blank climate name keeps METr's old text, User defined and Not defined, and the name PHPP uses is untouched | PHPP picks its own climate block by that name, so changing it would change PHPP files |
 | #674 | A climate the export does not write has no name in the HBJSON, in place of honeybee-ph's default, New York | PHX now passes the name to METr, where New York would read as a real station. The other default values stay honeybee-ph's |
@@ -204,6 +208,15 @@ ships the published formulas and typed limits, and takes location values from th
   3. Export HBJSON and METr. The report's Building Segments section names both programs and says that WUFI-Passive gets the
      Phius 2021 ones. In the METr file each case's `certCri` is 9 and 10.
   4. Load that METr file by hand (do not store it). Each case shows PHIUS CORE 2024 and PHIUS ZERO 2024 as its program.
+- #783, on a synthetic model with one Hot Water System serving a Building Segment, no calculation method set:
+  1. Mechanical tab, **Hot Water**, **Systems**: **Fixtures** reads Low flow (default). Choose Standard flow: the info mark
+     says METr gets low flow. Set **Calculation method** to Piping per unit: the mark goes. Each is one Undo step.
+  2. Choose User defined: the form asks for the number; 1.2 is refused and 0.9 is saved. One Undo returns Standard flow
+     with no number, and one Redo brings 0.9 back.
+  3. Export HBJSON and METr. The report's Hot water fixtures section reads User defined (0.9), and the METr file has `sfeW`
+     3 and `hwfeW` 0.9. Clear the choice and export again: Low flow (0.95), the default, not a choice; 2 and 0.95.
+  4. Load a METr file exported with Standard flow (do not store it). METr shows Standard flow, and the effectiveness it
+     shows or calculates with is 1.0.
 
 ## Resume
 
