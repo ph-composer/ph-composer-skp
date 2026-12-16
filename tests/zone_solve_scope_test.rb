@@ -679,6 +679,30 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
   end
 
+  # The arms differ by 5 mm, which only a construction line through the rectangle could call narrow.
+  def test_two_regions_of_unequal_depth_are_judged_on_the_faces_they_leave
+    plate(840, [[0, 0], [10, 0], [10, 8], [7, 8], [7, 3], [3, 3], [3, 8.005], [0, 8.005]], :up)
+    plate(850, rectangle(0, 4, 10, 10), :down)
+    author
+
+    result = solve(all_references)
+
+    assert_equal %w[completed committed], result.values_at("status", "effect")
+    assert_empty result.fetch("findings")
+    assert_equal 2, result.dig("value", "pair_ids").length
+  end
+
+  # The L starts at its notch, so its first three corners turn the other way from the whole outline.
+  def test_a_concave_piece_faces_the_way_of_the_face_it_is_cut_from
+    plate(840, L_SHAPE.rotate(2), :up)
+    plate(850, rectangle(-2, -2, 12, 12), :down)
+    author
+
+    assert_equal %w[completed committed], solve(all_references).values_at("status", "effect")
+    assert_equal [-1.0], @zones.fetch(850).entities.to_a.grep(Sketchup::Face).map { |face| face.normal.z }.uniq
+    assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
+  end
+
   def test_an_l_shaped_ceiling_under_two_floors_pairs_with_both
     plate(840, L_SHAPE, :up)
     plate(850, rectangle(0, 0, 8, 4), :down)

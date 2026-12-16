@@ -259,9 +259,11 @@ module PhComposer
           cuts = group.flat_map do |match|
             [:left, :right].map { |name| { :side => match.fetch(name), :region_m => match.fetch(:region_m) } }
           end
+          laid_over, others = group.partition { |match| match.fetch(:overlap).partition }
           group_partitions = cuts.group_by { |cut| face_key(cut.fetch(:side)) }.to_h do |key, face_cuts|
             geometry = face_cuts.first.fetch(:side).fetch(:geometry)
-            [key, Overlap.partition(geometry, face_cuts.map { |cut| cut.fetch(:region_m) })]
+            [key, Overlap.partition(geometry, face_cuts.map { |cut| cut.fetch(:region_m) },
+                                    :laid_over => laid_over.any?)]
           end
           if group_partitions.values.none?(&:nil?)
             accepted.concat(group)
@@ -269,7 +271,6 @@ module PhComposer
             next
           end
 
-          laid_over, others = group.partition { |match| match.fetch(:overlap).partition }
           findings << multiple_neighbours(laid_over.empty? ? group : laid_over)
           next if laid_over.empty?
 

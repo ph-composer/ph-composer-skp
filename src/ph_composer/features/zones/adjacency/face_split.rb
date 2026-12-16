@@ -86,13 +86,11 @@ module PhComposer
 
       def oriented_local_points(polygon_m, transform, original_normal)
         points = local_points(polygon_m, transform)
-        origin, second, third = points.first(3)
-        a = [second.x - origin.x, second.y - origin.y, second.z - origin.z]
-        b = [third.x - origin.x, third.y - origin.y, third.z - origin.z]
-        cross = [(a[1] * b[2]) - (a[2] * b[1]), (a[2] * b[0]) - (a[0] * b[2]),
-                 (a[0] * b[1]) - (a[1] * b[0])]
-        dot = cross.zip(original_normal).sum { |component, normal| component * normal }
-        dot.negative? ? points.reverse : points
+        # The whole outline decides its winding: at a notch, three corners turn the other way.
+        origin = points.first
+        arms = points.map { |point| [point.x - origin.x, point.y - origin.y, point.z - origin.z] }
+        turned = arms.each_cons(2).sum { |from, to| Vector3.dot(Vector3.cross(from, to), original_normal) }
+        turned.negative? ? points.reverse : points
       end
 
       # A Face in a Group reaches its collection through its definition; the offline stub tracks the

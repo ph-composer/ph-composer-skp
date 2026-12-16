@@ -245,14 +245,17 @@ module PhComposer
       # Plan every shared region on one original Face together. Pairwise-valid cuts can leave a
       # sliver between neighbours, so the final remainder must be checked after all subtractions.
       # `outlines_m` is what to draw on the Face; an empty list means it is the shared region already.
-      def partition(geometry, regions_m)
+      #
+      # `laid_over` says that a match in the connected set was laid over. Every Face in the set is then
+      # judged the same way, even a convex one cut into convex regions: clipping would judge the width
+      # of pieces that only its own construction lines make.
+      def partition(geometry, regions_m, laid_over:)
         basis = plane_basis(geometry.normal, geometry.outer_loop.first)
         original, *regions = [geometry.loops_m, *regions_m].map do |loops|
           loops.map { |loop| project(loop, basis) }
         end
-        unless [original, *regions].all? { |shape| convex_shape?(shape) }
-          return outline_partition(original, regions, basis)
-        end
+        return outline_partition(original, regions, basis) if laid_over
+        return nil unless [original, *regions].all? { |shape| convex_shape?(shape) }
 
         convex_partition(original.first, regions.map(&:first), regions_m.map(&:first))
       end
