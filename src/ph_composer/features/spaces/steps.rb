@@ -130,13 +130,15 @@ module PhComposer
     # where the Faces are; the host keeps each grouped Face's persistent id and dictionaries
     # (context/SKETCHUP_HOST_BEHAVIOR.md, "Zone grouping and face topology"). `place_in`, set when the Faces were
     # loose in an open Zone, is the path the new Space Group moves to at the same world position, so that no
-    # Space stays inside a Zone (context/SKETCHUP_HOST_BEHAVIOR.md, "Re-placing a Group's definition"). Every
+    # Space stays inside a Zone (context/SKETCHUP_HOST_BEHAVIOR.md, "Re-placing a Group's definition").
+    # `adopt_version`, set when the context is outside every Building Version, is the `{ :id, :path }` of the
+    # active one the Space Group moves into; the two never meet, as a Zone outside takes no Space. Every
     # Group stays Untagged: the user's active tag is not a Spaces setting (W6-4).
     class GroupStep
       attr_reader :affected
 
       # `volumes` is a list of NewVolume, in the order their Groups are made.
-      def initialize(context_path:, volumes:, space: nil, place_in: nil)
+      def initialize(context_path:, volumes:, space: nil, place_in: nil, adopt_version: nil)
         @context_path = context_path.dup.freeze
         @volumes = volumes.map do |plan|
           NewVolume.new(:face_ids => plan.face_ids.dup.freeze, :volume => DeepCopy.frozen(plan.volume),
@@ -144,12 +146,15 @@ module PhComposer
         end.freeze
         @space = DeepCopy.frozen(space)
         @place_in = place_in&.dup&.freeze
+        @adopt_version = adopt_version && DeepCopy.frozen(adopt_version)
         @affected = []
       end
 
       def descriptor
-        { "name" => @space ? "create_space" : "create_volume", "context_path" => @context_path,
-          "space" => @space, "volumes" => @volumes.map(&:descriptor), "place_in" => @place_in }
+        base = { "name" => @space ? "create_space" : "create_volume", "context_path" => @context_path,
+                 "space" => @space, "volumes" => @volumes.map(&:descriptor), "place_in" => @place_in }
+        base["adopt_version"] = @adopt_version if @adopt_version
+        base
       end
 
       def temporary_ids
@@ -177,8 +182,7 @@ module PhComposer
         space = nil
         if @space
           ids = groups.map(&:persistent_id)
-          space = entities.add_group(groups)
-          space = place_outside(model, entities, space) if @place_in
+          space, parent_path = place(model, entities, entities.add_group(groups))
           untag(model, space)
           # Grouping moves the Volumes; find them again inside the Space rather than trust the old references.
           inside = space.entities.to_a.to_h { |entity| [entity.persistent_id, entity] }
@@ -188,7 +192,7 @@ module PhComposer
           SPACE_STORE.write(space, @space)
           space.name = Names.space(@space) if space.respond_to?(:name=)
         end
-        space_path = space ? (@place_in || @context_path) + [space.persistent_id] : @context_path
+        space_path = space ? parent_path + [space.persistent_id] : @context_path
         @affected = space ? [space_affected(space_path)] : []
         @volumes.zip(groups).each do |plan, group|
           write_volume(group, plan, model, space_path)
@@ -198,6 +202,14 @@ module PhComposer
       end
 
       private
+
+      # The new Space's Group where it belongs, and the path of the container it is then in.
+      def place(model, entities, space)
+        return Steps.adopt(model, space, space.transformation, @adopt_version) if @adopt_version
+        return [place_outside(model, entities, space), @place_in] if @place_in
+
+        [space, @context_path]
+      end
 
       # The Group the new Space becomes outside the open Zone. With a Zone open, a child of it reads its
       # transform in world coordinates and an `add_instance` into a collection on the open path above it takes
@@ -250,6 +262,42 @@ module PhComposer
               "reference" => { "floor_segment_id" => record.fetch("id"),
                                "entity_path" => volume_path + [Integer(face_id)] } }
           end
+      end
+    end
+
+    # Moves one Space from outside every Building Version into the active one, `adopt_version`, at the same world
+    # position. Its records go along unchanged.
+    class AdoptSpaceStep
+      attr_reader :affected
+
+      def initialize(path:, before:, adopt_version:)
+        @path = path.dup.freeze
+        @before = DeepCopy.frozen(before)
+        @adopt_version = DeepCopy.frozen(adopt_version)
+        @affected = [affected_at(@path)]
+      end
+
+      def descriptor
+        { "name" => "adopt_space", "path" => @path, "before" => @before, "adopt_version" => @adopt_version }
+      end
+
+      def apply(model, _slots)
+        reference = { "space_id" => @before.fetch("id"), "entity_path" => @path }
+        space = Resolve.occurrence(Occurrences.outside(Scope.active(model)), reference, :mutable => true)
+        unless space.record == @before
+          raise CodedError.new("target.changed", "The Space changed after it was previewed. Nothing was written.")
+        end
+
+        placed, parent_path = Steps.adopt(model, space.entity, space.transform, @adopt_version)
+        @affected = [affected_at(parent_path + [placed.persistent_id])]
+      end
+
+      private
+
+      def affected_at(path)
+        id = @before.fetch("id")
+        { "kind" => SPACE_KIND, "id" => id, "change" => "updated",
+          "reference" => { "space_id" => id, "entity_path" => path } }
       end
     end
 
@@ -400,6 +448,13 @@ module PhComposer
         open = EditContext.current(model)
         index = open.index(group)
         EditContext.enter(model, open[0...index]) if index
+      end
+
+      # Moves a Space Group, whose contents `transform` maps to world, into the Building Version `version` names by
+      # `:id` and `:path`, and answers its new placement and that version's path.
+      def adopt(model, space, transform, version)
+        target = BuildingVersions.find_writable_entry!(model, version.fetch(:id), version.fetch(:path))
+        [BuildingVersions.adopt_group(target.entity, target.transform, space, transform), target.path]
       end
 
       # The ids among `face_ids` bounded by an Edge another Face in `entities` uses that is not among

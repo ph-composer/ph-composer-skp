@@ -42,6 +42,8 @@ module PhComposer
                                :label => "Remove the Space from its missing Zone"),
         "make_independent" => Repair.new(:action => "#{FEATURE_ID}.make_independent", :param => "reference",
                                          :checked => false, :label => "Make the copy independent"),
+        "adopt_outside" => Repair.new(:action => "#{FEATURE_ID}.adopt_outside", :param => "space", :checked => false,
+                                      :label => "Move the Space into the building"),
         "restore_position" => Repair.new(:action => "#{FEATURE_ID}.volumes.restore_position", :param => "volume",
                                          :checked => true, :label => "Restore the Volume's position")
       }.freeze

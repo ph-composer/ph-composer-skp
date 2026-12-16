@@ -43,7 +43,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | --- | --- | --- | --- | --- |
 | A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | Not started |
 | A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | [PR #801](https://github.com/ph-composer/ph-composer-skp/pull/801): the blended heat pump takes what the electric heaters leave, or the share entered in the Segment's settings; a preflight warning where the total is not 100% |
-| A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Not started |
+| A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Implemented on branch: Create Space outside the building places the Space in the active Building Version, as Make Zone does; a Space already left outside gets a finding and an action that moves it in |
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Not started |
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Not started |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
@@ -111,6 +111,9 @@ ships the published formulas and typed limits, and takes location values from th
 | #769 | A Segment whose heaters cover 100% or more exports its heat pump at 0% heating, with a warning | A new heater starts at 100%, so the heat pump would otherwise lose its heating unseen |
 | #769 | A Segment with no heating device gets no warning | Nothing there sets a coverage, and a new model would warn on every Segment |
 | #769 | An entered share exports as entered, even where the total is then not 100% | The warning names the number to enter; changing a typed value would hide it |
+| #790 | A Space created outside the building joins the active Building Version; it is not refused | Make Zone, Make Piping group and Make Ducting group already do this (BV-17), so one rule covers all four |
+| #790 | A Space left outside warns and does not block export | Zones outside the building do not block either (BV-35), and a user may keep one there on purpose |
+| #790 | Moving one such Space in is a new action, `spaces.adopt_outside`, which an agent may run | `building_versions.adopt_outside` moves everything at once, is reserved to the user, and has no button until BV-S4 |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
@@ -133,6 +136,16 @@ ships the published formulas and typed limits, and takes location values from th
   3. Set two heaters in that Segment to 10% and 20%, share automatic. Export METr, import the file and calculate: no
      "Space heating, sum of coverage not equal 1". Repeat with 30% and 35%: those sum to 0.9999999999999999 in the
      order PHX writes them, which shows whether METr has a tolerance.
+
+- #790, in a file with a Building Version whose Building Group is moved or rotated:
+  1. At the model root, draw a floor Face beside the building and choose **Create Space** from its context menu. The
+     Space is in the Spaces table, its Group is inside the Building Group, the floor has not moved, and its Volume has
+     no `space.volume_moved`. One Undo returns the loose Face.
+  2. Repeat with the Face drawn in an open plain Group beside the building. No earlier measurement covers placing a
+     Group from one open context into another closed Group.
+  3. Draw a Space inside the building, then cut it and paste it in place at the root. The Export tab names it; its
+     Locate frames it; `ph_composer.spaces.adopt_outside` returns it to the table where it stood, and one Undo
+     takes it back out.
 
 ## Resume
 

@@ -4,7 +4,8 @@ module PhComposer
   module Spaces
     # Which Faces Create Space takes, by one rule for every edit context: Faces loose in the open context,
     # whether that is the Model root, a plain Group or a Zone's own context. A Space Group never stays inside
-    # a Zone: from an open Zone it is placed in the Zone's parent (W6-2). Zones' answers come through its
+    # a Zone: from an open Zone it is placed in the Zone's parent (W6-2). In a file with Building Versions the
+    # context must also be one a Space can be made from (`version_refusal`). Zones' answers come through its
     # public path reads, never its internals. Reads only.
     module CreateFaces
       CONTAINMENT = "ph_composer.zones.containment"
@@ -30,6 +31,9 @@ module PhComposer
       SHARES_EDGE = "The Face shares an Edge with an unselected Face; grouping it would split that Face. Undo " \
                     "the floor surface, then draw it just below the floor or inset from the walls, touching no " \
                     "other Face."
+      OUTSIDE_ZONE = ["target.wrong_hierarchy", "The Face is in a Zone outside the Building Group, which is not " \
+                                                "listed or exported. Draw the floor surface outside that Zone, or " \
+                                                "in the building."].freeze
       # The Faces of a closed solid, whatever the slope of its sides: taking its top and bottom would count the
       # floor twice, so none is taken. A vertical wall among them is left out as a wall.
       SOLID = "The Face is part of a solid. A Space is a floor surface plus a height: draw the floor surface " \
@@ -52,7 +56,7 @@ module PhComposer
         paths = faces.map { |path| Resolve.integer_path(path) }.uniq
         open_path = context.map(&:persistent_id)
         transform = open_transform(context)
-        refusal = context_refusal(context)
+        refusal = version_refusal(request.scope, context) || context_refusal(context)
         containment = request.query(CONTAINMENT, "paths" => paths).fetch("paths")
         records = request.query(HOST_CONTEXT, "paths" => paths).fetch("faces").to_h { |row| [row.fetch("path"), row] }
         candidates, left_out = sort(model, paths, containment, records,
@@ -81,6 +85,17 @@ module PhComposer
           FaceCapture.call(Occurrences.entity_at(request.model, face.path), found.transform).loops_m.first
         end
         ZoneInference.pick(outlines, request.query(ZONES).fetch("zones").filter_map { |row| candidate(request, row) })
+      end
+
+      # Why no Space can be made from this context in a file with Building Versions, as `[code, message]`, or nil:
+      # the rule every building object follows (BuildingPlacement), and no Zone outside the building, whose
+      # Faces no Zone read would recognise as its envelope.
+      def version_refusal(scope, context)
+        refusal = BuildingPlacement.refusal(scope, context)
+        return refusal if refusal
+        return nil unless BuildingPlacement.adopts?(scope, context)
+
+        OUTSIDE_ZONE if context.any? { |entity| Records::EntityStore.reports_outside_version?(entity) }
       end
 
       # The refusal every Face in this open context meets, or nil: no Space inside a Space, and nothing

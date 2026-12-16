@@ -36,9 +36,10 @@ module PhComposer
 
       # Makes one Space from Faces loose in the open edit context, hosted in `zone`, or in no Zone when it is nil,
       # with one Volume per set of Faces joined by shared Edges. The Space Group stands where the Faces were drawn,
-      # except that it never stays inside a Zone. Like the preview, it takes the eligible Faces and leaves the
-      # others out; its result names both, so a caller sees exactly what it used. `expected_revision` binds a
-      # reviewed set: sent at the revision the preview read, the same Faces are taken or the request refuses.
+      # except that it never stays inside a Zone, and drawn outside every Building Version it joins the active
+      # one (BuildingPlacement). Like the preview, it takes the eligible Faces and leaves the others out; its
+      # result names both, so a caller sees exactly what it used. `expected_revision` binds a reviewed set: sent
+      # at the revision the preview read, the same Faces are taken or the request refuses.
       def create(request, proposal, faces:, zone: nil, name: nil, number: nil, weighting_factor: 1.0)
         # The open context is the one Faces are taken from; a named Face anywhere else is left out, as the preview
         # leaves it, unless no named Face is in it at all.
@@ -50,6 +51,9 @@ module PhComposer
                                "A Space is a floor surface plus a height: open the edit context holding its Faces " \
                                "to create a Space from them. Nothing was written.")
         end
+        version_refusal = CreateFaces.version_refusal(request.scope, Array(request.model.active_path))
+        raise CodedError.new(*version_refusal) if version_refusal
+
         if face_ids.empty?
           raise CodedError.new("space.nothing_to_create",
                                "None of those Faces can become a Space. A Space is a floor surface plus a height: " \
@@ -67,11 +71,50 @@ module PhComposer
         volumes = new_volumes(allocate, sets, 1, height, weighting_factor)
         space["next_volume_sequence"] = volumes.length + 1
         Spaces.validate!(SPACE, space)
+        adopting = BuildingPlacement.adopts?(request.scope, Array(request.model.active_path))
         proposal.add_step(GroupStep.new(:context_path => context, :volumes => volumes, :space => space,
-                                        :place_in => found.outside),
-                          :scopes => [context, found.outside].compact.map { |path| Operations::EntityScope.new(path) })
+                                        :place_in => found.outside,
+                                        :adopt_version => adopting ? active_version(request.scope) : nil),
+                          :scopes => [context, found.outside].compact.map { |path| Operations::EntityScope.new(path) } +
+                                     (adopting ? adoption_scopes(request.scope) : []))
         { "space_id" => space.fetch("id"), "volumes" => created(volumes, context),
-          "accepted" => found.eligible.map(&:path), "left_out" => found.left_out }
+          "accepted" => found.eligible.map(&:path), "left_out" => found.left_out,
+          **version_result(request.scope, adopting) }
+      end
+
+      # Moves one Space outside every Building Version into the active one where it stands: the repair for a Space
+      # `space.outside_version` names. Its record is unchanged, so the Zone it names hosts it again.
+      def adopt_outside(request, proposal, space:)
+        scope = request.scope
+        version_refusal = BuildingPlacement.refusal(scope, [])
+        raise CodedError.new(*version_refusal) if version_refusal
+
+        occurrence = Resolve.occurrence(Occurrences.outside(scope), space, :mutable => true)
+        if Array(request.model.active_path).any? { |entity| entity.equal?(occurrence.entity) }
+          raise CodedError.new("target.edit_path_changed", "Close the Space before moving it into the building. " \
+                                                           "Nothing was written.")
+        end
+
+        proposal.add_step(AdoptSpaceStep.new(:path => occurrence.path, :before => occurrence.record,
+                                             :adopt_version => active_version(scope)),
+                          :scopes => [Operations::EntityScope.new(occurrence.path[0...-1])] + adoption_scopes(scope))
+        { "space_id" => occurrence.record.fetch("id"), **version_result(scope, true) }
+      end
+
+      # The version a step places a Space in, found again at apply.
+      def active_version(scope)
+        { :id => scope.entry.id, :path => scope.entry.path }
+      end
+
+      def adoption_scopes(scope)
+        [Operations::EntityScope.new(scope.entry.path), BuildingVersions::MutationScope.new]
+      end
+
+      # Where a Space went, as Make Zone and the line groups answer it: the version is absent in a file with none.
+      def version_result(scope, adopted)
+        return { "adopted_into_version" => false } unless scope.versioned?
+
+        { "adopted_into_version" => adopted, "version_id" => scope.entry.id, "version_name" => scope.entry.name }
       end
 
       # Loose Faces at a Space's root become its next Volumes, one per set of Faces joined by shared Edges, each
