@@ -138,6 +138,7 @@ ships the published formulas and typed limits, and takes location values from th
 | #775 | Numbers restart for each group name and role | "Unit B Trunk 1" reads as that unit's first trunk |
 | #775 | Two groups of one name, or two placements of one group, share one count, across Hot Water Systems too | METr lists a case's trunks together, so no two runs may read the same. Names are compared without case or extra spaces |
 | #775 | A run in a group with no name stays "Trunk 1" | There is no name to show, and an id would mean nothing to a reviewer |
+| #775 | A group never renamed exports under its default name, as "Piping group 1 Trunk 1" | It still tells the groups apart; the user guide says to rename each group after its unit type |
 | #775 | A tree across two groups needs no rule | It cannot export: a branch whose trunk is in another group already blocks as unconnected, and each run keeps its own group's name |
 | #775 | A long name is not cut | PHX writes the name whole to METr and WUFI-Passive and neither writer has a limit. Whether METr itself shortens one on loading is a host row |
 | #775 | A typed name for a twig's tap is its own issue, [#812](https://github.com/ph-composer/ph-composer-skp/issues/812) | As a role value it would make every stored twig invalid and change run identifiers |

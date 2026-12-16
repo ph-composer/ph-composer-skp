@@ -510,7 +510,8 @@ into the Hot Water System it belongs to. Scripts and assistants reach the same s
 5. The **Schedule** shows one row per run: the connected lines of one role and Pipe Type. A run takes its
    Piping group's name, its role and a number, such as **Unit A Trunk 1**, and HBJSON and METr exports carry
    that name. Draw each dwelling's pipes in a group of their own and rename the group in SketchUp after the
-   unit type, so a reviewer can tell whose trunk it is. Numbers start again in each group; groups with the
+   unit type, so a reviewer can tell whose trunk it is; a group you do not rename gives names such as
+   **Piping group 1 Trunk 1**. Numbers start again in each group; groups with the
    same name share one count, and a run in a group with no name reads **Trunk 1**. Each branch sits
    under the trunk it touches and each twig under its branch. A row's alert mark lists what keeps it from
    the export, such as a branch that reaches no trunk, each with a **Locate**. Click a row to select its
