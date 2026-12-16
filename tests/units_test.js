@@ -59,8 +59,8 @@ test("the registry lists every quantity in its published order", function () {
     "linear_psi", "heat_loss_rate", "density", "specific_heat", "airflow", "temperature",
     "temperature_difference", "air_permeance", "vapor_sd", "vapor_diffusion_resistance", "irradiation",
     "irradiance", "wind_speed", "distance", "power", "power_per_area", "people_per_area", "airflow_per_person",
-    "airflow_per_area", "electric_efficiency", "volume_l", "percent", "capacity", "electric_power", "kilohours",
-    "annual_minutes", "hours_per_day"
+    "airflow_per_area", "electric_efficiency", "volume_l", "percent", "capacity", "co2e_factor",
+    "electric_power", "kilohours", "annual_minutes", "hours_per_day"
   ]);
 });
 
@@ -323,6 +323,7 @@ test("each quantity reads its SI and IP unit aliases", function () {
     ["air_permeance", "l_s_m2_75pa", "2 L/(s m²) at 75 Pa", "2 cfm/ft² at 1.57 psf"],
     ["vapor_sd", "sd_m", "2 sd_m", "2 perm"], ["vapor_diffusion_resistance", "mu", "2 μ", "2 perm-in"],
     ["irradiation", "kwh_m2", "2 kWh/m²", "2 kBtu/ft²"], ["irradiance", "w_m2", "2 W/m²", "2 Btu/(h ft²)"],
+    ["co2e_factor", "g_kwh", "2 g/kWh", "2 g/kBtu"],
     ["wind_speed", "m_s", "2 m/s", "2 mph"], ["distance", "km", "2 km", "2 mi"]
   ].forEach(function (row) {
     var valueField = field(row[0], row[1]);

@@ -2607,8 +2607,9 @@ temperatures (`heating_99_c`, `cooling_1_c`, null while not set), as stored and 
 Mechanical's heat pump export reads it.
 
 Phius certification is the first section to attach at `SEGMENT`: `ph_composer.certification.export.segments`
-(section version 2, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
-Building Segment record, `{id, export_identifier, name, category, program, use, status, type, number_of_floors}`, from the
+(section version 3, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
+Building Segment record, `{id, export_identifier, name, category, program, use, status, type, number_of_floors, energy_factors,
+energy_factor_source}`, from the
 Segment's `ph_composer.certification.segment` settings, which it claims on the Building Segment kind
 (`entity_projections`, "Exporting a payload on another feature's entity", above), or their defaults where
 it has none. The Zones section's projection names the exported Segments and their export identifiers.
@@ -2618,7 +2619,7 @@ floors, a whole number of 1 or more; a payload may leave it out, which reads nul
 stay understood.
 It is required for export: a record with a value it does not map, or naming no exported Segment, withholds
 the model. Its result fields list each Segment's export identifier, name, the five honeybee-ph values, the
-`number_of_floors` exported and `number_of_floors_entered`, and its
+`number_of_floors` exported, `number_of_floors_entered` and the two factor fields, and its
 conformance reads the values back from every reloaded Building Segment. The export report's Building Segments section
 lists each certification program and number of floors, the floors marked when none was entered. The section's preflight,
 `ph_composer.certification.export_preflight`, warns `certification.floors_not_set`, which never blocks, where none is
@@ -2635,6 +2636,28 @@ WUFI-Passive, which has no 2024 one (METr gets 9 and 10). A feature that depends
 (`reader.section(Certification::SegmentExport::SECTION)`), and looks its facts up there, never by parsing the id or label. The
 report says where WUFI-Passive would get a 2021 program. The default stays Phius 2021 CORE, honeybee-ph's own: a Segment with no
 settings stores nothing that tells a new Segment from an old one, so a newer default would change what existing Models export.
+
+The source energy and CO2e factors are part of the same record (`features/certification/energy_factors.rb`).
+`energy_factors` has one row for each fuel an Equipment Set's devices can use, `electricity`, `natural_gas` and `lpg`:
+`{fuel, source_energy, source_energy_entered, co2e_g_kwh, co2e_g_kwh_entered}`. Ruby works out each number: the one
+entered in the payload (`<fuel>_source_energy`, greater than 0, or `<fuel>_co2e_g_kwh`, 0 or more; each may be left out,
+which reads null), else the program's for a site in the United States. Only grid electricity's source energy factor differs
+by program, and its facts are in `Program::Facts`: 2.014 for Phius 2024 (Guidebook v25.1.0, 1.4.4.2), 1.832 for Phius 2021
+(Guidebook v3.2, 6.2.3) and 2.8 for Phius 2018 (Phius 2021 Standard Setting Documentation v1.1, 4.3.2.2). Every other
+number is the same for all of them. PH-Composer knows no published factor for Phius 2015, so that program exports 1.8,
+PHX's default and what every export carried before API 1.137. A Segment with no settings is Phius 2021 CORE, so it exports
+1.832. A Model holds no country: a site outside the United States enters its factor, and the ones Phius publishes for Canada
+and Japan count as the program's. `energy_factor_source` is the user's note on the entered numbers, replaced where it names a
+file location.
+
+honeybee-ph holds the factors on the `BldgSegment`, not on the `Site`, which every Segment shares by value, so each Variant
+gets its own. Python adds them to `source_energy_factors` and `co2e_factors` under PHX's fuel names, and PHX writes them with
+the selection at User defined: METr's `cliLoc.pECO2` 6, `pEud` and `CO2ud`, and the WUFI XML's `SelectionPECO2Factor`, `PEF`
+and `CO2F` rows. PHX keeps its own defaults for the other thirteen fuels. A WUFI XML of a Phius 2024 Segment names the 2021
+program and carries the 2024 factor. The preflight warns, and never blocks, on `certification.energy_factor_mismatch`, an
+entered number that is not the program's, which still exports, and `certification.energy_factor_not_published`, Phius 2015
+with no grid electricity factor entered. The export report lists each Segment's factors, marks the entered ones and gives
+their sources. `tests/python/test_certification_phx_round_trip.py` reads two Segments' factors back from both files.
 
 Airtightness attaches at `ROOM`: `ph_composer.programs.export.airtightness` (Ruby `features/programs/export.rb`,
 Python `airtightness_sections.py`) writes one record per exported Zone whose Building Segment stores

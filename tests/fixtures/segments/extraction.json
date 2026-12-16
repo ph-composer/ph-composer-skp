@@ -58,6 +58,30 @@
       "records": [
         {
           "category": "residential",
+          "energy_factor_source": null,
+          "energy_factors": [
+            {
+              "co2e_g_kwh": 680.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "electricity",
+              "source_energy": 1.832,
+              "source_energy_entered": false
+            },
+            {
+              "co2e_g_kwh": 250.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "natural_gas",
+              "source_energy": 1.1,
+              "source_energy_entered": false
+            },
+            {
+              "co2e_g_kwh": 270.0,
+              "co2e_g_kwh_entered": false,
+              "fuel": "lpg",
+              "source_energy": 1.1,
+              "source_energy_entered": false
+            }
+          ],
           "export_identifier": "bseg_2526c620c18174be",
           "id": "bsg_FIXED0000001",
           "name": "House",
@@ -68,7 +92,7 @@
           "use": "residential"
         }
       ],
-      "version": 2
+      "version": 3
     },
     "ph_composer.climate.export.site": {
       "records": [

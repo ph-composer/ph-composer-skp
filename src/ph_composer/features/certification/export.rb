@@ -4,7 +4,8 @@ module PhComposer
   module Certification
     # The Phius certification export section: one record per exported Building Segment, for the Python section
     # that sets its honeybee-ph BldgSegment's `phius_certification` (python/ph_composer_translation/
-    # certification_sections.py) and its number of floors. The settings are this feature's extension on Zones'
+    # certification_sections.py), its number of floors and its source energy and CO2e factors, which are the program's
+    # or the entered ones (EnergyFactors). The settings are this feature's extension on Zones'
     # Segment records, so the section claims them on the Segment kind (`entity_projections`); Zones' section
     # reads each Segment and hands over the claimed fields of the ones an exported Zone names. Its own
     # projection names the exported Segments and the export identifier each becomes in the HBJSON. A Segment
@@ -14,16 +15,20 @@ module PhComposer
       ZONES = Zones::ExportProjection::SECTION
       CLAIM = { "namespace" => Segment::NAMESPACE, "target_kind" => Segment::SEGMENT_KIND,
                 "source_section" => ZONES, "fields" => Segment::FIELDS }.freeze
-      # What the Python section reports for conformance and the report: each Segment's values as it set them, and
-      # whether its number of floors was entered or is the default.
+      FACTORS = "energy_factors"
+      VALUES = (Segment::CHOICES.keys + [Segment::FLOORS]).freeze
+      # What the Python section reports for conformance and the report: each Segment's values as it set them, whether
+      # its number of floors and each factor was entered, and the note on where the entered factors come from.
       RESULT = { "building_segments" => [PhComposer::Export::Privacy.fields(
-        %w[export_identifier name number_of_floors_entered] + Segment::FIELDS
-      )] }.freeze
+        %w[export_identifier name number_of_floors_entered] + VALUES + [EnergyFactors::NOTE]
+      ).merge(FACTORS => [PhComposer::Export::Privacy.fields(
+        %w[fuel] + EnergyFactors::KINDS.keys.flat_map { |kind| [kind, "#{kind}_entered"] }
+      )])] }.freeze
 
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 2, :requires => [ZONES], :result => RESULT,
+        feature.export_contributor(SECTION, :section_version => 3, :requires => [ZONES], :result => RESULT,
                                             :entity_projections => [CLAIM], :preflight => Preflight::NAME,
                                             :report => method(:report),
                                             :projection => method(:records)) { |reader| records(reader) }
@@ -41,13 +46,21 @@ module PhComposer
           row.values_at("building_segment_id", "building_segment_export_identifier", "building_segment")
         end
         named.uniq.sort.map do |id, export_identifier, name|
-          { "id" => id, "export_identifier" => export_identifier, "name" => name }.merge(Segment.values(stored[id]))
+          { "id" => id, "export_identifier" => export_identifier, "name" => name }
+            .merge(exported_values(Segment.values(stored[id])))
         end
       end
 
+      # A Segment's settings as its record carries them: the choices, the number of floors, and each fuel's factors
+      # worked out from the program and the entered numbers.
+      def exported_values(values)
+        values.slice(*VALUES).merge(FACTORS => EnergyFactors.rows(values),
+                                    EnergyFactors::NOTE => EnergyFactors.exported_note(values))
+      end
+
       # The export report's Building Segments section: each one's certification program and number of floors as the
-      # Python result reports them, and what WUFI-Passive gets for a program it does not have.
-      def report(result, _display_units)
+      # Python result reports them, what WUFI-Passive gets for a program it does not have, and each one's factors.
+      def report(result, display_units)
         segments = result.fetch("building_segments", [])
         return [] if segments.empty?
 
@@ -57,7 +70,8 @@ module PhComposer
            row.fetch("number_of_floors_entered") ? floors : "#{floors} (not entered)"]
         end
         table = Export::ReportHtml.table(["Building Segment", "Certification program", "Number of floors"], rows.sort)
-        [Export::ReportHtml.section("Building Segments", table + wufi_passive_notes(segments))]
+        [Export::ReportHtml.section("Building Segments", table + wufi_passive_notes(segments) +
+                                                         FactorReport.call(segments, display_units))]
       end
 
       def wufi_passive_notes(segments)

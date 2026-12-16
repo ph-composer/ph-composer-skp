@@ -25,12 +25,20 @@ class SegmentCertificationTest < PhComposerTestCase
   ZONES = Z::ExportProjection::SECTION
   FIXTURE = File.join(TESTS_ROOT, "fixtures", "segments", "certification_extraction.json")
   CHOICES = File.join(TESTS_ROOT, "fixtures", "segments", "certification_choices.json")
+  F = C::EnergyFactors
+  # The factor fields of a Segment that uses its program's.
+  PROGRAM_FACTORS = F::FIELDS.to_h { |field| [field, nil] }.freeze
   HOUSE = { "category" => "residential", "program" => "phius_2018_zero", "use" => "other", "status" => "complete",
-            "type" => "mixed", "number_of_floors" => 4 }.freeze
+            "type" => "mixed", "number_of_floors" => 4 }.merge(PROGRAM_FACTORS).freeze
   ADU = { "category" => "non_residential", "program" => "phius_2021_zero", "use" => "school",
-          "status" => "under_construction", "type" => "retrofit", "number_of_floors" => 2 }.freeze
+          "status" => "under_construction", "type" => "retrofit", "number_of_floors" => 2 }
+        .merge(PROGRAM_FACTORS, "electricity_source_energy" => 1.9, "lpg_co2e_g_kwh" => 260.5,
+                                "energy_factor_source" => "Synthetic utility letter").freeze
   SPARE = { "category" => "non_residential", "program" => "phius_2015", "use" => "office_administrative",
-            "status" => "complete", "type" => "retrofit", "number_of_floors" => 3 }.freeze
+            "status" => "complete", "type" => "retrofit", "number_of_floors" => 3 }.merge(PROGRAM_FACTORS).freeze
+
+  EXPORTED = (C::SegmentExport::VALUES + [C::SegmentExport::FACTORS, F::NOTE]).freeze
+  READ_FIELDS = %w[id values stored extension_status].freeze
 
   def setup
     super
@@ -45,7 +53,8 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def test_the_choices_the_translation_and_the_section_map_are_these
     write_or_compare(CHOICES, { "choices" => C::Segment::CHOICES, "defaults" => C::Segment::DEFAULTS,
-                                "programs" => C::Program::ALL.transform_values(&:to_h) })
+                                "programs" => C::Program::ALL.transform_values(&:to_h),
+                                "factors" => { "common" => F::COMMON, "not_published" => F::NOT_PUBLISHED } })
     assert_equal C::Program::ALL.keys, C::Segment::CHOICES.fetch("program")
     assert_equal C::Segment::FIELDS, C::Segment::DEFAULTS.keys
     assert(C::Segment::CHOICES.all? { |field, values| values.include?(C::Segment::DEFAULTS.fetch(field)) })
@@ -54,15 +63,15 @@ class SegmentCertificationTest < PhComposerTestCase
   def test_a_segment_reads_the_defaults_until_saved_then_its_values_in_one_undo_step
     reference
     house = segment_id("House")
-    assert_equal({ "id" => house, "values" => C::Segment::DEFAULTS, "stored" => false, "extension_status" => nil },
-                 query(C::READ, "id" => house))
+    assert_equal({ "id" => house, "values" => C::Segment::DEFAULTS, "stored" => false, "extension_status" => nil,
+                   "energy_factors" => F.rows(C::Segment::DEFAULTS) }, query(C::READ, "id" => house))
     operations = @model.operations.length
 
     assert_equal [NAMESPACE], completed(save(house, HOUSE)).fetch("namespaces")
 
     assert_equal operations + 1, @model.operations.length
-    assert_equal({ "id" => house, "values" => HOUSE, "stored" => true, "extension_status" => "understood" },
-                 query(C::READ, "id" => house))
+    assert_equal({ "id" => house, "values" => HOUSE, "stored" => true, "extension_status" => "understood",
+                   "energy_factors" => F.rows(HOUSE) }, query(C::READ, "id" => house))
     rename(house, "Main")
     assert_equal HOUSE, query(C::READ, "id" => house).fetch("values"), "a rename keeps the settings"
     @model.undo
@@ -76,7 +85,9 @@ class SegmentCertificationTest < PhComposerTestCase
     revision = @session.revision
     [HOUSE.merge("program" => "phius_2099_core"), HOUSE.reject { |field, _| field == "type" },
      HOUSE.merge("note" => "x"), HOUSE.merge("number_of_floors" => 0), HOUSE.merge("number_of_floors" => 2.5),
-     HOUSE.merge("number_of_floors" => "3")].each do |payload|
+     HOUSE.merge("number_of_floors" => "3"), HOUSE.merge("electricity_source_energy" => 0),
+     HOUSE.merge("natural_gas_co2e_g_kwh" => -1), HOUSE.merge("lpg_source_energy" => "1.1"),
+     HOUSE.merge("energy_factor_source" => 3)].each do |payload|
       outcome = save(house, payload)
       assert_equal %w[refused validation.failed], outcome.values_at("status", "code"), outcome.inspect
     end
@@ -86,11 +97,11 @@ class SegmentCertificationTest < PhComposerTestCase
                                                :params => { "id" => "bsg_Ab12Cd34Ef56" }).fetch("code")
   end
 
-  # Settings stored before the number of floors existed hold the five choices alone.
-  def test_a_payload_with_no_number_of_floors_is_understood_and_reads_null
+  # Settings stored before the number of floors and the factors existed hold the five choices alone.
+  def test_a_payload_with_the_five_choices_alone_is_understood_and_reads_null_for_the_rest
     reference
     house = segment_id("House")
-    completed(save(house, HOUSE.reject { |field, _| field == "number_of_floors" }))
+    completed(save(house, HOUSE.slice(*C::Segment::CHOICES.keys)))
 
     read = query(C::READ, "id" => house)
     assert_equal "understood", read.fetch("extension_status")
@@ -134,8 +145,9 @@ class SegmentCertificationTest < PhComposerTestCase
     by_name = records.to_h { |row| [segment_name(row.fetch("id")), row] }
     assert_equal %w[ADU House], by_name.keys.sort, "one record per Segment, two Zones in House"
     assert_equal 2, records.length
-    assert_equal HOUSE, by_name.fetch("House").slice(*C::Segment::FIELDS)
-    assert_equal C::Segment::DEFAULTS, by_name.fetch("ADU").slice(*C::Segment::FIELDS), "no settings, the defaults"
+    assert_equal C::SegmentExport.exported_values(HOUSE), by_name.fetch("House").slice(*EXPORTED)
+    assert_equal C::SegmentExport.exported_values(C::Segment::DEFAULTS), by_name.fetch("ADU").slice(*EXPORTED),
+                 "no settings, the defaults"
     zones = extraction.document.dig("sections", ZONES, "records")
     assert_equal zones.map { |row| row.fetch("building_segment_export_identifier") }.uniq.sort,
                  records.map { |row| row.fetch("export_identifier") }.sort
@@ -167,8 +179,67 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_empty floors_rows
   end
 
+  # ---------------------------------------------------------------- the source energy and CO2e factors
+
+  # What a Segment with nothing entered exports for grid electricity under each program.
+  def test_grid_electricity_follows_the_program
+    factors = C::Program::ALL.keys.to_h do |program|
+      [program, F.rows(C::Segment::DEFAULTS.merge("program" => program)).first.fetch("source_energy")]
+    end
+    assert_equal({ "phius_2024_core" => 2.014, "phius_2024_zero" => 2.014, "phius_2021_core" => 1.832,
+                   "phius_2021_zero" => 1.832, "phius_2018_core" => 2.8, "phius_2018_zero" => 2.8,
+                   "phius_2018" => 2.8, "phius_2015" => 1.8 }, factors)
+    others = F.rows(C::Segment::DEFAULTS).map { |row| row.values_at("fuel", "source_energy", "co2e_g_kwh") }
+    assert_equal [["electricity", 1.832, 680.0], ["natural_gas", 1.1, 250.0], ["lpg", 1.1, 270.0]], others
+  end
+
+  def test_the_preflight_names_entered_factors_that_are_not_the_programs_and_follows_a_new_program
+    reference
+    house = segment_id("House")
+    imperial = PhComposer::Units.from_display(73.28, :quantity => "co2e_factor", :system => "IP")
+    entered = HOUSE.merge("program" => "phius_2021_core", "electricity_source_energy" => 1.832,
+                          "natural_gas_co2e_g_kwh" => imperial)
+    completed(save(house, entered))
+    assert_empty factor_rows, "the program's own numbers, one entered in g/kBtu"
+
+    completed(save(house, entered.merge("program" => "phius_2024_core", "natural_gas_co2e_g_kwh" => 73.28)))
+    rows = factor_rows
+    assert_equal [[C::FACTOR_MISMATCH, house, SECTION, false]],
+                 rows.map { |row| row.values_at("code", "object_id", "section", "blocks_export") }
+    assert_includes rows.first.fetch("message"), "grid electricity source energy factor 1.832 " \
+                                                 "(Phius 2024 CORE: United States 2.014, Canada 1.96, Japan 2.77)"
+    assert_includes rows.first.fetch("message"), "natural gas CO2e factor 73.28 g/kWh (Phius 2024 CORE: 250 g/kWh)"
+    factor = extract.document.dig("sections", SECTION, "records").find { |row| row.fetch("id") == house }
+                    .fetch("energy_factors").first
+    assert_equal [1.832, true], factor.values_at("source_energy", "source_energy_entered"), "it exports as entered"
+  end
+
+  def test_a_factor_the_program_publishes_for_another_country_gets_no_warning
+    reference
+    completed(save(segment_id("House"), HOUSE.merge("electricity_source_energy" => 1.96)))
+    assert_empty factor_rows
+  end
+
+  def test_a_program_with_no_published_factor_warns_until_one_is_entered
+    reference
+    house = segment_id("House")
+    completed(save(house, SPARE))
+    assert_equal([[C::FACTOR_NOT_PUBLISHED, house]], factor_rows.map { |row| row.values_at("code", "object_id") })
+    completed(save(house, SPARE.merge("electricity_source_energy" => 3.1)))
+    assert_empty factor_rows
+  end
+
+  def test_a_source_note_that_names_a_file_location_stays_in_the_model
+    reference
+    house = segment_id("House")
+    completed(save(house, ADU.merge("energy_factor_source" => "/Volumes/jobs/letter.pdf")))
+    record = extract.document.dig("sections", SECTION, "records").find { |row| row.fetch("id") == house }
+    assert_equal F::NOTE_LEFT_OUT, record.fetch("energy_factor_source")
+  end
+
   REPORT_ROW = { "export_identifier" => "bseg_1", "name" => "House <1>", "program" => "7-PHIUS 2021 CORE",
-                 "number_of_floors" => 4, "number_of_floors_entered" => true }.freeze
+                 "number_of_floors" => 4, "number_of_floors_entered" => true,
+                 "energy_factors" => F.rows(C::Segment::DEFAULTS), "energy_factor_source" => nil }.freeze
 
   def test_the_report_gives_each_program_and_number_of_floors_and_marks_one_not_entered
     html = report(REPORT_ROW, REPORT_ROW.merge("name" => "ADU", "number_of_floors" => 1,
@@ -177,6 +248,28 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_includes html, "<td>House &lt;1&gt;</td><td>Phius 2021 CORE</td><td>4</td>"
     refute_includes html, "WUFI-Passive"
     assert_empty C::SegmentExport.report({}, "si")
+  end
+
+  def test_the_report_gives_each_factor_and_where_it_comes_from
+    adu = REPORT_ROW.merge("name" => "ADU", "program" => "9-PHIUS 2024 CORE", "energy_factor_source" => "Letter <2>",
+                           "energy_factors" => F.rows(ADU.merge("program" => "phius_2024_core")))
+    html = report(REPORT_ROW, adu)
+    assert_includes html, "<td>ADU</td><td>Grid electricity</td><td>1.9 (entered)</td><td>680</td>"
+    assert_includes html, "<td>ADU</td><td>LPG</td><td>1.1</td><td>260.5 (entered)</td>"
+    assert_includes html, "<td>House &lt;1&gt;</td><td>Grid electricity</td><td>1.832</td><td>680</td>"
+    assert_match(/Phius 2021 CORE grid electricity, where none is entered: 1\.832, .*v3\.2, section 6\.2\.3/, html)
+    assert_match(/Phius 2024 CORE grid electricity, where none is entered: 2\.014, .*v25\.1\.0, section 1\.4\.4\.2/,
+                 html)
+    assert_includes html, "Source of the factors entered for ADU: Letter &lt;2&gt;"
+    refute_includes html, "entered for House"
+    imperial = C::SegmentExport.report({ "building_segments" => [REPORT_ROW] }, "ip").join
+    assert_includes imperial, "CO2e factor (g/kBtu)"
+    assert_includes imperial, "<td>1.832</td><td>199.3</td>"
+  end
+
+  def test_the_report_says_where_no_published_factor_is_known
+    assert_match(/no published grid electricity factor for Phius 2015.*it exports 1\.8/,
+                 report(REPORT_ROW.merge("program" => "2-PHIUS 2015")))
   end
 
   def test_the_report_says_which_program_wufi_passive_gets_for_phius_2024
@@ -193,7 +286,7 @@ class SegmentCertificationTest < PhComposerTestCase
       envelope = C::Segment::EXTENSION.envelope(HOUSE.merge("use" => "hotel"))
       O::SEGMENTS.store.write(@model, stored.merge("extension_data" => { NAMESPACE => envelope }))
       assert_equal({ "id" => id, "values" => C::Segment::DEFAULTS, "stored" => false,
-                     "extension_status" => "invalid" }, query(C::READ, "id" => id))
+                     "extension_status" => "invalid" }, query(C::READ, "id" => id).slice(*READ_FIELDS))
 
       blocking = preflight.select { |row| row.fetch("blocks_export") }
       assert_equal [[id, "extension.invalid"]], blocking.map { |row| row.values_at("object_id", "code") }, name
@@ -209,7 +302,8 @@ class SegmentCertificationTest < PhComposerTestCase
     [nil, false].each do |envelope|
       O::SEGMENTS.store.write(@model, stored.merge("extension_data" => { NAMESPACE => envelope }))
       assert_equal({ "id" => house, "values" => C::Segment::DEFAULTS, "stored" => false,
-                     "extension_status" => "unsupported" }, query(C::READ, "id" => house), envelope.inspect)
+                     "extension_status" => "unsupported" }, query(C::READ, "id" => house).slice(*READ_FIELDS),
+                   envelope.inspect)
     end
   end
 
@@ -377,6 +471,10 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def floors_rows
     preflight.select { |row| row.fetch("code") == C::FLOORS_NOT_SET }
+  end
+
+  def factor_rows
+    preflight.select { |row| [C::FACTOR_MISMATCH, C::FACTOR_NOT_PUBLISHED].include?(row.fetch("code")) }
   end
 
   def extract

@@ -25,7 +25,7 @@ PROGRAM_SECTIONS = {
 }
 #: Each Building-Segment section and the version it reads.
 SEGMENT_SECTIONS = {
-    "ph_composer.certification.export.segments": 2,
+    "ph_composer.certification.export.segments": 3,
     "ph_composer.programs.export.airtightness": 1,
     "ph_composer.mechanical.export.segments": 1,
 }

@@ -72,7 +72,7 @@ moved them from PHX 1.61.9 and honeybee-ph 1.33.77 to 1.61.22 and 1.33.86, which
 | B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18); pins moved. Here, [PR #811](https://github.com/ph-composer/ph-composer-skp/pull/811): Phius 2024 CORE and ZERO in the certification settings, in the panel and through Agent Access, exported to METr as 9 and 10 and named in the Export report. Each program's facts are in `features/certification/program.rb`, for B6 to read |
 | B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Upstream merged: [honeybee_ph#162](https://github.com/PH-Tools/honeybee_ph/pull/162) (1.33.83) and [PHX#231](https://github.com/PH-Tools/PHX/pull/231) (1.61.20), a user-defined heater with its own performance ratio and fuel factors; pins moved. Here: the entered UEF becomes EF first, for an electric tank |
 | B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): METr gets the climate's name for every Building Segment, and a climate the export does not write has none. Upstream [PHX#230](https://github.com/PH-Tools/PHX/pull/230), 1.61.19. Open until the name is seen in METr |
-| B6 | [#802](https://github.com/ph-composer/ph-composer-skp/issues/802) | None expected: the Site already carries the factors. The electricity source energy factor follows the certification program (1.8 now; Phius 2024 uses 2.014) | P1 | Not started; done with B3 |
+| B6 | [#802](https://github.com/ph-composer/ph-composer-skp/issues/802) | None: honeybee-ph holds the factors on the Building Segment, not the Site, and PHX reads them there | P1 | [PR #814](https://github.com/ph-composer/ph-composer-skp/pull/814): each Segment exports its program's source energy and CO2e factors, 2.014 for grid electricity under Phius 2024 and 1.832 under Phius 2021 in place of PHX's 1.8. They can be entered with a source, in the settings and by an agent, are listed in the Export report, and an entered one that is not the program's gets a warning. Found on the way: [honeybee_ph#166](https://github.com/PH-Tools/honeybee_ph/issues/166), four numbers in honeybee-ph's own factor sets |
 
 ## Group C: new features with design choices
 
@@ -142,6 +142,12 @@ ships the published formulas and typed limits, and takes location values from th
 | #775 | A tree across two groups needs no rule | It cannot export: a branch whose trunk is in another group already blocks as unconnected, and each run keeps its own group's name |
 | #775 | A long name is not cut | PHX writes the name whole to METr and WUFI-Passive and neither writer has a limit. Whether METr itself shortens one on loading is a host row |
 | #775 | A typed name for a twig's tap is its own issue, [#812](https://github.com/ph-composer/ph-composer-skp/issues/812) | As a role value it would make every stored twig invalid and change run identifiers |
+| #802 | The Certification Guidebooks' 2.014 and 1.832 for grid electricity, not the rounded 2.0 and 1.8 that other Phius documents and honeybee-ph's factor sets give | Guidebook v25.1.0 1.4.4.2 and v3.2 6.2.3 are where each edition states the factor for certification |
+| #802 | Phius 2018 exports 2.8. Phius 2015 keeps 1.8, with a warning to enter a factor | Phius states 2.8 for 2018 (2021 Standard Setting Documentation, 4.3.2.2); no document at hand gives one for 2015 |
+| #802 | A Segment with no certification settings exports 1.832, so every existing export changes from 1.8 | It exports as Phius 2021 CORE |
+| #802 | A site outside the United States gets the United States factor unless one is entered, and the Canada and Japan factors Phius publishes raise no warning | A Model holds no country, and latitude and longitude do not give one safely |
+| #802 | Electricity, natural gas and LPG only; PHX keeps its defaults for the other thirteen fuels | Those are the fuels an Equipment Set's devices can use |
+| #802 | An entered factor that is not the program's exports as entered; the warning does not block | The number is the user's |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -221,6 +227,16 @@ ships the published formulas and typed limits, and takes location values from th
   3. Export HBJSON and METr with the groups named "Unit A" and "Unit B". In the METr file the trunks' `n` values are
      "Unit A Trunk 1" and "Unit B Trunk 1". Load the file by hand (do not store it): the hot water distribution lists
      those names. Repeat with a group name of about 100 characters and note whether METr shortens it.
+- #802, on a model with a Site climate and two Building Segments, A and B, each with an exported Zone:
+  1. Zones tab, A's settings, **Phius certification**: choose Phius 2024 CORE. **Grid electricity** shows 2.014 in its blank
+     field and 1.832 when the program is set back to Phius 2021 CORE. Save A as Phius 2024 CORE and leave B alone.
+  2. `ph_composer.certification.segment.get` gives A an `energy_factors` electricity row of 2.014 and B one of 1.832,
+     neither entered.
+  3. Export HBJSON and METr. In the METr file A's `cliLoc.pEud[5]` is 2.014 and B's is 1.832, `pECO2` is 6 in both, and
+     the report lists both factors with their sources.
+  4. In B's settings enter 2.1 for Grid electricity with a source and Save. The Export tab warns
+     `certification.energy_factor_mismatch` and names 1.832; one Undo clears the warning.
+  5. Load the METr file by hand. Each case's source energy factors are at User defined with those numbers.
 
 - #787, before its PR merges, in a new unsaved file with `tools/examples/authoring/cut_walkthrough.rb` loaded:
   1. For each key of `CutWalkthrough::PLATES`: `setup_plates(name)`, then in a later call `solve_plates(name)`. Each

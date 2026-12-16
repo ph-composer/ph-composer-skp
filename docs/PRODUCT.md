@@ -187,6 +187,13 @@ to create the Groups and preserve the original Face identities.
    program. METr has both 2024 programs. WUFI-Passive has neither, so a WUFI-Passive file made from the HBJSON
    names the Phius 2021 program of the same level, and the source energy target it shows is not the Phius
    2024 one.
+   Each Segment exports the source energy and CO2e factors of its certification program. For grid electricity
+   the source energy factor is 2.014 under Phius 2024, 1.832 under Phius 2021 and 2.8 under Phius 2018, which
+   are the factors Phius publishes for the United States. **Factors by fuel** shows them in its blank fields.
+   To use another number, such as the factor for a site in Canada, enter it there and say where it comes from
+   in **Source of entered factors**. The export checks warn when an entered factor is not the program's, and
+   when a Segment is set to Phius 2015, for which no published factor is known and 1.8 is exported. The export
+   report lists every Segment's factors and their sources.
 4. Set Face Type, Face Boundary and Face Assembly from the context menu. To paint a value onto
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.

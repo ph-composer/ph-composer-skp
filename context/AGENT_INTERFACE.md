@@ -359,7 +359,11 @@ Since API 1.135 the certification payload's `program` may be `phius_2024_core` o
 `phius_2021_core`.
 Since API 1.136 a piping run's `display_name` starts with its Piping group's name, as "Unit A Trunk 1", numbered per
 group name and role.
-Since API 1.137 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
+Since API 1.137 each Building Segment exports its program's source energy and CO2e factors. The certification payload may
+hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
+`energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
+`certification.energy_factor_not_published`.
+Since API 1.138 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;

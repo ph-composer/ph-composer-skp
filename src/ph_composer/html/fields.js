@@ -29,6 +29,8 @@ PhComposerUI.define("fields", [], function () {
   var ELECTRIC_EFFICIENCY = descriptor("electric_efficiency", "wh_m3");
   var VOLUME_L = descriptor("volume_l", "l");
   var POWER_W = descriptor("power", "w");
+  /* A fuel's CO2e factor in g/kWh, shown in g/kBtu under IP. */
+  var CO2E_G_KWH = descriptor("co2e_factor", "g_kwh");
   /* A pump's electrical input in W and its operation in kilohours a year, unconverted under IP. */
   var ELECTRIC_POWER_W = descriptor("electric_power", "w");
   var KILOHOURS = descriptor("kilohours", "kh");
@@ -53,6 +55,6 @@ PhComposerUI.define("fields", [], function () {
     IRRADIATION_KWH_M2: IRRADIATION_KWH_M2, IRRADIANCE_W_M2: IRRADIANCE_W_M2, WIND_SPEED_M_S: WIND_SPEED_M_S,
     DISTANCE_KM: DISTANCE_KM, ELECTRIC_EFFICIENCY: ELECTRIC_EFFICIENCY, VOLUME_L: VOLUME_L, POWER_W: POWER_W,
     PERCENT: PERCENT, CAPACITY_KW: CAPACITY_KW, ELECTRIC_POWER_W: ELECTRIC_POWER_W, KILOHOURS: KILOHOURS,
-    ANNUAL_MINUTES: ANNUAL_MINUTES, HOURS_PER_DAY: HOURS_PER_DAY,
+    ANNUAL_MINUTES: ANNUAL_MINUTES, HOURS_PER_DAY: HOURS_PER_DAY, CO2E_G_KWH: CO2E_G_KWH,
     with: withSettings };
 });

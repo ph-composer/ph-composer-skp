@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 137
+    MINOR = 138
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -825,6 +825,13 @@ module PhComposer
                     "ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, " \
                     "not per Hot Water System. Identifiers are unchanged." },
       { "minor" => 137, "date" => "2026-12-16",
+        "change" => "Each Building Segment exports the source energy and CO2e factors of its certification program, " \
+                    "where PHX's defaults were written before: grid electricity is 2.014 for Phius 2024, 1.832 for " \
+                    "Phius 2021 and 2.8 for Phius 2018. The extension ph_composer.certification.segment gains a " \
+                    "number per fuel to enter in their place and energy_factor_source, each of which a payload may " \
+                    "leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; " \
+                    "and certification.energy_factor_mismatch and certification.energy_factor_not_published are new." },
+      { "minor" => 138, "date" => "2026-12-16",
         "change" => "ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair " \
                     "per separate region two Faces share, so pair_ids can hold several for two Faces. " \
                     "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \
