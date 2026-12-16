@@ -46,12 +46,15 @@ module PhComposer
                                                                               "default."),
         "room_floor_area_m2" => { "type" => "number", "x-unit" => "m2",
                                   "description" => "Its Floor Faces' area the export writes, which a Program's " \
-                                                   "values per floor area multiply here and in the export." },
+                                                   "people and ventilation per floor area multiply here and in " \
+                                                   "the export." },
         "floor_area_m2" => { "type" => "number", "x-unit" => "m2",
                              "description" => "Its Spaces' floor area, unweighted." },
         "icfa_m2" => { "type" => "number", "x-unit" => "m2", "description" => "Its Spaces' weighted area." },
         "people" => Shapes.described({ "type" => %w[number null] }, "Peak people; null while a value is missing."),
-        "lighting_w" => { "type" => %w[number null], "x-unit" => "W", "description" => "Peak interior lighting." },
+        "lighting_w" => { "type" => %w[number null], "x-unit" => "W",
+                          "description" => "Peak interior lighting, over its Spaces' floor area or the Phius rule's " \
+                                           "iCFA." },
         "ventilation_m3h" => { "type" => %w[number null], "x-unit" => "m3/h" },
         "ventilation_source" => { "type" => %w[string null], "enum" => ["by_program", "detailed", nil] },
         "missing" => Shapes.described({ "type" => "object", "additionalProperties" => Shapes::TEXT },

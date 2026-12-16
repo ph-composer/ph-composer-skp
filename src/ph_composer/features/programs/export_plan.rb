@@ -26,8 +26,9 @@ module PhComposer
       VENTILATION_TERMS = Derive::VENTILATION_TERMS
       RULES = { "people" => "phius_residential", "lighting" => "phius_interior",
                 "service_hot_water" => "building_america" }.freeze
-      # Each load's value per m² of floor, and the words a finding names it by.
-      PER_FLOOR_AREA = { "people" => %w[people_per_area people], "lighting" => %w[watts_per_area lighting],
+      # Each load's value per m² of Floor Face, and the words a finding names it by. Lighting is left out: PHX passes
+      # its density on, and WUFI-Passive and METr apply it to iCFA.
+      PER_FLOOR_AREA = { "people" => %w[people_per_area people],
                          "electric_equipment" => %w[watts_per_area equipment],
                          "gas_equipment" => %w[watts_per_area gas\ equipment],
                          "service_hot_water" => %w[flow_per_area hot\ water],

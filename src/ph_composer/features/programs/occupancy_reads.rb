@@ -82,13 +82,11 @@ module PhComposer
         dwelling_counts = dwelling && counts.fetch(row.dwelling_key)
         means = program ? { "people" => inputs.mean(program, "people", "occupancy_schedule_id"),
                             "lighting" => inputs.mean(program, "lighting", "schedule_id") } : {}
-        dwelling_area = members.sum(&:room_floor_area_m2)
         people = program && Derive.people(program, input, :dwelling_counts => dwelling_counts,
-                                                          :dwelling_area_m2 => dwelling_area,
+                                                          :dwelling_area_m2 => members.sum(&:room_floor_area_m2),
                                                           :presence_mean => means["people"])
         lighting = program && Derive.lighting(program, input, :units => dwelling&.fetch("units"),
                                                               :dwelling_icfa_m2 => members.sum(&:icfa_m2),
-                                                              :dwelling_area_m2 => dwelling_area,
                                                               :schedule_mean => means["lighting"])
         ventilation = program ? Derive.ventilation(program, input, :people => people) : { "m3h" => nil,
                                                                                           "source" => nil }

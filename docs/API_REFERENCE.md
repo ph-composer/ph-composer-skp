@@ -42939,7 +42939,7 @@ Result:
           "room_floor_area_m2": {
             "type": "number",
             "x-unit": "m2",
-            "description": "Its Floor Faces' area the export writes, which a Program's values per floor area multiply here and in the export."
+            "description": "Its Floor Faces' area the export writes, which a Program's people and ventilation per floor area multiply here and in the export."
           },
           "floor_area_m2": {
             "type": "number",
@@ -42964,7 +42964,7 @@ Result:
               "null"
             ],
             "x-unit": "W",
-            "description": "Peak interior lighting."
+            "description": "Peak interior lighting, over its Spaces' floor area or the Phius rule's iCFA."
           },
           "ventilation_m3h": {
             "type": [
@@ -134476,4 +134476,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.130 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump is new (heating_coverage, 0 to 1 or null), saved through ph_composer.zones.save_segment_settings and read by the new ph_composer.mechanical.segment_heat_pump.get. A blended heat pump now exports what its Segment's Electric Heaters leave of the space heating, or the share entered, instead of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment (electric_heaters), and ph_composer.mechanical.preflight adds mechanical.segment_heating_coverage. |
 | 1.131 | 2026-12-16 | In a file with Building Versions, ph_composer.spaces.create places a Space drawn outside every version in the active one, returns adopted_into_version, version_id and version_name, and refuses, as zones.make does, where that version cannot take it. Spaces reads and the export preflight report a Space left outside as space.outside_version, and the new ph_composer.spaces.adopt_outside moves it in. |
 | 1.132 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment gains number_of_floors, a whole number of 1 or more or null, which a payload may leave out; the export writes it to honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The new ph_composer.certification.export_preflight warns certification.floors_not_set, and certification export result rows gain name, number_of_floors and number_of_floors_entered. |
-| 1.133 | 2026-12-16 | ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of a Zone's Floor Faces. people, lighting_w and ventilation_m3h now work over it, as the export does, instead of the Spaces' floor_area_m2 or iCFA, and are null with a missing reason where a Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export result rows gain name and floor_area_m2. |
+| 1.133 | 2026-12-16 | ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export result rows gain name and floor_area_m2. |

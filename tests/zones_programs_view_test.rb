@@ -119,7 +119,7 @@ class ZonesProgramsViewTest < PhComposerTestCase
                     1e-9
     assert_empty zone_row("Living").fetch("missing")
 
-    # Without a Floor Face nothing multiplies the rules, so the export gives none and the view says why.
+    # Without a Floor Face nothing multiplies the people, so the export gives none and the view says why.
     floor = @model.entities.to_a.find { |entity| entity.name == "Living" }.entities.to_a.grep(Sketchup::Face).first
     faces = PhComposer::Zones::Faces::FACE_STORE
     faces.write(floor, faces.read(floor).merge("face_type" => "Wall"))

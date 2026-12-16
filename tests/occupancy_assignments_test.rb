@@ -501,13 +501,13 @@ class OccupancyAssignmentsTest < PhComposerTestCase
     assert_in_delta 22.3125, living.fetch("room_floor_area_m2"), 1e-9
     share = 22.3125 / 41.1875
     assert_in_delta 4 / PRESENCE_MEAN * share, living.fetch("people"), 1e-9, "people share the Floor Faces"
-    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * share, living.fetch("lighting_w"), 1e-6,
-                    "the rule works over the iCFA, and its watts share the Floor Faces"
+    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 20 / 34, living.fetch("lighting_w"), 1e-6,
+                    "lighting shares the iCFA"
     bath = zone_row("Bath")
     assert_equal [4.0, 2.0], bath.values_at("floor_area_m2", "icfa_m2"), "weighted 0.5"
     share = 5.0625 / 41.1875
     assert_in_delta 4 / PRESENCE_MEAN * share, bath.fetch("people"), 1e-9, "no weighting in the share"
-    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * share, bath.fetch("lighting_w"), 1e-6
+    assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 2 / 34, bath.fetch("lighting_w"), 1e-6
     assert_in_delta 41.1875, house.dig("sums", "room_floor_area_m2"), 1e-9
     assert_in_delta 0.4 * 50, living.fetch("ventilation_m3h"), 1e-9, "0.4 ACH over 50 m³"
     assert_equal "by_program", living.fetch("ventilation_source")
@@ -523,7 +523,7 @@ class OccupancyAssignmentsTest < PhComposerTestCase
     completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => [reference("Corridor")], "program_id" => program))
     corridor = zone_row("Corridor")
     assert_in_delta 0.05 * 23.0625, corridor.fetch("people"), 1e-9
-    assert_in_delta 5.0 * 23.0625, corridor.fetch("lighting_w"), 1e-9
+    assert_in_delta 5.0 * 20, corridor.fetch("lighting_w"), 1e-9, "a density stays on the Spaces' floor"
     assert_in_delta 0.0003 * 23.0625 * 3600, corridor.fetch("ventilation_m3h"), 1e-9
     assert_equal false, segments.fetch("Apartments").dig("set_points", "agree"), "the Zones' Programs disagree"
     assert_includes codes(segments.fetch("Apartments")), "programs.set_points_disagree"
@@ -548,7 +548,7 @@ class OccupancyAssignmentsTest < PhComposerTestCase
                                                     "occupants" => nil))
     assert_equal [3, 5, true], records.first.values_at("bedrooms", "occupants", "occupants_rule"),
                  "the Zones' bedrooms, and the Phius rule over two units"
-    assert_in_delta TWO_UNIT_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 22.3125 / 41.1875,
+    assert_in_delta TWO_UNIT_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 20 / 34,
                     zone_row("Living").fetch("lighting_w"), 1e-6
   end
 

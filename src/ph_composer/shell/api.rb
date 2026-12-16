@@ -807,9 +807,9 @@ module PhComposer
                     "certification export result rows gain name, number_of_floors and number_of_floors_entered." },
       { "minor" => 133, "date" => "2026-12-16",
         "change" => "ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of " \
-                    "a Zone's Floor Faces. people, lighting_w and ventilation_m3h now work over it, as the export " \
-                    "does, instead of the Spaces' floor_area_m2 or iCFA, and are null with a missing reason where a " \
-                    "Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. " \
+                    "a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, " \
+                    "instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no " \
+                    "Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. " \
                     "ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export " \
                     "result rows gain name and floor_area_m2." }
     ].freeze

@@ -352,7 +352,7 @@ pump's heating coverage. Since API 1.132 the certification payload holds `number
 `ph_composer.certification.export_preflight` warns `certification.floors_not_set`, and a Building Segment's `usage` gives
 the `levels` its Zones are on.
 Since API 1.133 `ph_composer.programs.zones` gives each Zone's `room_floor_area_m2`, its Floor Faces' area, which
-its people, lighting and ventilation per floor area multiply as the export does.
+its people and ventilation per floor area multiply as the export does.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

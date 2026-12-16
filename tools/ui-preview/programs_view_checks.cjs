@@ -208,5 +208,7 @@ check({ name: "programs_view", output }, async ({ newPage, step }) => {
   assert.match(labels, /ft²/);
   assert.match(labels, /cfm/);
   assert.match(labels, /Lighting \(W\)/);
+  assert.equal(await page.locator(`${shownTable} th.col-room_floor_area_m2 .phc-th-label`).evaluate(label =>
+    label.scrollWidth <= label.clientWidth), true, "Gross floor area shows whole, with its unit");
   await page.screenshot({ path: path.join(output, "programs-ip.png") });
 });

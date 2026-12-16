@@ -30,7 +30,11 @@ module PhComposer
 
       def people(facts)
         name = facts.program.fetch("name")
-        return per_area(facts, "people", "people_per_area") unless facts.program.dig("people", "rule")
+        unless facts.program.dig("people", "rule")
+          return no_floor(facts) if facts.program.dig("people", "people_per_area")
+
+          return "#{name} sets no people per area."
+        end
         return "#{facts.zone.name} is in no Dwelling, so the Phius occupancy rule has no occupants." unless
           facts.dwelling
         if facts.counts.nil? || facts.counts["occupants"].nil?
@@ -45,21 +49,14 @@ module PhComposer
 
       def lighting(facts)
         name = facts.program.fetch("name")
-        return per_area(facts, "lighting", "watts_per_area") unless facts.program.dig("lighting", "rule")
+        return "#{name} sets no lighting per area." unless facts.program.dig("lighting", "rule")
         return "#{facts.zone.name} is in no Dwelling, so the Phius lighting rule has no units." unless facts.dwelling
 
         mean = facts.means["lighting"]
         return "#{name} has no lighting Schedule, or it is never on." if mean.nil? || !mean.positive?
-        return no_floor(facts) unless facts.input.room_floor_area_m2.positive?
+        return "#{facts.zone.name} has no iCFA: add its Spaces." unless facts.input.icfa_m2.positive?
 
-        "#{facts.zone.name} has no iCFA: add its Spaces."
-      end
-
-      # A load the Program gives per floor area: its value is missing, or it has no floor.
-      def per_area(facts, load, field)
-        return no_floor(facts) if facts.program.dig(load, field)
-
-        "#{facts.program.fetch('name')} sets no #{load} per area."
+        "#{facts.dwelling.fetch('name')} has no iCFA to share its lighting over."
       end
 
       # A value per floor area, or a Dwelling's rule, with no Floor Face to work over.

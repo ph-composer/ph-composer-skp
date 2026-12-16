@@ -765,20 +765,21 @@ ventilation summed over the Zones that have one, with `incomplete` naming each l
 pure functions in `features/programs/derive/occupancy.rb`: people from the Dwelling's occupants over the presence Schedule's
 mean (its daily full-load hours over 24, as honeybee-ph's `annual_average_operating_fraction`), shared by Floor
 Face area; lighting from honeybee-ph `phius_residential.lighting_interior` over the Dwelling's iCFA and units, as
-peak watts over the lighting Schedule's mean × 8,760 h, shared by Floor Face area; other loads per m² of Floor
-Face; ventilation from the Program's four terms, or the larger of a detailed Zone's Spaces' supply and
+peak watts over the lighting Schedule's mean × 8,760 h, shared by iCFA, or a density over the Spaces' floor area;
+ventilation from the Program's four terms, or the larger of a detailed Zone's Spaces' supply and
 extract.
 
-**One area per floor area.** Since API 1.133 every Program value per floor area multiplies one area in the reads,
-the export and its report: the Zone's Floor Faces that the Faces section writes (`RoomFloors` live,
+**One area per floor area.** Since API 1.133 a Program's people and ventilation per floor area multiply one area in
+the reads, the export and its report: the Zone's Floor Faces that the Faces section writes (`RoomFloors` live,
 `Zones::Faces::ExportProjection.floor_area_m2` from the snapshot). honeybee defines the values against
 `Room.floor_area`, which sums those Faces, and PHX multiplies a ventilation rate by it and shares the flow over
 the Room's Spaces by their unweighted floor (`PHX/from_HBJSON/create_rooms.py`), so the Zone's total follows
-neither its Spaces' floor area nor iCFA. A value per floor
-area over no Floor Face is null with its reason, and so is the ventilation of a Zone with no Space, which PHX
-gives none. Two values still differ: air changes work over the Spaces' net volume here and the Room's
-volume downstream ([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)), and WUFI-Passive and METr
-apply the lighting density to iCFA ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)).
+neither its Spaces' floor area nor iCFA. A value per floor area over no Floor Face is null with its reason, and so
+is the ventilation of a Zone with no Space, which PHX gives none. Two values still differ. Air changes work over the
+Spaces' net volume here and the Room's volume downstream
+([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)). A lighting density works over the Spaces' floor
+area here, iCFA in WUFI-Passive and METr and the Floor Faces in honeybee
+([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)).
 
 Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
 non-residential Segment), `programs.residential_without_dwelling`, `programs.non_residential_dwellings`,
@@ -853,7 +854,7 @@ Segment-level occupancy finding, opens that Building Segment's settings instead)
 | `programs.value_missing` | yes | A Program an exported Zone uses lacks a value its ProgramType needs (a per-area value, a rule's Schedule, a ventilation rate, a set point), or a Program or Equipment Set it names is gone |
 | `programs.set_points_inverted` | yes | A Program's heating set point is above its cooling one, read through its temperature Schedules |
 | `programs.no_floor_area` | no | A Dwelling on a Phius rule Program has no Floor Face area, so its rule loads export at 0 per m² (honeybee-ph's Set Residential Program refuses such Rooms) |
-| `programs.floor_area_short` | no | A Program sets a value per floor area on Zones with no Floor Face, where it exports as nothing, or with Spaces of more floor than their Floor Faces (a Zone of several storeys), where it counts only the Floor Faces. Ventilation is left out of a detailed Zone's |
+| `programs.floor_area_short` | no | A Program sets a value per floor area on Zones with no Floor Face, where it exports as nothing, or with Spaces of more floor than their Floor Faces (a Zone of several storeys), where it counts only the Floor Faces. One row per Program and set of loads; lighting is left out, and ventilation for a detailed Zone |
 | `programs.set_points_disagree` | no | A Segment's Zones' Programs give different set points; the row names the pair exported |
 | `programs.counts_missing` | no | A Dwelling on a Phius rule has no bedrooms or occupants, so it exports with none |
 | `programs.rule_without_dwelling` | no | A Zone of a Segment record in no Dwelling uses a rule Program |

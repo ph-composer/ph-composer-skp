@@ -291,7 +291,7 @@ class ProgramExportTest < PhComposerTestCase
       end
       assert_in_delta floor, rooms.fetch(name).fetch("floor_area_m2"), 1e-9, "#{name} exports the area shown"
       assert_in_delta 0.1 * floor, row.fetch("people"), 1e-9
-      assert_in_delta 5.0 * floor, row.fetch("lighting_w"), 1e-9
+      assert_in_delta 5.0 * spaces, row.fetch("lighting_w"), 1e-9, "lighting is no part of this"
     end
     assert_in_delta ((0.001 * 20) + (0.01 * 2)) * 3600, zone_row("Part").fetch("ventilation_m3h"), 1e-9
     assert_nil zone_row("None").fetch("ventilation_m3h"), "PHX gives a Room with no Space no ventilation"
@@ -300,7 +300,7 @@ class ProgramExportTest < PhComposerTestCase
     short = preflight.select { |finding| finding.fetch("code") == "programs.floor_area_short" }
     assert_equal 1, short.length, short.inspect
     refute short.first.fetch("blocks_export")
-    assert_match(/\AStoreys have more floor in their Spaces.*\(people, lighting, ventilation\)/, short.first["message"])
+    assert_match(/\AStoreys have more floor in their Spaces.*\(people, ventilation\)/, short.first["message"])
   end
 
   def test_a_detailed_zone_is_not_warned_for_ventilation_it_does_not_take
@@ -329,22 +329,22 @@ class ProgramExportTest < PhComposerTestCase
     assert_empty short.call(preflight)
     refute_includes extract.findings.map { |finding| finding.fetch("code") }, "programs.floor_area_short"
 
-    # With lighting per floor area too, each finding names only the Zones that take every load it lists.
-    lit = create_program("Lit store", "people" => { "people_per_area" => 0.0 },
-                                      "lighting" => { "watts_per_area" => 5.0 },
-                                      "service_hot_water" => { "flow_per_area" => 0.0 },
-                                      "ventilation" => { "flow_per_area" => 0.001 })
+    # With equipment per floor area too, each finding names only the Zones that take every load it lists.
+    shop = create_program("Shop", "people" => { "people_per_area" => 0.0 }, "lighting" => { "watts_per_area" => 5.0 },
+                                  "electric_equipment" => { "watts_per_area" => 5.0 },
+                                  "service_hot_water" => { "flow_per_area" => 0.0 },
+                                  "ventilation" => { "flow_per_area" => 0.001 })
     both = [reference("Bedroom"), reference("Kitchen")]
     completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => both, "choice" => "none"))
-    completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => both, "program_id" => lit))
+    completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => both, "program_id" => shop))
     zone_faces("Kitchen").each do |face|
       record = Z::Faces::FACE_STORE.read(face)
       Z::Faces::FACE_STORE.write(face, record.merge("face_type" => "Wall")) if record.fetch("face_type") == "Floor"
     end
     messages = short.call(preflight).map { |finding| finding.fetch("message") }.sort
     assert_equal 2, messages.length, messages.inspect
-    assert_match(/\ABedroom have .*\(lighting\)/, messages.first)
-    assert_match(/\AKitchen have .*\(lighting, ventilation\)/, messages.last)
+    assert_match(/\ABedroom have .*\(equipment\)/, messages.first)
+    assert_match(/\AKitchen have .*\(equipment, ventilation\)/, messages.last)
   end
 
   # A Floor the Faces section leaves out, one with no boundary condition, counts no area in the preflight either.
@@ -418,6 +418,21 @@ class ProgramExportTest < PhComposerTestCase
                        :params => { "zones" => zones, "building_segment_id" => segment_id("House") }))
     assert_equal [["ph_composer.zones", { "view" => "ph_composer.programs.zones", "zones" => zones,
                                           "segmentSettings" => segment_id("House") }]], opened
+  end
+
+  # The Programs view reads every Zone Face, so one panel refresh shares that walk with the Faces section.
+  def test_a_panel_refresh_walks_the_zone_faces_once
+    house_only
+    walks = 0
+    original = PhComposer::Zones::Faces.method(:all)
+    snapshot = PhComposer::Zones::Faces.stub(:all, lambda { |request|
+      walks += 1
+      original.call(request)
+    }) { PhComposer::Snapshot.build(@context) }
+    living = snapshot.dig("sections", "ph_composer.programs.occupancy", "value", "zones")
+                     .find { |row| row.fetch("name") == "Living" }
+    assert_in_delta 20.0, living.fetch("room_floor_area_m2"), 1e-9
+    assert_equal 1, walks
   end
 
   def test_programs_export_preflight_reads_spaces_once_without_snapshot_reads
