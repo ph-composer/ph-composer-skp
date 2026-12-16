@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 136
+    MINOR = 137
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -821,6 +821,10 @@ module PhComposer
                     "phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default " \
                     "stays phius_2021_core." },
       { "minor" => 136, "date" => "2026-12-16",
+        "change" => "A piping run's display_name starts with its Piping group's name, as Unit A Trunk 1, in " \
+                    "ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, " \
+                    "not per Hot Water System. Identifiers are unchanged." },
+      { "minor" => 137, "date" => "2026-12-16",
         "change" => "ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair " \
                     "per separate region two Faces share, so pair_ids can hold several for two Faces. " \
                     "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \

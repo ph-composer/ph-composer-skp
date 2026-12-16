@@ -1706,9 +1706,10 @@
     function run(role, number, parent, type, length, lines, values, findings) {
       count += 1;
       return { identifier: "pipe_preview" + String(count).padStart(4, "0"), role: role,
-        display_name: role[0].toUpperCase() + role.slice(1) + " " + number, hot_water_system_id: dhw1,
-        hot_water_system_name: "DHW-1 Central", group: { group_id: "ppg_Riser0000001", group_path: [500],
-          name: "Riser" }, parent: parent, parent_name: null, pipe_type_id: type, length_m: length,
+        display_name: "Riser " + role[0].toUpperCase() + role.slice(1) + " " + number,
+        hot_water_system_id: dhw1, hot_water_system_name: "DHW-1 Central",
+        group: { group_id: "ppg_Riser0000001", group_path: [500], name: "Riser" },
+        parent: parent, parent_name: null, pipe_type_id: type, length_m: length,
         line_count: lines, values: values || {}, closed: false, shared: false, findings: findings || [],
         edge_paths: [[500, 600 + count]] };
     }
@@ -1717,8 +1718,9 @@
     [1, 2, 3].forEach(function (floor) {
       var broken = floor === 3;
       var branch = run("branch", floor, broken ? null : trunk.identifier, "ppt_Qq44Rr55Ss66", 4, 2, {}, broken ?
-        [{ code: "piping.branch_unconnected", message: "Branch 3 reaches no trunk in Riser: draw it to the trunk.",
-          blocks_export: true, locate: { edge_paths: [[500, 640]] } }] : []);
+        [{ code: "piping.branch_unconnected", blocks_export: true,
+          message: "Riser Branch 3 shares no vertex with a trunk in its Piping group.",
+          locate: { edge_paths: [[500, 640]] } }] : []);
       runs.push(branch);
       [1, 2].forEach(function () {
         runs.push(run("twig", runs.length, branch.identifier, "ppt_Qq44Rr55Ss66", 1.25, 1));

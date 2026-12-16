@@ -1391,8 +1391,11 @@ pipe segment carries its pipe's.
   vertex with it, a twig's the branch run; of two, the one whose identifier sorts first. A tree lives in one Piping
   group. A run's `identifier` is `pipe_` and 16 hex digits of the digest of its container path, role, type, role values
   and micrometre-rounded points; a pipe's segment identifier is `pipe_seg_` and 16 hex digits of its Edge path and
-  sorted endpoints, so a split Edge, which shares its assignment id, is two segments. `display_name` is the role word
-  and a counter per Hot Water System and role, numbered by group path, then the run's smallest point. Schedule order
+  sorted endpoints, so a split Edge, which shares its assignment id, is two segments. `display_name` is the
+  Piping group's name (runs of white space as one space), the role word and a number, as "Unit A Trunk 1"; a group with
+  no name gives "Trunk 1". Numbers count in schedule order per role and group name, compared by `Records::Names.key`, so
+  groups or placements of one name never repeat a run's name. The pinned PHX writes it whole as METr's `n` and
+  WUFI-Passive's `Name`, and lists trunks in its order. Schedule order
   is System, group path, role, smallest point. Lengths are drawn length; a trunk's multiplier is never applied.
 - **Recirculation per Hot Water System** (`runs/recirculation.rb`): honeybee-ph's `recirc_temp` and `recirc_hours`
   copied step for step, so the values equal the export's after reload: each recirculation run is one element, its

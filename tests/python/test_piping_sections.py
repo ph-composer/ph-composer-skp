@@ -93,7 +93,7 @@ def test_the_case_reloads_on_both_rooms_with_equal_digests_and_ruby_recirculatio
     assert sorted(by_room) == [ZONE_A, ZONE_B]
     for system in by_room.values():
         [trunk] = list(system.distribution_piping)
-        assert (trunk.identifier, trunk.display_name) == (record["trunks"][0]["identifier"], "Trunk 1")
+        assert (trunk.identifier, trunk.display_name) == (record["trunks"][0]["identifier"], "PG-1 Trunk 1")
         assert (trunk.multiplier, trunk.demand_recirculation, round(trunk.length, 3)) == (12, False, 9.0)
         assert sorted(round(branch.length, 3) for branch in trunk.branches) == [3.0, 4.0, 4.0]
         assert sorted(round(twig.length, 3) for branch in trunk.branches for twig in branch.fixtures) == [

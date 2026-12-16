@@ -35669,7 +35669,7 @@ Result:
           },
           "display_name": {
             "type": "string",
-            "description": "The role and a counter, numbered per Hot Water System."
+            "description": "The Piping group's name, the role and a number, as Unit A Trunk 1; no group name when the group has none. Numbered per group name and role."
           },
           "role": {
             "type": "string",
@@ -36342,7 +36342,7 @@ Result:
           },
           "display_name": {
             "type": "string",
-            "description": "The role and a counter, numbered per Hot Water System."
+            "description": "The Piping group's name, the role and a number, as Unit A Trunk 1; no group name when the group has none. Numbered per group name and role."
           },
           "role": {
             "type": "string",
@@ -134481,4 +134481,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.133 | 2026-12-16 | ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export result rows gain name and floor_area_m2. |
 | 1.134 | 2026-12-16 | mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 writes its flow times its quantity. The METr file names the Model's climate, and a Model with no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York. |
 | 1.135 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment takes phius_2024_core and phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default stays phius_2021_core. |
-| 1.136 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. |
+| 1.136 | 2026-12-16 | A piping run's display_name starts with its Piping group's name, as Unit A Trunk 1, in ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, not per Hot Water System. Identifiers are unchanged. |
+| 1.137 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. |
