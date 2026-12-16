@@ -177,7 +177,11 @@ def test_a_record_for_no_exported_segment_or_with_an_unknown_value_withholds_the
         {FLOORS: 2.5},
         {FACTORS: factor_rows()[:2]},
         {FACTORS: [{**factor_rows()[0], "fuel": "coal"}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "fuel": []}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "fuel": {}}, *factor_rows()[1:]]},
         {FACTORS: [{**factor_rows()[0], "source_energy": None}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "source_energy": 0}, *factor_rows()[1:]]},
+        {FACTORS: [{**factor_rows()[0], "co2e_g_kwh": -1}, *factor_rows()[1:]]},
         {FACTOR_NOTE: 3},
     ):
         value = json.loads(EXTRACTION.read_text())
@@ -188,6 +192,18 @@ def test_a_record_for_no_exported_segment_or_with_an_unknown_value_withholds_the
         assert result["summary"]["publishable"] is False
         rows = [row for row in result["findings"] if row["section"] == CERTIFICATION_SECTION_ID]
         assert [row["blocks_export"] for row in rows] == [True], rows
+
+
+def test_a_co2e_factor_of_zero_exports() -> None:
+    value = json.loads(EXTRACTION.read_text())
+    rows = [{**factor_rows()[0], "co2e_g_kwh": 0}, *factor_rows()[1:]]
+    for record in value["sections"][CERTIFICATION_SECTION_ID]["records"]:
+        record[FACTORS] = rows
+
+    result = run(value)
+
+    assert result["summary"]["publishable"] is True, result["findings"]
+    assert {electricity(segment) for segment in segments(result).values()} == {(1.832, 0.0)}
 
 
 def test_version_2_records_which_hold_no_factors_are_not_read() -> None:

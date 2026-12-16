@@ -135,14 +135,19 @@ def _factors(raw: object, label: str) -> tuple[FuelFactors, ...]:
     rows = []
     for row in raw if isinstance(raw, list) else []:
         fuel = row.get("fuel") if isinstance(row, dict) else None
-        if fuel not in FUELS:
+        if not isinstance(fuel, str) or fuel not in FUELS:
             raise RecordError(f"{label} fuel must be one of {', '.join(FUELS)}")
         values = []
         for kind in FACTOR_KINDS:
             entered = row.get(f"{kind}_entered")
             if not isinstance(entered, bool):
                 raise RecordError(f"{label} {fuel} {kind}_entered must be true or false")
-            values.append((kind, as_number(row.get(kind), f"{label} {fuel} {kind}"), entered))
+            value = as_number(row.get(kind), f"{label} {fuel} {kind}")
+            if value < 0 or (value == 0 and kind == "source_energy"):
+                raise RecordError(
+                    f"{label} {fuel} {kind} must be {'greater than 0' if kind == 'source_energy' else '0 or more'}"
+                )
+            values.append((kind, value, entered))
         rows.append(FuelFactors(fuel, tuple(values)))
     if sorted(row.fuel for row in rows) != sorted(FUELS):
         raise RecordError(f"{label} must hold one row for each of {', '.join(FUELS)}")
