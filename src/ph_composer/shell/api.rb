@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 138
+    MINOR = 139
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -838,7 +838,12 @@ module PhComposer
                     "mechanical.hot_water_fixtures_not_exported for a choice WUFI-Passive and METr do not get; " \
                     "mechanical.hot_water_method_mixed also covers Systems of one method with different fixtures; " \
                     "and the export's hot_water rows add segment, piping_calc_method, the fixtures written and " \
-                    "fixture_choice." }
+                    "fixture_choice." },
+      { "minor" => 139, "date" => "2026-12-16",
+        "change" => "Ventilator records add optional has_summer_bypass, whether the unit has a summer bypass; one " \
+                    "with no value exports as having one. The export's ventilation rows add has_summer_bypass as " \
+                    "written and summer_bypass_entered. The Building Segment's summer_bypass_mode is unchanged, and " \
+                    "is described as the summer heat recovery mode it is." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

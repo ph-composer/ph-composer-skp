@@ -4437,7 +4437,7 @@ Values:
                 "boolean",
                 "null"
               ],
-              "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+              "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
             },
             "in_conditioned_space": {
               "type": "boolean",
@@ -4528,7 +4528,7 @@ Values:
         "boolean",
         "null"
       ],
-      "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+      "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
     },
     "in_conditioned_space": {
       "type": "boolean",
@@ -32662,7 +32662,7 @@ Result:
                           "boolean",
                           "null"
                         ],
-                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
                       },
                       "in_conditioned_space": {
                         "type": "boolean",
@@ -32753,7 +32753,7 @@ Result:
                   "boolean",
                   "null"
                 ],
-                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
               },
               "in_conditioned_space": {
                 "type": "boolean",
@@ -33184,7 +33184,7 @@ Result:
                           "boolean",
                           "null"
                         ],
-                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
                       },
                       "in_conditioned_space": {
                         "type": "boolean",
@@ -33275,7 +33275,7 @@ Result:
                   "boolean",
                   "null"
                 ],
-                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
               },
               "in_conditioned_space": {
                 "type": "boolean",
@@ -93702,7 +93702,7 @@ Params:
                     "boolean",
                     "null"
                   ],
-                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
                 },
                 "in_conditioned_space": {
                   "type": "boolean",
@@ -93793,7 +93793,7 @@ Params:
             "boolean",
             "null"
           ],
-          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": "boolean",
@@ -94030,7 +94030,7 @@ Params:
                     "boolean",
                     "null"
                   ],
-                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
                 },
                 "in_conditioned_space": {
                   "type": "boolean",
@@ -94139,7 +94139,7 @@ Params:
             "boolean",
             "null"
           ],
-          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": [
@@ -94446,7 +94446,7 @@ Params:
             "boolean",
             "null"
           ],
-          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": [
@@ -94621,7 +94621,7 @@ Params:
                     "boolean",
                     "null"
                   ],
-                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
                 },
                 "in_conditioned_space": {
                   "type": "boolean",
@@ -94730,7 +94730,7 @@ Params:
             "boolean",
             "null"
           ],
-          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core; absent until entered, and then exported as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": [
@@ -134983,3 +134983,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.136 | 2026-12-16 | A piping run's display_name starts with its Piping group's name, as Unit A Trunk 1, in ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, not per Hot Water System. Identifiers are unchanged. |
 | 1.137 | 2026-12-16 | Each Building Segment exports the source energy and CO2e factors of its certification program, where PHX's defaults were written before: grid electricity is 2.014 for Phius 2024, 1.832 for Phius 2021 and 2.8 for Phius 2018. The extension ph_composer.certification.segment gains a number per fuel to enter in their place and energy_factor_source, each of which a payload may leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; and certification.energy_factor_mismatch and certification.energy_factor_not_published are new. |
 | 1.138 | 2026-12-16 | Hot Water System records add optional fixture_effectiveness (standard_flow, low_flow or user_defined) and fixture_effectiveness_value, above 0 and up to 1. ph_composer.mechanical.hot_water_systems.list and .all and ph_composer.mechanical.preflight add mechanical.hot_water_fixtures_not_exported for a choice WUFI-Passive and METr do not get; mechanical.hot_water_method_mixed also covers Systems of one method with different fixtures; and the export's hot_water rows add segment, piping_calc_method, the fixtures written and fixture_choice. |
+| 1.139 | 2026-12-16 | Ventilator records add optional has_summer_bypass, whether the unit has a summer bypass; one with no value exports as having one. The export's ventilation rows add has_summer_bypass as written and summer_bypass_entered. The Building Segment's summer_bypass_mode is unchanged, and is described as the summer heat recovery mode it is. |
