@@ -266,7 +266,9 @@ module PhComposer
     end
 
     # Moves one Space from outside every Building Version into the active one, `adopt_version`, at the same world
-    # position. Its records go along unchanged.
+    # position. Its records go along unchanged. Any open Group closes first, in the same Undo step: an open Building
+    # Group reads and takes other coordinates than a closed one (context/SKETCHUP_HOST_BEHAVIOR.md), and SketchUp
+    # erases no Group on the open path.
     class AdoptSpaceStep
       attr_reader :affected
 
@@ -282,6 +284,7 @@ module PhComposer
       end
 
       def apply(model, _slots)
+        EditContext.enter_root(model)
         reference = { "space_id" => @before.fetch("id"), "entity_path" => @path }
         space = Resolve.occurrence(Occurrences.outside(Scope.active(model)), reference, :mutable => true)
         unless space.record == @before

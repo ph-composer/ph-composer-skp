@@ -95,11 +95,11 @@ module PhComposer
       end
 
       # `barren` holds the definitions found to have no Space below them, so a component placed many times, such
-      # as a tree on the site, is walked once.
+      # as a tree on the site, is walked once. A Space's record is on its placement, so each is read first.
       def walk_outside(entities, path, transform, spaces, barren, shared:, locked:)
         entities.to_a.each do |entity|
           next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-          next if barren[entity.definition] || BuildingVersions.version_entity?(entity)
+          next if BuildingVersions.version_entity?(entity)
 
           at = { :path => path + [entity.persistent_id], :transform => transform * entity.transformation,
                  :shared => shared || shared_storage?(entity), :locked => locked || entity.locked? }
@@ -110,6 +110,8 @@ module PhComposer
                                           :shared_above => shared, **at) if record
             next
           end
+          next if barren[entity.definition]
+
           walk_outside(contents(entity), at.fetch(:path), at.fetch(:transform), spaces, barren,
                        :shared => at.fetch(:shared), :locked => at.fetch(:locked))
           barren[entity.definition] = true if spaces.length == before

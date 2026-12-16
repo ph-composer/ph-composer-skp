@@ -271,13 +271,14 @@ module PhComposer
           :description => "Move one Space from outside every Building Version into the active one, the repair for a " \
                           "space.outside_version finding. It stays where it stands in the Model and keeps its " \
                           "record, its Volumes and its Zone.",
-          :refuses => TARGET + %w[target.edit_path_changed target.wrong_kind],
+          :refuses => TARGET + %w[session.inactive target.wrong_kind],
           :params => Shapes.object({ "space" => SPACE_REFERENCE.merge(
             "description" => "The Space, as the space.outside_version finding's reference names it."
           ) }),
           :result => Shapes.object({ "space_id" => Shapes::TEXT, **VERSION_FIELDS }, :optional => VERSION_OPTIONAL),
           :undo_name => "Move Space into Building",
-          :side_effects => "Places the Space Group in the active Building Version at the same world position.",
+          :side_effects => "Closes any open Group, then places the Space Group in the active Building Version at " \
+                           "the same world position.",
           :examples => [{ "space" => { "space_id" => "spc_Ab12Cd34Ef56", "entity_path" => [1300] } }]
         }, lambda { |request, proposal, params|
           Authoring.adopt_outside(request, proposal, :space => params.fetch("space"))

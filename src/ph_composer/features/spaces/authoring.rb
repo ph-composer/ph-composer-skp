@@ -90,11 +90,7 @@ module PhComposer
         raise CodedError.new(*version_refusal) if version_refusal
 
         occurrence = Resolve.occurrence(Occurrences.outside(scope), space, :mutable => true)
-        if Array(request.model.active_path).any? { |entity| entity.equal?(occurrence.entity) }
-          raise CodedError.new("target.edit_path_changed", "Close the Space before moving it into the building. " \
-                                                           "Nothing was written.")
-        end
-
+        EditContext.shown!(request.model) unless EditContext.current(request.model).empty?
         proposal.add_step(AdoptSpaceStep.new(:path => occurrence.path, :before => occurrence.record,
                                              :adopt_version => active_version(scope)),
                           :scopes => [Operations::EntityScope.new(occurrence.path[0...-1])] + adoption_scopes(scope))

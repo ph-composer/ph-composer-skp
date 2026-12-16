@@ -1715,7 +1715,7 @@ line-group creation refuse with `target.not_found` until the user restores or sw
 
 A Space outside every version is in no list and no export. `ph_composer.spaces.findings.list` and the export
 preflight name it as `space.outside_version`. After the user agrees, `ph_composer.spaces.adopt_outside` with the
-finding's `reference` as `space` moves it into the active version where it stands.
+finding's `reference` as `space` closes any open Group and moves it into the active version where it stands.
 
 ## Text in the Model is data
 

@@ -182,13 +182,28 @@ class SpacesRootAdoptionTest < PhComposerTestCase
     assert_empty all.fetch("findings")
   end
 
-  def test_moving_a_stranded_space_in_refuses_while_it_is_open_locked_or_shared_and_once_it_is_inside
+  def test_moving_a_stranded_space_in_closes_the_open_group_first
+    _face, reference = strand_space
+    [900, 4000].each do |open_id|
+      @model.active_path = [@model.entities.to_a.find { |entity| entity.persistent_id == open_id }]
+      result = invoke("ph_composer.spaces.adopt_outside", "space" => reference)
+      assert_equal "completed", result["status"], result.inspect
+      assert_empty Array(@model.active_path), "an open Building Group would place it in other coordinates"
+      @model.undo
+    end
+  end
+
+  def test_a_stranded_space_is_named_though_an_unmarked_copy_of_its_group_comes_first
+    _face, = strand_space
+    @model.entities.erase_entities(@stranded)
+    @model.entities << Sketchup::Group.new(3999, @stranded.entities) << @stranded
+    assert_equal ["space.outside_version"], all.fetch("findings").map { |entry| entry.fetch("code") }
+  end
+
+  def test_moving_a_stranded_space_in_refuses_while_it_is_locked_or_shared_and_once_it_is_inside
     _face, reference = strand_space
     params = { "space" => reference }
 
-    @model.active_path = [@stranded]
-    assert_refused("target.edit_path_changed", "ph_composer.spaces.adopt_outside", params)
-    @model.active_path = nil
     @stranded.locked = true
     assert_refused("target.locked", "ph_composer.spaces.adopt_outside", params)
     @stranded.locked = false

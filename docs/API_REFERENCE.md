@@ -102923,9 +102923,9 @@ Example params:
 
 Move one Space from outside every Building Version into the active one, the repair for a space.outside_version finding. It stays where it stands in the Model and keeps its record, its Volumes and its Zone. Owner: `ph_composer.spaces`.
 
-Undo step: Move Space into Building. Places the Space Group in the active Building Version at the same world position.
+Undo step: Move Space into Building. Closes any open Group, then places the Space Group in the active Building Version at the same world position.
 
-Refuses: `record.unreadable`, `target.ambiguous`, `target.changed`, `target.edit_path_changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
 
 Params:
 
