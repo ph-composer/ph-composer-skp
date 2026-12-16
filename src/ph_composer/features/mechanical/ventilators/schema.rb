@@ -36,8 +36,8 @@ module PhComposer
                      :required => true),
         Fields.field("has_summer_bypass", { "type" => %w[boolean null],
                                             "description" => "Whether the unit has a summer bypass, a mode that " \
-                                                             "takes outdoor air around its heat recovery core; " \
-                                                             "absent until entered, and then exported as true. When " \
+                                                             "takes outdoor air around its heat recovery core. " \
+                                                             "While absent it exports as true. When " \
                                                              "heat recovery runs in summer is the Building " \
                                                              "Segment's summer_bypass_mode." }),
         Fields.field("in_conditioned_space", { "type" => "boolean", "description" => "Whether the unit sits " \
