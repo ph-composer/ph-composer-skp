@@ -81,11 +81,16 @@ module PhComposer
       end
 
       # The heating coverage entered on each exported Building Segment, by the Segment's id. A payload this version
-      # does not understand reads as none entered; the metadata check blocks the export on it.
+      # does not understand, or a Segment record that cannot be read, gives none entered: the metadata check and the
+      # Zones checks block the export on them.
       def shares(request, zones)
-        zones.select(&:exported).filter_map(&:segment_id).uniq.to_h do |id|
-          [id, SegmentHeatPump.read(request, id).fetch("values").fetch(SegmentHeatPump::FIELD)]
-        end
+        zones.select(&:exported).filter_map(&:segment_id).uniq.to_h { |id| [id, share(request, id)] }
+      end
+
+      def share(request, id)
+        SegmentHeatPump.read(request, id).fetch("values").fetch(SegmentHeatPump::FIELD)
+      rescue CodedError => error
+        raise unless error.code == "record.unreadable"
       end
 
       def plan_args(inputs)

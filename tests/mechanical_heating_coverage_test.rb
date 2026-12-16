@@ -45,10 +45,20 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
 
   def test_the_heat_pump_takes_what_the_heaters_leave_as_decimals
     { [] => 1.0, [0.1] => 0.9, [0.1, 0.2] => 0.7, [0.1, 0.1, 0.1] => 0.7, [33.3 / 100] => 0.667, [0.07, 0.22] => 0.71,
-      [1.0] => 0.0, [1.0, 0.6] => 0.0 }.each do |heaters, left|
+      [0.3333333333] => 0.6666666667, [1.0] => 0.0, [1.0, 0.6] => 0.0 }.each do |heaters, left|
       assert_equal left, split(heaters).heat_pump, heaters.inspect
       assert_equal 1.0, split(heaters).total, heaters.inspect unless heaters.sum > 1.0
     end
+  end
+
+  def test_a_small_residue_is_reported_and_the_percentage_named_clears_it
+    heater = 0.3333333333
+    found = C.findings([split([heater], :entered => 0.666666667)])
+    assert_match(/has 100\.00000003% of its space heating covered/, found.first.message)
+    named = found.first.message[/Enter (\S+)% as/, 1]
+    assert_equal "66.66666667", named
+    assert_empty C.findings([split([heater], :entered => named.to_f / 100)])
+    assert_empty C.findings([split([33.3 / 100, 33.3 / 100, 33.3 / 100], :entered => 0.1 / 100)])
   end
 
   def test_the_findings_say_what_covers_the_segment_and_what_to_change
@@ -111,6 +121,31 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
     assert_equal [[CODE, "warning", main]], found.map { |row| row.values_at("code", "severity", "object_id") }
     @model.undo
     assert_empty coverage_rows
+  end
+
+  def test_a_payload_this_version_cannot_read_blocks_the_export_and_reads_as_automatic
+    reference
+    main = segment_id("Main")
+    stored = O::SEGMENTS.store.read(@model, main)
+    envelope = S::EXTENSION.envelope("heating_coverage" => 2)
+    O::SEGMENTS.store.write(@model, stored.merge("extension_data" => { S::NAMESPACE => envelope }))
+    assert_equal [S::DEFAULTS, false, "invalid"],
+                 query(READ, "id" => main).values_at("values", "stored", "extension_status")
+    blocking = completed(API.export_preflight(:context => @context)).fetch("findings")
+                                                                    .select { |row| row.fetch("blocks_export") }
+    assert_equal [[main, "extension.invalid"]], blocking.map { |row| row.values_at("object_id", "code") }
+    assert_equal "extension.invalid", assert_raises(PhComposer::Export::Blocked) { extract }.code
+  end
+
+  def test_an_unreadable_segment_record_blocks_the_export_and_leaves_the_blended_result_readable
+    reference
+    stored = O::SEGMENTS.store.read(@model, segment_id("Main"))
+    O::SEGMENTS.store.write(@model, stored.merge("schema_version" => "x"))
+    assert_equal 2, query("#{PREFIX}.heat_pumps.blended").fetch("segments").length
+    blocking = completed(API.export_preflight(:context => @context)).fetch("findings")
+                                                                    .select { |row| row.fetch("blocks_export") }
+    assert_includes blocking.map { |row| row.fetch("code") }, "record.unreadable"
+    refute_includes blocking.map { |row| row.fetch("section") }, M::HeatPumpExport::SECTION
   end
 
   def test_a_segment_with_no_exported_heat_pump_is_checked_over_its_heaters_alone

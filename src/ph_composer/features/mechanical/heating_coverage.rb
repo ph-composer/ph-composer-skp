@@ -14,8 +14,9 @@ module PhComposer
       Row = Struct.new(:segment, :segment_id, :electric_heaters, :automatic, :entered, :heat_pump, :total,
                        keyword_init: true)
       # Shares are summed as the decimals they were entered as and kept to this many places, so 0.1 and 0.2 leave 0.7
-      # and not the nearest binary remainder.
-      DECIMALS = 9
+      # and not the nearest binary remainder. It is as fine as a double holds near 1, since each share exports
+      # unrounded: a coarser sum would read 1 where METr's does not.
+      DECIMALS = 15
 
       module_function
 
@@ -88,9 +89,9 @@ module PhComposer
           "exports with none. Lower its Electric Heaters' Coverage if the heat pump heats it."
       end
 
-      # A share as a percentage with the decimals it needs: 25%, 33.3%.
+      # A share as a percentage with every decimal it has, so one typed back gives the same share: 25%, 33.3%.
       def percent(share)
-        "#{format('%.6f', share * 100).sub(/\.?0+\z/, '')}%"
+        "#{format("%.#{DECIMALS - 2}f", share.to_s.to_r * 100).sub(/\.?0+\z/, '')}%"
       end
 
       # A row as the Blended result carries it.

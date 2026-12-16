@@ -23,7 +23,7 @@ function (panel, snapshot, ui, systems, heatPumps) {
   function percent(value) { return typeof value === "number" ? number(value * 100, 0) + " %" : DASH; }
   /* A heating share with the decimals it was given, since the Segment's must add up to 100%. */
   function share(value) {
-    return (value * 100).toLocaleString("en-US", { maximumFractionDigits: 4 }) + " %";
+    return (value * 100).toLocaleString("en-US", { maximumFractionDigits: 12 }) + " %";
   }
 
   /* The rows of one Segment's blend, section by section: each section a title, its column labels (or none for a
@@ -48,7 +48,7 @@ function (panel, snapshot, ui, systems, heatPumps) {
           [text("Weighted Recirculation Cooling COP"), cell(model.cooling_cop, 2)]] },
         { caption: "Heat Pump · rated monthly COP: ASHP", rows: [
           [text("Space Heating Coverage"), { text: share(model.heating_coverage),
-            copy: String(Number(model.heating_coverage.toFixed(6))) }],
+            copy: String(model.heating_coverage) }],
           [text("Weighted ASHP Heating COP 1"), cell(model.cop_1, 2)],
           [text("Ambient Temperature 1"), cell(model.ambient_1_f, 0, "°F")],
           [text("Weighted ASHP Heating COP 2"), cell(model.cop_2, 2)],

@@ -87,7 +87,7 @@ class MechanicalElectricHeaterTest < PhComposerTestCase
     assert_equal [one, two].sort, slots("Apt 1").fetch(SLOT).sort
     assert_equal [one], slots("Apt 2").fetch(SLOT)
     assert_equal ["Apt 1", "Apt 2"], rows.fetch("EH-1").fetch("zones").map { |zone| zone.fetch("name") }.sort
-    assert_empty codes(rows.fetch("EH-2")), "two heaters at 100% on one Zone: no coverage check"
+    assert_empty codes(rows.fetch("EH-2")), "coverage is the Building Segment's finding, not a heater's"
     assert_equal %w[EH-1 EH-2], serves_rows.fetch("Apt 1").fetch("items").map { |item| item.fetch("name") }.sort
 
     completed(assign(["Apt 1"], one))

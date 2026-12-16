@@ -130,9 +130,9 @@ ships the published formulas and typed limits, and takes location values from th
      `ph_composer.mechanical.preflight` has no `mechanical.segment_heating_coverage` row.
   2. Zones tab, the Segment's settings, **Heat pump**: enter 50, Save. The Blended result reads 50 % (entered), the
      Export tab warns, and one Undo returns it to automatic.
-  3. Export METr with the share automatic and at least two heaters in one Segment, import the file into METr and
-     calculate: no "Space heating, sum of coverage not equal 1". Two heaters and a heat pump also show whether METr
-     accepts a sum that is 1 only to a double's last place.
+  3. Set two heaters in that Segment to 10% and 20%, share automatic. Export METr, import the file and calculate: no
+     "Space heating, sum of coverage not equal 1". Repeat with 30% and 35%: those sum to 0.9999999999999999 in the
+     order PHX writes them, which shows whether METr has a tolerance.
 
 ## Resume
 

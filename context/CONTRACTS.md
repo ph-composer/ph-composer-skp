@@ -1001,7 +1001,7 @@ it is 1. `HeatingCoverage` (`features/mechanical/heating_coverage.rb`, pure Ruby
 with a blend or an Electric Heater: the heaters' summed coverage, each heater once in each Segment it serves as PHX
 keys one device; `automatic`, 1 less that sum and never below 0; `entered`; the heat pump's share, the entered one else
 the automatic one, null when no blend exports; and the total. Shares are summed as the decimals entered and kept to
-nine places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.17 write each share to METr unrounded, so the sum METr reads
+fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.17 write each share to METr unrounded, so the sum METr reads
 is 1 to within a double's last place. Cooling coverage stays 1.0 whatever heaters serve the Segment. The entered share
 is the structured extension `ph_composer.mechanical.segment_heat_pump` (schema version 1, required) on the Segment
 record (`features/mechanical/segment/heat_pump.rb`): `heating_coverage`, 0 to 1 or null, and nothing else, staged by
