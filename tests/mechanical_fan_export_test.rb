@@ -74,13 +74,15 @@ class MechanicalFanExportTest < PhComposerTestCase
     write_or_compare(RESULT_FIELDS, X::RESULT_FIELDS)
   end
 
-  # PHX writes METr one exhaust device per Fan with one Fan's flow and no quantity, so an exported Fan of quantity
-  # above 1 is a METr warning; Power keeps the quantity on the supportive device. A Fan serving nothing is not.
-  def test_an_exported_fan_of_quantity_above_one_is_a_metr_warning_only
+  # PHX writes METr one exhaust device per Fan, with one Fan's flow and no quantity for a kitchen hood or a dryer, so
+  # an exported one of quantity above 1 is a METr warning; Power keeps the quantity on the supportive device. A
+  # user-defined Fan's flow is written times its quantity, so it is not, and neither is a Fan serving nothing.
+  def test_an_exported_hood_or_dryer_of_quantity_above_one_is_a_metr_warning_only
     reference
     hoods = create("name" => "F-4", "exhaust_type" => "kitchen_hood", "quantity" => 3, "exhaust_flow_rate_m3h" => 90.0)
     completed(assign(%w[B], hoods))
-    create("name" => "F-5", "quantity" => 4)
+    create("name" => "F-5", "exhaust_type" => "dryer", "quantity" => 4)
+    completed(assign(%w[B], create("name" => "F-6", "exhaust_type" => "user_defined", "quantity" => 2)))
     rows = preflight_rows(:metr => true)
     assert_equal [[@ids.fetch("F-1"), false, ["metr"]], [hoods, false, ["metr"]]].sort_by(&:first),
                  rows.map { |row| row.values_at("object_id", "blocks_export", "exporters") }.sort_by(&:first)
@@ -101,7 +103,7 @@ class MechanicalFanExportTest < PhComposerTestCase
   # Zone with none. PH-Composer's own METr export is still blocked there by space.zone_without_spaces.
   def test_a_fan_serving_only_a_zone_with_no_spaces_has_its_metr_quantity_warning
     reference(:zone_c => true)
-    hoods = create("name" => "F-4", "quantity" => 3)
+    hoods = create("name" => "F-4", "exhaust_type" => "kitchen_hood", "quantity" => 3)
     completed(assign(%w[C], hoods))
     assert_includes preflight_rows(:metr => true).map { |row| row.values_at("code", "object_id") },
                     [M::Codes::FAN_QUANTITY_NOT_IN_METR, hoods]

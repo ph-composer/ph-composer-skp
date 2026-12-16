@@ -1,7 +1,7 @@
 # Opaque wall elements: doors and through-wall equipment
 
 DATE: 2026-12-16
-STATUS: Scoped. Ready to build in five stages; none started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: Scoped. Five stages; OE-U1 is released, OE-U2 is held for Ed, and the rest wait on it. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -19,8 +19,8 @@ any Window, and exports as its own opaque component, taken out of the host Wall'
 
 | Stage | Where | Scope | State |
 | --- | --- | --- | --- |
-| OE-U1 | honeybee-ph | An exterior door flag on a Honeybee Door | Not started |
-| OE-U2 | PHX | Read Honeybee Doors as opaque components; write the flag | Not started; needs OE-U1 released |
+| OE-U1 | honeybee-ph | An exterior door flag on a Honeybee Door | Merged 2026-12-16, [honeybee_ph#164](https://github.com/PH-Tools/honeybee_ph/pull/164), 1.33.85 |
+| OE-U2 | PHX | Read Honeybee Doors as opaque components; write the flag | Held for Ed: it changes the results of any HBJSON that already holds opaque Doors |
 | OE-01 | here | New pins, the Door export section, install edges as thermal bridges | Not started; needs OE-U2 released |
 | OE-02 | here | The Opaque element: record, operations, geometry, export rows, checks | Not started; needs OE-01 |
 | OE-03 | here | The panel and the user guide | Not started; needs OE-02 |

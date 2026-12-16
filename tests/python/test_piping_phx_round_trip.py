@@ -4,17 +4,19 @@ with its Space and both served by HWS-1 carrying the hot water piping case, conv
 `phx` group. PHX reads a Room's piping, keys trunks and recirculation elements by identifier, and
 takes the recirculation temperature and hours from the Rooms' values, so the two Rooms' one System gives its trunk,
 each branch and twig, and each recirculation element once, with the multiplier, demand recirculation and the Ruby
-recirculation values. PHX 1.61.9 reads the piping of a Room with no Spaces too. Skipped without the group:
+recirculation values. The pinned PHX reads the piping of a Room with no Spaces too. Skipped without the group:
 `uv run --group phx pytest tests/python/test_piping_phx_round_trip.py`."""
 
 from __future__ import annotations
 
+import copy
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 
 from test_piping_sections import ZONE_B, document, records, reloaded, run
-from test_site_phx_round_trip import xml_builder
+from test_site_phx_round_trip import metr_builder, xml_builder
 
 create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
 
@@ -78,3 +80,35 @@ def test_a_room_with_no_spaces_still_contributes_its_piping() -> None:
         mechanical = collection(converted(without_spaces(document(), zones)))
         assert len(mechanical.dhw_distribution_trunks) == 1
         assert len(mechanical.dhw_recirc_piping) == len(record["recirculation"])
+
+
+def demand_recirculation(value: dict[str, Any]) -> dict[str, tuple[bool, list[bool]]]:
+    """Each file's demand recirculation: the distribution's own value, then each trunk's."""
+    project = converted(value)
+    [system] = metr_builder.generate_metr_json_dict(project)["lVariant"][0]["HVAC"]["lSystem"]
+    distribution = system["distrib"]
+    [dhw] = ElementTree.fromstring(xml_builder.generate_WUFI_XML_from_object(project)).iter("DistributionDHW")
+    return {
+        "metr": (distribution["drecW"], [trunk["drecW"] for trunk in distribution["lTruncW"]]),
+        "wufi": (
+            dhw.findtext("DemandRecirculation") == "true",
+            [trunk.findtext("DemandRecirculation") == "true" for trunk in dhw.iter("Trunc")],
+        ),
+    }
+
+
+@pytest.mark.parametrize("trunks", [[], [False], [True], [False, True]])
+def test_the_distribution_has_demand_recirculation_when_any_trunk_does(trunks: list[bool]) -> None:
+    value = document()
+    [record] = records(value)
+    [first] = record["trunks"]
+    record["trunks"] = []
+    for index, on in enumerate(trunks):
+        trunk = copy.deepcopy(first)
+        trunk.update(identifier=f"pipe_{index}", branches=[], demand_recirculation=on)
+        for segment in trunk["segments"]:
+            segment["identifier"] += f"-{index}"
+        record["trunks"].append(trunk)
+
+    expected = (any(trunks), trunks)
+    assert demand_recirculation(value) == {"metr": expected, "wufi": expected}

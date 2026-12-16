@@ -6,12 +6,14 @@ zone an unset zone writes, the provenance and the copied Cooling 2 case. This bu
 monthly collections, four `Climate_PeakLoadValueSet`s, `ClimateProvenance` and `Site` from it and computes
 nothing. A null part is passed to `Site` as `None`, so honeybee-ph supplies its own default for that part, as
 its Grasshopper components do; with both parts null nothing is set and every Building Segment keeps its own
-default `Site`. Ground temperatures are not touched.
+default `Site`. The one departure is the default climate's name, New York, which is cleared: PHX writes the name
+to METr, where it would read as a real station. Ground temperatures are not touched.
 
 The section requires the Zones section only for its order: it attaches at `MODEL` once the Rooms and the
 Building Segments they share exist. It is optional (`required_for_export = False`): a `Site` that cannot be
 built is left out with a non-blocking finding, and the model is written with honeybee-ph's defaults.
-After geometry attachments, the section applies true north independently of the optional Site.
+After geometry attachments, the section clears that name and applies true north, whether or not the optional
+Site was built.
 """
 
 from __future__ import annotations
@@ -30,6 +32,8 @@ from .sections import MODEL, Attachment, Inputs, Requirement, Section
 SITE_SECTION_ID = "ph_composer.climate.export.site"
 ZONES = Requirement(ZONE_SECTION_ID, TranslatedZone)
 MONTHS = 12
+#: The name of a climate PH-Composer did not write, in place of honeybee-ph's default, New York.
+UNNAMED = ""
 TEMPERATURES = {"air_c": "air_temps", "dewpoint_c": "dewpoints", "sky_c": "sky_temps"}
 RADIATION = {
     "rad_north_kwh_m2": "north",
@@ -133,6 +137,11 @@ class SiteSection(Section[SiteRecord, TranslatedSite]):
         item.segments = len(segments)
 
     def finalize_model(self, model: Any, records: Sequence[Mapping[str, object]]) -> None:
+        for room in model.rooms:
+            climate = room.properties.ph.ph_bldg_segment.site.climate
+            # A climate this section wrote always carries its provenance; honeybee-ph's default has none.
+            if climate.provenance is None:
+                climate.display_name = UNNAMED
         with_north = [record for record in records if "true_north_deg" in record]
         if not with_north:
             return
@@ -173,8 +182,8 @@ class SiteSection(Section[SiteRecord, TranslatedSite]):
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
         """Every reloaded Building Segment carries the `Site` that was built, or honeybee-ph's default when the
-        record carried neither part; a part the record did not carry is honeybee-ph's default; Cooling 2
-        equals Cooling 1; and no `source_uri` is written."""
+        record carried neither part; a part the record did not carry is honeybee-ph's default, its climate
+        unnamed; Cooling 2 equals Cooling 1; and no `source_uri` is written."""
         if not fields:
             return
         segments = {
@@ -186,7 +195,7 @@ class SiteSection(Section[SiteRecord, TranslatedSite]):
             )
         site = stack.load("honeybee_ph.site")
         default_location = comparable(site.Location().to_dict())
-        default_climate = comparable(site.Climate().to_dict())
+        default_climate = comparable(site.Climate(UNNAMED).to_dict())
         expected_digest = fields.get("site_digest")
         reported_location = fields.get("location")
         climate_written = fields.get("climate_written")

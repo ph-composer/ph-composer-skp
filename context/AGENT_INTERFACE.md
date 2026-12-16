@@ -353,6 +353,8 @@ pump's heating coverage. Since API 1.132 the certification payload holds `number
 the `levels` its Zones are on.
 Since API 1.133 `ph_composer.programs.zones` gives each Zone's `room_floor_area_m2`, its Floor Faces' area, which
 its people and ventilation per floor area multiply as the export does.
+Since API 1.134 `mechanical.fan_quantity_not_in_metr` names kitchen hoods and dryers only, since the pinned PHX writes a
+user-defined Fan's flow times its quantity.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

@@ -59,9 +59,10 @@ module PhComposer
         SEGMENT_HEATING_COVERAGE => "A Building Segment's heat pump and electric heaters do not cover 100% of its " \
                                     "space heating in all, so METr gives no results, or its electric heaters leave " \
                                     "its heat pump nothing.",
-        FAN_QUANTITY_NOT_IN_METR => "A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr " \
-                                    "one exhaust device per Building Segment with one Fan's flow and no quantity; " \
-                                    "its Power keeps the quantity. A METr export warning only."
+        FAN_QUANTITY_NOT_IN_METR => "A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The " \
+                                    "pinned PHX writes METr one exhaust device per Building Segment with one Fan's " \
+                                    "flow and no quantity; its Power keeps the quantity. A user-defined Fan's flow " \
+                                    "is written times its quantity. A METr export warning only."
       }.freeze
 
       module_function

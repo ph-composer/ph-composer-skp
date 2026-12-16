@@ -446,7 +446,8 @@ Hot water flow stays in L/h per m².
 1. Use **Mechanical > Fans**. Its pill is **Fans**.
 2. **+ New Fan** asks for a Tag. A new fan is one user-defined exhaust moving 0 m³/h for 0 minutes a year,
    with no Power. Choose its **Type** (kitchen hood, dryer or user-defined) and enter its **Flow** and its
-   **Runtime** in minutes a year.
+   **Runtime** in minutes a year, both for one fan. WUFI-Passive and METr receive a user-defined fan's Flow
+   times its Quantity, and a kitchen hood's or dryer's Flow for one fan.
 3. Enter its **Power** in W to model its electricity; leave Power blank when you do not. A fan with Power
    exports a second object beside its exhaust: a supportive device drawing that power, so one row gives two
    honeybee-ph objects. The supportive device takes the fan's Quantity, so a row of three hoods draws three times

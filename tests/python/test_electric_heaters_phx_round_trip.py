@@ -3,7 +3,7 @@ HBJSON of the reference model tests/mechanical_electric_heater_export_test.rb wr
 Segment, each with its Space, EH-1 on both and EH-2 on Zone A, converted by the pinned PHX of the optional `phx`
 group. PHX merges the Segment's Rooms into one Variant, reads each Room's heating systems and keys devices by
 identifier, so the three pairs give two direct electric heaters, each once, with its coverage as its space heating
-share. PHX 1.61.9 reads the heaters of a Room with no Spaces too. Skipped without the group:
+share. The pinned PHX reads the heaters of a Room with no Spaces too. Skipped without the group:
 `uv run --group phx pytest tests/python/test_electric_heaters_phx_round_trip.py`."""
 
 from __future__ import annotations
