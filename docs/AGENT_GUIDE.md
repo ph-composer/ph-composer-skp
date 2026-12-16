@@ -427,6 +427,27 @@ changes per hour `ventilation_system_ach` (0 or more, or null for none entered),
    Segment's export carries no heat pump cooling, or off and its blended heat pump cools. The warning never
    blocks the export.
 
+### Heating coverage
+
+METr gives no results unless the space heating coverage of each Building Segment's devices adds up to 1. The
+devices are its blended heat pump and the electric heaters serving its Zones, each heater counted once however
+many of the Segment's Zones it serves, and in full in every Segment it serves. By default the heat pump takes
+what the heaters leave, and 0 when they cover it all.
+
+1. Read the split with `ph_composer.mechanical.heat_pumps.blended`: each entry in `segments` carries its
+   `building_segment_id` and `heating_coverage`, with the summed `electric_heaters`, the `automatic` share, the
+   share `entered` (null for none), the share the `heat_pump` exports and the `total`, all fractions.
+2. To set the heat pump's share, write `heating_coverage` (0 to 1) in
+   `extension_payloads["ph_composer.mechanical.segment_heat_pump"]` with
+   `ph_composer.zones.save_segment_settings`; null returns it to automatic. A value outside 0 to 1 or an extra
+   field refuses `validation.failed` and writes nothing. `ph_composer.mechanical.segment_heat_pump.get` reads one
+   Segment's payload by `id`. An entered share exports as entered, whatever the heaters cover.
+3. Read `ph_composer.mechanical.preflight` before exporting. `mechanical.segment_heating_coverage` names each
+   Segment whose coverage is not 100%, with what covers it, and each whose heaters leave its heat pump nothing
+   with no share entered. It never blocks. A Segment whose heat pump is left out of the export, because the
+   climate is incomplete for instance, is checked over its heaters alone; one with no heating device is not
+   checked. Heaters never reduce the heat pump's cooling coverage.
+
 ### Programs, Schedules and Equipment Sets
 
 A Program holds the eight loads a Zone carries (`people`, `lighting`, `electric_equipment`, `gas_equipment`,
@@ -1177,7 +1198,7 @@ exported: the blend is one object built from several records.
 ### Mechanical: the heat pump export
 
 The export writes each served Zone's Room one rated monthly heat pump per Building Segment, the blend:
-its COPs at -8.333 °C and 8.333 °C, full heating coverage, and recirculation cooling with the whole
+its COPs at -8.333 °C and 8.333 °C, its heating coverage (see "Heating coverage"), and recirculation cooling with the whole
 blended capacity in kW, its airflow at 300 cfm per ton in m³/h, its weighted COP and a 12.0 °C coil.
 Every Room of one Segment carries the same identifier, so PHX makes one device per Segment.
 
@@ -1194,7 +1215,7 @@ Every Room of one Segment carries the same identifier, so PHX makes one device p
    model, an outdoor unit or an indoor unit carries `locate` with `hp_outdoor_equipment_ids`,
    `hp_outdoor_unit_ids` or `hp_indoor_unit_ids`.
 2. Export, then read back. The result gives `heat_pumps`, one row per (Segment, Zone) pair:
-   `segment`, `system_identifier`, `cop_1`, `cop_2`, `cooling_used`, `capacity_kw`, `flow_rate_m3_hr`,
+   `segment`, `system_identifier`, `percent_coverage`, `cop_1`, `cop_2`, `cooling_used`, `capacity_kw`, `flow_rate_m3_hr`,
    `annual_cop` and `digest`. In the HBJSON each of those Rooms has one entry in
    `properties.ph_hvac.heat_pump_systems` with that identifier.
 
@@ -1210,7 +1231,7 @@ absent until you give them.
 Edit with `ph_composer.mechanical.electric_heaters.update`, copying `expected_values` from the values you
 read; `ph_composer.mechanical.electric_heaters.duplicate` copies one with its `user_data`. Assign heaters
 to Zones with `ph_composer.mechanical.serves.assign`, `slot` `heater_ids`: a Zone may hold several, and
-their coverages are not added up or checked against each other or a heat pump's. Clear one with `slot`
+the Building Segment's heat pump takes what its heaters leave (see "Heating coverage"). Clear one with `slot`
 and `item_id`. `ph_composer.mechanical.electric_heaters.delete` is refused as `reference.in_use` while a
 Zone names the heater; `replacement_id` puts another in its place on every Zone (once, where the Zone
 already holds it), and `replacement_id: null` takes it off them, each one Undo step. Rows carry the Zones
@@ -1230,7 +1251,7 @@ one device per heater in each Building Segment it serves.
    Building Segments; none of these blocks. A row about a heater carries `locate` with
    `electric_heater_ids`.
 2. Export, then read back. The result gives `electric_heaters`, one row per (heater, Zone) pair:
-   `identifier`, `display_name`, `percent_coverage` and `digest`. In the HBJSON each of those Rooms has
+   `segment`, `identifier`, `display_name`, `percent_coverage` and `digest`. In the HBJSON each of those Rooms has
    an entry in `properties.ph_hvac.heating_systems` with that identifier and `heating_type`
    `PhHeatingDirectElectric`.
 

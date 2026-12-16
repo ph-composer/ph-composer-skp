@@ -18,9 +18,12 @@ module PhComposer
         IndoorEquipment::KIND_ID => ["unit_count", IndoorUnits::KIND_ID, "indoor_equipment_id"],
         OutdoorUnits::KIND_ID => ["indoor_unit_count", IndoorUnits::KIND_ID, "outdoor_unit_id"]
       }.freeze
-      # The live inputs of HeatPumpPlan: stored records by id, the ids that cannot be read, and the climate.
+      # The findings a read gives as warnings.
+      WARNINGS = [Codes::HP_EQUIPMENT_INCOMPLETE, Codes::HP_UNIT_UNPAIRED, Codes::SEGMENT_HEATING_COVERAGE].freeze
+      # The live inputs of HeatPumpPlan: stored records by id, the ids that cannot be read, the climate, the Electric
+      # Heater pairs and the heating coverage entered on each Building Segment.
       Inputs = Struct.new(:zones, :outdoor_equipment, :outdoor_units, :indoor_units, :unreadable, :climate,
-                          keyword_init: true)
+                          :heater_pairs, :shares, keyword_init: true)
 
       module_function
 
@@ -42,20 +45,20 @@ module PhComposer
         end
       end
 
-      # A plan finding as a read row's: a blocking one is an error, an outdoor model left out of the blend and a
-      # unit with nothing to pair are warnings, and the rest is info.
+      # A plan finding as a read row's: a blocking one is an error, an outdoor model left out of the blend, a
+      # unit with nothing to pair and a heating coverage not at 100% are warnings, and the rest is info.
       def read_finding(finding)
         severity = if finding.blocks then "error"
-                   elsif [Codes::HP_EQUIPMENT_INCOMPLETE,
-                          Codes::HP_UNIT_UNPAIRED].include?(finding.code) then "warning"
+                   elsif WARNINGS.include?(finding.code) then "warning"
                    else "info"
                    end
         Codes.finding(finding.code, severity, finding.message)
       end
 
       # The plan's inputs over the live Model: each Zone once (`zones`, ExportZones), the readable records of the
-      # three kinds the plan reads, the ids that cannot be read, and the climate (or why it cannot be read). With
-      # `climate: false` the climate is not read, for a caller that needs only the findings about records.
+      # three kinds the plan reads, the ids that cannot be read, the climate (or why it cannot be read), and what
+      # the blends' heating coverage needs. With `climate: false` the climate and the coverage are not read, for a
+      # caller that needs only the findings about records.
       def inputs(request, zones: ExportZones.live(Serves::State.zones(request)), climate: true)
         engine = request.engine
         read = [OutdoorEquipment::KIND_ID, OutdoorUnits::KIND_ID, IndoorUnits::KIND_ID].to_h do |kind|
@@ -66,13 +69,30 @@ module PhComposer
                    :outdoor_units => by_id.call(OutdoorUnits::KIND_ID),
                    :indoor_units => by_id.call(IndoorUnits::KIND_ID),
                    :unreadable => read.values.flat_map { |_records, bad| bad.map { |row| row.fetch("id") } },
-                   :climate => climate ? climate(request) : "The climate was not read.")
+                   :climate => climate ? climate(request) : "The climate was not read.",
+                   :heater_pairs => climate ? heater_pairs(engine, zones) : [],
+                   :shares => climate ? shares(request, zones) : {})
+      end
+
+      # The readable Electric Heaters' pairs over the exported Zones; the heater export reports an unreadable one.
+      def heater_pairs(engine, zones)
+        heaters = members(engine, ELECTRIC_HEATER_KIND).to_h { |record| [record.fetch("id"), record] }
+        ElectricHeaterPlan.call(:zones => zones, :heaters => heaters).pairs
+      end
+
+      # The heating coverage entered on each exported Building Segment, by the Segment's id. A payload this version
+      # does not understand reads as none entered; the metadata check blocks the export on it.
+      def shares(request, zones)
+        zones.select(&:exported).filter_map(&:segment_id).uniq.to_h do |id|
+          [id, SegmentHeatPump.read(request, id).fetch("values").fetch(SegmentHeatPump::FIELD)]
+        end
       end
 
       def plan_args(inputs)
         { :zones => inputs.zones, :outdoor_equipment => inputs.outdoor_equipment,
           :outdoor_units => inputs.outdoor_units, :indoor_units => inputs.indoor_units,
-          :climate => inputs.climate, :unreadable => inputs.unreadable }
+          :climate => inputs.climate, :unreadable => inputs.unreadable,
+          :heater_pairs => inputs.heater_pairs, :shares => inputs.shares }
       end
 
       # The climate through Climate's published reads (its CONTRACTS section 9): the air temperature row and the
@@ -92,15 +112,16 @@ module PhComposer
       end
 
       # The Blended result: each exported Building Segment's blend, the climate the blends read, and every
-      # finding of the heat pump plan, each with its severity.
+      # finding of the heat pump plan, each with its severity, the blended Segments' heating coverage among them.
       def blended(request)
         inputs = inputs(request)
         plan = HeatPumpPlan.call(**plan_args(inputs))
         climate = inputs.climate
+        findings = plan.findings + HeatingCoverage.findings(plan.coverage.select(&:heat_pump))
         { "climate" => climate.is_a?(String) ? { "state" => "missing", "reason" => climate } :
                                                { "state" => "complete", "reason" => nil },
           "segments" => plan.blends,
-          "findings" => plan.findings.map { |found| read_finding(found).merge("object_id" => found.record_id) } }
+          "findings" => findings.map { |found| read_finding(found).merge("object_id" => found.record_id) } }
       end
     end
   end

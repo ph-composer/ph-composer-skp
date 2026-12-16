@@ -11,7 +11,8 @@ module PhComposer
     # EXTENSIBILITY.md, "Building Segment settings").
     #
     # It also compares each Segment's switch with its blended heat pump (SegmentSettings::Cooling) and notes where
-    # they disagree; the preflight gives the same rows over the live Model (`preflight_rows`).
+    # they disagree, and where the Segment's heating coverage is not 100% (HeatingCoverage); the preflight gives the
+    # same rows over the live Model (`preflight_rows`).
     module SegmentExport
       SECTION = "#{FEATURE_ID}.export.segments"
       ZONES = Zones::ExportProjection::SECTION
@@ -32,15 +33,20 @@ module PhComposer
       end
 
       # One record per exported Building Segment record, ordered by its persisted export identifier, then id, with the
-      # mismatch notes. Unlike the ids a test fixture mints on each run, an adopted Segment's export identifier holds,
-      # so the order does too.
+      # cooling and heating notes. Unlike the ids a test fixture mints on each run, an adopted Segment's export
+      # identifier holds, so the order does too.
       def records(reader)
         rows = segments(reader)
-        cooling = reader.section(HeatPumpExport::SECTION).to_h { |row| row.values_at("segment", "cooling") }
-        SegmentSettings::Cooling.findings(rows, cooling).each do |found|
+        findings(rows, reader.section(HeatPumpExport::SECTION)).each do |found|
           reader.note(found.code, found.record_id, found.message)
         end
         rows
+      end
+
+      # `checks` is the heat pump export's: whether each blend cools, and the heating coverage of each Segment.
+      def findings(rows, checks)
+        SegmentSettings::Cooling.findings(rows, checks.fetch("cooling")) +
+          HeatingCoverage.findings(checks.fetch("coverage"))
       end
 
       # Each exported Segment's id, export identifier, name and six values: the records without the notes, and the
@@ -58,11 +64,12 @@ module PhComposer
         end
       end
 
-      # The preflight's rows: each exported Segment's switch against the live heat pump plan's blends, with the code
-      # and object the export notes. `zones` are the live ExportZones; `references` is the family signature's and
-      # names Zones, not Segments, so these rows carry no locate. A Segment whose payload this version does not
-      # understand is left out: the metadata check blocks the export on it, and its stored switch is unknown. A read
-      # that refuses (a Segment record, the heat pumps) gives no rows here, since its owner's check reports it.
+      # The preflight's rows: each exported Segment's switch against the live heat pump plan's blends, and each heated
+      # Segment's coverage, with the code and object the export notes. `zones` are the live ExportZones; `references`
+      # is the family signature's and names Zones, not Segments, so these rows carry no locate. A Segment whose
+      # payload this version does not understand gives no cooling row: the metadata check blocks the export on it,
+      # and its stored switch is unknown. A read that refuses (a Segment record, the heat pumps) gives no rows here,
+      # since its owner's check reports it.
       def preflight_rows(request, zones, _references)
         segments = zones.select(&:exported).filter_map { |zone| zone.segment_id && [zone.segment_id, zone.segment] }
         rows = segments.uniq.sort.filter_map do |id, name|
@@ -71,18 +78,11 @@ module PhComposer
 
           { "id" => id, "name" => name }.merge(SegmentSettings.values(payload))
         end
-        SegmentSettings::Cooling.findings(rows, live_cooling(request, zones)).map do |found|
+        findings(rows, HeatPumpExport.checks(HeatPumpExport.live_plan(request, zones))).map do |found|
           Preflight.row(found.code, SECTION, found.record_id, found.message, found.blocks)
         end
       rescue CodedError
         []
-      end
-
-      # Each live blend's Segment name and whether it cools.
-      def live_cooling(request, zones)
-        HeatPumpExport.live_plan(request, zones).blends.to_h do |blend|
-          [blend.fetch("segment"), blend.fetch("result").fetch("export").fetch("cooling").fetch("used")]
-        end
       end
     end
   end

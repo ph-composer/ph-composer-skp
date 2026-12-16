@@ -351,12 +351,13 @@ class HeatPumpRecord:
 
 @dataclass(frozen=True)
 class ElectricHeaterRecord:
-    """One (Electric Heater, Zone) pair: the heater's identifier (its record id) and Tag, which every pair of one
-    heater shares, its coverage as a fraction and its `user_data` (`ElectricHeaterPlan`)."""
+    """One (Electric Heater, Zone) pair: the Zone's Building Segment, the heater's identifier (its record id) and Tag,
+    which every pair of one heater shares, its coverage as a fraction and its `user_data` (`ElectricHeaterPlan`)."""
 
     id: str
     item_id: str
     zone_id: str
+    segment: str
     identifier: str
     display_name: str
     percent_coverage: float
@@ -370,6 +371,7 @@ class ElectricHeaterRecord:
             identifier,
             as_text(raw.get("item_id"), f"{label} item_id"),
             as_text(raw.get("zone_id"), f"{label} zone_id"),
+            as_text(raw.get("segment"), f"{label} segment"),
             as_text(raw.get("identifier"), f"{label} identifier"),
             as_text(raw.get("display_name"), f"{label} display_name"),
             fraction(raw.get("percent_coverage"), f"{label} percent_coverage"),

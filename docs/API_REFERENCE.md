@@ -24141,7 +24141,7 @@ Example params:
 
 ### `ph_composer.mechanical.heat_pumps.blended`
 
-The blended air-source heat pump of each exported Building Segment, read-only, in the Phius Heat Pump Performance Estimator's sections (v25.1.2), from the outdoor models whose outdoor units have indoor units serving the Segment's Zones; with the climate it reads and every heat pump finding. Fans and pumps are left out. Owner: `ph_composer.mechanical`.
+The blended air-source heat pump of each exported Building Segment, read-only, in the Phius Heat Pump Performance Estimator's sections (v25.1.2), from the outdoor models whose outdoor units have indoor units serving the Segment's Zones; with its heating coverage, the climate it reads and every heat pump finding. Fans and pumps are left out. Owner: `ph_composer.mechanical`.
 
 Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -24198,16 +24198,25 @@ Result:
         "additionalProperties": false,
         "required": [
           "segment",
+          "building_segment_id",
           "identifier",
           "display_name",
           "zones",
           "outdoor_unit_ids",
+          "heating_coverage",
           "result"
         ],
         "properties": {
           "segment": {
             "type": "string",
             "description": "The Building Segment's name."
+          },
+          "building_segment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Building Segment's record, whose settings hold its coverage."
           },
           "identifier": {
             "type": "string",
@@ -24242,6 +24251,47 @@ Result:
               "type": "string"
             },
             "description": "The outdoor units its indoor units name."
+          },
+          "heating_coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "electric_heaters",
+              "automatic",
+              "entered",
+              "heat_pump",
+              "total"
+            ],
+            "properties": {
+              "electric_heaters": {
+                "type": "number",
+                "minimum": 0,
+                "description": "The summed coverage of the Electric Heaters serving it."
+              },
+              "automatic": {
+                "type": "number",
+                "minimum": 0,
+                "description": "What they leave, 0 when they cover it all or more."
+              },
+              "entered": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share set in its heat pump settings; null for the automatic one."
+              },
+              "heat_pump": {
+                "type": "number",
+                "minimum": 0,
+                "description": "The share its blended heat pump exports."
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0,
+                "description": "The sum METr reads, which must be 1."
+              }
+            },
+            "description": "Who covers the Segment's space heating, as fractions."
           },
           "result": {
             "type": "object",
@@ -24286,7 +24336,7 @@ Result:
               "string",
               "null"
             ],
-            "description": "The record the finding is about; null for a Building Segment's or the climate's."
+            "description": "The record the finding is about; null for a Building Segment's cooling or the climate's."
           }
         }
       }
@@ -30172,7 +30222,7 @@ Example params:
 
 ### `ph_composer.mechanical.preflight`
 
-Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump. Owner: `ph_composer.mechanical`.
+Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump, or whose heating coverage is not 100%. Owner: `ph_composer.mechanical`.
 
 Refuses: only the `query` common set.
 
@@ -31313,6 +31363,92 @@ Result:
         }
       },
       "description": "The six settings: the stored payload when it is understood, else the defaults."
+    },
+    "stored": {
+      "type": "boolean",
+      "description": "Whether the values are a stored payload."
+    },
+    "extension_status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The stored envelope's status, as a record read reports it; null when the Segment has none."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "bsg_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.mechanical.segment_heat_pump.get`
+
+One Building Segment's heat pump settings: the share of its space heating its blended heat pump covers, null while it takes what the Electric Heaters leave. Owner: `ph_composer.mechanical`.
+
+Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "values",
+    "stored",
+    "extension_status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heating_coverage"
+      ],
+      "properties": {
+        "heating_coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The share of the Segment's space heating its blended heat pump covers; null, the default, for what its Electric Heaters leave."
+        }
+      },
+      "description": "The stored payload when it is understood, else the default."
     },
     "stored": {
       "type": "boolean",
@@ -133672,6 +133808,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `mechanical.item_missing` | A Zone's slot, or a heat pump unit, names an item that is not in the Model; reassign or clear it. |
 | `mechanical.item_unserved` | An item serves no Zone, so nothing exports it. |
 | `mechanical.segment_cooling_mismatch` | A Building Segment's mechanical cooling switch disagrees with its blended heat pump: on with no heat pump cooling in its export, or off with a blend that cools. |
+| `mechanical.segment_heating_coverage` | A Building Segment's heat pump and electric heaters do not cover 100% of its space heating in all, so METr gives no results, or its electric heaters leave its heat pump nothing. |
 | `mechanical.slot_filled` | The Zone's slot already names another item; assign with replace to use the new one. |
 | `mechanical.tank_unslotted` | A Hot Water Tank has no free slot of its role on its System, so the export leaves it out. |
 | `mechanical.zone_left_out` | A served Zone is in no Building Segment, so the export leaves its Room out. |
@@ -134036,3 +134173,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.127 | 2026-12-12 | New ph_composer.building_versions feature adds list, user-only lifecycle actions (duplicate, switch, delete, rename, reorder, set_existing, set_locked) with user_only metadata on describe (refused to agent callers as access.user_required), transition ph_composer.building_versions.paths_changed, and target.locked enforcement across active Locked versions. |
 | 1.128 | 2026-12-12 | First Zone wraps in "Building" and migrates version-home records; root zones.make, piping.groups.make, and ducting.groups.make adopt into the active Building Version; new user-only ph_composer.building_versions.adopt_outside groups or adopts outside geometry leaving site Shading outside. |
 | 1.129 | 2026-12-13 | ph_composer.building_versions.list adds lost status; switch adds optional loose_action and erased_loose_count; new user-only rebuild, discard_lost, and finish_native_copy actions plus Scene visibility, lost-version, and native Building Group copy watchers. |
+| 1.130 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump is new (heating_coverage, 0 to 1 or null), saved through ph_composer.zones.save_segment_settings and read by the new ph_composer.mechanical.segment_heat_pump.get. A blended heat pump now exports what its Segment's Electric Heaters leave of the space heating, or the share entered, instead of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment (electric_heaters), and ph_composer.mechanical.preflight adds mechanical.segment_heating_coverage. |

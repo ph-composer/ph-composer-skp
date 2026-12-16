@@ -12,5 +12,8 @@
     "nighttime_window_ach": 0.0,
     "summer_bypass_mode": "always",
     "ventilation_system_ach": null
+  },
+  "heat_pump_defaults": {
+    "heating_coverage": null
   }
 }

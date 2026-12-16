@@ -487,11 +487,12 @@ class HeatPumpSection(Section[HeatPumpRecord, TranslatedHeatPump]):
 
 
 def heat_pump_fields(heat_pump: Any) -> dict[str, JSONValue]:
-    """What a row reports of its heat pump and conformance reads back: its identifier, COPs, recirculation cooling
-    and the digest of the whole."""
+    """What a row reports of its heat pump and conformance reads back: its identifier, heating coverage, COPs,
+    recirculation cooling and the digest of the whole."""
     recirculation = heat_pump.cooling_params.recirculation
     return {
         "system_identifier": heat_pump.identifier,
+        "percent_coverage": heat_pump.percent_coverage,
         "cop_1": heat_pump.COP_1,
         "cop_2": heat_pump.COP_2,
         "cooling_used": recirculation.used,
@@ -615,6 +616,7 @@ def electric_heater_row(item: TranslatedElectricHeater) -> dict[str, JSONValue]:
         "item_id": record.item_id,
         "zone_id": record.zone_id,
         "zone_name": item.zone_name,
+        "segment": record.segment,
         "display_name": record.display_name,
         **electric_heater_fields(item.heater),
     }
