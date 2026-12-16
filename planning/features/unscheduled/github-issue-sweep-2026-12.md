@@ -65,7 +65,7 @@ A merge to `main` in either repository publishes a release to PyPI; Ed gave the 
 
 | Order | Issue | Upstream part | Priority | State |
 | --- | --- | --- | --- | --- |
-| B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | Not started |
+| B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | Upstream merged: [PH-Tools/PHX#227](https://github.com/PH-Tools/PHX/pull/227), PHX 1.61.16. Open here until the pin moves |
 | B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Not started |
 | B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Not started |
 | B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Not started |
@@ -101,7 +101,11 @@ ships the published formulas and typed limits, and takes location values from th
 
 ## Decisions taken for Ed
 
-None yet.
+| Issue | Decision | Why |
+| --- | --- | --- |
+| #774 | PHX sets the distribution's demand recirculation when it reads the HBJSON, not in the writers | The WUFI importer drops the trunk flags ([PH-Tools/PHX#226](https://github.com/PH-Tools/PHX/issues/226)), so deriving the value in a writer would overwrite one read from a WUFI file |
+| #774 | The class default stays on | It is public API; only models read from HBJSON change |
+| all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
 ## Host rows owed
 
