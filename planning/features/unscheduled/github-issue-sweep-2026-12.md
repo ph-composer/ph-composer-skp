@@ -67,7 +67,7 @@ A merge to `main` in either repository publishes a release to PyPI; Ed gave the 
 | --- | --- | --- | --- | --- |
 | B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | Upstream merged: [PH-Tools/PHX#227](https://github.com/PH-Tools/PHX/pull/227), PHX 1.61.16. Open here until the pin moves |
 | B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Upstream merged: [honeybee_ph#159](https://github.com/PH-Tools/honeybee_ph/pull/159) (1.33.81) and [PHX#228](https://github.com/PH-Tools/PHX/pull/228) (1.61.17). Open here until the pins move and the panel has the field |
-| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Not started |
+| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18). Open here until the pins move and the list has both programs |
 | B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Not started |
 | B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | Not started |
 
@@ -111,6 +111,7 @@ ships the published formulas and typed limits, and takes location values from th
 | #769 | A Segment whose heaters cover 100% or more exports its heat pump at 0% heating, with a warning | A new heater starts at 100%, so the heat pump would otherwise lose its heating unseen |
 | #769 | A Segment with no heating device gets no warning | Nothing there sets a coverage, and a new model would warn on every Segment |
 | #769 | An entered share exports as entered, even where the total is then not 100% | The warning names the number to enter; changing a typed value would hide it |
+| #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
