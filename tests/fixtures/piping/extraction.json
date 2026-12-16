@@ -176,7 +176,7 @@
           "id": "hws_FIXED0000002",
           "recirculation": [
             {
-              "display_name": "Recirculation 1",
+              "display_name": "PG-1 Recirculation 1",
               "identifier": "pipe_95b273575578e39a",
               "segments": [
                 {
@@ -207,7 +207,7 @@
               ]
             },
             {
-              "display_name": "Recirculation 2",
+              "display_name": "PG-1 Recirculation 2",
               "identifier": "pipe_435ba7ddc1a34b09",
               "segments": [
                 {
@@ -245,7 +245,7 @@
             {
               "branches": [
                 {
-                  "display_name": "Branch 1",
+                  "display_name": "PG-1 Branch 1",
                   "identifier": "pipe_5f7c54007a70401a",
                   "segments": [
                     {
@@ -301,7 +301,7 @@
                   ],
                   "twigs": [
                     {
-                      "display_name": "Twig 2",
+                      "display_name": "PG-1 Twig 2",
                       "identifier": "pipe_2298ac1d68b8b659",
                       "segments": [
                         {
@@ -332,7 +332,7 @@
                       ]
                     },
                     {
-                      "display_name": "Twig 5",
+                      "display_name": "PG-1 Twig 5",
                       "identifier": "pipe_0a3097041e374466",
                       "segments": [
                         {
@@ -365,7 +365,7 @@
                   ]
                 },
                 {
-                  "display_name": "Branch 2",
+                  "display_name": "PG-1 Branch 2",
                   "identifier": "pipe_e7ffcd10f241b2fa",
                   "segments": [
                     {
@@ -421,7 +421,7 @@
                   ],
                   "twigs": [
                     {
-                      "display_name": "Twig 3",
+                      "display_name": "PG-1 Twig 3",
                       "identifier": "pipe_b769200676f94ae5",
                       "segments": [
                         {
@@ -452,7 +452,7 @@
                       ]
                     },
                     {
-                      "display_name": "Twig 6",
+                      "display_name": "PG-1 Twig 6",
                       "identifier": "pipe_3acdaf29e4a8444c",
                       "segments": [
                         {
@@ -485,7 +485,7 @@
                   ]
                 },
                 {
-                  "display_name": "Branch 3",
+                  "display_name": "PG-1 Branch 3",
                   "identifier": "pipe_c10c1a7ab0058ae1",
                   "segments": [
                     {
@@ -541,7 +541,7 @@
                   ],
                   "twigs": [
                     {
-                      "display_name": "Twig 1",
+                      "display_name": "PG-1 Twig 1",
                       "identifier": "pipe_bdab3a3448d22337",
                       "segments": [
                         {
@@ -572,7 +572,7 @@
                       ]
                     },
                     {
-                      "display_name": "Twig 4",
+                      "display_name": "PG-1 Twig 4",
                       "identifier": "pipe_db9a5cd6c1a3d988",
                       "segments": [
                         {
@@ -606,7 +606,7 @@
                 }
               ],
               "demand_recirculation": false,
-              "display_name": "Trunk 1",
+              "display_name": "PG-1 Trunk 1",
               "identifier": "pipe_d12a1624b7f13609",
               "multiplier": 12,
               "segments": [

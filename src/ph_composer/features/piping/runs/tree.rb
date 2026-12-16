@@ -61,14 +61,19 @@ module PhComposer
           end
           runs = EdgeRuns.build(keyed).map { |run| run_from(run) }
           parent(runs)
-          ordered = order(runs)
+          assign_names(order(runs))
+        end
+
+        # Each run's name: its Piping group's name, its role and a number, as "Unit A Trunk 1", or "Trunk 1" in a group
+        # with no name. Numbers count the runs of one role over every group of one name, compared as
+        # Records::Names.key does, so two groups or placements called "Unit A" never give one name twice.
+        def assign_names(ordered)
           counters = Hash.new(0)
           ordered.each do |run|
-            counter = [run.hot_water_system_id, run.role]
-            counters[counter] += 1
-            run.display_name = "#{ROLE_WORDS.fetch(run.role)} #{counters[counter]}"
+            group_name = run.group["name"].to_s.split.join(" ")
+            number = counters[[Records::Names.key(group_name), run.role]] += 1
+            run.display_name = "#{group_name} #{ROLE_WORDS.fetch(run.role)} #{number}".lstrip
           end
-          ordered
         end
 
         # Pipes join when they share a group occurrence, role, Pipe Type and role values. A whole float is compared as

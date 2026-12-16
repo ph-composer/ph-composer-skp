@@ -35669,7 +35669,7 @@ Result:
           },
           "display_name": {
             "type": "string",
-            "description": "The role and a counter, numbered per Hot Water System."
+            "description": "The Piping group's name, the role and a number, as Unit A Trunk 1; no group name when the group has none. Numbered per group name and role."
           },
           "role": {
             "type": "string",
@@ -36342,7 +36342,7 @@ Result:
           },
           "display_name": {
             "type": "string",
-            "description": "The role and a counter, numbered per Hot Water System."
+            "description": "The Piping group's name, the role and a number, as Unit A Trunk 1; no group name when the group has none. Numbered per group name and role."
           },
           "role": {
             "type": "string",

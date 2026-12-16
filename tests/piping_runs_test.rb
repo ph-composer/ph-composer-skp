@@ -86,7 +86,7 @@ class PipingRunsTest < Minitest::Test
     assert_equal({ "trunk" => 1, "branch" => 3, "twig" => 6, "recirculation" => 2 }, by_role.transform_values(&:length))
     trunk = by_role.fetch("trunk").first
     assert_in_delta 9.0, trunk.fetch("length_m"), 0.001
-    assert_equal [3, TRUNK, "Trunk 1", nil], trunk.values_at("line_count", "values", "display_name", "parent")
+    assert_equal [3, TRUNK, "PG-1 Trunk 1", nil], trunk.values_at("line_count", "values", "display_name", "parent")
     branches = by_role.fetch("branch")
     assert_equal [4.0, 4.0, 3.0], branches.map { |row| row.fetch("length_m").round(3) }
     assert_equal [trunk.fetch("identifier")] * 3, branches.map { |row| row.fetch("parent") }
@@ -99,7 +99,7 @@ class PipingRunsTest < Minitest::Test
                      twig.fetch("length_m").round(3)
                    }.sort
                  }
-    assert_equal %w[Branch\ 1 Branch\ 2 Branch\ 3], branches.map { |row| row.fetch("display_name") }
+    assert_equal ["PG-1 Branch 1", "PG-1 Branch 2", "PG-1 Branch 3"], branches.map { |row| row.fetch("display_name") }
     assert_equal [9.0, 2.0], by_role.fetch("recirculation").map { |row| row.fetch("length_m").round(3) }
     assert_empty codes(rows)
 
@@ -208,8 +208,36 @@ class PipingRunsTest < Minitest::Test
         finding.fetch("code")
       } == ["piping.shared_definition"]
     })
-    assert_equal ["Trunk 1", "Trunk 2"], trunks.map { |row| row.fetch("display_name") }
+    assert_equal ["PG-1 Trunk 1", "PG-1 Trunk 2"], trunks.map { |row| row.fetch("display_name") }
     assert_in_delta 18.0, schedule(placed).dig("totals", "by_role", 0, "length_m"), 0.001
+  end
+
+  # Numbers restart in each named group. Groups of one name, however spaced or cased, and groups with none count on, so
+  # no name repeats; a rename changes no identifier.
+  def test_a_run_is_named_after_its_piping_group_and_numbered_per_group_name_and_role
+    named = lambda do |*names|
+      setup
+      facts = names.each_with_index.flat_map do |name, index|
+        riser(:group => PG1.merge("group_path" => [500 + index], "name" => name)) +
+          floors(:group => PG1.merge("group_path" => [500 + index], "name" => name))
+      end
+      RUNS::Tree.call(facts)
+    end
+    trunks = ->(runs) { runs.select { |run| run.role == "trunk" }.map(&:display_name) }
+    runs = named.call("Unit A", "Unit B")
+    assert_equal ["Unit A Trunk 1", "Unit A Branch 1", "Unit A Branch 2", "Unit A Branch 3",
+                  "Unit B Trunk 1", "Unit B Branch 1", "Unit B Branch 2", "Unit B Branch 3"], runs.map(&:display_name)
+    assert_equal named.call("", nil).map(&:identifier), runs.map(&:identifier)
+    assert_equal ["Unit A Trunk 1", "unit A Trunk 2"], trunks.call(named.call("Unit A", " unit  A\n"))
+    assert_equal ["Trunk 1", "Trunk 2", "Unit A Trunk 1"], trunks.call(named.call("", nil, "Unit A"))
+  end
+
+  # A branch drawn in another Piping group than its trunk stays under its own group's name and blocks the export.
+  def test_a_tree_across_two_groups_names_each_run_after_its_own_group_and_is_unconnected
+    other = PG1.merge("group_id" => "ppg_PG2000000002", "group_path" => [501], "name" => "Unit B")
+    rows = schedule(riser + line("branch", PT2, [[1, 1, 3], [3, 1, 3]], :group => other)).fetch("runs")
+    assert_equal({ "PG-1 Trunk 1" => ["piping.trunk_without_branches"],
+                   "Unit B Branch 1" => ["piping.branch_unconnected"] }, codes(rows))
   end
 
   def test_identifiers_and_names_hold_across_scans_and_a_reassignment_and_a_split_edge_is_two_segments
