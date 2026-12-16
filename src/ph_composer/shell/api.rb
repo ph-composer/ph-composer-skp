@@ -837,7 +837,8 @@ module PhComposer
                     "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \
                     "geometry.split_failed names the Zones and Faces in its message and carries their references " \
                     "as zones and faces in its detail. adjacency_state stays current when a straight edge of a " \
-                    "paired Face gains or loses a vertex; stored pairs need no change." }
+                    "paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already " \
+                    "had one." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

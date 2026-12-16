@@ -2064,8 +2064,9 @@ loop, in SI, with negative zero normalized and coordinates quantized to 0.001 mm
 to its lexicographically smallest corner with its direction kept, and holes are sorted by their
 canonical corner sequence. A vertex on a straight edge is no corner, so a cut beside a paired Face, or a
 user dividing its edge, leaves the pair `current`. Stamps written before API 1.138 cover every vertex.
-Both forms are accepted, and they are the same digest for a Face with no such vertex, so no stored pair
-goes stale and nothing is migrated. A digest detects change; it never locates or substitutes a target.
+Both forms are accepted, and they are the same digest for a Face with no such vertex, so nothing is
+migrated. The exception is an older stamp of a Face that already had such a vertex: it still goes `stale`
+when one is added or removed, and Solve replaces it. A digest detects change; it never locates or substitutes a target.
 Face area is the world-space outer-loop area minus actual inner-loop areas. Glued component
 cutouts that do not create inner loops do not reduce this gross area. SDK `Face#area` is not
 the source for this value.

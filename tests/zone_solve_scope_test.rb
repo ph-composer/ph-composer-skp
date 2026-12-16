@@ -879,17 +879,21 @@ class ZoneSolveScopeTest < PhComposerTestCase
 
   # Pairs solved by earlier versions were stamped with every vertex, the ones on straight edges included.
   def test_a_stamp_of_every_vertex_still_reads_current
-    2.times do |index|
-      upright(920 + index, [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]], index.zero? ? :east : :west)
-    end
-    author
-    stub_name = PhComposer::FaceGeometry.method(:outline_digest)
-    PhComposer::FaceGeometry.define_singleton_method(:outline_digest, &:digest)
-    solve(all_references)
-    PhComposer::FaceGeometry.define_singleton_method(:outline_digest, stub_name)
+    pair_stamped_by_every_vertex
 
     assert_equal %w[current current], faces.map { |face| face.fetch("adjacency_state") }
     assert_equal %w[completed none], solve(all_references).values_at("status", "effect")
+  end
+
+  def test_a_stamp_of_every_vertex_goes_stale_with_another_one_and_solve_replaces_it
+    pair_stamped_by_every_vertex
+    PhComposerStub.divide_sides!(@zones.fetch(920).entities.grep(Sketchup::Face), metres([0, 1, 0]))
+    assert_equal %w[stale stale], faces.map { |face| face.fetch("adjacency_state") }
+
+    assert_equal %w[completed committed], solve(all_references).values_at("status", "effect")
+    PhComposerStub.divide_sides!(@zones.fetch(920).entities.grep(Sketchup::Face), metres([0, 3, 0]))
+
+    assert_equal %w[current current], faces.map { |face| face.fetch("adjacency_state") }
   end
 
   # The native answer a cut cannot plan for: an outline that comes back somewhere else.
@@ -1624,6 +1628,17 @@ class ZoneSolveScopeTest < PhComposerTestCase
     author
     assert_equal "committed", solve(all_references).fetch("effect")
     building.entities.to_a
+  end
+
+  # A full pair of Faces with a vertex on one straight edge, stamped the way earlier versions did.
+  def pair_stamped_by_every_vertex
+    outline = [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]]
+    upright(920, outline, :east)
+    upright(921, outline, :west)
+    author
+    PhComposer::FaceGeometry.stub(:outline_digest, :digest.to_proc) do
+      assert_equal "committed", solve(all_references).fetch("effect")
+    end
   end
 
   def invoke(name, params)
