@@ -7,7 +7,9 @@
 #
 # It leans on the production overlap code to work out the remainder, which is fine for that purpose
 # and would not be fine for testing the overlap code itself; that has its own tests against
-# hand-checked shapes.
+# hand-checked shapes. Where a cut leaves several pieces, or the Face is concave or holed, the overlay
+# code works out the remainders: one stays on the original Face and each other one is a new Face with
+# the original's dictionaries. No host measurement covers concave and holed Faces yet.
 module PhComposerStub
   OVERLAP = -> { PhComposer::Zones::Overlap }
 
@@ -16,20 +18,53 @@ module PhComposerStub
   def splittable?(host, drawn)
     return false if host.equal?(drawn)
 
+    return false unless coplanar?(host, drawn)
+    return lay_over(host, drawn).right_rest.empty? unless convex_pair?(host, drawn)
+
     host_points = plane_points(host)
-    drawn_points = plane_points(drawn)
-    coplanar?(host, drawn) && drawn_points.all? { |point| inside?(point, host_points) }
+    plane_points(drawn).all? { |point| inside?(point, host_points) }
   end
 
+  # The Faces a split makes beyond the host and the drawn one.
   def split!(host, drawn)
+    return split_outline!(host, drawn) unless convex_pair?(host, drawn)
+
     remainder = OVERLAP.call.difference(project(host), project(drawn))
-    return if remainder.empty?
+    return [] if remainder.empty?
+    return split_outline!(host, drawn) if shares_boundary?(host, drawn) && remainder.length > 1
 
     if shares_boundary?(host, drawn)
-      host.replace_outline!(unproject(remainder.length == 1 ? remainder.first : project(host), host))
+      host.replace_outline!(unproject(remainder.first, host))
     else
       host.add_hole!(drawn.outer_loop.vertices.map(&:position))
     end
+    []
+  end
+
+  def convex_pair?(host, drawn)
+    host.loops.length == 1 && [host, drawn].all? { |face| OVERLAP.call.convex?(project(face)) }
+  end
+
+  def lay_over(host, drawn)
+    shapes = [host, drawn].map do |face|
+      face.loops.map { |loop| loop.vertices.map { |vertex| flatten(vertex.position, face) } }
+    end
+    PhComposer::Zones::PolygonOverlay.call(*shapes, 1.0e-6)
+  end
+
+  def split_outline!(host, drawn)
+    kept, *others = lay_over(host, drawn).left_rest.map { |part| part.map { |loop| unproject(loop, host) } }
+    return [] unless kept
+
+    dictionaries = (host.attribute_dictionaries || []).to_h { |dictionary| [dictionary.name, dictionary.to_h] }
+    made = others.map do |outer, *holes|
+      Sketchup::Face.new(Sketchup::Entities.allocate_persistent_id, dictionaries, :points => outer, :holes => holes,
+                                                                                  :normal => host.normal)
+    end
+    host.replace_outline!(kept.first)
+    host.loops.drop(1).each { |loop| host.remove_hole!(loop) }
+    kept.drop(1).each { |hole| host.add_hole!(hole) }
+    made
   end
 
   # A drawn region touching the host's boundary reshapes it; one sitting wholly inside it makes a

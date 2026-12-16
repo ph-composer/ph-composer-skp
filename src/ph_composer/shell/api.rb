@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 133
+    MINOR = 134
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -811,7 +811,13 @@ module PhComposer
                     "instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no " \
                     "Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. " \
                     "ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export " \
-                    "result rows gain name and floor_area_m2." }
+                    "result rows gain name and floor_area_m2." },
+      { "minor" => 134, "date" => "2026-12-16",
+        "change" => "ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair " \
+                    "per separate region two Faces share, so pair_ids can hold several for two Faces. " \
+                    "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \
+                    "geometry.split_failed names the Zones and Faces in its message and carries their references " \
+                    "as zones and faces in its detail." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

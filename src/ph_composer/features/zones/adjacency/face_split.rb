@@ -28,7 +28,7 @@ module PhComposer
 
       # Capture the original plane before drawing. The native Face may change shape after the
       # first outline, so measuring it again would exclude later pieces from the result.
-      def apply_many(occurrence, polygons_m, complete: false)
+      def apply_many(occurrence, polygons_m)
         if occurrence.entity.get_glued_instances.any?
           raise CodedError.new("adjacency.glued_instances", "A Face with glued instances cannot be cut.")
         end
@@ -37,10 +37,9 @@ module PhComposer
         original = FaceCapture.call(occurrence.entity, occurrence.transform)
         original_persistent_id = occurrence.entity.persistent_id
         before = coplanar_faces(entities, occurrence.transform, original)
-        outlines = complete ? polygons_m[0...-1] : polygons_m
         normal = occurrence.entity.normal
         original_normal = [normal.x, normal.y, normal.z]
-        outlines.each do |polygon|
+        polygons_m.each do |polygon|
           entities.add_face(oriented_local_points(polygon, occurrence.transform, original_normal))
         end
         pieces = coplanar_faces(entities, occurrence.transform, original)

@@ -15,6 +15,26 @@ require_relative "client"
 module CutWalkthrough
   PREFIX = "p1d_cut_"
   FACE_STORE = PhComposer::Zones::Faces::FACE_STORE
+  L_PLAN = [[0, 0], [8, 0], [8, 4], [3, 4], [3, 8], [0, 8]].freeze
+  SQUARE = [[0, 0], [10, 0], [10, 10], [0, 10]].freeze
+  COURTYARD = [[4, 3], [6, 3], [6, 7], [4, 7]].freeze
+
+  # Stacked Zones for the cuts the offline split model only assumes: each case is the lower Zone's
+  # plan and the upper Zone's, in metres, as loops with the outer one first. `expected_m2` is what
+  # `solve_plates` should find on the shared plane, as [lower, upper], Surface areas and then the rest.
+  PLATES = {
+    "l_on_rectangle" => { "plans" => [[L_PLAN], [[[0, 0], [6, 0], [6, 8], [0, 8]]]],
+                          "expected_m2" => [[[36.0], [8.0]], [[36.0], [12.0]]] },
+    "l_on_l" => { "plans" => [[L_PLAN], [[[4, 0], [8, 0], [8, 8], [2, 8], [2, 6], [4, 6]]]],
+                  "expected_m2" => [[[2.0, 16.0], [26.0]], [[2.0, 16.0], [18.0]]] },
+    "u_two_regions" => { "plans" => [[[[0, 0], [10, 0], [10, 8], [7, 8], [7, 3], [3, 3], [3, 8], [0, 8]]],
+                                     [[[0, 4], [10, 4], [10, 10], [0, 10]]]],
+                         "expected_m2" => [[[12.0, 12.0], [36.0]], [[12.0, 12.0], [36.0]]] },
+    "courtyard_under_solid" => { "plans" => [[SQUARE, COURTYARD], [SQUARE]],
+                                 "expected_m2" => [[[92.0], []], [[92.0], [8.0]]] },
+    "courtyard_both" => { "plans" => [[SQUARE, COURTYARD], [[[0, 0], [8, 0], [8, 10], [0, 10]], COURTYARD]],
+                          "expected_m2" => [[[72.0], [20.0]], [[72.0], []]] }
+  }.freeze
 
   module_function
 
@@ -43,6 +63,66 @@ module CutWalkthrough
     raise "SketchUp refused the walkthrough geometry." unless model.commit_operation
 
     author
+  end
+
+  # Clears the whole Model first: run it only in a new, empty file.
+  def setup_plates(name)
+    model = Sketchup.active_model
+    raise "Open a new, unsaved file for this walkthrough." unless model.path.empty?
+
+    model.start_operation("Stacked plates walkthrough geometry", true)
+    model.entities.clear!
+    PLATES.fetch(name).fetch("plans").zip(%w[west east]).each_with_index do |(loops, side), storey|
+      prism(model.entities, "#{PREFIX}#{side}", loops, storey * 3000.mm)
+    end
+    raise "SketchUp refused the walkthrough geometry." unless model.commit_operation
+
+    author
+    plate_areas
+  end
+
+  def prism(entities, name, loops, base)
+    group = entities.add_group
+    group.name = name
+    outer, hole = loops.map { |loop| loop.map { |x, y| [x * 1000.mm, y * 1000.mm, 0] } }
+    floor = group.entities.add_face(outer)
+    group.entities.add_face(hole).erase! if hole
+    floor.reverse! if floor.normal.z.positive?
+    floor.pushpull(-3000.mm)
+    group.transformation = Geom::Transformation.new([0, 0, base])
+  end
+
+  # Solve, then what the shared plane holds in each Zone, beside what it should hold.
+  def solve_plates(name)
+    client = Client.new
+    references = client.query("ph_composer.zones.all").dig("value", "zones").map { |zone| zone.fetch("reference") }
+    result = client.invoke("ph_composer.zones.solve_adjacency", { "zones" => references })
+    expected = PLATES.fetch(name).fetch("expected_m2")
+    { "solve" => result.values_at("status", "code", "effect"), "message" => result.fetch("message"),
+      "findings" => result.fetch("findings").map { |finding| finding.fetch("code") },
+      "states" => client.query("ph_composer.zones.faces.all").dig("value", "faces")
+                        .map { |face| face["adjacency_state"] }.compact.tally,
+      "areas_m2" => plate_areas, "as_expected" => plate_areas == expected }
+  end
+
+  # Per Zone, lower first: the Surface areas on the z = 3 m plane, then every other area there.
+  def plate_areas
+    groups = Sketchup.active_model.entities.grep(Sketchup::Group).flat_map { |group| plate_zones(group) }
+    groups.sort_by { |group, base| [base, group.persistent_id] }.map do |group, base|
+      on_plane = group.entities.grep(Sketchup::Face).select do |face|
+        face.vertices.all? { |vertex| (vertex.position.z + base - 3000.mm).abs < 0.001 }
+      end
+      paired, rest = on_plane.partition { |face| FACE_STORE.read(face)&.fetch("boundary_condition", nil) == "Surface" }
+      [paired, rest].map { |faces| faces.map { |face| (face.area * 0.0254 * 0.0254).round(4) }.sort }
+    end
+  end
+
+  # The walkthrough's Zone Groups with their height, whether or not Make Zone moved them into a Building.
+  def plate_zones(group, base = 0)
+    height = base + group.transformation.origin.z
+    return [[group, height]] if %w[west east].include?(group.name)
+
+    group.entities.grep(Sketchup::Group).flat_map { |child| plate_zones(child, height) }
   end
 
   def author

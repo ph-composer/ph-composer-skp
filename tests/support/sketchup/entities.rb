@@ -913,7 +913,7 @@ module Sketchup
     def add_face(points)
       face = Face.new(self.class.allocate_persistent_id, {}, :points => Array(points))
       host = to_a.grep(Face).find { |candidate| PhComposerStub.splittable?(candidate, face) }
-      PhComposerStub.split!(host, face) if host
+      PhComposerStub.split!(host, face).each { |piece| self << piece } if host
       self << face
       face
     end

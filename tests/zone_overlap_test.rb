@@ -11,6 +11,9 @@ class ZoneOverlapTest < PhComposerTestCase
     :angle_tolerance_degrees => PhComposer::Zones::Adjacency::NORMAL_ANGLE_TOLERANCE_DEGREES,
     :point_tolerance_m => PhComposer::Zones::Adjacency::POINT_TOLERANCE_M
   }.freeze
+  L_SHAPE = [[0, 0], [8, 0], [8, 4], [3, 4], [3, 8], [0, 8]].freeze
+  U_SHAPE = [[0, 0], [10, 0], [10, 8], [7, 8], [7, 3], [3, 3], [3, 8], [0, 8]].freeze
+  COURTYARD = [[4, 3], [6, 3], [6, 7], [4, 7]].freeze
 
   def test_identical_facing_outlines_are_a_full_match_with_no_split
     result = between(wall(0, 4, 0, 3), wall(0, 4, 0, 3, :facing => :west))
@@ -102,30 +105,130 @@ class ZoneOverlapTest < PhComposerTestCase
     assert_in_delta 18.0, result.area_m2
   end
 
-  def test_a_face_with_a_hole_is_reported_rather_than_cut
-    holed = wall(0, 4, 0, 3, :hole => [[0, 1, 1], [0, 2, 1], [0, 2, 2], [0, 1, 2]])
+  # U over the space between and beyond its legs: one pair of Faces, two separate regions.
+  def test_a_u_shape_shares_two_separate_regions_with_one_rectangle
+    result = between(flat(U_SHAPE), flat(box(0, 4, 10, 10), :facing => :down))
 
-    result = between(holed, wall(2, 6, 0, 3, :facing => :west))
+    assert_equal :partial, result.kind
+    assert_equal 2, result.regions_m.length
+    assert_equal [1, 1], result.regions_m.map(&:length)
+    assert_in_delta 2 * 3.0 * 4.0, result.area_m2
+    assert_equal 1, result.left_remainders_m.length
+    assert_equal 1, result.right_remainders_m.length
+  end
+
+  def test_an_l_shape_is_cut_against_a_rectangle_over_part_of_it
+    result = between(flat(L_SHAPE), flat(box(0, 0, 6, 8), :facing => :down))
+
+    assert_equal :partial, result.kind
+    assert_in_delta 36.0, result.area_m2
+    assert_equal sorted([[0, 0], [6, 0], [6, 4], [3, 4], [3, 8], [0, 8]]), sorted(flat_points(result.polygon_m))
+    assert_in_delta 44.0 - 36.0, area_of_plan(result.left_remainders_m.first)
+    assert_in_delta 48.0 - 36.0, area_of_plan(result.right_remainders_m.first)
+  end
+
+  def test_two_l_shapes_are_cut_against_each_other
+    other = [[4, 0], [8, 0], [8, 8], [2, 8], [2, 6], [4, 6]]
+    result = between(flat(L_SHAPE), flat(other, :facing => :down))
+
+    assert_equal :partial, result.kind
+    assert_equal 2, result.regions_m.length
+    assert_in_delta 16.0 + 2.0, result.area_m2
+  end
+
+  def test_a_hole_stays_a_hole_in_the_shared_region
+    result = between(flat(box(0, 0, 10, 10), :hole => COURTYARD), flat(box(0, 0, 10, 10), :facing => :down))
+
+    assert_equal :partial, result.kind
+    assert_equal [2], result.regions_m.map(&:length)
+    assert_in_delta 100.0 - 8.0, result.area_m2
+    assert_empty result.left_remainders_m
+    assert_in_delta 8.0, area_of_plan(result.right_remainders_m.fetch(0))
+  end
+
+  # The cut would be a closed line round the smaller courtyard, inside the Face that has it.
+  def test_a_cut_that_would_run_round_an_existing_hole_is_reported
+    larger = box(2, 2, 8, 8)
+    result = between(flat(box(0, 0, 10, 10), :hole => COURTYARD),
+                     flat(box(0, 0, 10, 10), :facing => :down, :hole => larger))
 
     assert_equal :unsupported, result.kind
     assert_includes result.reason, "hole"
+    assert_in_delta 64.0, result.area_m2
   end
 
-  def test_two_concave_outlines_are_reported_rather_than_cut
-    result = between(chevron, chevron(:facing => :west, :shift => 1.0))
+  def test_a_shared_region_pinched_at_a_point_is_reported
+    diamond = [[5, 0], [7, 3], [5, 6], [3, 3]]
+    result = between(flat(box(0, 0, 10, 10), :hole => diamond), flat(box(0, 0, 10, 10), :facing => :down))
 
     assert_equal :unsupported, result.kind
-    assert_includes result.reason, "convex"
+    assert_includes result.reason, "point"
   end
 
-  # A cut needs both outlines convex, not just the clip: the remainder of a concave Face is a
-  # shape this code will not decompose. A concave Face still pairs on a full match, which cuts
-  # nothing.
-  def test_a_concave_outline_is_not_cut_even_against_a_convex_one
-    result = between(chevron, wall(0, 6, 0, 4, :facing => :west))
+  def test_a_shared_region_touching_the_outline_at_a_point_is_cut
+    diamond = [[0, 4], [1, 2], [2, 4], [1, 6]]
+    result = between(flat(L_SHAPE), flat(diamond, :facing => :down))
 
-    assert_equal :unsupported, result.kind
-    assert_includes result.reason, "convex"
+    assert_equal :partial, result.kind
+    assert_in_delta 4.0, result.area_m2
+    assert_empty result.right_remainders_m
+  end
+
+  # The notch of the L is exactly where the rectangle starts, so they share an edge and no area.
+  def test_concave_outlines_that_only_share_an_edge_or_a_corner_do_not_meet
+    assert_equal :none, between(flat(L_SHAPE), flat(box(3, 4, 8, 8), :facing => :down)).kind
+    assert_equal :none, between(flat(L_SHAPE), flat(box(8, 4, 12, 9), :facing => :down)).kind
+  end
+
+  def test_concave_outlines_apart_on_one_plane_do_not_meet
+    assert_equal :none, between(flat(L_SHAPE), flat(box(20, 0, 24, 4), :facing => :down)).kind
+  end
+
+  def test_collinear_vertices_do_not_change_a_concave_cut
+    split_edges = [[0, 0], [2, 0], [5, 0], [8, 0], [8, 4], [6, 4], [3, 4], [3, 8], [0, 8], [0, 3]]
+    plain = between(flat(L_SHAPE), flat(box(0, 0, 6, 8), :facing => :down))
+    subdivided = between(flat(split_edges), flat(box(0, 0, 6, 8), :facing => :down))
+
+    assert_equal :partial, subdivided.kind
+    assert_equal sorted(flat_points(plain.polygon_m)), sorted(flat_points(subdivided.polygon_m))
+  end
+
+  def test_a_concave_cut_that_leaves_a_sliver_is_skipped_whole
+    [box(0, 0, 7.995, 8), box(0, 0, 3.005, 8), box(2.995, 2, 8, 8)].each do |outline|
+      result = between(flat(L_SHAPE), flat(outline, :facing => :down))
+
+      assert_equal :sliver, result.kind, outline.inspect
+    end
+  end
+
+  # The rectangle's side is 5 mm from the line of the notch, but nowhere near the notch itself.
+  def test_width_is_judged_across_the_part_and_not_between_unrelated_lines
+    result = between(flat(L_SHAPE), flat(box(3.005, 0, 8, 2), :facing => :down))
+
+    assert_equal :partial, result.kind
+  end
+
+  def test_concave_faces_with_the_same_normal_report_overlapping_zones
+    assert_equal :same_normal, between(flat(L_SHAPE), flat(box(0, 0, 6, 8))).kind
+    assert_equal :none, between(flat(L_SHAPE), flat(box(3, 4, 8, 8))).kind
+  end
+
+  # The same L on rectangle, with the plane tilted and turned.
+  def test_a_concave_cut_on_a_sloped_plane_matches_the_flat_one
+    u = [0.6, 0.8, 0.0]
+    v = [-0.8 * 0.8, 0.6 * 0.8, 0.6]
+    normal = [0.8 * 0.6, -0.6 * 0.6, 0.8]
+    lift = lambda do |outline|
+      outline.map { |a, b| [0, 1, 2].map { |axis| 30.0 + (u[axis] * a) + (v[axis] * b) } }
+    end
+    result = between(capture(lift.call(L_SHAPE), normal),
+                     capture(lift.call(box(0, 0, 6, 8)).reverse, normal.map(&:-@)))
+
+    assert_equal :partial, result.kind
+    assert_in_delta 36.0, result.area_m2
+    notch = lift.call([[3, 4]]).first
+    distances = result.polygon_m.map { |point| PhComposer::FaceGeometry.send(:distance, point, notch) }
+    assert_operator distances.min, :<, 1.0e-9
   end
 
   def test_a_concave_outline_still_pairs_on_a_full_match
@@ -149,7 +252,7 @@ class ZoneOverlapTest < PhComposerTestCase
     outline = left.outer_loop.dup.insert(1, [0, 2, TOLERANCES.fetch(:point_tolerance_m) / 2])
     right = capture(outline.reverse, [-1, 0, 0])
 
-    assert_equal :unsupported, between(left, right).kind
+    assert_equal :sliver, between(left, right).kind
   end
 
   def test_a_run_of_almost_collinear_vertices_does_not_erase_a_bend
@@ -161,7 +264,7 @@ class ZoneOverlapTest < PhComposerTestCase
     outline = left.outer_loop.dup.insert(1, [0, 2.99995, shoulder], [0, 3, peak], [0, 3.00005, shoulder])
     right = capture(outline.reverse, [-1, 0, 0])
 
-    assert_equal :unsupported, between(left, right).kind
+    assert_equal :sliver, between(left, right).kind
   end
 
   def test_a_holed_outline_pairs_across_a_subdivided_hole_boundary
@@ -260,7 +363,30 @@ class ZoneOverlapTest < PhComposerTestCase
     capture(points, facing == :east ? [1, 0, 0] : [-1, 0, 0], :holes => hole ? [hole] : [])
   end
 
-  # An L-shaped outline: concave, so it can never be the clip polygon.
+  def box(west, south, east, north)
+    [[west, south], [east, south], [east, north], [west, north]]
+  end
+
+  # One level Face at z = 3, drawn from a counter-clockwise plan.
+  def flat(plan, facing: :up, hole: nil)
+    points, hole = [plan, hole].map { |loop| loop&.map { |x, y| [x, y, 3] } }
+    points = points.reverse if facing == :down
+    capture(points, [0, 0, facing == :up ? 1 : -1], :holes => hole ? [hole] : [])
+  end
+
+  def flat_points(polygon)
+    polygon.map { |x, y, _z| [x.round(9) + 0.0, y.round(9) + 0.0] }
+  end
+
+  def sorted(points)
+    points.map { |point| point.map(&:to_f) }.sort
+  end
+
+  def area_of_plan(polygon)
+    polygon.zip(polygon.rotate).sum { |from, to| (from[0] * to[1]) - (to[0] * from[1]) }.abs / 2.0
+  end
+
+  # An L-shaped outline.
   def chevron(facing: :east, shift: 0.0)
     points = [[0, shift, 0], [0, shift + 6, 0], [0, shift + 6, 2], [0, shift + 3, 2],
               [0, shift + 3, 4], [0, shift, 4]]

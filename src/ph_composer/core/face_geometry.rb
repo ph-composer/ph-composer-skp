@@ -89,8 +89,13 @@ module PhComposer
       same_loops?(outline_loops(left), outline_loops(right), tolerance_m)
     end
 
-    # Full-outline comparisons use corners; the captured vertices still identify the live
-    # geometry and verify the results of native cuts.
+    # Whether a Face has exactly these loops, the outer one first, wherever its straight edges are
+    # subdivided. The host adds a vertex to an edge whenever a neighbouring Face is cut up to it.
+    def traces_loops?(geometry, loops_m, tolerance_m)
+      same_loops?(outline_loops(geometry), loops_m.map { |loop| outline_corners(loop) }, tolerance_m)
+    end
+
+    # Full-outline comparisons use corners; the captured vertices still identify the live geometry.
     def outline_loops(geometry)
       geometry.loops_m.map { |loop| outline_corners(loop) }
     end
@@ -221,7 +226,7 @@ module PhComposer
       rounded.zero? ? 0.0 : rounded
     end
 
-    private_class_method :outline_loops, :outline_corners, :edge_subdivision?,
+    private_class_method :outline_loops, :edge_subdivision?,
                          :opposite_normals?, :same_loops?, :match_unordered,
                          :point_close?, :minimum_edge, :distance, :canonical_loop, :quantize,
                          :loop_area_m2

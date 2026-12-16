@@ -187,7 +187,11 @@ to create the Groups and preserve the original Face identities.
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.
 5. Check the Zones you want to pair and choose **Solve**. Include both Zones in a shared
-   adjacency. Solve cuts partial overlaps and assigns the Surface boundary to the paired regions.
+   adjacency. Solve cuts partial overlaps and assigns the Surface boundary to the paired regions. The
+   Faces can be L-shaped or U-shaped or have a courtyard, and two Faces can share several separate
+   regions. Solve leaves a pair uncut, with a warning, when a piece would be under 0.01 m² or 10 mm
+   wide, or when the cut would run round a hole the Face already has. If SketchUp does not make a cut as
+   planned, Solve stops, changes nothing and names the two Zones and Faces.
 
 Make Zone runs Suggest classification by default. The Geometry view's settings let you change
 that behavior and the roof and floor tilt thresholds. Review the suggestions with **Colour by**

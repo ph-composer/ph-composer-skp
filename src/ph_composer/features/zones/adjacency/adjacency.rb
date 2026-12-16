@@ -217,7 +217,11 @@ module PhComposer
                 next
               end
               check_scope!(left, right, in_scope)
-              matches << { :left => left, :right => right, :overlap => result }
+              # Two Faces can share several separate regions, and each one becomes a pair.
+              result.regions_m.each_with_index do |region, number|
+                matches << { :left => left, :right => right, :overlap => result, :region_m => region,
+                             :region_number => number }
+              end
             end
           end
         end
@@ -240,32 +244,47 @@ module PhComposer
       end
 
       # Match components share original Faces. Accept a component only when every original Face
-      # has a complete, disjoint partition; otherwise none of its pairs is written.
+      # has a complete, disjoint partition; otherwise none of its pairs is written. A concave or holed
+      # neighbour must not cost the others their pairs, so a refused component is tried again without it.
       def resolve_contested(matches, findings)
         accepted = []
         partitions = {}
         components(matches).each do |group|
-          if group.length == 1
+          unless partitioned?(group)
             accepted.concat(group)
             next
           end
 
           # Each original Face in the component, with every shared region the component cuts from it.
           cuts = group.flat_map do |match|
-            [:left, :right].map { |name| { :side => match.fetch(name), :polygon_m => match.fetch(:overlap).polygon_m } }
+            [:left, :right].map { |name| { :side => match.fetch(name), :region_m => match.fetch(:region_m) } }
           end
           group_partitions = cuts.group_by { |cut| face_key(cut.fetch(:side)) }.to_h do |key, face_cuts|
             geometry = face_cuts.first.fetch(:side).fetch(:geometry)
-            [key, Overlap.partition(geometry, face_cuts.map { |cut| cut.fetch(:polygon_m) })]
+            [key, Overlap.partition(geometry, face_cuts.map { |cut| cut.fetch(:region_m) })]
           end
-          if group_partitions.values.any?(&:nil?)
-            findings << multiple_neighbours(group)
-          else
+          if group_partitions.values.none?(&:nil?)
             accepted.concat(group)
             partitions.merge!(group_partitions)
+            next
           end
+
+          laid_over, others = group.partition { |match| match.fetch(:overlap).partition }
+          findings << multiple_neighbours(laid_over.empty? ? group : laid_over)
+          next if laid_over.empty?
+
+          kept, kept_partitions = resolve_contested(others, findings)
+          accepted.concat(kept)
+          partitions.merge!(kept_partitions)
         end
         [accepted, partitions]
+      end
+
+      # Whether a connected group of matches is planned per Face: a Face in it has several shared
+      # regions, or one that is cut from a concave or holed outline.
+      def partitioned?(group)
+        overlap = group.first.fetch(:overlap)
+        group.length > 1 || (overlap.kind == :partial && overlap.partition == true)
       end
 
       def components(matches)
@@ -349,10 +368,13 @@ module PhComposer
           [pair_id]
       end
 
-      # A pair's id derives from its two Face ids alone, in either order, so a full match, a cut and a
-      # partition all name the same pair the same way.
-      def pair_id_for(left, right)
-        Records::Identity.derived("adj", "faces" => [left, right].map { |side| side.fetch(:record).fetch("id") }.sort)
+      # A pair's id derives from its two Face ids, in either order, so a full match, a cut and a
+      # partition all name the same pair the same way. The second and later regions two Faces share
+      # add their number, so each region's pair has its own id.
+      def pair_id_for(left, right, region_number = 0)
+        seed = { "faces" => [left, right].map { |side| side.fetch(:record).fetch("id") }.sort }
+        seed["region"] = region_number if region_number.positive?
+        Records::Identity.derived("adj", seed)
       end
 
       def state(scope_or_model, occurrence, record, index: nil)

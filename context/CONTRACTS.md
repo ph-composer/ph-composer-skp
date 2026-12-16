@@ -2024,8 +2024,21 @@ proposal digest separately from the unchanged geometry digest; the apply step ch
 on every cut side before the first split. Native split primitives check it again.
 
 Full-outline comparisons use the corners of the outer and inner loops. Subdividing a straight
-edge leaves its outline and the full-match minimum edge check unchanged. The solver retains
-the captured vertices for geometry stamps and verification of native cuts.
+edge leaves its outline and the full-match minimum edge check unchanged. A piece of a native cut is
+matched to its planned outline by the same corners, because cutting a neighbouring Face up to a shared
+edge adds a vertex to it. The solver retains the captured vertices for geometry stamps.
+
+**What Solve cuts.** Two Faces may have any outline without a self-crossing, concave or with holes, and may
+share several separate regions. Each region becomes one Surface pair. The first region's `pair_id`
+derives from the two Face ids, and each later one adds its number. Every Face the cut would make must be at
+least 0.01 m2 and nowhere narrower than 0.01 m, or the whole pair is skipped as
+`adjacency.sliver_skipped`. Outlines coincide within roundoff (1e-9 m); a wider mismatch is a strip of
+its own and is judged as one. Solve reports `adjacency.unsupported_shape` where a region touches itself
+at a point, and where the cut would be drawn round a hole the Face already has.
+
+A cut the host does not make as planned stops Solve with `geometry.split_failed` and retains nothing.
+The message names the Faces it stopped on with their Zones, and the detail lists the references as
+`faces` and `zones`. Inside `operation.failed`, that detail is the outcome's `detail.detail`.
 
 **Adjacency pair.** Each side of a Surface pair stores the same `pair_id` and both directed
 endpoints:

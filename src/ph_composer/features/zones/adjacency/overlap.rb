@@ -15,16 +15,30 @@ module PhComposer
     #   :sliver        a real overlap too small or too narrow to cut
     #   :glued_instances  a partial overlap that would cut a Face carrying glued components
     #   :unsupported   a shape this solver will not cut; reported, never guessed at
+    #
+    # Two convex outlines without holes are clipped into convex pieces. Any other shape goes through
+    # PolygonOverlay, which works on the outlines themselves. Both apply the same thresholds.
     module Overlap
       # Independent area and width thresholds. They are about what is safe to draw, not about
       # tolerance.
       MINIMUM_AREA_M2 = 0.01
       MINIMUM_WIDTH_M = 0.01
+      # Laid-over outlines coincide only within roundoff, as clipped ones do. A wider strip is a real
+      # one: it is reported as a sliver, never closed up by moving a corner.
+      ROUNDOFF_M = FaceGeometry::COLLINEAR_TOLERANCE_M
 
-      Result = Struct.new(:kind, :polygon_m, :area_m2, :reason, :left_remainders_m, :right_remainders_m,
-                          keyword_init: true) do
+      # `regions_m` holds each separate shared region as its loops, the outer loop first. `partition`
+      # marks a partial match that is planned per Face, as a Face with several neighbours is, because
+      # one convex outline does not describe it.
+      Result = Struct.new(:kind, :regions_m, :area_m2, :reason, :left_remainders_m, :right_remainders_m,
+                          :partition, keyword_init: true) do
         def paired?
           kind == :full || kind == :partial
+        end
+
+        # The first shared region's outline, which is the only one unless `partition` is set.
+        def polygon_m
+          regions_m&.first&.first
         end
 
         def to_h
@@ -47,15 +61,15 @@ module PhComposer
         if FaceGeometry.equivalent_full_face?(left, right, :plane_tolerance_m => plane_tolerance_m,
                                                            :angle_tolerance_degrees => angle_tolerance_degrees,
                                                            :point_tolerance_m => point_tolerance_m)
-          return Result.new(:kind => :full, :polygon_m => left.outer_loop, :area_m2 => left.area_m2)
+          return Result.new(:kind => :full, :regions_m => [left.loops_m], :area_m2 => left.area_m2)
         end
 
         shared = shared_region(left, right)
         # Two coplanar Faces pointing the same way are overlapping Zones whatever the size of the
         # region they share. Judging the size first would report a real modelling error as an ordinary
-        # skip, and "skipped" implies the solver would otherwise have paired them. An unsupported
-        # shape is left alone: there the solver never learned whether they overlap.
-        if aligned == :same && %i[partial sliver].include?(shared.kind)
+        # skip, and "skipped" implies the solver would otherwise have paired them. A result with no
+        # area is left alone: there the solver never learned whether they overlap.
+        if aligned == :same && shared.area_m2
           return Result.new(:kind => :same_normal, :area_m2 => shared.area_m2)
         end
 
@@ -70,17 +84,15 @@ module PhComposer
       end
 
       # The two outlines clipped against each other in their shared plane, with what each Face would
-      # be left holding. Both outlines must be convex: the clip needs a convex polygon to run at
-      # all, and a concave remainder is a shape this code cannot be trusted to decompose. A Face
-      # whose outline is concave still pairs on a full match, which needs no cut.
+      # be left holding. The clip needs two convex polygons to run at all; every other shape is laid
+      # over instead.
       def shared_region(left, right)
-        return unsupported("a Face with a hole is not cut by this solver") if left.holes.any? || right.holes.any?
-
         basis = plane_basis(left.normal, left.outer_loop.first)
-        subject = project(left.outer_loop, basis)
-        clip = project(right.outer_loop, basis)
-        return unsupported("a Face outline is not convex") unless convex?(subject) && convex?(clip)
+        subject, clip = [left, right].map { |face| face.loops_m.map { |loop| project(loop, basis) } }
+        return laid_over(subject, clip, basis) unless convex_shape?(subject) && convex_shape?(clip)
 
+        subject = subject.first
+        clip = clip.first
         # Sutherland-Hodgman reads "inside" from one winding. Projecting a Face onto its own plane
         # can yield either, depending on which way the plane's frame happens to fall, so the clip
         # polygon is turned counter-clockwise before it is used as a set of half-planes.
@@ -107,9 +119,69 @@ module PhComposer
         return sliver(area) if remainder_too_small?(left_rest) || remainder_too_small?(right_rest)
         return sliver(area) if (left_rest + right_rest).any? { |piece| minimum_width(piece) < MINIMUM_WIDTH_M }
 
-        Result.new(:kind => :partial, :polygon_m => unproject(polygon, basis), :area_m2 => area,
+        Result.new(:kind => :partial, :regions_m => [[unproject(polygon, basis)]], :area_m2 => area,
                    :left_remainders_m => left_rest.map { |piece| unproject(piece, basis) },
                    :right_remainders_m => right_rest.map { |piece| unproject(piece, basis) })
+      end
+
+      # The same decision for concave outlines and holes, where the two Faces may share several
+      # separate regions. Each part the overlay gives is one Face the host will make, so both
+      # thresholds are judged on it directly. One part under a threshold skips the whole pair.
+      def laid_over(subject, clip, basis)
+        subject, clip = [subject, clip].map { |loops| loops.map { |loop| PolygonOverlay.corners(loop) } }
+        parts = PolygonOverlay.call(subject, clip, ROUNDOFF_M)
+        return unsupported("the two outlines could not be compared") unless parts
+        return none if parts.shared.empty?
+
+        area = parts.shared.sum { |part| PolygonOverlay.area(part) }
+        return sliver(area) if parts.to_a.flatten(1).any? { |part| part_too_small?(part) }
+        if parts.shared.any? { |part| PolygonOverlay.pinched?(part, ROUNDOFF_M) }
+          return unsupported("the shared region touches itself at a point", area)
+        end
+        unless outlines_to_draw(subject, parts.shared, parts.left_rest) &&
+               outlines_to_draw(clip, parts.shared, parts.right_rest)
+          return unsupported("the cut would have to run round a hole in a Face", area)
+        end
+
+        left_rest, right_rest = [parts.left_rest, parts.right_rest].map do |rest|
+          rest.map { |part| unproject(part.first, basis) }
+        end
+        Result.new(:kind => left_rest.empty? && right_rest.empty? ? :full : :partial, :partition => true,
+                   :regions_m => parts.shared.map { |part| part.map { |loop| unproject(loop, basis) } },
+                   :area_m2 => area, :left_remainders_m => left_rest, :right_remainders_m => right_rest)
+      end
+
+      def part_too_small?(part)
+        PolygonOverlay.area(part) < MINIMUM_AREA_M2 || PolygonOverlay.narrower_than?(part, MINIMUM_WIDTH_M)
+      end
+
+      # The outlines that cut `face` into its shared regions and what is left, largest first, or nil
+      # when there is no safe set.
+      #
+      # An outline is never drawn round a hole the Face already has, because nobody has measured
+      # whether the host would keep that hole or fill it. A region round such a hole is left standing
+      # by cutting away everything beside it. An outline the earlier cuts already made is not drawn
+      # again.
+      def outlines_to_draw(face, regions, rest)
+        drawn = if face.length == 1
+                  regions.flatten(1)
+                else
+                  ringed, plain = regions.partition { |region| region.length > 1 }
+                  beside = ringed.empty? ? plain : plain + rest
+                  return nil if ringed.length > 1 || beside.any? { |part| part.length > 1 }
+
+                  beside.map(&:first)
+                end
+        parts = [face]
+        drawn.sort_by.with_index { |outline, index| [-polygon_area(outline), index] }.select do |outline|
+          next false if parts.any? { |part| FaceGeometry.loop_equal?(part.first, outline, ROUNDOFF_M) }
+
+          cuts = parts.map { |part| PolygonOverlay.call(part, [outline], ROUNDOFF_M) }
+          return nil unless cuts.all?
+
+          parts = cuts.flat_map { |cut| cut.shared + cut.left_rest }
+          true
+        end
       end
 
       # What one side keeps, judged per Face the host will actually make.
@@ -172,16 +244,44 @@ module PhComposer
 
       # Plan every shared region on one original Face together. Pairwise-valid cuts can leave a
       # sliver between neighbours, so the final remainder must be checked after all subtractions.
-      # The convex pieces are an upper bound on native remainder Faces, not an assumed host result.
-      def partition(geometry, polygons_m)
-        return nil if geometry.holes.any?
-
+      # `outlines_m` is what to draw on the Face; an empty list means it is the shared region already.
+      def partition(geometry, regions_m)
         basis = plane_basis(geometry.normal, geometry.outer_loop.first)
-        original = project(geometry.outer_loop, basis)
-        return nil unless convex?(original)
+        original, *regions = [geometry.loops_m, *regions_m].map do |loops|
+          loops.map { |loop| project(loop, basis) }
+        end
+        unless [original, *regions].all? { |shape| convex_shape?(shape) }
+          return outline_partition(original, regions, basis)
+        end
 
-        polygons = polygons_m.map { |polygon| project(polygon, basis) }
-        return nil if polygons.any? { |polygon| !convex?(polygon) || too_small?(polygon) }
+        convex_partition(original.first, regions.map(&:first), regions_m.map(&:first))
+      end
+
+      def outline_partition(original, regions, basis)
+        original, *regions = [original, *regions].map { |loops| loops.map { |loop| PolygonOverlay.corners(loop) } }
+        rest = regions.reduce([original]) { |parts, region| parts && without(parts, region) }
+        return nil unless rest
+
+        area = PolygonOverlay.area(original)
+        rest_area = rest.sum { |part| PolygonOverlay.area(part) }
+        # Regions that overlap each other, or reach outside the Face, add up to more than the Face.
+        total = rest_area + regions.sum { |region| PolygonOverlay.area(region) }
+        return nil if (total - area).abs > area_tolerance(area)
+        return nil if (regions + rest).any? { |part| part_too_small?(part) }
+
+        outlines = outlines_to_draw(original, regions, rest)
+        outlines && { :remainder_count => rest.length, :remainder_area_m2 => rest_area,
+                      :outlines_m => outlines.map { |outline| unproject(outline, basis) } }
+      end
+
+      def without(parts, region)
+        cuts = parts.map { |part| PolygonOverlay.call(part, region, ROUNDOFF_M) }
+        cuts.flat_map(&:left_rest) if cuts.all?
+      end
+
+      # The convex pieces are an upper bound on native remainder Faces, not an assumed host result.
+      def convex_partition(original, polygons, polygons_m)
+        return nil if polygons.any? { |polygon| too_small?(polygon) }
 
         polygons.combination(2).each do |left, right|
           intersection = clip_polygon(left, counter_clockwise(right))
@@ -196,11 +296,19 @@ module PhComposer
           remainder = remainder.flat_map { |piece| difference(piece, polygon) }
         end
         total = remainder.sum { |piece| polygon_area(piece) } + polygons.sum { |piece| polygon_area(piece) }
-        return nil if (total - polygon_area(original)).abs > [1.0e-6, polygon_area(original) * 1.0e-8].max
+        return nil if (total - polygon_area(original)).abs > area_tolerance(polygon_area(original))
         return nil if remainder_too_small?(remainder)
         return nil if remainder.any? { |piece| minimum_width(piece) < MINIMUM_WIDTH_M }
 
-        { :remainder_count => remainder.length, :remainder_area_m2 => remainder.sum { |piece| polygon_area(piece) } }
+        rest_area = remainder.sum { |piece| polygon_area(piece) }
+        # Regions that cover the Face leave the last one standing once the others are cut.
+        { :remainder_count => remainder.length, :remainder_area_m2 => rest_area,
+          :outlines_m => rest_area <= 1.0e-7 ? polygons_m[0...-1] : polygons_m }
+      end
+
+      # How far the parts of a cut Face may add up from the whole, before and after the host cuts it.
+      def area_tolerance(area_m2)
+        [1.0e-6, area_m2 * 1.0e-8].max
       end
 
       # Sutherland-Hodgman: carry the subject through one half-plane per clip edge.
@@ -242,6 +350,10 @@ module PhComposer
 
       def cross(origin, target, point)
         ((target[0] - origin[0]) * (point[1] - origin[1])) - ((target[1] - origin[1]) * (point[0] - origin[0]))
+      end
+
+      def convex_shape?(loops)
+        loops.length == 1 && convex?(loops.first)
       end
 
       # Counter-clockwise, so a clip polygon's inside test has one sign. A degenerate outline is not
@@ -371,11 +483,12 @@ module PhComposer
                    :reason => "the shared region is under #{MINIMUM_AREA_M2} m2 or #{MINIMUM_WIDTH_M} m wide")
       end
 
-      def unsupported(reason)
-        Result.new(:kind => :unsupported, :reason => reason)
+      def unsupported(reason, area = nil)
+        Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :cut, :remainder_too_small?, :connected,
+      private_class_method :shared_region, :laid_over, :part_too_small?, :outlines_to_draw, :outline_partition,
+                           :without, :convex_partition, :convex_shape?, :cut, :remainder_too_small?, :connected,
                            :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,
                            :polygon_area, :minimum_width, :distance_to_segment, :distance,
