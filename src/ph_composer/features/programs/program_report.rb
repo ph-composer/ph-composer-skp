@@ -33,7 +33,8 @@ module PhComposer
                                               count(row["occupants"])]
                                            end)
         end
-        [Export::ReportHtml.section("Programs", html + floor_areas(result.fetch("rooms", []), display_units))]
+        rooms = result.section(ProgramExport::ROOMS).fetch("rooms", [])
+        [Export::ReportHtml.section("Programs", html + floor_areas(rooms, display_units))]
       end
 
       # The one area a Program's people, ventilation and equipment per floor area multiply, in the Programs view and

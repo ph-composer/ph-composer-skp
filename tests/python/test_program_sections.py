@@ -9,7 +9,10 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from ph_composer_translation import stack
+from ph_composer_translation.program_sections import ROOMS_SECTION_ID, RoomProgramSection
 from test_certification_sections import run
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "programs" / "extraction.json"
@@ -147,3 +150,30 @@ def test_a_fractional_bedroom_count_reaches_the_people_extension_as_entered() ->
     assert reloaded.properties.energy.people.properties.ph.number_bedrooms == 1.5
     rows = {row["zone_id"]: row for row in result["ph_composer.programs.export.rooms"]["rooms"]}
     assert rows[room["id"]]["number_bedrooms"] == 1.5
+
+
+@pytest.mark.parametrize(("change", "refused"), [(0.0, False), (0.00009, False), (0.0003, True), (-0.0003, True)])
+def test_conformance_holds_the_reported_floor_area_to_honeybees(change: float, refused: bool) -> None:
+    result = run(extraction())
+    reloaded = model(result)
+    fields = result[ROOMS_SECTION_ID]
+    row = next(row for row in fields["rooms"] if row["name"] == "Living")
+    row["floor_area_m2"] = 20.0 * (1 + change)
+    if refused:
+        with pytest.raises(ValueError, match="m² of floor"):
+            RoomProgramSection().conformance(reloaded, fields)
+    else:
+        RoomProgramSection().conformance(reloaded, fields)
+
+
+def test_conformance_takes_a_room_with_no_floor_and_refuses_one_reported_with_some() -> None:
+    result = run(extraction())
+    reloaded = model(result)
+    fields = result[ROOMS_SECTION_ID]
+    room = next(room for room in reloaded.rooms if room.display_name == "Living")
+    floor = next(face for face in room.faces if face.type.name == "Floor")
+    floor.type = stack.load("honeybee.facetype").face_types.wall
+    with pytest.raises(ValueError, match="m² of floor"):
+        RoomProgramSection().conformance(reloaded, fields)
+    next(row for row in fields["rooms"] if row["name"] == "Living")["floor_area_m2"] = 0.0
+    RoomProgramSection().conformance(reloaded, fields)

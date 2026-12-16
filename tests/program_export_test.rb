@@ -328,6 +328,23 @@ class ProgramExportTest < PhComposerTestCase
                                                                           .merge("v_sup_m3h" => 60.0))
     assert_empty short.call(preflight)
     refute_includes extract.findings.map { |finding| finding.fetch("code") }, "programs.floor_area_short"
+
+    # With lighting per floor area too, each finding names only the Zones that take every load it lists.
+    lit = create_program("Lit store", "people" => { "people_per_area" => 0.0 },
+                                      "lighting" => { "watts_per_area" => 5.0 },
+                                      "service_hot_water" => { "flow_per_area" => 0.0 },
+                                      "ventilation" => { "flow_per_area" => 0.001 })
+    both = [reference("Bedroom"), reference("Kitchen")]
+    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => both, "choice" => "none"))
+    completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => both, "program_id" => lit))
+    zone_faces("Kitchen").each do |face|
+      record = Z::Faces::FACE_STORE.read(face)
+      Z::Faces::FACE_STORE.write(face, record.merge("face_type" => "Wall")) if record.fetch("face_type") == "Floor"
+    end
+    messages = short.call(preflight).map { |finding| finding.fetch("message") }.sort
+    assert_equal 2, messages.length, messages.inspect
+    assert_match(/\ABedroom have .*\(lighting\)/, messages.first)
+    assert_match(/\AKitchen have .*\(lighting, ventilation\)/, messages.last)
   end
 
   # A Floor the Faces section leaves out, one with no boundary condition, counts no area in the preflight either.
@@ -372,12 +389,14 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal "record.unreadable", assert_raises(PhComposer::Export::Blocked) { extract }.code
   end
 
-  def test_the_report_lists_each_segments_set_points_and_dwellings_in_the_display_units
-    result = { "set_points" => [{ "export_identifier" => "bseg_a", "name" => "House", "winter_c" => 20.0,
+  def test_the_report_lists_set_points_dwellings_and_zone_floor_areas_in_the_display_units
+    fields = { "set_points" => [{ "export_identifier" => "bseg_a", "name" => "House", "winter_c" => 20.0,
                                   "summer_c" => 25.0 }],
                "dwellings" => [{ "export_identifier" => "bseg_a", "name" => "House", "units" => 1, "bedrooms" => 3,
-                                 "occupants" => nil }],
-               "rooms" => [{ "zone_id" => "zon_a", "name" => "Living", "floor_area_m2" => 20.0 }] }
+                                 "occupants" => nil }] }
+    rooms = { "rooms" => [{ "zone_id" => "zon_a", "name" => "Living", "floor_area_m2" => 20.0 }] }
+    contributor = PhComposer::Registry.current.export_contributors.fetch(E::SET_POINTS)
+    result = PhComposer::Export::ResultView.new({ E::SET_POINTS => fields, E::ROOMS => rooms }, contributor)
     si = P::ProgramReport.call(result, "SI").join
     assert_match(/Heating \(°C\)/, si)
     assert_match(%r{<td>20\.0</td>}, si)
@@ -387,7 +406,7 @@ class ProgramExportTest < PhComposerTestCase
     ip = P::ProgramReport.call(result, "IP").join
     assert_match(%r{<td>68\.0</td>}, ip)
     assert_match(%r{Gross floor area \(ft²\).*<td>215\.3</td>}m, ip)
-    assert_empty P::ProgramReport.call({ "set_points" => [] }, "SI")
+    assert_empty P::ProgramReport.call(PhComposer::Export::ResultView.new({}, contributor), "SI")
   end
 
   def test_the_locate_command_opens_the_zones_view_with_its_zones

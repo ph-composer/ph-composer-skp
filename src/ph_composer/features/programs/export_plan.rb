@@ -172,10 +172,11 @@ module PhComposer
         end
       end
 
-      # The Zones whose Program sets a value per floor area that their Floor Faces do not stand for, one finding per
-      # Program and cause: no Floor Face at all, so the value exports as nothing, or Spaces with more floor than the
-      # Floor Faces, as in a Zone of several storeys, whose upper floors honeybee does not count. A Phius rule's
-      # loads are left out: they are worked out over the Dwelling first, so their totals hold whatever the area.
+      # The Zones whose Program sets a value per floor area that their Floor Faces do not stand for: no Floor Face at
+      # all, so the value exports as nothing, or Spaces with more floor than the Floor Faces, as in a Zone of several
+      # storeys, whose upper floors honeybee does not count. One finding per Program, cause and loads affected, so
+      # each names only Zones that take every load it lists. A Phius rule's loads are left out: they are worked out
+      # over the Dwelling first, so their totals hold whatever the area.
       def floor_findings(rows)
         short = rows.select { |row| row.program && !floor_loads(row).empty? }.group_by do |row|
           floor = row.input.room_floor_area_m2
@@ -184,14 +185,14 @@ module PhComposer
           :several if row.input.floor_area_m2 > floor * SPACES_OVER_FLOOR
         end
         %i[none several].flat_map do |cause|
-          short.fetch(cause, []).group_by(&:program_id).map do |program_id, used|
-            warn("programs.floor_area_short", program_id, floor_message(cause, used), used.map { |row| row.zone.id })
+          short.fetch(cause, []).group_by { |row| [row.program_id, floor_loads(row)] }.map do |(id, loads), used|
+            warn("programs.floor_area_short", id, floor_message(cause, used, loads.join(", ")),
+                 used.map { |row| row.zone.id })
           end
         end
       end
 
-      def floor_message(cause, used)
-        loads = used.flat_map { |row| floor_loads(row) }.uniq.join(", ")
+      def floor_message(cause, used, loads)
         program = Words.possessive(used.first.program.fetch("name"))
         if cause == :none
           return "#{names(used)} have no Floor Face, so #{program} values per floor area (#{loads}) export as " \
