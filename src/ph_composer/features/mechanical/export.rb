@@ -21,14 +21,16 @@ module PhComposer
       # One result row per pair: what conformance reads back and the report shows. The Python section's test holds
       # its rows to these keys (tests/fixtures/mechanical/result_fields.json).
       ROW_FIELDS = %w[id item_id zone_id zone_name display_name system_identifier unit_identifier].freeze
-      RESULT_FIELDS = { "ventilation" => (ROW_FIELDS + VentilationPlan::UNIT_FIELDS).freeze }.freeze
+      RESULT_FIELDS = { "ventilation" => (ROW_FIELDS + VentilationPlan::UNIT_FIELDS +
+                                            [VentilationPlan::BYPASS_ENTERED]).freeze }.freeze
       RESULT = RESULT_FIELDS.transform_values { |keys| [PhComposer::Export::Privacy.fields(keys)] }.freeze
       # A blocked export names this many of its reasons, and counts the rest.
       BLOCKING_SHOWN = 3
       # Findings about a Zone the export writes as it is, which the preflight alone reports; the run carries its
       # warnings into the result. The export notes only what it leaves out or writes for an item.
       PREFLIGHT_ONLY = [Codes::ZONE_UNVENTILATED].freeze
-      REPORT_COLUMNS = ["Ventilator", "Serves", "Quantity", "Sensible recovery", "Latent recovery"].freeze
+      REPORT_COLUMNS = ["Ventilator", "Serves", "Quantity", "Sensible recovery", "Latent recovery",
+                        "Summer bypass"].freeze
 
       module_function
 
@@ -121,7 +123,13 @@ module PhComposer
                                                                                :system => display_units)
         [unit.fetch("display_name"), pairs.map { |row| row.fetch("zone_name") }.sort.join(", "),
          unit.fetch("quantity").to_s, format("%.2f", unit.fetch("sensible_heat_recovery")),
-         format("%.2f", unit.fetch("latent_heat_recovery")), format("%.2f", efficiency)]
+         format("%.2f", unit.fetch("latent_heat_recovery")), summer_bypass(unit), format("%.2f", efficiency)]
+      end
+
+      # A unit whose summer bypass was never entered exports as having one, and says so.
+      def summer_bypass(unit)
+        shown = unit.fetch("has_summer_bypass") ? "Yes" : "No"
+        unit.fetch(VentilationPlan::BYPASS_ENTERED) ? shown : "#{shown} (not entered)"
       end
     end
   end

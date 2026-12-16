@@ -878,7 +878,8 @@ names Zones, Spaces, Programs, the Zone record or `serves/` (`tests/mechanical_d
   links and source; `manufacturer` and `model` (text or null, absent by default); `quantity` (integer, at least 1,
   default 1); `sensible_heat_recovery` and `latent_heat_recovery` (0 to 1, default 0); `electric_efficiency_wh_m3`
   (at least 0, Wh/m³, default 0.55); `frost_protection_reqd` (default true); `temperature_below_defrost_used_c`
-  (°C, default -5); `in_conditioned_space` (default true); and two optional fields absent by default,
+  (°C, default -5); `in_conditioned_space` (default true); and three optional fields absent by default,
+  `has_summer_bypass` (true, false or null: whether the unit can bypass its heat recovery core in summer),
   `subsoil_heat_exchange_efficiency` (0 to 1 or null) and `preheated_intake_temperature_c` (°C or null). It stores no
   system type and no rated flow.
 
@@ -1167,14 +1168,16 @@ as Programs claims its assignment. A payload is claimed once, so this section cl
 `projection` is every Zone once with its slots (`ExportZones`, `features/mechanical/export_zones.rb`), which each
 other mechanical section requires this one to read. `VentilationPlan` (`features/mechanical/ventilation_plan.rb`) works the export out
 in pure Ruby over each Zone once (its first occurrence by path) and the stored Ventilators: one record per
-(Ventilator, exported Zone) pair, with id `<vnt id>_<zon id>`, the Ventilator's values and `user_data`, and the
+(Ventilator, exported Zone) pair, with id `<vnt id>_<zon id>`, the Ventilator's values and `user_data`, its summer bypass
+as exported (`has_summer_bypass`, true where none was entered, honeybee-ph's default) with `summer_bypass_entered`, and the
 identifiers derived from its id, `system_identifier` the Ventilator id and `unit_identifier` that id with `_unit`, so
 every pair of one Ventilator carries equal values. The Python section
 (`python/ph_composer_translation/mechanical_sections.py`, required for export) builds each pair's own
 `PhVentilationSystem`, `sys_type` 1 and no ducts, holding a `Ventilator` with the record's values and `user_data`, and
 attaches it to the Zone's Room with `set_ventilation_system`; honeybee-ph reloads one system for the shared
-identifiers and PHX keys one device. Its result rows (`ventilation`: the pair's ids, the Zone's name and the unit's
-values) are what `conformance` reads back: each row's Room holds its system with those identifiers, `sys_type` 1 and
+identifiers and PHX keys one device, which WUFI-Passive and METr give the opposite of the bypass (`NoSummerBypass`,
+`noSByP`). Its result rows (`ventilation`: the pair's ids, the Zone's name, the unit's
+values and `summer_bypass_entered`) are what `conformance` reads back: each row's Room holds its system with those identifiers, `sys_type` 1 and
 the unit's values, one Ventilator carries one identifier on every Room, and no Room holds a system the run did not
 report. A record value out of range is a `RecordError`, so `object.unavailable` blocks the pair. The same plan answers
 `ph_composer.mechanical.preflight`, after a blocking row for each unreadable Ventilator (`record.unreadable`), each
@@ -1186,8 +1189,8 @@ with the code and object the export uses:
 `mechanical.item_across_segments` a Ventilator written to Zones in two Building Segments, each Segment's model
 carrying the whole item, and `mechanical.zone_unventilated` a Zone written with no system. The export notes all but
 the last, which the preflight alone reports and the run carries into the result. The report's
-"Mechanical: Ventilators" section lists each exported Ventilator with the Zones it serves, its quantity and
-efficiencies, from the Python result, and one line of the `mechanical.item_unserved` findings.
+"Mechanical: Ventilators" section lists each exported Ventilator with the Zones it serves, its quantity,
+efficiencies and summer bypass, "(not entered)" where the default stands, from the Python result, and one line of the `mechanical.item_unserved` findings.
 
 **Hot water export.** `ph_composer.mechanical.export.hot_water` (section version 1,
 `features/mechanical/hot_water_export.rb`) requires the Zones section and the Ventilator export, whose projection
@@ -1308,7 +1311,9 @@ kitchen hood's or dryer's for one unit, whose yearly exhaust the target takes fr
 like every settings section (`features/mechanical/segment/settings.rb`; EXTENSIBILITY, "Building Segment
 settings"): `mechanical_cooling`, `mech_room_temp_c`, `summer_bypass_mode` (`none`, `temperature_controlled`,
 `enthalpy_controlled`, `always`), `ventilation_system_ach` (0 or more, or null), `daytime_window_ach` and
-`nighttime_window_ach` (0 or more), all six and nothing else. A Segment with none, or one this version does not
+`nighttime_window_ach` (0 or more), all six and nothing else. `summer_bypass_mode` keeps honeybee-ph's name; it is the
+summer heat recovery mode, `always` meaning never bypassed, and the panel labels it **Summer heat recovery**. Whether a unit
+has a bypass is the Ventilator's `has_summer_bypass`. A Segment with none, or one this version does not
 understand, reads honeybee-ph's defaults (`false`, 20.0, `always`, null, 0.0, 0.0), which
 `ph_composer.mechanical.segment.get` answers. The switch is entered, never worked out from the heat pumps.
 `ph_composer.mechanical.export.segments` (section version 1, `features/mechanical/segment_export.rb`) claims the

@@ -100,6 +100,7 @@ UNIT_ATTRIBUTES = dict(
             "electric_efficiency",
             "frost_protection_reqd",
             "temperature_below_defrost_used",
+            "has_summer_bypass",
             "in_conditioned_space",
             "subsoil_heat_exchange_efficiency",
             "preheated_intake_temperature_c",
@@ -202,6 +203,7 @@ def row(item: TranslatedVentilation) -> dict[str, JSONValue]:
     }
     for key in UNIT_FIELDS:
         values[key] = getattr(record, key)
+    values["summer_bypass_entered"] = record.summer_bypass_entered
     return values
 
 

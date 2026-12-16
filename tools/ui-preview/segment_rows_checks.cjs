@@ -291,7 +291,7 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await setPanelSize(page, 1280, 800);
   await mechanical.getByRole("checkbox", { name: "Mechanical cooling", exact: true }).check();
   await mechanical.getByRole("textbox", { name: "Mechanical room temperature", exact: true }).fill("18.5");
-  await mechanical.getByRole("combobox", { name: "Summer bypass", exact: true }).selectOption("enthalpy_controlled");
+  await mechanical.getByRole("combobox", { name: "Summer heat recovery", exact: true }).selectOption("enthalpy_controlled");
   await mechanical.getByRole("textbox", { name: "Windows, nighttime air changes", exact: true }).fill("1.5");
   await settings.getByRole("button", { name: "Save", exact: true }).click();
   await settings.waitFor({ state: "detached" });

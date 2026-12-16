@@ -21,6 +21,7 @@ UNIT_FIELDS = (
     "electric_efficiency_wh_m3",
     "frost_protection_reqd",
     "temperature_below_defrost_used_c",
+    "has_summer_bypass",
     "in_conditioned_space",
     "subsoil_heat_exchange_efficiency",
     "preheated_intake_temperature_c",
@@ -41,6 +42,9 @@ class VentilationRecord:
     electric_efficiency_wh_m3: float
     frost_protection_reqd: bool
     temperature_below_defrost_used_c: float
+    has_summer_bypass: bool
+    #: Whether the user entered the summer bypass, or the unit has Ruby's default.
+    summer_bypass_entered: bool
     in_conditioned_space: bool
     subsoil_heat_exchange_efficiency: float | None
     preheated_intake_temperature_c: float | None
@@ -71,6 +75,8 @@ class VentilationRecord:
             efficiency,
             flag(raw.get("frost_protection_reqd"), f"{label} frost_protection_reqd"),
             as_number(raw.get("temperature_below_defrost_used_c"), f"{label} temperature_below_defrost_used_c"),
+            flag(raw.get("has_summer_bypass"), f"{label} has_summer_bypass"),
+            flag(raw.get("summer_bypass_entered"), f"{label} summer_bypass_entered"),
             flag(raw.get("in_conditioned_space"), f"{label} in_conditioned_space"),
             None if subsoil is None else fraction(subsoil, f"{label} subsoil_heat_exchange_efficiency"),
             None if preheated is None else as_number(preheated, f"{label} preheated_intake_temperature_c"),

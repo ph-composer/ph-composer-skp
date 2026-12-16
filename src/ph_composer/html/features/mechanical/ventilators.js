@@ -18,9 +18,12 @@ function (panel, ui, fields, units, preferences, colourBy, systems, serves, opti
   var columns = [["quantity", "Quantity"], ["sensible_heat_recovery", "Sensible recovery"],
     ["latent_heat_recovery", "Latent recovery"], ["electric_efficiency_wh_m3", "Electric efficiency"],
     ["frost_protection_reqd", "Frost protection"], ["temperature_below_defrost_used_c", "Defrost below"],
-    ["in_conditioned_space", "In conditioned space"], ["serves", "Serves"], ["supply_m3h", "Supply"],
-    ["extract_m3h", "Extract"]];
+    ["has_summer_bypass", "Summer bypass"], ["in_conditioned_space", "In conditioned space"], ["serves", "Serves"],
+    ["supply_m3h", "Supply"], ["extract_m3h", "Extract"]];
   var BOOLEANS = ["frost_protection_reqd", "in_conditioned_space"];
+  /* Whether the unit has a summer bypass; one never entered exports as having it. */
+  var BYPASS = "has_summer_bypass";
+  var BYPASS_CHOICES = [{ value: "", label: "Yes (default)" }].concat(equipment.YES_NO);
   var FRACTIONS = ["sensible_heat_recovery", "latent_heat_recovery"];
   var OPTIONAL = [
     { key: "subsoil_heat_exchange_efficiency", label: "Subsoil heat exchanger",
@@ -33,12 +36,18 @@ function (panel, ui, fields, units, preferences, colourBy, systems, serves, opti
     if (field === "supply_m3h" || field === "extract_m3h") return (record.balance || {})[field];
     if (field === "serves") return (record.zones || []).map(function (zone) { return zone.name; }).join(", ");
     var stored = record.values[field];
+    if (field === BYPASS) return typeof stored === "boolean" ? String(stored) : "";
     return BOOLEANS.indexOf(field) >= 0 ? String(stored !== false) : stored;
   }
   /* Typed or pasted text as the update sends it: an integer quantity, a yes or no. Anything else is refused before
      it is sent. */
   function normalize(field, text) {
     if (BOOLEANS.indexOf(field) >= 0) return equipment.yesNo(text);
+    if (field === BYPASS) {
+      return equipment.choice(BYPASS_CHOICES, text, function (chosen) {
+        return chosen === "" ? null : chosen === "true";
+      });
+    }
     if (field === "quantity") return equipment.wholeNumber(text, 1);
     return undefined;
   }
@@ -66,7 +75,7 @@ function (panel, ui, fields, units, preferences, colourBy, systems, serves, opti
       section: SECTION, label: LABEL, className: "mech-ventilators-table", locate: "ventilator_ids",
       columns: columns,
       editable: ["quantity", "sensible_heat_recovery", "latent_heat_recovery", "electric_efficiency_wh_m3",
-        "frost_protection_reqd", "temperature_below_defrost_used_c", "in_conditioned_space"],
+        "frost_protection_reqd", "temperature_below_defrost_used_c", BYPASS, "in_conditioned_space"],
       replacement: { replacement: true, allowClear: true, usedOn: "Zone",
         usage: function (state, id) { return self.usage(id); } },
       parts: [this.picker, this.optional], repainted: function () { self.retarget(); },
@@ -74,12 +83,13 @@ function (panel, ui, fields, units, preferences, colourBy, systems, serves, opti
         quantities: { sensible_heat_recovery: FRACTION, latent_heat_recovery: FRACTION,
           electric_efficiency_wh_m3: EFFICIENCY, temperature_below_defrost_used_c: TEMPERATURE,
           supply_m3h: AIRFLOW, extract_m3h: AIRFLOW },
-        selectFields: { frost_protection_reqd: equipment.YES_NO, in_conditioned_space: equipment.YES_NO },
+        selectFields: { frost_protection_reqd: equipment.YES_NO, [BYPASS]: BYPASS_CHOICES,
+          in_conditioned_space: equipment.YES_NO },
         normalize: normalize, validate: validate,
         placeholder: "Tag, model or Zone", search: searchText,
         defaultWidths: { quantity: 84, sensible_heat_recovery: 132, latent_heat_recovery: 124,
           electric_efficiency_wh_m3: 168, frost_protection_reqd: 128, temperature_below_defrost_used_c: 140,
-          in_conditioned_space: 160, serves: 220, supply_m3h: 112, extract_m3h: 112 },
+          [BYPASS]: 140, in_conditioned_space: 160, serves: 220, supply_m3h: 112, extract_m3h: 112 },
         rawValue: function (row, field) {
           if (BOOLEANS.indexOf(field) >= 0) return row.record.values[field] !== false;
           return equipment.stored(row.record, field);
@@ -87,7 +97,7 @@ function (panel, ui, fields, units, preferences, colourBy, systems, serves, opti
         columnMenus: { sort: ["name", "quantity", "sensible_heat_recovery", "latent_heat_recovery",
           "electric_efficiency_wh_m3", "temperature_below_defrost_used_c", "serves", "supply_m3h", "extract_m3h",
           "manufacturer", "model", "notes"],
-        filter: ["name", "frost_protection_reqd", "in_conditioned_space", "manufacturer", "model"] },
+        filter: ["name", "frost_protection_reqd", BYPASS, "in_conditioned_space", "manufacturer", "model"] },
         headerActions: function (field, state) { return toggles.actions(state, field); },
         value: value
       },
