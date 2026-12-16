@@ -421,14 +421,16 @@ class SaveTest(unittest.TestCase):
         )
         with TemporaryDirectory() as folder:
             (Path(folder) / "a.skp").write_text("before")
-            script = f"{stub}value = ({hb.SAVE_ACTIVE}); puts value.inspect, $action"
+            # The seeded names stand for another script's, in the binding every bridge request shares.
+            seeded = f"{stub}m = before = stamp = 1; value = ({hb.SAVE_ACTIVE}); "
+            script = f"{seeded}puts value.inspect, $action, [m, before, stamp].sum"
             return subprocess.run(["ruby", "-e", script], capture_output=True, text=True, check=False, cwd=folder)
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the save step")
-    def test_it_saves_through_the_menu_action_and_never_model_save(self) -> None:
+    def test_it_saves_through_the_menu_action_and_leaves_the_shared_binding_alone(self) -> None:
         done = self.save(action='File.write("a.skp", "after it")')
 
-        self.assertEqual(done.stdout.split(), [":saved", "saveDocument:"], done.stderr)
+        self.assertEqual(done.stdout.split(), [":saved", "saveDocument:", "3"], done.stderr)
 
     @unittest.skipUnless(shutil.which("ruby"), "needs a ruby to run the save step")
     def test_a_save_that_wrote_nothing_fails(self) -> None:
