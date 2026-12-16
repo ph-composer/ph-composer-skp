@@ -19,6 +19,8 @@ module PhComposer
         "space.offset_from_zone" => "A Space's Floor Segments lie outside its Zone's extents; it exports as drawn.",
         "space.nothing_to_create" => "None of the Faces given can become a Space.",
         "space.number_duplicate" => "Two Spaces in one Zone share a number.",
+        "space.outside_version" => "A Space is outside every Building Version, so no list shows it and no export " \
+                                   "carries it. ph_composer.spaces.adopt_outside moves it into the active version.",
         "space.outside_zone" => "A Space is hosted in no Zone.",
         "space.zone_left_out" => "A Space is in a Zone in no Building Segment, so export leaves it out with its " \
                                  "Zone.",

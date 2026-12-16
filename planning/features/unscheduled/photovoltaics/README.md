@@ -1,0 +1,35 @@
+# Photovoltaic systems
+
+DATE: 2026-12-16
+STATUS: Scoped. Five stages; PV-U1 is released, PV-01 and PV-02 are ready to build, and PV-U2 is held for Ed. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
+
+The Mechanical tab gets a Photovoltaics table. Each array has a capacity in kW, a typed annual production and a
+utilization factor, and belongs to one Building Segment. Arrays export once each to HBJSON, and through PHX to METr
+and WUFI-Passive.
+
+## Read order
+
+1. [PRD.md](PRD.md): the job, the table, the values, the checks.
+2. [DECISIONS.md](DECISIONS.md): what was chosen for Ed, and what was rejected.
+3. [PLAN.md](PLAN.md): evidence, record shapes, export path, stages, tests and SketchUp rows.
+
+## Stages
+
+| Stage | Where | Scope | State |
+| --- | --- | --- | --- |
+| PV-01 | here | The array record, its Segment, export and checks, on today's pins | Not started |
+| PV-02 | here | The Photovoltaics table and the user guide | Not started; needs PV-01 |
+| PV-U1 | honeybee-ph | Location, on-site method and off-site kind on the device; the array size's unit corrected | Merged 2026-12-16, [honeybee_ph#165](https://github.com/PH-Tools/honeybee_ph/pull/165), 1.33.86 |
+| PV-U2 | PHX | Read the three, and write them to the right METr keys | Held for Ed: a WUFI XML that PHX wrote, converted to METr, would switch to METr's own PV calculator |
+| PV-03 | here | Location and method in the record, table, export and checks | Not started; needs PV-02 and PV-U2 released |
+
+PV-01 and PV-02 close most of #776 without waiting for a release: on-site arrays with a typed factor. PV-03 adds
+off-site systems and METr's own utilization calculator.
+
+## Related
+
+- [#773](https://github.com/ph-composer/ph-composer-skp/issues/773), the Phius 2024 programs: PV-03's program
+  checks read the program by name, so they cover 2024 once #773 adds it.
+- [#764](https://github.com/ph-composer/ph-composer-skp/issues/764), WUFI-Passive export.

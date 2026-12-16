@@ -41,11 +41,12 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 
 | Order | Issue | Scope | Priority | State |
 | --- | --- | --- | --- | --- |
-| A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | PR [#800](https://github.com/ph-composer/ph-composer-skp/pull/800): the translation draws an opening that touches its Face's edge in by 0.00101 mm; the fit check no longer reads a rounding step between neighbours as an overlap. Host check owed |
-| A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | [PR #801](https://github.com/ph-composer/ph-composer-skp/pull/801): the blended heat pump takes what the electric heaters leave, or the share entered in the Segment's settings; a preflight warning where the total is not 100% |
-| A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Not started |
-| A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Not started |
-| A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Not started |
+| A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | Not started |
+| A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | Merged 2026-12-16, [PR #801](https://github.com/ph-composer/ph-composer-skp/pull/801): the blended heat pump takes what the electric heaters leave, or the share entered in the Segment's settings; a preflight warning where the total is not 100% |
+| A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Merged 2026-12-16, [PR #803](https://github.com/ph-composer/ph-composer-skp/pull/803): Create Space outside the building places the Space in the active Building Version, as Make Zone does; a Space already left outside gets a finding and an action that moves it in. A panel button for that action is [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), P3 |
+| A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Merged 2026-12-16, [PR #805](https://github.com/ph-composer/ph-composer-skp/pull/805): a **Number of floors** under Phius certification in the Segment's settings, exported to HBJSON, METr and WUFI-Passive and listed in the Export report; a preflight warning where it is blank and the Zones are on several Levels. honeybee-ph's description of the field is corrected (1.33.86); PHX's still says above-grade stories |
+| A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Merged 2026-12-16, [PR #808](https://github.com/ph-composer/ph-composer-skp/pull/808): the Programs view works people and ventilation per floor area over the Zone's Floor Faces, the area honeybee and PHX use; the column, its tooltips and the Export report state it, and a preflight warning names a Zone whose Spaces have more floor |
+| A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | Not started; found while doing A5 |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Not started |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Not started |
@@ -60,16 +61,18 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 
 ## Group B: needs a change in honeybee-ph or PHX first
 
-A merge to `main` in either repository publishes a release to PyPI; Ed gave the go on 2026-12-16. Each fix goes upstream, is released, and then the pins here move (now PHX 1.61.9 and honeybee-ph
-1.33.77, behind 1.61.15 and 1.33.80).
+A merge to `main` in either repository publishes a release to PyPI; Ed gave the go on 2026-12-16. Each fix goes
+upstream, is released, and then the pins move here. [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809)
+moved them from PHX 1.61.9 and honeybee-ph 1.33.77 to 1.61.22 and 1.33.86, which hold every upstream fix below.
 
 | Order | Issue | Upstream part | Priority | State |
 | --- | --- | --- | --- | --- |
-| B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | Upstream merged: [PH-Tools/PHX#227](https://github.com/PH-Tools/PHX/pull/227), PHX 1.61.16. Open here until the pin moves |
-| B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Upstream merged: [honeybee_ph#159](https://github.com/PH-Tools/honeybee_ph/pull/159) (1.33.81) and [PHX#228](https://github.com/PH-Tools/PHX/pull/228) (1.61.17). Open here until the pins move and the panel has the field |
-| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18). Open here until the pins move and the list has both programs |
-| B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Not started |
-| B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | Not started |
+| B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): the pins moved, and the distribution's value follows the trunks in METr and WUFI-Passive. Upstream [PHX#227](https://github.com/PH-Tools/PHX/pull/227), 1.61.16 |
+| B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Upstream merged: [honeybee_ph#159](https://github.com/PH-Tools/honeybee_ph/pull/159) (1.33.81) and [PHX#228](https://github.com/PH-Tools/PHX/pull/228) (1.61.17); pins moved. Open here until the panel has the field |
+| B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18); pins moved. Open here until the list has both programs; done with B6 |
+| B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Upstream merged: [honeybee_ph#162](https://github.com/PH-Tools/honeybee_ph/pull/162) (1.33.83) and [PHX#231](https://github.com/PH-Tools/PHX/pull/231) (1.61.20), a user-defined heater with its own performance ratio and fuel factors; pins moved. Here: the entered UEF becomes EF first, for an electric tank |
+| B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): METr gets the climate's name for every Building Segment, and a climate the export does not write has none. Upstream [PHX#230](https://github.com/PH-Tools/PHX/pull/230), 1.61.19. Open until the name is seen in METr |
+| B6 | [#802](https://github.com/ph-composer/ph-composer-skp/issues/802) | None expected: the Site already carries the factors. The electricity source energy factor follows the certification program (1.8 now; Phius 2024 uses 2.014) | P1 | Not started; done with B3 |
 
 ## Group C: new features with design choices
 
@@ -79,13 +82,13 @@ ships the published formulas and typed limits, and takes location values from th
 
 | Order | Issue | What has to be decided | Priority | State |
 | --- | --- | --- | --- | --- |
-| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Not started |
-| C2 | [#781](https://github.com/ph-composer/ph-composer-skp/issues/781) | Phius limits: typed limits first; whether the location table can ship in a public repository | P1 | Not started |
-| C3 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Opaque doors and sleeves: a Window element or a new hosted type | P1 | Not started |
-| C4 | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) | Multifamily lighting and plug loads: inputs, common-area types, export form | P1 | Not started |
-| C5 | [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) | PV: on the Segment or a Zone; where capacity goes | P2 | Not started |
-| C6 | [#792](https://github.com/ph-composer/ph-composer-skp/issues/792) | Split walls at grade: plane or surface, areaway exemption (feeds C1) | P2 | Not started |
-| C7 | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Repeat PH-Navigator imports: how changes are shown and chosen | P2 | Not started |
+| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Planned: [foundation-interface](foundation-interface/README.md). Upstream FI-U1 merged: [PHX#233](https://github.com/PH-Tools/PHX/pull/233) (1.61.22) |
+| C2 | [#781](https://github.com/ph-composer/ph-composer-skp/issues/781) | Phius limits: typed limits first; whether the location table can ship in a public repository | P1 | Not started here. Upstream merged: [honeybee_ph#163](https://github.com/PH-Tools/honeybee_ph/pull/163) (1.33.84) and [PHX#232](https://github.com/PH-Tools/PHX/pull/232) (1.61.21), so a Segment can ask METr to calculate its limits. Typed limits with source notes come first |
+| C3 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Opaque doors and sleeves: a Window element or a new hosted type | P1 | Planned: [opaque-wall-elements](opaque-wall-elements/README.md). Upstream OE-U1 merged: [honeybee_ph#164](https://github.com/PH-Tools/honeybee_ph/pull/164) (1.33.85). OE-U2 is held for Ed, and the build needs PR #800 |
+| C4 | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) | Multifamily lighting and plug loads: inputs, common-area types, export form | P1 | Planned: [multifamily-loads](multifamily-loads/README.md), three stages, nothing upstream |
+| C5 | [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) | PV: on the Segment or a Zone; where capacity goes | P2 | Planned: [photovoltaics](photovoltaics/README.md). Upstream PV-U1 merged: [honeybee_ph#165](https://github.com/PH-Tools/honeybee_ph/pull/165) (1.33.86). PV-U2 is held for Ed; PV-01 and PV-02 need neither |
+| C6 | [#792](https://github.com/ph-composer/ph-composer-skp/issues/792) | Split walls at grade: plane or surface, areaway exemption (feeds C1) | P2 | Planned: [grade-split](grade-split/README.md), four stages; only GS-01 can merge without SketchUp |
+| C7 | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Repeat PH-Navigator imports: how changes are shown and chosen | P2 | Planned: [ph-navigator-reimport](ph-navigator-reimport/README.md), six stages; RI-01 to RI-04 can merge without SketchUp |
 | C8 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | Window comfort and condensation checks | P3 | Not started |
 | C9 | [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) | CAD underlay import and placement | P3 | Not started |
 
@@ -111,7 +114,24 @@ ships the published formulas and typed limits, and takes location values from th
 | #769 | A Segment whose heaters cover 100% or more exports its heat pump at 0% heating, with a warning | A new heater starts at 100%, so the heat pump would otherwise lose its heating unseen |
 | #769 | A Segment with no heating device gets no warning | Nothing there sets a coverage, and a new model would warn on every Segment |
 | #769 | An entered share exports as entered, even where the total is then not 100% | The warning names the number to enter; changing a typed value would hide it |
+| #790 | A Space created outside the building joins the active Building Version; it is not refused | Make Zone, Make Piping group and Make Ducting group already do this (BV-17), so one rule covers all four |
+| #790 | A Space left outside warns and does not block export | Zones outside the building do not block either (BV-35), and a user may keep one there on purpose |
+| #790 | Moving one such Space in is a new action, `spaces.adopt_outside`, which an agent may run | `building_versions.adopt_outside` moves everything at once, is reserved to the user, and has no button until BV-S4 |
+| #779 | The number of floors is a field of the Phius certification settings, not a section of its own | Phius asks for it beside the building category and use, which are there |
+| #779 | The settings say how many Levels the Segment's Zones are on and never enter the number | A Level is not always a full-height floor |
+| #779 | Left blank, it exports as 1 as before; the warning does not block, and a number that differs from the Levels gets none | An entered number is the user's |
+| #779 | Settings saved before the field existed stay valid and read blank | Requiring the field would block the export of every existing model with certification settings |
+| #795 | The screen moved to the export's area, the Zone's gross Floor Faces; no exported airflow changes | honeybee defines the rate against that area and the column's tooltip already said gross. Phius 2024 sets no rate per floor area: 1.3.4.2 (pp. 34-36) asks for airflow per person and per room, and the local code for non-residential |
+| #795 | A Zone of several storeys still exports its rate over its Floor Faces alone, now with a warning | Counting every storey needs a Program per Zone in the export. The warning says to make each storey a Zone or enter the airflows |
+| #795 | A Zone with no Spaces shows no ventilation, with the reason, instead of a number | PHX gives such a Zone none |
+| #795 | Air changes ([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)) and METr lighting ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)) are issues of their own | They use another volume and another area, and the fix may change exports. Lighting on screen keeps the Spaces' floor area, which METr matches where no Space is weighted |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
+| #772 | The source energy and CO2e factors sit on the heater | METr and WUFI-Passive store them on the user-defined device, not on the Site |
+| #674 | In PHX a blank climate name keeps METr's old text, User defined and Not defined, and the name PHPP uses is untouched | PHPP picks its own climate block by that name, so changing it would change PHPP files |
+| #674 | A climate the export does not write has no name in the HBJSON, in place of honeybee-ph's default, New York | PHX now passes the name to METr, where New York would read as a real station. The other default values stay honeybee-ph's |
+| #674 | The issue stays open until a station name is seen in METr | Its "Done when" asks for what METr shows after import, and no METr file has been loaded since the fix |
+| #774 | The pins moved to honeybee-ph 1.33.86 and PHX 1.61.22 on the day they were released | The 24-hour rule covers pnpm packages only. Both are our own, and each wheel matches the hash in `uv.lock` |
+| #774 | The METr warning about a Fan's quantity now names kitchen hoods and dryers only | From 1.61.14 PHX writes a user-defined Fan's flow times its quantity to METr and WUFI-Passive, so exports of such Fans with a quantity above 1 change and nothing is lost |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -120,6 +140,10 @@ ships the published formulas and typed limits, and takes location values from th
 - #777, [PR #800](https://github.com/ph-composer/ph-composer-skp/pull/800): the third review round still raised a P1, so
   the loop stops and Ed decides. An opening that passes its Face's edge by exactly 0.001 mm passes preflight and is
   refused by the translation. Recommended: accept it.
+- OE-U2, in the [opaque wall elements plan](opaque-wall-elements/PLAN.md): PHX reads Honeybee Doors as opaque
+  components. It changes the results of any HBJSON that already holds opaque Doors, from any tool.
+- PV-U2, in the [photovoltaics plan](photovoltaics/PLAN.md): PHX writes the location and utilization choices to the
+  right METr keys. A WUFI XML that PHX wrote, converted to METr, would then switch to METr's own PV calculator.
 
 ## Host rows owed
 
@@ -133,6 +157,42 @@ ships the published formulas and typed limits, and takes location values from th
   3. Set two heaters in that Segment to 10% and 20%, share automatic. Export METr, import the file and calculate: no
      "Space heating, sum of coverage not equal 1". Repeat with 30% and 35%: those sum to 0.9999999999999999 in the
      order PHX writes them, which shows whether METr has a tolerance.
+
+- #790, in a file with a Building Version whose Building Group is moved or rotated:
+  1. At the model root, draw a floor Face beside the building and choose **Create Space** from its context menu. The
+     Space is in the Spaces table, its Group is inside the Building Group, the floor has not moved, and its Volume has
+     no `space.volume_moved`. One Undo returns the loose Face.
+  2. Repeat with the Face drawn in an open plain Group beside the building. No earlier measurement covers placing a
+     Group from one open context into another closed Group.
+  3. Draw a Space inside the building, then cut it and paste it in place at the root. The Export tab names it; its
+     Locate frames it; `ph_composer.spaces.adopt_outside` returns it to the table where it stood, and one Undo
+     takes it back out. Repeat once with the Building Group open: the floor must not move.
+- #779, on a model with a Building Segment whose Zones are on two or more Levels:
+  1. `ph_composer.certification.export_preflight` has one `certification.floors_not_set` row for that Segment, and
+     `ph_composer.zones.options.all` gives its `usage.levels`.
+  2. Zones tab, the Segment's settings, **Phius certification**: the line under **Number of floors** names that many
+     Levels and the field is blank. Enter 3, Save. The warning goes; one Undo brings it back.
+  3. Enter 3 again and export HBJSON and METr. The report's Building Segments section says 3, and the METr file has
+     `nFloor` 3 for that Segment.
+- #795, on a model with a Zone whose Spaces cover less floor than its Floor Faces, its Program set to a ventilation
+  rate per floor area only, and its Spaces with no airflows of their own:
+  1. `ph_composer.programs.zones` gives that Zone `room_floor_area_m2` equal to the summed `area_m2` of its Floor rows
+     in `ph_composer.zones.faces.all`, larger than `floor_area_m2`, and `ventilation_m3h` equal to the rate times it.
+  2. Zones tab, **Programs**: **Gross floor area** shows that area, and the tooltip on **Ventilation** names it.
+  3. Export HBJSON and METr. The report's **Floor area for Program values** lists the same area, and the `dVFrSup`
+     values of that Zone's rooms in the METr file sum to the airflow on screen.
+  4. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
+     undo it. The area follows both times, and the panel refreshes about as fast as it does on the Geometry view.
+     Repeat with the Mechanical tab open.
+- #774 and #674, the new PHX and honeybee-ph. Headless Chromium 137 already converts a synthetic model with the shipped
+  wheels; these need SketchUp, then METr:
+  1. In SketchUp, export METr from a small synthetic model with a named station and two Building Segments, and with one
+     trunk, a branch and a twig, Demand recirculation off. The report names PHX 1.61.22 and honeybee-ph 1.33.86.
+  2. Load the METr file by hand (Project, Locally, Load; do not store it). In each case the climate's **Name** is the
+     station's. That closes #674.
+  3. In the hot water distribution, demand recirculation is off. Calculate with it off and then on, under the unit
+     method, and note whether the results differ: that tells what earlier exports got wrong.
+  4. Turn Demand recirculation on for the trunk, export and load again. It is on for the distribution and the trunk.
 
 ## Resume
 

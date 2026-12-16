@@ -60,13 +60,15 @@
           "category": "residential",
           "export_identifier": "bseg_8bc8764d037c828c",
           "id": "bsg_74e58405f923",
+          "name": "Main Building",
+          "number_of_floors": null,
           "program": "phius_2021_core",
           "status": "in_planning",
           "type": "new_construction",
           "use": "residential"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.climate.export.site": {
       "records": [
@@ -380,7 +382,9 @@
             "identifier": "bsg_74e58405f923",
             "num_dwellings": 1
           },
+          "floor_area_m2": 20.0,
           "id": "zon_AAAAAAAAAAAA",
+          "name": "Zone A",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_74e58405f923"
@@ -391,13 +395,15 @@
             "identifier": "bsg_74e58405f923",
             "num_dwellings": 1
           },
+          "floor_area_m2": 16.0,
           "id": "zon_BBBBBBBBBBBB",
+          "name": "Zone B",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_74e58405f923"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.programs.export.schedules": {
       "records": [

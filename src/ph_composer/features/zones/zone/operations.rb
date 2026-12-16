@@ -308,7 +308,7 @@ module PhComposer
       end
 
       active = request.scope.entry
-      adopting = Array(request.model.active_path).none? { |entity| entity.equal?(active.entity) }
+      adopting = BuildingPlacement.adopts?(request.scope, Array(request.model.active_path))
       plan = adopting ? { :adopt_version => { :id => active.id, :path => active.path } } : {}
       scopes = if adopting
                  [base_scope, Operations::EntityScope.new(active.path), BuildingVersions::MutationScope.new]
@@ -448,8 +448,8 @@ module PhComposer
         return CodedError.new("target.wrong_kind", "Make Zone accepts one Group or loose Faces and Edges.")
       end
 
-      version_refusal = version_make_refusal(model, scope, context)
-      return version_refusal if version_refusal
+      version_refusal = BuildingPlacement.refusal(scope, context)
+      return CodedError.new(*version_refusal) if version_refusal
 
       version_selection_refusal!(selected)
       claim_refusal!(model, selected, :context => context)
@@ -460,35 +460,6 @@ module PhComposer
       selected_group_refusal(model, context.map(&:persistent_id), selected, zones)
     rescue CodedError => error
       error
-    end
-
-    def version_make_refusal(model, scope, context)
-      unless scope.versioned?
-        unless BuildingVersions.index(model).empty?
-          return CodedError.new("record.unreadable",
-                                "The file has Building Groups without a Building Versions state record.")
-        end
-        if context.any? { |entity| BuildingVersions.version_entity?(entity) }
-          return CodedError.new("target.wrong_hierarchy",
-                                "A Zone cannot be made inside an unindexed Building Group.")
-        end
-
-        return nil
-      end
-
-      scope.require_writable!
-      marked = context.select { |entity| BuildingVersions.version_entity?(entity) }
-      if marked.empty?
-        BuildingVersions.find_writable_entry!(model, scope.entry.id, scope.entry.path)
-        return nil
-      end
-
-      scope.check_site_path!(context)
-      if scope.entry.entity.respond_to?(:locked?) && scope.entry.entity.locked?
-        return CodedError.new("target.locked", "Building Version \"#{scope.entry.name}\" is locked.")
-      end
-
-      nil
     end
 
     def version_selection_refusal!(selected)
@@ -567,7 +538,7 @@ module PhComposer
     end
     private_class_method :zone_view, :validate_make_target!, :make_zone_shape?, :zone_state, :overview, :segment_sums,
                          :duplicate_ids, :project_row, :independence, :retired_pairs, :plan_refusal,
-                         :plan_make_step, :version_make_plan, :version_make_refusal, :version_selection_refusal!,
+                         :plan_make_step, :version_make_plan, :version_selection_refusal!,
                          :selected_group_refusal, :contains_zone_mark?
   end
 end

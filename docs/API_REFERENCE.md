@@ -14017,6 +14017,147 @@ Example params:
 {}
 ```
 
+### `ph_composer.certification.export_preflight`
+
+Phius certification export checks: a Building Segment with no number of floors whose Zones are on more than one Level. Never blocks. Owner: `ph_composer.certification`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "repairs"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "section",
+          "object_id",
+          "message",
+          "blocks_export"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record the finding is about."
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocks_export": {
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "description": "A view command that shows what the finding is about.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "checked",
+          "action",
+          "params"
+        ],
+        "description": "An action the export workflow offers to run before exporting.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "action": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.certification.segment.get`
 
 One Building Segment's Phius certification settings, with the defaults where it has none. Owner: `ph_composer.certification`.
@@ -14068,7 +14209,8 @@ Result:
         "program",
         "use",
         "status",
-        "type"
+        "type",
+        "number_of_floors"
       ],
       "properties": {
         "category": {
@@ -14114,9 +14256,17 @@ Result:
             "retrofit",
             "mixed"
           ]
+        },
+        "number_of_floors": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "The number of total full-height floors, a basement included; null while none is entered, which exports as 1."
         }
       },
-      "description": "The five settings: the stored payload when it is understood, else the defaults."
+      "description": "The six settings: the stored payload when it is understood, else the defaults."
     },
     "stored": {
       "type": "boolean",
@@ -42696,6 +42846,7 @@ Result:
           "single_dwelling",
           "dwelling_units",
           "equipment_set_id",
+          "room_floor_area_m2",
           "floor_area_m2",
           "icfa_m2",
           "people",
@@ -42785,10 +42936,15 @@ Result:
             ],
             "description": "Its Dwelling's Set, or its own when in none; null for the Model's default."
           },
+          "room_floor_area_m2": {
+            "type": "number",
+            "x-unit": "m2",
+            "description": "Its Floor Faces' area the export writes, which a Program's people and ventilation per floor area multiply here and in the export."
+          },
           "floor_area_m2": {
             "type": "number",
             "x-unit": "m2",
-            "description": "Its Spaces' floor area."
+            "description": "Its Spaces' floor area, unweighted."
           },
           "icfa_m2": {
             "type": "number",
@@ -42808,7 +42964,7 @@ Result:
               "null"
             ],
             "x-unit": "W",
-            "description": "Peak interior lighting."
+            "description": "Peak interior lighting, over its Spaces' floor area or the Phius rule's iCFA."
           },
           "ventilation_m3h": {
             "type": [
@@ -43091,6 +43247,7 @@ Result:
             "required": [
               "bedrooms",
               "occupants",
+              "room_floor_area_m2",
               "floor_area_m2",
               "icfa_m2",
               "people",
@@ -43112,6 +43269,10 @@ Result:
                   "null"
                 ],
                 "minimum": 0
+              },
+              "room_floor_area_m2": {
+                "type": "number",
+                "x-unit": "m2"
               },
               "floor_area_m2": {
                 "type": "number",
@@ -44344,6 +44505,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -44562,6 +44724,7 @@ Result:
                       "repair": {
                         "type": "string",
                         "enum": [
+                          "adopt_outside",
                           "make_independent",
                           "restore_position",
                           "unhost"
@@ -44707,6 +44870,7 @@ Result:
                             "repair": {
                               "type": "string",
                               "enum": [
+                                "adopt_outside",
                                 "make_independent",
                                 "restore_position",
                                 "unhost"
@@ -44967,6 +45131,7 @@ Result:
           "repair": {
             "type": "string",
             "enum": [
+              "adopt_outside",
               "make_independent",
               "restore_position",
               "unhost"
@@ -44975,11 +45140,11 @@ Result:
           },
           "reference": {
             "type": "object",
-            "description": "The misplaced record's reference."
+            "description": "The record's reference."
           }
         }
       },
-      "description": "Records outside the hierarchy that holds them."
+      "description": "Records outside the hierarchy that holds them, and Spaces outside every Building Version."
     },
     "units": {
       "type": "object",
@@ -46046,6 +46211,7 @@ Result:
           "repair": {
             "type": "string",
             "enum": [
+              "adopt_outside",
               "make_independent",
               "restore_position",
               "unhost"
@@ -46319,6 +46485,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -47272,6 +47439,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -47685,6 +47853,7 @@ Result:
                 "repair": {
                   "type": "string",
                   "enum": [
+                    "adopt_outside",
                     "make_independent",
                     "restore_position",
                     "unhost"
@@ -64667,6 +64836,11 @@ Result:
               "recoverable": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "levels": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
               }
             }
           }
@@ -64734,6 +64908,11 @@ Result:
               "recoverable": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "levels": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
               }
             }
           }
@@ -64920,6 +65099,11 @@ Result:
         "recoverable": {
           "type": "integer",
           "minimum": 0
+        },
+        "levels": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
         }
       }
     }
@@ -65030,6 +65214,11 @@ Result:
               "recoverable": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "levels": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
               }
             }
           }
@@ -65062,7 +65251,7 @@ Example params:
 
 ### `ph_composer.zones.options.usage`
 
-Live and recoverable Zone usage of one option. Owner: `ph_composer.zones`.
+Live and recoverable Zone usage of one option, and on a Building Segment how many Levels its Zones are on. Owner: `ph_composer.zones`.
 
 Refuses: `copy.rule_missing`, `extension.invalid`, `record.unreadable`, `reference.in_use`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, `zone.option_duplicate`, `zone.option_export_conflict`, `zone.option_last_segment`, `zone.options_adoption_required`, `zone.options_conflict`, and the `query` common set.
 
@@ -65111,6 +65300,11 @@ Result:
     "recoverable": {
       "type": "integer",
       "minimum": 0
+    },
+    "levels": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "On a Building Segment only: how many different Levels its live Zones are on, leaving out Zones with no Level."
     }
   }
 }
@@ -102911,6 +103105,92 @@ Example params:
 }
 ```
 
+### `ph_composer.spaces.adopt_outside`
+
+Move one Space from outside every Building Version into the active one, the repair for a space.outside_version finding. It stays where it stands in the Model and keeps its record, its Volumes and its Zone. Owner: `ph_composer.spaces`.
+
+Undo step: Move Space into Building. Closes any open Group, then places the Space Group in the active Building Version at the same world position.
+
+Refuses: `record.unreadable`, `session.inactive`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space"
+  ],
+  "properties": {
+    "space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space_id",
+        "entity_path"
+      ],
+      "properties": {
+        "space_id": {
+          "type": "string"
+        },
+        "entity_path": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "The root-to-entity persistent-id path."
+        }
+      },
+      "description": "The Space, as the space.outside_version finding's reference names it."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space_id",
+    "adopted_into_version"
+  ],
+  "properties": {
+    "space_id": {
+      "type": "string"
+    },
+    "adopted_into_version": {
+      "type": "boolean",
+      "description": "Whether it moved from outside every Building Version into the active one; affected carries its live path."
+    },
+    "version_id": {
+      "type": "string",
+      "description": "The Building Version holding it; absent in a file with none."
+    },
+    "version_name": {
+      "type": "string"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "space": {
+    "space_id": "spc_Ab12Cd34Ef56",
+    "entity_path": [
+      1300
+    ]
+  }
+}
+```
+
 ### `ph_composer.spaces.batch_update`
 
 Change many Spaces, Volumes and Floor Segments in one all-or-nothing step. Owner: `ph_composer.spaces`.
@@ -103320,7 +103600,7 @@ Example params:
 
 ### `ph_composer.spaces.create`
 
-Make one new Space from a floor surface: explicit Faces loose in the open edit context, each becoming a Floor Segment. Faces joined by a shared Edge, a step included, share one Volume; Faces meeting only at a corner, or not at all, make separate Volumes. Works at the root, in a plain Group and in an open Zone, whose Space Group is placed outside the Zone at the same world position. Owner: `ph_composer.spaces`.
+Make one new Space from a floor surface: explicit Faces loose in the open edit context, each becoming a Floor Segment. Faces joined by a shared Edge, a step included, share one Volume; Faces meeting only at a corner, or not at all, make separate Volumes. Works at the root, in a plain Group and in an open Zone, whose Space Group is placed outside the Zone at the same world position. In a file with Building Versions, a Space drawn outside every version is placed in the active one. Owner: `ph_composer.spaces`.
 
 Undo step: Create Space. Groups each set of joined Faces as a Volume, the Volumes as the Space, and writes the Space, Volume and Floor Segment records.
 
@@ -103401,7 +103681,8 @@ Result:
     "space_id",
     "volumes",
     "accepted",
-    "left_out"
+    "left_out",
+    "adopted_into_version"
   ],
   "properties": {
     "space_id": {
@@ -103483,6 +103764,17 @@ Result:
         }
       },
       "description": "The named Faces not taken, each with its reason, as create_preview leaves them out."
+    },
+    "adopted_into_version": {
+      "type": "boolean",
+      "description": "Whether it moved from outside every Building Version into the active one; affected carries its live path."
+    },
+    "version_id": {
+      "type": "string",
+      "description": "The Building Version holding it; absent in a file with none."
+    },
+    "version_name": {
+      "type": "string"
     }
   }
 }
@@ -133755,6 +134047,12 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `building_version.last_version` | Cannot delete the last Building Version. |
 | `building_version.not_rebuildable` | The lost Building Version cannot be rebuilt. |
 
+### `ph_composer.certification`
+
+| Code | Meaning |
+| --- | --- |
+| `certification.floors_not_set` | A Building Segment has no number of floors and its Zones are on more than one Level, so it exports as one floor. |
+
 ### `ph_composer.climate`
 
 | Code | Meaning |
@@ -133795,7 +134093,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 
 | Code | Meaning |
 | --- | --- |
-| `mechanical.fan_quantity_not_in_metr` | A Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A METr export warning only. |
+| `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
 | `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods; PHX then falls back to its default, so WUFI-Passive gets the floor method (4) and METr the unit method (3). |
@@ -133844,6 +134142,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `programs.dwelling_across_segments` | A Dwelling holds Zones in more than one Building Segment. |
 | `programs.equipment_set_non_residential` | A Zone carries an Equipment Set in a non-residential Building Segment, where PHX drops the devices. |
 | `programs.equipment_watts_residential` | A Zone's Program has electric equipment watts in a residential Building Segment; PHX reads only Equipment Set devices there. |
+| `programs.floor_area_short` | A Zone whose Program sets a value per floor area has no Floor Face, or has Spaces with more floor than its Floor Faces, which are all the value multiplies. |
 | `programs.no_floor_area` | A Dwelling on a Phius rule Program has no Floor Face area, so its rule loads export at 0 per m². |
 | `programs.non_residential_dwellings` | A non-residential Building Segment holds Dwellings. |
 | `programs.residential_without_dwelling` | A residential Building Segment has no Dwelling. |
@@ -133886,6 +134185,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `space.nothing_to_create` | None of the Faces given can become a Space. |
 | `space.number_duplicate` | Two Spaces in one Zone share a number. |
 | `space.offset_from_zone` | A Space's Floor Segments lie outside its Zone's extents; it exports as drawn. |
+| `space.outside_version` | A Space is outside every Building Version, so no list shows it and no export carries it. ph_composer.spaces.adopt_outside moves it into the active version. |
 | `space.outside_zone` | A Space is hosted in no Zone. |
 | `space.position_unknown` | The Volume has no stored position to restore. |
 | `space.same_zone` | The Space is already in that Zone. |
@@ -134174,3 +134474,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.128 | 2026-12-12 | First Zone wraps in "Building" and migrates version-home records; root zones.make, piping.groups.make, and ducting.groups.make adopt into the active Building Version; new user-only ph_composer.building_versions.adopt_outside groups or adopts outside geometry leaving site Shading outside. |
 | 1.129 | 2026-12-13 | ph_composer.building_versions.list adds lost status; switch adds optional loose_action and erased_loose_count; new user-only rebuild, discard_lost, and finish_native_copy actions plus Scene visibility, lost-version, and native Building Group copy watchers. |
 | 1.130 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump is new (heating_coverage, 0 to 1 or null), saved through ph_composer.zones.save_segment_settings and read by the new ph_composer.mechanical.segment_heat_pump.get. A blended heat pump now exports what its Segment's Electric Heaters leave of the space heating, or the share entered, instead of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment (electric_heaters), and ph_composer.mechanical.preflight adds mechanical.segment_heating_coverage. |
+| 1.131 | 2026-12-16 | In a file with Building Versions, ph_composer.spaces.create places a Space drawn outside every version in the active one, returns adopted_into_version, version_id and version_name, and refuses, as zones.make does, where that version cannot take it. Spaces reads and the export preflight report a Space left outside as space.outside_version, and the new ph_composer.spaces.adopt_outside moves it in. |
+| 1.132 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment gains number_of_floors, a whole number of 1 or more or null, which a payload may leave out; the export writes it to honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The new ph_composer.certification.export_preflight warns certification.floors_not_set, and certification export result rows gain name, number_of_floors and number_of_floors_entered. |
+| 1.133 | 2026-12-16 | ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export result rows gain name and floor_area_m2. |
+| 1.134 | 2026-12-16 | mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 writes its flow times its quantity. The METr file names the Model's climate, and a Model with no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York. |

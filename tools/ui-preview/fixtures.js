@@ -9,9 +9,10 @@
   ];
   var AUTHORING_OPTIONS = {
     building_segments: [{ id: "bsg_house", schema_version: 1, values: {
-      name: "House", colour: "#268589", export_identifier: "segment_house" }, usage: { live: 2, recoverable: 1 } },
+      name: "House", colour: "#268589", export_identifier: "segment_house" },
+      usage: { live: 2, recoverable: 1, levels: 2 } },
       { id: "bsg_annex", schema_version: 1, values: { name: "Annex", colour: "#5588BB",
-        export_identifier: "segment_annex" }, usage: { live: 0, recoverable: 0 } }],
+        export_identifier: "segment_annex" }, usage: { live: 0, recoverable: 0, levels: 0 } }],
     levels: [{ id: "lvl_ground", schema_version: 1, values: { name: "Ground", colour: "#9977AA" },
       usage: { live: 1, recoverable: 1 } },
       { id: "lvl_upper", schema_version: 1, values: { name: "Upper", colour: "#CB7854" },
@@ -1063,9 +1064,9 @@
     dense.zoneOptions = {
       building_segments: [
         { id: "bsg_block_a", schema_version: 1, values: { name: "Block A", colour: "#268589",
-          export_identifier: "segment_block_a" }, usage: { live: 8, recoverable: 0 } },
+          export_identifier: "segment_block_a" }, usage: { live: 8, recoverable: 0, levels: 3 } },
         { id: "bsg_block_b", schema_version: 1, values: { name: "Block B", colour: "#5588BB",
-          export_identifier: "segment_block_b" }, usage: { live: 4, recoverable: 0 } }],
+          export_identifier: "segment_block_b" }, usage: { live: 4, recoverable: 0, levels: 3 } }],
       levels: [
         { id: "lvl_ground", schema_version: 1, values: { name: "Ground", colour: "#9977AA" },
           usage: { live: 4, recoverable: 0 } },
@@ -1248,12 +1249,14 @@
       zone_path: [path] }, state: "found", face_count: 0, face_area_m2: 0, unclassified_face_area_m2: 0,
       values: { name: name, building_segment_id: segment, level_id: null, ground_depth_mm: 0 } };
   }
+  // `area` is the Spaces' floor area; the Zone's Floor Faces run to the outside of its walls, a tenth more here.
   function occupancyZone(id, name, segment, path, area, values) {
     return Object.assign({ zone_id: id, reference: { zone_id: id, zone_path: [path] }, name: name,
       building_segment_id: segment, assignment: { program_id: null, dwelling_id: null, equipment_set_id: null,
         bedrooms: null, occupants: null }, program_id: "pgm_PHCDEFAULT01", program_name: "Residential default",
       dwelling_id: null, dwelling_name: null, single_dwelling: false, dwelling_units: null, equipment_set_id: null,
-      floor_area_m2: area, icfa_m2: area * 0.9, people: null, lighting_w: null, ventilation_m3h: null,
+      room_floor_area_m2: area * 1.1, floor_area_m2: area, icfa_m2: area * 0.9, people: null, lighting_w: null,
+      ventilation_m3h: null,
       ventilation_source: "by_program", missing: {}, findings: [] }, values);
   }
   function occupancySegment(id, name, category, single, values) {
@@ -1262,8 +1265,8 @@
       single_dwelling: single, dwelling: null, dwelling_count: 0, set_points: { heating_c: 20, cooling_c: 25,
         agree: true }, single_dwelling_preview: { building_segment_id: id, programs: [], dwelling_ids: [],
         equipment_set_ids: [], bedrooms: null, occupants: null }, findings: [],
-      sums: { bedrooms: null, occupants: null, floor_area_m2: 0, icfa_m2: 0, people: null, lighting_w: null,
-        ventilation_m3h: null, incomplete: [] } }, values);
+      sums: { bedrooms: null, occupants: null, room_floor_area_m2: 0, floor_area_m2: 0, icfa_m2: 0, people: null,
+        lighting_w: null, ventilation_m3h: null, incomplete: [] } }, values);
   }
   var NO_BEDROOMS = "Enter the bedrooms of House: the Phius rule counts occupants from them.";
   // What Ruby says of a Zone with the residential default in no Dwelling (features/programs/missing_values.rb).
@@ -1414,18 +1417,19 @@
       building_segments: [
         occupancySegment("bsg_house", "House", "residential", true, { dwelling: { name: "House", units: 1,
           bedrooms: null, occupants: null, occupants_rule: false, equipment_set_id: null }, dwelling_count: 1,
-          sums: { bedrooms: null, occupants: null, floor_area_m2: 44, icfa_m2: 39.6, people: null, lighting_w: 91,
-            ventilation_m3h: null, incomplete: ["people", "ventilation_m3h"] } }),
+          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 48.4, floor_area_m2: 44, icfa_m2: 39.6,
+            people: null, lighting_w: 91, ventilation_m3h: null, incomplete: ["people", "ventilation_m3h"] } }),
         occupancySegment("bsg_apartments", "Apartments", "residential", false, {
           findings: [{ code: "programs.residential_without_dwelling", severity: "warning",
             message: "Apartments is residential and has no Dwelling." }],
-          sums: { bedrooms: null, occupants: null, floor_area_m2: 139, icfa_m2: 125.1, people: null,
-            lighting_w: null, ventilation_m3h: null, incomplete: ["people", "lighting_w", "ventilation_m3h"] } }),
+          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 152.9, floor_area_m2: 139, icfa_m2: 125.1,
+            people: null, lighting_w: null, ventilation_m3h: null,
+            incomplete: ["people", "lighting_w", "ventilation_m3h"] } }),
         occupancySegment("bsg_school", "School", "non_residential", false, {
           findings: [{ code: "programs.unassigned_zone", severity: "warning",
             message: "Classroom has no Program of its own or from School." }],
-          sums: { bedrooms: null, occupants: null, floor_area_m2: 70, icfa_m2: 63, people: 3.5, lighting_w: 490,
-            ventilation_m3h: 420, incomplete: [] } })],
+          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 77, floor_area_m2: 70, icfa_m2: 63,
+            people: 3.5, lighting_w: 490, ventilation_m3h: 420, incomplete: [] } })],
       // The read lists a single dwelling's house among the Dwellings, with a null id.
       dwellings: [{ id: null, name: "House", units: 1, single_dwelling: true, own_bedrooms: null, own_occupants: null,
         bedrooms: null, occupants: null, occupants_rule: false, equipment_set_id: null,

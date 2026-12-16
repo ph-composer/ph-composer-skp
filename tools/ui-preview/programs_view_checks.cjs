@@ -146,6 +146,17 @@ check({ name: "programs_view", output }, async ({ newPage, step }) => {
   const classroom = page.locator(`${shownTable} tr[data-row-key='["Zone",[301]]']`);
   assert.match(await classroom.locator(".phc-row-marker").getAttribute("aria-label"), /no Program of its own/);
   assert.equal((await classroom.locator(".col-equipment_set").textContent()).trim(), "—");
+  assert.equal((await classroom.locator(".col-room_floor_area_m2").textContent()).trim(), "77",
+    "the Floor Faces' area, not the Spaces' 70");
+  const ventilation = classroom.locator(".col-ventilation_m3h");
+  assert.match(await ventilation.getAttribute("data-tooltip"), /per floor area \(77 m² gross\)/);
+  // A scroll hides the tooltip, so the cell is in view before the pointer reaches it.
+  await ventilation.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  await ventilation.hover();
+  await page.getByRole("tooltip").waitFor();
+  await page.screenshot({ path: path.join(output, "j4-ventilation-area.png") });
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: path.join(output, "j4-start.png") });
   await classroom.getByRole("combobox", { name: "Program for Classroom", exact: true })
     .selectOption({ label: "Phius NR Office" });
@@ -197,5 +208,7 @@ check({ name: "programs_view", output }, async ({ newPage, step }) => {
   assert.match(labels, /ft²/);
   assert.match(labels, /cfm/);
   assert.match(labels, /Lighting \(W\)/);
+  assert.equal(await page.locator(`${shownTable} th.col-room_floor_area_m2 .phc-th-label`).evaluate(label =>
+    label.scrollWidth <= label.clientWidth), true, "Gross floor area shows whole, with its unit");
   await page.screenshot({ path: path.join(output, "programs-ip.png") });
 });

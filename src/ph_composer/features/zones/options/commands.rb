@@ -76,16 +76,16 @@ module PhComposer
           base = LEVELS.descriptor.view_schema
           properties = base.fetch("properties").merge("values" => { "type" => "object" })
           view = Shapes.with(base.merge("properties" => properties),
-                             "usage" => Shapes.object({ "live" => Shapes::COUNT, "recoverable" => Shapes::COUNT }))
+                             "usage" => Registration::USAGE)
           feature.query("#{PREFIX}.detail", :description => "One option's values, metadata and usage.",
                                             :params => Registration.describe_params(identity), :result => view,
                                             :refuses => Registration::REFUSALS, :examples => [example]) do |request|
             Commands.detail(request, request.params.fetch("collection"), request.params.fetch("id"))
           end
-          feature.query("#{PREFIX}.usage", :description => "Live and recoverable Zone usage of one option.",
+          feature.query("#{PREFIX}.usage", :description => "Live and recoverable Zone usage of one option, and on a " \
+                                                           "Building Segment how many Levels its Zones are on.",
                                            :params => Registration.describe_params(identity),
-                                           :result => Shapes.object({ "live" => Shapes::COUNT,
-                                                                      "recoverable" => Shapes::COUNT }),
+                                           :result => Registration::USAGE,
                                            :refuses => Registration::REFUSALS, :examples => [example]) do |request|
             Commands.detail(request, request.params.fetch("collection"), request.params.fetch("id")).fetch("usage")
           end

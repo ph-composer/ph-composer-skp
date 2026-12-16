@@ -60,6 +60,8 @@
           "category": "non_residential",
           "export_identifier": "bseg_d6e6d36e20e0d1ed",
           "id": "bsg_FIXED0000001",
+          "name": "ADU",
+          "number_of_floors": 2,
           "program": "phius_2021_zero",
           "status": "under_construction",
           "type": "retrofit",
@@ -69,13 +71,15 @@
           "category": "residential",
           "export_identifier": "bseg_2526c620c18174be",
           "id": "bsg_FIXED0000002",
+          "name": "House",
+          "number_of_floors": 4,
           "program": "phius_2018_zero",
           "status": "complete",
           "type": "mixed",
           "use": "other"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.climate.export.site": {
       "records": [
@@ -315,7 +319,9 @@
         {
           "devices": [],
           "dwelling": null,
+          "floor_area_m2": 16.000000000000007,
           "id": "zon_AAAAAAAAAAAA",
+          "name": "Annex",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-zon_AAAAAAAAAAAA"
@@ -477,7 +483,9 @@
             "identifier": "bsg_FIXED0000002",
             "num_dwellings": 1
           },
+          "floor_area_m2": 20.000000000000007,
           "id": "zon_KKKKKKKKKKKK",
+          "name": "Kitchen",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002"
@@ -488,13 +496,15 @@
             "identifier": "bsg_FIXED0000002",
             "num_dwellings": 1
           },
+          "floor_area_m2": 20.0,
           "id": "zon_LLLLLLLLLLLL",
+          "name": "Living",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
           "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.programs.export.schedules": {
       "records": [

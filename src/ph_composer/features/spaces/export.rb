@@ -42,6 +42,8 @@ module PhComposer
                                :label => "Remove the Space from its missing Zone"),
         "make_independent" => Repair.new(:action => "#{FEATURE_ID}.make_independent", :param => "reference",
                                          :checked => false, :label => "Make the copy independent"),
+        "adopt_outside" => Repair.new(:action => "#{FEATURE_ID}.adopt_outside", :param => "space", :checked => false,
+                                      :label => "Move the Space into the building"),
         "restore_position" => Repair.new(:action => "#{FEATURE_ID}.volumes.restore_position", :param => "volume",
                                          :checked => true, :label => "Restore the Volume's position")
       }.freeze
@@ -358,7 +360,7 @@ module PhComposer
 
       # The section's registered projection, for a contributor that needs each exported Zone's Spaces
       # (`reader.section(SECTION)`): one row per exported Zone that holds a Space, in Zone id order, with how many
-      # Spaces name it (`space_count`) and the sums of its
+      # Spaces name it (`space_count`), their `airflow_mode` (`Metrics.zone_modes`) and the sums of its
       # Volumes' floor area, weighted floor area (iCFA) and net volume as the metrics measure them (net volume is net
       # floor area times average clear ceiling height), which is what honeybee-ph and PHX read back; zero for a Zone
       # whose Spaces hold no Volume. What sits in a Zone in no Building Segment is left out with it, and a Volume with
@@ -391,8 +393,10 @@ module PhComposer
         end
         # Space occurrences per Zone id: a Zone copied but not yet made independent counts its Spaces once a copy.
         counts = spaces.values.map { |record| record["zone_id"] }.tally
+        modes = Metrics.zone_modes(spaces.values)
         (counts.keys | totals.keys).sort.map do |zone_id|
-          { "zone_id" => zone_id, "space_count" => counts.fetch(zone_id, 0) }.merge(totals[zone_id])
+          { "zone_id" => zone_id, "space_count" => counts.fetch(zone_id, 0),
+            "airflow_mode" => modes[zone_id] }.merge(totals[zone_id])
         end
       end
 

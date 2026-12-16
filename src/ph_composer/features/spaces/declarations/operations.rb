@@ -77,12 +77,23 @@ module PhComposer
                                                 "faces" => SOURCE_FACES }),
                                 :description => "Each new Volume and its Floor Segments, one per set of Faces " \
                                                 "joined by shared Edges, numbered in that order.").freeze
+      # Where a Space went, as zones.make answers it.
+      VERSION_FIELDS = {
+        "adopted_into_version" => { "type" => "boolean",
+                                    "description" => "Whether it moved from outside every Building Version into the " \
+                                                     "active one; affected carries its live path." },
+        "version_id" => Shapes::TEXT.merge("description" => "The Building Version holding it; absent in a file " \
+                                                            "with none."),
+        "version_name" => Shapes::TEXT
+      }.freeze
+      VERSION_OPTIONAL = %w[version_id version_name].freeze
       CREATED = Shapes.object({
         "space_id" => Shapes::TEXT, "volumes" => NEW_VOLUMES,
         "accepted" => Shapes.list(PATH, :description => "The named Faces taken, as create_preview accepts them."),
         "left_out" => Shapes.list(LEFT_OUT, :description => "The named Faces not taken, each with its reason, as " \
-                                                            "create_preview leaves them out.")
-      })
+                                                            "create_preview leaves them out."),
+        **VERSION_FIELDS
+      }, :optional => VERSION_OPTIONAL)
       TARGET = %w[record.unreadable target.ambiguous target.changed target.locked target.not_found
                   target.shared_definition validation.failed].freeze
       SPACE_PARAM = SPACE_REFERENCE.merge("description" => "The Space, as list returns it.").freeze
@@ -112,7 +123,8 @@ module PhComposer
                           "each becoming a Floor Segment. Faces joined by a shared Edge, a step included, share one " \
                           "Volume; Faces meeting only at a corner, or not at all, make separate Volumes. Works at " \
                           "the root, in a plain Group and in an open Zone, whose Space Group is placed outside the " \
-                          "Zone at the same world position.",
+                          "Zone at the same world position. In a file with Building Versions, a Space drawn outside " \
+                          "every version is placed in the active one.",
           :refuses => (ZONE_TARGET + %w[space.context_required space.nothing_to_create target.edit_path_changed]).uniq,
           :params => Shapes.object(PREVIEW_PARAMS.fetch("properties").merge(
             "zone" => OPTIONAL_ZONE.merge("description" => "The Zone that hosts the new Space; absent or null for no " \
@@ -254,6 +266,22 @@ module PhComposer
           :examples => [{ "space" => EXAMPLE_SPACE, "zone" => EXAMPLE_ZONE }]
         }, lambda { |request, proposal, params|
           Authoring.move_to_zone(request, proposal, :space => params.fetch("space"), :zone => params.fetch("zone"))
+        }],
+        ["adopt_outside", {
+          :description => "Move one Space from outside every Building Version into the active one, the repair for a " \
+                          "space.outside_version finding. It stays where it stands in the Model and keeps its " \
+                          "record, its Volumes and its Zone.",
+          :refuses => TARGET + %w[session.inactive target.wrong_kind],
+          :params => Shapes.object({ "space" => SPACE_REFERENCE.merge(
+            "description" => "The Space, as the space.outside_version finding's reference names it."
+          ) }),
+          :result => Shapes.object({ "space_id" => Shapes::TEXT, **VERSION_FIELDS }, :optional => VERSION_OPTIONAL),
+          :undo_name => "Move Space into Building",
+          :side_effects => "Closes any open Group, then places the Space Group in the active Building Version at " \
+                           "the same world position.",
+          :examples => [{ "space" => { "space_id" => "spc_Ab12Cd34Ef56", "entity_path" => [1300] } }]
+        }, lambda { |request, proposal, params|
+          Authoring.adopt_outside(request, proposal, :space => params.fetch("space"))
         }],
         ["unhost", {
           :description => "Take one Space out of its Zone, the repair for a Space whose Zone is gone. Its Group " \

@@ -16,6 +16,16 @@ module SpaceFixtures
     face
   end
 
+  # The Zone's own floor under a rectangular Space, classified Floor on Ground: its walls are `wall` m thick, so the
+  # Face is wider and deeper than the Space by that on each side and has a larger area than the Space's floor.
+  def zone_floor_face(persistent_id, letter, (x0, y0, width, depth), wall: 0.125)
+    face = floor_face(persistent_id, rectangle(x0 - wall, y0 - wall, width + (2 * wall), depth + (2 * wall)))
+    ZONES::Faces::FACE_STORE.write(face, "id" => "fac_#{letter * 12}", "schema_version" => 1, "face_type" => "Floor",
+                                         "boundary_condition" => "Ground", "user_data" => {},
+                                         "extension_data" => {})
+    face
+  end
+
   def rectangle(x0, y0, width, depth, z = 0)
     [[x0, y0, z], [x0 + width, y0, z], [x0 + width, y0 + depth, z], [x0, y0 + depth, z]]
   end

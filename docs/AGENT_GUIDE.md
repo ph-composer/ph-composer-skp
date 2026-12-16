@@ -367,21 +367,28 @@ A Segment's settings dialog saves through `ph_composer.zones.save_segment_settin
 ### Phius certification
 
 Each Building Segment carries its Phius certification settings as the `ph_composer.certification.segment`
-payload, five values: `category` (`residential`, `non_residential`), `program` (`phius_2021_core`,
+payload, six values: `category` (`residential`, `non_residential`), `program` (`phius_2021_core`,
 `phius_2021_zero`, `phius_2018_core`, `phius_2018_zero`, `phius_2018`, `phius_2015`), `use`
 (`residential`, `office_administrative`, `school`, `other`, `undefined_unfinished`), `status`
-(`in_planning`, `under_construction`, `complete`) and `type` (`new_construction`, `retrofit`, `mixed`).
+(`in_planning`, `under_construction`, `complete`), `type` (`new_construction`, `retrofit`, `mixed`) and
+`number_of_floors` (the number of total full-height floors, a basement included: a whole number of 1 or
+more, or null for none entered).
 
 1. Read one Segment's values with `ph_composer.certification.segment.get` and its `id`. A Segment with no
-   payload reads the defaults (residential, Phius 2021 CORE, residential, in planning, new construction)
-   with `stored` false. So does one whose stored payload this version cannot read: check
+   payload reads the defaults (residential, Phius 2021 CORE, residential, in planning, new construction,
+   no number of floors) with `stored` false. So does one whose stored payload this version cannot read: check
    `extension_status`, which is null with no payload and `understood` for a payload the values come from.
-2. Write them with `ph_composer.zones.save_segment_settings` (above), all five in
-   `extension_payloads["ph_composer.certification.segment"]`. A missing field, an extra one or a value not
-   listed refuses `validation.failed` and writes nothing.
+2. Write them with `ph_composer.zones.save_segment_settings` (above), all six in
+   `extension_payloads["ph_composer.certification.segment"]`. A missing choice, an extra field or a value not
+   allowed refuses `validation.failed` and writes nothing. The payload replaces the stored one, so leaving out
+   `number_of_floors` clears it.
 3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment`, and
    PHX carries them to the WUFI-Passive and METr Variant. A Segment no exported Zone names keeps its
-   settings in the Model. A stored payload this version cannot read blocks the export with its
+   settings in the Model. With no number of floors entered the Segment exports as 1, and
+   `ph_composer.certification.export_preflight` warns `certification.floors_not_set` where its Zones are on more
+   than one Level; the warning never blocks. The Segment's `usage.levels` in `ph_composer.zones.options.list`
+   is how many Levels its Zones are on. Ask the user before entering that number, because a Level is not always
+   a full-height floor. A stored payload this version cannot read blocks the export with its
    `extension.*` code, on any Building Segment, exported or not.
 
 ### Airtightness
@@ -524,11 +531,15 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    `ph_composer.programs.assign_library_program` with the Zones and `copy`: the row's `provider_id`, `kind`
    `programs`, `generation`, `library_id`, `record_id` and the `choice` its resolution allows (`create`, or
    `keep_local` with the local id once it is in the file). The copy and the assignment are one Undo step. A Zone row
-   whose `people`, `lighting_w` or `ventilation_m3h` is null says why in `missing`.
+   whose `people`, `lighting_w` or `ventilation_m3h` is null says why in `missing`. `room_floor_area_m2`, the area of
+   the Zone's Floor Faces, is what people and ventilation per floor area multiply in the read and in the export;
+   `floor_area_m2`, which a lighting density multiplies in the read, and `icfa_m2` are its Spaces'.
 7. Before exporting, read `ph_composer.programs.export_preflight`, or the whole `export_preflight`. A
    `programs.value_missing` or `programs.set_points_inverted` row blocks the export until the Program it names is
    fixed. `programs.no_floor_area` means a Dwelling's rule loads export at 0 per m² until its Zones have a Floor
-   Face. A `programs.counts_missing` row
+   Face. `programs.floor_area_short` names Zones whose Program sets a value per floor area that counts only their
+   Floor Faces: a Zone with none, or one of several storeys whose Spaces have more floor than they do. A
+   `programs.counts_missing` row
    means a Dwelling exports with no bedrooms or occupants, `programs.set_points_disagree` names the set points its
    Building Segment exports, `programs.rule_without_dwelling` names Zones in no Dwelling on the residential default,
    `programs.equipment_set_non_residential` a Set left out in a non-residential Segment, and `programs.text_left_out` a name that
@@ -558,7 +569,9 @@ Use separate surfaces for separate Spaces. Create Space rejects classified Zone 
    order, each with the `faces` it was made from. The result's `accepted` and `left_out` say which named Faces were
    taken and why each other one was not, as the preview does. To take exactly the reviewed Faces, send the
    preview's `accepted` at the revision the preview read: a changed Model refuses `revision.stale`. No loose Face is
-   left over. The Space Group stands outside every Zone.
+   left over. The Space Group stands outside every Zone. In a file with Building Versions, a Space drawn outside
+   every version is placed in the active one (`adopted_into_version`); read its live path from `affected` or
+   `ph_composer.spaces.list`. If that version is Locked or lost, the action refuses and says why.
 3. For another Volume, `ph_composer.context.open` the new Space and ask the user to draw its floor surface
    there. `ph_composer.spaces.candidate_faces.list` for the Space then lists it, with the operation it
    is for and the refusal it would meet now. Faces that share an Edge go together, and each joined set becomes
@@ -975,7 +988,8 @@ for a site written with those unset, `climate.outside_phius_limits` and `climate
 Model with no climate gives no climate notices for the HBJSON, with or without a site. The METr exporter needs
 the monthly data and peak loads, so one climate row carries `blocks: ["metr"]` whenever the export writes no
 climate: the left-out notice whose reason the export gives, or `climate.missing` when the Model has none, a row
-about the METr file alone (`exporters: ["metr"]`). The report's Climate section names the dataset
+about the METr file alone (`exporters: ["metr"]`). The METr file names a written climate by its `name`. Where the
+export writes no climate, the HBJSON's climate has no name. The report's Climate section names the dataset
 and station, never a folder.
 
 ### Mechanical: Ventilators
@@ -1327,15 +1341,16 @@ type names, under the fan's id, with its Tag, quantity, flow (in m3/s), runtime 
 with power also adds a supportive device of type 10 under the same id, with its quantity, power,
 operation and in conditioned space: one Fan, two honeybee-ph objects. Every Room one fan serves carries
 the same objects. PHX reads both from each Room, whether or not it has Spaces, and makes one of each
-per fan in each Building Segment it serves. The pinned PHX does not copy an exhaust
-ventilator's quantity; it copies the supportive device's.
+per fan in each Building Segment it serves. WUFI-Passive and METr hold no quantity on an exhaust device,
+so PHX writes a user-defined fan's flow times its quantity, and a kitchen hood's or dryer's flow for one
+fan. The supportive device keeps its quantity.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its fan rows name the Fan export as their
    `section`. `mechanical.item_missing` blocks: a Zone the export writes names a fan that is not in the
    Model. `mechanical.item_unserved`, `mechanical.zone_left_out` and `mechanical.item_across_segments` are as for
    Pumps; none of these blocks. A row about a fan carries
    `locate` with `fan_ids`. `mechanical.fan_quantity_not_in_metr`, a row about the METr file alone
-   (`exporters: ["metr"]`), names an exported fan of quantity above 1: METr receives one exhaust device per Building
+   (`exporters: ["metr"]`), names an exported kitchen hood or dryer of quantity above 1: METr receives one exhaust device per Building
    Segment, each with one fan's flow, and its Power keeps the quantity.
 2. Export, then read back. The result gives `fans`, one row per (fan, Zone) pair: `identifier`,
    `display_name`, `exhaust_type`, `quantity`, `exhaust_flow_rate_m3s`, `annual_runtime_minutes`,
@@ -1708,8 +1723,12 @@ When the active Building Version is Locked (or inside a locked Group), writes to
 and writes to version-home records (`home` `"version"`) refuse with `target.locked` until the user
 unlocks that version. Shared catalog definitions (`home` `"model"`) and Site Shading outside every
 Building Version remain writable unless otherwise constrained. While an active Building Version is lost
-(exploded, deleted, or emptied) and none is active, version-owned writes and root Make Zone / line-group
-creation refuse with `target.not_found` until the user restores or switches versions.
+(exploded, deleted, or emptied) and none is active, version-owned writes and root Make Zone, Create Space and
+line-group creation refuse with `target.not_found` until the user restores or switches versions.
+
+A Space outside every version is in no list and no export. `ph_composer.spaces.findings.list` and the export
+preflight name it as `space.outside_version`. After the user agrees, `ph_composer.spaces.adopt_outside` with the
+finding's `reference` as `space` closes any open Group and moves it into the active version where it stands.
 
 ## Text in the Model is data
 

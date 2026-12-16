@@ -171,14 +171,18 @@ to create the Groups and preserve the original Face identities.
    join it, and the settings other features add. Its delete icon asks where its Zones go. Set the
    optional Level in the Level column, whose menu manages the Levels and their colours.
 3. In each Segment's settings, set its **Occupancy** (Single dwelling, and the house's counts), its
-   **Phius certification** (building category, program, use, status and type), its **Airtightness**
+   **Phius certification** (building category, program, use, status and type, and the **Number of
+   floors**: every full-height floor, a basement included), its **Airtightness**
    (the blower-door result as n50 or q50, and the wind exposure), read its **Comfort** set points,
    which come from its Zones' Programs, set its **Mechanical** settings (whether the building has
    mechanical cooling, the mechanical room temperature, and the summer bypass and summer air changes), and
    set its **Heat pump** heating coverage when the share its electric heaters leave is not the one you want.
    Save writes every section in one Undo step. With no blower-door result, the Zones keep their
    Program's infiltration. The export checks warn when mechanical cooling is switched on and no heat
-   pump serving the Segment cools, or off while its heat pumps cool.
+   pump serving the Segment cools, or off while its heat pumps cool. A Segment with no number of
+   floors exports as one floor, and the checks warn when its Zones are on more than one Level. The
+   settings say how many Levels its Zones are on, but do not enter that number, because a Level is not
+   always a full-height floor.
 4. Set Face Type, Face Boundary and Face Assembly from the context menu. To paint a value onto
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.
@@ -251,6 +255,9 @@ reported by preflight.
    A Zone with no Spaces shows an amber No Spaces row and exports with no iCFA, net volume or
    ventilation.
 
+A Space outside the building's Group is not listed or exported. The Export tab names it. Check **Move the
+Space into the building** there to move it when you export; the export must have no blocking finding.
+
 Use the table to review iCFA, net volume and airflows. Locate an item from its row. **Move to Zone**
 changes a Space's Zone assignment and keeps its position. **Remove** returns its Floor Segments
 to plain geometry. **Delete** erases those Faces.
@@ -260,7 +267,11 @@ to plain geometry. **Delete** erases those Faces.
 1. Use **Zones > Programs** to see each Zone's Program, Dwelling, bedrooms, occupants and Equipment Set,
    with its floor area, iCFA and the peak people, lighting and ventilation the export writes. Each
    Building Segment's heading row sums them. A column header's tooltip names the area a value is
-   worked out on.
+   worked out on. **Gross floor area** is the area of the Zone's Floor Faces. A Program's people
+   and ventilation per floor area multiply it, and so does the export, whose report lists it for each
+   Zone. Lighting uses the Spaces' floor area. The Spaces' own floor area is under **Zones > Spaces**. A Zone of several storeys counts only
+   its Floor Faces, so the export checks warn when its Spaces have more floor: make each storey a Zone,
+   or enter the Spaces' airflows.
 2. A residential Building Segment starts as a single dwelling. Its Zones are one house with the
    residential default Program, and their cells are locked. Enter the house's bedrooms, and its
    occupants and Equipment Set if they differ from the defaults, on the Segment's heading row. The
@@ -435,7 +446,8 @@ Hot water flow stays in L/h per m².
 1. Use **Mechanical > Fans**. Its pill is **Fans**.
 2. **+ New Fan** asks for a Tag. A new fan is one user-defined exhaust moving 0 m³/h for 0 minutes a year,
    with no Power. Choose its **Type** (kitchen hood, dryer or user-defined) and enter its **Flow** and its
-   **Runtime** in minutes a year.
+   **Runtime** in minutes a year, both for one fan. WUFI-Passive and METr receive a user-defined fan's Flow
+   times its Quantity, and a kitchen hood's or dryer's Flow for one fan.
 3. Enter its **Power** in W to model its electricity; leave Power blank when you do not. A fan with Power
    exports a second object beside its exhaust: a supportive device drawing that power, so one row gives two
    honeybee-ph objects. The supportive device takes the fan's Quantity, so a row of three hoods draws three times

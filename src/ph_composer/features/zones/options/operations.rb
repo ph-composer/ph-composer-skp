@@ -24,14 +24,23 @@ module PhComposer
       end
 
       # How many live Zones use option `id`, and how many Zones that are gone but recoverable from their
-      # members' stamps do.
+      # members' stamps do; for a Building Segment, also how many Levels its live Zones are on.
       def usage(inventory, collection, id)
         field = zone_field(collection)
         live_ids = inventory.select { |row| row.fetch(:zone) }.map { |row| row.fetch(:record).fetch("id") }
         matching = inventory.select { |row| row.fetch(:record)[field] == id }
-        remembered = matching.reject { |row| row.fetch(:zone) }.map { |row| row.fetch(:record).fetch("zone_id") }.uniq
-        { "live" => matching.count { |row| row.fetch(:zone) },
-          "recoverable" => remembered.count { |zone_id| !live_ids.include?(zone_id) } }
+        zones, stamps = matching.partition { |row| row.fetch(:zone) }
+        remembered = stamps.map { |row| row.fetch(:record).fetch("zone_id") }.uniq
+        counts = { "live" => zones.length,
+                   "recoverable" => remembered.count { |zone_id| !live_ids.include?(zone_id) } }
+        return counts unless collection == "building_segment"
+
+        counts.merge("levels" => level_count(zones.map { |row| row.fetch(:record) }))
+      end
+
+      # How many different Levels the Zone `records` name; a Zone with no Level adds none.
+      def level_count(records)
+        records.map { |record| record["level_id"] }.compact.uniq.length
       end
 
       def choice_rows(engine, collection)

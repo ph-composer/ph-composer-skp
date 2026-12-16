@@ -21,6 +21,7 @@ Every identifier is Ruby's, so the HBJSON is the same each run: honeybee-ph's ow
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -38,6 +39,8 @@ TYPE_LIMITS = frozenset({"Fractional", "Activity Level", "Temperature"})
 PERIODS = ("high", "standard", "basic", "minimum")
 #: honeybee-ph's Set Residential Program files every device's Process under this end use.
 END_USE = "HBPH_Process"
+#: How far, relatively, honeybee's `Room.floor_area` may sit from the Floor Face area Ruby measured.
+FLOOR_AREA_TOLERANCE = 1e-4
 
 
 def _mapping(value: object, label: str) -> Mapping[str, Any]:
@@ -453,6 +456,9 @@ class RoomDevice:
 @dataclass(frozen=True)
 class RoomRecord:
     zone_id: str
+    name: str
+    #: The Zone's Floor Face area, which honeybee multiplies the ProgramType's values per m² by.
+    floor_area_m2: float
     program_type_id: str
     number_bedrooms: float
     number_people: float
@@ -471,7 +477,7 @@ class TranslatedRoom:
 
 class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
     id = ROOMS_SECTION_ID
-    versions = frozenset({1})
+    versions = frozenset({2})
     object_type = TranslatedRoom
     requires = (PROGRAM_TYPES,)
     attaches = Attachment(ROOM, lambda item: item.source.zone_id)
@@ -501,6 +507,8 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
             )
         return RoomRecord(
             zone_id,
+            as_text(raw.get("name"), f"{label} name"),
+            as_number(raw.get("floor_area_m2"), f"{label} floor_area_m2"),
             as_text(raw.get("program_type_id"), f"{label} program_type_id"),
             as_number(raw.get("number_bedrooms"), f"{label} number_bedrooms"),
             as_number(raw.get("number_people"), f"{label} number_people"),
@@ -557,6 +565,8 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
         rows: list[JSONValue] = [
             {
                 "zone_id": item.source.zone_id,
+                "name": item.source.name,
+                "floor_area_m2": item.source.floor_area_m2,
                 "program_type_id": item.source.program_type_id,
                 "number_bedrooms": item.source.number_bedrooms,
                 "number_people": item.source.number_people,
@@ -570,7 +580,7 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
         """Every reported Room is in the reloaded model with its ProgramType, its People counts and Dwelling, and
-        its devices."""
+        its devices, and honeybee measures the floor area the report states."""
         rooms = {room.identifier: room for room in model.rooms}
         rows = fields.get("rooms")
         for row in rows if isinstance(rows, list) else []:
@@ -582,6 +592,11 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
             energy = room.properties.energy
             if energy.program_type.identifier != row.get("program_type_id"):
                 raise ValueError(f"Room {room.identifier} lost its ProgramType")
+            area = row.get("floor_area_m2")
+            if not isinstance(area, (int, float)) or not math.isclose(
+                room.floor_area, area, rel_tol=FLOOR_AREA_TOLERANCE, abs_tol=FLOOR_AREA_TOLERANCE
+            ):
+                raise ValueError(f"Room {room.identifier} has {room.floor_area} m² of floor, not {area}")
             ph = energy.people.properties.ph
             if ph.number_bedrooms != row.get("number_bedrooms") or ph.number_people != row.get("number_people"):
                 raise ValueError(f"Room {room.identifier} lost its People counts")

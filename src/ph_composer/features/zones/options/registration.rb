@@ -37,6 +37,11 @@ module PhComposer
           "removed_extensions" => REMOVED_EXTENSIONS,
           "removed_extensions_total" => Shapes::COUNT
         }).freeze
+        USAGE = Shapes.object({
+          "live" => Shapes::COUNT, "recoverable" => Shapes::COUNT,
+          "levels" => Shapes.described(Shapes::COUNT, "On a Building Segment only: how many different Levels its " \
+                                                      "live Zones are on, leaving out Zones with no Level.")
+        }, :optional => ["levels"]).freeze
         COLLECTION = { "type" => "string", "enum" => %w[building_segment level] }.freeze
         MANAGE = Shapes.object({
           "collection" => COLLECTION, "options" => Shapes.list(OPTION), "expected_options" => Shapes.list(OPTION),
@@ -219,10 +224,9 @@ module PhComposer
         end
 
         def all_result
-          usage = Shapes.object({ "live" => Shapes::COUNT, "recoverable" => Shapes::COUNT })
-          segments = Shapes.list(Shapes.with(SEGMENTS.descriptor.view_schema, "usage" => usage))
+          segments = Shapes.list(Shapes.with(SEGMENTS.descriptor.view_schema, "usage" => USAGE))
           Shapes.object({ "building_segments" => segments,
-                          "levels" => Shapes.list(Shapes.with(LEVELS.descriptor.view_schema, "usage" => usage)),
+                          "levels" => Shapes.list(Shapes.with(LEVELS.descriptor.view_schema, "usage" => USAGE)),
                           "default_segment_id" => { "type" => %w[string null] }, "adoption" => ADOPTION })
         end
 

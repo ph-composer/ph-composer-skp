@@ -348,7 +348,13 @@ Segment with Zones moved in. `ph_composer.certification.segment.get` reads one S
 certification payload with its defaults applied, the read other features take it from;
 `ph_composer.programs.airtightness.get` reads one Segment's airtightness test result and wind exposure
 the same way, `ph_composer.mechanical.segment.get` its mechanical settings and `ph_composer.mechanical.segment_heat_pump.get` its heat
-pump's heating coverage.
+pump's heating coverage. Since API 1.132 the certification payload holds `number_of_floors`,
+`ph_composer.certification.export_preflight` warns `certification.floors_not_set`, and a Building Segment's `usage` gives
+the `levels` its Zones are on.
+Since API 1.133 `ph_composer.programs.zones` gives each Zone's `room_floor_area_m2`, its Floor Faces' area, which
+its people and ventilation per floor area multiply as the export does.
+Since API 1.134 `mechanical.fan_quantity_not_in_metr` names kitchen hoods and dryers only, since the pinned PHX writes a
+user-defined Fan's flow times its quantity.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -1173,6 +1179,8 @@ The following public operations have panel-closed walkthroughs.
   Building Version `"Building"` (migrating `:version`-home records and leaving pre-existing loose root Zones
   outside), while versioned root `zones.make`, `piping.groups.make`, and `ducting.groups.make` adopt the new
   Group into the active Building Version (returning `version_id`, `version_name`, and `adopted_into_version`).
+  Since API 1.131 `spaces.create` does the same, and `spaces.adopt_outside`, which an agent may call, moves one Space
+  a `space.outside_version` finding names into the active version.
   Writes to entities inside a Locked Building Version (or a version inside a locked Group) and writes to
   `:version`-home records while the active version is Locked refuse with `target.locked`, while `:model`-home
   shared Type updates and Site Shading outside versions remain writable. While an active Building Version is lost

@@ -14,7 +14,6 @@ module PhComposer
       VIEW = "#{FEATURE_ID}.zones"
       SECTION = "#{FEATURE_ID}.export.rooms"
       SPACES = "ph_composer.spaces.all"
-      FACES = "ph_composer.zones.faces.all"
       # A Locate checks at most this many Zones, the view command's limit.
       LOCATE_LIMIT = 500
       # A finding's words in place of a message that would carry a local file path into the export's report.
@@ -65,12 +64,13 @@ module PhComposer
         raw_state = OccupancyState.read(request)
         state = exported(request, raw_state)
         sums = request.query(SPACES).fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
-        floors = floor_areas(request)
+        floors = RoomFloors.read(request)
         areas = state.zones.to_h do |zone|
           totals = sums.fetch(zone.id, {})
           [zone.id, ExportPlan::Area.new(:floor_area_m2 => totals.fetch("floor_area_m2", 0.0).to_f,
                                          :icfa_m2 => totals.fetch("weighted_area_m2", 0.0).to_f,
-                                         :room_floor_area_m2 => floors.fetch(zone.reference.fetch("zone_path"), 0.0))]
+                                         :room_floor_area_m2 => floors.fetch(zone.reference.fetch("zone_path"), 0.0),
+                                         :airflow_mode => totals["airflow_mode"])]
         end
         input = ExportPlan::Input.new(:state => state, :catalog => catalog(request), :areas => areas,
                                       :export_identifiers => {})
@@ -78,31 +78,12 @@ module PhComposer
           row(finding.code, finding.record_id, finding.message, finding.blocks,
               locate_params(state, finding.zone_ids, finding.segment_id))
         end
-        { "findings" => rows + read_rows(request, state, :raw_state => raw_state, :sums => sums), "repairs" => [] }
+        rows += read_rows(request, state, :raw_state => raw_state, :sums => sums, :floors => floors)
+        { "findings" => rows, "repairs" => [] }
       rescue CodedError => error
         # A read this one makes refused, so the export would stop on the same cause: one blocking row says so,
         # and the other contributors' preflights still answer.
         { "findings" => [row(error.code, nil, error.message, true, nil)], "repairs" => [] }
-      end
-
-      # Each Zone occurrence's classified Floor Face area, by its path, as the Zones Faces read gives it.
-      def floor_areas(request)
-        floors = Hash.new(0.0)
-        request.query(FACES).fetch("faces").each do |row|
-          next unless written_floor?(row)
-
-          floors[row.dig("reference", "zone_path")] += row.fetch("area_m2").to_f
-        end
-        floors
-      end
-
-      # Whether the Faces section writes this Floor, as its extraction decides (`written?`): it has a boundary
-      # condition and, on a Surface, a current pair.
-      def written_floor?(row)
-        values = row.fetch("values", {})
-        return false unless values["face_type"] == "Floor" && values["boundary_condition"]
-
-        values["boundary_condition"] != "Surface" || row["adjacency_state"] == "current"
       end
 
       # `state` less the Zones export leaves out with no Building Segment, and their Segments.
@@ -129,8 +110,8 @@ module PhComposer
 
       # The occupancy reads' findings on the exported Zones and their Segments, each a warning. The set points
       # finding is the plan's, which names the pair exported.
-      def read_rows(request, state, raw_state: nil, sums: nil)
-        read = OccupancyReads.build(request, :state => raw_state, :sums => sums)
+      def read_rows(request, state, raw_state: nil, sums: nil, floors: nil)
+        read = OccupancyReads.build(request, :state => raw_state, :sums => sums, :floors => floors)
         paths = state.zones.to_set { |zone| zone.reference.fetch("zone_path") }
         zones = read.zones.select { |row| paths.include?(row.dig("reference", "zone_path")) }
         zone_rows = zones.flat_map do |zone|

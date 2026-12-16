@@ -82,8 +82,9 @@ class FakeRoom:
             face.parent = self
         self.display_name = identifier
         self.user_data: dict[str, object] = {}
+        site = SimpleNamespace(climate=SimpleNamespace(provenance=None, display_name=""))
         self.properties = SimpleNamespace(
-            ph=SimpleNamespace(ph_bldg_segment=SimpleNamespace(identifier="", display_name=""))
+            ph=SimpleNamespace(ph_bldg_segment=SimpleNamespace(identifier="", display_name="", site=site))
         )
 
 

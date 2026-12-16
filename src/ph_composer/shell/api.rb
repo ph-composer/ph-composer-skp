@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 130
+    MINOR = 134
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -791,7 +791,31 @@ module PhComposer
                     "of 1.0. ph_composer.mechanical.heat_pumps.blended segments gain building_segment_id and " \
                     "heating_coverage, export result rows gain percent_coverage (heat_pumps) and segment " \
                     "(electric_heaters), and ph_composer.mechanical.preflight adds " \
-                    "mechanical.segment_heating_coverage." }
+                    "mechanical.segment_heating_coverage." },
+      { "minor" => 131, "date" => "2026-12-16",
+        "change" => "In a file with Building Versions, ph_composer.spaces.create places a Space drawn outside every " \
+                    "version in the active one, returns adopted_into_version, version_id and version_name, and " \
+                    "refuses, as zones.make does, where that version cannot take it. Spaces reads and the export " \
+                    "preflight report a Space left outside as space.outside_version, and the new " \
+                    "ph_composer.spaces.adopt_outside moves it in." },
+      { "minor" => 132, "date" => "2026-12-16",
+        "change" => "The Building Segment extension ph_composer.certification.segment gains number_of_floors, a " \
+                    "whole number of 1 or more or null, which a payload may leave out; the export writes it to " \
+                    "honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in " \
+                    "ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The " \
+                    "new ph_composer.certification.export_preflight warns certification.floors_not_set, and " \
+                    "certification export result rows gain name, number_of_floors and number_of_floors_entered." },
+      { "minor" => 133, "date" => "2026-12-16",
+        "change" => "ph_composer.programs.zones rows and Building Segment sums gain room_floor_area_m2, the area of " \
+                    "a Zone's Floor Faces. people and ventilation_m3h now work over it, as the export does, " \
+                    "instead of the Spaces' floor_area_m2, and are null with a missing reason where a Zone has no " \
+                    "Floor Face to multiply; ventilation_m3h is also null where it has no Spaces. " \
+                    "ph_composer.programs.export_preflight adds programs.floor_area_short, and programs rooms export " \
+                    "result rows gain name and floor_area_m2." },
+      { "minor" => 134, "date" => "2026-12-16",
+        "change" => "mechanical.fan_quantity_not_in_metr no longer names a user_defined Fan: the pinned PHX 1.61.22 " \
+                    "writes its flow times its quantity. The METr file names the Model's climate, and a Model with " \
+                    "no climate in its HBJSON no longer carries honeybee-ph's default climate name, New York." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

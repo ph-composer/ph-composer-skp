@@ -7,11 +7,13 @@ module PhComposer
     module Derive
       FT2_PER_M2 = 1.0 / (0.3048 * 0.3048)
       HOURS_PER_YEAR = 8760.0
+      VENTILATION_TERMS = %w[flow_per_person flow_per_area flow_per_zone air_changes_per_hour].freeze
 
-      # One Zone's inputs: its id, Segment id, assignment, and Spaces' sums (floor area, iCFA, net volume, the
-      # airflow mode and its supply and extract sums, m³/h).
-      Zone = Struct.new(:id, :segment_id, :assignment, :floor_area_m2, :icfa_m2, :net_volume_m3, :airflow_mode,
-                        :supply_m3h, :extract_m3h, keyword_init: true)
+      # One Zone's inputs: its id, Segment id, assignment, its Room's Floor Face area (`room_floor_area_m2`, what
+      # honeybee and PHX multiply a value per floor area by), and its Spaces' sums (unweighted floor area, iCFA, net
+      # volume, the airflow mode and its supply and extract sums, m³/h).
+      Zone = Struct.new(:id, :segment_id, :assignment, :room_floor_area_m2, :floor_area_m2, :icfa_m2, :net_volume_m3,
+                        :airflow_mode, :supply_m3h, :extract_m3h, keyword_init: true)
 
       module_function
 
@@ -69,25 +71,26 @@ module PhComposer
       end
 
       # Peak people in a Zone. The Phius residential rule shares its Dwelling's occupants over the presence
-      # Schedule's mean by gross floor area, as honeybee-ph's Set Residential Occupancy does; any other People load
-      # is people per m² × floor area. Nil while a value it needs is missing.
+      # Schedule's mean by Floor Face area, as honeybee-ph's Set Residential Occupancy does; any other People load
+      # is people per m² × Floor Face area. Nil while a value it needs is missing.
       def people(program, zone, dwelling_counts:, dwelling_area_m2:, presence_mean:)
         load = program.fetch("people")
-        return per_area(load["people_per_area"], zone.floor_area_m2) unless load["rule"]
+        return per_area(load["people_per_area"], zone) unless load["rule"]
 
         occupants = dwelling_counts && dwelling_counts["occupants"]
         return nil if occupants.nil? || presence_mean.nil? || !presence_mean.positive? ||
                       !dwelling_area_m2&.positive?
 
-        occupants / presence_mean * zone.floor_area_m2 / dwelling_area_m2
+        occupants / presence_mean * zone.room_floor_area_m2 / dwelling_area_m2
       end
 
       # Peak lighting in a Zone, W. The Phius interior rule (honeybee-ph `phius_residential.lighting_interior`)
       # gives each Dwelling's kWh a year over its iCFA and units, and the lighting Schedule's full-load hours turn it
-      # into watts, shared by iCFA; any other Lighting load is W per m² × floor area.
+      # into watts, shared by iCFA; any other Lighting load is W per m² × the Spaces' floor area. WUFI-Passive and
+      # METr apply a density to iCFA, not to the Floor Faces the other values per floor area multiply.
       def lighting(program, zone, units:, dwelling_icfa_m2:, schedule_mean:)
         load = program.fetch("lighting")
-        return per_area(load["watts_per_area"], zone.floor_area_m2) unless load["rule"]
+        return load["watts_per_area"] && (load["watts_per_area"] * zone.floor_area_m2) unless load["rule"]
         return nil if units.nil? || schedule_mean.nil? || !schedule_mean.positive? || !dwelling_icfa_m2&.positive?
 
         kwh = lighting_interior_kwh(dwelling_icfa_m2 * FT2_PER_M2, load.fetch("high_efficacy_fraction"), units)
@@ -101,28 +104,36 @@ module PhComposer
       end
 
       # A Zone's ventilation, m³/h, and its source. Detailed: the larger of its Spaces' supply and extract sums.
-      # By Program: the Program's four terms summed, per person over the peak people, per m² of floor, per Zone and
-      # air changes over the net volume. The total is nil when the Program sets none of them.
+      # By Program: the Program's four terms summed, per person over the peak people, per m² of Floor Face, per Zone
+      # and air changes over the net volume. The total is nil when the Program sets none of them, and while the Zone
+      # has no Space: PHX shares a Room's flow over its Spaces, so a Room with none moves no air.
       def ventilation(program, zone, people:)
         if zone.airflow_mode == "detailed"
           return { "m3h" => [zone.supply_m3h.to_f, zone.extract_m3h.to_f].max, "source" => "detailed" }
         end
 
         load = program.fetch("ventilation")
-        terms = %w[flow_per_person flow_per_area flow_per_zone air_changes_per_hour].map { |key| load[key] }
-        return { "m3h" => nil, "source" => "by_program" } if terms.all?(&:nil?)
+        terms = VENTILATION_TERMS.map { |key| load[key] }
+        unknown = { "m3h" => nil, "source" => "by_program" }
+        return unknown if terms.all?(&:nil?) || !zone.floor_area_m2.positive?
 
-        per_person, per_area, per_zone, ach = terms.map(&:to_f)
-        # A rate per person over people still unknown is unknown, not zero.
-        return { "m3h" => nil, "source" => "by_program" } if people.nil? && per_person.positive?
+        per_person, area_rate, per_zone, ach = terms.map(&:to_f)
+        # A rate per person over people still unknown, or per area over no floor, is unknown, not zero.
+        return unknown if people.nil? && per_person.positive?
 
-        m3s = (per_person * people.to_f) + (per_area * zone.floor_area_m2) + per_zone +
-              (ach * zone.net_volume_m3.to_f / 3600.0)
+        by_area = per_area(area_rate, zone)
+        return unknown if by_area.nil?
+
+        m3s = (per_person * people.to_f) + by_area + per_zone + (ach * zone.net_volume_m3.to_f / 3600.0)
         { "m3h" => m3s * 3600.0, "source" => "by_program" }
       end
 
-      def per_area(value, area_m2)
-        value && value * area_m2
+      # A Program value per floor area over a Zone's Floor Faces: nil when the value is missing, or when it is set
+      # and the Zone has no Floor Face for it to multiply.
+      def per_area(value, zone)
+        return value if value.nil? || value.zero?
+
+        value * zone.room_floor_area_m2 if zone.room_floor_area_m2.positive?
       end
 
       # ---------------------------------------------------------------- Segment

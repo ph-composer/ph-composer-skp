@@ -752,22 +752,36 @@ may not change what Save staged (`proposal.contribution_replaced`), so the house
 payload, not on a Dwelling the switch would have to link.
 
 **Reads.** `ph_composer.programs.zones` answers one row per Zone (its assignment; effective Program, Dwelling and
-Equipment Set; floor area and iCFA from Spaces; peak people, interior lighting W and ventilation m³/h with its
+Equipment Set; its Floor Faces' area, `room_floor_area_m2`; floor area and iCFA from Spaces; peak people, interior lighting W and ventilation m³/h with its
 source; findings), one row per Segment (category, settings, whether Single dwelling applies, the house, set
 points and whether its Zones' Programs agree, the switch-on preview, findings) and the Program and Equipment Set
 choices; the panel reads it as the snapshot section `ph_composer.programs.occupancy`. Since API 1.82 it also
 answers every Dwelling as `programs.dwellings` does (each with its Zones' floor area and iCFA), each Zone's
 `dwelling_units` and `missing`, a sentence for each null people, lighting or ventilation naming what it waits for
-(a Program value, the Dwelling's bedrooms, a Schedule, Spaces), and each Segment's `sums` for its heading row: the
+(a Program value, the Dwelling's bedrooms, a Schedule, a Floor Face, Spaces), and each Segment's `sums` for its heading row: the
 bedrooms and occupants of the Dwellings its Zones are in, its floor area and iCFA, and its people, lighting and
 ventilation summed over the Zones that have one, with `incomplete` naming each load some Zone lacks.
 `ph_composer.programs.dwellings` lists every Dwelling, the houses among them with a null id. The derivations are
 pure functions in `features/programs/derive/occupancy.rb`: people from the Dwelling's occupants over the presence Schedule's
-mean (its daily full-load hours over 24, as honeybee-ph's `annual_average_operating_fraction`), shared by floor
-area; lighting from honeybee-ph `phius_residential.lighting_interior` over the Dwelling's iCFA and units, as peak
-watts over the lighting Schedule's mean × 8,760 h, shared by iCFA; other loads per
-m² of floor; ventilation from the Program's four terms, or the larger of a detailed Zone's Spaces' supply and
-extract. Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
+mean (its daily full-load hours over 24, as honeybee-ph's `annual_average_operating_fraction`), shared by Floor
+Face area; lighting from honeybee-ph `phius_residential.lighting_interior` over the Dwelling's iCFA and units, as
+peak watts over the lighting Schedule's mean × 8,760 h, shared by iCFA, or a density over the Spaces' floor area;
+ventilation from the Program's four terms, or the larger of a detailed Zone's Spaces' supply and
+extract.
+
+**One area per floor area.** Since API 1.133 a Program's people and ventilation per floor area multiply one area in
+the reads, the export and its report: the Zone's Floor Faces that the Faces section writes (`RoomFloors` live,
+`Zones::Faces::ExportProjection.floor_area_m2` from the snapshot). honeybee defines the values against
+`Room.floor_area`, which sums those Faces, and PHX multiplies a ventilation rate by it and shares the flow over
+the Room's Spaces by their unweighted floor (`PHX/from_HBJSON/create_rooms.py`), so the Zone's total follows
+neither its Spaces' floor area nor iCFA. A value per floor area over no Floor Face is null with its reason, and so
+is the ventilation of a Zone with no Space, which PHX gives none. Two values still differ. Air changes work over the
+Spaces' net volume here and the Room's volume downstream
+([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)). A lighting density works over the Spaces' floor
+area here, iCFA in WUFI-Passive and METr and the Floor Faces in honeybee
+([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)).
+
+Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
 non-residential Segment), `programs.residential_without_dwelling`, `programs.non_residential_dwellings`,
 `programs.unassigned_zone`, `programs.equipment_watts_residential`, `programs.single_dwelling_overrides` (a
 Zone of a single dwelling that keeps an assignment, which the setting overrides) and `programs.set_points_disagree`,
@@ -786,7 +800,7 @@ records and compute nothing beyond honeybee's and honeybee-ph's own conversions:
 
 | Section | Records | Python |
 | --- | --- | --- |
-| `programs.export.rooms` | One per exported Zone: its ProgramType id, its People extension's `number_bedrooms` and `number_people`, its Dwelling (`identifier`, `num_dwellings`) or null, and its devices. Claims `programs.zone_assignment` and `programs.segment`; requires Zones, Faces, Spaces and Certification; its projection is the plan | `RoomProgramSection`, at `ROOM`: the ProgramType, the Room's own copy of its People, a `Process` per device |
+| `programs.export.rooms` | One per exported Zone: its ProgramType id, its name and Floor Face area (`floor_area_m2`, which the report states and conformance checks against honeybee's `Room.floor_area`), its People extension's `number_bedrooms` and `number_people`, its Dwelling (`identifier`, `num_dwellings`) or null, and its devices. Claims `programs.zone_assignment` and `programs.segment`; requires Zones, Faces, Spaces and Certification; its projection is the plan | `RoomProgramSection`, at `ROOM`: the ProgramType, the Room's own copy of its People, a `Process` per device |
 | `programs.export.schedules` | Each Schedule a ProgramType names, and a constant one per set point given as a number (`<program>-heating_setpoint`) | `ScheduleSection`: a `ScheduleRuleset` with honeybee-ph's operating days, weeks and periods |
 | `programs.export.program_types` | One per Program, or per Program and Dwelling where a Phius rule applies | `ProgramTypeSection`: a `ProgramType` |
 | `programs.export.set_points` | One per exported Building Segment: `winter_c`, `summer_c`, and its Dwellings' counts for the report | `SetPointSection`, at `SEGMENT`: `BldgSegment.set_points` |
@@ -840,6 +854,7 @@ Segment-level occupancy finding, opens that Building Segment's settings instead)
 | `programs.value_missing` | yes | A Program an exported Zone uses lacks a value its ProgramType needs (a per-area value, a rule's Schedule, a ventilation rate, a set point), or a Program or Equipment Set it names is gone |
 | `programs.set_points_inverted` | yes | A Program's heating set point is above its cooling one, read through its temperature Schedules |
 | `programs.no_floor_area` | no | A Dwelling on a Phius rule Program has no Floor Face area, so its rule loads export at 0 per m² (honeybee-ph's Set Residential Program refuses such Rooms) |
+| `programs.floor_area_short` | no | A Program sets a value per floor area on Zones with no Floor Face, where it exports as nothing, or with Spaces of more floor than their Floor Faces (a Zone of several storeys), where it counts only the Floor Faces. One row per Program and set of loads; lighting is left out, and ventilation for a detailed Zone |
 | `programs.set_points_disagree` | no | A Segment's Zones' Programs give different set points; the row names the pair exported |
 | `programs.counts_missing` | no | A Dwelling on a Phius rule has no bedrooms or occupants, so it exports with none |
 | `programs.rule_without_dwelling` | no | A Zone of a Segment record in no Dwelling uses a rule Program |
@@ -1001,7 +1016,7 @@ it is 1. `HeatingCoverage` (`features/mechanical/heating_coverage.rb`, pure Ruby
 with a blend or an Electric Heater: the heaters' summed coverage, each heater once in each Segment it serves as PHX
 keys one device; `automatic`, 1 less that sum and never below 0; `entered`; the heat pump's share, the entered one else
 the automatic one, null when no blend exports; and the total. Shares are summed as the decimals entered and kept to
-fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.17 write each share to METr unrounded, so the sum METr reads
+fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.22 write each share to METr unrounded, so the sum METr reads
 is 1 to within a double's last place. Cooling coverage stays 1.0 whatever heaters serve the Segment. The entered share
 is the structured extension `ph_composer.mechanical.segment_heat_pump` (schema version 1, required) on the Segment
 record (`features/mechanical/segment/heat_pump.rb`): `heating_coverage`, 0 to 1 or null, and nothing else, staged by
@@ -1268,8 +1283,9 @@ power, operation and in conditioned space (its utilization factor and usage prof
 shared identifier does not collide. Its result rows (`fans`) carry the pair's ids, the Zone's name, the identifier, the
 exhaust values (flow in m3/s), the supportive device's (null without power), `digest` and `supportive_device_digest`;
 `conformance` compares each reloaded Room's fan objects with its own row, a Room may hold a supportive device under a
-Fan id only where its row has power, and no Room may hold a Fan-id object the run did not report. PHX 1.59.4 does not
-copy an exhaust ventilator's `quantity`.
+Fan id only where its row has power, and no Room may hold a Fan-id object the run did not report. WUFI-Passive and METr
+have no quantity on an exhaust device, so since 1.61.14 PHX writes a user-defined Fan's flow times its quantity, and a
+kitchen hood's or dryer's for one unit, whose yearly exhaust the target takes from its own usage pattern.
 
 **Building Segment mechanical settings.** Each Building Segment's mechanical settings are the structured extension
 `ph_composer.mechanical.segment` (schema version 1, required) on the Segment record, staged by Zones' settings Save
@@ -1836,12 +1852,20 @@ Create Space takes Faces loose in the open edit context: the root, a plain Group
 (`Spaces::CreateFaces`). It never nests: from an open Zone the Space Group is placed in the Zone's parent at the same
 world position (W6-2), and a Face in a Group within a Zone is left out. `create_preview` names the Zone to preselect: the open
 Zone, otherwise the first whose plan footprint holds the outlines' centroid and whose height range holds them
-(`Spaces::ZoneInference`), otherwise none. `create` takes a `zone` or none. Space and Volume Groups are Untagged and no
+(`Spaces::ZoneInference`), otherwise none. `create` takes a `zone` or none. In a file with Building Versions, a Space
+drawn outside every version moves into the active one at the same world position, in the same Undo step, as Make Zone
+and the line groups do; `BuildingPlacement` is the one rule for when that version can take it, and the preview leaves
+every Face out with the same reason. A context inside an inactive version (`target.not_found`) or inside a Zone outside
+the building (`target.wrong_hierarchy`) is refused. Space and Volume Groups are Untagged and no
 tag is created (W6-4). A closed solid is refused (W6-7). `create` takes the Faces the preview would accept and leaves
 the others out, never refusing for them alone; its result repeats the preview's `accepted` and `left_out`, and each
 Volume in it (and in `volumes.create`) names the `faces` it was made from, in `floor_segment_ids` order. The panel's
 review sends only the accepted Faces at the revision it read, so a changed Model refuses `revision.stale` rather than
 taking a different set; a caller binds a reviewed set the same way. No strict all-or-nothing mode exists.
+
+A Space already outside every Building Version, such as one drawn before the file had a version, is in no list and no
+export. `spaces.all`, `spaces.findings.list` and the preflight name each one as `space.outside_version`, which does not
+block export, and `ph_composer.spaces.adopt_outside` moves it into the active version with its record unchanged.
 
 Erasing or exploding Spaces structure (`delete`, `remove`, `volumes.delete`, `volumes.remove`) first checks whether
 another store's record sits on the Group or below it (`Records::EntityStore.check_subtree_removal!`) and refuses
@@ -2501,12 +2525,12 @@ and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Pro
 By Program in one Undo step. Room ventilation is never written from Space rates. A Zone exported with no
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
-["metr"]`) on those rows: the pinned PHX 1.61.9 fails the conversion with `ZeroDivisionError` while it builds the
+["metr"]`) on those rows: the pinned PHX 1.61.22 fails the conversion with `ZeroDivisionError` while it builds the
 project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
 that reads each exported Zone's Spaces (Programs' areas and volumes), is one row per exported Zone
-that holds a Space, `{zone_id, space_count, floor_area_m2, weighted_area_m2, net_volume_m3}`, the totals 0 for a
+that holds a Space, `{zone_id, space_count, airflow_mode, floor_area_m2, weighted_area_m2, net_volume_m3}`, the totals 0 for a
 Zone whose Spaces hold no Volume.
 
 Record maps follow the object each entity becomes. The Model's own map leaves in the foundation's section
@@ -2545,8 +2569,11 @@ honeybee-ph's fields, with a line saying Cooling 2 repeats Cooling 1) and `repor
 which Python passes to the result unchanged. Ruby decides every value, an unset climate zone written as 1
 (Not defined) and an unset UTC offset as null among them; Python builds `Location`, `Climate` with its
 `ClimateProvenance`, and `Site(location, climate)`, a null part becoming honeybee-ph's default, and sets
-that one `Site` on every distinct Building Segment. With both parts null it sets nothing. The Site
-attachment is optional. The same extraction record carries `true_north_deg` when nonzero, outside of
+that one `Site` on every distinct Building Segment. With both parts null it sets nothing. PHX writes the climate's
+`display_name` to METr as `n` and `nCli`, on every Variant. honeybee-ph names its default climate New York, so the
+section's finalizer clears the name of every climate it did not write (none of those has a `provenance`), also where the
+Site could not be built, and METr then gets PHX's own `User defined` and `Not defined`. honeybee-ph's default PHPP
+library codes stay as they are. The Site attachment is optional. The same extraction record carries `true_north_deg` when nonzero, outside of
 `location` and `climate`, with 0 as the default for older records. The section's finalizer rotates the
 Honeybee Model by the negative of this angle about the world origin, after envelope, opening, Shade and
 Space geometry has been attached. These azimuths then reference +Y as geographic north. Location and
@@ -2557,24 +2584,33 @@ stays in the Model with an `export.metadata_omitted` finding. Its result fields 
 climate's identity, the four peak-load temperatures, the limit check, the edited values with what the
 file read, the design temperatures, the count of Building Segments and a digest of the built `Site`;
 conformance finds that `Site` on every reloaded Building Segment, honeybee-ph's default for each part the
-record did not carry, Cooling 2 equal to Cooling 1 and no `source_uri`. Its `projection` is what another feature's
+record did not carry, its climate with no name, Cooling 2 equal to Cooling 1 and no `source_uri`. Its `projection` is what another feature's
 export section reads of the climate, through `reader.section` after naming the Site section in `requires:`: the
 stored monthly mean air temperatures (`monthly_air_c`, twelve values in °C, null with no climate) and both design
 temperatures (`heating_99_c`, `cooling_1_c`, null while not set), as stored and whatever the climate's state.
 Mechanical's heat pump export reads it.
 
 Phius certification is the first section to attach at `SEGMENT`: `ph_composer.certification.export.segments`
-(Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
-Building Segment record, `{id, export_identifier, category, program, use, status, type}`, from the
+(section version 2, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
+Building Segment record, `{id, export_identifier, name, category, program, use, status, type, number_of_floors}`, from the
 Segment's `ph_composer.certification.segment` settings, which it claims on the Building Segment kind
 (`entity_projections`, "Exporting a payload on another feature's entity", above), or their defaults where
 it has none. The Zones section's projection names the exported Segments and their export identifiers.
-Python maps each value to honeybee-ph's `PhiusCertification` enum and sets it on the shared `BldgSegment`.
+Python maps each choice to honeybee-ph's `PhiusCertification` enum and sets it on the shared `BldgSegment`, and sets
+`num_floor_levels` to `number_of_floors`, or to 1 where that is null. `number_of_floors` is the number of total full-height
+floors, a whole number of 1 or more; a payload may leave it out, which reads null, so settings stored before it existed
+stay understood.
 It is required for export: a record with a value it does not map, or naming no exported Segment, withholds
-the model. Its result fields list each Segment's export identifier and the five honeybee-ph values, and its
-conformance reads them back from every reloaded Building Segment. PHX writes them to the WUFI XML
+the model. Its result fields list each Segment's export identifier, name, the five honeybee-ph values, the
+`number_of_floors` exported and `number_of_floors_entered`, and its
+conformance reads the values back from every reloaded Building Segment. The export report's Building Segments section
+lists each number of floors, marked when it was not entered. The section's preflight,
+`ph_composer.certification.export_preflight`, warns `certification.floors_not_set`, which never blocks, where none is
+entered and the Segment's exported Zones are on more than one Level; the Level count is Zones' own, also each Building
+Segment's `usage.levels`, and is never written as the number of floors. PHX writes the values to the WUFI XML
 (`BuildingCategory`, `PH_CertificateCriteria`, `OccupancyTypeResidential`, `BuildingStatus`,
-`BuildingType`) and the METr JSON (`tests/python/test_certification_phx_round_trip.py`).
+`BuildingType`, `CountStories`) and the METr JSON, the floors as `nFloor`
+(`tests/python/test_certification_phx_round_trip.py`).
 
 Airtightness attaches at `ROOM`: `ph_composer.programs.export.airtightness` (Ruby `features/programs/export.rb`,
 Python `airtightness_sections.py`) writes one record per exported Zone whose Building Segment stores
@@ -2725,8 +2761,9 @@ the Zones feature's Faces Locate with `zones`, every occurrence of the Zone up t
 their Faces when the user asks, so the preflight never walks a Zone's Faces for it. The climate row is the one whose reason
 the Site section gives for writing no climate (`climate.site_not_set` or `climate.incomplete`), or
 `climate.missing`, a METr-only row, when the Model has none. The METr-only warnings `mechanical.fan_quantity_not_in_metr`
-(an exported Fan of quantity above 1: the pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no
-quantity, its Power keeping the quantity) and `thermal_bridge.quantity_not_in_metr` (a run whose quantity is not 1:
+(an exported kitchen hood or dryer of quantity above 1: the pinned PHX writes METr one exhaust device per Building Segment
+with one Fan's flow and no quantity, its Power keeping the quantity; a user-defined Fan's flow is written times its
+quantity and has no finding) and `thermal_bridge.quantity_not_in_metr` (a run whose quantity is not 1:
 PHX writes its length once with no quantity) say what a conversion of the pinned PHX shows
 (`tests/python/test_metr_quantity_phx_round_trip.py`). A duct run of quantity N reaches METr as N rows of quantity 1 at
 full length, which loses nothing, so it has no finding.

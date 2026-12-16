@@ -1,7 +1,8 @@
 """The PHX round trip of the exported Site (context/CONTRACTS.md, "Translation sections and artifacts"): the
 canonical HBJSON of the reference models, converted by the pinned PHX of the optional `phx` group to WUFI XML
 and METr JSON, reads back the latitude, both elevations, the climate zone, the monthly rows and the four
-peak-load cases. Skipped without the group: `uv run --group phx pytest tests/python/test_site_phx_round_trip.py`."""
+peak-load cases, and METr names the climate on every Segment. Skipped without the group:
+`uv run --group phx pytest tests/python/test_site_phx_round_trip.py`."""
 
 from __future__ import annotations
 
@@ -45,6 +46,11 @@ def cli_loc(node: Any) -> dict[str, Any]:
             if found := cli_loc(item):
                 return found
     return {}
+
+
+def climate_names(metr: dict[str, Any]) -> list[tuple[str, str]]:
+    """The climate's two names in METr, `n` and `nCli`, in each Variant."""
+    return [(variant["cliLoc"]["n"], variant["cliLoc"]["nCli"]) for variant in metr["lVariant"]]
 
 
 def wufi(xml: str, tag: str) -> list[str]:
@@ -91,6 +97,7 @@ def test_board_18_reads_back_in_wufi_xml_and_metr_json() -> None:
         assert wufi(xml, f"Temperature{tag}") == [str(climate["peak_loads"][key]["air_c"])] * 2
         assert wufi(xml, f"SouthSolarRadiation{tag}") == [str(climate["peak_loads"][key]["rad_south_w_m2"])] * 2
 
+    assert climate_names(metr) == [(climate["name"], climate["name"])] * 2, "each Segment names the station"
     site = cli_loc(metr)
     assert (site["lat"], site["long"], site["hNNB"], site["hNN"]) == (
         40.0,
@@ -115,3 +122,20 @@ def test_a_site_alone_reads_back_its_location_over_the_default_climate() -> None
     site = cli_loc(metr)
     assert (site["lat"], site["hNNB"], site["dUTCB"], site["hNN"]) == (40.0, 500.0, -6, 0.0)
     assert site["TMo"][12:] == [0.0] * 4
+
+
+@pytest.mark.parametrize("case", ["site_alone", "neither_part", "site_not_built"])
+def test_a_climate_with_no_name_is_not_named_after_honeybee_phs_default(case: str) -> None:
+    """honeybee-ph names its default climate New York. METr gets its own text for an unnamed climate instead. The
+    preflight blocks PH-Composer's METr export of a Model with no climate, so another tool converts its HBJSON."""
+    record = site_record()
+    if case == "site_not_built":
+        record["provenance"]["source_uri"] = "anything"
+    else:
+        record.update(climate=None, provenance=None)
+        if case == "neither_part":
+            record.update(location=None)
+    xml, metr = convert(run(document(record, annex=True)))
+
+    assert climate_names(metr) == [("User defined", "Not defined")] * 2
+    assert "New York" not in xml
