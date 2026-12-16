@@ -193,6 +193,17 @@ class SpacesRootAdoptionTest < PhComposerTestCase
     end
   end
 
+  def test_moving_a_stranded_space_in_refuses_with_a_group_open_in_a_model_sketchup_does_not_show
+    _face, reference = strand_space
+    @model.active_path = [@building]
+    Sketchup.active_model = Sketchup::Model.new
+    assert_refused("session.inactive", "ph_composer.spaces.adopt_outside", "space" => reference)
+    assert_equal [@building], @model.active_path
+    assert_includes @model.entities.to_a, @stranded
+  ensure
+    Sketchup.active_model = @model
+  end
+
   def test_a_stranded_space_is_named_though_an_unmarked_copy_of_its_group_comes_first
     _face, = strand_space
     @model.entities.erase_entities(@stranded)
