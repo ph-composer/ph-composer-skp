@@ -1,0 +1,195 @@
+# Repeat PH-Navigator imports: build plan
+
+DATE: 2026-12-16
+STATUS: Scoped. No stage started
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: [#791](https://github.com/ph-composer/ph-composer-skp/issues/791)
+
+## What was checked
+
+Run on 2026-12-16 against the offline SketchUp stub: two placed Window Types, each given a new height, as two
+`TypeChangeStep`s built together. The first applied. The second refused with `target.changed`, "Window native state
+changed after preview." Each step's guard covers every placed Window, so the first edit trips the second. An import
+with two resized Types would fail. RI-05 fixes it.
+
+Read in the code:
+
+| Fact | Where |
+| --- | --- |
+| The handoff is a script in `tools/examples/authoring/`. It refuses unless all six lists are empty, and writes one Undo step per record | `ph_navigator_catalog_handoff.rb` |
+| It stores where a record came from in `user_data`, not in `source`, so the Library cannot match it by source | Same file |
+| The Library matches by source, then by name; reports `source_changed`; and replaces with `use_library`, keeping id and references | `library/resolver.rb`, `library/coordinator.rb` |
+| It does not report an edit made here, or a record gone from the library. The last imported values are stored, in `source.snapshot` | `Coordinator.attribution` |
+| A row can bring the records it names, in one Undo step | `library/dependencies.rb`, used by Programs |
+| `psi_install_types` can already be made the Model's default in a copy | `windows/library_assignment.rb` |
+| Each copy reads every local record again | `Coordinator.resolution` |
+| `library_id` is written into exported library files | `library/export_projection.rb`, `record_origins` |
+| The default install depth is 0.0, and an update saves every setting | `windows/settings.rb`, `core/model_settings.rb` |
+| honeybee-ph's own default is 0.1016 m (4 in) | `honeybee_ph/properties/aperture.py`, 1.33.77, the pinned wheel |
+| Lists of shared records are file-wide, and a Type change redraws its Windows in every version | `core/records/engine.rb`, `windows/units/type_change_step.rb` |
+
+## Library kinds (RI-02)
+
+| | `assemblies` | `window_types` |
+| --- | --- | --- |
+| Owner | `ph_composer.assemblies` | `ph_composer.windows` |
+| Fields | name, type, orientation, exterior_condition, ventilated_cladding, layers, air_barrier, notes, datasheet_links | name, rows_m, columns_m, elements, install_depth_m, notes, datasheet_links |
+| Left out | color, photo_collections | product_photos |
+| Dependencies | `materials` | `frames`, `glazings`, `psi_install_types` |
+| Create and replace | `Assembly::Operations.create`, and a new `replace` that takes whole layers | `Windows::Authoring.create_type` and `update_type`, so placed Windows follow |
+| Assignment | none | none |
+
+- Only `id` and `name` are required on a row, plus `layers` for an Assembly, and `rows_m`, `columns_m` and `elements`
+  for a Window Type. Wire, fingerprint and contract versions are 1.
+- Each layer, segment and element carries the library's own `id`. `map` keeps an id already in the local form and
+  otherwise writes prefix + the first 12 hex digits of its SHA-256, which is the script's rule. `air_barrier.layer_id`
+  follows.
+- Rows carry no `user_data`. `Engine#propose_update` already keeps the map of each part whose id stays.
+- `install_depth_m` absent from a row stays absent in the mapped values, and replace does not write it.
+- `psi_install_types` rows gain an optional `is_default`, outside the mapped values and the fingerprint. Export writes
+  false.
+- `layout_problems` and `Installs.validate` run in `map`, so a bad layout costs its row, not the file.
+
+## PH-Navigator reader (RI-03)
+
+New registration `feature.library_file_format(name, contract_version: 1, label:, detect:, read:)`.
+
+- `FileProvider` parses the JSON, asks each format's `detect.call(document)`, and passes a match to
+  `read.call(document, modified_at:)`. It answers `{ "envelope", "notes" }`. The envelope then goes through
+  `LibraryFile.parse`'s checks as a file does. Notes are reduced to `NOTE_FIELDS`, as every provider's are.
+- With no match the file is read as today.
+
+New feature `ph_composer.ph_navigator` in `features/ph_navigator/{install,project_file}.rb`. It requires the Library
+only, and knows the wire kinds, not the features behind them. `project_file.rb` is the script's `Plan` class, changed
+so that:
+
+- every product row is written, used or not;
+- a row it cannot translate is left out with `library.row_semantic_invalid` and its id, and the rest load;
+- `library.id` is `ph-navigator.` and the first 16 hex digits of the SHA-256 of the project number. No number refuses
+  as `library.format_invalid`. `library.name` is the project name;
+- `apit_default` gets `is_default`;
+- a draft refuses as `library.format_invalid`, and a schema other than 11 as `library.schema_unsupported`.
+
+New setup command `ph_composer.library.providers.replace_file` (`provider_id`, approval `open_file`): the new file must
+hold the same `library.id`, or it refuses as `library.identity_conflict`. The provider keeps its id and label.
+
+## Compare and import (RI-04)
+
+Both live in `library/` and name no kind.
+
+`ImportPlan` (pure, over one local read per kind) takes kinds in dependency order. It keeps a map of library record to
+local id as it goes, and compares each row with the ids that map gives. An Assembly from the script then compares as
+equal once its Materials have matched by name.
+
+| State | Test |
+| --- | --- |
+| `new` | Resolver answers `create` |
+| `same` | One match, no difference left, source current |
+| `link` | One match, no difference left, source missing or out of date |
+| `library_changed` | Matched by source, fingerprint differs, here equals the snapshot |
+| `local_changed` | Matched by source, fingerprint equal, here differs from the snapshot |
+| `both_changed` | Matched by source, both differ, or the stored fingerprint version differs |
+| `same_name` | Matched by name only, with differences |
+| `ambiguous` | More than one match |
+| `gone` | A record here whose source names this library and kind, with no row |
+| `blocked` | A left-out row, or a dependency that is not in the catalog |
+
+- "Here" and the snapshot are both put through the adapter's `map`. The snapshot names Materials and products by
+  library id, so the same map turns them into local ids first. Without that, every imported Assembly reads as edited.
+  A field the row does not supply is dropped from the comparison (RI-D14).
+- `ph_composer.library.compare`: params `provider_id`, `generations` by kind, `compact`, `limit`, `cursor`. A row
+  answers `kind`, `record_id`, `state`, `candidates`, `differences`, `choices`, `use_count`, `needed_by`,
+  `removed_user_data` and `expected_digest`. `use_count` counts references in every Building
+  Version, as `Engine#incoming_references` does, but in one pass for the whole page.
+- `ph_composer.library.import`: params `provider_id`, `generations`, `items` (1 to 500). An item is `kind`,
+  `library_id`, `record_id`, `choice` (`create`, `keep_local`, `use_library`), and where needed `local_id`,
+  `expected_digest` and `assignment`. Undo name "Import from Library".
+- Order: kinds by dependency, `keep_local` first. `Coordinator.copy` splits so both actions share the review, the use
+  check and the owner callbacks. One local read per kind serves the whole call. The `copying` map starts with the
+  items' results, so a dependency with its own item takes that item's record.
+- A `link` is a `use_library` item with equal values: only `source` changes.
+- A refusal carries the item's `kind` and `record_id` in its details beside the owner's own, such as `blocked_units`.
+- Hosted libraries need nothing new: each item has its own use check.
+- Until RI-05, the Windows replace callback refuses a second changed, placed Type when either is resized
+  (`validation.failed`, "Import one resized Window Type at a time").
+
+## Stages
+
+Each is one PR through `pr-loop`. Every stage bumps the API minor version in `shell/api.rb`, updates `context/` and
+runs `make fixtures`.
+
+### RI-01: install depth warning
+
+- `window_type.install_depth_zero` in `windows/codes.rb`, raised once per export by the Apertures preflight, with the
+  number of exported Types at 0. It does not block.
+- Tests: no Windows; a Model default above 0; a Type's own depth; a Type set to 0 under a default above 0; HBJSON and
+  METr unchanged.
+
+### RI-02: the two kinds
+
+- New: `features/assemblies/assembly_library.rb`, `features/windows/type_library.rb`. Follow `ProgramLibrary`.
+- Add both kinds to `tools/examples/library/materials.json` and to the file format page.
+- Tests: map, reverse and fingerprint; ids kept and worked out; copy brings dependencies and reuses them; replace keeps
+  ids, references and part maps; a resized Type moves its placed Windows; a bad layout loses its row; export and read
+  back gives `same` on every row; a product file with no `is_default`.
+
+### RI-03: the reader
+
+- New: the registration, its validation in `Declarations`, the feature, and `replace_file`.
+- Edit: `extension.rb` and the runtime manifest.
+- Tests: the script's synthetic project gives the same Assembly and Window Type values as the script; a full result and
+  a plain download give one library id; two versions give one id; each left-out row; a draft; an old schema; a folder
+  with both kinds of file; a newer file of another project refused; no project number in any public answer.
+
+### RI-04: compare and import
+
+- New: `library/{import_plan,import}.rb` and schemas.
+- Tests: each state, including an Assembly from the script; a rename on each side; a changed Material alone, and with
+  its Assembly; `keep_local` on a Material under a new Assembly; two items naming one dependency; the Model default
+  set with `create`, with `keep_local`, and refused when the settings changed; a stale digest and a stale generation;
+  one Undo; a refusal in the last item writes nothing and names it; a fake hosted library; a record used in two
+  Building Versions; 300 rows in one call, timed.
+- Docs: `context/CONTRACTS.md` ("Library providers and catalogs"), `EXTENSIBILITY.md`, `AGENT_INTERFACE.md`,
+  `docs/AGENT_GUIDE.md`.
+
+### RI-05: several resized Types
+
+- `TypeChangeStep` takes a list of changes. It captures one guard, checks every planned outline against the others and
+  against Windows of other Types, then rewrites each definition. `Units::Changes.type` adds to the step already in the
+  proposal. One change behaves as today.
+- Remove RI-04's refusal.
+- Tests: the failing case above; two Types on one wall that fit only with both new sizes; one that does not fit, named;
+  a rename and a resize; two Building Versions, one Locked; Undo and Redo.
+
+### RI-06: the dialog
+
+- New: `html/library/import.js`, opened from **Import from library** in the Library page header.
+- An adapter in `library/adapters` may supply `compareRows(field, value)` for a table and `importOption(row, state)`
+  for an extra line such as the default installation. The dialog names no kind. Assemblies and Windows supply theirs;
+  Windows reads `is_default` from the catalog row's snapshot.
+- The amber mark on **Default install depth** in `features/windows/inventory.js`.
+- Remove the script, its test and `docs/PH_NAVIGATOR_CATALOG_HANDOFF.md`. Add `docs/PH_NAVIGATOR_IMPORT.md` with the
+  fields that do not come across, and fix the links to the old page.
+- JS tests: every state and its default; group ticks; the disabled reason; differences with units; the default
+  installation ticked and unticked; a refused import marked on its row; a catalog reloaded while open; an edit in the
+  Model while open; dispose while pending.
+- UI preview checks in light and dark, imperial and SI, with 300 rows. `docs/PRODUCT.md`, "Reuse library definitions".
+
+## SketchUp rows
+
+Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. All need SketchUp.
+
+| Id | Stage | Check | Needs |
+| --- | --- | --- | --- |
+| RI01 | RI-05 | Bridge: import two resized Types with placed Windows. Both resize, stay glued, one Undo, Redo, save and reopen | SketchUp, bridge only |
+| RI02 | RI-05 | Bridge: the same where one no longer fits. Nothing changes and the refusal names it | SketchUp, bridge only |
+| RI03 | RI-06 | Add a synthetic project with the native picker, import only the Window group into a Model with Assemblies | SketchUp, panel |
+| RI04 | RI-06 | Edit a Material here, pick a newer file, choose per record, import, one Undo | SketchUp, panel |
+| RI05 | RI-06 | A Model made with the old script: equal records are linked, and the next import finds them by source | SketchUp, panel |
+| RI06 | RI-06 | The default installation is set, and the depth warning shows on the Export tab and goes when a depth is typed | SketchUp, panel |
+
+For RI05, make the Model with the script from the commit before RI-06 and keep it as a private fixture.
+
+## Done when
+
+#791's four wants hold, RI01 to RI06 pass or are listed as owed, and `context/CONTRACTS.md` holds the contract.

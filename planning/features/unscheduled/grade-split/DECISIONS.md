@@ -1,0 +1,36 @@
+# Split walls at grade: decisions
+
+DATE: 2026-12-16
+STATUS: Taken for Ed under his go of 2026-12-16. Each row is open to his veto.
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
+
+| Id | Decision | Rejected | Why |
+| --- | --- | --- | --- |
+| GS-D1 | A flat height and a drawn surface, both from the first build | Height first, surface later | The issue is a sloped site, where a height is wrong on every wall. Both become one thing in the code: a height at each point in plan |
+| GS-D2 | The user selects the surface they drew. Any Faces, Groups or components, a terrain included | Spot heights at corners; lines drawn on the walls | Consultants already have or can draw the surface. Lines on walls are what they do now |
+| GS-D3 | One action over the whole building, one Undo step. A wall that cannot be cut is left whole and listed | Refusing the whole run; one call per wall | One bad wall should not stop a hundred good ones, and a silent skip would hide a wrong heat loss |
+| GS-D4 | The action lives in Zones | A new feature | Only Zones writes Face records, stamps and native cuts. A new feature would need all three opened up |
+| GS-D5 | On a first cut, the piece that keeps the native id keeps the Face id; every other piece gets an id planned in the preview | Calling `repair_split_face` after | It is the existing rule for cuts PH-Composer makes ([contract](../../../../context/CONTRACTS.md#zones-geometry-rules)) and needs no repair |
+| GS-D6 | Both pieces keep the wall's Assembly | Clearing it below grade; asking for a second Assembly | A split copies the source's data today. The mismatch warning already says when it is wrong. **Select Ground walls** makes the next assignment one step |
+| GS-D7 | A wall with a window reaching below grade is left whole | Cutting around the window; making the window's piece Ground | A Ground Face cannot host a Window. The size of a well is the designer's, so the user draws it in the surface and the line then goes under the window |
+| GS-D8 | A wall that still touches another Zone is left whole until Solve has run | Cutting it | It may be an interior wall. Solve would have to pair the pieces, and could leave slivers |
+| GS-D9 | The exemption is saved on the Face | A choice for one run only | The areaway is still there when the grade changes |
+| GS-D10 | An areaway on part of a wall is drawn into the surface. The exemption is for a whole wall | A start and end along the wall | One way to say where the ground is |
+| GS-D11 | Piece limits are Solve's: 0.01 m² and 10 mm. The line is simplified to 10 mm | Larger limits | Two cutters with one set of limits. A terrain can have a point every few centimetres |
+| GS-D12 | Running again joins the old pieces and cuts at the new line. Ids follow the side, not the native id | Cutting the pieces again and keeping the old line | The user may have given the two sides different Assemblies, and those must stay above and below. Old lines would pile up |
+| GS-D13 | Nothing is stored for the foundation interface | A mean depth on the Zone | Its depth is Ground Wall area over exposed perimeter (FI-D7). Cut walls make that area right. A left-out wall is Outdoors and counts as zero. Its floor-edge step already takes a wall split in two above one floor edge |
+| GS-D14 | Floors below grade are reported, not changed | Setting them to Ground | The issue asks for walls. A floor over an open crawlspace can be below grade and Outdoors |
+| GS-D15 | The grade is one setting on the Model, and the surface may be at the Model root or in the active Building Version | One setting per version; the root only | Versions share a site, so the root is the usual place. But a version is open for drawing after a switch, so a new surface lands in it. Shading follows the same rule (`Scope#check_site_path!`) |
+| GS-D16 | A leaning wall is cut by a height only | Cutting it by a surface | The line on a leaning wall is not the surface height above its base. It is rare below grade |
+| GS-D17 | Zones puts each glued component back on the right piece itself | A step from the Windows feature | Glue is geometry on the Face being cut. No Window record changes |
+
+## Not settled
+
+SketchUp was not available for this plan. Each item has a choice and the row that can overturn it.
+
+| Unknown | Choice now | If the row fails |
+| --- | --- | --- |
+| Drawing a many-sided outline on a Face that has glued components (GS01, GS02) | Draw the part below as a Face, as Solve does | Draw the line itself. One straight line across a Face is measured |
+| Setting glue again in the same operation as the cut (GS02) | Set it right after the cut | Walls with glued components are left whole and listed |
+| Which record survives when the line between two pieces is erased (GS05) | Do not rely on it. Every record is written again from the plan | Cut the old pieces again and keep the old line |

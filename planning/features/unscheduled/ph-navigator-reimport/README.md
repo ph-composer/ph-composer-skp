@@ -1,0 +1,33 @@
+# Repeat PH-Navigator imports
+
+DATE: 2026-12-16
+STATUS: Scoped. Ready to build in six stages; none started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: [#791](https://github.com/ph-composer/ph-composer-skp/issues/791)
+
+A saved PH-Navigator project becomes a library, like any other library file. Assemblies and Window Types join the
+kinds a library can hold. A review compares the library with the Model, shows what changed on each side, and imports
+the chosen records in one Undo step, as often as needed. The one-time Ruby Console script is retired.
+
+## Read order
+
+1. [PRD.md](PRD.md): the job, the screen, how records are matched and what each state offers.
+2. [DECISIONS.md](DECISIONS.md): what was chosen for Ed, and what was rejected.
+3. [PLAN.md](PLAN.md): evidence, what is reused, contracts, stages, tests and SketchUp rows.
+
+## Stages
+
+| Stage | Scope | Needs SketchUp to merge | State |
+| --- | --- | --- | --- |
+| RI-01 | Export warning for an install depth of 0 | No | Not started |
+| RI-02 | Assemblies and Window Types as library kinds | No | Not started |
+| RI-03 | Read a PH-Navigator project as a library file | No | Not started; needs RI-02 |
+| RI-04 | Compare a library with the Model, and import many records in one Undo step | No | Not started; needs RI-02 |
+| RI-05 | Several placed Window Types resized in one import | Yes: RI01, RI02 | Not started; needs RI-04 |
+| RI-06 | The review dialog, the install depth mark and the user guide | Yes: RI03 to RI06 | Not started; needs RI-03 to RI-05 |
+
+## Related
+
+- [#624](https://github.com/ph-composer/ph-composer-skp/issues/624), the first handoff, which this replaces.
+- [#786](https://github.com/ph-composer/ph-composer-skp/issues/786), [opaque wall elements](../opaque-wall-elements/README.md):
+  whichever lands second adds its element kind to the Window Type library row.

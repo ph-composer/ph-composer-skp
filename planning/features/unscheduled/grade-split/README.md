@@ -1,0 +1,30 @@
+# Split walls at grade
+
+DATE: 2026-12-16
+STATUS: Scoped. Ready to build in four stages; none started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+AUTHOR: Ed May, BLDGTYP, with Claude
+ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
+
+The user types a grade height, or selects a grade surface they drew. PH-Composer cuts every exterior wall the
+grade crosses, sets the part below to Ground and the part above to Outdoors, and gives each piece its own Face id,
+in one Undo step. Walls on an open areaway can be left out. Running it again moves the line.
+
+## Read order
+
+1. [PRD.md](PRD.md): the job, the screen, the rules, the walls left whole.
+2. [DECISIONS.md](DECISIONS.md): what was chosen for Ed, and what was rejected.
+3. [PLAN.md](PLAN.md): evidence, records, operations, geometry, stages, tests and SketchUp rows.
+
+## Stages
+
+| Stage | Scope | Needs SketchUp to merge | State |
+| --- | --- | --- | --- |
+| GS-01 | Grade heights, wall lines and the plan query. Reads only | No | Not started |
+| GS-02 | The action: cut, set boundaries, keep windows on their piece, exempt walls | Yes: GS01 to GS04 | Not started; needs GS-01 |
+| GS-03 | Run again after the grade changes | Yes: GS05 | Not started; needs GS-02 |
+| GS-04 | The dialog, the lines in the viewport and the user guide | Yes: GS06, GS07 | Not started; needs GS-02 |
+
+## Related
+
+- [#782](https://github.com/ph-composer/ph-composer-skp/issues/782), [foundation interface](../foundation-interface/README.md):
+  it reads the result as Ground Wall area. Nothing more is needed (GS-D13).
