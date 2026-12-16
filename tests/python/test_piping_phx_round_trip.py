@@ -21,6 +21,8 @@ from test_site_phx_round_trip import metr_builder, xml_builder
 create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
 
 SPACES = "ph_composer.spaces.export.spaces"
+#: WUFI XML's two boolean texts. A missing or empty element is neither, so reading one fails.
+WUFI_BOOLEANS: dict[str | None, bool] = {"true": True, "false": False}
 
 
 def converted(value: dict[str, Any]) -> Any:
@@ -91,8 +93,8 @@ def demand_recirculation(value: dict[str, Any]) -> dict[str, tuple[bool, list[bo
     return {
         "metr": (distribution["drecW"], [trunk["drecW"] for trunk in distribution["lTruncW"]]),
         "wufi": (
-            dhw.findtext("DemandRecirculation") == "true",
-            [trunk.findtext("DemandRecirculation") == "true" for trunk in dhw.iter("Trunc")],
+            WUFI_BOOLEANS[dhw.findtext("DemandRecirculation")],
+            [WUFI_BOOLEANS[trunk.findtext("DemandRecirculation")] for trunk in dhw.iter("Trunc")],
         ),
     }
 
