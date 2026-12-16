@@ -32,6 +32,7 @@
   },
   "defaults": {
     "category": "residential",
+    "number_of_floors": null,
     "program": "phius_2021_core",
     "status": "in_planning",
     "type": "new_construction",

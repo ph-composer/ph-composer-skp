@@ -44,7 +44,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | Not started |
 | A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | [PR #801](https://github.com/ph-composer/ph-composer-skp/pull/801): the blended heat pump takes what the electric heaters leave, or the share entered in the Segment's settings; a preflight warning where the total is not 100% |
 | A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | [PR #803](https://github.com/ph-composer/ph-composer-skp/pull/803): Create Space outside the building places the Space in the active Building Version, as Make Zone does; a Space already left outside gets a finding and an action that moves it in |
-| A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Not started |
+| A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | [PR #TBD](https://github.com/ph-composer/ph-composer-skp/pull/TBD): a **Number of floors** under Phius certification in the Segment's settings, exported to HBJSON, METr and WUFI-Passive and listed in the Export report; a preflight warning where it is blank and the Zones are on several Levels. The two upstream descriptions are still to correct |
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Not started |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Not started |
@@ -114,6 +114,10 @@ ships the published formulas and typed limits, and takes location values from th
 | #790 | A Space created outside the building joins the active Building Version; it is not refused | Make Zone, Make Piping group and Make Ducting group already do this (BV-17), so one rule covers all four |
 | #790 | A Space left outside warns and does not block export | Zones outside the building do not block either (BV-35), and a user may keep one there on purpose |
 | #790 | Moving one such Space in is a new action, `spaces.adopt_outside`, which an agent may run | `building_versions.adopt_outside` moves everything at once, is reserved to the user, and has no button until BV-S4 |
+| #779 | The number of floors is a field of the Phius certification settings, not a section of its own | Phius asks for it beside the building category and use, which are there |
+| #779 | The settings say how many Levels the Segment's Zones are on and never enter the number | A Level is not always a full-height floor |
+| #779 | Left blank, it exports as 1 as before; the warning does not block, and a number that differs from the Levels gets none | An entered number is the user's |
+| #779 | Settings saved before the field existed stay valid and read blank | Requiring the field would block the export of every existing model with certification settings |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
@@ -146,6 +150,13 @@ ships the published formulas and typed limits, and takes location values from th
   3. Draw a Space inside the building, then cut it and paste it in place at the root. The Export tab names it; its
      Locate frames it; `ph_composer.spaces.adopt_outside` returns it to the table where it stood, and one Undo
      takes it back out. Repeat once with the Building Group open: the floor must not move.
+- #779, on a model with a Building Segment whose Zones are on two or more Levels:
+  1. `ph_composer.certification.export_preflight` has one `certification.floors_not_set` row for that Segment, and
+     `ph_composer.zones.options.all` gives its `usage.levels`.
+  2. Zones tab, the Segment's settings, **Phius certification**: the line under **Number of floors** names that many
+     Levels and the field is blank. Enter 3, Save. The warning goes; one Undo brings it back.
+  3. Enter 3 again and export HBJSON and METr. The report's Building Segments section says 3, and the METr file has
+     `nFloor` 3 for that Segment.
 
 ## Resume
 

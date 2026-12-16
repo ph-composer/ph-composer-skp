@@ -206,6 +206,37 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   assert.deepEqual(occupancy, { single_dwelling: true, default_program_id: null, bedrooms: 3, occupants: null,
     equipment_set_id: null });
 
+  step("Phius certification: the number of floors under the Levels its Zones are on, whole or blank, never filled in");
+  await main.hover();
+  await main.getByRole("button", { name: "Settings for Main house", exact: true }).click();
+  await settings.waitFor();
+  const certification = settings.locator("[data-namespace='ph_composer.certification.segment']");
+  const floors = certification.getByRole("textbox", { name: "Number of floors", exact: true });
+  const applied = settings.getByRole("button", { name: "Save", exact: true });
+  assert.equal(await floors.inputValue(), "", "the Levels are said, not entered");
+  const onLevels = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
+    .filter(entry => entry.id === "bsg_house")[0].usage.levels);
+  assert.match(await certification.innerText(), new RegExp(`Its Zones are on ${onLevels} Level`));
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    assert(await settings.evaluate(node => node.scrollWidth <= node.clientWidth),
+      `the Phius certification section fits at ${width} x ${height}`);
+    await certification.screenshot({ path: path.join(output, `certification-${width}.png`) });
+  }
+  await setPanelSize(page, 1280, 800);
+  for (const typed of ["0", "2.5", "two"]) {
+    await floors.fill(typed);
+    assert.equal(await applied.isDisabled(), true, `${typed} floors holds Save`);
+  }
+  await settings.getByText("Enter the number of floors as a whole number of 1 or more").waitFor();
+  await floors.fill("3");
+  await applied.click();
+  await settings.waitFor({ state: "detached" });
+  const certified = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
+    .filter(entry => entry.id === "bsg_house")[0].extension_data["ph_composer.certification.segment"].payload);
+  assert.deepEqual(certified, { category: "residential", program: "phius_2021_core", use: "residential",
+    status: "in_planning", type: "new_construction", number_of_floors: 3 });
+
   step("Mechanical: each number beside its unit, every panel size, six values in one Save");
   await main.hover();
   await main.getByRole("button", { name: "Settings for Main house", exact: true }).click();

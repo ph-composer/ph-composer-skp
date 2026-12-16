@@ -2122,9 +2122,10 @@
         if (zone) { zone.values.building_segment_id = id; moved.push(zone.reference.zone_id); }
       });
       segments.forEach(function (entry) {
-        entry.usage = { live: host.zones.filter(function (zone) {
-          return zone.values.building_segment_id === entry.id;
-        }).length, recoverable: 0 };
+        var members = host.zones.filter(function (zone) { return zone.values.building_segment_id === entry.id; });
+        entry.usage = { live: members.length, recoverable: 0, levels: new Set(members.map(function (zone) {
+          return zone.values.level_id;
+        }).filter(Boolean)).size };
       });
       return moved;
     }

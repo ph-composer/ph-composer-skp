@@ -2,7 +2,7 @@
 Segment settings"): the canonical HBJSON of the two-Segment extraction tests/segment_certification_test.rb writes,
 House residential and ADU non-residential with no default value on either, converted by the pinned PHX of the
 optional `phx` group. WUFI XML and METr JSON each carry two Variants, and each reads back its Segment's category,
-program, use, status and type.
+program, use, status, type and number of floors.
 Skipped without the group: `uv run --group phx pytest tests/python/test_certification_phx_round_trip.py`."""
 
 from __future__ import annotations
@@ -21,13 +21,20 @@ create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "segments" / "certification_extraction.json"
 #: What each Variant reads back, by its Segment's name: honeybee-ph's enum number for category, program, use,
-#: status and type, which PHX writes as WUFI's and METr's codes.
-EXPECTED = {"House": (1, 6, 6, 3, 3), "ADU": (2, 8, 5, 2, 2)}
-WUFI_TAGS = ("BuildingCategory", "PH_CertificateCriteria", "OccupancyTypeResidential", "BuildingStatus", "BuildingType")
+#: status and type, which PHX writes as WUFI's and METr's codes, then the number of floors.
+EXPECTED = {"House": (1, 6, 6, 3, 3, 4), "ADU": (2, 8, 5, 2, 2, 2)}
+WUFI_TAGS = (
+    "BuildingCategory",
+    "PH_CertificateCriteria",
+    "OccupancyTypeResidential",
+    "BuildingStatus",
+    "BuildingType",
+    "CountStories",
+)
 
 
 def wufi_variants(xml: str) -> dict[str, tuple[int, ...]]:
-    """Each WUFI XML Variant's name and its five certification codes."""
+    """Each WUFI XML Variant's name and its six values."""
     rows = {}
     for block in re.findall(r"<Variant index=\"\d+\">(.*?)</Variant>", xml, re.S):
         name = re.search(r"<Name>([^<]*)</Name>", block)
@@ -37,7 +44,7 @@ def wufi_variants(xml: str) -> dict[str, tuple[int, ...]]:
 
 
 def metr_variants(metr: dict[str, Any]) -> dict[str, tuple[int, ...]]:
-    """Each METr Variant's name and its five certification codes."""
+    """Each METr Variant's name and its six values."""
     rows = {}
     for variant in metr["lVariant"]:
         found = _phius(variant)
@@ -48,6 +55,7 @@ def metr_variants(metr: dict[str, Any]) -> dict[str, tuple[int, ...]]:
             found["typeOccR"],
             found["bStatus"],
             found["tBState"],
+            found["nFloor"],
         )
     return rows
 
@@ -65,7 +73,7 @@ def _phius(node: Any) -> dict[str, Any]:
     return {}
 
 
-def test_each_variant_reads_back_its_segments_five_values_in_wufi_xml_and_metr_json() -> None:
+def test_each_variant_reads_back_its_segments_six_values_in_wufi_xml_and_metr_json() -> None:
     result = run(json.loads(FIXTURE.read_text()))
     assert result["summary"]["publishable"] is True, result["findings"]
 

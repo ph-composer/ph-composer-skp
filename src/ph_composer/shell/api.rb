@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 131
+    MINOR = 132
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -797,7 +797,14 @@ module PhComposer
                     "version in the active one, returns adopted_into_version, version_id and version_name, and " \
                     "refuses, as zones.make does, where that version cannot take it. Spaces reads and the export " \
                     "preflight report a Space left outside as space.outside_version, and the new " \
-                    "ph_composer.spaces.adopt_outside moves it in." }
+                    "ph_composer.spaces.adopt_outside moves it in." },
+      { "minor" => 132, "date" => "2026-12-16",
+        "change" => "The Building Segment extension ph_composer.certification.segment gains number_of_floors, a " \
+                    "whole number of 1 or more or null, which a payload may leave out; the export writes it to " \
+                    "honeybee-ph's num_floor_levels, 1 while null. Building Segments' usage in " \
+                    "ph_composer.zones.options reads gains levels, how many Levels their live Zones are on. The " \
+                    "new ph_composer.certification.export_preflight warns certification.floors_not_set, and " \
+                    "certification export result rows gain name, number_of_floors and number_of_floors_entered." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

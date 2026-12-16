@@ -60,6 +60,8 @@
           "category": "residential",
           "export_identifier": "bseg_8bc8764d037c828c",
           "id": "bsg_74e58405f923",
+          "name": "Main Building",
+          "number_of_floors": null,
           "program": "phius_2021_core",
           "status": "in_planning",
           "type": "new_construction",

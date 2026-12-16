@@ -70,7 +70,7 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
     assert_equal [nil], stamps(zone_id).map { |stamp| stamp.fetch("building_segment_id") }.uniq
     assert_equal operations + 1, @model.operations.length
     assert_equal default_id, query("#{O::PREFIX}.all").fetch("default_segment_id"), "the default is unchanged"
-    assert_equal [{ "live" => 0, "recoverable" => 0 }], segment_usage
+    assert_equal [{ "live" => 0, "recoverable" => 0, "levels" => 0 }], segment_usage
     @model.undo
     assert_equal default_id, record(zone_id).fetch("building_segment_id")
     assert_equal [default_id], stamps(zone_id).map { |stamp| stamp.fetch("building_segment_id") }.uniq

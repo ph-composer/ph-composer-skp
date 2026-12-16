@@ -2573,16 +2573,25 @@ Mechanical's heat pump export reads it.
 
 Phius certification is the first section to attach at `SEGMENT`: `ph_composer.certification.export.segments`
 (Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
-Building Segment record, `{id, export_identifier, category, program, use, status, type}`, from the
+Building Segment record, `{id, export_identifier, name, category, program, use, status, type, number_of_floors}`, from the
 Segment's `ph_composer.certification.segment` settings, which it claims on the Building Segment kind
 (`entity_projections`, "Exporting a payload on another feature's entity", above), or their defaults where
 it has none. The Zones section's projection names the exported Segments and their export identifiers.
-Python maps each value to honeybee-ph's `PhiusCertification` enum and sets it on the shared `BldgSegment`.
+Python maps each choice to honeybee-ph's `PhiusCertification` enum and sets it on the shared `BldgSegment`, and sets
+`num_floor_levels` to `number_of_floors`, or to 1 where that is null. `number_of_floors` is the number of total full-height
+floors, a whole number of 1 or more; a payload may leave it out, which reads null, so settings stored before it existed
+stay understood.
 It is required for export: a record with a value it does not map, or naming no exported Segment, withholds
-the model. Its result fields list each Segment's export identifier and the five honeybee-ph values, and its
-conformance reads them back from every reloaded Building Segment. PHX writes them to the WUFI XML
+the model. Its result fields list each Segment's export identifier, name, the five honeybee-ph values, the
+`number_of_floors` exported and `number_of_floors_entered`, and its
+conformance reads the values back from every reloaded Building Segment. The export report's Building Segments section
+lists each number of floors, marked when it was not entered. The section's preflight,
+`ph_composer.certification.export_preflight`, warns `certification.floors_not_set`, which never blocks, where none is
+entered and the Segment's exported Zones are on more than one Level; the Level count is Zones' own, also each Building
+Segment's `usage.levels`, and is never written as the number of floors. PHX writes the values to the WUFI XML
 (`BuildingCategory`, `PH_CertificateCriteria`, `OccupancyTypeResidential`, `BuildingStatus`,
-`BuildingType`) and the METr JSON (`tests/python/test_certification_phx_round_trip.py`).
+`BuildingType`, `CountStories`) and the METr JSON, the floors as `nFloor`
+(`tests/python/test_certification_phx_round_trip.py`).
 
 Airtightness attaches at `ROOM`: `ph_composer.programs.export.airtightness` (Ruby `features/programs/export.rb`,
 Python `airtightness_sections.py`) writes one record per exported Zone whose Building Segment stores

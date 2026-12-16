@@ -136,9 +136,9 @@
       "sha256": "9e8041546528ef8733c8da7b2359bd980cee349c3ed13ef3ebafc023a11a3479"
     },
     "html/features/certification/section.js": {
-      "bytes": 4674,
+      "bytes": 6529,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d8d3f9e688501121ae92196e63ae9936226b9b844d0f20ffdafb9deecea24713"
+      "sha256": "b30db904bef258e21a956150ed6f214195c4ad17e75ffb747338c6a80d1b5574"
     },
     "html/features/climate/attached.js": {
       "bytes": 35793,
@@ -996,9 +996,9 @@
       "sha256": "3bf9fa3e3a9cc364e7e32e8b64833a70b3013a6dd8a2c12b17460cf6f0758259"
     },
     "python/ph_composer_translation/certification_sections.py": {
-      "bytes": 5652,
+      "bytes": 7093,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "061d45d1ee4319e1f269474e985c5da61c7617dbee49283d86d61ed6380b24ac"
+      "sha256": "762b10917c31cd6dbf94e8ba1b072a7c57320e089d916d39b25a6906e10dc2eb"
     },
     "python/ph_composer_translation/composition.py": {
       "bytes": 2165,
