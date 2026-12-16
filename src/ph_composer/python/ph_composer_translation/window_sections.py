@@ -251,15 +251,19 @@ def _clear_of_edges(opening: Any, host: Any) -> Any:
     angle_tolerance = math.radians(HOST_ANGLE_TOLERANCE_DEGREES)
     if host.is_sub_face(opening, FIT_TOLERANCE_M, angle_tolerance) or not _corners_fit(opening, host):
         return opening
+    judged, moved = (_drawn_in(opening, distance) for distance in (FIT_TOLERANCE_M, CONTACT_INSET_M))
+    fits = all(host.is_sub_face(face, FIT_TOLERANCE_M, angle_tolerance) for face in (judged, moved))
+    return moved if fits else opening
+
+
+def _drawn_in(opening: Any, distance: float) -> Any:
     plane = opening.plane
-    inset = opening.polygon2d.offset(CONTACT_INSET_M)
-    moved = type(opening)([plane.xy_to_xyz(point) for point in inset], plane)
-    return moved if host.is_sub_face(moved, FIT_TOLERANCE_M, angle_tolerance) else opening
+    return type(opening)([plane.xy_to_xyz(point) for point in opening.polygon2d.offset(distance)], plane)
 
 
 def _corners_fit(opening: Any, host: Any) -> bool:
-    """Whether no drawn corner is past the host Face's edge, or into a hole, by more than the tolerance. The inset
-    alone would let a corner on a sloped edge pass it by more."""
+    """Whether no drawn corner is past the host Face's edge, or into a hole, by more than the tolerance. Drawing
+    the sides in holds each side to it, but moves a corner on a sloped edge farther."""
     outline, holes = host.boundary_polygon2d, host.hole_polygon2d or ()
     corners = [host.plane.xyz_to_xy(point) for point in opening.boundary]
     return all(_on_edge(corner, outline) or outline.is_point_inside_bound_rect(corner) for corner in corners) and all(

@@ -206,6 +206,26 @@
         [[-9e-07, -9e-07], [1, -9e-07], [1, 2.1], [-9e-07, 2.1]]
       ],
       "fits": true
+    },
+    {
+      "name": "a recess that crosses the middle of a sill by 1.005 micrometres",
+      "face_loops": [
+        [[0, 0], [1.4, 0], [1.4, 0.100001005], [1.6, 0.100001005], [1.6, 0], [4, 0], [4, 3], [0, 3]]
+      ],
+      "openings": [
+        [[1, 0.1], [2, 0.1], [2, 2], [1, 2]]
+      ],
+      "fits": false
+    },
+    {
+      "name": "a recess that touches the middle of a sill",
+      "face_loops": [
+        [[0, 0], [1.4, 0], [1.4, 0.1], [1.6, 0.1], [1.6, 0], [4, 0], [4, 3], [0, 3]]
+      ],
+      "openings": [
+        [[1, 0.1], [2, 0.1], [2, 2], [1, 2]]
+      ],
+      "fits": true
     }
   ]
 }
