@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 135
+    MINOR = 136
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -819,7 +819,11 @@ module PhComposer
       { "minor" => 135, "date" => "2026-12-16",
         "change" => "The Building Segment extension ph_composer.certification.segment takes phius_2024_core and " \
                     "phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default " \
-                    "stays phius_2021_core." }
+                    "stays phius_2021_core." },
+      { "minor" => 136, "date" => "2026-12-16",
+        "change" => "A piping run's display_name starts with its Piping group's name, as Unit A Trunk 1, in " \
+                    "ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, " \
+                    "not per Hot Water System. Identifiers are unchanged." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
