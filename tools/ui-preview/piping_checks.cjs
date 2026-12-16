@@ -169,8 +169,8 @@ check({ name: "piping", output }, async ({ newPage, step }) => {
     rows.map(row => row.getAttribute("data-row-key")));
   assert.deepEqual(order.slice(0, 4), ["pipe_preview0001#0", "pipe_preview0002#1", "pipe_preview0003#2",
     "pipe_preview0004#3"], "the trunk, its first branch and that branch's twigs");
-  await schedule.getByRole("button", { name: "1 finding for Branch 3" }).click();
-  await page.locator(".line-group-findings").getByText(/reaches no trunk/).waitFor();
+  await schedule.getByRole("button", { name: "1 finding for Riser Branch 3" }).click();
+  await page.locator(".line-group-findings").getByText(/shares no vertex with a trunk/).waitFor();
   await page.keyboard.press("Escape");
   await piping.locator(".line-group-totals").getByText("By Hot Water System").waitFor();
   await schedule.locator("[data-row-key='pipe_preview0001#0'] .col-length_m").click();
@@ -194,7 +194,7 @@ check({ name: "piping", output }, async ({ newPage, step }) => {
       await page.screenshot({ path: path.join(output, `${pill.toLowerCase().replace(" ", "-")}-${width}x${height}.png`) });
       if (pill !== "Piping") continue;
       // A run's findings bubble fits the panel, clear of the table's header, with its Locate in reach.
-      const trigger = schedule.getByRole("button", { name: "1 finding for Branch 3" });
+      const trigger = schedule.getByRole("button", { name: "1 finding for Riser Branch 3" });
       await trigger.scrollIntoViewIfNeeded();
       // A scroll closes an open bubble, so the click waits for the scroll to settle.
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));

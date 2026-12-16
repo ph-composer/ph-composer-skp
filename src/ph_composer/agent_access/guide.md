@@ -1438,7 +1438,9 @@ one Piping group: lines join where they share a vertex, and a run ends where a t
 meets it. A branch hangs from the trunk run it touches and a twig from the branch run it touches, named
 by `parent`; one touching none is `piping.branch_unconnected` or `piping.twig_unconnected`, and one
 touching two takes the first with the warning `piping.parent_ambiguous`. A tree lives in one Piping
-group: a branch in another group reaches no trunk. Each run gives its `length_m` as drawn (a trunk's
+group: a branch in another group reaches no trunk. A run's `display_name`, which the export writes, is its
+group's name, its role and a number, as `Unit A Trunk 1`, so name each Piping group after its unit type; numbers
+count per group name and role, and a group with no name gives `Trunk 1`. Each run gives its `length_m` as drawn (a trunk's
 `multiplier` is not applied), `line_count`, `values` and `findings`; `blocks_export` marks those that
 keep it from the export (`piping.type_missing`, `piping.group_unlinked`, `piping.group_in_zone`,
 `piping.insulation_conductivity_missing`, the two unconnected codes, and an unreadable record in

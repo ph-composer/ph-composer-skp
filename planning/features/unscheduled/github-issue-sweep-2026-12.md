@@ -55,7 +55,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
 | A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | Not started |
-| A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | Not started |
+| A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | [PR #813](https://github.com/ph-composer/ph-composer-skp/pull/813): a run is named after its Piping group, its role and a number, as "Unit A Trunk 1", in the Schedule, the findings, HBJSON, METr and WUFI-Passive; identifiers are unchanged. A typed name for a twig's tap is [#812](https://github.com/ph-composer/ph-composer-skp/issues/812), P3 |
 | A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | Not started |
 | A16 | [#794](https://github.com/ph-composer/ph-composer-skp/issues/794) | Zone or Space floor from an outline through the API | P3 | Not started |
 
@@ -134,6 +134,14 @@ ships the published formulas and typed limits, and takes location values from th
 | #674 | The issue stays open until a station name is seen in METr | Its "Done when" asks for what METr shows after import, and no METr file has been loaded since the fix |
 | #774 | The pins moved to honeybee-ph 1.33.86 and PHX 1.61.22 on the day they were released | The 24-hour rule covers pnpm packages only. Both are our own, and each wheel matches the hash in `uv.lock` |
 | #774 | The METr warning about a Fan's quantity now names kitchen hoods and dryers only | From 1.61.14 PHX writes a user-defined Fan's flow times its quantity to METr and WUFI-Passive, so exports of such Fans with a quantity above 1 change and nothing is lost |
+| #775 | The group's name is in the run's name everywhere, not only in the export | The Schedule, the findings and the Export report then name a run as METr does |
+| #775 | Numbers restart for each group name and role | "Unit B Trunk 1" reads as that unit's first trunk |
+| #775 | Two groups of one name, or two placements of one group, share one count, across Hot Water Systems too | METr lists a case's trunks together, so no two runs may read the same. Names are compared without case or extra spaces |
+| #775 | A run in a group with no name stays "Trunk 1" | There is no name to show, and an id would mean nothing to a reviewer |
+| #775 | A group never renamed exports under its default name, as "Piping group 1 Trunk 1" | It still tells the groups apart; the user guide says to rename each group after its unit type |
+| #775 | A tree across two groups needs no rule | It cannot export: a branch whose trunk is in another group already blocks as unconnected, and each run keeps its own group's name |
+| #775 | A long name is not cut | PHX writes the name whole to METr and WUFI-Passive and neither writer has a limit. Whether METr itself shortens one on loading is a host row |
+| #775 | A typed name for a twig's tap is its own issue, [#812](https://github.com/ph-composer/ph-composer-skp/issues/812) | As a role value it would make every stored twig invalid and change run identifiers |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -204,6 +212,15 @@ ships the published formulas and typed limits, and takes location values from th
   3. Export HBJSON and METr. The report's Building Segments section names both programs and says that WUFI-Passive gets the
      Phius 2021 ones. In the METr file each case's `certCri` is 9 and 10.
   4. Load that METr file by hand (do not store it). Each case shows PHIUS CORE 2024 and PHIUS ZERO 2024 as its program.
+- #775, on a synthetic model with one Hot Water System serving a Zone:
+  1. Make two Piping groups, each with a trunk, a branch and a twig, and rename them "Unit A" and "Unit B" in Entity Info.
+     After **Refresh**, the Schedule's runs are "Unit A Trunk 1" to "Unit B Twig 1", and
+     `ph_composer.piping.schedule` gives the same `display_name` values.
+  2. Note the `identifier` values, rename "Unit B" to "Unit A" and Refresh. Its trunk is "Unit A Trunk 2" and no identifier
+     changed. One Undo returns the name.
+  3. Export HBJSON and METr with the groups named "Unit A" and "Unit B". In the METr file the trunks' `n` values are
+     "Unit A Trunk 1" and "Unit B Trunk 1". Load the file by hand (do not store it): the hot water distribution lists
+     those names. Repeat with a group name of about 100 characters and note whether METr shortens it.
 
 ## Resume
 

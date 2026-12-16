@@ -25,7 +25,9 @@ module PhComposer
         "identifier" => Shapes.described(Shapes::TEXT, "pipe_ and a digest of the group occurrence, role, Pipe Type, " \
                                                        "role values and points; derived, and it changes with the " \
                                                        "geometry."),
-        "display_name" => Shapes.described(Shapes::TEXT, "The role and a counter, numbered per Hot Water System."),
+        "display_name" => Shapes.described(Shapes::TEXT, "The Piping group's name, the role and a number, as " \
+                                                         "Unit A Trunk 1; no group name when the group has none. " \
+                                                         "Numbered per group name and role."),
         "role" => { "type" => "string", "enum" => Assignment::ROLES },
         "hot_water_system_id" => Shapes.described(NULLABLE_TEXT, "The group's Hot Water System, or null."),
         "hot_water_system_name" => Shapes.described(NULLABLE_TEXT, "Null when the group names no existing System."),

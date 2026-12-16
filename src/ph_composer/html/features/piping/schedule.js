@@ -72,7 +72,7 @@ function (ui, fields, lineSchedule, shared) {
     return true;
   }
   var VIEW = { columns: COLUMNS, field: field, cell: cell, order: treeOrder, initialGroup: "system",
-    widths: { display_name: 150, system: 140, group: 130, role: 110, parent_name: 120, pipe_type_name: 120,
+    widths: { display_name: 200, system: 140, group: 130, role: 110, parent_name: 170, pipe_type_name: 120,
       length_m: 100, line_count: 70, values: 150 },
     groups: [["system", "Hot Water System"], ["group", "Piping group"], ["role", "Role"],
       ["pipe_type_name", "Pipe Type"]],
