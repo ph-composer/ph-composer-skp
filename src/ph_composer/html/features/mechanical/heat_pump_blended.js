@@ -23,7 +23,7 @@ function (panel, snapshot, ui, systems, heatPumps) {
   function percent(value) { return typeof value === "number" ? number(value * 100, 0) + " %" : DASH; }
   /* A heating share with the decimals it was given, since the Segment's must add up to 100%. */
   function share(value) {
-    return (value * 100).toLocaleString("en-US", { maximumFractionDigits: 12 }) + " %";
+    return (value * 100).toLocaleString("en-US", { maximumFractionDigits: 13 }) + " %";
   }
 
   /* The rows of one Segment's blend, section by section: each section a title, its column labels (or none for a
