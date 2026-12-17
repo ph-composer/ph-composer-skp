@@ -21,10 +21,21 @@ class UnderlayFixtureTest < PhComposerTestCase
     FIXTURE.build(40)
     UI.run_timers
     zones = FIXTURE.compare.dig("reads", "zones")
+    planted = 0
     %w[zone grouped_edge explode swapped_component].each_with_index do |way, index|
       FIXTURE.plant(way)
       result = FIXTURE.compare
       assert result.fetch("agree"), "#{way}: #{result}"
+      planted += 1
+      assert_equal planted, result.fetch("planted"), way
+      FIXTURE.undo
+      UI.run_timers
+      undone = FIXTURE.compare
+      assert_equal [true, planted - 1], undone.values_at("agree", "planted"), way
+      FIXTURE.redo
+      UI.run_timers
+      result = FIXTURE.compare
+      assert_equal [true, planted], result.values_at("agree", "planted"), way
       assert_equal [zones + index + 1, false], [result.dig("reads", "zones"), result.fetch("passed_by").first], way
       UI.run_timers
     end
@@ -32,5 +43,13 @@ class UnderlayFixtureTest < PhComposerTestCase
     length = FIXTURE.drawings.first.entities.length
     assert_equal length, FIXTURE.plant("face_at_the_same_length").fetch("drawing_length")
     assert_equal [true, rows + 1], [FIXTURE.compare["agree"], FIXTURE.compare.dig("reads", "zone_rows")]
+  end
+
+  def test_a_plant_that_fails_leaves_no_operation_open
+    FIXTURE.build(40)
+    model = Sketchup.active_model
+    assert_raises(NoMethodError) { FIXTURE.plant("nothing") }
+    assert_nil model.instance_variable_get(:@current_operation)
+    assert_equal :aborted, model.operations.last.last
   end
 end

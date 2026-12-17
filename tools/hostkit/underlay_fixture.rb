@@ -88,7 +88,7 @@ module PhComposerUnderlayFixture
   end
 
   # Puts one record inside the first drawing, in one operation and through no PH-Composer store, so only the
-  # drawing's own state can show it. Read `compare` in a later bridge call, then again after Undo and Redo.
+  # drawing's own state can show it. Read `compare` in a later bridge call, then again after `undo` and `redo`.
   def plant(way)
     group = drawings.first
     operation("Plant #{way}") do
@@ -105,15 +105,19 @@ module PhComposerUnderlayFixture
     return { "agree" => nil, "reads" => counts(reads) } unless defined?(PhComposer::Records::RecordFree)
 
     plain = without_record_free { record_reads }
-    { "agree" => reads == plain, "reads" => counts(reads), "plain" => counts(plain),
+    { "agree" => reads == plain, "planted" => without_record_free { planted }, "reads" => counts(reads),
+      "plain" => counts(plain),
       "passed_by" => drawings.map { |group| PhComposer::Records::RecordFree.for(Sketchup.active_model).skip?(group) } }
   end
 
   # ------------------------------------------------------------------------------------------ the ways in
 
+  # Every Group here is made empty and filled where it stands: `Entities#add_group` given entities outside the
+  # active context does not put them in the new Group, so the record would land outside the drawing.
+
   # A Zone Group.
   def plant_zone(entities)
-    mark(entities.add_group([face(entities)]), ZONE_DICTIONARY, zone_record)
+    zone_group(entities)
   end
 
   # A stamped Face in place of as many Edges as it adds entities, so the drawing's length stays as it was.
@@ -123,24 +127,31 @@ module PhComposerUnderlayFixture
     entities.erase_entities(loose_edges(entities).first(entities.length - before))
   end
 
-  # One Edge made a Zone Group: one entity out and one in.
+  # One Edge erased and a Zone Group added: the length stays as it was.
   def plant_grouped_edge(entities)
-    mark(entities.add_group(loose_edges(entities).first(1)), ZONE_DICTIONARY, zone_record)
+    entities.erase_entities(loose_edges(entities).first(1))
+    zone_group(entities)
   end
 
-  # The Group the drawing already held becomes a Zone's holder and is exploded: one entity out and one in.
+  # The Group the drawing already held gets a Zone in place of its Edge and is exploded: one entity out and one in.
   def plant_explode(entities)
     holder = entities.grep(Sketchup::Group).find { |group| group.name == HOLDER }
-    holder.entities.add_group(holder.entities.to_a)
-    mark(holder.entities.grep(Sketchup::Group).first, ZONE_DICTIONARY, zone_record)
+    holder.entities.erase_entities(holder.entities.to_a)
+    zone_group(holder.entities)
     holder.explode
   end
 
   # The component the drawing already held is given a definition that holds a Zone: nothing is added to the drawing.
   def plant_swapped_component(entities)
     holding = Sketchup.active_model.definitions.add("Underlay holding")
-    mark(holding.entities.add_group([face(holding.entities)]), ZONE_DICTIONARY, zone_record)
+    zone_group(holding.entities)
     entities.grep(Sketchup::ComponentInstance).first.definition = holding
+  end
+
+  def zone_group(entities)
+    group = entities.add_group
+    face(group.entities)
+    mark(group, ZONE_DICTIONARY, zone_record)
   end
 
   def mark(entity, dictionary, record)
@@ -165,6 +176,25 @@ module PhComposerUnderlayFixture
       "zone_rows" => PhComposer::Zones::Options::Inventory.rows(scope).map { |row| row.fetch(:path) },
       "spaces" => PhComposer::Spaces::Occurrences.scan(scope).spaces.map(&:path),
       "faces" => PhComposer::Zones::Faces::ReferenceTargets.entries(scope).map(&:key) }
+  end
+
+  # Records naming the planted Zone, by the plain walk: 1 after `plant`, 0 after Undo and 1 again after Redo.
+  def planted
+    scope = PhComposer::Scope.file(Sketchup.active_model)
+    rows = PhComposer::Zones::Options::Inventory.rows(scope).map { |row| row.fetch(:record) }
+    rows.count { |record| [record["id"], record["zone_id"]].include?(PLANTED_ID) }
+  end
+
+  # Undo and Redo through Ruby, which SketchUp applies in the background; the Edit menu's actions do nothing there.
+  # Read `compare` in a later call.
+  def undo
+    Sketchup.undo
+    { "undone" => true }
+  end
+
+  def redo
+    Sketchup.redo
+    { "redone" => true }
   end
 
   def counts(reads)
@@ -232,11 +262,17 @@ module PhComposerUnderlayFixture
     outcome.fetch("value")
   end
 
+  # Never leaves an operation open: a failure aborts it before it is raised.
   def operation(name)
     model = Sketchup.active_model
     raise "SketchUp refused #{name}." unless model.start_operation(name, true)
 
-    result = yield
+    begin
+      result = yield
+    rescue StandardError
+      model.abort_operation
+      raise
+    end
     raise "SketchUp did not commit #{name}." unless model.commit_operation
 
     result

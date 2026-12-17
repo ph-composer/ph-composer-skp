@@ -331,11 +331,14 @@ were read from the exported file; no file has been loaded in METr.
      are within 10% of `build(0)`.
   2. On the branch, `test_cost(5)`: `passed_by` is four times true, and `kept_reading` and `length` are well under 1 ms.
      `first_reading` is the cost after each Undo.
-  3. For each of `zone`, `grouped_edge`, `explode`, `swapped_component` and `face_at_the_same_length`: `plant(way)`, then
-     `compare`, then `AuthoringExample.undo`, `compare`, `AuthoringExample.redo`, `compare`, each in its own call. `agree` is
-     true every time, and the first `passed_by` is false, true, false.
+  3. In a fresh document, `build(100_000)`, then for each of `zone`, `grouped_edge`, `explode`, `swapped_component` and
+     `face_at_the_same_length`: `plant(way)`, `compare`, `undo`, `compare`, `redo`, `compare`, each in its own call.
+     `agree` is true every time. The first `passed_by` is false, then true, then false. `planted` rises by one with each plant, drops
+     by one after `undo` and comes back after `redo`.
   4. By hand, with `compare` after each: unlock the first drawing, open it and paste a Zone Group into it; drag that Group out
      to the root and back in the Outliner; draw a Face in the drawing and make it a Zone. `agree` stays true.
+  5. Close the document without saving, quit SketchUp, and check `~/Library/Logs/DiagnosticReports/` for no new SketchUp
+     report.
 
 ## Resume
 

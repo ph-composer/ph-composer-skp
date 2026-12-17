@@ -126,8 +126,10 @@ On a build that passes Groups by, `test_cost` times the one reading after an Und
 
 `plant(way)` puts one record inside the first drawing through no PH-Composer store: `zone`, `grouped_edge`, `explode`,
 `swapped_component` or `face_at_the_same_length`. In a later call `compare` reads every record with the skip and with the
-plain walk; `agree` must be true and the first `passed_by` false. Repeat it after `AuthoringExample.undo` and
-`AuthoringExample.redo`, each in a call of its own, and after a native edit of the drawing.
+plain walk; `agree` must be true and the first `passed_by` false. `planted` counts the records naming the planted Zone,
+read by the plain walk. Repeat it after `PhComposerUnderlayFixture.undo` and `.redo`, each in a call of its own:
+they call `Sketchup.undo` and `Sketchup.redo`, which act with SketchUp in the background, where the Edit menu's actions
+do nothing. `planted` then drops by one and comes back. A plant that fails aborts its operation.
 
 ## Capture a manual gesture
 

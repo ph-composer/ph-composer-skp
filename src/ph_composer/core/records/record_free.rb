@@ -79,9 +79,12 @@ module PhComposer
         reading(key, entities).containers
       end
 
-      # Drops the reading of one collection, or every reading when none is named.
+      # Drops the reading of one collection and answers it, or drops every reading when none is named.
       def changed(key)
-        key.nil? ? clear : @readings.delete(key)
+        return @readings.delete(key) unless key.nil?
+
+        clear
+        nil
       end
 
       def clear

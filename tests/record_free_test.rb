@@ -114,6 +114,7 @@ class RecordFreeTest < PhComposerTestCase
     warm
     plain = edge(9366)
     values[0, 2] = [plain, space]
+    [plain, space].each { |entity| entity.parent_entities = @drawing.entities }
     assert skipped?(@site), "nothing has told of it yet"
     @session.host_event(:transaction_committed)
     before = readout.call
@@ -249,6 +250,22 @@ class RecordFreeTest < PhComposerTestCase
     assert skipped?(@site)
     observers = @drawing.entities.instance_variable_get(:@observers)
     assert_equal 1, observers.length, "each collection is observed once again, not twice"
+  end
+
+  # SketchUp reports nothing when a Model closes (context/SKETCHUP_HOST_BEHAVIOR.md); the session goes at the next read
+  # of the registry, and with it every observer and every kept reading.
+  def test_a_closed_model_keeps_no_observer_and_no_reading
+    collections = [@model.entities, @site.entities, @drawing.entities]
+    watch = PhComposer::ContainerWatch.for(@session)
+    refute_empty watch.record_free.instance_variable_get(:@readings)
+    @model.close(true)
+    PhComposer::Sessions.all
+    attached = collections.sum do |entities|
+      entities.instance_variable_get(:@observers).count { |item| item.is_a?(PhComposer::ContainerWatch::Observer) }
+    end
+    assert_equal 0, attached
+    assert_empty watch.record_free.instance_variable_get(:@readings)
+    refute RecordFree.for(@model).skip?(@site)
   end
 
   # An outside script can write the extension's dictionary on a loose Face, which SketchUp reports to nobody.
@@ -472,8 +489,11 @@ class RecordFreeTest < PhComposerTestCase
     end
   end
 
+  # The stub's Undo rebuilds every collection without its observers. SketchUp keeps them on a collection that
+  # survives, so they are attached again here, as the host has them.
   def random_undo(_random)
     @model.undo
+    PhComposer::ContainerWatch.for(@session).instance_variable_set(:@observed, {})
     UI.run_timers
   end
 

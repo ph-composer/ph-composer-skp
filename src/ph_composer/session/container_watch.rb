@@ -15,24 +15,19 @@ module PhComposer
     # The host events after which the set of containers may have changed.
     REDISCOVER = %i[session_created model_opened model_activated transaction_committed transaction_undone
                     transaction_redone].freeze
-    # The host events after which a collection can hold anything with no addition reported for it, and can be one
-    # SketchUp made again without the observer it had. No reading is kept until the next pass has observed all of
-    # them anew.
+    # The host events after which a collection can hold anything with no addition reported for it. No reading is
+    # kept until the next pass has found every collection again.
     UNCERTAIN = %i[session_created model_opened model_activated transaction_undone transaction_redone].freeze
     DefinitionInventory = Struct.new(:by_instance, :placements)
-    Observed = Struct.new(:entities, :observer)
-    private_constant :Observed
-
-    # One per collection, so an addition names its collection without asking the host.
+    # One observer on every collection, as before the readings: nothing more is attached for them.
     class Observer < Sketchup::EntitiesObserver
-      def initialize(watch, container_key)
+      def initialize(watch)
         super()
         @watch = watch
-        @container_key = container_key
       end
 
       def onElementAdded(_entities, entity)
-        @watch.element_added(@container_key, entity)
+        @watch.element_added(entity)
       end
 
       def onElementModified(_entities, entity)
@@ -60,6 +55,7 @@ module PhComposer
 
     def initialize(session)
       @session = session
+      @observer = Observer.new(self)
       @observed = {}
       @uncertain = false
       @doubted = {}
@@ -87,7 +83,8 @@ module PhComposer
     # contexts"). A read made inside that commit's callbacks may have passed this collection by, when something left
     # as the copy came, so a record in what was added is published, once for the batch, for whoever read then. The
     # collection stays doubted until the next pass: a plain addition reported first drops its reading.
-    def element_added(container_key, entity)
+    def element_added(entity)
+      container_key = collection_key(entity)
       kept = @record_free.changed(container_key)
       @doubted[container_key] = true if kept && !kept.loose_record && container_key != Records::RecordFree::ROOT
       added(entity)
@@ -125,7 +122,7 @@ module PhComposer
     def discover
       @timer.cancel
       @doubted.clear
-      observe_anew if @uncertain
+      @uncertain = false
       found = {}
       observe_within(Records::RecordFree::ROOT, @session.model.entities, found)
       (@observed.keys - found.keys).each do |container_key|
@@ -184,22 +181,21 @@ module PhComposer
       end
     end
 
-    # Stops observing every collection, so the pass that follows observes each one it finds again: a definition
-    # SketchUp deleted and an Undo made again has its persistent id back and no observer.
-    def observe_anew
-      observed = @observed
-      @observed = {}
-      @uncertain = false
-      observed.each_value { |held| unobserve(held) }
-    end
-
     # The wrapper the observer was added through is kept, so it is the one later removed.
     def observe(container_key, entities)
       return if @observed.key?(container_key)
 
-      observer = Observer.new(self, container_key)
-      entities.add_observer(observer)
-      @observed[container_key] = Observed.new(entities, observer)
+      entities.add_observer(@observer)
+      @observed[container_key] = entities
+    end
+
+    # The key of the collection an added entity is in: the Model's root or its definition's persistent id, or nil
+    # when the host names neither, which drops every reading.
+    def collection_key(entity)
+      parent = entity.parent
+      return Records::RecordFree::ROOT if parent.is_a?(Sketchup::Model)
+
+      parent.respond_to?(:persistent_id) ? parent.persistent_id : nil
     end
 
     def key(container)
@@ -210,8 +206,8 @@ module PhComposer
       container.is_a?(Sketchup::ComponentInstance) ? container.definition.entities : container.entities
     end
 
-    def unobserve(observed)
-      observed.entities.remove_observer(observed.observer)
+    def unobserve(entities)
+      entities.remove_observer(@observer)
     rescue TypeError => error
       # Entities has no valid? predicate. The host deletes its observers with the collection when a
       # Model closes or a definition is removed; only that native refusal is harmless.

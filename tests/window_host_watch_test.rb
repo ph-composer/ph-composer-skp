@@ -45,7 +45,7 @@ class WindowHostWatchTest < PhComposerTestCase
   end
 
   def observer
-    PhComposer::ContainerWatch::Observer.new(PhComposer::ContainerWatch.for(@session), :model)
+    PhComposer::ContainerWatch::Observer.new(PhComposer::ContainerWatch.for(@session))
   end
 
   # A native paste: its commit first, then the addition, with the record already on the copy.
