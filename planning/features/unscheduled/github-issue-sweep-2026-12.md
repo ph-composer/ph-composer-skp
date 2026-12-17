@@ -50,7 +50,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | [PR #823](https://github.com/ph-composer/ph-composer-skp/pull/823): **Dehumidification** and its COP under **Heat pump** in the Segment's settings, in the panel and through Agent Access, on at Phius's 1.2 where the heat pump cools, exported to METr and WUFI-Passive, shown in the Blended result and listed in the Export report. Found on the way: [PHX#235](https://github.com/PH-Tools/PHX/issues/235), PHX turns it on where it splits 200 kW of cooling for WUFI-Passive |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Merged 2026-12-16, [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. The first host test found that regions which touch broke the cut and that a later cut made pairs `stale`; both are fixed by drawing each cut line once and by stamping a Face by its corners. The second host test passed |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): #787 fixed the cause, a finding for every two coplanar Faces where one is not convex, whether they meet or not. This adds the test the issue asks for: 27 Zones on three storeys, 42 pairs, no findings, where the code before #787 gives 210. Overlaps under 0.0254 mm still warn and are [#822](https://github.com/ph-composer/ph-composer-skp/issues/822), P4 |
-| A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
+| A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | [PR #826](https://github.com/ph-composer/ph-composer-skp/pull/826): reads pass by a Group that holds no record, and Make Zone's rollback check counts what is in one instead of reading it. Offline, 100,000 edges added 35 ms to an edit and 502 ms to Make Zone, and now add nothing measurable. Not merged: the host rows below come first |
 | A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #815](https://github.com/ph-composer/ph-composer-skp/pull/815): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
@@ -172,6 +172,9 @@ ships the published formulas and typed limits, and takes location values from th
 | #770 | No coverage is divided with another device | Neither format has one, and PH-Composer has no other device that dehumidifies. A stand-alone dehumidifier is not modelled; the user guide says to check the entry in METr |
 | #770 | No finding where dehumidification is turned off | Turning it off is the user's choice, and the Export report lists it |
 | #788 | Zones that overlap by less than 0.0254 mm keep their warnings for now ([#822](https://github.com/ph-composer/ph-composer-skp/issues/822)) | A rule for them was written and withdrawn: three review rounds each found a hole in it. No real model has shown the case |
+| #789 | What a Group holds is kept between commits, not worked out on each one | Finding that a Group of 100,000 edges holds no record costs as much as one walk |
+| #789 | Make Zone's rollback check only counts what is in a Group that holds no record | It read every edge at the Model root, which was most of Make Zone's time. Make Zone writes nothing in such a Group |
+| #789 | Only Make Zone's check changes; other actions at the Model root still read everything there | The issue names Make Zone, and each action has to say what it changes |
 | #799 | Interior is honeybee's `Surface` as an Assembly's exterior condition, not a new flag | It is the word the Face has, so the film check from #630 agrees on a Surface pair with no rule of its own |
 | #799 | An interior Assembly never sets a Face's boundary | Only Solve makes a Surface, with its pair |
 | #799 | A Space may cross its Zone by the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known | Which wall it crosses is not known. 0.5 m covers a thick Passive House wall, and a Space drawn beside the building is metres away |
@@ -347,6 +350,22 @@ were read from the exported file; no file has been loaded in METr.
   the total area unchanged and all 27 Zones still solids. A second Solve has effect `none`, and one Undo returns every
   Face. The finished copy has no findings, where 0.2.0a5 gave 695. The six plate cases and both rectangle cases of
   `cut_walkthrough.rb` are as expected, each with a second Solve of `none`.
+
+- #789, before its PR merges. Load `tools/hostkit/underlay_fixture.rb` from the PR's branch for both builds, each in a new,
+  empty, unsaved document with the panel closed:
+  1. On `main` and on the branch, `PhComposerUnderlayFixture.build(100_000)`, then `measure(5)` in a later call. On `main`
+     an edit is about 54 ms over a `build(0)` file and Make Zone about 1.4 s over it; on the branch all three medians
+     are within 10% of `build(0)`.
+  2. On the branch, `test_cost(5)`: `passed_by` is four times true, and `kept_reading` and `length` are well under 1 ms.
+     `first_reading` is the cost after each Undo.
+  3. In a fresh document, `build(100_000)`, then for each of `zone`, `grouped_edge`, `explode`, `swapped_component` and
+     `face_at_the_same_length`: `plant(way)`, `compare`, `undo`, `compare`, `redo`, `compare`, each in its own call.
+     `agree` is true every time. The first `passed_by` is false, then true, then false. `planted` rises by one with each plant, drops
+     by one after `undo` and comes back after `redo`.
+  4. By hand, with `compare` after each: unlock the first drawing, open it and paste a Zone Group into it; drag that Group out
+     to the root and back in the Outliner; draw a Face in the drawing and make it a Zone. `agree` stays true.
+  5. Close the document without saving, quit SketchUp, and check `~/Library/Logs/DiagnosticReports/` for no new SketchUp
+     report.
 
 ## Resume
 

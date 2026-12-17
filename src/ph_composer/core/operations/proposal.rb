@@ -29,7 +29,7 @@ module PhComposer
 
       def add_step(step, scopes:)
         @steps << step
-        Array(scopes).each { |scope| @scopes << scope unless @scopes.any? { |item| item.path == scope.path } }
+        Array(scopes).each { |scope| add_scope(scope) }
         step
       end
 
@@ -103,6 +103,15 @@ module PhComposer
       end
 
       private
+
+      # One capture per path. Two entity scopes on it become one that covers what both steps change.
+      def add_scope(scope)
+        index = @scopes.index { |item| item.path == scope.path }
+        return @scopes << scope unless index
+
+        held = @scopes[index]
+        @scopes[index] = held.merge(scope) if held.is_a?(EntityScope) && scope.is_a?(EntityScope)
+      end
 
       def temporary_id_mapping
         ids = record_changes.writes.select { |write| write.before.nil? }.map(&:id)

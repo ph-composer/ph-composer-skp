@@ -12,13 +12,13 @@ module PhComposer
           found = []
           scope.building_roots.each do |root|
             walk(root.entities, root.path, found, :shared => root.shared, :locked => root.locked,
-                                                  :checkpoint => checkpoint, :descend_versions => scope.file?)
+                                                  :checkpoint => checkpoint, :scope => scope)
           end
           found
         end
 
         # `shared` and `locked` are what the containers above `entities` pass down.
-        def walk(entities, path, found, shared:, locked:, checkpoint:, descend_versions: false)
+        def walk(entities, path, found, shared:, locked:, checkpoint:, scope:)
           # Finish each native enumeration before a background read can yield to the host.
           children_to_read = checkpoint ? entities.to_a : entities
           children_to_read.each do |entity|
@@ -26,7 +26,8 @@ module PhComposer
             current = path + [entity.persistent_id]
             container = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
             version_container = container && BuildingVersions.version_entity?(entity)
-            next if version_container && !descend_versions
+            next if version_container && !scope.file?
+            next if container && scope.record_free?(entity)
 
             zone = container && ZONE_STORE.read(entity)
             stamp = STAMP_STORE.read(entity)
@@ -44,7 +45,7 @@ module PhComposer
             child_shared = shared || Occurrences.shared_storage?(entity)
             children = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
             walk(children, current, found, :shared => child_shared, :locked => locked || entity_locked,
-                                           :checkpoint => checkpoint, :descend_versions => descend_versions)
+                                           :checkpoint => checkpoint, :scope => scope)
           end
           found
         end
