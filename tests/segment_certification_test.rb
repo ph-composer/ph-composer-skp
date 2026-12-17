@@ -10,7 +10,8 @@ require_relative "support/zone_options"
 # settings go with it on delete and a merge keeps the survivor's only. At export the feature claims them on the
 # Segment kind: Zones' section hands over those of the Segments an exported Zone names, so a required extension
 # exports instead of blocking, and each exported Segment gets one record with the defaults applied. The golden
-# feeds the PHX round trip (tests/python/test_certification_phx_round_trip.py).
+# feeds the PHX round trip (tests/python/test_certification_phx_round_trip.py): House leaves its performance limits to
+# METr to calculate from climate data and the ADU enters four distinct ones.
 class SegmentCertificationTest < PhComposerTestCase
   include ConstructionExportFixtures
   include FixtureFiles
@@ -28,16 +29,32 @@ class SegmentCertificationTest < PhComposerTestCase
   F = C::EnergyFactors
   # The factor fields of a Segment that uses its program's.
   PROGRAM_FACTORS = F::FIELDS.to_h { |field| [field, nil] }.freeze
+  L = C::Limits
+  # The limits of a Segment that enters none.
+  NO_LIMITS = L::DEFAULTS
+  # Four distinct space conditioning limits, so a swapped key shows, each with its note, and a source energy limit for
+  # each category: the ADU, non-residential, exports the one per floor area.
+  ENTERED_LIMITS = NO_LIMITS.merge(
+    "heating_demand_kwh_m2" => 20.8, "cooling_demand_kwh_m2" => 12.3, "heating_load_w_m2" => 17.0,
+    "cooling_load_w_m2" => 9.1, "source_energy_kwh_person" => 4100.0, "source_energy_kwh_m2" => 120.0,
+    "heating_demand_note" => "Synthetic calculator run", "cooling_demand_note" => "Synthetic calculator run",
+    "heating_load_note" => "Synthetic calculator run", "cooling_load_note" => "Synthetic calculator run",
+    "source_energy_note" => "Synthetic source energy letter"
+  ).freeze
   HOUSE = { "category" => "residential", "program" => "phius_2018_zero", "use" => "other", "status" => "complete",
-            "type" => "mixed", "number_of_floors" => 4 }.merge(PROGRAM_FACTORS).freeze
+            "type" => "mixed", "number_of_floors" => 4 }.merge(PROGRAM_FACTORS, NO_LIMITS).freeze
   ADU = { "category" => "non_residential", "program" => "phius_2021_zero", "use" => "school",
           "status" => "under_construction", "type" => "retrofit", "number_of_floors" => 2 }
-        .merge(PROGRAM_FACTORS, "electricity_source_energy" => 1.9, "lpg_co2e_g_kwh" => 260.5,
-                                "energy_factor_source" => "Synthetic utility letter").freeze
+        .merge(PROGRAM_FACTORS, ENTERED_LIMITS, "electricity_source_energy" => 1.9, "lpg_co2e_g_kwh" => 260.5,
+                                                "energy_factor_source" => "Synthetic utility letter").freeze
   SPARE = { "category" => "non_residential", "program" => "phius_2015", "use" => "office_administrative",
-            "status" => "complete", "type" => "retrofit", "number_of_floors" => 3 }.merge(PROGRAM_FACTORS).freeze
+            "status" => "complete", "type" => "retrofit", "number_of_floors" => 3 }
+          .merge(PROGRAM_FACTORS, NO_LIMITS).freeze
+  # House in the golden: limits typed and then left to METr, so the typed ones stay in the Model.
+  HOUSE_CALCULATED = HOUSE.merge(ENTERED_LIMITS, L::FROM => L::CLIMATE_DATA).freeze
 
-  EXPORTED = (C::SegmentExport::VALUES + [C::SegmentExport::FACTORS, F::NOTE]).freeze
+  EXPORTED = (C::SegmentExport::VALUES + [C::SegmentExport::FACTORS, F::NOTE, L::FROM,
+                                          C::SegmentExport::LIMITS]).freeze
   READ_FIELDS = %w[id values stored extension_status].freeze
 
   def setup
@@ -54,7 +71,10 @@ class SegmentCertificationTest < PhComposerTestCase
   def test_the_choices_the_translation_and_the_section_map_are_these
     write_or_compare(CHOICES, { "choices" => C::Segment::CHOICES, "defaults" => C::Segment::DEFAULTS,
                                 "programs" => C::Program::ALL.transform_values(&:to_h),
-                                "factors" => { "common" => F::COMMON, "not_published" => F::NOT_PUBLISHED } })
+                                "factors" => { "common" => F::COMMON, "not_published" => F::NOT_PUBLISHED },
+                                "limits" => { "from" => L::FROM_CHOICES,
+                                              "space_conditioning" => L::SPACE_CONDITIONING.map(&:to_h),
+                                              "source_energy" => L::SOURCE_ENERGY.transform_values(&:to_h) } })
     assert_equal C::Program::ALL.keys, C::Segment::CHOICES.fetch("program")
     assert_equal C::Segment::FIELDS, C::Segment::DEFAULTS.keys
     assert(C::Segment::CHOICES.all? { |field, values| values.include?(C::Segment::DEFAULTS.fetch(field)) })
@@ -64,14 +84,15 @@ class SegmentCertificationTest < PhComposerTestCase
     reference
     house = segment_id("House")
     assert_equal({ "id" => house, "values" => C::Segment::DEFAULTS, "stored" => false, "extension_status" => nil,
-                   "energy_factors" => F.rows(C::Segment::DEFAULTS) }, query(C::READ, "id" => house))
+                   "energy_factors" => F.rows(C::Segment::DEFAULTS), "limits" => L.rows(C::Segment::DEFAULTS) },
+                 query(C::READ, "id" => house))
     operations = @model.operations.length
 
     assert_equal [NAMESPACE], completed(save(house, HOUSE)).fetch("namespaces")
 
     assert_equal operations + 1, @model.operations.length
     assert_equal({ "id" => house, "values" => HOUSE, "stored" => true, "extension_status" => "understood",
-                   "energy_factors" => F.rows(HOUSE) }, query(C::READ, "id" => house))
+                   "energy_factors" => F.rows(HOUSE), "limits" => L.rows(HOUSE) }, query(C::READ, "id" => house))
     rename(house, "Main")
     assert_equal HOUSE, query(C::READ, "id" => house).fetch("values"), "a rename keeps the settings"
     @model.undo
@@ -87,7 +108,9 @@ class SegmentCertificationTest < PhComposerTestCase
      HOUSE.merge("note" => "x"), HOUSE.merge("number_of_floors" => 0), HOUSE.merge("number_of_floors" => 2.5),
      HOUSE.merge("number_of_floors" => "3"), HOUSE.merge("electricity_source_energy" => 0),
      HOUSE.merge("natural_gas_co2e_g_kwh" => -1), HOUSE.merge("lpg_source_energy" => "1.1"),
-     HOUSE.merge("energy_factor_source" => 3)].each do |payload|
+     HOUSE.merge("energy_factor_source" => 3), HOUSE.merge("limits_from" => "calculator"),
+     HOUSE.merge("limits_from" => nil), HOUSE.merge("heating_load_w_m2" => -1),
+     HOUSE.merge("cooling_demand_kwh_m2" => "15"), HOUSE.merge("source_energy_note" => 4)].each do |payload|
       outcome = save(house, payload)
       assert_equal %w[refused validation.failed], outcome.values_at("status", "code"), outcome.inspect
     end
@@ -97,7 +120,7 @@ class SegmentCertificationTest < PhComposerTestCase
                                                :params => { "id" => "bsg_Ab12Cd34Ef56" }).fetch("code")
   end
 
-  # Settings stored before the number of floors and the factors existed hold the five choices alone.
+  # Settings stored before the number of floors, the factors and the limits existed hold the five choices alone.
   def test_a_payload_with_the_five_choices_alone_is_understood_and_reads_null_for_the_rest
     reference
     house = segment_id("House")
@@ -105,7 +128,7 @@ class SegmentCertificationTest < PhComposerTestCase
 
     read = query(C::READ, "id" => house)
     assert_equal "understood", read.fetch("extension_status")
-    assert_equal HOUSE.merge("number_of_floors" => nil), read.fetch("values")
+    assert_equal HOUSE.merge("number_of_floors" => nil), read.fetch("values"), "the limits read as entered, none"
     assert_empty preflight.select { |row| row.fetch("blocks_export") }
     row = extract.document.dig("sections", SECTION, "records").find { |record| record.fetch("id") == house }
     assert_nil row.fetch("number_of_floors")
@@ -153,6 +176,7 @@ class SegmentCertificationTest < PhComposerTestCase
                  records.map { |row| row.fetch("export_identifier") }.sort
     refute_includes JSON.generate(extraction.document), "phius_2015", "Spare's settings stay in the Model"
     completed(save(segment_id("ADU"), ADU))
+    completed(save(segment_id("House"), HOUSE_CALCULATED))
     write_or_compare(FIXTURE, stable(extract.document))
   end
 
@@ -237,16 +261,106 @@ class SegmentCertificationTest < PhComposerTestCase
     assert_equal F::NOTE_LEFT_OUT, record.fetch("energy_factor_source")
   end
 
+  # ---------------------------------------------------------------- the performance limits
+
+  def test_entered_limits_export_as_entered_and_blank_ones_as_honeybee_phs_defaults
+    reference
+    house = segment_id("House")
+    completed(save(house, HOUSE.merge("heating_demand_kwh_m2" => 20.8, "heating_demand_note" => "Calculator",
+                                      "cooling_load_note" => "a note on a blank limit")))
+
+    rows = query(C::READ, "id" => house).fetch("limits")
+    assert_equal [["heating_demand", 20.8, true, "Calculator"], ["cooling_demand", 15.0, false, nil],
+                  ["heating_load", 10.0, false, nil], ["cooling_load", 10.0, false, nil],
+                  ["source_energy_per_person", nil, false, nil]],
+                 rows.map { |row| row.values_at("limit", "value", "entered", "note") }
+    record = export_record(house)
+    assert_equal ["entered", rows], record.values_at(L::FROM, C::SegmentExport::LIMITS)
+  end
+
+  def test_limits_left_to_metr_export_no_value_and_keep_the_typed_ones_in_the_model
+    reference
+    house = segment_id("House")
+    completed(save(house, HOUSE_CALCULATED))
+
+    assert_equal HOUSE_CALCULATED, query(C::READ, "id" => house).fetch("values")
+    limits = export_record(house).fetch(C::SegmentExport::LIMITS)
+    assert_equal [[nil, false]] * 4, limits.first(4).map { |row| row.values_at("value", "entered") }
+    assert_equal ["source_energy_per_person", 4100.0, true], limits.last.values_at("limit", "value", "entered"),
+                 "METr has no source energy limit to calculate, so it stays as entered"
+  end
+
+  def test_the_source_energy_limit_follows_the_category_and_a_note_naming_a_file_stays_in_the_model
+    reference
+    house = segment_id("House")
+    completed(save(house, ADU.merge("source_energy_note" => "/Volumes/jobs/calculator.pdf")))
+    source = export_record(house).fetch(C::SegmentExport::LIMITS).last
+    assert_equal ["source_energy_per_floor_area", 120.0, L::NOTE_LEFT_OUT],
+                 source.values_at("limit", "value", "note")
+  end
+
+  def test_the_preflight_warns_on_blank_limits_and_on_limits_left_to_metr
+    reference
+    house = segment_id("House")
+    adu = segment_id("ADU")
+    completed(save(house, HOUSE.merge("heating_load_w_m2" => 17.0)))
+    rows = limit_rows
+    assert_equal [[C::LIMITS_NOT_ENTERED, adu, false], [C::LIMITS_NOT_ENTERED, house, false]].sort,
+                 rows.map { |row| row.values_at("code", "object_id", "blocks_export") }.sort
+    message = rows.find { |row| row.fetch("object_id") == house }.fetch("message")
+    assert_includes message, "House has no annual heating demand, annual cooling demand, peak cooling load limit " \
+                             "entered, so it exports honeybee-ph's default (annual heating demand 15 kWh/(m² yr); " \
+                             "annual cooling demand 15 kWh/(m² yr); peak cooling load 10 W/m²)"
+
+    completed(save(house, HOUSE.merge(ENTERED_LIMITS)))
+    assert_equal [adu], limit_rows.map { |row| row.fetch("object_id") }, "the ADU enters none"
+    completed(save(adu, ADU))
+    assert_empty limit_rows
+
+    completed(save(house, HOUSE_CALCULATED))
+    rows = limit_rows
+    assert_equal [[C::LIMITS_CALCULATED, house]], rows.map { |row| row.values_at("code", "object_id") }
+    assert_match(/without heating and cooling degree days or an electricity price.*Phius calculator/,
+                 rows.first.fetch("message"))
+  end
+
+  LIMIT_ROWS = [{ "limit" => "heating_demand", "value" => 20.8, "entered" => true, "note" => "Run <1>" },
+                { "limit" => "cooling_demand", "value" => 15.0, "entered" => false, "note" => nil },
+                { "limit" => "heating_load", "value" => 17.0, "entered" => true, "note" => nil },
+                { "limit" => "cooling_load", "value" => 10.0, "entered" => false, "note" => nil },
+                { "limit" => "source_energy_per_person", "value" => 4100.0, "entered" => true,
+                  "note" => "Letter" }].freeze
+
+  def test_the_report_gives_each_limit_marks_the_defaults_and_names_the_ones_metr_calculates
+    calculated = LIMIT_ROWS.first(4).map { |row| row.merge("value" => nil, "entered" => false, "note" => nil) } +
+                 [{ "limit" => "source_energy_per_floor_area", "value" => nil, "entered" => false, "note" => nil }]
+    html = report(REPORT_ROW.merge("limits" => LIMIT_ROWS),
+                  REPORT_ROW.merge("name" => "ADU", "limits_from" => "climate_data", "limits" => calculated))
+    assert_includes html, "<th>Annual heating demand (kWh/(m² yr))</th>"
+    assert_includes html, "<td>House &lt;1&gt;</td><td>20.8</td><td>15 (default)</td><td>17</td>" \
+                          "<td>10 (default)</td><td>4100 kWh/(person yr)</td>"
+    assert_includes html, "<td>ADU</td>#{'<td>Calculated by METr</td>' * 4}<td>not entered</td>"
+    assert_includes html, "Sources of the limits entered for House &lt;1&gt;: annual heating demand, Run &lt;1&gt;; " \
+                          "source energy, Letter"
+    assert_match(/House &lt;1&gt;: a limit marked default was not entered/, html)
+    assert_match(/METr calculates the space conditioning limits of ADU from the climate data/, html)
+    assert_includes html, "METr and WUFI-Passive have no field for the source energy limit"
+    imperial = C::SegmentExport.report({ "building_segments" => [REPORT_ROW.merge("limits" => LIMIT_ROWS)] }, "ip").join
+    assert_includes imperial, "<th>Peak heating load (Btu/(h ft²))</th>"
+    assert_includes imperial, "<td>House &lt;1&gt;</td><td>6.59</td>"
+  end
+
   REPORT_ROW = { "export_identifier" => "bseg_1", "name" => "House <1>", "program" => "7-PHIUS 2021 CORE",
                  "number_of_floors" => 4, "number_of_floors_entered" => true,
-                 "energy_factors" => F.rows(C::Segment::DEFAULTS), "energy_factor_source" => nil }.freeze
+                 "energy_factors" => F.rows(C::Segment::DEFAULTS), "energy_factor_source" => nil,
+                 "limits_from" => "entered", "limits" => L.rows(C::Segment::DEFAULTS) }.freeze
 
   def test_the_report_gives_each_program_and_number_of_floors_and_marks_one_not_entered
     html = report(REPORT_ROW, REPORT_ROW.merge("name" => "ADU", "number_of_floors" => 1,
                                                "number_of_floors_entered" => false))
     assert_includes html, "<td>ADU</td><td>Phius 2021 CORE</td><td>1 (not entered)</td>"
     assert_includes html, "<td>House &lt;1&gt;</td><td>Phius 2021 CORE</td><td>4</td>"
-    refute_includes html, "WUFI-Passive"
+    refute_includes html, "WUFI-Passive has no"
     assert_empty C::SegmentExport.report({}, "si")
   end
 
@@ -471,6 +585,14 @@ class SegmentCertificationTest < PhComposerTestCase
 
   def floors_rows
     preflight.select { |row| row.fetch("code") == C::FLOORS_NOT_SET }
+  end
+
+  def limit_rows
+    preflight.select { |row| [C::LIMITS_NOT_ENTERED, C::LIMITS_CALCULATED].include?(row.fetch("code")) }
+  end
+
+  def export_record(id)
+    extract.document.dig("sections", SECTION, "records").find { |row| row.fetch("id") == id }
   end
 
   def factor_rows

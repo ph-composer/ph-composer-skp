@@ -376,14 +376,20 @@ payload: `category` (`residential`, `non_residential`), `program` (`phius_2024_c
 more, or null for none entered). It also holds the source energy and CO2e factors entered in place of the
 program's, each null while the program's applies: `electricity_source_energy`, `natural_gas_source_energy`
 and `lpg_source_energy` (kWh/kWh, greater than 0), `electricity_co2e_g_kwh`, `natural_gas_co2e_g_kwh` and
-`lpg_co2e_g_kwh` (g/kWh, 0 or more), and `energy_factor_source` (text, or null).
+`lpg_co2e_g_kwh` (g/kWh, 0 or more), and `energy_factor_source` (text, or null). It holds the Phius performance
+limits too: `limits_from` (`entered`, the default, or `climate_data`), `heating_demand_kwh_m2` and
+`cooling_demand_kwh_m2` (kWh/(m² yr)), `heating_load_w_m2` and `cooling_load_w_m2` (W/m²), `source_energy_kwh_person`
+(kWh/(person yr), for a residential Segment) and `source_energy_kwh_m2` (kWh/(m² yr), for a non-residential one), each 0
+or more or null for none entered, and a note on where each comes from: `heating_demand_note`, `cooling_demand_note`,
+`heating_load_note`, `cooling_load_note` and `source_energy_note` (text, or null).
 
 1. Read one Segment's values with `ph_composer.certification.segment.get` and its `id`. A Segment with no
    payload reads the defaults (residential, Phius 2021 CORE, residential, in planning, new construction,
    no number of floors, no factor entered) with `stored` false. So does one whose stored payload this version cannot read: check
    `extension_status`, which is null with no payload and `understood` for a payload the values come from.
    `energy_factors` in the same answer gives the factors the Segment exports, one row per fuel, and whether
-   each was entered.
+   each was entered. `limits` gives the performance limits it exports, one row per limit with its `value`, whether it
+   was `entered` and its `note`.
 2. Write them with `ph_composer.zones.save_segment_settings` (above), all of them in
    `extension_payloads["ph_composer.certification.segment"]`. A missing choice, an extra field or a value not
    allowed refuses `validation.failed` and writes nothing. The payload replaces the stored one, so leaving out
@@ -406,6 +412,15 @@ and `lpg_source_energy` (kWh/kWh, greater than 0), `electricity_co2e_g_kwh`, `na
    `certification.energy_factor_mismatch` where an entered factor is not the program's, and
    `certification.energy_factor_not_published` for Phius 2015, which exports 1.8 until a factor is entered.
    Phius publishes CO2e factors in g/kBtu; multiply by 3.412 for g/kWh.
+5. Enter the performance limits from the project's Phius calculator, with the user's note on where each comes from.
+   PH-Composer does not work them out: they depend on the location values in Phius's calculator. Entered, they reach
+   METr and WUFI-Passive as "User defined". A space conditioning limit left blank exports honeybee-ph's default, 15
+   kWh/(m² yr) for each demand and 10 W/m² for each load, which is not the project's, and
+   `certification.limits_not_entered` warns. `limits_from` `climate_data` exports none of the four and has METr
+   calculate them from the climate data. The climate data in the file has no degree days or electricity price, so
+   `certification.limits_calculated` warns: compare what METr shows with the Phius calculator. Use it only when the user
+   asks. METr and WUFI-Passive have no field for the source energy limit; it is listed in the export report only.
+   Phius gives limits in kBtu/(ft² yr) and Btu/(h ft²): divide by 0.317 for the SI values.
 
 ### Foundation interfaces
 

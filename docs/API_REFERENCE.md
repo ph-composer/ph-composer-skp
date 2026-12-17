@@ -14139,7 +14139,7 @@ Example params:
 
 ### `ph_composer.certification.export_preflight`
 
-Phius certification export checks: a Building Segment with no number of floors whose Zones are on more than one Level, and source energy and CO2e factors that are not the certification program's. Never blocks. Owner: `ph_composer.certification`.
+Phius certification export checks: a Building Segment with no number of floors whose Zones are on more than one Level, source energy and CO2e factors that are not the certification program's, and performance limits not entered or left to METr. Never blocks. Owner: `ph_composer.certification`.
 
 Refuses: only the `query` common set.
 
@@ -14280,7 +14280,7 @@ Example params:
 
 ### `ph_composer.certification.segment.get`
 
-One Building Segment's Phius certification settings, with the defaults where it has none, and the source energy and CO2e factors it exports. Owner: `ph_composer.certification`.
+One Building Segment's Phius certification settings, with the defaults where it has none, and the source energy and CO2e factors and the performance limits it exports. Owner: `ph_composer.certification`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 
@@ -14314,7 +14314,8 @@ Result:
     "values",
     "stored",
     "extension_status",
-    "energy_factors"
+    "energy_factors",
+    "limits"
   ],
   "properties": {
     "id": {
@@ -14338,7 +14339,19 @@ Result:
         "natural_gas_co2e_g_kwh",
         "lpg_source_energy",
         "lpg_co2e_g_kwh",
-        "energy_factor_source"
+        "energy_factor_source",
+        "limits_from",
+        "heating_demand_kwh_m2",
+        "cooling_demand_kwh_m2",
+        "heating_load_w_m2",
+        "cooling_load_w_m2",
+        "source_energy_kwh_person",
+        "source_energy_kwh_m2",
+        "heating_demand_note",
+        "cooling_demand_note",
+        "heating_load_note",
+        "cooling_load_note",
+        "source_energy_note"
       ],
       "properties": {
         "category": {
@@ -14455,6 +14468,103 @@ Result:
             "null"
           ],
           "description": "Where the entered factors come from, as free text; null when there is no note."
+        },
+        "limits_from": {
+          "type": "string",
+          "enum": [
+            "entered",
+            "climate_data"
+          ],
+          "description": "Where the space conditioning limits come from: `entered`, the limits below, or `climate_data`, which exports none and has METr calculate them from the climate data. Left out, it reads `entered`."
+        },
+        "heating_demand_kwh_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "kWh/(m² yr)",
+          "description": "The annual heating demand limit from the project's Phius calculator; null while none is entered."
+        },
+        "cooling_demand_kwh_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "kWh/(m² yr)",
+          "description": "The annual cooling demand limit from the project's Phius calculator; null while none is entered."
+        },
+        "heating_load_w_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "W/m²",
+          "description": "The peak heating load limit from the project's Phius calculator; null while none is entered."
+        },
+        "cooling_load_w_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "W/m²",
+          "description": "The peak cooling load limit from the project's Phius calculator; null while none is entered."
+        },
+        "source_energy_kwh_person": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "kWh/(person yr)",
+          "description": "The source energy limit per person, for a residential Segment from the project's Phius calculator; null while none is entered."
+        },
+        "source_energy_kwh_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "kWh/(m² yr)",
+          "description": "The source energy limit per floor area, for a non-residential Segment from the project's Phius calculator; null while none is entered."
+        },
+        "heating_demand_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entered heating demand limit comes from, as free text; null when there is no note."
+        },
+        "cooling_demand_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entered cooling demand limit comes from, as free text; null when there is no note."
+        },
+        "heating_load_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entered heating load limit comes from, as free text; null when there is no note."
+        },
+        "cooling_load_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entered cooling load limit comes from, as free text; null when there is no note."
+        },
+        "source_energy_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entered source energy limit comes from, as free text; null when there is no note."
         }
       },
       "description": "The settings: the stored payload when it is understood, else the defaults."
@@ -14503,6 +14613,48 @@ Result:
           },
           "co2e_g_kwh_entered": {
             "type": "boolean"
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "description": "The limits the Segment exports: the four space conditioning limits, then the source energy limit of its category. Under `climate_data` the four carry no value. One not entered carries honeybee-ph's default, and a source energy limit not entered carries null.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "limit",
+          "value",
+          "entered",
+          "note"
+        ],
+        "properties": {
+          "limit": {
+            "type": "string",
+            "enum": [
+              "heating_demand",
+              "cooling_demand",
+              "heating_load",
+              "cooling_load",
+              "source_energy_per_person",
+              "source_energy_per_floor_area"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "entered": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }
@@ -138216,6 +138368,8 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `certification.energy_factor_mismatch` | A Building Segment has an entered source energy or CO2e factor that is not its certification program's. It exports as entered. |
 | `certification.energy_factor_not_published` | A Building Segment has no grid electricity source energy factor entered, and PH-Composer knows no published one for its certification program, so it exports PHX's default. |
 | `certification.floors_not_set` | A Building Segment has no number of floors and its Zones are on more than one Level, so it exports as one floor. |
+| `certification.limits_calculated` | A Building Segment leaves its space conditioning limits to METr to calculate from climate data, which PHX writes without heating and cooling degree days or an electricity price. Check the limits METr shows against the Phius calculator. |
+| `certification.limits_not_entered` | A Building Segment that enters its performance limits has left a space conditioning limit blank, so it exports honeybee-ph's default, which is not the project's. |
 
 ### `ph_composer.climate`
 

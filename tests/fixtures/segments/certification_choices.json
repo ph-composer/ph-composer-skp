@@ -34,15 +34,27 @@
   },
   "defaults": {
     "category": "residential",
+    "cooling_demand_kwh_m2": null,
+    "cooling_demand_note": null,
+    "cooling_load_note": null,
+    "cooling_load_w_m2": null,
     "electricity_co2e_g_kwh": null,
     "electricity_source_energy": null,
     "energy_factor_source": null,
+    "heating_demand_kwh_m2": null,
+    "heating_demand_note": null,
+    "heating_load_note": null,
+    "heating_load_w_m2": null,
+    "limits_from": "entered",
     "lpg_co2e_g_kwh": null,
     "lpg_source_energy": null,
     "natural_gas_co2e_g_kwh": null,
     "natural_gas_source_energy": null,
     "number_of_floors": null,
     "program": "phius_2021_core",
+    "source_energy_kwh_m2": null,
+    "source_energy_kwh_person": null,
+    "source_energy_note": null,
     "status": "in_planning",
     "type": "new_construction",
     "use": "residential"
@@ -62,6 +74,64 @@
       }
     },
     "not_published": 1.8
+  },
+  "limits": {
+    "from": [
+      "entered",
+      "climate_data"
+    ],
+    "source_energy": {
+      "non_residential": {
+        "default": null,
+        "field": "source_energy_kwh_m2",
+        "id": "source_energy_per_floor_area",
+        "label": "Source energy",
+        "note": "source_energy_note",
+        "quantity": "energy_per_area"
+      },
+      "residential": {
+        "default": null,
+        "field": "source_energy_kwh_person",
+        "id": "source_energy_per_person",
+        "label": "Source energy",
+        "note": "source_energy_note",
+        "quantity": "energy_per_person"
+      }
+    },
+    "space_conditioning": [
+      {
+        "default": 15.0,
+        "field": "heating_demand_kwh_m2",
+        "id": "heating_demand",
+        "label": "Annual heating demand",
+        "note": "heating_demand_note",
+        "quantity": "energy_per_area"
+      },
+      {
+        "default": 15.0,
+        "field": "cooling_demand_kwh_m2",
+        "id": "cooling_demand",
+        "label": "Annual cooling demand",
+        "note": "cooling_demand_note",
+        "quantity": "energy_per_area"
+      },
+      {
+        "default": 10.0,
+        "field": "heating_load_w_m2",
+        "id": "heating_load",
+        "label": "Peak heating load",
+        "note": "heating_load_note",
+        "quantity": "load_per_area"
+      },
+      {
+        "default": 10.0,
+        "field": "cooling_load_w_m2",
+        "id": "cooling_load",
+        "label": "Peak cooling load",
+        "note": "cooling_load_note",
+        "quantity": "load_per_area"
+      }
+    ]
   },
   "programs": {
     "phius_2015": {

@@ -127,7 +127,19 @@ module PhComposer
                             :factor => 1.0 },
       # A recirculation pipe's hours a day, the same in both systems, as honeybee-ph's daily_period takes it.
       "hours_per_day" => { :si_label => "h/day", :ip_label => "h/day", :si_precision => 1, :ip_precision => 1,
-                           :factor => 1.0 }
+                           :factor => 1.0 },
+      # A Phius performance limit: an annual demand per floor area, a peak load per floor area, and a residential
+      # source energy limit per person, which Phius gives in kWh in both systems. kWh to kBtu is Wh to Btu.
+      "energy_per_area" => {
+        :si_label => "kWh/(m² yr)", :ip_label => "kBtu/(ft² yr)", :si_precision => 1, :ip_precision => 2,
+        :factor => BTU_H_PER_W / FT2_PER_M2
+      },
+      "load_per_area" => {
+        :si_label => "W/m²", :ip_label => "Btu/(h ft²)", :si_precision => 1, :ip_precision => 2,
+        :factor => BTU_H_PER_W / FT2_PER_M2
+      },
+      "energy_per_person" => { :si_label => "kWh/(person yr)", :ip_label => "kWh/(person yr)", :si_precision => 0,
+                               :ip_precision => 0, :factor => 1.0 }
     }.freeze
 
     module_function
