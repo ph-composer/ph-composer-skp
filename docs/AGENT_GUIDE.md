@@ -1928,6 +1928,14 @@ Windows as `ph_composer.windows.types.update` does, and refuses the same way. A 
 leaves out, such as a Window Type's `install_depth_m`, keeps its local value, and each Layer,
 Layer-Segment and element still in the row keeps its `user_data`.
 
+A saved project downloaded from PH-Navigator is a library file too.
+Add it as any other, and its Assemblies, Window Types and products load as the six kinds; its rows name
+products by the project's own ids. A row it cannot translate is listed in the warnings with
+`library.row_semantic_invalid` and its `record_id`. For a later download of the same project,
+`ph_composer.library.providers.replace_file` with the library's `provider_id` points the library at the newer
+file the user chooses and keeps its id and label; a file of another project refuses as
+`library.identity_conflict`. Load each kind again afterwards.
+
 A catalog can be larger than a reply. Pass `compact` true to `ph_composer.library.load`,
 `ph_composer.library.catalog` and `ph_composer.library.in_file`:
 

@@ -130,6 +130,7 @@ module PhComposer
         nil
       end
 
+      # Catalog notes reduced to a `library.` code and the declared identities (NOTE_FIELDS).
       def notes(values)
         values.filter_map do |row|
           next unless row.is_a?(Hash) && row["code"].is_a?(String) && /\Alibrary\.[a-z0-9_.]+\z/.match?(row["code"])
@@ -139,7 +140,7 @@ module PhComposer
           end
         end
       end
-      private_class_method :notes, :semantic_row, :admitted
+      private_class_method :semantic_row, :admitted
     end
   end
 end

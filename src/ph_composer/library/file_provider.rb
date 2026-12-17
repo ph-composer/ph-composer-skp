@@ -14,12 +14,14 @@ module PhComposer
       MAX_ROWS = Admission::MAX_ROWS
       attr_reader :id, :label, :kinds, :freshness
 
-      def initialize(id:, label:, path:, kinds:, adapters:)
+      # `formats` are the registered file formats (Declarations::LibraryFileFormat) read besides the library one.
+      def initialize(id:, label:, path:, kinds:, adapters:, formats: [])
         @id = Provider.immutable(id)
         @label = Provider.immutable(label)
         @path = path.to_s.dup.freeze
         @kinds = Provider.immutable(kinds)
         @adapters = adapters
+        @formats = formats
         @freshness = Provider.immutable("loaded_at" => nil, "exported_at" => nil)
       end
 
@@ -91,7 +93,7 @@ module PhComposer
             raise Error.new("library.catalog_too_large", "The catalog exceeds the 64 MiB aggregate limit.")
           end
 
-          document = read_candidate(text, File.directory?(@path), warnings, MAX_ROWS - rows)
+          document = read_candidate(text, File.mtime(path), File.directory?(@path), warnings, MAX_ROWS - rows)
           next unless document
 
           rows += document.fetch("raw_row_count")
@@ -100,8 +102,9 @@ module PhComposer
         [documents, warnings]
       end
 
-      def read_candidate(text, folder, warnings, budget)
-        LibraryFile.parse(text, :adapters => @adapters, :max_rows => budget)
+      def read_candidate(text, modified, folder, warnings, budget)
+        LibraryFile.read(text, :adapters => @adapters, :formats => @formats, :modified_at => modified.utc.iso8601,
+                               :max_rows => budget)
       rescue Error => error
         raise if !folder || %w[library.file_too_large library.catalog_too_many_rows].include?(error.code)
 

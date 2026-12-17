@@ -1,3 +1,24 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "path": "ph_composer/features/navigator_project/install.rb",
+      "line": "# The PH-Navigator reader. A saved project download from that web app becomes an ordinary library file in memory,",
+      "reason": "The reader of saved PH-Navigator project files (#791) names the web app whose downloads it reads; it is not the predecessor's namespace."
+    },
+    {
+      "path": "ph_composer/features/navigator_project/project_file.rb",
+      "line": "LABEL = \"PH-Navigator project\"",
+      "reason": "The reader of saved PH-Navigator project files (#791) names the web app whose downloads it reads; it is not the predecessor's namespace."
+    },
+    {
+      "path": "ph_composer/features/navigator_project/project_file.rb",
+      "line": "LIBRARY_PREFIX = \"ph-navigator.\"",
+      "reason": "The reader of saved PH-Navigator project files (#791) names the web app whose downloads it reads; it is not the predecessor's namespace."
+    },
+    {
+      "path": "ph_composer/agent_access/guide.md",
+      "line": "A saved project downloaded from PH-Navigator is a library file too.",
+      "reason": "The reader of saved PH-Navigator project files (#791) names the web app whose downloads it reads; it is not the predecessor's namespace."
+    }
+  ]
 }

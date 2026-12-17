@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 165
+    MINOR = 166
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -994,7 +994,10 @@ module PhComposer
                     "psi_install_types rows take an optional is_default." },
       { "minor" => 165, "date" => "2026-12-17",
         "change" => "ph_composer.zones.grade.plan and .split join the pieces of an earlier cut and cut them at the " \
-                    "new grade; a row's joins lists a joined wall's pieces; reason grade.line_assigned." }
+                    "new grade; a row's joins lists a joined wall's pieces; reason grade.line_assigned." },
+      { "minor" => 166, "date" => "2026-12-17",
+        "change" => "A file library reads the registered file format ph_composer.navigator_project.project_file; " \
+                    "ph_composer.library.providers.replace_file points one at a newer file of the same library." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

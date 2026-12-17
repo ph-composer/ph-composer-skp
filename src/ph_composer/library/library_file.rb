@@ -11,15 +11,75 @@ module PhComposer
     module LibraryFile
       MAX_BYTES = 32 * 1024 * 1024
       FORMAT = "ph-composer.library"
+      # The note codes of a row left out of the catalog; any other note is about a row that is kept.
+      LEFT_OUT = %w[library.row_required_invalid library.row_optional_invalid library.unit_invalid
+                    library.row_semantic_invalid library.row_label_invalid].freeze
 
       module_function
 
       def parse(text, adapters:, max_rows: nil)
+        admit(document(text), :adapters => adapters, :max_rows => max_rows)
+      end
+
+      # A file of the library format or of a registered one (Declarations::LibraryFileFormat): the first format
+      # whose `detect` matches reads the document into an envelope, whose notes join the parsed warnings.
+      # `modified_at` is the file's modification time, which a format may give as the envelope's `exported_at`.
+      def read(text, adapters:, formats:, modified_at:, max_rows: nil)
+        parsed = document(text)
+        format = formats.find { |candidate| detected?(candidate, parsed) }
+        return admit(parsed, :adapters => adapters, :max_rows => max_rows) unless format
+
+        envelope, notes = translated(format, parsed, modified_at)
+        # A row the format left out still counts toward the row limit, as a skipped row of a library file does.
+        skipped = notes.select { |note| LEFT_OUT.include?(note["code"]) }
+                       .map { |note| note.values_at("kind", "record_id", "index") }.uniq.length
+        budget = max_rows && max_rows - skipped
+        if budget&.negative?
+          raise Error.new("library.catalog_too_many_rows", "The catalog exceeds the 20,000 row aggregate limit.")
+        end
+
+        result = admit(envelope, :adapters => adapters, :max_rows => budget)
+        Provider.immutable(result.merge("warnings" => notes + result.fetch("warnings"),
+                                        "raw_row_count" => result.fetch("raw_row_count") + skipped))
+      end
+
+      def document(text)
         if !text.is_a?(String) || text.bytesize > MAX_BYTES
           raise Error.new("library.file_too_large", "A library file exceeds the 32 MiB limit.")
         end
 
-        envelope = JSON.parse(text)
+        JSON.parse(text)
+      rescue JSON::ParserError, EncodingError
+        raise Error.new("library.file_malformed", "The library file is not readable JSON."), :cause => nil
+      end
+
+      # A format that raises while detecting does not match.
+      def detected?(format, parsed)
+        format.detect.call(DeepCopy.call(parsed)) == true
+      rescue StandardError
+        false
+      end
+
+      # [envelope, notes] a format's `read` answers. Its own refusal keeps a library code; any other failure, or
+      # an answer of another shape, reads as a file the format cannot read. Notes keep only their declared
+      # identities and code (Admission::NOTE_FIELDS).
+      def translated(format, parsed, modified_at)
+        answer = format.read.call(DeepCopy.call(parsed), :modified_at => modified_at)
+        valid = answer.is_a?(Hash) && answer["envelope"].is_a?(Hash) && answer["notes"].is_a?(Array) &&
+                Provider.json_value?(answer)
+        raise Error.new("library.format_invalid", "The file could not be read as #{format.label}.") unless valid
+
+        [answer.fetch("envelope"), Admission.notes(answer.fetch("notes"))]
+      rescue CodedError => error
+        unreadable = !Declarations::LIBRARY_CODE.match?(error.code.to_s)
+        raise Error.new(unreadable ? "library.format_invalid" : error.code,
+                        unreadable ? "The file could not be read as #{format.label}." : error.message), :cause => nil
+      rescue StandardError
+        raise Error.new("library.format_invalid", "The file could not be read as #{format.label}."), :cause => nil
+      end
+
+      # The envelope checks of a parsed library document, each kind's rows normalized by its adapter's wire schema.
+      def admit(envelope, adapters:, max_rows: nil)
         validate_envelope!(envelope)
         library = envelope.fetch("library")
         count = envelope.fetch("kinds").values.sum { |input| input.is_a?(Array) ? input.length : 0 }
@@ -45,8 +105,6 @@ module PhComposer
         Provider.immutable("rows" => rows, "warnings" => warnings, "unavailable" => unavailable,
                            "raw_row_count" => count, "library" => library.slice("id", "name"),
                            "exported_at" => envelope.fetch("exported_at"))
-      rescue JSON::ParserError, EncodingError
-        raise Error.new("library.file_malformed", "The library file is not readable JSON."), :cause => nil
       end
 
       def validate_envelope!(value)
@@ -138,7 +196,8 @@ module PhComposer
       def note(code, kind, library_id)
         { "code" => code, "kind" => kind, "library_id" => library_id }
       end
-      private_class_method :validate_envelope!, :kind_problem, :normalize, :text?, :timestamp?, :note
+      private_class_method :detected?, :translated, :validate_envelope!, :kind_problem, :normalize, :text?,
+                           :timestamp?, :note
     end
   end
 end
