@@ -172,6 +172,25 @@ class MechanicalPhotovoltaicTest < PhComposerTestCase
     assert_equal revision, @session.revision, "an unchanged list stages nothing"
   end
 
+  # Only a metadata write puts one Array in two Segments. With one of them exporting no Zone, the read and duplicate
+  # take the one the export credits, whichever id sorts first.
+  def test_an_array_in_two_segments_reads_and_copies_to_the_one_with_an_exported_zone
+    two_segments
+    id = create({ "name" => "Roof", "annual_production_kwh" => 100.0, "utilization_factor" => 1.0 },
+                :building_segment_id => segment("Main"))
+    put_in("Annex", [id])
+    idle, exporting = %w[Main Annex].sort_by { |name| segment(name) }
+    zone = idle == "Main" ? "Zone A" : "Zone B"
+    completed(invoke("ph_composer.zones.update_field", "field" => "building_segment", "value" => nil,
+                                                       "targets" => [zone_target(zone)]))
+    assert_equal [id], lists.fetch(exporting) & lists.fetch(idle)
+    row = rows.fetch("Roof")
+    assert_equal [segment(exporting), true], row.values_at("building_segment_id", "export_ready")
+    copy = completed(invoke("#{ARRAYS}.duplicate", "id" => id)).fetch("id")
+    assert_includes lists.fetch(exporting), copy
+    refute_includes lists.fetch(idle), copy
+  end
+
   def test_the_payload_validator_takes_array_ids_alone_each_once
     assert_empty S.problems("array_ids" => [])
     assert_empty S.problems("array_ids" => ["pva_Ab12Cd34Ef56"])
@@ -217,6 +236,19 @@ class MechanicalPhotovoltaicTest < PhComposerTestCase
     segments.to_h do |row|
       [row.dig("values", "name"), row.dig("extension_data", S::NAMESPACE, "payload", "array_ids") || []]
     end
+  end
+
+  def put_in(name, ids)
+    row = segments.find { |item| item.dig("values", "name") == name }
+    completed(invoke("ph_composer.records.update_metadata",
+                     "updates" => [{ "reference" => { "kind" => S::SEGMENT_KIND, "id" => row.fetch("id") },
+                                     "extension_payloads" => { S::NAMESPACE => { "array_ids" => ids } },
+                                     "expected_metadata" => row.slice("user_data", "extension_data") }]))
+  end
+
+  def zone_target(name)
+    row = query("ph_composer.zones.all").fetch("zones").find { |zone| zone.dig("values", "name") == name }
+    { "reference" => row.fetch("reference"), "expected_values" => row.fetch("values") }
   end
 
   def remove_segment(name, replacement)

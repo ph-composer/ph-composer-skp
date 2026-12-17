@@ -1308,7 +1308,7 @@ command `ph_composer.mechanical.locate` (`features/mechanical/locate.rb`), which
 param: a Ventilator's `ventilator_ids`, a Hot Water System's `hot_water_system_ids`, a Heater's
 `hot_water_heater_ids`, a Tank's `hot_water_tank_ids`, the heat pump outdoor models', outdoor units' and indoor units'
 `hp_outdoor_equipment_ids`, `hp_outdoor_unit_ids` and `hp_indoor_unit_ids`, an Electric Heater's
-`electric_heater_ids`, a Pump's `pump_ids`, a Fan's `fan_ids` and an Array's `photovoltaic_ids` open the Mechanical tab on that table, narrowed to them, one
+`electric_heater_ids`, a Pump's `pump_ids` and a Fan's `fan_ids` open the Mechanical tab on that table, narrowed to them, one
 kind per request (two refuse `params.invalid`, since one table shows at a time); a Zone's `zones` open the Zones tab
 with them checked. Rows for an unreadable record, a metadata problem and a refused
 read carry none. The panel table that shows a kind accepts its param.
@@ -1536,7 +1536,7 @@ reading every Room's renewable devices with or without Spaces, so one Room carri
 exported; METr gets no array size) and `mechanical.pv_unassigned` (in no Segment with an exported Zone; left out),
 none blocking, and blocks on `mechanical.pv_across_segments` (two such Segments name one Array, which would count
 twice) and `mechanical.item_missing` (a Segment's list names an id that is not a stored Array). The preflight gives the
-same rows under this section from the live Model, an Array's carrying `locate` with `photovoltaic_ids`. The Python
+same rows under this section from the live Model, with no `locate` until a Mechanical table shows Arrays. The Python
 section (`PhotovoltaicSection`, required for export) builds one `PhPhotovoltaicDevice` per record, `array_size` the
 capacity in kW, `photovoltaic_renewable_energy` the production and `utilization_factor` the factor, its location and
 utilization types left unset, and adds it with `add_renewable_device`. Its result rows (`photovoltaics`) carry the

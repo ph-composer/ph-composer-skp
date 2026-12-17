@@ -81,8 +81,7 @@ class MechanicalPhotovoltaicExportTest < PhComposerTestCase
     rows = preflight_rows
     assert_equal notes(extraction).sort, rows.map { |row| row.values_at("code", "object_id") }.sort
     assert(rows.none? { |row| row.fetch("blocks_export") })
-    assert_equal({ "name" => M::Locate::NAME, "params" => { "photovoltaic_ids" => [loose] } },
-                 rows.find { |row| row.fetch("object_id") == loose }.fetch("locate"))
+    refute rows.find { |row| row.fetch("object_id") == loose }.key?("locate"), "no table shows Arrays yet"
   end
 
   def test_a_segment_whose_zones_are_all_left_out_leaves_its_arrays_unassigned

@@ -59,10 +59,16 @@ module PhComposer
         end
       end
 
-      # The Segment holding `array_id`, the first by id where a payload a metadata write left names it twice; nil for
-      # none.
-      def holder(segments, array_id)
-        segments.find { |segment| segment.array_ids.include?(array_id) }
+      # The Segment holding `array_id`; nil for none. Where a metadata write left it in two, the first by id of those
+      # in `exported`, the ids of the Segments with an exported Zone, as the export takes it, else the first by id.
+      def holder(segments, array_id, exported = [])
+        holders = segments.select { |segment| segment.array_ids.include?(array_id) }
+        holders.find { |segment| exported.include?(segment.id) } || holders.first
+      end
+
+      # The ids of the Building Segments with an exported Zone, from the live ExportZones `zones`.
+      def exported_ids(zones)
+        zones.select(&:exported).filter_map(&:segment_id).uniq
       end
 
       # Puts `array_id` in the Segment `segment_id`, or in none with nil, taking it out of every other Segment, as

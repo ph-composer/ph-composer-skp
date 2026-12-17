@@ -81,7 +81,8 @@ module PhComposer
       # The preflight's Array rows: a blocking row for each unreadable Array and each metadata problem the export
       # refuses (a reserved `user_data` key, an extension payload it cannot leave out), then the plan's findings over
       # the live Model, each with the code and object the export notes. `zones` are the live ExportZones and
-      # `references` each Zone's occurrence reference by id, which no Array finding names.
+      # `references` each Zone's occurrence reference by id, which no Array finding names. An Array's row carries no
+      # `locate` until a Mechanical table shows Arrays: Locate offers only kinds a table accepts.
       def preflight_rows(request, zones, references)
         engine = request.engine
         records, unreadable = DefinitionLists.read(engine, PHOTOVOLTAIC_KIND, engine.ids(PHOTOVOLTAIC_KIND).sort)

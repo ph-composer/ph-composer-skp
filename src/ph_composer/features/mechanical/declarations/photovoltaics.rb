@@ -98,7 +98,7 @@ module PhComposer
                                             unreadable.map { |row| row.fetch("id") })
         lambda do |record|
           id = record.fetch("id")
-          holder = SegmentPhotovoltaics.holder(segments, id)
+          holder = SegmentPhotovoltaics.holder(segments, id, SegmentPhotovoltaics.exported_ids(zones))
           found = plan.about(id)
           blockers = found.select { |row| PhotovoltaicPlan.leaves_out?(row) }.map(&:code)
           { "building_segment_id" => holder&.id, "building_segment" => holder&.name,
@@ -160,7 +160,8 @@ module PhComposer
           params = request.params
           id = params.fetch("id")
           staged(proposal) do
-            holder = SegmentPhotovoltaics.holder(SegmentPhotovoltaics.segments(request), id)
+            exported = SegmentPhotovoltaics.exported_ids(ExportZones.live(Serves::State.zones(request)))
+            holder = SegmentPhotovoltaics.holder(SegmentPhotovoltaics.segments(request), id, exported)
             copy = CatalogOperations.duplicate(request, proposal, KIND.id, :id => id, :name => params["name"])
             SegmentPhotovoltaics.place(request, copy.fetch("id"), holder&.id)
             copy

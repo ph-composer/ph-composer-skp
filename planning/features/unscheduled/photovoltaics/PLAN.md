@@ -109,6 +109,8 @@ State: implemented on branch, PR__PR__. Bridge-only host row PV01 owed. Departur
 - New: `html/features/mechanical/photovoltaics.js` on `equipment_table.js`, after `pumps.js`; add it to `html/index.html`.
   Building Segment is a select cell in place of the Serves chips. kW and kWh/yr use the kit's power and energy fields,
   or gain one in `fields.js`.
+- Locate: add the Array kind to `Locate::ITEMS` as `photovoltaic_ids` once the table accepts it, so preflight rows
+  about an Array carry `locate` (left out of PV-01, which has no table to open).
 - Tests: blank, 0 and typed values; percent; a Segment change and its refusal; the credited column; Locate; read-only
   state. UI preview checks in light and dark. `docs/PRODUCT.md` gets "Add photovoltaics".
 
