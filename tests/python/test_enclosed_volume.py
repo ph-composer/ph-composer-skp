@@ -39,6 +39,6 @@ def test_ruby_gives_none_where_honeybees_number_is_not_the_volume() -> None:
         "two boxes, one split, the other turned inside out": 120.0,
         "a void drawn as a solid beside a split wall": 59.0,
     }
-    assert len(unknown) == 8
+    assert len(unknown) == 10
     for name, faces in unknown.items():
         assert room_volume(faces) != pytest.approx(solids.get(name, 60.0), rel=0.01), name

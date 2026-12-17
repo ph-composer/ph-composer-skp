@@ -23,11 +23,14 @@ class EnclosedVolumeTest < PhComposerTestCase
       "no roof" => [plain.reject.with_index { |_face, index| index == 1 }, nil],
       "open at both ends" => [plain.first(2) + plain.last(2), nil],
       "a partition inside" => [plain + [[[[10, 22, 3], [14, 22, 3], [14, 22, 6], [10, 22, 6]]]], nil],
-      "L-shaped in plan" => [prism([[10, 20], [14, 20], [14, 22], [12, 22], [12, 25], [10, 25]]), 42.0],
+      "L-shaped in plan" => [l_shape, 42.0],
       "only the three far Faces" => [[plain[1], plain[3], plain[5]], nil],
       "two boxes" => [plain + box(:x0 => 20.0), 120.0],
       "two boxes, one turned inside out" => [plain + inside_out(box(:x0 => 20.0)), 120.0],
       "two boxes, one split, the other turned inside out" => [split + inside_out(box(:x0 => 20.0)), nil],
+      "two boxes that overlap" => [plain + box(:x0 => 12.0, :y0 => 22.0), nil],
+      "two boxes that overlap in line" => [plain + box(:x0 => 12.0), nil],
+      "a box in the corner of an L" => [l_shape + box(:x0 => 12.5, :y0 => 22.5, :width => 1.0, :depth => 1.0), 45.0],
       "a void inside" => [plain + inside_out(void), 59.0],
       "a void drawn as a solid" => [plain + void, 59.0],
       "a void beside a split wall" => [split + inside_out(void), 59.0],
@@ -59,8 +62,8 @@ class EnclosedVolumeTest < PhComposerTestCase
   private
 
   # A 4 × 5 × 3 m box away from the origin, as Faces of loops: floor, roof, west, east, south and north.
-  def box(x0: 10.0, split_west: false)
-    ring = [[x0, 20.0], [x0 + 4, 20.0], [x0 + 4, 25.0], [x0, 25.0]]
+  def box(x0: 10.0, y0: 20.0, width: 4.0, depth: 5.0, split_west: false)
+    ring = [[x0, y0], [x0 + width, y0], [x0 + width, y0 + depth], [x0, y0 + depth]]
     floor, roof, south, east, north, west = prism(ring)
     wests = if split_west
               [[20.0, 22.0], [22.0, 25.0]].map do |near, far|
@@ -70,6 +73,10 @@ class EnclosedVolumeTest < PhComposerTestCase
               [west]
             end
     [floor, roof, *wests, east, south, north]
+  end
+
+  def l_shape
+    prism([[10, 20], [14, 20], [14, 22], [12, 22], [12, 25], [10, 25]])
   end
 
   # The floor, the roof and a wall per side of a plan given counterclockwise, 3 m high from z = 3.

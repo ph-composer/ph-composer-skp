@@ -17,6 +17,8 @@ module PhComposer
     CELL_M = TOLERANCE_M * 10
     # A direction along no Face or Edge a building is likely to have, for the rays that find a void.
     RAY = [0.5377, 0.6181, 0.5734].freeze
+    # The sine of the angle below which a line runs along a plane and never reaches it.
+    PARALLEL = 1.0e-9
 
     # One Face: its loops, each hole wound against the outline; its vector area; and its term of honeybee's sum.
     Part = Struct.new(:loops, :area, :volume, keyword_init: true)
@@ -45,6 +47,8 @@ module PhComposer
       return nil unless signs
 
       shells = shells(parts.length, turns)
+      return nil if meeting?(parts, shells)
+
       volumes = shells.map { |shell| shell.sum(0.0) { |face| signs[face] * parts[face].volume }.abs }
       volumes.zip(depths(parts, shells)).sum(0.0) { |volume, depth| depth.even? ? volume : -volume }
     end
@@ -55,6 +59,8 @@ module PhComposer
       return nil unless links
 
       shells = shells(parts.length, links)
+      return nil if meeting?(parts, shells)
+
       volumes = shells.map { |shell| shell.sum(0.0) { |face| parts[face].volume } }
       outward = volumes.zip(depths(parts, shells)).all? do |volume, depth|
         depth.even? ? volume.positive? : volume.negative?
@@ -210,6 +216,42 @@ module PhComposer
       (0...count).group_by { |index| root.call(index) }.values
     end
 
+    # Whether two shells run through each other, so that neither stands clear of the other nor lies inside it:
+    # honeybee turns the Faces of such a pair one by one and its sum is no volume.
+    def meeting?(parts, shells)
+      shells.combination(2).any? do |one, other|
+        next false if apart?(parts, one, other)
+
+        pierces?(parts, one, other) || pierces?(parts, other, one)
+      end
+    end
+
+    # Whether the boxes around two shells stand clear of each other.
+    def apart?(parts, one, other)
+      near, far = [one, other].map do |shell|
+        shell.flat_map { |face| parts[face].loops.flatten(1) }.transpose.map(&:minmax)
+      end
+      near.zip(far).any? { |(low, high), (other_low, other_high)| high <= other_low || other_high <= low }
+    end
+
+    # Whether an Edge of one shell passes through a Face of the other, its ends aside.
+    def pierces?(parts, one, other)
+      one.any? do |face|
+        parts[face].loops.any? do |loop|
+          loop.each_index.any? do |at|
+            run = Vector3.subtract(loop[at], loop[at - 1])
+            length = Vector3.length(run)
+            other.any? do |target|
+              along = plane_crossing(parts[target], loop[at - 1], run)
+              next false unless along && (along * length).between?(TOLERANCE_M, length - TOLERANCE_M)
+
+              within?(parts[target], loop[at - 1].zip(run).map { |value, step| value + (step * along) })
+            end
+          end
+        end
+      end
+    end
+
     # How many other shells each shell lies inside: odd for a void.
     def depths(parts, shells)
       return [0] if shells.length == 1
@@ -236,11 +278,32 @@ module PhComposer
 
     # How far along RAY from `point`, either way, a line crosses a Face; nil where it misses it.
     def crossing(part, point)
-      slope = Vector3.dot(RAY, part.area)
-      return nil if slope.zero?
+      distance = plane_crossing(part, point, RAY)
+      distance if distance && inside?(part, point.zip(RAY).map { |value, step| value + (step * distance) })
+    end
 
-      distance = Vector3.dot(Vector3.subtract(part.loops[0][0], point), part.area) / slope
-      distance if inside?(part, point.zip(RAY).map { |value, step| value + (step * distance) })
+    # How many times `run` from `point` reaches a Face's plane; nil along it.
+    def plane_crossing(part, point, run)
+      slope = Vector3.dot(run, part.area)
+      return nil if slope.abs <= Vector3.length(run) * Vector3.length(part.area) * PARALLEL
+
+      Vector3.dot(Vector3.subtract(part.loops[0][0], point), part.area) / slope
+    end
+
+    # Whether a point in a Face's plane lies in the Face or on its outline.
+    def within?(part, point)
+      inside?(part, point) || part.loops.any? do |loop|
+        loop.each_index.any? { |at| distance_to(loop[at - 1], loop[at], point) <= TOLERANCE_M }
+      end
+    end
+
+    # How far a point stands from the Edge between two corners.
+    def distance_to(from, to, point)
+      run = Vector3.subtract(to, from)
+      offset = Vector3.subtract(point, from)
+      square = Vector3.dot(run, run)
+      along = square.zero? ? 0.0 : (Vector3.dot(offset, run) / square).clamp(0.0, 1.0)
+      Vector3.length(Vector3.subtract(offset, run.map { |value| value * along }))
     end
 
     # Whether a point in a Face's plane lies within its outline and outside its holes, seen along its widest side.
@@ -257,6 +320,7 @@ module PhComposer
       end.odd?
     end
     private_class_method :turned_m3, :drawn_m3, :part, :vector_area, :edges, :closed_links, :cancelled, :split,
-                         :corner_finder, :cells_of, :matched_signs, :shells, :depths, :first_entry, :crossing, :inside?
+                         :corner_finder, :cells_of, :matched_signs, :shells, :meeting?, :apart?, :pierces?, :depths,
+                         :first_entry, :crossing, :plane_crossing, :within?, :distance_to, :inside?
   end
 end
