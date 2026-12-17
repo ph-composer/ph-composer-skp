@@ -284,7 +284,7 @@ to plain geometry. **Delete** erases those Faces.
    on screen and in the export, as honeybee defines them. It is larger than the Spaces' net volume, on
    which Phius states its 0.3 air changes recommendation (2024 Certification Guidebook, I-2.3), so
    compare the airflow with that recommendation, not the rate. The volume needs the
-   Faces to close as one solid, with no gap or Edge under 1 cm (about 3/8 in) and no second solid in the Zone. Otherwise
+   Faces to close as one solid, with no gap and no step under 1 cm (about 3/8 in) and no second solid in the Zone. Otherwise
    it is unknown and the export checks warn. It does not matter which way a Face is drawn. The export
    report also names a Zone whose volume in the exported file differs from the one shown here. Lighting uses the Spaces' floor area. The Spaces' own floor area is under **Zones > Spaces**. A Zone of several storeys counts only
    its Floor Faces, so the export checks warn when its Spaces have more floor: make each storey a Zone,

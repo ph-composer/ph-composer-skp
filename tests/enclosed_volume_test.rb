@@ -22,6 +22,7 @@ class EnclosedVolumeTest < PhComposerTestCase
       "split wall, one Face turned in" => [turned(split, 1), 60.0],
       "a corner on one side of a straight Edge" => [corner_on_one_side, 60.0],
       "a Face 5 mm out of place" => [nudged(5e-3), 60.0],
+      "corners 5 mm apart on a straight Edge" => [corner_on_one_side(13.995), 60.0],
       "L-shaped in plan" => [l_shape, 42.0],
       "a courtyard" => [courtyard, 48.0],
       "a courtyard turned inside out" => [inside_out(courtyard), 48.0]
@@ -44,7 +45,9 @@ class EnclosedVolumeTest < PhComposerTestCase
       "only the three far Faces" => box.values_at(1, 3, 5),
       "a Face 12 mm out of place" => nudged(1.2e-2),
       "a partition inside" => box + [[[[10, 22, 3], [14, 22, 3], [14, 22, 6], [10, 22, 6]]]],
-      "an Edge of 6 mm" => prism([[10, 20], [14, 20], [14, 22], [14.006, 22], [14.006, 25], [10, 25]]),
+      "one narrow Face that folds on itself" => [[[[0, 0, 0], [2, 0.004, 0], [4, 0, 0], [2, -0.004, 0]]]],
+      "a Face laid on its copy" => [box[0], box[0]],
+      "a step of 6 mm in a wall" => prism([[10, 20], [14, 20], [14, 22], [14.006, 22], [14.006, 25], [10, 25]]),
       "two boxes" => box + beside,
       "two boxes, one turned inside out" => box + inside_out(beside),
       "two boxes that share a wall" => box + box(:x0 => 14.0),
@@ -123,10 +126,10 @@ class EnclosedVolumeTest < PhComposerTestCase
     end
   end
 
-  # The box with a corner halfway along its floor's south Edge, where the wall has none.
-  def corner_on_one_side
+  # The box with a corner along its floor's south Edge, where the wall has none.
+  def corner_on_one_side(along = 12.0)
     floor, *others = box
-    [[floor[0].flat_map { |point| point == [14.0, 20.0, 3.0] ? [point, [12.0, 20.0, 3.0]] : [point] }], *others]
+    [[floor[0].flat_map { |point| point == [14.0, 20.0, 3.0] ? [point, [along, 20.0, 3.0]] : [point] }], *others]
   end
 
   # The Faces with a corner at every metre of every Edge.

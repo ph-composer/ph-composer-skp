@@ -12,6 +12,8 @@ module PhComposer
   # tolerance honeybee's `Model.from_dict` closes a Room at when PHX reads the HBJSON.
   module EnclosedVolume
     TOLERANCE_M = 0.01
+    # The side of the cells corners are looked up by, wide enough that most stand in one.
+    CELL_M = TOLERANCE_M * 10
 
     # One stretch of a Face's outline, from corner `from` to corner `to`, each an index into the corners.
     Edge = Struct.new(:face, :from, :to)
@@ -22,13 +24,15 @@ module PhComposer
       corners = []
       faces = faces.map { |loops| holes_against_outline(loops) }
       pairs = stretches(cut(edges(faces, corners), corners))
-      return nil unless pairs.any? && pairs.all? { |uses| uses.length == 2 }
+      return nil unless pairs.any? && pairs.all? { |uses| uses.length == 2 && uses[0].face != uses[1].face }
 
       outward = signs(pairs)
       return nil unless outward
 
       # Measured from a corner of its own, so a gap within the tolerance counts the same wherever the Zone stands.
-      outward.sum(0.0) { |face, sign| sign * cone_m3(faces[face], corners[0]) }.abs
+      volume = outward.sum(0.0) { |face, sign| sign * cone_m3(faces[face], corners[0]) }.abs
+      # Two Faces laid on each other close around nothing.
+      volume if volume > TOLERANCE_M**3
     end
 
     # A Face's loops with each hole run against the outline, however the host gave it.
@@ -44,21 +48,29 @@ module PhComposer
       edges.group_by { |edge| [edge.from, edge.to].sort }.values
     end
 
-    # Every Face's Edges between named corners. One shorter than the tolerance has no length and is left out.
+    # Every Face's Edges between named corners. One whose ends are the same corner has no length and is left out.
     def edges(faces, corners)
       named = {}
+      cells = Hash.new { |hash, cell| hash[cell] = [] }
       faces.each_with_index.flat_map do |loops, face|
         loops.flat_map do |loop|
-          ends = loop.map { |point| named[point] ||= corner(point, corners) }
+          ends = loop.map { |point| named[point] ||= corner(point, corners, cells) }
           ends.each_index.filter_map { |at| Edge.new(face, ends[at - 1], ends[at]) if ends[at - 1] != ends[at] }
         end
       end
     end
 
     # The corner already within the tolerance of `point` along each axis, as honeybee compares them, or a new one.
-    def corner(point, corners)
-      corners.index { |other| other.zip(point).all? { |a, b| (a - b).abs <= TOLERANCE_M } } ||
-        (corners << point).length - 1
+    # `cells` holds the corners within the tolerance of each cell, so a point looks only in its own.
+    def corner(point, corners, cells)
+      near = cells[point.map { |value| (value / CELL_M).floor }]
+      found = near.find { |other| corners[other].zip(point).all? { |a, b| (a - b).abs <= TOLERANCE_M } }
+      return found if found
+
+      corners << point
+      sides = point.map { |value| [value - TOLERANCE_M, value + TOLERANCE_M].map { |side| (side / CELL_M).floor }.uniq }
+      sides[0].product(*sides.drop(1)) { |cell| cells[cell] << (corners.length - 1) }
+      corners.length - 1
     end
 
     # The Edges with each one that has no match cut at the corners of the others standing on it.
@@ -78,7 +90,10 @@ module PhComposer
       start = corners[edge.from]
       run = Vector3.subtract(corners[edge.to], start)
       length = Vector3.length(run)
-      found = (ends - [edge.from, edge.to]).filter_map do |corner|
+      axis = run.each_index.max_by { |index| run[index].abs }
+      low, high = [start[axis], start[axis] + run[axis]].minmax
+      beside = ends.select { |corner| corners[corner][axis].between?(low - TOLERANCE_M, high + TOLERANCE_M) }
+      found = (beside - [edge.from, edge.to]).filter_map do |corner|
         offset = Vector3.subtract(corners[corner], start)
         along = Vector3.dot(offset, run) / length
         next unless along.positive? && along < length

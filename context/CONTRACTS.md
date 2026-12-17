@@ -788,15 +788,15 @@ each METr room's `dVFrSup` and `dVFrEx`. The Spaces' net volume plays no part. P
 volume, 0.3 air changes at the system's highest setting (2024 Certification Guidebook, I-2.3, p. 191); what it requires
 is airflow per person and per exhaust room (1.3.4.2, pp. 34-36).
 
-`EnclosedVolume` gives a Zone a volume when its Faces form one solid that closes within 1 cm, whichever way each is drawn:
-every stretch of Edge, cut at the corners that stand on it, has exactly two Faces, and all the Faces connect. PHX reads the
-HBJSON with `Model.from_dict`, which closes each Room at the file's tolerance, 1 cm, and turns its Faces outward, so a wall
-split on one side or a Face drawn inside out changes nothing. Anything else has no volume: a gap, an Edge under 1 cm, several
-solids, or one inside or through another. honeybee still sums those Faces and the export writes them, so the gross volume
-and the air changes are null with their reason and `programs.zone_volume_open` warns. The Export report states
-each Room's volume as read back (`read_back_volume`, which conformance holds to the reloaded model) and names a Zone where it
-is more than 0.5% from the Programs view's, or where that view has none. A gap within the tolerance does that on a Zone
-some hundred metres from the origin, since honeybee measures from there.
+`EnclosedVolume` gives a Zone a volume when its Faces form one solid that closes within 1 cm, whichever way each is
+drawn: every stretch of Edge, cut at the corners that stand on it, has exactly two Faces, and all the Faces connect.
+PHX reads the HBJSON with `Model.from_dict`, which closes each Room at the file's tolerance, 1 cm, and turns its Faces
+outward, so a wall split on one side or a Face drawn inside out changes nothing. Anything else has no volume: a gap, a
+step under 1 cm in a wall, several solids, or one inside or through another. honeybee still sums those Faces and the
+export writes them, so the gross volume and the air changes are null with their reason and `programs.zone_volume_open`
+warns. The Export report states each Room's volume as read back (`read_back_volume`, which conformance holds to the
+reloaded model) and names a Zone where it is more than 0.5% from the Programs view's, or where that view has none. A
+gap within the tolerance does that on a Zone some hundred metres from the origin, since honeybee measures from there.
 
 Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
 non-residential Segment), `programs.residential_without_dwelling`, `programs.non_residential_dwellings`,

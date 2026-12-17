@@ -12,7 +12,7 @@ module PhComposer
       Facts = Struct.new(:program, :zone, :input, :dwelling, :counts, :means, :keyword_init => true)
 
       # What makes a Zone's Faces close as one solid (EnclosedVolume), for its "?" and for the export check.
-      ONE_SOLID = "Give every Face a Face Type and a Face Boundary, close any gap, remove any Edge under 1 cm, and " \
+      ONE_SOLID = "Give every Face a Face Type and a Face Boundary, close any gap, remove any step under 1 cm, and " \
                   "make each separate solid its own Zone"
 
       module_function
