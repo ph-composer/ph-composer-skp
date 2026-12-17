@@ -77,13 +77,21 @@ class ZoneOverlapTest < PhComposerTestCase
     [[wall(0, 4, 0, 3), wall(3.99998, 8, 0, 3, :facing => :west)], [wall(0, 4, 0, 3), wall(3.99998, 8, 0, 3)],
      [flat(L_SHAPE), flat(box(2.99998, 3.99998, 8, 8), :facing => :down)],
      [flat(L_SHAPE), flat(box(2.99998, 3.99998, 8, 8))],
-     [flat(box(0, 0, 10, 10), :hole => COURTYARD), flat(box(3.99998, 2.99998, 6.00002, 7.00002), :facing => :down)]]
+     [flat(box(0, 0, 10, 10), :hole => COURTYARD), flat(box(3.99998, 2.99998, 6.00002, 7.00002), :facing => :down)],
+     # Corners further apart than the tolerance on a strip that is not: 0.02 mm one way and 0.02 mm the other.
+     [flat(box(0, 0, 4, 3)), flat(box(3.99998, 0.00002, 8, 3))],
+     [flat(box(0, 0, 4, 3)), flat(box(3.99998, 0.00002, 8, 3), :facing => :down)],
+     [flat(box(0, 0, 4, 3)), flat([[3.99998, 0], [8, 0], [8, 6], [0, 6], [0, 2.99998], [3.99998, 2.99998]])],
+     # A strip round both kinds of corner.
+     [flat([[0, 0], [4, 0], [4, 2], [6, 2], [6, 4], [0, 4]]),
+      flat([[3.99998, 0], [8, 0], [8, 4], [5.99998, 4], [5.99998, 2.00002], [3.99998, 2.00002]])]]
       .each { |left, right| assert_equal :none, between(left, right).kind }
   end
 
   def test_an_overlap_just_over_the_point_tolerance_is_reported
     assert_equal :sliver, between(wall(0, 4, 0, 3), wall(3.99994, 8, 0, 3, :facing => :west)).kind
     assert_equal :same_normal, between(wall(0, 4, 0, 3), wall(3.99994, 8, 0, 3)).kind
+    assert_equal :sliver, between(wall(0, 4, 0, 3), wall(3.99997, 8, 0, 3, :facing => :west)).kind
   end
 
   # A narrow strip that widens somewhere is a real overlap, however little its width averages.

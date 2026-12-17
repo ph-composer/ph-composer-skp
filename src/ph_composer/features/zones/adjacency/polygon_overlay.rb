@@ -62,6 +62,72 @@ module PhComposer
         end
       end
 
+      # Whether `part`, which two shapes share, runs along the outline of `shape` and goes nowhere deeper into it
+      # than `depth_m`. Each edge of the part has to stay that close to the outline for its whole length. A part
+      # that holds the inside of the shape as well has too much area for a strip of that width.
+      def within_outline?(part, shape, depth_m)
+        edges, outline = [part, shape].map { |loops| loops.flat_map { |loop| loop.zip(loop.rotate) } }
+        return false if area(part) > depth_m * edges.sum { |from, to| distance(from, to) }
+
+        edges.all? do |edge|
+          reached = 0.0
+          outline.flat_map { |other| spans_near(edge, other, depth_m) }.sort.each do |start, finish|
+            break if start > reached
+
+            reached = [reached, finish].max
+          end
+          reached >= 1.0
+        end
+      end
+
+      # Where an edge is within `depth_m` of another, as fractions of its length: in the band beside that edge, and
+      # in a disc round each of its ends. The disc reaches to where two such bands meet round a square corner, so
+      # a strip that turns one is the same strip.
+      def spans_near((from, to), (other_from, other_to), depth_m)
+        run = [to[0] - from[0], to[1] - from[1]]
+        spans = [other_from, other_to].map do |centre|
+          offset = [from[0] - centre[0], from[1] - centre[1]]
+          span_under(dot(run, run), 2.0 * dot(run, offset), dot(offset, offset) - (2.0 * (depth_m**2)))
+        end
+        (spans << span_beside(from, to, other_from, other_to, depth_m)).compact
+      end
+
+      # Where a*t**2 + b*t + c is not above zero, for t from 0 to 1.
+      def span_under(square, linear, constant)
+        root = (linear**2) - (4.0 * square * constant)
+        return nil if square.zero? || root.negative?
+
+        clipped_span(*[-1, 1].map { |sign| (-linear + (sign * Math.sqrt(root))) / (2.0 * square) })
+      end
+
+      # Where an edge is between the two ends of another and within `depth_m` of its line.
+      def span_beside(from, to, other_from, other_to, depth_m)
+        length = distance(other_from, other_to)
+        return nil if length.zero?
+
+        direction = [(other_to[0] - other_from[0]) / length, (other_to[1] - other_from[1]) / length]
+        along, across = [direction, [-direction[1], direction[0]]].map do |axis|
+          [from, to].map { |point| dot([point[0] - other_from[0], point[1] - other_from[1]], axis) }
+        end
+        spans = [span_between(along, 0.0, length), span_between(across, -depth_m, depth_m)]
+        clipped_span(spans.map(&:first).max, spans.map(&:last).min) if spans.all?
+      end
+
+      # Where a value running evenly from `first` to `last` is between two limits.
+      def span_between((first, last), low, high)
+        return (first.between?(low, high) ? [0.0, 1.0] : nil) if first == last
+
+        [(low - first) / (last - first), (high - first) / (last - first)].minmax
+      end
+
+      def clipped_span(start, finish)
+        [start, finish] if start <= finish && start <= 1.0 && finish >= 0.0
+      end
+
+      def dot(left, right)
+        (left[0] * right[0]) + (left[1] * right[1])
+      end
+
       def apart(left, right)
         Parts.new(:shared => [], :left_rest => [left], :right_rest => [right])
       end
@@ -251,10 +317,11 @@ module PhComposer
         Math.hypot(to[0] - from[0], to[1] - from[1])
       end
 
-      private_class_method :apart, :boxes_meet?, :directed_edges, :meeting_points, :crossing, :stretches,
+      private_class_method :spans_near, :span_under, :span_beside, :span_between, :clipped_span, :dot, :apart,
+                           :boxes_meet?, :directed_edges, :meeting_points, :crossing, :stretches,
                            :sort_stretches, :apart_by_side, :reversed, :join, :trace, :clockwise, :simple_loops,
-                           :nest, :conserves_area?, :inside?, :nearest_on, :turn, :signed_area,
-                           :midpoint, :distance
+                           :nest, :conserves_area?, :inside?, :nearest_on, :turn, :signed_area, :midpoint,
+                           :distance
     end
   end
 end
