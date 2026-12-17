@@ -68,13 +68,14 @@ module PhComposer
     require_relative "features/thermal_bridges/install"
     require_relative "features/shading/install"
     require_relative "features/climate/install"
+    require_relative "features/project/install"
     require_relative "features/certification/install"
     require_relative "features/programs/install"
     require_relative "features/mechanical/install"
     require_relative "features/piping/install"
     require_relative "features/ducting/install"
     unless const_defined?(:FEATURES)
-      FEATURES = [Assemblies, BuildingVersions, Zones, Windows, Spaces, ThermalBridges, Shading, Climate,
+      FEATURES = [Assemblies, BuildingVersions, Zones, Windows, Spaces, ThermalBridges, Shading, Climate, Project,
                   Certification, Programs, Mechanical, Piping, Ducting].freeze
     end
 

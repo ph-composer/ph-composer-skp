@@ -171,9 +171,9 @@
       "sha256": "6cc4de1234d5f1f9be7dbda39648738ab8dcb8b6980bcb8ecbe6f42600b9f433"
     },
     "html/features/climate/section.js": {
-      "bytes": 10015,
+      "bytes": 10749,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "906338c97de340b9eb6c6df9bbd19a908cab401b3fa741465cf9092636172146"
+      "sha256": "ef738164100f9f22220ef2845d4c905c89f06b79edb845372fbe1267c5499a67"
     },
     "html/features/climate/set_location.js": {
       "bytes": 20312,
@@ -430,6 +430,16 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "1fae3aa0ea702b4d667acc8e43466cd57c9b3334f0c5d2e2bc4b55a6ba04f6d3"
     },
+    "html/features/project/details.js": {
+      "bytes": 10466,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "043805a3c60189421f8f26140f443d8af954b60b2f0615210a61f26e5112fbb4"
+    },
+    "html/features/project/project.css": {
+      "bytes": 1631,
+      "mime": "text/css; charset=utf-8",
+      "sha256": "ade966ea243232c0651587c290c7b07af0a4b1f731b6196beda68846ba11143c"
+    },
     "html/features/spaces/actions.js": {
       "bytes": 18568,
       "mime": "text/javascript; charset=utf-8",
@@ -676,9 +686,9 @@
       "sha256": "806792ff5c81f447effddb3f3200f1bfa3ff66d41e65450c1d65120d7e4e1c2e"
     },
     "html/index.html": {
-      "bytes": 13230,
+      "bytes": 13350,
       "mime": "text/html; charset=utf-8",
-      "sha256": "777a16d306ec6d072639f87538d10e0fd3dae95a1a5958f097f16b4b3154965e"
+      "sha256": "376a53f027d9df0b49c62f8e67a2d01e2e09d131b7de23dd9185ffd060c67a08"
     },
     "html/inventory.js": {
       "bytes": 15568,
@@ -901,9 +911,9 @@
       "sha256": "96aca607732118ac6f7b57dbf40bc0d407d2e0ce6b3225f10e8de3f9abd81f3e"
     },
     "html/source_cards.js": {
-      "bytes": 4796,
+      "bytes": 6031,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "546b151d94680e2f749130504603c156510e42e5d5e0484492ec413135f501be"
+      "sha256": "6b25ef5f7c8625e57b1b1f226e6210fbf87f65c0cfd56e3a7154b76ffeb2eb16"
     },
     "html/subtabs.js": {
       "bytes": 8493,
@@ -1001,9 +1011,9 @@
       "sha256": "e2664a6e7cbd7a27de69b9b765140351a5a7346661f1fb0711b3208cd3ba0750"
     },
     "python/ph_composer_translation/composition.py": {
-      "bytes": 2165,
+      "bytes": 2246,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "7ea79757e6b15e214826054f2c40ad72e750245e5a401269c838fb446ff9153f"
+      "sha256": "59b29d4f639410b3ce7f6ac76c1f29ed11b2a93d9bbee98fdedd9d6c0e334c9f"
     },
     "python/ph_composer_translation/conformance.py": {
       "bytes": 3346,
@@ -1119,6 +1129,11 @@
       "bytes": 33891,
       "mime": "text/plain; charset=utf-8",
       "sha256": "88614291c08704af904eb256e9a4d3207611f2e6570291e3a0ab5e7495f1fb3a"
+    },
+    "python/ph_composer_translation/project_sections.py": {
+      "bytes": 3382,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "55dc525d4cbc3a787e43a9da1f0d6ebff56df9da03356b9b75e61ba6231f0c90"
     },
     "python/ph_composer_translation/result.py": {
       "bytes": 3572,
@@ -1400,6 +1415,7 @@
     "python/ph_composer_translation/model_sections.py",
     "python/ph_composer_translation/piping_sections.py",
     "python/ph_composer_translation/program_sections.py",
+    "python/ph_composer_translation/project_sections.py",
     "python/ph_composer_translation/result.py",
     "python/ph_composer_translation/sections.py",
     "python/ph_composer_translation/shade_sections.py",

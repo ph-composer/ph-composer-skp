@@ -369,6 +369,8 @@ A pair it makes stays `current` when a straight edge of either Face gains or los
 unless its Faces already had such a vertex when it was solved.
 Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as Interior; `ph_composer.climate.folders.add`
 needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
+Since API 1.146 `ph_composer.project.details.get` and `.update` read and set the project details, and no other query
+answers them.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -1203,6 +1205,12 @@ The following public operations have panel-closed walkthroughs.
   [Site walkthrough](../tools/examples/climate/site_walkthrough.rb),
   [climate walkthrough](../tools/examples/climate/climate_walkthrough.rb), whose `run_attach` is the
   agent guide's recipe.
+
+- **Project details** (`ph_composer.project.details.*`). `get` answers the building's name and address and the
+  client's, owner's and designer's names and contact details; it is the only query that does, so no listing, context or
+  preflight gives them to an agent that did not ask. `update` sets any of the twenty fields, guarded by the same fields
+  in `expected_values`, and answers the names of the entered fields. The rules are in
+  [CONTRACTS](CONTRACTS.md#project-details).
 
 - **`ph_composer.building_versions`** (`list`, API 1.127–1.129): lists every Building Version in display order
   with its id, name, state (`group`, `component`, `unreadable`), active/existing/locked flags, provenance, path,

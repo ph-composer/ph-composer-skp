@@ -1,0 +1,24 @@
+/* Project details (features/project/details.js): the pane on the Climate tab and its dialog, each with the four
+   parties in two columns that become one where they no longer fit. */
+.project-details { max-width: 760px; }
+.project-details h2 { margin: 0 0 12px; font-size: var(--text-lg); line-height: 20px; font-weight: 600; }
+.project-details h3 { margin: 0 0 6px; font-size: var(--text-md); font-weight: 600; }
+.project-details-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.project-details-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px;
+  align-items: start; }
+.project-details dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; }
+.project-details dt { color: var(--muted); }
+.project-details dd { margin: 0; overflow-wrap: anywhere; }
+.project-details-about { margin: 20px 0 0; padding: 12px 14px; background: var(--surface-alt);
+  color: var(--muted-strong); }
+.project-details-about p { margin: 0 0 6px; }
+.project-details-about p:last-child { margin: 0; }
+.project-details-dialog { width: min(760px, calc(100vw - 32px)); }
+fieldset.project-details-party { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px;
+  min-width: 0; margin: 0; padding: 0; border: 0; }
+fieldset.project-details-party legend { padding: 0; margin: 0 0 6px; font-weight: 600; }
+fieldset.project-details-party .project-details-wide,
+fieldset.project-details-party .project-details-note { grid-column: 1 / -1; }
+@media (max-width: 620px) {
+  .project-details-parties { grid-template-columns: minmax(0, 1fr); }
+}

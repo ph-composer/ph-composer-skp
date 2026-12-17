@@ -596,6 +596,30 @@ as read, and the request's expected revision guards the rest; the station writes
 cell. Climate's three snapshot sections are `ph_composer.climate.site`, `ph_composer.climate.design_temperatures`
 and `ph_composer.climate.summary` (the Climate tab's cards). The codes are published in [API_REFERENCE](../docs/API_REFERENCE.md).
 
+### Project details
+
+`ph_composer.project` (`features/project/`) keeps the building's name and address and the client's, owner's and
+designer's names and contact details in one dictionary, `ph_composer.project_details`: twenty free-text fields such as
+`client_post_code`, each null until entered and at most 200 characters. `ph_composer.project.details.get` answers them,
+and it alone; `details.update` sets any of them in one Undo step, guards each with `expected_values` and answers only
+the names of the entered fields. A blank text, a control character and a text that reads as a file location are refused,
+since the last would stop every export at the artifact guard. Refusals and findings name the field and never repeat its
+value.
+
+These are personal details. They leave in the HBJSON, on honeybee-ph's project team, and in the files made from it. The
+result document carries the names of the fields written (`fields_written`), never a value, and the Export report's
+text shows only those names; the report file still embeds the canonical HBJSON in its result element, as for every run,
+so it holds the values as the HBJSON beside it does. Nothing puts one in the log, a support report, feedback or another
+query's answer (`tests/project_details_test.rb` reads every query and preview a read-only agent can run without
+arguments). The export section `ph_composer.project.export.details`
+(Python `project_sections.py`, attached at `MODEL`) writes one record with the entered fields, or none.
+
+The fields are the ones the pinned PHX writes to METr's `projD` and WUFI-Passive's `ProjectData`
+(`tests/python/test_project_phx_round_trip.py`). Neither format has a phone or an email for the building or its owner.
+Four of METr's fields have no carrier, so PH-Composer offers none: the project name (`pN`, which METr then shows as
+Project), the year of construction, "Owner = Client" and the responsible person's license number. The SKP's file name
+is never exported in place of a name.
+
 The foundation's `ph_composer.model` dictionary holds the Model's own `user_data` and `extension_data`
 (`shell/model_metadata.rb`), both `{}` by default; it is building metadata, not a feature's
 configuration, and no feature settings dictionary carries either map.

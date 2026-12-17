@@ -5,7 +5,8 @@
    values editor; with a climate attached its actions sit in the page header. The Hourly weather file card is
    Planned. The page header always offers Climate Data on This Computer, which a native route (the Setup view, the
    Extensions menu) also opens with the intent `{ open: "climate_data" }`. Climate is first in the tab row; the
-   panel still opens on Zones. */
+   panel still opens on Zones. Cards other features contribute (source_cards.js) follow Site location, each with
+   its own pane and primary action. */
 PhComposerUI.define("features/climate/section", ["panel", "workspace", "snapshot", "source_cards",
   "features/climate/shared", "features/climate/site", "features/climate/set_location",
   "features/climate/design_temperatures", "features/climate/phius", "features/climate/data_setup",
@@ -39,8 +40,12 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
     // With a climate attached and its card selected, the header holds its actions: Edit Values, Replace
     // as the primary, and Clear in the overflow menu, which is hidden otherwise.
     this.header = ui.pageHeader({ title: "Climate", actions: [this.dataButton], menu: this.phius.attached.menu.root });
+    this.contributed = SourceCards.contributed(TAB).map(function (card) {
+      return { id: card.id, title: card.title, pane: card.create({ session: state.session, send: send,
+        repaint: panel.repaint }) };
+    });
     this.cards = new SourceCards({ label: "Climate", state: page, stateKey: "card", groups: [
-      { cards: [{ id: "site", title: "Site location" }] },
+      { cards: [{ id: "site", title: "Site location" }].concat(this.contributed) },
       { caption: "Climate sources", cards: [{ id: "phius", title: "Phius climate data" },
         { id: "design", title: "Design temperatures" },
         { id: "hourly", title: "Hourly weather file", planned: true }] }],
@@ -55,6 +60,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
     this.site = new SitePane(state.session, send, function () { self.openSetLocation(); });
     this.design = new DesignPane(state.session, send);
     this.panes = { site: this.site.root, phius: this.phius.root, design: this.design.root };
+    this.contributed.forEach(function (card) { self.panes[card.id] = card.pane.root; });
     var content = ui.element("div", "climate-content");
     Object.keys(this.panes).forEach(function (key) { content.appendChild(self.panes[key]); });
     var layout = ui.element("div", "climate-layout");
@@ -107,7 +113,11 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
     this.summary = summary;
     this.revision = state.revision;
     this.paintCards(summary, site, design);
-    var selected = this.cards.selected, panes = this.panes;
+    var selected = this.cards.selected, panes = this.panes, cards = this.cards, primary = null;
+    this.contributed.forEach(function (card) {
+      cards.paint(card.id, card.pane.render(state));
+      if (card.id === selected) primary = card.pane.primary;
+    });
     Object.keys(panes).forEach(function (key) { panes[key].hidden = key !== selected; });
     this.setButton.disabled = !site;
     var attached = selected === "phius" && Boolean(summary && summary.climate.state !== "none");
@@ -115,7 +125,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
       this.headerAttached = attached;
       this.header.setActions(attached ? [this.dataButton, this.phius.attached.edit] : [this.dataButton]);
     }
-    this.header.setPrimary(selected === "site" ? this.setButton : attached ? this.phius.attached.replace : null);
+    this.header.setPrimary(selected === "site" ? this.setButton : attached ? this.phius.attached.replace : primary);
     this.site.render(state, site);
     this.design.render(state, design);
     this.phius.render(state, summary, site, state.ui.activeTab === TAB && selected === "phius");
@@ -160,6 +170,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
     this.site.dispose();
     this.design.dispose();
     this.phius.dispose();
+    this.contributed.forEach(function (card) { card.pane.dispose(); });
   };
 
   function render(root, state, send) {

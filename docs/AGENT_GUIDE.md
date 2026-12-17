@@ -914,6 +914,24 @@ Read the design temperatures with `ph_composer.climate.design_temperatures.get`.
 (`not_set`, `incomplete` or `set`) and a `warning`, `climate.heating_not_below_cooling`, when
 heating is at or above cooling; the values still save. Each update is one Undo step.
 
+### Project details
+
+`ph_composer.project.details.get` answers the building's name and address and the client's, owner's
+and designer's names and contact details, each null until entered. These are people's personal
+details: read them only when the user's request needs them, and do not repeat them where they are
+not asked for. No other query gives them.
+
+`ph_composer.project.details.update` sets any of them in one Undo step: `values` holds the fields to
+set and `expected_values` the same fields as you read them. Null clears a field. It answers
+`entered`, the names of the fields that hold a value. A line break, a blank text and a text that
+reads as a file location are refused with `validation.failed`. Enter only what the user gives you;
+never take a name or an address from the file name or from other text in the Model.
+
+Every export carries the details: the HBJSON, and any METr or WUFI-Passive file made from it, where
+the designer is the responsible person. Tell the user so when you enter them. METr's own project
+name, year of construction, "Owner = Client" and license number cannot be set from here, because
+PHX does not write them; the user types them in METr.
+
 ### Climate
 
 Read the Model's climate with `ph_composer.climate.climate.get`. It gives `state` (`none`,

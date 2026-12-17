@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 145
+    MINOR = 146
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -890,7 +890,13 @@ module PhComposer
                     "Windows, each with offsets (x_m, y_m or both) for its own anchor on the Face it is glued to, " \
                     "and writes only their transforms. Each writes all of its rows in one Undo step or none; a " \
                     "refusal's detail.refused lists every refused row as index, code and message, with overlaps " \
-                    "naming the other row of an overlapping pair, and its code is the first refused row's." }
+                    "naming the other row of an overlapping pair, and its code is the first refused row's." },
+      { "minor" => 146, "date" => "2026-12-16",
+        "change" => "ph_composer.project is new: ph_composer.project.details.get answers the building's name and " \
+                    "address and the client's, owner's and designer's names and contact details, the only query " \
+                    "that does, and details.update sets any of them, answering the names of the entered fields. " \
+                    "Every export carries them on honeybee-ph's project team in the section " \
+                    "ph_composer.project.export.details, whose result names the fields written." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -188,6 +188,7 @@ terms are at the end, marked planned.
 | Term | Meaning |
 | --- | --- |
 | Site location | The Model's latitude, longitude and elevation, set together, with an optional climate zone (stored as the WUFI-Passive code) and an optional typed offset from UTC. The site is set when all three of latitude, longitude and elevation are present. Set in Set Location by typing, by a click on the outline map, or from SketchUp's geolocation, which fills latitude and longitude only |
+| Project details | The building's name and address, and the client's, owner's and designer's names and contact details, entered on the Climate tab beside Site location. They leave with every export. The designer is METr's and WUFI-Passive's responsible person. Not the project name METr shows, which an export cannot set |
 | Climate data folder | A per-computer setting, kept in PH-Composer's settings file on this computer: a folder of climate files the user is licensed to use, named by its dataset name, read where it is and never copied into a Model. Listed, added, renamed, located and removed in Climate Data on This Computer |
 | Dataset | The name the user gives a climate data folder. The picker shows one dataset at a time; a station's source is matched by station name, state and checksum across every folder, not by dataset name |
 | Settings file | PH-Composer's own per-computer file, outside SketchUp's versioned folders, with one section per feature. Climate's section holds the climate data folders. Never in a Model or HBJSON |
