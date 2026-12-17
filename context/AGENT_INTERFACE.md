@@ -427,6 +427,12 @@ warns `mechanical.pv_incomplete`, `mechanical.pv_capacity_missing` and `mechanic
 `mechanical.pv_across_segments` ([CONTRACTS.md](CONTRACTS.md), "Mechanical equipment").
 Since API 1.159 `ph_composer.mechanical.locate` takes `photovoltaic_ids`, and a preflight row about a readable Array
 carries `locate` with it, opening the panel's Photovoltaics table narrowed to the Array.
+Since API 1.160 `ph_composer.zones.grade.plan` reads, for a grade (`{ "height_m": n }` or `{ "surface": [path, ...] }`,
+the selected Faces, Groups or components outside every Zone) and optional checked `zones`, `exempt` and `include`
+walls, which Outdoors and Ground walls would be cut, made wholly Ground or Outdoors, left out, or left whole with a
+`grade.*` or `target.*` reason: a `summary` of every wall and a page of `walls`. `ph_composer.zones.grade.get` answers
+the saved grade and any saved surface path that no longer resolves. A Face record may carry `grade`
+([CONTRACTS.md](CONTRACTS.md), "Grade"). Both read only; the split itself comes with the action.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

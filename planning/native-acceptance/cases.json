@@ -6573,6 +6573,18 @@
         "src/ph_composer/features/mechanical/photovoltaic_export.rb",
         "src/ph_composer/python/ph_composer_translation/mechanical_sections.py"
       ]
+    },
+    {
+      "id": "GS00",
+      "label": "Grade plan read on the host: on the small building-versions file, a sloped Face with a hole exactly round the building (triangulated by Face#mesh, which the offline stub fans) gives every exterior wall cut at the plane, or left with grade.component_below where a Window reaches below it, each cut wall's area below the line within 0.01 m2 of the plane's (PhComposerGradePlanCheck.holed_plane); on the 200-Zone file with a 5,000-triangle terrain, three grade.plan reads of a height and of the terrain each under 1 s (offline stub: 0.24 s and 0.57 s)",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "tools/hostkit/grade_plan_check.rb"
+      ]
     }
   ]
 }

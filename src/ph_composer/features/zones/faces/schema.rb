@@ -56,6 +56,19 @@ module PhComposer
         }
       }.freeze
 
+      # Where a wall stands against the grade (context/CONTRACTS.md, "Grade"): left out of Split walls at grade,
+      # `{ "exempt": true }`, or one piece of a cut, `{ "cut_id": "grc_...", "side": "below" }`. Not exported.
+      GRADE_VALUE = {
+        "type" => "object", "additionalProperties" => false,
+        "description" => "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side " \
+                         "(above or below) of one piece of a cut wall.",
+        "properties" => {
+          "exempt" => { "type" => "boolean", "enum" => [true] },
+          "cut_id" => { "type" => "string", "pattern" => "^grc_[A-Za-z0-9]{12}$" },
+          "side" => { "type" => "string", "enum" => %w[above below] }
+        }
+      }.freeze
+
       # One Face record's values. Every field is optional: a Face is classified a field at a time.
       # The rules between fields (a reference only with its boundary condition) are Schema's.
       FACE_VALUES = {
@@ -71,7 +84,8 @@ module PhComposer
                                                     "Assembly seen from the other Zone, layers reversed. Only " \
                                                     "with Surface and an assembly_id." },
           "adjacency" => { "type" => "object",
-                           "description" => "The Surface pair envelope Solve adjacencies writes; only with Surface." }
+                           "description" => "The Surface pair envelope Solve adjacencies writes; only with Surface." },
+          "grade" => GRADE_VALUE
         }
       }.freeze
 
@@ -98,8 +112,18 @@ module PhComposer
           if record["assembly_reversed"] && !(record["boundary_condition"] == "Surface" && record["assembly_id"])
             found << "assembly_reversed is only valid on a Surface Face with an Assembly"
           end
+          if record.key?("grade") && !grade?(record["grade"])
+            found << "grade is either exempt or a cut_id with its side"
+          end
           found.concat(metadata_problems(record))
           found
+        end
+
+        # The two shapes a `grade` value takes, which the value schema alone cannot tell apart.
+        def grade?(value)
+          return false unless value.is_a?(Hash)
+
+          value.keys.sort == ["exempt"] || value.keys.sort == %w[cut_id side]
         end
 
         def validate!(record)
