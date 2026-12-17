@@ -19,7 +19,7 @@ function (panel, ui, fields, units, preferences, zoneOptions, systems, equipment
   var SEGMENT = "building_segment_id", CAPACITY = "capacity_kw", PRODUCTION = "annual_production_kwh";
   var FACTOR = "utilization_factor", CREDITED = "credited_kwh";
   var INCOMPLETE = "mechanical.pv_incomplete", NO_CAPACITY = "mechanical.pv_capacity_missing";
-  var SEGMENT_FINDINGS = ["mechanical.pv_unassigned", "mechanical.pv_across_segments"];
+  var ACROSS = "mechanical.pv_across_segments", SEGMENT_FINDINGS = ["mechanical.pv_unassigned", ACROSS];
   var QUANTITIES = {
     capacity_kw: fields.with(fields.ELECTRIC_CAPACITY_KW, { label: "Capacity", allowBlank: true }),
     annual_production_kwh: fields.with(fields.ANNUAL_ENERGY_KWH, { label: "Annual production", allowBlank: true }),
@@ -99,16 +99,21 @@ function (panel, ui, fields, units, preferences, zoneOptions, systems, equipment
   };
   /* The Segment chosen in place from the Model's Segments, in its colour, or None. A choice sends one assign; while
      anything holds the table the choice is refused with its reason. A Segment the options no longer list stays
-     shown by its name until the user chooses another. */
+     shown by its name until the user chooses another. An Array a metadata write left in two Segments shows neither,
+     so choosing either one sends the assign that takes it out of the other. */
   Arrays.prototype.segmentCell = function (td, record) {
     var table = this.table, options = zoneOptions.read(this.state), current = record.building_segment_id || "";
+    var across = findings(record, [ACROSS])[0];
     var segments = zoneOptions.list(options, "building_segment").slice().sort(function (a, b) {
       return ui.compareText(a.values.name, b.values.name);
     });
     var choices = [{ value: "", label: "None" }].concat(segments.map(function (segment) {
       return { value: segment.id, label: segment.values.name };
     }));
-    if (current && !segments.some(function (segment) { return segment.id === current; })) {
+    if (across) {
+      current = ACROSS;
+      choices.unshift({ value: ACROSS, label: "Several Building Segments" });
+    } else if (current && !segments.some(function (segment) { return segment.id === current; })) {
       choices.push({ value: current, label: record.building_segment || "Missing Building Segment" });
     }
     var select = equipment.choiceCell(td, { choices: choices, value: current, disabled: table.busy(),
@@ -117,7 +122,7 @@ function (panel, ui, fields, units, preferences, zoneOptions, systems, equipment
         table.cells.run(SECTION + ".assign", { id: record.id, building_segment_id: chosen || null });
         table.changed();
       } });
-    var chosen = zoneOptions.find(options, "building_segment", current);
+    var chosen = !across && zoneOptions.find(options, "building_segment", current);
     zoneOptions.paint(select, chosen && chosen.values.colour);
     var found = findings(record, SEGMENT_FINDINGS)[0];
     td.classList.toggle("mech-missing", Boolean(found));

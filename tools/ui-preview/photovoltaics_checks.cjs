@@ -152,6 +152,21 @@ check({ name: "photovoltaics", output }, async ({ newPage, step }) => {
   await host("window.previewHost.mechanical.photovoltaics.refuseAssign = null");
   await notice.getByRole("button", { name: /Dismiss/ }).click();
 
+  step("an Array a metadata write left in two Segments shows neither, so choosing the first one resolves it");
+  await host(`(() => { const h = window.previewHost; h.mechanical.photovoltaics.segments.bsg_school.push("${ROOF}");
+    h.snapshot(); })()`);
+  await page.waitForFunction(() => /mech-missing/.test(document.querySelector(
+    "[data-row-key='pva_Aa11Bb22Cc33'] td.col-building_segment_id").className));
+  assert.equal(await segmentSelect(ROOF).evaluate(node => node.options[node.selectedIndex].textContent),
+    "Several Building Segments");
+  assert.match(await cell(ROOF, "building_segment_id").getAttribute("data-tooltip"), /would count twice/);
+  await segmentSelect(ROOF).selectOption("bsg_house");
+  await page.waitForFunction(() => window.previewHost.mechanical.photovoltaics.segments.bsg_school
+    .indexOf("pva_Aa11Bb22Cc33") < 0);
+  assert.deepEqual((await sent(PREFIX + "assign")).pop().payload.params,
+    { id: ROOF, building_segment_id: "bsg_house" });
+  assert.deepEqual((await segments()).bsg_house, [ROOF]);
+
   step("Locate opens the table narrowed to the Array an export finding names");
   await host(`(() => { const h = window.previewHost; h.publish("panel.navigate", { session: h.session,
     owner: "ph_composer.mechanical", intent: { photovoltaic_ids: ["${CARPORT}"] } }); })()`);
