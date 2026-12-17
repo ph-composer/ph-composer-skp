@@ -80,10 +80,16 @@ module PhComposer
         end
       end
 
+      # A compare's pages share one plan: it is kept for the session while the catalog generations and the Model
+      # revision it was read at stand, which are what every page's cursor is bound to.
       def compare(request)
-        plan, kinds = plan(request)
-        rows = plan.rows.each_with_index.to_a
+        provider, entries = catalogs(request)
         revision = [request.params.fetch("generations").sort, request.revision]
+        kept = request.session.feature_state("ph_composer.library.compare_plan") { {} }
+        key = [provider.id, provider.provider_kind, revision]
+        kept.replace(key => plan(request, provider, entries)) unless kept.key?(key)
+        plan, kinds = kept.fetch(key)
+        rows = plan.rows.each_with_index.to_a
         prepare = lambda do |sliced|
           page = with_uses(request, kinds, sliced.map(&:first))
           request.params["compact"] ? page.map { |row| compact(row) } : page
@@ -96,15 +102,25 @@ module PhComposer
           "rows" => page, "total" => rows.length, "next_cursor" => next_cursor }
       end
 
-      # [ImportPlan, its kinds]: every kind `generations` names, and those they depend on, in dependency order.
-      def plan(request)
+      # [provider, { kind => catalog entry }]: every kind `generations` names, and those they depend on, in
+      # dependency order, each at the generation named.
+      def catalogs(request)
         state = State.for(request.session)
         provider = state.provider(request.params.fetch("provider_id"), request.registry)
         generations = request.params.fetch("generations")
-        kinds = ordered(generations.keys, request.registry).map do |name|
+        entries = ordered(generations.keys, request.registry).to_h do |name|
+          [name, state.fetch(provider.id, name, request.registry, :generation => generations.fetch(name))]
+        end
+        [provider, entries]
+      end
+
+      # [ImportPlan, its kinds], each kind with one local read.
+      def plan(request, provider, entries)
+        kinds = entries.map do |name, entry|
           declaration = State.kind(name, request.registry)
-          entry = state.fetch(provider.id, name, request.registry, :generation => generations.fetch(name))
-          locals = CallbackInvoker.call(request, declaration, declaration.adapter.local_read, {}, :readonly => true)
+          locals = Coordinator.labelled_rows(declaration.adapter, CallbackInvoker.call(
+            request, declaration, declaration.adapter.local_read, {}, :readonly => true
+          ))
           ImportPlan::Kind.new(:declaration => declaration, :entry => entry, :locals => locals)
         end
         [ImportPlan.new(kinds, :provider_kind => provider.provider_kind), kinds]
@@ -128,7 +144,7 @@ module PhComposer
           ready = names.select { |name| !order.include?(name) && (dependencies.fetch(name) - order).empty? }
           raise Error.new("library.adapter_invalid", "Library dependencies refer to each other.") if ready.empty?
 
-          order.concat(ready)
+          order.concat(ready.sort)
         end
         order
       end
@@ -162,7 +178,7 @@ module PhComposer
       end
 
       def import(request, proposal)
-        plan, kinds = plan(request)
+        plan, kinds = plan(request, *catalogs(request))
         reviewed = request.params.fetch("items").map { |item| [item, reviewed_row(plan, item)] }
         unique = reviewed.map { |item, _row| item.values_at("kind", "library_id", "record_id") }
         raise Error.new("params.invalid", "Name each row once.") unless unique.uniq.length == unique.length
@@ -219,10 +235,12 @@ module PhComposer
         review = Coordinator.review(request, kind.declaration, kind.entry, catalog_row, :locals => locals)
         choice = item.fetch("choice")
         id = choice == "create" ? nil : local_id(item, row)
+        call = Coordinator::Call.new(:copying => copying[item.fetch("library_id")], :locals => locals,
+                                     :named => ->(error) { named(error, item) })
         value = Coordinator.apply(request, proposal, review,
                                   :choice => choice, :local_id => id, :assignment => item["assignment"],
-                                  :expected_values => id && expected_values(review, id),
-                                  :copying => copying[item.fetch("library_id")], :locals => locals)
+                                  :expected_values => id && expected_values(review, id), :call => call,
+                                  :link => row.fetch("state") == "link")
         copying[item.fetch("library_id")][[item.fetch("kind"), item.fetch("record_id")]] = value.fetch("local_id")
         outcome = row.fetch("state") == "link" ? "linked" : OUTCOMES.fetch(choice)
         item.slice("kind", "library_id", "record_id", "choice")
@@ -248,14 +266,19 @@ module PhComposer
                         detail.merge("item" => item.slice("kind", "library_id", "record_id")))
       end
 
+      # How many records each outcome touched; `created` counts the dependencies an item brought, too, as the
+      # notice "Added 12, updated 5" does.
       def summary(results)
         counts = %w[created updated linked kept].to_h do |outcome|
           [outcome, results.count { |result| result.fetch("outcome") == outcome }]
         end
+        counts["created"] += results.sum do |result|
+          result.fetch("dependencies").count { |dependency| dependency.fetch("outcome") == "created" }
+        end
         counts.merge("items" => results)
       end
-      private_class_method :ordered, :with_uses, :compact, :reviewed_row, :local_id, :imported, :expected_values,
-                           :named, :summary
+      private_class_method :catalogs, :plan, :ordered, :with_uses, :compact, :reviewed_row, :local_id, :imported,
+                           :expected_values, :named, :summary
     end
   end
 end

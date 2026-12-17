@@ -22377,7 +22377,8 @@ Result:
               "required": [
                 "id",
                 "display_label",
-                "use_count"
+                "use_count",
+                "removed_user_data"
               ],
               "properties": {
                 "id": {
@@ -22440,6 +22441,13 @@ Result:
                     "minimum": 0
                   },
                   "description": "How many records here name it, by the record kind naming it, in every Building Version."
+                },
+                "removed_user_data": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Each part here with user_data the library row no longer holds, which use_library drops."
                 }
               }
             }
@@ -22541,7 +22549,7 @@ Result:
             "items": {
               "type": "string"
             },
-            "description": "Each part here with user_data the library row no longer holds, which use_library drops."
+            "description": "Its one candidate's; see each candidate's."
           },
           "expected_digest": {
             "type": [

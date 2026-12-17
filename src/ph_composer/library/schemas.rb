@@ -121,8 +121,10 @@ module PhComposer
         uses = described({ "type" => "object", "additionalProperties" => COUNT },
                          "How many records here name it, by the record kind naming it, in every Building Version.")
         fields = described(list(TEXT), "Compact only: the fields that differ.")
+        removed = described(list(TEXT), "Each part here with user_data the library row no longer holds, which " \
+                                        "use_library drops.")
         candidate = object({ "id" => TEXT, "display_label" => NULLABLE_TEXT, "differences" => list(difference),
-                             "difference_fields" => fields, "use_count" => uses },
+                             "difference_fields" => fields, "use_count" => uses, "removed_user_data" => removed },
                            :optional => %w[differences difference_fields])
         identity = object({ "kind" => TEXT, "library_id" => TEXT, "record_id" => TEXT })
         choice = { "type" => "string", "enum" => %w[create keep_local use_library] }
@@ -139,8 +141,7 @@ module PhComposer
                                         "The choice made unless the user makes another; null when the " \
                                         "user must choose."),
           "needed_by" => described(list(identity), "The rows that name this one."),
-          "removed_user_data" => described(list(TEXT), "Each part here with user_data the library " \
-                                                       "row no longer holds, which use_library drops."),
+          "removed_user_data" => described(removed, "Its one candidate's; see each candidate's."),
           "expected_digest" => described(NULLABLE_TEXT, "What import checks the row against."),
           "use_count" => uses
         }, :optional => %w[reason missing differences difference_fields])

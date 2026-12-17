@@ -424,8 +424,9 @@ kinds. A wire kind has one adapter. `Declarations::LibraryAdapter` declares `wir
 for a kind whose rows name records of other library kinds, which a copy brings along and an export
 writes with them ([CONTRACTS.md](CONTRACTS.md), "Library dependencies"; Programs is the example). `remap`
 substitutes whatever ids its table maps, whichever way: a copy names the local records, and a compare names the
-local records a referrer holds by their library record ids. A `replace` callback writes only the fields the library
-row gave, the keys of the copied `source.snapshot`, so a default `map` fills in never overwrites a local value. Supported contract, wire and fingerprint versions are 1. The wire schema must declare `id`
+local records a referrer holds by their library record ids. Resolution compares only the fields a row gives, so a
+`replace` callback should write only those, the keys of the copied `source.snapshot`, and a default `map` fills in
+never overwrites a local value; the Materials, Window product, Assembly and Window Type callbacks do. Supported contract, wire and fingerprint versions are 1. The wire schema must declare `id`
 as a required string. `display_label` is `->(mapped) { text }`: the shared library UI, admission
 ordering and copy resolution read it, so a kind needs no `name` field. Admission skips a row whose
 label is not nonblank text, or whose projection raises, with `library.row_label_invalid`; a local

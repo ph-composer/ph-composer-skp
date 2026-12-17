@@ -126,7 +126,7 @@ module PhComposer
           local = kind.locals.find { |entry| entry.fetch("id") == candidate.fetch("id") }
           candidate_row(adapter, local, candidate, mapped, fields, library_id)
         end
-        state = state_of(kind, resolution, candidates, source)
+        state = state_of(kind, resolution, candidates, source, fields)
         if MATCHED.include?(state)
           @origins[library_id][kind.wire_kind][candidates.first.fetch("id")] ||= row.fetch("record_id")
         end
@@ -157,7 +157,7 @@ module PhComposer
         end
       end
 
-      def state_of(kind, resolution, candidates, source)
+      def state_of(kind, resolution, candidates, source, fields)
         case resolution.fetch("outcome")
         when "create" then "new"
         when "ambiguous_source", "ambiguous_name" then "ambiguous"
@@ -169,31 +169,32 @@ module PhComposer
           return different ? "same_name" : "link" unless by_source
           return candidate.fetch("source_changed") == false ? "same" : "link" unless different
 
-          changed(kind, candidate, local, source.fetch("library_id"))
+          changed(kind, candidate, local, source.fetch("library_id"), fields)
         end
       end
 
       # Which side changed since the last import: the library, when its values' fingerprint differs from the one
-      # stored, and here, when the values here differ from the ones last imported.
-      def changed(kind, candidate, local, library_id)
+      # stored, and here, when the values here differ from the ones last imported on a field the row still gives.
+      def changed(kind, candidate, local, library_id, fields)
         return "both_changed" unless candidate.fetch("comparison_available")
 
         library = candidate.fetch("source_changed")
-        here = edited_here?(kind.adapter, local, library_id)
+        here = edited_here?(kind.adapter, local, library_id, fields)
         return "both_changed" if here.nil? || library == here
 
         library ? "library_changed" : "local_changed"
       end
 
-      # Whether the values here differ from the ones last imported, on the fields that import gave; nil when the
-      # copy holds no snapshot that maps.
-      def edited_here?(adapter, local, library_id)
+      # Whether the values here differ from the ones last imported, on the fields both that import and this row
+      # give: a field the row no longer gives is not written, so an edit to it is no conflict. Nil when the copy
+      # holds no snapshot that maps.
+      def edited_here?(adapter, local, library_id, fields)
         snapshot = local.dig("source", "snapshot")
         return nil unless snapshot.is_a?(Hash)
 
         last = Coordinator.map(adapter, snapshot)
         here = in_library_terms(adapter, local.fetch("mapped"), library_id)
-        !differences(here, last, last.keys & snapshot.keys).empty?
+        !differences(here, last, fields & snapshot.keys).empty?
       rescue CodedError
         nil
       end
@@ -201,11 +202,12 @@ module PhComposer
       def result(kind, row, state, candidates, mapped)
         only = candidates.length == 1 ? candidates.first : nil
         value = base(kind, row.fetch("library_id"), row.fetch("record_id"), row.fetch("display_label"), state)
-        value.merge!("candidates" => candidates.map { |candidate|
+        listed = candidates.map do |candidate|
           candidate.slice("id", "display_label", "differences")
-        },
-                     "differences" => only ? only.fetch("differences") : [],
-                     "removed_user_data" => only ? removed_user_data(only.fetch("local"), mapped) : [])
+                   .merge("removed_user_data" => removed_user_data(candidate.fetch("local"), mapped))
+        end
+        value.merge!("candidates" => listed, "differences" => only ? only.fetch("differences") : [],
+                     "removed_user_data" => only ? listed.first.fetch("removed_user_data") : [])
         value["expected_digest"] = self.class.digest(value, row.fetch("snapshot"),
                                                      candidates.map { |candidate| candidate.fetch("local") })
         @referrers << [value, kind.adapter, mapped]
@@ -231,9 +233,14 @@ module PhComposer
         base(kind, library_id, record_id, nil, "blocked").merge("reason" => code, "missing" => [])
       end
 
-      # The records here copied from a library this catalog holds, whose row it no longer has.
+      # The records here copied from a library this catalog holds, whose row it no longer has. A library whose rows
+      # of this kind were withheld (an unavailable note, or a kind-wide warning) says nothing about them.
       def gone_rows(kind, left_out)
         libraries = @kinds.flat_map { |each| each.entry.fetch("rows").map { |row| row.fetch("library_id") } }.to_set
+        withheld = (kind.entry.fetch("unavailable") + kind.entry.fetch("warnings")).filter_map do |note|
+          note["library_id"] if !note.key?("record_id") && !note.key?("index")
+        end
+        libraries -= withheld
         present = kind.entry.fetch("rows").to_set { |row| row_key(row) } | left_out.keys.to_set
         kind.locals.filter_map do |local|
           source = local["source"]
@@ -243,7 +250,8 @@ module PhComposer
 
           label = Admission.label_for(kind.adapter, local.fetch("mapped"))
           base(kind, source.fetch("library_id"), source.fetch("record_id"), label, "gone")
-            .merge("candidates" => [{ "id" => local.fetch("id"), "display_label" => label, "differences" => [] }])
+            .merge("candidates" => [{ "id" => local.fetch("id"), "display_label" => label, "differences" => [],
+                                      "removed_user_data" => [] }])
         end
       end
 

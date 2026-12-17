@@ -2886,27 +2886,28 @@ generation given, refused as `library.catalog_stale` otherwise) against the loca
 `ph_composer.library.import` imports the rows a caller chose, in one Undo step ("Import from Library"), all or
 nothing (`library/import_plan.rb`, `library/import.rb`). Both name the generation of every kind the named kinds
 depend on, or refuse as `params.invalid`, and read each kind's local records once. A row is compared on the fields
-it gives only (its snapshot's keys): a field it leaves out is never compared, and a replacement never writes it,
-for every kind. A dependency is compared in library terms: each local record a referrer names is named by the
+it gives only (its snapshot's keys), here as in `in_file` and copy resolution: a field it leaves out is never
+compared, and the Material, Window product, Assembly and Window Type replacements never write it. The Programs
+kinds' replacements still write a row's mapped values whole. A dependency is compared in library terms: each local record a referrer names is named by the
 library record it was copied from (its `source`), or the row it matched by name earlier in the same compare.
 
 | State | When | Choices, default first |
 | --- | --- | --- |
 | `new` | Nothing here matches (the resolver's `create`) | `create` |
 | `same` | Matched by source, nothing differs, the stored fingerprint current | none |
-| `link` | One match and nothing differs, by name or with a fingerprint out of date | `use_library`, which only writes the `source` |
+| `link` | One match and nothing differs, by name or with a fingerprint out of date | `use_library`, which writes the local record's own values with the row's `source`, so only the source changes |
 | `library_changed` | Matched by source; the fingerprint differs and the values here equal the last import's | `use_library`, `keep_local` |
 | `local_changed` | Matched by source; the fingerprint is current and the values here differ from the last import's | `keep_local`, `use_library` |
 | `both_changed` | Matched by source; both differ, or the stored fingerprint version or snapshot cannot tell | `keep_local`, `use_library`; no default |
 | `same_name` | Matched by name only, with differences | `keep_local`, `use_library`; no default |
 | `ambiguous` | More than one local match | `keep_local`, `use_library` with a `local_id`; no default |
-| `gone` | A local record whose source names a library of this catalog and this kind, with no row | none |
+| `gone` | A local record whose source names a library of this catalog and this kind, with no row; not for a library whose rows of the kind were withheld | none |
 | `blocked` | A row the catalog left out (`reason` its note's code), or one naming a record its library lacks (`library.dependency_missing`, each in `missing`) | none |
 
 A compare row gives `kind`, `library_id`, `record_id`, `display_label`, `state`, `candidates` (each local match's
-`id`, label, `differences` and `use_count`), `differences` (its one candidate's), `choices`, `default_choice`,
-`needed_by` (the rows that name it), `removed_user_data` (each part id here holding `user_data` the row no longer
-holds), `expected_digest` and `use_count`, how many records name it in every Building Version by referring kind
+`id`, label, `differences`, `use_count` and `removed_user_data`, each part id there holding `user_data` the row no
+longer holds), `differences` and `removed_user_data` (its one candidate's), `choices`, `default_choice`, `needed_by`
+(the rows that name it), `expected_digest` and `use_count`, how many records name it in every Building Version by referring kind
 (`Records::Engine#reference_counts`, one pass per page). `states` counts every row by state. Pages are bound to
 the generations and the Model revision; `compact` gives `difference_fields` for `differences`.
 
@@ -2916,7 +2917,10 @@ changed since) and, where needed, `local_id` and `assignment`, as for copy. Item
 by kind in dependency order, through `Coordinator.apply`, the copy's own review, use check and owner callbacks, so
 each hosted row has its own use check. One map of what the import has copied or kept serves every item: a dependency
 with its own item takes that item's record, and one named by several rows is copied once. A refusal is the whole
-import's, with the refused row as `detail.item` (`kind`, `library_id`, `record_id`) beside the refusal's own detail.
+import's, with the refused row as `detail.item` (`kind`, `library_id`, `record_id`) beside the refusal's own detail,
+a hosted use check that fails at commit included. Each hosted use check must still hold at commit, within
+`Connection::Use::WINDOW_SECONDS`, so a hosted import must commit within that window of its first row. `created`
+counts the dependencies items brought too.
 Until several placed Window Types can be redrawn in one operation, the Windows replacement refuses a second Type
 whose change redraws its placed Windows when either is resized (`validation.failed`, "Import one resized Window
 Type at a time").

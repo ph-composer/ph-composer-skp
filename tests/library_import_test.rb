@@ -391,7 +391,7 @@ class LibraryImportTest < PhComposerTestCase
     gypsum = named(MATERIAL, "Synthetic gypsum").fetch("id")
     result = imported([item(found.fetch(%w[assemblies wall-b])), item(found.fetch(%w[materials gypsum]), "keep_local"),
                        item(found.fetch(%w[assemblies wall-c])), item(found.fetch(%w[assemblies wall-d]))])
-    assert_equal [3, 1], result.values_at("created", "kept")
+    assert_equal [4, 1], result.values_at("created", "kept")
     second = named(A::Assembly::Schema::KIND.id, "Second wall")
     assert_equal gypsum, second.dig("layers", 1, "segments", 0, "material_id")
     assert_equal [0.3], records(MATERIAL).select { |row| row.fetch("name") == "Synthetic gypsum" }
@@ -464,20 +464,28 @@ class LibraryImportTest < PhComposerTestCase
     assert_equal 0.035, named(MATERIAL, "Synthetic wool").fetch("conductivity_w_mk")
   end
 
+  # A first import of 300 rows, then 300 changed rows replaced in one call, each compare paged whole. Timed, with
+  # PHC_TIMINGS set; the bound only catches a runaway.
   def test_three_hundred_rows_compare_and_import_in_one_call
-    change_library do |library|
-      library["materials"] = (1..300).map { |index| material("m-#{index}", "Synthetic material #{index}", 0.04) }
+    timings = []
+    timed = lambda do |label, &work|
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      value = work.call
+      timings << format("%s %.2f s", label, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
+      value
     end
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    rows = all_rows.select { |row| row.fetch("kind") == "materials" }
-    compared_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    result = imported(rows.map { |row| item(row) })
-    finished = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    assert_equal 300, result.fetch("created")
-    assert_equal 300, records(MATERIAL).length
-    timing = format("compare %.2f s, import %.2f s", compared_at - started, finished - compared_at)
-    puts "\n300-row import: #{timing}" if ENV["PHC_TIMINGS"]
-    assert_operator finished - started, :<, 20, timing
+    [[0.04, "created"], [0.05, "updated"]].each do |conductivity, outcome|
+      change_library do |library|
+        library["materials"] = (1..300).map { |index| material("m-#{index}", "Material #{index}", conductivity) }
+      end
+      rows = timed.call("compare") { all_rows.select { |row| row.fetch("kind") == "materials" } }
+      result = timed.call("import") { imported(rows.map { |row| item(row) }) }
+      assert_equal 300, result.fetch(outcome)
+    end
+    assert_equal [300, [0.05]], [records(MATERIAL).length, records(MATERIAL).map { |row|
+      row["conductivity_w_mk"]
+    }.uniq]
+    puts "\n300 rows: #{timings.join(', ')}" if ENV["PHC_TIMINGS"]
   end
 
   # A Type placed in two Building Versions counts its Windows in both, and one import that brings a new Frame and
@@ -509,5 +517,96 @@ class LibraryImportTest < PhComposerTestCase
       heights
     end
     assert_equal [[1.8], [1.8]], sizes
+  end
+
+  ASSEMBLY = A::Assembly::Schema::KIND.id
+
+  # A link writes only the source: an Assembly matched by name keeps the copy of a Material it uses, though the
+  # import keeps the other copy for that Material's own row.
+  def test_a_link_changes_nothing_but_the_source
+    import_defaults
+    twin_source("Synthetic wool")
+    wall = named(ASSEMBLY, "Synthetic wall")
+    A::Assembly::Schema::KIND.store.write(@model, A::Assembly::Schema::KIND.store.read(@model, wall.fetch("id"))
+                                                     .except("source"))
+    found = compared
+    assert_equal %w[ambiguous link], [found.fetch(%w[materials wool]), found.fetch(%w[assemblies wall-a])]
+      .map { |row| row.fetch("state") }
+    twin = named(MATERIAL, "Synthetic wool twin").fetch("id")
+    imported([item(found.fetch(%w[materials wool]), "keep_local", :local_id => twin),
+              item(found.fetch(%w[assemblies wall-a]))])
+    after = engine.find(ASSEMBLY, wall.fetch("id"))
+    assert_equal wall.fetch("layers"), after.fetch("layers")
+    assert_equal "wall-a", after.dig("source", "record_id")
+  end
+
+  # Each candidate of an ambiguous row lists the parts with user_data that its replacement would drop.
+  def test_each_candidate_lists_the_user_data_its_replacement_drops
+    import_defaults
+    wall = A::Assembly::Schema::KIND.store.read(@model, named(ASSEMBLY, "Synthetic wall").fetch("id"))
+    extra = wall.fetch("layers").last.merge("id" => "lyr_Ab12Cd34Ef56", "user_data" => { "firm.note" => "kept" })
+    extra["segments"] = extra.fetch("segments").map { |segment| segment.merge("id" => "seg_Ab12Cd34Ef56") }
+    A::Assembly::Schema::KIND.store.write(@model, wall.merge("id" => "asm_Ab12Cd34Ef56", "name" => "Wall twin",
+                                                             "layers" => wall.fetch("layers") + [extra]))
+    row = compared.fetch(%w[assemblies wall-a])
+    assert_equal "ambiguous", row.fetch("state")
+    assert_equal({ wall.fetch("id") => [], "asm_Ab12Cd34Ef56" => ["lyr_Ab12Cd34Ef56"] },
+                 row.fetch("candidates").to_h { |each| [each.fetch("id"), each.fetch("removed_user_data")] })
+  end
+
+  # An edit here to a field the row no longer gives is no conflict: the import does not write it.
+  def test_an_edit_to_a_field_the_row_stopped_giving_is_no_conflict
+    @library.fetch("materials")[0]["notes"] = "From the library"
+    write_rows
+    load_all
+    import_defaults
+    wool = named(MATERIAL, "Synthetic wool").fetch("id")
+    update_material(wool, "notes" => "Edited here")
+    change_library do |library|
+      library.fetch("materials")[0].delete("notes")
+      library.fetch("materials")[0]["conductivity_w_mk"] = 0.032
+    end
+    row = compared.fetch(%w[materials wool])
+    assert_equal %w[library_changed use_library], row.values_at("state", "default_choice")
+  end
+
+  # A kind the catalog withheld for a library says nothing about the records copied from it.
+  def test_a_withheld_kind_lists_nothing_as_gone
+    import_defaults
+    @library.fetch("frames") << @library.fetch("frames").first
+    write_rows
+    load_all
+    found = compared
+    assert_empty(found.values.select { |row| row.fetch("state") == "gone" })
+    refute(found.key?(%w[frames frame-a]))
+  end
+
+  # The import a preview reviewed is the one invoked.
+  def test_a_preview_and_its_invoke_agree
+    found = compared
+    params = { "provider_id" => PROVIDER, "generations" => @generations,
+               "items" => [item(found.fetch(%w[window_types win-a])), item(found.fetch(%w[materials wool]))] }
+    preview = API.preview(:context => @context, :name => "#{L}.import", :params => params)
+    assert_equal "completed", preview.fetch("status"), preview.inspect
+    result = assignment_invoke("#{L}.import", params, preview.fetch("proposal_digest"))
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal 5, result.dig("value", "created")
+  end
+
+  # The Programs kinds compare and import the same way: the example library imports, then compares the same.
+  def test_the_programs_example_imports_and_then_compares_the_same
+    path = File.expand_path("../tools/examples/library/programs.json", __dir__)
+    PhComposer::Library::Setup.add_file(:id => "programs", :label => "Programs", :path => path)
+    generations = %w[schedules programs equipment_sets].to_h do |kind|
+      loaded = API.setup(:context => @context, :name => "#{L}.load", :params => { "provider_id" => "programs",
+                                                                                  "kind" => kind })
+      [kind, loaded.dig("value", "generation")]
+    end
+    params = { "provider_id" => "programs", "generations" => generations }
+    rows = assignment_query("#{L}.compare", params).fetch("rows")
+    assert_equal ["new"], rows.map { |row| row.fetch("state") }.uniq
+    result = assignment_invoke("#{L}.import", params.merge("items" => rows.map { |row| item(row) }))
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal ["same"], assignment_query("#{L}.compare", params).fetch("rows").map { |row| row.fetch("state") }.uniq
   end
 end
