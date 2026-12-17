@@ -114,17 +114,18 @@ module PhComposer
       # Every row the export blocks or notes on, the same from the snapshot and live.
       def findings(input)
         rows = rows(input)
+        plans = Multifamily::ExportLoads.segments(rows, groups(rows), input)
         program_findings(rows, input.catalog) + floor_findings(rows) + volume_findings(rows) +
           dwelling_findings(input, rows) + segment_findings(input, rows) +
-          equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog) +
-          Multifamily::ExportLoads.findings(rows, Multifamily::ExportLoads.segments(rows, groups(rows), input),
-                                            input.catalog, input.multifamily)
+          equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog, plans) +
+          Multifamily::ExportLoads.findings(rows, plans, input.catalog, input.multifamily)
       end
 
       # Every name or device comment the export would write that reads as a local file path, which stays in the
       # Model (its id, its type or nothing takes its place): the export refuses a path in the HBJSON or its result.
-      def text_findings(rows, catalog)
-        texts = rows.flat_map { |row| row_texts(row, catalog) }
+      # A multifamily Segment's typed source and workbook version count too.
+      def text_findings(rows, catalog, plans = {})
+        texts = rows.flat_map { |row| row_texts(row, catalog) } + Multifamily::ExportLoads.texts(plans)
         texts.select { |_id, text| Diagnostics.absolute_path?(text.to_s.strip) }.uniq.map do |id, _text|
           warn("programs.text_left_out", id, "A name or device comment that reads as a local file path stays in " \
                                              "the Model; the export writes its id, its type or nothing in its place.",
@@ -448,6 +449,9 @@ module PhComposer
         rule = rule?(program)
         over = row.dwelling ? dwelling_identifier(row) : row.zone.id
         id = rule ? "#{row.program_id}-#{over}" : row.program_id
+        # A Dwelling across a Multifamily and a Single-family Segment takes one ProgramType on each side, as their
+        # Lighting differs; every other ProgramType keeps its id.
+        id += "-multifamily" if rule && Multifamily::ExportLoads.split?(plans, row, group)
         name = text.call(program.fetch("name"), row.program_id)
         group_name = row.dwelling ? row.dwelling.fetch("name") : row.zone.name
         values = rule ? rule_values(program, row, group, input) : {}

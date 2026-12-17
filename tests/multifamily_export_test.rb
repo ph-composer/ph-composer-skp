@@ -98,6 +98,48 @@ class MultifamilyExportTest < PhComposerTestCase
     assert_equal without.to_f, interior.dig("attributes", "energy_demand")
   end
 
+  # A Dwelling across the Apartments, on Multifamily, and an Annex on Single-family takes one ProgramType on each
+  # side: the interior lighting device on the Annex's only.
+  def test_a_dwelling_across_segments_on_different_methods_takes_a_program_type_on_each_side
+    apartment_block
+    @model.entities << zone(5000, "D", "Loft", [30, 0, 4, 4])
+    @model.entities << zone(6000, "S", "Shed", [40, 0, 3, 3], :segment => "Annex")
+    adopt_zone_options
+    completed(save({ SEGMENT_NAMESPACE => P::Occupancy::SEGMENT_DEFAULTS.merge("single_dwelling" => false),
+                     LOADS => settings("method" => "single_family") }, "Annex"))
+    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => [reference("Apt 1"), reference("Loft")],
+                                                         "choice" => "shared"))
+    row = query("ph_composer.zones.all").fetch("zones").find { |zone| zone.dig("values", "name") == "Loft" }
+    target = { "reference" => row.fetch("reference"), "expected_values" => row.fetch("values") }
+    completed(invoke("ph_composer.zones.update_field", "field" => "building_segment", "value" => "Annex",
+                                                       "targets" => [target]))
+    sections = extract.document.fetch("sections")
+    rooms = by_zone(sections.dig(E::ROOMS, "records"))
+    types = sections.dig(E::PROGRAM_TYPES, "records").to_h { |type| [type.fetch("id"), type] }
+    apartment, loft = %w[Apt\ 1 Loft].map { |name| rooms.fetch(name).fetch("program_type_id") }
+    assert_equal "#{loft}-multifamily", apartment
+    assert_nil types.fetch(apartment).dig("lighting", "device")
+    assert_equal "PhPhiusLightingInterior", types.fetch(loft).dig("lighting", "device", "class")
+    refute rooms.fetch("Apt 2").fetch("program_type_id").end_with?("-multifamily"),
+           "a Dwelling in one Segment keeps its id"
+  end
+
+  # Blank text is written as null, and a source that reads as a local file path stays in the Model with a note.
+  def test_a_blank_or_path_source_is_left_out_of_the_record
+    apartment_block
+    completed(save(LOADS => settings("typed_kwh" => typed("plug_loads" => 5000), "typed_source" => "  ",
+                                     "workbook_version" => "")))
+    assert_equal 1, codes("programs.multifamily_no_source").length
+    record = extract.document.dig("sections", E::SET_POINTS, "records").first.fetch("multifamily")
+    assert_equal [nil, nil], record.values_at("typed_source", "workbook_version")
+    completed(save(LOADS => settings("typed_kwh" => typed("plug_loads" => 5000),
+                                     "typed_source" => "/Users/someone/workbook.xlsx")))
+    assert_equal 1, codes("programs.text_left_out").length
+    extraction = extract
+    assert_nil extraction.document.dig("sections", E::SET_POINTS, "records").first.dig("multifamily", "typed_source")
+    assert_includes extraction.findings.map { |finding| finding.fetch("code") }, "programs.text_left_out"
+  end
+
   def test_a_space_with_no_type_or_a_type_in_a_dwelling_warns
     apartment_block
     row = only(preflight, "programs.multifamily_common_area_missing")

@@ -235,6 +235,11 @@ module PhComposer
           plans[row.zone.segment_id]&.multifamily? || false
         end
 
+        # Whether the Zone is on the Multifamily side of a Dwelling whose Zones are in Segments on different methods.
+        def split?(plans, row, group)
+          replaces?(plans, row) && group.any? { |member| !replaces?(plans, member) }
+        end
+
         # The five loads, on the Segment's carrier Room only: each worked out or typed and above 0 kWh, a
         # user-defined annual device of quantity 1, 0 W for EnergyPlus. The identifier names the Segment, so PHX,
         # which adds up quantities by identifier, never adds one to another Segment's.
@@ -285,11 +290,24 @@ module PhComposer
           return nil unless plan&.multifamily?
 
           settings = plan.input.settings
-          { "typed_source" => text.call(settings["typed_source"], nil),
-            "workbook_version" => text.call(settings["workbook_version"], nil),
+          { "typed_source" => written(settings["typed_source"], text),
+            "workbook_version" => written(settings["workbook_version"], text),
             "loads" => plan.loads.fetch("results").map do |load, result|
               { "load" => load, "kwh" => result.fetch("kwh"), "source" => result.fetch("source") }
             end }
+        end
+
+        # A typed text as the record carries it: null when blank, or when it reads as a local file path.
+        def written(value, text)
+          kept = text.call(value, nil)
+          kept.to_s.strip.empty? ? nil : kept
+        end
+
+        # The [Segment id, text] pairs a Segment on Multifamily writes, for the export's local-path check.
+        def texts(plans)
+          plans.values.select(&:multifamily?).flat_map do |plan|
+            plan.input.settings.values_at("typed_source", "workbook_version").compact.map { |value| [plan.id, value] }
+          end
         end
       end
     end
