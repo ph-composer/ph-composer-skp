@@ -34,12 +34,6 @@ module PhComposer
                                                            "description" => "The outdoor temperature below which " \
                                                                             "defrost runs." },
                      :required => true),
-        Fields.field("has_summer_bypass", { "type" => %w[boolean null],
-                                            "description" => "Whether the unit has a summer bypass, a mode that " \
-                                                             "takes outdoor air around its heat recovery core. " \
-                                                             "While absent it exports as true. When " \
-                                                             "heat recovery runs in summer is the Building " \
-                                                             "Segment's summer_bypass_mode." }),
         Fields.field("in_conditioned_space", { "type" => "boolean", "description" => "Whether the unit sits " \
                                                                                      "inside the thermal envelope." },
                      :required => true),
@@ -59,7 +53,7 @@ module PhComposer
 
       KIND = Records::RecordKind.new(
         :id => VENTILATOR_KIND, :label => "Ventilator", :schema_version => 1, :id_prefix => "vnt", :fields => FIELDS,
-        :home => :version,
+        :retired_fields => %w[has_summer_bypass], :home => :version,
         :validate => ->(values) { Fields.problems(values) + Fields.source_problems(values["source"], SNAPSHOT_SCHEMA) }
       )
 
@@ -67,16 +61,6 @@ module PhComposer
 
       def defaults(values)
         DEFAULTS.merge(Fields.defaults(values))
-      end
-
-      # Whether a Ventilator's summer bypass was entered, and what it exports: honeybee-ph's default, a unit with
-      # one, until it is.
-      def summer_bypass_entered?(values)
-        !values["has_summer_bypass"].nil?
-      end
-
-      def summer_bypass?(values)
-        values["has_summer_bypass"] != false
       end
 
       # What keeps a Ventilator out of an export. Every stored Ventilator is complete, so none; the row carries the

@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 170
+    MINOR = 171
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1011,7 +1011,12 @@ module PhComposer
         "change" => "ph_composer.programs.segment removes average_occupants and average_occupants_source, " \
                     "retires programs.average_occupants_missing, and programs.export.set_points (version 4) " \
                     "drops average_occupants; PHX 1.61.27 derives a non-residential Segment's occupant " \
-                    "quantity from its Rooms' occupancy Programs instead (honeybee-ph 1.33.90)." }
+                    "quantity from its Rooms' occupancy Programs instead (honeybee-ph 1.33.90)." },
+      { "minor" => 171, "date" => "2026-12-17",
+        "change" => "Ventilator records remove has_summer_bypass (retired on read, refused on write) and " \
+                    "mechanical.export.ventilation (version 2) drops has_summer_bypass and summer_bypass_entered; " \
+                    "PHX 1.61.28 derives WUFI NoSummerBypass and METr noSByP from the Building Segment's " \
+                    "summer_bypass_mode instead (honeybee-ph 1.33.91)." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

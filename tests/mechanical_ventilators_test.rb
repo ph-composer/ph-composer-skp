@@ -76,16 +76,26 @@ class MechanicalVentilatorsTest < PhComposerTestCase
     assert_equal revision, @session.revision
   end
 
-  # A Ventilator stored before the field existed has no value, so the panel's and an agent's first edit is guarded by
-  # null.
-  def test_a_summer_bypass_is_entered_over_no_value_and_a_null_clears_it
+  # Ventilators stored while API 1.139..1.170 was active may carry retired `has_summer_bypass`. Reads tolerate
+  # and omit it, edits/duplicates clean it from storage, and new writes refuse it.
+  def test_retired_has_summer_bypass_reads_cleanly_cleans_on_write_and_is_refused_on_new_writes
     id = create("name" => "ERV-1")
-    update!(id, { "has_summer_bypass" => false }, { "has_summer_bypass" => nil })
-    assert_equal false, row(id).dig("values", "has_summer_bypass")
-    update!(id, { "has_summer_bypass" => nil }, { "has_summer_bypass" => false })
-    refute row(id).fetch("values").key?("has_summer_bypass")
-    outcome = invoke("update", "id" => id, "values" => { "has_summer_bypass" => "yes" }, "expected_values" => {})
-    assert_equal %w[refused params.invalid], outcome.values_at("status", "code"), outcome.inspect
+    engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
+    store = engine.kind(KIND).store
+    record = engine.find(KIND, id)
+    store.write(@model, record.merge("has_summer_bypass" => false))
+
+    values = row(id).fetch("values")
+    refute values.key?("has_summer_bypass")
+    update!(id, { "quantity" => 2 }, { "quantity" => 1 })
+    refute store.read(@model, id).key?("has_summer_bypass")
+
+    revision = @session.revision
+    create_outcome = invoke("create", "values" => { "name" => "ERV-2", "has_summer_bypass" => false })
+    assert_equal %w[refused params.invalid], create_outcome.values_at("status", "code"), create_outcome.inspect
+    update_outcome = invoke("update", "id" => id, "values" => { "has_summer_bypass" => false }, "expected_values" => {})
+    assert_equal %w[refused params.invalid], update_outcome.values_at("status", "code"), update_outcome.inspect
+    assert_equal revision, @session.revision
   end
 
   def test_out_of_range_values_refuse_and_write_nothing

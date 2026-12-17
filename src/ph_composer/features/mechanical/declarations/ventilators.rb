@@ -87,9 +87,8 @@ module PhComposer
         feature.action("#{PREFIX}.create",
                        :description => "Create one #{KIND.label}. Unless values give them, its unit values take " \
                                        "honeybee-ph's defaults: quantity 1, no heat recovery, 0.55 Wh/m3, frost " \
-                                       "protection on below -5 C, in conditioned space, and the summer bypass, " \
-                                       "the subsoil heat exchanger and the preheated intake temperature absent. " \
-                                       "A unit with no summer bypass entered exports as having one.",
+                                       "protection on below -5 C, in conditioned space, and the subsoil heat " \
+                                       "exchanger and the preheated intake temperature absent.",
                        :refuses => CREATE, :params => Shapes.create(KIND), :result => Shapes::RESULT,
                        :undo_name => "Create #{KIND.label}", :preconditions => [UNIQUE],
                        :side_effects => "Creates one version-owned definition.",

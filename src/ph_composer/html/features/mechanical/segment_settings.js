@@ -13,8 +13,7 @@ function (panel, ui, units, preferences, numbers, fields, SegmentSettings) {
   "use strict";
   var row = SegmentSettings.row, number = SegmentSettings.number;
   var NAMESPACE = "ph_composer.mechanical.segment";
-  // When heat recovery runs in summer, named apart from a Ventilator's Summer bypass, which says whether a unit can
-  // bypass at all. "always" never bypasses.
+  // When heat recovery runs in summer. "always" never bypasses.
   var RECOVERY = "Summer heat recovery";
   var BYPASS_MODES = [["none", "None"], ["temperature_controlled", "Temperature-controlled bypass"],
     ["enthalpy_controlled", "Enthalpy-controlled bypass"], ["always", "Always"]];

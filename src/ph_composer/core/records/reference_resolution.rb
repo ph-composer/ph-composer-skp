@@ -298,7 +298,7 @@ module PhComposer
       end
 
       def reference_problems(entry)
-        return @catalog.kind(entry.kind).problems(entry.record) if @catalog.kind?(entry.kind)
+        return @catalog.kind(entry.kind).stored_problems(entry.record) if @catalog.kind?(entry.kind)
 
         @catalog.reference_target(entry.kind).validator.call(entry.record)
       end
