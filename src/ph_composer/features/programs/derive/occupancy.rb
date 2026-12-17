@@ -105,6 +105,25 @@ module PhComposer
         share * (455 * units + 0.8 * floor_area_ft2) * 0.8
       end
 
+      # The other three dwelling formulas of the 2024 Certification Guidebook, N-7, in the summed form
+      # honeybee-ph's `phius_residential` writes them: `units`, then the bedrooms and the iCFA, ft², of all those
+      # units together, never multiplied by `units` again. kWh a year.
+
+      # Televisions and miscellaneous electric loads (N-7 MEL_DWELL; honeybee-ph `misc_electrical`).
+      def misc_electrical_kwh(bedrooms, floor_area_ft2, units)
+        (413 * units + 69 * bedrooms + 0.91 * floor_area_ft2) * 0.8
+      end
+
+      # Exterior lighting (N-7 LIGHTS_EXT,DWELL by floor; honeybee-ph `lighting_exterior`).
+      def lighting_exterior_kwh(floor_area_ft2, high_efficacy_fraction, units)
+        (1 - 0.75 * high_efficacy_fraction) * (100 * units + 0.05 * floor_area_ft2) * 0.8
+      end
+
+      # Garage lighting by dwelling unit (N-7 LIGHTS_GAR; honeybee-ph `lighting_garage`).
+      def lighting_garage_kwh(high_efficacy_fraction, units)
+        units * 100 * (1 - 0.75 * high_efficacy_fraction) * 0.8
+      end
+
       # A Zone's ventilation, m³/h, and its source. Detailed: the larger of its Spaces' supply and extract sums.
       # By Program: the Program's four terms summed, per person over the peak people, per m² of Floor Face, per Zone
       # and air changes over the Room's volume. The total is nil when the Program sets none of them, and while the Zone

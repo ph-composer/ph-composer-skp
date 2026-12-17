@@ -645,6 +645,37 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    on its largest Zone with each quantity times the Dwelling's units; each Building Segment carries the set points
    of its Zones' Programs, and a non-residential one its average occupants. The export result lists what was written, Room by Room and Segment by Segment.
 
+### Multifamily lighting and plug loads
+
+Phius asks a building with more than one dwelling unit for five annual loads worked out under its multifamily rules
+(2024 Certification Guidebook, N-7): interior lighting, exterior lighting, garage lighting, plug loads, and plug loads
+outside the envelope. PH-Composer works them out per residential Building Segment from its Dwellings, a common-area
+type on each Space in a Zone in no Dwelling, and the Segment's settings. This version reads and stores them; the
+export does not write them yet.
+
+1. Read `ph_composer.programs.multifamily_loads.get` with the Segment's `id`. `method` says which method applies and
+   `method_reason` why: Automatic is `multifamily` when the Segment's Dwellings hold more than one unit. On
+   `multifamily`, `results` gives each load's `kwh` (whole kWh a year, what exports), `calculated_kwh`, `typed_kwh`,
+   `source`, its `parts` and `missing`, a sentence for each value that cannot be worked out, such as a Dwelling with
+   no bedrooms.
+2. Give each common Space its type with `ph_composer.programs.common_areas.assign`: the Spaces by the `reference`
+   `ph_composer.programs.common_areas.list` gives, and `values` with any of `type` (`central_restroom`,
+   `common_laundry`, `common_mail`, `common_office`, `elevator`, `equipment_room`, `indoor_corridor`,
+   `multi_purpose`, `workout_room` or `other`), `occupancy_sensor`, `hours_per_day`, `days_per_year`,
+   `lighting_w_m2` and `plug_loads_kwh_m2`. Values left out are kept; a blank value follows N-7 and 365 days. `other`
+   needs its hours and lighting power. A `type` of null clears them all. One call is one Undo step. A type on a Space
+   in a Dwelling's Zone does not count.
+3. Save the Segment's `ph_composer.programs.multifamily_loads` payload with `ph_composer.zones.save_segment_settings`,
+   every field present: `method` (null for Automatic), `interior_high_efficacy` (null follows each Dwelling's
+   Programs), `exterior_high_efficacy`, `garage_lighting` and `garage_high_efficacy`, `elevators` (null for none, or
+   `stories_served` and `annual_kwh`, each null for the Segment's number of floors and the ENERGY STAR value), `areas`
+   (elevator cabs and outdoor areas with no Space, in m²), `other_loads` (kWh a year, inside the envelope or not),
+   `typed_kwh` (a number replaces that load's calculation), `typed_source` and `workbook_version`.
+4. Where ENERGY STAR gives no elevator value (7 stories or more with 20 units or fewer, 21 or more with 50 or fewer),
+   type the elevators' `annual_kwh`. An elevator two Segments share goes on one of them, with its energy typed.
+5. `workbook` in the read lists the values to type into the Phius Multifamily Lighting & Misc Load Calculator, in its
+   tabs and order and in ft², with a tab-separated `text` to paste, then the five loads and the differences to expect.
+
 ### Spaces from loose Faces
 
 Ask the user to draw separate loose floor surfaces in SketchUp, inset from the walls or

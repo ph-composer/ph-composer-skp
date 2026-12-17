@@ -848,6 +848,67 @@ ventilation term over people still unknown leaves the Zone's ventilation unknown
 actions refuse a Dwelling across Segments only for the Dwelling they join, so one already across never blocks the
 repair.
 
+### Multifamily loads
+
+A residential Building Segment with more than one dwelling unit takes its lighting and plug loads under Phius's
+multifamily rules (2024 Certification Guidebook v25.1.0, 1.4.2.6, 1.4.4.8 and N-7): five annual loads, interior
+lighting, exterior lighting, garage lighting, plug loads and plug loads outside the envelope, each a whole kWh a year.
+`ph_composer.programs` owns them (`features/programs/multifamily/`). Since API 1.153 the records, the calculation and
+the reads exist; the export does not write them yet, and a Segment's export is unchanged.
+
+- **Segment settings**, the structured extension `ph_composer.programs.multifamily_loads` (schema 1, `required`) on
+  each Building Segment, written by Zones' `save_segment_settings` like every settings section: `method` (null for
+  Automatic, `multifamily` or `single_family`), `interior_high_efficacy` (a fraction, or null to follow each
+  Dwelling's Programs), `exterior_high_efficacy`, `garage_lighting` (boolean) and `garage_high_efficacy`, `elevators`
+  (null for none, else `stories_served`, a whole number of at least 1 or null for the Segment's number of floors, and
+  `annual_kwh`, null for the ENERGY STAR value), `areas` (elevator cabs and outdoor areas with no Space: `type`
+  `elevator_cab`, `outdoor_stairs`, `outdoor_walkway` or `open_parking`, `name`, `area_m2` above 0), `other_loads`
+  (`name`, `annual_kwh`, `in_conditioned_space`, `source`), `typed_kwh` (one per load, null to follow the
+  calculation), `typed_source` and `workbook_version`. A payload is whole and checked against its JSON Schema
+  (`Multifamily::Settings::SCHEMA`); none reads as the defaults.
+- **Common area**, `ph_composer.programs.common_area` (schema 1, `required`) on each Space: `type` (one of N-7's nine
+  room types, `other`, or null for none), `occupancy_sensor`, and `hours_per_day`, `days_per_year`, `lighting_w_m2`
+  and `plug_loads_kwh_m2`, each null to follow N-7 and 365 days. `other` follows nothing: its hours and lighting
+  power must be typed, and its plug loads read 0 unless typed. A null type reads as no payload. A native copy of the
+  Space or its Zone keeps it.
+
+**Method.** Automatic is Multifamily when the Segment's Dwellings hold more than one unit, a single dwelling's house
+counting as one. A non-residential Segment has none.
+
+**The calculation** is pure (`Multifamily::Loads`), called by the reads and, later, the export. Each Dwelling in the
+Segment counts with its units, total bedrooms and total iCFA, in N-7's summed form as honeybee-ph's
+`phius_residential` writes it (`Derive.misc_electrical_kwh`, `lighting_interior_kwh`, `lighting_exterior_kwh`,
+`lighting_garage_kwh`). Its interior share of high-efficacy fixtures is the typed one, else its Zones' Programs'
+shares weighted by iCFA. A Space with a type in a Zone in no Dwelling lights hours × days × W/ft² × ft² / 1000,
+10% less with a sensor, and adds its plug loads; a type on a Space in a Dwelling's Zone does not count. Areas with
+no Space light at N-7's outdoor rows, a cab at the Elevator row. Elevators take the ENERGY STAR Multifamily New
+Construction Simulation Guidelines' table (v1 Rev. 01, 3.11.3) by the Segment's units and stories served, for all
+of them together; where it gives no value the user types it. A part that cannot be worked out (a Dwelling with no
+bedrooms, a Dwelling across Segments, Other with no hours or lighting power, elevators with no stories or a cell with
+no value) leaves its result null with every reason; a typed number replaces the result either way. Each result
+rounds to a whole kWh; its parts do not.
+
+**Writes.** `ph_composer.programs.common_areas.assign` writes the given values over each named Space's (a null type
+clears them all) in one Undo step, through Spaces' proposal participant `ph_composer.spaces.stage_extension`: a
+namespace and whole payloads for named Space occurrences, each checked by the installed validator and refused as any
+Space write is (a copy sharing its identity, shared storage, a lock), a Space written earlier in the proposal staged
+from that write. No other feature writes a Space record.
+
+**Reads.** `ph_composer.programs.multifamily_loads.get` answers one Segment's settings, the method that applies and
+why, its Dwellings, and on Multifamily the five results (each `kwh`, `calculated_kwh`, `typed_kwh`, `source`, its
+`parts` and `missing`), the one interior share the workbook takes (the Dwellings' shares weighted by 455 × units +
+0.8 × iCFA, which reproduces the total), the elevator energy, and the workbook list: the values to type into the Phius
+Multifamily Lighting & Misc Load Calculator, in its tabs and order, in ft², with a tab-separated `text`. Dwellings
+with the same bedrooms and iCFA per unit, to 1 ft², are one unit type; a Space is always its own room. The Custom
+Common Areas tab replaces the Default one when any Space is Other or holds a typed number.
+`ph_composer.programs.common_areas.list` answers every Space in a Zone of a Segment with its values, whether it
+counts and its lighting and plug loads.
+
+**Export.** The Program export's rooms section claims both extensions (`entity_projections`, the Segment's from the
+Zones section and the Space's from the Spaces section, the first Space claim) and reads their rows, so a stored
+payload is checked like the occupancy ones rather than blocking every export as unclaimed. Nothing they hold reaches
+the HBJSON yet.
+
 ## Program export
 
 Since API 1.83, `ph_composer.programs` writes everything Programs owns into the HBJSON

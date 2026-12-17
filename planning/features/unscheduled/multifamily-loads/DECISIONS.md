@@ -24,6 +24,14 @@ ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 | MF-D15 | Whole kWh, rounded at export | Exact values | 1.4.4.8 asks for whole numbers, and the workbook shows them |
 | MF-D16 | The private test reads the workbook's own saved results, extracted to JSON | Recalculating it with Excel | The same method already covers the heat pump estimator. No Excel, and nothing licensed in the repository |
 
+## Changes during the build
+
+| Id | Stage | Change | Why |
+| --- | --- | --- | --- |
+| MF-C1 | MF-01 | The rooms section claims both extensions in MF-01, not MF-02, and reads their rows without changing the export | A `required` payload no section claims blocks every export (`extension.unavailable`, measured on the MF-01 branch). Without the claims, one stored type or settings payload would stop a Model's export until MF-02 merged |
+| MF-C2 | MF-01 | What the reads gather from the Model is its own file, `multifamily/reads.rb` | Keeps `loads.rb` and `workbook_list.rb` pure, as the plan asks |
+| MF-C3 | MF-01 | The elevator table is honeybee-ph's numbers for the cells ENERGY STAR fills, and no value for its NA cells | honeybee-ph fills the NA cells with a neighbour's number, which MF-D10 rejects. The guideline PDF was not downloaded; the cells match the saved v24.0.2 workbook's own table |
+
 ## Not settled
 
 - **How METr totals a user-defined load.** PHX writes the number to `enDrU1`, which METr's own field list names for
