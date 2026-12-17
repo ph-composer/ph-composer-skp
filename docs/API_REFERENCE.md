@@ -14351,7 +14351,8 @@ Result:
         "cooling_demand_note",
         "heating_load_note",
         "cooling_load_note",
-        "source_energy_note"
+        "source_energy_per_person_note",
+        "source_energy_per_floor_area_note"
       ],
       "properties": {
         "category": {
@@ -14559,12 +14560,19 @@ Result:
           ],
           "description": "Where the entered cooling load limit comes from, as free text; null when there is no note."
         },
-        "source_energy_note": {
+        "source_energy_per_person_note": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Where the entered source energy limit comes from, as free text; null when there is no note."
+          "description": "Where the entered source energy per person limit comes from, as free text; null when there is no note."
+        },
+        "source_energy_per_floor_area_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the entered source energy per floor area limit comes from, as free text; null when there is no note."
         }
       },
       "description": "The settings: the stored payload when it is understood, else the defaults."

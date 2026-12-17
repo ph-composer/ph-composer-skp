@@ -54,7 +54,8 @@
     "program": "phius_2021_core",
     "source_energy_kwh_m2": null,
     "source_energy_kwh_person": null,
-    "source_energy_note": null,
+    "source_energy_per_floor_area_note": null,
+    "source_energy_per_person_note": null,
     "status": "in_planning",
     "type": "new_construction",
     "use": "residential"
@@ -86,7 +87,7 @@
         "field": "source_energy_kwh_m2",
         "id": "source_energy_per_floor_area",
         "label": "Source energy",
-        "note": "source_energy_note",
+        "note": "source_energy_per_floor_area_note",
         "quantity": "energy_per_area"
       },
       "residential": {
@@ -94,7 +95,7 @@
         "field": "source_energy_kwh_person",
         "id": "source_energy_per_person",
         "label": "Source energy",
-        "note": "source_energy_note",
+        "note": "source_energy_per_person_note",
         "quantity": "energy_per_person"
       }
     },

@@ -38,7 +38,7 @@ function (panel, ui, units, preferences, fields) {
     energy_factor_source: null, limits_from: "entered", heating_demand_kwh_m2: null, cooling_demand_kwh_m2: null,
     heating_load_w_m2: null, cooling_load_w_m2: null, source_energy_kwh_person: null, source_energy_kwh_m2: null,
     heating_demand_note: null, cooling_demand_note: null, heating_load_note: null, cooling_load_note: null,
-    source_energy_note: null };
+    source_energy_per_person_note: null, source_energy_per_floor_area_note: null };
   // Each fuel's label and the factors every program shares; grid electricity's source energy factor is the program's.
   var FUELS = [
     { key: "electricity", label: "Grid electricity", co2e_g_kwh: 680 },
@@ -69,12 +69,12 @@ function (panel, ui, units, preferences, fields) {
     { id: "cooling_load", label: "Peak cooling load", field: "cooling_load_w_m2", note: "cooling_load_note",
       unit: fields.LOAD_PER_AREA, default: 10 }
   ];
-  // Per person for a residential Segment, per floor area for a non-residential one, each in its own field.
+  // Per person for a residential Segment, per floor area for a non-residential one, each in its own fields.
   var SOURCE_ENERGY = {
     residential: { id: "source_energy_per_person", label: "Source energy", field: "source_energy_kwh_person",
-      note: "source_energy_note", unit: fields.ENERGY_PER_PERSON, default: null },
+      note: "source_energy_per_person_note", unit: fields.ENERGY_PER_PERSON, default: null },
     non_residential: { id: "source_energy_per_floor_area", label: "Source energy", field: "source_energy_kwh_m2",
-      note: "source_energy_note", unit: fields.ENERGY_PER_AREA, default: null }
+      note: "source_energy_per_floor_area_note", unit: fields.ENERGY_PER_AREA, default: null }
   };
   var LIMITS_NOTE = "Enter each limit from the project's Phius calculator and say where it comes from. Left blank, a " +
     "space conditioning limit exports the default shown, which is not the project's. METr and WUFI-Passive have no " +
@@ -210,24 +210,36 @@ function (panel, ui, units, preferences, fields) {
   }
 
   /* One limit's row: its value in the user's unit, the unit in the label, and the note on where it comes from. Returns
-     the row and a function that greys it out while METr calculates it. */
+     the row, a function that greys it out while METr calculates it, and one that sets a value that cannot be read back
+     to the last one that could, so a row the user can no longer edit never holds Save. */
   function limitRow(spec, draft, context) {
     var settings = units.profile(spec.unit, preferences.current()), unit = units.displayUnit(spec.unit, settings);
+    var shown = function (value) {
+      return typeof value === "number" ? units.formatExact(value, spec.unit, settings) : String(value || "");
+    };
     var value = draft[spec.field], line = ui.element("span", "phc-segment-settings-values");
-    var input = textInput(spec.label + " limit", typeof value === "number" ?
-      units.formatExact(value, spec.unit, settings) : String(value || ""), Boolean(context.readOnly), "decimal");
+    var lastValid = limit(value) === undefined ? null : limit(value);
+    var input = textInput(spec.label + " limit", shown(value), Boolean(context.readOnly), "decimal");
     input.size = 6;
     if (spec.default !== null) {
       input.setAttribute("placeholder", units.format(spec.default, spec.unit, settings, { showUnit: false }));
     }
     input.addEventListener("input", function () {
-      draft[spec.field] = readLimit(input.value, spec.unit, settings); context.changed();
+      draft[spec.field] = readLimit(input.value, spec.unit, settings);
+      if (limit(draft[spec.field]) !== undefined) lastValid = draft[spec.field];
+      context.changed();
     });
     var note = textInput(spec.label + " source", draft[spec.note] || "", Boolean(context.readOnly));
     note.addEventListener("input", function () { draft[spec.note] = note.value; context.changed(); });
     line.appendChild(input);
     line.appendChild(note);
-    return { row: labelled(spec.label + (unit ? ", " + unit : ""), line), calculated: function (on) {
+    function settle() {
+      if (limit(draft[spec.field]) !== undefined) return;
+      draft[spec.field] = lastValid;
+      input.value = shown(lastValid);
+    }
+    return { row: labelled(spec.label + (unit ? ", " + unit : ""), line), settle: settle, calculated: function (on) {
+      if (on) settle();
       input.disabled = Boolean(context.readOnly) || on; note.disabled = Boolean(context.readOnly) || on;
     } };
   }
@@ -257,7 +269,7 @@ function (panel, ui, units, preferences, fields) {
       part.appendChild(made.row);
       return made;
     });
-    var sourceEnergy = ui.element("div");
+    var sourceEnergy = ui.element("div"), sourceRow = null;
     part.appendChild(sourceEnergy);
     part.appendChild(ui.element("p", "phc-zone-option-help", LIMITS_NOTE));
     function showFrom(from) {
@@ -269,9 +281,11 @@ function (panel, ui, units, preferences, fields) {
     });
     showFrom(draft.limits_from);
     return function (category) {
+      if (sourceRow) sourceRow.settle();
       sourceEnergy.textContent = "";
       var spec = SOURCE_ENERGY[category];
-      if (spec) sourceEnergy.appendChild(limitRow(spec, draft, context).row);
+      sourceRow = spec ? limitRow(spec, draft, context) : null;
+      if (sourceRow) sourceEnergy.appendChild(sourceRow.row);
     };
   }
 

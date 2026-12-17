@@ -39,7 +39,8 @@ class SegmentCertificationTest < PhComposerTestCase
     "cooling_load_w_m2" => 9.1, "source_energy_kwh_person" => 4100.0, "source_energy_kwh_m2" => 120.0,
     "heating_demand_note" => "Synthetic calculator run", "cooling_demand_note" => "Synthetic calculator run",
     "heating_load_note" => "Synthetic calculator run", "cooling_load_note" => "Synthetic calculator run",
-    "source_energy_note" => "Synthetic source energy letter"
+    "source_energy_per_person_note" => "Synthetic source energy letter",
+    "source_energy_per_floor_area_note" => "Synthetic source energy letter"
   ).freeze
   HOUSE = { "category" => "residential", "program" => "phius_2018_zero", "use" => "other", "status" => "complete",
             "type" => "mixed", "number_of_floors" => 4 }.merge(PROGRAM_FACTORS, NO_LIMITS).freeze
@@ -110,7 +111,8 @@ class SegmentCertificationTest < PhComposerTestCase
      HOUSE.merge("natural_gas_co2e_g_kwh" => -1), HOUSE.merge("lpg_source_energy" => "1.1"),
      HOUSE.merge("energy_factor_source" => 3), HOUSE.merge("limits_from" => "calculator"),
      HOUSE.merge("limits_from" => nil), HOUSE.merge("heating_load_w_m2" => -1),
-     HOUSE.merge("cooling_demand_kwh_m2" => "15"), HOUSE.merge("source_energy_note" => 4)].each do |payload|
+     HOUSE.merge("cooling_demand_kwh_m2" => "15"),
+     HOUSE.merge("source_energy_per_person_note" => 4)].each do |payload|
       outcome = save(house, payload)
       assert_equal %w[refused validation.failed], outcome.values_at("status", "code"), outcome.inspect
     end
@@ -293,7 +295,8 @@ class SegmentCertificationTest < PhComposerTestCase
   def test_the_source_energy_limit_follows_the_category_and_a_note_naming_a_file_stays_in_the_model
     reference
     house = segment_id("House")
-    completed(save(house, ADU.merge("source_energy_note" => "/Volumes/jobs/calculator.pdf")))
+    completed(save(house, ADU.merge("source_energy_per_floor_area_note" => "/Volumes/jobs/calculator.pdf",
+                                    "source_energy_per_person_note" => "Letter")))
     source = export_record(house).fetch(C::SegmentExport::LIMITS).last
     assert_equal ["source_energy_per_floor_area", 120.0, L::NOTE_LEFT_OUT],
                  source.values_at("limit", "value", "note")

@@ -136,9 +136,9 @@
       "sha256": "9b1a03a0317bfe1435e58165a505404aae6bc1dfe5053dd8becb25a500ed8ab8"
     },
     "html/features/certification/section.js": {
-      "bytes": 20944,
+      "bytes": 21689,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "08535bf11720e396ffaf4fd7ea68b328b69987ad722ad819173d0250e3ad2e91"
+      "sha256": "7dd43db82f02112f4749e70d9491dfa574d281c0bc7fff5311c84972369145fd"
     },
     "html/features/climate/attached.js": {
       "bytes": 35793,

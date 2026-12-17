@@ -38,19 +38,18 @@ module PhComposer
         Limit.new(:id => "cooling_load", :label => "Peak cooling load", :field => "cooling_load_w_m2",
                   :note => "cooling_load_note", :quantity => "load_per_area", :default => 10.0)
       ].each(&:freeze).freeze
-      SOURCE_ENERGY_NOTE = "source_energy_note"
-      # By building category.
+      # By building category, each with its own note, so a note never follows a number into the other category.
       SOURCE_ENERGY = {
         "residential" => Limit.new(:id => "source_energy_per_person", :label => "Source energy",
-                                   :field => "source_energy_kwh_person", :note => SOURCE_ENERGY_NOTE,
+                                   :field => "source_energy_kwh_person", :note => "source_energy_per_person_note",
                                    :quantity => "energy_per_person", :default => nil),
         "non_residential" => Limit.new(:id => "source_energy_per_floor_area", :label => "Source energy",
-                                       :field => "source_energy_kwh_m2", :note => SOURCE_ENERGY_NOTE,
+                                       :field => "source_energy_kwh_m2", :note => "source_energy_per_floor_area_note",
                                        :quantity => "energy_per_area", :default => nil)
       }.each_value(&:freeze).freeze
       ALL = (SPACE_CONDITIONING + SOURCE_ENERGY.values).freeze
       VALUE_FIELDS = ALL.map(&:field).freeze
-      NOTE_FIELDS = ALL.map(&:note).uniq.freeze
+      NOTE_FIELDS = ALL.map(&:note).freeze
       FIELDS = ([FROM] + VALUE_FIELDS + NOTE_FIELDS).freeze
       DEFAULTS = { FROM => ENTERED }.merge((VALUE_FIELDS + NOTE_FIELDS).to_h { |field| [field, nil] }).freeze
       NOTE_LEFT_OUT = "The note names a file location, so it stays in the Model."

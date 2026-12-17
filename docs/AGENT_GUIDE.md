@@ -381,7 +381,8 @@ limits too: `limits_from` (`entered`, the default, or `climate_data`), `heating_
 `cooling_demand_kwh_m2` (kWh/(m² yr)), `heating_load_w_m2` and `cooling_load_w_m2` (W/m²), `source_energy_kwh_person`
 (kWh/(person yr), for a residential Segment) and `source_energy_kwh_m2` (kWh/(m² yr), for a non-residential one), each 0
 or more or null for none entered, and a note on where each comes from: `heating_demand_note`, `cooling_demand_note`,
-`heating_load_note`, `cooling_load_note` and `source_energy_note` (text, or null).
+`heating_load_note`, `cooling_load_note`, `source_energy_per_person_note` and `source_energy_per_floor_area_note`
+(text, or null).
 
 1. Read one Segment's values with `ph_composer.certification.segment.get` and its `id`. A Segment with no
    payload reads the defaults (residential, Phius 2021 CORE, residential, in planning, new construction,

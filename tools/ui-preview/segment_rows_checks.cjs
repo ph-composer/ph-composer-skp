@@ -277,6 +277,18 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await from.selectOption("entered");
   await heatingDemand.fill("-1");
   assert.equal(await applied.isDisabled(), true, "a negative limit holds Save");
+  await from.selectOption("climate_data");
+  assert.deepEqual([await heatingDemand.inputValue(), await applied.isDisabled()], ["", false],
+    "a limit greyed out goes back to its last readable value and no longer holds Save");
+  await from.selectOption("entered");
+  const sourceEnergyLimit = certification.getByRole("textbox", { name: "Source energy limit", exact: true });
+  const certificationCategory = certification.getByRole("combobox", { name: "Building category", exact: true });
+  await sourceEnergyLimit.fill("two");
+  assert.equal(await applied.isDisabled(), true, "an unreadable source energy limit holds Save");
+  await certificationCategory.selectOption("non_residential");
+  assert.equal(await applied.isDisabled(), false, "nor once its category's row is hidden");
+  assert.match(await certification.innerText(), /Source energy, kWh\/\(m² yr\)/, "per floor area when non-residential");
+  await certificationCategory.selectOption("residential");
   await heatingDemand.fill("20.8");
   await certification.getByRole("textbox", { name: "Annual heating demand source", exact: true })
     .fill(" Synthetic calculator ");
@@ -305,7 +317,8 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
     energy_factor_source: "Synthetic letter", limits_from: "entered", heating_demand_kwh_m2: 20.8,
     cooling_demand_kwh_m2: null, heating_load_w_m2: null, cooling_load_w_m2: null, source_energy_kwh_person: 4100,
     source_energy_kwh_m2: null, heating_demand_note: "Synthetic calculator", cooling_demand_note: null,
-    heating_load_note: null, cooling_load_note: null, source_energy_note: null });
+    heating_load_note: null, cooling_load_note: null, source_energy_per_person_note: null,
+    source_energy_per_floor_area_note: null });
 
   step("Mechanical: each number beside its unit, every panel size, six values in one Save");
   await main.hover();

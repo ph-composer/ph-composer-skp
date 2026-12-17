@@ -2997,7 +2997,8 @@ The Phius performance limits are part of the same record (`features/certificatio
 `heating_demand_kwh_m2` and `cooling_demand_kwh_m2` (kWh/(m² yr)) and `heating_load_w_m2` and `cooling_load_w_m2` (W/m²);
 the source energy limit, `source_energy_kwh_person` for a residential Segment and `source_energy_kwh_m2` for a
 non-residential one, each in its own field so a change of category never reinterprets a number (Phius 2024 Certification
-Guidebook v25.1.0, 0.5.4); and one note on where each comes from, `<limit>_note` and `source_energy_note`. Each number is 0
+Guidebook v25.1.0, 0.5.4); and one note on where each comes from, `<limit>_note` (`heating_demand_note`, ...,
+`source_energy_per_person_note`, `source_energy_per_floor_area_note`). Each number is 0
 or more, or null while none is entered, and each may be left out. `limits` has five rows `{limit, value, entered, note}`:
 `heating_demand`, `cooling_demand`, `heating_load`, `cooling_load`, then `source_energy_per_person` or
 `source_energy_per_floor_area` by category. Entered, a space conditioning limit left blank carries honeybee-ph's default
