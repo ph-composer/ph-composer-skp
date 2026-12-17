@@ -786,11 +786,17 @@ for the entire zone and works it over `Room.volume` (`honeybee_energy/load/venti
 (`honeybee_ph_utils/ventilation.py`, `hb_room_vent_flowrates`), and PHX shares that flow over the Room's Spaces into
 each METr room's `dVFrSup` and `dVFrEx`. The Spaces' net volume plays no part. Phius states only a recommendation on net
 volume, 0.3 air changes at the system's highest setting (2024 Certification Guidebook, I-2.3, p. 191); what it requires
-is airflow per person and per exhaust room (1.3.4.2, pp. 34-36). honeybee sums the Faces it is given without checking
-that they close, and turns them outward only when every Edge is shared by two Faces at the very same points. Where its
-number would not be the volume, `EnclosedVolume` answers nil, so the gross volume and the air changes are null with
-their reason and `programs.zone_volume_open` warns. The export is the same either way. A mirrored Zone can be one of
-these ([#817](https://github.com/ph-composer/ph-composer-skp/issues/817)).
+is airflow per person and per exhaust room (1.3.4.2, pp. 34-36).
+
+`EnclosedVolume` gives a Zone a volume when its Faces form one solid that closes within 1 cm, whichever way each is drawn:
+every stretch of Edge, cut at the corners that stand on it, has exactly two Faces, and all the Faces connect. PHX reads the
+HBJSON with `Model.from_dict`, which closes each Room at the file's tolerance, 1 cm, and turns its Faces outward, so a wall
+split on one side or a Face drawn inside out changes nothing. Anything else has no volume: a gap, an Edge under 1 cm, several
+solids, or one inside or through another. honeybee still sums those Faces and the export writes them, so the gross volume
+and the air changes are null with their reason and `programs.zone_volume_open` warns. The Export report states
+each Room's volume as read back (`read_back_volume`, which conformance holds to the reloaded model) and names a Zone where it
+is more than 0.5% from the Programs view's, or where that view has none. A gap within the tolerance does that on a Zone
+some hundred metres from the origin, since honeybee measures from there.
 
 Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
 non-residential Segment), `programs.residential_without_dwelling`, `programs.non_residential_dwellings`,
@@ -811,7 +817,7 @@ records and compute nothing beyond honeybee's and honeybee-ph's own conversions:
 
 | Section | Records | Python |
 | --- | --- | --- |
-| `programs.export.rooms` | One per exported Zone: its ProgramType id, its name and Floor Face area (`floor_area_m2`, which the report states and conformance checks against honeybee's `Room.floor_area`; its result row adds `volume_m3`, honeybee's own `Room.volume`), its People extension's `number_bedrooms` and `number_people`, its Dwelling (`identifier`, `num_dwellings`) or null, and its devices. Claims `programs.zone_assignment` and `programs.segment`; requires Zones, Faces, Spaces and Certification; its projection is the plan | `RoomProgramSection`, at `ROOM`: the ProgramType, the Room's own copy of its People, a `Process` per device |
+| `programs.export.rooms` | One per exported Zone: its ProgramType id, its name and Floor Face area (`floor_area_m2`, which the report states and conformance checks against honeybee's `Room.floor_area`; and the volume the Programs view shows (`volume_m3`, or null; the result row gives the read-back Room's volume under that name and this one as `panel_volume_m3`), its People extension's `number_bedrooms` and `number_people`, its Dwelling (`identifier`, `num_dwellings`) or null, and its devices. Claims `programs.zone_assignment` and `programs.segment`; requires Zones, Faces, Spaces and Certification; its projection is the plan | `RoomProgramSection`, at `ROOM`: the ProgramType, the Room's own copy of its People, a `Process` per device |
 | `programs.export.schedules` | Each Schedule a ProgramType names, and a constant one per set point given as a number (`<program>-heating_setpoint`) | `ScheduleSection`: a `ScheduleRuleset` with honeybee-ph's operating days, weeks and periods |
 | `programs.export.program_types` | One per Program, or per Program and Dwelling where a Phius rule applies | `ProgramTypeSection`: a `ProgramType` |
 | `programs.export.set_points` | One per exported Building Segment: `winter_c`, `summer_c`, and its Dwellings' counts for the report | `SetPointSection`, at `SEGMENT`: `BldgSegment.set_points` |
@@ -866,7 +872,7 @@ Segment-level occupancy finding, opens that Building Segment's settings instead)
 | `programs.set_points_inverted` | yes | A Program's heating set point is above its cooling one, read through its temperature Schedules |
 | `programs.no_floor_area` | no | A Dwelling on a Phius rule Program has no Floor Face area, so its rule loads export at 0 per m² (honeybee-ph's Set Residential Program refuses such Rooms) |
 | `programs.floor_area_short` | no | A Program sets a value per floor area on Zones with no Floor Face, where it exports as nothing, or with Spaces of more floor than their Floor Faces (a Zone of several storeys), where it counts only the Floor Faces. One row per Program and set of loads; lighting is left out, and ventilation for a detailed Zone |
-| `programs.zone_volume_open` | no | A Program sets air changes on Zones with Spaces whose written Faces do not close with their fronts outward, so honeybee's Room volume and the airflow are wrong there. One row per Program; a detailed Zone is left out |
+| `programs.zone_volume_open` | no | A Program sets air changes on Zones with Spaces whose written Faces do not close as one solid, so honeybee's Room volume and the airflow can be wrong there. One row per Program; a detailed Zone is left out |
 | `programs.set_points_disagree` | no | A Segment's Zones' Programs give different set points; the row names the pair exported |
 | `programs.counts_missing` | no | A Dwelling on a Phius rule has no bedrooms or occupants, so it exports with none |
 | `programs.rule_without_dwelling` | no | A Zone of a Segment record in no Dwelling uses a rule Program |

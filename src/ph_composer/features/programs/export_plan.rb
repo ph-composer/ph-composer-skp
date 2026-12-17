@@ -219,9 +219,9 @@ module PhComposer
         end
       end
 
-      # The Zones whose Program sets air changes and whose written Faces enclose no volume honeybee can measure: it
-      # sums what is there all the same, so their airflow exports wrong, by as much as the gap and where the building
-      # stands. A detailed Zone and one with no Space take no Program ventilation.
+      # The Zones whose Program sets air changes and whose written Faces do not close as one solid (EnclosedVolume).
+      # honeybee sums what is there all the same, so their airflow can export wrong, by as much as the gap and where
+      # the building stands. A detailed Zone and one with no Space take no Program ventilation.
       def volume_findings(rows)
         open = rows.select do |row|
           row.program && row.program.dig("ventilation", "air_changes_per_hour").to_f.positive? &&
@@ -230,10 +230,10 @@ module PhComposer
         end
         open.group_by(&:program_id).map do |id, used|
           warn("programs.zone_volume_open", id,
-               "The Faces the export writes for #{names(used)} do not close with their fronts outward, " \
-               "so #{Words.possessive(used.first.program.fetch('name'))} air changes export a wrong airflow there. " \
-               "Give every Face a Face Type and a Face Boundary, close any gap and reverse any Face drawn inside " \
-               "out, or enter the airflows in Zones / Spaces.", used.map { |row| row.zone.id })
+               "The Faces the export writes for #{names(used)} do not close as one solid, so " \
+               "#{Words.possessive(used.first.program.fetch('name'))} air changes can export a wrong airflow there. " \
+               "#{MissingValues::ONE_SOLID}, or enter the airflows in Zones / Spaces.",
+               used.map { |row| row.zone.id })
         end
       end
 
@@ -579,7 +579,7 @@ module PhComposer
         dwelling = row.dwelling && { "identifier" => dwelling_identifier(row), "num_dwellings" =>
           row.dwelling.fetch("units") }
         { "id" => row.zone.id, "name" => text.call(row.zone.name, row.zone.id),
-          "floor_area_m2" => row.input.room_floor_area_m2,
+          "floor_area_m2" => row.input.room_floor_area_m2, "volume_m3" => row.input.room_volume_m3,
           "program_type_id" => type_id, "number_bedrooms" => counts.fetch("bedrooms"),
           "number_people" => counts.fetch("occupants"), "dwelling" => dwelling,
           "devices" => devices(row, group, input, text) }

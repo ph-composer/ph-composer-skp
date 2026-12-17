@@ -11,6 +11,10 @@ module PhComposer
       # Program's people and lighting Schedules by load.
       Facts = Struct.new(:program, :zone, :input, :dwelling, :counts, :means, :keyword_init => true)
 
+      # What makes a Zone's Faces close as one solid (EnclosedVolume), for its "?" and for the export check.
+      ONE_SOLID = "Give every Face a Face Type and a Face Boundary, close any gap, remove any Edge under 1 cm, and " \
+                  "make each separate solid its own Zone"
+
       module_function
 
       # `derived` holds the three values as the row keys them. With no Program, each is unknown for that reason.
@@ -84,10 +88,9 @@ module PhComposer
         no_floor(facts)
       end
 
-      # Why a Zone's Room has no volume for its air changes to multiply.
+      # Why a Zone has no one volume for its air changes to multiply.
       def no_volume(name)
-        "The Faces the export writes for #{name} do not close with their fronts outward: give every " \
-          "Face a Face Type and a Face Boundary, close any gap and reverse any Face drawn inside out."
+        "The Faces the export writes for #{name} do not close as one solid. #{ONE_SOLID}."
       end
     end
   end

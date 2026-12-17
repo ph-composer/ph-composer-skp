@@ -165,7 +165,7 @@ Face types and boundary conditions follow Honeybee. A Zone owns its Face assignm
 | Mark floor | The Spaces tool that marks a face inside a Volume as a Floor Segment with a weighting factor, started from the Weighting factor column menu. A separate tool beside Classify, not a mode of it |
 | Make independent | The repair for a copied Space, Volume or Floor Segment: the copy and everything inside it receive new identities, in one Undo step. Resolve shared identities before export |
 | Gross floor area | The area of the Floor Faces the export writes for a Zone, honeybee's `Room.floor_area`. A Program's people, ventilation and equipment per floor area multiply it on screen and downstream; its lighting density does not. It is neither the Spaces' floor area nor iCFA. Field `room_floor_area_m2` |
-| Gross volume | The volume the Faces the export writes for a Zone enclose, honeybee's `Room.volume`. A Program's air changes multiply it on screen and downstream. It is not the Spaces' net volume. Unknown where the Faces leave a gap. Field `room_volume_m3` |
+| Gross volume | The volume the Faces the export writes for a Zone enclose, honeybee's `Room.volume`. A Program's air changes multiply it on screen and downstream. It is not the Spaces' net volume. Unknown where the Faces do not close as one solid within 1 cm. Field `room_volume_m3` |
 | iCFA | Interior conditioned floor area. PH-Composer sums weighted Floor Segment areas for this quantity |
 | Net volume | The sum of Volume net floor areas multiplied by their respective average clear ceiling heights |
 | Space default height | Explicit Space value copied to new Volumes; not inferred from floor geometry |

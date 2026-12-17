@@ -449,7 +449,8 @@ class ProgramExportTest < PhComposerTestCase
                                   "summer_c" => 25.0 }],
                "dwellings" => [{ "export_identifier" => "bseg_a", "name" => "House", "units" => 1, "bedrooms" => 3,
                                  "occupants" => nil }] }
-    rooms = { "rooms" => [{ "zone_id" => "zon_a", "name" => "Living", "floor_area_m2" => 20.0, "volume_m3" => 60.0 }] }
+    rooms = { "rooms" => [{ "zone_id" => "zon_a", "name" => "Living", "floor_area_m2" => 20.0, "volume_m3" => 60.0,
+                            "panel_volume_m3" => 59.9 }] }
     contributor = PhComposer::Registry.current.export_contributors.fetch(E::SET_POINTS)
     result = PhComposer::Export::ResultView.new({ E::SET_POINTS => fields, E::ROOMS => rooms }, contributor)
     si = P::ProgramReport.call(result, "SI").join
@@ -458,11 +459,28 @@ class ProgramExportTest < PhComposerTestCase
     assert_match(%r{<td>3</td><td>\u2014</td>}, si, "an unknown count is a dash")
     assert_match(%r{Gross floor area \(m²\).*Gross volume \(m³\).*<td>Living</td><td>20\.0</td><td>60\.0</td>}m, si)
     assert_match(/Air changes multiply its gross volume, the volume its Faces enclose/, CGI.unescapeHTML(si))
+    refute_match(/Check Living/, si)
     assert_match(/multiply each Zone's gross floor area, the area of its Floor Faces/, CGI.unescapeHTML(si))
     ip = P::ProgramReport.call(result, "IP").join
     assert_match(%r{<td>68\.0</td>}, ip)
     assert_match(%r{Gross floor area \(ft²\).*Gross volume \(ft³\).*<td>215\.3</td><td>2118\.9</td>}m, ip)
     assert_empty P::ProgramReport.call(PhComposer::Export::ResultView.new({}, contributor), "SI")
+  end
+
+  def test_the_report_names_a_zone_whose_exported_volume_is_not_the_programs_views
+    contributor = PhComposer::Registry.current.export_contributors.fetch(E::SET_POINTS)
+    rooms = { "Same" => 60.0, "Apart" => 59.0, "Open" => nil }.map do |name, panel|
+      { "zone_id" => "zon_#{name}", "name" => name, "floor_area_m2" => 20.0, "volume_m3" => 60.0,
+        "panel_volume_m3" => panel }
+    end
+    points = [{ "export_identifier" => "bseg_a", "name" => "House", "winter_c" => 20.0, "summer_c" => 25.0 }]
+    result = PhComposer::Export::ResultView.new({ E::SET_POINTS => { "set_points" => points, "dwellings" => [] },
+                                                  E::ROOMS => { "rooms" => rooms } }, contributor)
+    report = CGI.unescapeHTML(P::ProgramReport.call(result, "SI").join)
+    assert_equal %w[Apart Open], report.scan(/Check (\w+):/).flatten
+    assert_match(/Check Apart: the Programs view shows 59\.0 m³, and the exported file gives 60\.0 m³/, report)
+    assert_match(/Check Open: the Programs view shows no volume, since its Faces do not close as one solid/, report)
+    assert_match(/gives 2118\.9 ft³/, P::ProgramReport.call(result, "IP").join)
   end
 
   def test_the_locate_command_opens_the_zones_view_with_its_zones

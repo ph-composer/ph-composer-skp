@@ -43056,7 +43056,7 @@ Result:
               "null"
             ],
             "x-unit": "m3",
-            "description": "The volume its Faces the export writes enclose, which a Program's air changes multiply here and in the export; null where they do not close."
+            "description": "The volume its Faces the export writes enclose, which a Program's air changes multiply here and in the export; null where they do not close as one solid."
           },
           "floor_area_m2": {
             "type": "number",
@@ -61548,7 +61548,7 @@ Result:
           }
         }
       },
-      "description": "The volume each Zone's exported Faces enclose, honeybee's Room volume; null where they do not close, or are not all drawn outward."
+      "description": "The volume each Zone's exported Faces enclose, as its honeybee Room has it; null where they do not close as one solid."
     },
     "assembly_usage": {
       "type": "array",
@@ -134311,7 +134311,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `programs.text_left_out` | A name or comment that reads as a local file path stayed in the Model. |
 | `programs.unassigned_zone` | A Zone in a non-residential Building Segment has no Program of its own or from its Segment. |
 | `programs.value_missing` | A Program, or an Equipment Set, an exported Zone uses lacks a value its honeybee ProgramType needs, or is not in the Model. |
-| `programs.zone_volume_open` | A Zone whose Program sets air changes has Faces that do not close with their fronts outward, so its airflow exports wrong. |
+| `programs.zone_volume_open` | A Zone whose Program sets air changes has Faces that do not close as one solid, so its airflow can export wrong. |
 
 ### `ph_composer.shading`
 

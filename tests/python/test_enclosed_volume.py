@@ -1,5 +1,6 @@
-"""honeybee's own Room volume over the cases of tests/enclosed_volume_test.rb. Air changes multiply it in the export,
-so PhComposer::EnclosedVolume has to give the same number, and none where honeybee's is not the volume."""
+"""The Room PHX reads back from the HBJSON, over the Zones of tests/enclosed_volume_test.rb. Air changes multiply its
+volume in the export, so the volume PhComposer::EnclosedVolume gives the Programs view has to be the same number.
+tests/python/test_program_phx_round_trip.py follows the same Zones into METr."""
 
 from __future__ import annotations
 
@@ -10,13 +11,14 @@ from typing import Any
 import pytest
 
 from ph_composer_translation import stack
+from ph_composer_translation.program_sections import read_back_volume
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "zones" / "enclosed_volumes.json"
 CASES = json.loads(FIXTURE.read_text())["cases"]
-MEASURED = [case for case in CASES if case["volume_m3"] is not None]
 
 
-def room_volume(faces: list[Any]) -> float:
+def room(faces: list[Any]) -> Any:
+    """The Room the export builds of these Faces."""
     point = stack.load("ladybug_geometry.geometry3d.pointvector").Point3D
     face3d = stack.load("ladybug_geometry.geometry3d.face").Face3D
     face = stack.load("honeybee.face").Face
@@ -24,21 +26,15 @@ def room_volume(faces: list[Any]) -> float:
     for index, loops in enumerate(faces):
         outer, *holes = [[point(*corner) for corner in loop] for loop in loops]
         built.append(face(f"face_{index}", face3d(outer, holes=holes or None)))
-    return stack.load("honeybee.room").Room("room", built).volume
+    return stack.load("honeybee.room").Room("room", built)
 
 
-@pytest.mark.parametrize("case", MEASURED, ids=lambda case: case["name"])
-def test_ruby_gives_honeybees_room_volume(case: dict[str, Any]) -> None:
-    assert room_volume(case["faces"]) == pytest.approx(case["volume_m3"], rel=1e-6)
-
-
-def test_ruby_gives_none_where_honeybees_number_is_not_the_volume() -> None:
-    """Each leaves a gap, or holds a Face that honeybee takes as drawn. It sums what is there, unchecked."""
-    unknown = {case["name"]: case["faces"] for case in CASES if case["volume_m3"] is None and case["faces"]}
-    solids = {
-        "two boxes, one split, the other turned inside out": 120.0,
-        "a void drawn as a solid beside a split wall": 59.0,
-    }
-    assert len(unknown) == 10
-    for name, faces in unknown.items():
-        assert room_volume(faces) != pytest.approx(solids.get(name, 60.0), rel=0.01), name
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+def test_the_room_read_back_has_the_volume_ruby_gives(case: dict[str, Any]) -> None:
+    built = room(case["faces"])
+    model = stack.load("honeybee.model").Model
+    reloaded = model.from_dict(json.loads(json.dumps(model("model", [built]).to_dict()))).rooms[0]
+    assert reloaded.geometry.is_solid
+    # 0.5% is the difference the Export report names a Zone for (ProgramReport::VOLUME_DIFFERENCE).
+    assert reloaded.volume == pytest.approx(case["volume_m3"], rel=5e-3 if "5 mm" in case["name"] else 1e-6)
+    assert read_back_volume(built) == pytest.approx(reloaded.volume, rel=1e-9)

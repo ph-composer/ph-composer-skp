@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from test_certification_sections import run
+from test_enclosed_volume import CASES, room
 from test_program_sections import extraction, records
 from test_site_phx_round_trip import convert
 
@@ -203,6 +204,31 @@ def test_air_changes_reach_metr_over_the_room_volume_the_run_reports_beside_ever
         occupants = people[rooms[name]["program_type_id"]] * area
         other = (0.0002 * area + 0.002 * occupants + 0.01) * 3600
         assert flows[name] == pytest.approx(0.4 * room_volume + other, abs=0.01), name
+
+
+def test_one_air_change_reaches_metr_as_the_volume_ruby_gives_however_the_zone_is_drawn() -> None:
+    """Each Zone of tests/enclosed_volume_test.rb as a copy of the Classroom with that Zone's Faces, at one air change
+    per hour and no other rate, so its `dVFrSup` is its volume."""
+    result = run(extraction())
+    model = json.loads(result["canonical_model"]["hbjson"])
+    for program in model["properties"]["energy"]["program_types"]:
+        program["ventilation"].update(flow_per_area=0, flow_per_person=0, flow_per_zone=0, air_changes_per_hour=1)
+    classroom = next(row for row in model["rooms"] if row["display_name"] == "Classroom")
+    model["rooms"] = []
+    for index, case in enumerate(CASES):
+        copy = json.loads(json.dumps(classroom))
+        copy.update(identifier=f"case_{index}", display_name=case["name"])
+        faces = room(case["faces"]).to_dict()["faces"]
+        copy["faces"] = [{**face, "identifier": f"case_{index}_{face['identifier']}"} for face in faces]
+        copy["properties"]["ph"]["spaces"][0].update(identifier=f"case_{index}_space", name=f"case_{index}")
+        model["rooms"].append(copy)
+
+    hbjson = json.dumps(model)
+    _xml, metr = convert(dict(result, canonical_model=dict(result["canonical_model"], hbjson=hbjson)))
+    block = "".join(metr_variants(metr).values())
+    flows = re.findall(r"\{'n': '\d+-case_(\d+)', 'tRoom': [^}]*?'dVFrSup': ([\d.]+)", block)
+    found = {CASES[int(index)]["name"]: float(flow) for index, flow in flows}
+    assert found == {case["name"]: pytest.approx(case["volume_m3"], rel=5e-3) for case in CASES}
 
 
 def test_the_interior_lighting_device_survives_whichever_room_comes_first() -> None:

@@ -177,3 +177,24 @@ def test_conformance_takes_a_room_with_no_floor_and_refuses_one_reported_with_so
         RoomProgramSection().conformance(reloaded, fields)
     next(row for row in fields["rooms"] if row["name"] == "Living")["floor_area_m2"] = 0.0
     RoomProgramSection().conformance(reloaded, fields)
+
+
+def test_a_zone_with_a_split_wall_drawn_inside_out_reports_the_volume_phx_reads_back() -> None:
+    """The Room as built takes these Faces as drawn. PHX reads the file at 1 cm, where they close and turn outward."""
+    value = extraction()
+    record = next(row for row in records(value, "rooms") if row["name"] == "Living")
+    faces = value["sections"]["ph_composer.zones.faces.export.faces"]["records"]
+    own = [row for row in faces if row["zone_id"] == record["id"]]
+    for row in own:
+        row["geometry"]["loops_m"] = [list(reversed(loop)) for loop in row["geometry"]["loops_m"]]
+    floor = next(row for row in own if row["face_type"] == "Floor")["geometry"]["loops_m"][0]
+    floor.insert(1, [(a + b) / 2 for a, b in zip(floor[0], floor[1], strict=True)])
+    result = run(value)
+    assert result["summary"]["publishable"] is True, result["findings"]
+    row = next(row for row in result[ROOMS_SECTION_ID]["rooms"] if row["name"] == "Living")
+    assert row["volume_m3"] == pytest.approx(record["volume_m3"]) == pytest.approx(row["panel_volume_m3"])
+    reloaded = model(result)
+    RoomProgramSection().conformance(reloaded, result[ROOMS_SECTION_ID])
+    row["volume_m3"] = -row["volume_m3"]
+    with pytest.raises(ValueError, match="reads back as"):
+        RoomProgramSection().conformance(reloaded, result[ROOMS_SECTION_ID])

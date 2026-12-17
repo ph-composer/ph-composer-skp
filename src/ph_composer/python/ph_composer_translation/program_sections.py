@@ -41,6 +41,8 @@ PERIODS = ("high", "standard", "basic", "minimum")
 END_USE = "HBPH_Process"
 #: How far, relatively, honeybee's `Room.floor_area` may sit from the Floor Face area Ruby measured.
 FLOOR_AREA_TOLERANCE = 1e-4
+#: How far, relatively, a reloaded Room's volume may sit from the one the report states.
+VOLUME_TOLERANCE = 1e-6
 
 
 def _mapping(value: object, label: str) -> Mapping[str, Any]:
@@ -459,6 +461,8 @@ class RoomRecord:
     name: str
     #: The Zone's Floor Face area, which honeybee multiplies the ProgramType's values per m² by.
     floor_area_m2: float
+    #: The volume the Programs view works the ProgramType's air changes over, or None where it shows none.
+    panel_volume_m3: float | None
     program_type_id: str
     number_bedrooms: float
     number_people: float
@@ -467,19 +471,27 @@ class RoomRecord:
     devices: tuple[RoomDevice, ...]
 
 
+def read_back_volume(room: Any) -> float:
+    """The Room's volume once PHX reads it from the HBJSON. `Model.from_dict` closes each Room within the Model's
+    tolerance, 1 cm in metres, and turns the Faces of one that closes outward; a Room built here does neither."""
+    tolerance = stack.load("honeybee.model").Model.UNITS_TOLERANCES["Meters"]
+    faces = [face.duplicate() for face in room.faces]
+    return float(stack.load("honeybee.room").Room(room.identifier, faces, tolerance).volume)
+
+
 @dataclass
 class TranslatedRoom:
     source: RoomRecord
     program_type: Any
     people: Any
     processes: tuple[Any, ...]
-    #: honeybee's `Room.volume`, which it and PHX multiply the ProgramType's air changes by, read once attached.
+    #: The Room's volume as PHX reads it back, which multiplies the ProgramType's air changes; set once attached.
     volume_m3: float = 0.0
 
 
 class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
     id = ROOMS_SECTION_ID
-    versions = frozenset({2})
+    versions = frozenset({3})
     object_type = TranslatedRoom
     requires = (PROGRAM_TYPES,)
     attaches = Attachment(ROOM, lambda item: item.source.zone_id)
@@ -511,6 +523,7 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
             zone_id,
             as_text(raw.get("name"), f"{label} name"),
             as_number(raw.get("floor_area_m2"), f"{label} floor_area_m2"),
+            _optional(raw.get("volume_m3"), f"{label} volume_m3"),
             as_text(raw.get("program_type_id"), f"{label} program_type_id"),
             as_number(raw.get("number_bedrooms"), f"{label} number_bedrooms"),
             as_number(raw.get("number_people"), f"{label} number_people"),
@@ -562,7 +575,7 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
         energy.people = room.people
         for process in room.processes:
             energy.add_process_load(process)
-        room.volume_m3 = host.volume
+        room.volume_m3 = read_back_volume(host)
 
     def result_fields(self, objects: Mapping[str, TranslatedRoom]) -> Mapping[str, JSONValue]:
         rows: list[JSONValue] = [
@@ -571,6 +584,7 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
                 "name": item.source.name,
                 "floor_area_m2": item.source.floor_area_m2,
                 "volume_m3": item.volume_m3,
+                "panel_volume_m3": item.source.panel_volume_m3,
                 "program_type_id": item.source.program_type_id,
                 "number_bedrooms": item.source.number_bedrooms,
                 "number_people": item.source.number_people,
@@ -584,7 +598,7 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
         """Every reported Room is in the reloaded model with its ProgramType, its People counts and Dwelling, and
-        its devices, and honeybee measures the floor area the report states."""
+        its devices, and honeybee measures the floor area and volume the report states."""
         rooms = {room.identifier: room for room in model.rooms}
         rows = fields.get("rooms")
         for row in rows if isinstance(rows, list) else []:
@@ -601,6 +615,11 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
                 room.floor_area, area, rel_tol=FLOOR_AREA_TOLERANCE, abs_tol=FLOOR_AREA_TOLERANCE
             ):
                 raise ValueError(f"Room {room.identifier} has {room.floor_area} m² of floor, not {area}")
+            volume = row.get("volume_m3")
+            if not isinstance(volume, (int, float)) or not math.isclose(
+                room.volume, volume, rel_tol=VOLUME_TOLERANCE, abs_tol=VOLUME_TOLERANCE
+            ):
+                raise ValueError(f"Room {room.identifier} reads back as {room.volume} m³, not {volume}")
             ph = energy.people.properties.ph
             if ph.number_bedrooms != row.get("number_bedrooms") or ph.number_people != row.get("number_people"):
                 raise ValueError(f"Room {room.identifier} lost its People counts")

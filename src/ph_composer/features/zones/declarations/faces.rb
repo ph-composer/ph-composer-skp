@@ -88,8 +88,8 @@ module PhComposer
           "zone_volumes" => Shapes.list(Shapes.object({
             "zone_path" => PATH,
             "volume_m3" => { "type" => %w[number null], "x-unit" => "m3" }
-          }), :description => "The volume each Zone's exported Faces enclose, honeybee's Room volume; null where " \
-                              "they do not close, or are not all drawn outward."),
+          }), :description => "The volume each Zone's exported Faces enclose, as its honeybee Room has it; null " \
+                              "where they do not close as one solid."),
           "assembly_usage" => AssemblyRegistration::USAGE
         }).freeze
         # A row as `list` returns it: whole, or with `fields` only its reference and those values.

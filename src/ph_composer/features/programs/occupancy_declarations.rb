@@ -51,7 +51,7 @@ module PhComposer
                                                    "the export." },
         "room_volume_m3" => VOLUME.merge("description" => "The volume its Faces the export writes enclose, which a " \
                                                           "Program's air changes multiply here and in the export; " \
-                                                          "null where they do not close."),
+                                                          "null where they do not close as one solid."),
         "floor_area_m2" => { "type" => "number", "x-unit" => "m2",
                              "description" => "Its Spaces' floor area, unweighted." },
         "icfa_m2" => { "type" => "number", "x-unit" => "m2", "description" => "Its Spaces' weighted area." },

@@ -349,8 +349,8 @@ module PhComposer
           end
         end
 
-        # The volume the Faces this section writes for `zone_entry` enclose: honeybee's Room volume, which a Program's
-        # air changes multiply; nil where honeybee cannot measure it (EnclosedVolume).
+        # The volume the Faces this section writes for `zone_entry` enclose, which a Program's air changes multiply;
+        # nil where they do not close as one solid (EnclosedVolume).
         def volume_m3(reader, zone_entry)
           EnclosedVolume.m3(written_faces(reader, zone_entry).map { |entry, _record| entry.geometry.loops_m })
         end

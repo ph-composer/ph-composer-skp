@@ -1270,9 +1270,9 @@
         people: null, lighting_w: null, ventilation_m3h: null, incomplete: [] } }, values);
   }
   var NO_BEDROOMS = "Enter the bedrooms of House: the Phius rule counts occupants from them.";
-  // What Ruby says of a Zone whose exported Faces leave a gap.
-  var NO_VOLUME = "The Faces the export writes for Corridor do not close with their fronts outward: " +
-    "give every Face a Face Type and a Face Boundary, close any gap and reverse any Face drawn inside out.";
+  // What Ruby says of a Zone whose exported Faces are not one solid (features/programs/missing_values.rb).
+  var NO_VOLUME = "The Faces the export writes for Corridor do not close as one solid. Give every Face a Face Type " +
+    "and a Face Boundary, close any gap, remove any Edge under 1 cm, and make each separate solid its own Zone.";
   // What Ruby says of a Zone with the residential default in no Dwelling (features/programs/missing_values.rb).
   function noDwelling(name) {
     var people = name + " is in no Dwelling, so the Phius occupancy rule has no occupants.";

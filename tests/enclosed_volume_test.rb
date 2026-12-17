@@ -3,60 +3,63 @@
 require_relative "test_helper"
 
 # The volume a Zone's Faces enclose, over the ways a Zone can be drawn. The cases go to a golden with the volume Ruby
-# gives each, so tests/python/test_enclosed_volume.py can hold honeybee's own Room volume to them.
+# gives each, so tests/python/test_enclosed_volume.py can hold the Room PHX reads back to them, and
+# tests/python/test_program_phx_round_trip.py its airflow in METr.
 class EnclosedVolumeTest < PhComposerTestCase
   include FixtureFiles
 
   FIXTURE = File.join(TESTS_ROOT, "fixtures", "zones", "enclosed_volumes.json")
 
-  def test_every_case_gives_the_volume_or_none_and_writes_the_golden
-    plain = box
+  def test_one_solid_has_a_volume_whichever_way_its_faces_are_drawn_and_writes_the_golden
     split = box(:split_west => true)
     cases = {
-      "box" => [plain, 60.0],
-      "box turned inside out" => [inside_out(plain), 60.0],
-      "box with one Face turned in" => [turned(plain, 1), 60.0],
+      "box" => [box, 60.0],
+      "box turned inside out" => [inside_out(box), 60.0],
+      "box with one Face turned in" => [turned(box, 1), 60.0],
       "cube about the origin, three Faces turned in" => [cube_turned_in, 64.0],
       "wall split beside an unsplit floor" => [split, 60.0],
-      "split wall, turned inside out" => [inside_out(split), nil],
-      "split wall, one Face turned in" => [turned(split, 1), nil],
-      "no roof" => [plain.reject.with_index { |_face, index| index == 1 }, nil],
-      "open at both ends" => [plain.first(2) + plain.last(2), nil],
-      "a partition inside" => [plain + [[[[10, 22, 3], [14, 22, 3], [14, 22, 6], [10, 22, 6]]]], nil],
+      "split wall, turned inside out" => [inside_out(split), 60.0],
+      "split wall, one Face turned in" => [turned(split, 1), 60.0],
+      "a corner on one side of a straight Edge" => [corner_on_one_side, 60.0],
+      "a Face 5 mm out of place" => [nudged(5e-3), 60.0],
       "L-shaped in plan" => [l_shape, 42.0],
-      "only the three far Faces" => [[plain[1], plain[3], plain[5]], nil],
-      "two boxes" => [plain + box(:x0 => 20.0), 120.0],
-      "two boxes, one turned inside out" => [plain + inside_out(box(:x0 => 20.0)), 120.0],
-      "two boxes, one split, the other turned inside out" => [split + inside_out(box(:x0 => 20.0)), nil],
-      "two boxes that overlap" => [plain + box(:x0 => 12.0, :y0 => 22.0), nil],
-      "two boxes that overlap in line" => [plain + box(:x0 => 12.0), nil],
-      "a box in the corner of an L" => [l_shape + box(:x0 => 12.5, :y0 => 22.5, :width => 1.0, :depth => 1.0), 45.0],
-      "a void inside" => [plain + inside_out(void), 59.0],
-      "a void drawn as a solid" => [plain + void, 59.0],
-      "a void beside a split wall" => [split + inside_out(void), 59.0],
-      "a void drawn as a solid beside a split wall" => [split + void, nil],
       "a courtyard" => [courtyard, 48.0],
-      "no Faces" => [[], nil]
+      "a courtyard turned inside out" => [inside_out(courtyard), 48.0]
     }
     rows = cases.map do |name, (faces, volume)|
       found = PhComposer::EnclosedVolume.m3(faces)
-      volume ? assert_in_delta(volume, found, 1e-9, name) : assert_nil(found, name)
-      { "name" => name, "faces" => faces, "volume_m3" => found&.round(9) }
+      assert_in_delta volume, found, name.include?("5 mm") ? 0.1 : 1e-9, name
+      { "name" => name, "faces" => faces, "volume_m3" => found.round(9) }
     end
     write_or_compare(FIXTURE, { "cases" => rows })
   end
 
-  # Corners that differ in the last digit, as a floor inside a Space Group gives beside its Zone's walls, still close.
-  def test_corners_that_do_not_meet_exactly_close_while_the_faces_are_drawn_outward
-    nudged = lambda do |by|
-      box.each_with_index.map do |loops, index|
-        index.zero? ? loops.map { |loop| loop.map { |x, y, z| [x + by, y - by, z] } } : loops
-      end
-    end
-    assert_in_delta 60.0, PhComposer::EnclosedVolume.m3(nudged.call(1e-12)), 1e-6
-    assert_in_delta 60.0, PhComposer::EnclosedVolume.m3(nudged.call(5e-5)), 1e-2
-    assert_nil PhComposer::EnclosedVolume.m3(nudged.call(1e-3)), "a gap of a millimetre"
-    assert_nil PhComposer::EnclosedVolume.m3(inside_out(nudged.call(1e-12))), "honeybee would not turn these"
+  def test_anything_but_one_closed_solid_has_none
+    beside = box(:x0 => 20.0)
+    over = box(:x0 => 12.0, :y0 => 22.0)
+    {
+      "no Faces" => [],
+      "no roof" => box.reject.with_index { |_face, index| index == 1 },
+      "open at both ends" => box.first(2) + box.last(2),
+      "only the three far Faces" => box.values_at(1, 3, 5),
+      "a Face 12 mm out of place" => nudged(1.2e-2),
+      "a partition inside" => box + [[[[10, 22, 3], [14, 22, 3], [14, 22, 6], [10, 22, 6]]]],
+      "an Edge of 6 mm" => prism([[10, 20], [14, 20], [14, 22], [14.006, 22], [14.006, 25], [10, 25]]),
+      "two boxes" => box + beside,
+      "two boxes, one turned inside out" => box + inside_out(beside),
+      "two boxes that share a wall" => box + box(:x0 => 14.0),
+      "two boxes that cross" => box + over,
+      "two boxes that cross where both have corners" => by_the_metre(box) + by_the_metre(over),
+      "a box in the corner of an L" => l_shape + box(:x0 => 12.5, :y0 => 22.5, :width => 1.0, :depth => 1.0),
+      "a void inside" => box + inside_out(void),
+      "a void drawn as a solid" => box + void
+    }.each { |name, faces| assert_nil PhComposer::EnclosedVolume.m3(faces), name }
+  end
+
+  # honeybee's own sum is about the origin, so a gap within the tolerance moves it more the further off a Zone stands.
+  def test_a_gap_within_the_tolerance_counts_the_same_wherever_the_zone_stands
+    far = nudged(5e-3).map { |loops| loops.map { |loop| loop.map { |x, y, z| [x + 3000, y + 4000, z] } } }
+    assert_in_delta PhComposer::EnclosedVolume.m3(nudged(5e-3)), PhComposer::EnclosedVolume.m3(far), 1e-6
   end
 
   private
@@ -111,6 +114,32 @@ class EnclosedVolumeTest < PhComposerTestCase
     outer = box
     floor, roof = [0, 1].map { |index| outer[index] + inner[index] }
     [floor, roof, *outer.drop(2), *inside_out(inner.drop(2))]
+  end
+
+  # The box with its east wall moved out and up by as much.
+  def nudged(by)
+    box.each_with_index.map do |loops, index|
+      index == 3 ? loops.map { |loop| loop.map { |x, y, z| [x + by, y, z + by] } } : loops
+    end
+  end
+
+  # The box with a corner halfway along its floor's south Edge, where the wall has none.
+  def corner_on_one_side
+    floor, *others = box
+    [[floor[0].flat_map { |point| point == [14.0, 20.0, 3.0] ? [point, [12.0, 20.0, 3.0]] : [point] }], *others]
+  end
+
+  # The Faces with a corner at every metre of every Edge.
+  def by_the_metre(faces)
+    faces.map do |loops|
+      loops.map do |loop|
+        loop.each_index.flat_map do |at|
+          from = loop[at - 1]
+          steps = from.zip(loop[at]).map { |a, b| (b - a).abs }.max.round
+          (0...steps).map { |step| from.zip(loop[at]).map { |a, b| a + ((b - a) * step / steps) } }
+        end
+      end
+    end
   end
 
   def inside_out(faces)

@@ -34,8 +34,8 @@ module PhComposer
       # The rows each section's Python half adds to the result, by section and field: what conformance reads back
       # and, for the set points, what the report shows. The Python tests hold their rows to these keys.
       RESULT_FIELDS = {
-        ROOMS => { "rooms" => %w[zone_id name floor_area_m2 volume_m3 program_type_id number_bedrooms
-                                 number_people dwelling_identifier num_dwellings device_count] },
+        ROOMS => { "rooms" => %w[zone_id name floor_area_m2 volume_m3 panel_volume_m3 program_type_id
+                                 number_bedrooms number_people dwelling_identifier num_dwellings device_count] },
         SCHEDULES => { "schedules" => %w[id days_per_week weeks_per_year period_count] },
         PROGRAM_TYPES => { "program_types" => %w[id people_per_area lighting_watts_per_area] },
         SET_POINTS => { "set_points" => %w[export_identifier name winter_c summer_c],
@@ -51,7 +51,7 @@ module PhComposer
       module_function
 
       def install(feature)
-        feature.export_contributor(ROOMS, :section_version => 2, :requires => [ZONES, FACES, SPACES, CERTIFICATION],
+        feature.export_contributor(ROOMS, :section_version => 3, :requires => [ZONES, FACES, SPACES, CERTIFICATION],
                                           :result => ROOMS_RESULT, :preflight => ProgramPreflight::NAME,
                                           :entity_projections => CLAIMS,
                                           :projection => method(:plan)) { |reader| plan(reader).rooms }

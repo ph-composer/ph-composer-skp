@@ -11,8 +11,8 @@ module PhComposer
 
       # One Zone's inputs: its id, Segment id, assignment, its Room's Floor Face area and volume (`room_floor_area_m2`
       # and `room_volume_m3`, what honeybee and PHX multiply a value per floor area and the air changes by; the volume
-      # nil where the Faces do not close), and its Spaces' sums (unweighted floor area, iCFA, the airflow mode and its
-      # supply and extract sums, m³/h).
+      # nil where the Faces do not close as one solid), and its Spaces' sums (unweighted floor area, iCFA, the airflow
+      # mode and its supply and extract sums, m³/h).
       Zone = Struct.new(:id, :segment_id, :assignment, :room_floor_area_m2, :room_volume_m3, :floor_area_m2, :icfa_m2,
                         :airflow_mode, :supply_m3h, :extract_m3h, keyword_init: true)
 

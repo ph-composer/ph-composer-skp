@@ -119,7 +119,7 @@ module PhComposer
                                      "Spaces with more floor than its Floor Faces, which are all the value " \
                                      "multiplies.",
       "programs.zone_volume_open" => "A Zone whose Program sets air changes has Faces that do not close " \
-                                     "with their fronts outward, so its airflow exports wrong.",
+                                     "as one solid, so its airflow can export wrong.",
       "programs.counts_missing" => "A Dwelling whose Zones use a Phius rule has no bedrooms or occupants, so it " \
                                    "exports with none.",
       "programs.equipment_set_non_residential" => "A Zone carries an Equipment Set in a non-residential Building " \
