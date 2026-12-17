@@ -103,7 +103,8 @@ module PhComposer
         return none if polygon.length < 3
 
         area = polygon_area(polygon)
-        return none if area <= 0.0 || within_tolerance?([polygon], area, point_tolerance_m)
+        return none if area <= 0.0
+        return none if too_small?(polygon) && touching?([subject], [clip], point_tolerance_m)
 
         cut(basis, subject, clip, polygon, area)
       end
@@ -133,13 +134,12 @@ module PhComposer
       def laid_over(subject, clip, basis, point_tolerance_m)
         subject, clip = [subject, clip].map { |loops| loops.map { |loop| PolygonOverlay.corners(loop) } }
         parts = PolygonOverlay.call(subject, clip, ROUNDOFF_M)
-        # Corners that differ by about the roundoff itself can leave the overlay without an answer. Whether the
-        # Faces meet at all is then read at the point tolerance, so two that only touch are never reported.
-        meeting = parts || PolygonOverlay.call(subject, clip, point_tolerance_m)
-        if meeting&.shared&.all? { |part| within_tolerance?(part, PolygonOverlay.area(part), point_tolerance_m) }
-          return none
+        # Corners that differ by about the roundoff itself can leave the overlay without an answer.
+        if parts.nil? || parts.shared.any? { |part| part_too_small?(part) }
+          return none if touching?(subject, clip, point_tolerance_m)
         end
         return unsupported("the two outlines could not be compared") unless parts
+        return none if parts.shared.empty?
 
         area = parts.shared.sum { |part| PolygonOverlay.area(part) }
         return sliver(area) if parts.to_a.flatten(1).any? { |part| part_too_small?(part) }
@@ -159,12 +159,12 @@ module PhComposer
                    :area_m2 => area, :left_remainders_m => left_rest, :right_remainders_m => right_rest)
       end
 
-      # Whether a shared region is only as wide as the point tolerance, judged by its mean width: twice its
-      # area over the length of its outline. Zones drawn edge to edge overlap by that much, and so do
-      # Faces this solver has already paired, so it is no contact and no overlap.
-      def within_tolerance?(loops, area, tolerance_m)
-        outline = loops.sum { |loop| loop.zip(loop.rotate).sum { |from, to| distance(from, to) } }
-        2.0 * area <= outline * tolerance_m
+      # Whether two outlines share nothing once points closer than the point tolerance are one point. Zones
+      # drawn edge to edge overlap by that much, and so do Faces this solver has already paired. A place that
+      # is wider keeps its corners apart, so it is still shared.
+      def touching?(subject, clip, point_tolerance_m)
+        parts = PolygonOverlay.call(subject, clip, point_tolerance_m)
+        !parts.nil? && parts.shared.empty?
       end
 
       def part_too_small?(part)
@@ -506,7 +506,7 @@ module PhComposer
         Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :laid_over, :within_tolerance?, :part_too_small?, :outlines_to_draw,
+      private_class_method :shared_region, :laid_over, :touching?, :part_too_small?, :outlines_to_draw,
                            :outline_partition, :without, :convex_partition, :convex_shape?, :cut, :remainder_too_small?,
                            :connected, :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,

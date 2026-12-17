@@ -86,6 +86,17 @@ class ZoneOverlapTest < PhComposerTestCase
     assert_equal :same_normal, between(wall(0, 4, 0, 3), wall(3.99994, 8, 0, 3)).kind
   end
 
+  # A narrow strip that widens somewhere is a real overlap, however little its width averages.
+  def test_an_overlap_wider_than_the_point_tolerance_in_one_place_is_reported
+    tapered = [[0, 3.99996, 0], [0, 8, 0], [0, 8, 10], [0, 4, 10]]
+    bumped = [[9.99999, 0], [20, 0], [20, 10], [9.99999, 10], [9.99999, 5.01], [9.99, 5.01], [9.99, 5], [9.99999, 5]]
+
+    assert_equal :sliver, between(wall(0, 4, 0, 10), capture(tapered.reverse, [-1, 0, 0])).kind
+    assert_equal :same_normal, between(wall(0, 4, 0, 10), capture(tapered, [1, 0, 0])).kind
+    assert_equal :sliver, between(flat(box(0, 0, 10, 10)), flat(bumped, :facing => :down)).kind
+    assert_equal :same_normal, between(flat(box(0, 0, 10, 10)), flat(bumped)).kind
+  end
+
   # Corners about 1e-9 m apart leave the overlay without an answer. Zones that only touch there once read as
   # a shape Solve cannot cut.
   def test_a_concave_outline_touched_within_about_the_roundoff_is_no_contact
