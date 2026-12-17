@@ -328,7 +328,8 @@ Outdoors and Ground wall the grade crosses, in one Undo step.
    nothing. Its optional `results`, such as `["left", "exempt"]`, pages only those walls. The view command
    `ph_composer.zones.grade.show` draws the grade line in the viewport for the same params, solid where it cuts and
    dashed on a wall left whole, and `grade.hide` clears it; any change to the Model clears it too. After a split,
-   `ph_composer.zones.grade.select_ground` selects every Ground wall, ready for an Assembly.
+   `ph_composer.zones.grade.select_ground` selects every Ground wall, ready for an Assembly. Send it the grade and
+   Zones alone; `not_selected` counts walls outside the Group open for editing.
 
 ### Building Segment membership
 

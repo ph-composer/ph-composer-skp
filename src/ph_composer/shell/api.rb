@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 168
+    MINOR = 169
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1004,7 +1004,9 @@ module PhComposer
       { "minor" => 168, "date" => "2026-12-17",
         "change" => "ph_composer.library.compare gives each library row its state against the Model and " \
                     "ph_composer.library.import imports chosen rows in one Undo step; resolution compares only the " \
-                    "fields a row gives, and replacements write only those; library.comparison_changed." }
+                    "fields a row gives, and replacements write only those; library.comparison_changed." },
+      { "minor" => 169, "date" => "2026-12-17",
+        "change" => "ph_composer.zones.grade.select_ground answers not_selected." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
