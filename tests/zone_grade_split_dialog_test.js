@@ -122,7 +122,7 @@ test("a saved height fills the dialog, and the plan and the line are asked 300 m
   d.wait();
   var expected = { grade: { height_m: 0.9 }, zones: [{ zone_id: "zon_AAAAAAAAAAAA", zone_path: [100] }] };
   assert.deepStrictEqual(plain(d.last(PREFIX + "plan").params),
-    Object.assign({ results: ["left", "exempt"], limit: 200 }, expected));
+    Object.assign({ results: ["left", "exempt"], limit: 500 }, expected));
   assert.deepStrictEqual(plain(d.last(PREFIX + "show").params), expected);
   assert.strictEqual(d.root().querySelector(".phc-grade-split-zones").textContent, "1 checked Zone");
   assert.strictEqual(d.button("Height").getAttribute("aria-pressed"), "true");
@@ -272,3 +272,68 @@ test("a change to the Model asks again; Cancel clears the line; put away while w
     assert.strictEqual(pending.sent.length, sent);
     assert.strictEqual(pending.root(), null);
   });
+
+test("a height that does not read is no grade, and Escape in the field puts the plan back on the last value",
+  function () {
+    var d = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
+    var hides = d.asked(PREFIX + "hide").length;
+    d.type("abc");
+    assert.strictEqual(d.button("Split walls").disabled, true, "nothing is split while the height does not read");
+    assert.strictEqual(d.asked(PREFIX + "hide").length, hides + 1, "the line goes with it");
+    d.click("Split walls");
+    assert.strictEqual(d.asked(PREFIX + "split").length, 0);
+
+    d.type("2");
+    d.wait();
+    assert.strictEqual(d.last(PREFIX + "plan").params.grade.height_m, 2);
+    d.root().querySelector("input").listeners.keydown({ key: "Escape", preventDefault: function () {} });
+    d.wait();
+    assert.strictEqual(d.root().querySelector("input").value, "1");
+    assert.strictEqual(d.last(PREFIX + "plan").params.grade.height_m, 1);
+  });
+
+test("a plan still on its way when the grade changes never enables Split walls for the new grade", function () {
+  var d = dialog().planned(null);
+  var earlier = d.last(PREFIX + "plan");
+  d.type("2");
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 }, earlier);
+  assert.strictEqual(d.button("Split walls").disabled, true);
+  assert.deepStrictEqual(d.lines(), ["Reading the walls…"]);
+});
+
+test("every page of walls left whole and left out is read before the lists show", function () {
+  var d = dialog().planned(null);
+  var row = function (zone, result) {
+    return { reference: WALL, zone_name: zone, result: result, changes: false, joins: null,
+      reason: result === "left" ? { code: "grade.touches_zone", message: "Run Solve first." } : null };
+  };
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [row("Zone A", "left")], next_cursor: "next", total: 2 });
+  assert.deepStrictEqual(d.lines(), ["Reading the walls…"]);
+  assert.strictEqual(d.last(PREFIX + "plan").params.cursor, "next");
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [row("Zone B", "exempt")], next_cursor: null, total: 2 });
+  assert.deepStrictEqual([d.rows(0), d.rows(1)], [[["Zone A", "Run Solve first."]], [["Zone B"]]]);
+});
+
+test("a wall outside the checked Zones is not left out, and the dialog says which walls it takes", function () {
+  var d = dialog().open([{ zone_id: "zon_BBBBBBBBBBBB", zone_path: [200] }]);
+  d.answer(PREFIX + "get", { grade: { kind: "height", height_m: 1, surface_paths: [] }, missing: [],
+    surface_label: null });
+  d.wait();
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+  d.click("Leave out selected walls");
+  d.answer("ph_composer.zones.faces.selection", { faces: [], targets: [
+    { reference: WALL, expected_values: { face_type: "Wall", boundary_condition: "Outdoors" } }] });
+  d.wait();
+  assert.strictEqual(d.last(PREFIX + "plan").params.exempt, undefined);
+  assert.match(d.status(), /in the checked Zones/);
+});
+
+test("Escape waits for a split on its way", function () {
+  var d = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
+  d.click("Split walls");
+  d.root().listeners.cancel({ preventDefault: function () {} });
+  assert.ok(d.root(), "the dialog stays while the split is answered");
+  d.settle({ status: "completed", effect: "committed", value: { summary: summary(), left: [], left_total: 0 } });
+  assert.strictEqual(d.root(), null);
+  assert.strictEqual(d.notices.length, 1);
+});

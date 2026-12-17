@@ -159,7 +159,7 @@ State: built 2026-12-17, [PR #850](https://github.com/ph-composer/ph-composer-sk
 
 ### GS-04: the dialog
 
-State: built 2026-12-17, PR_GS04. Host rows GS06 and GS07 owed, recipe in the sweep packet's host rows owed; changes
+State: built 2026-12-17, [PR #852](https://github.com/ph-composer/ph-composer-skp/pull/852). Host rows GS06 and GS07 owed, recipe in the sweep packet's host rows owed; changes
 GS-D46 to GS-D53. Browser check `tools/ui-preview/grade_split_checks.cjs`.
 
 - New: `html/features/zones/grade_split.js`; the icon button in the Zones page header (`overview.js`); add the file to

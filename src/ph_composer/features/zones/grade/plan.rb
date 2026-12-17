@@ -461,17 +461,22 @@ module PhComposer
         end
 
         # The Floor's outer corners, the middle of each triangle the host draws it with, and the middle of its
-        # corners where that lies on the Floor, in world metres.
+        # corners where that lies on the Floor, not in a hole of it, in world metres.
         def floor_points(occurrence)
           transform = occurrence.transform
           mesh = occurrence.entity.mesh(0)
           middles = mesh.polygons.map do |polygon|
             middle(polygon.map { |index| FaceCapture.point_m(mesh.point_at(index.abs).transform(transform)) })
           end
-          corners = FaceCapture.measure(occurrence.entity, transform).loops_m.first
-          centre = middle(corners)
-          plan = corners.map { |point| point.first(2) }
-          corners + middles + (inside?(plan, centre.first(2)) ? [centre] : [])
+          outer, *holes = FaceCapture.measure(occurrence.entity, transform).loops_m
+          centre = middle(outer)
+          on_floor = inside?(plan_loop(outer), centre.first(2)) &&
+                     holes.none? { |hole| inside?(plan_loop(hole), centre.first(2)) }
+          outer + middles + (on_floor ? [centre] : [])
+        end
+
+        def plan_loop(loop)
+          loop.map { |point| point.first(2) }
         end
 
         def middle(points)

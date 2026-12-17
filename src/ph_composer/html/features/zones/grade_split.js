@@ -15,7 +15,8 @@ function (ui, requests, unitField, fields, units) {
   "use strict";
   var PREFIX = "ph_composer.zones.grade.";
   var WAIT_MS = 300;
-  var LISTED = 200;
+  // The walls left whole and left out are read a page at a time, every page, so neither list is cut short.
+  var LISTED = 500;
   var HEIGHT = fields.with(fields.LENGTH_M, { label: "Grade height", allowNegative: true });
   var NOTHING = "Every wall already matches this grade.";
   var NO_SURFACE = "Select the grade surface in SketchUp, then Use selection.";
@@ -90,7 +91,10 @@ function (ui, requests, unitField, fields, units) {
     this.kindButtons.height.classList.add("phc-setting-choice");
     this.kindButtons.surface.classList.add("phc-setting-choice");
     part.appendChild(choice);
-    this.heightField = new unitField.UnitField({ field: HEIGHT });
+    // Escape in the field puts its last value back, and the plan follows it.
+    this.heightField = new unitField.UnitField({ field: HEIGHT, onCancel: function (value) {
+      self.problem = ""; self.height = value; self.changed();
+    } });
     this.heightField.input.addEventListener("input", function () { self.typed(); });
     this.heightRow = ui.element("label", "phc-grade-split-height");
     this.heightRow.appendChild(ui.element("span", "", "Height"));
@@ -112,11 +116,11 @@ function (ui, requests, unitField, fields, units) {
     this.changed();
   };
 
-  /* A height typed and read; one that does not read waits, with its message under the field. */
+  /* A height typed and read. One that does not read is no grade: the plan and the line go until it does, so
+     Split walls never writes a grade other than the one shown. */
   GradeSplit.prototype.typed = function () {
     var parsed = this.heightField.input.value.trim() ? this.heightField.parse() : { ok: true, value: null };
-    if (!parsed.ok) { this.problem = parsed.message; this.paint(); return; }
-    this.problem = ""; this.height = parsed.value;
+    this.problem = parsed.ok ? "" : parsed.message; this.height = parsed.ok ? parsed.value : null;
     this.changed();
   };
 
@@ -132,10 +136,11 @@ function (ui, requests, unitField, fields, units) {
     return params;
   };
 
-  /* Each change waits WAIT_MS for the next before asking; the last question is the one answered. */
+  /* Each change waits WAIT_MS for the next before asking; the last question is the one answered. A plan still on
+     its way is for the grade before the change, so it is forgotten at once. */
   GradeSplit.prototype.changed = function () {
     var self = this;
-    this.plan = null; this.message = "";
+    this.plan = null; this.reading = null; this.message = ""; delete this.asked.plan;
     this.stopWaiting();
     this.paint();
     if (!this.params()) { this.viewport.send(PREFIX + "hide", {}); return; }
@@ -150,9 +155,15 @@ function (ui, requests, unitField, fields, units) {
   GradeSplit.prototype.ask = function () {
     var params = this.params();
     if (!params || !this.dialog) return;
-    this.asked.plan = this.reads.send(PREFIX + "plan", Object.assign({ results: ["left", "exempt"], limit: LISTED },
-      params));
+    this.reading = null;
+    this.page(params, null);
     this.viewport.send(PREFIX + "show", params);
+  };
+
+  GradeSplit.prototype.page = function (params, cursor) {
+    var asked = Object.assign({ results: ["left", "exempt"], limit: LISTED }, params);
+    if (cursor) asked.cursor = cursor;
+    this.asked.plan = this.reads.send(PREFIX + "plan", asked);
   };
 
   /* Each snapshot: the answers asked for, the split's outcome, and a Model that moved under the open dialog. */
@@ -178,7 +189,7 @@ function (ui, requests, unitField, fields, units) {
   GradeSplit.prototype.answered = function (name, outcome) {
     var value = outcome.value;
     if (outcome.status !== "completed") {
-      if (name === "plan") this.plan = null;
+      if (name === "plan") { this.plan = null; this.reading = null; }
       this.message = outcome.message || "The grade could not be read.";
       return;
     }
@@ -188,7 +199,11 @@ function (ui, requests, unitField, fields, units) {
       return this.changed();
     }
     if (name === "walls") return this.leaveOut(value.targets);
-    this.plan = value; this.message = "";
+    // The summary comes with the first page; later pages add their walls, and the plan stands once all are read.
+    var reading = this.reading || { summary: value.summary, walls: [] };
+    reading.walls = reading.walls.concat(value.walls);
+    if (value.next_cursor) { this.reading = reading; this.page(this.params(), value.next_cursor); return; }
+    this.reading = null; this.plan = reading; this.message = "";
   };
 
   /* The grade used last fills the dialog; its surface is held unless it is gone. */
@@ -207,18 +222,24 @@ function (ui, requests, unitField, fields, units) {
     this.changed();
   };
 
-  /* The selected walls a split may leave out: Outdoors and Ground walls, each taken back from `include`. */
+  /* The selected walls a split may leave out: Outdoors and Ground walls of the Zones it reads, each taken back from
+     `include`. */
   GradeSplit.prototype.leaveOut = function (targets) {
-    var self = this, added = 0;
+    var self = this, added = 0, zones = this.zones.map(function (zone) { return JSON.stringify(zone.zone_path); });
     (targets || []).forEach(function (target) {
       var values = target.expected_values || {};
       if (values.face_type !== "Wall" || WALL_BOUNDARIES.indexOf(values.boundary_condition) < 0) return;
+      if (zones.length && zones.indexOf(JSON.stringify(target.reference.zone_path)) < 0) return;
       var id = key(target.reference);
       self.include = self.include.filter(function (reference) { return key(reference) !== id; });
       if (self.exempt.some(function (reference) { return key(reference) === id; })) return;
       self.exempt.push(target.reference); added += 1;
     });
-    if (!added) { this.message = "Select the Outdoors or Ground walls to leave out in SketchUp first."; return; }
+    if (!added) {
+      this.message = "Select the Outdoors or Ground walls to leave out in SketchUp first" +
+        (zones.length ? ", in the checked Zones." : ".");
+      return;
+    }
     this.changed();
   };
 
@@ -254,7 +275,8 @@ function (ui, requests, unitField, fields, units) {
 
   /* Cancel, the close icon and Escape: nothing is written, and the line goes. */
   GradeSplit.prototype.close = function () {
-    if (!this.dialog) return;
+    // A split on its way is answered in this dialog; Escape waits for it as Cancel and the close icon do.
+    if (!this.dialog || this.splitting.busy()) return;
     this.stopWaiting();
     this.reads.reset();
     this.viewport.send(PREFIX + "hide", {});

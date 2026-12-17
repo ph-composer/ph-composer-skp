@@ -284,6 +284,20 @@ class ZoneGradePlanTest < PhComposerTestCase
     assert_equal [0, 1], [pit, level].map { |summary| summary.fetch("floors_below_total") }
   end
 
+  # A shaft through the middle of the Floor, over a pit in the surface: the Floor round it is still below grade.
+  def test_a_floor_round_a_shaft_over_a_pit_is_below_grade
+    group = box("A", 100, [0, 0, 10, 10], :bottom => 0.5)
+    group.entities.erase_entities(group.entities.to_a.grep(Sketchup::Face).first)
+    group.entities << face(199, [[0, 10, 0.5], [10, 10, 0.5], [10, 0, 0.5], [0, 0, 0.5]], "A", 1, "Floor", "Outdoors",
+                           :holes => [[[4, 4, 0.5], [6, 4, 0.5], [6, 6, 0.5], [4, 6, 0.5]]])
+    ring = [[-2, -2, 12, 4, 1.0], [-2, 6, 12, 12, 1.0], [-2, 4, 4, 6, 1.0], [6, 4, 12, 6, 1.0]]
+    terrain = terrain_group(900, ring + [[4, 4, 6, 6, 0.0]])
+
+    summary = plan("grade" => { "surface" => [[terrain.persistent_id]] }).fetch("summary")
+
+    assert_equal 1, summary.fetch("floors_below_total")
+  end
+
   def test_results_pages_only_those_walls_and_the_summary_still_counts_every_wall
     group = box("A", 100, [0, 0, 4, 3])
     glue_window(group, group.entities.to_a.grep(Sketchup::Face)[2], [1, 0, 0.5], [2, 0, 1.5])
