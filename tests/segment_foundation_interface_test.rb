@@ -161,15 +161,13 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     assert_equal ["Slab on grade 1"], records.map { |row| row.fetch("name") }
   end
 
-  # A snapshot the export refuses (here an Edge under a singular transform) is named by the check that owns it; this
-  # one still names the missing value, which needs no geometry, and guesses nothing about Ground Faces.
+  # A snapshot the export refuses (here an Edge under a singular transform, in a Zone) is named by the check that owns
+  # it; this one still names the missing value, which needs no geometry, and guesses nothing about Ground Faces.
   def test_a_refused_snapshot_still_names_a_missing_value_and_nothing_about_ground
     reference
     house = segment_id("House")
     completed(save(house, { "interfaces" => [OPEN_SLAB] }))
-    edge = Sketchup::Edge.new(90, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
-    @model.entities << Sketchup::Group.new(91, Sketchup::Entities.new([edge]),
-                                           :transformation => Geom::Transformation.scaling(0, 1, 1))
+    box_group("Living").entities << singular_group
 
     assert_equal [[F::Codes::VALUE_MISSING, house]], rows.map { |row| row.values_at("code", "object_id") }
   end
@@ -262,6 +260,19 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     assert_empty rows
   end
 
+  # Shed, in ADU, has a Ground floor against Living's east edge, so that 4 m is a party line between Segments and not
+  # exposed: suggest reads every exported Zone, not only House's, and agrees with the export.
+  def test_another_segments_ground_floor_against_this_one_is_not_exposed
+    @model.entities << box(4000, "S", "Shed", "ADU", [5, 8, 0, 4])
+    reference
+    house = segment_id("House")
+    completed(save(house, { "interfaces" => [BLANK_SLAB] }))
+
+    found = query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"]).dig("interfaces", 0, "values")
+    assert_equal 32.0, found.fetch("exposed_perimeter_m")
+    assert_equal found, extract.document.dig("sections", SECTION, "records").first.fetch("values")
+  end
+
   # The Assembly is a Wall's, with Outdoors as its exterior and a ventilated cladding, so its own U-value carries
   # films both sides (1 / (3.75 + 0.13 + 0.13) = 0.2494). A Ground floor takes only the floor's inside film.
   def test_a_ground_floor_takes_its_assemblys_resistance_with_the_floor_film_alone
@@ -270,11 +281,21 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     assert_equal (1 / (3.75 + 0.17)).round(4), found.dig("values", "floor_u_w_m2k")
   end
 
+  # Suggest reads the Zones alone, so a refusal outside every Zone leaves its values as they were; the export
+  # preflight names that refusal (context/CONTRACTS.md, "Values from the Model").
+  def test_suggest_reads_only_the_zones
+    reference
+    house = segment_id("House")
+    completed(save(house, { "interfaces" => [OPEN_SLAB] }))
+    before = [query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"]), rows]
+    @model.entities << singular_group
+    assert_equal before, [query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"]), rows]
+    assert_nil before.first.fetch("unreadable")
+  end
+
   def test_suggest_names_why_the_model_cannot_be_read_and_refuses_an_unknown_segment
     reference
-    edge = Sketchup::Edge.new(90, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
-    @model.entities << Sketchup::Group.new(91, Sketchup::Entities.new([edge]),
-                                           :transformation => Geom::Transformation.scaling(0, 1, 1))
+    box_group("Living").entities << singular_group
     answer = query(F::SUGGEST, "id" => segment_id("House"), "types" => ["slab_on_grade"])
     refute_nil answer.fetch("unreadable")
     assert_equal "The Model cannot be read: #{answer.fetch('unreadable')}",
@@ -355,6 +376,16 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
 
   def metres(xyz)
     Geom::Point3d.new(*xyz.map { |value| value / 0.0254 })
+  end
+
+  # A Group holding one Edge under a singular transform, which the export refuses to read.
+  def singular_group
+    edge = Sketchup::Edge.new(90, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
+    Sketchup::Group.new(91, Sketchup::Entities.new([edge]), :transformation => Geom::Transformation.scaling(0, 1, 1))
+  end
+
+  def box_group(name)
+    @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) && entity.name == name }
   end
 
   # The document with the Building Segment ids adoption and create mint, which differ each run, renumbered by

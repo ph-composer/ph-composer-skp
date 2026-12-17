@@ -108,8 +108,8 @@ module PhComposer
       "id" => SEGMENT_ID,
       "interfaces" => SchemaShapes.list(FOUND, :description => "One per entry of types, in order."),
       "unreadable" => { "type" => %w[string null],
-                        "description" => "Why the Model could not be read, as the export would refuse it; null " \
-                                         "when it was read." }
+                        "description" => "Why the Zones could not be read, as the export would refuse them; null " \
+                                         "when they were read. Nothing outside the Zones is read." }
     }).freeze
 
     module_function

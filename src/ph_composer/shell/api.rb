@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 152
+    MINOR = 153
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -928,6 +928,10 @@ module PhComposer
                     "METr's nOcc and WUFI-Passive's OccupantQuantityUserDef; the source stays in the Model. A " \
                     "non-residential Segment with Zones and no average warns programs.average_occupants_missing." },
       { "minor" => 152, "date" => "2026-12-17",
+        "change" => "ph_composer.foundation_interface.segment.suggest and the foundation export preflight read the " \
+                    "Zones alone: unreadable names a refusal inside a Zone, and one elsewhere in the Model leaves " \
+                    "the values as they are." },
+      { "minor" => 153, "date" => "2026-12-17",
         "change" => "Multifamily lighting and plug loads, records and reads: the Building Segment extension " \
                     "ph_composer.programs.multifamily_loads and the Space extension ph_composer.programs.common_area " \
                     "(both required, claimed by programs.export.rooms, which reads them and exports nothing new); " \

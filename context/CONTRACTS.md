@@ -853,7 +853,7 @@ repair.
 A residential Building Segment with more than one dwelling unit takes its lighting and plug loads under Phius's
 multifamily rules (2024 Certification Guidebook v25.1.0, 1.4.2.6, 1.4.4.8 and N-7): five annual loads, interior
 lighting, exterior lighting, garage lighting, plug loads and plug loads outside the envelope, each a whole kWh a year.
-`ph_composer.programs` owns them (`features/programs/multifamily/`). Since API 1.152 the records, the calculation and
+`ph_composer.programs` owns them (`features/programs/multifamily/`). Since API 1.153 the records, the calculation and
 the reads exist; the export does not write them yet, and a Segment's export is unchanged.
 
 - **Segment settings**, the structured extension `ph_composer.programs.multifamily_loads` (schema 1, `required`) on
@@ -2734,7 +2734,9 @@ Heated basement's depth and wall U-value, in pure Ruby over detached Face values
 Face type, boundary condition, world loops in metres, and the Assembly's construction resistance and thickness).
 `Live` reads those values from one captured snapshot through the Zones, Faces and Assemblies export projections
 (the Assemblies one is `{assembly_id, r_construction_m2k_w, thickness_m}` by id). The query, the checks and the
-export all call it, so the dialog and the file give the same numbers. Only exported Zones are read. The Model is
+export all call it, so the dialog and the file give the same numbers: the query and the checks capture a partial
+snapshot of every Zone and what is inside it (`keep` is `Zones::ExportProjection.zone_container?`), the export
+passes its whole one, and the two projections answer the same for each exported Zone. Only exported Zones are read. The Model is
 taken as drawn to the outside of the envelope. Lengths compare with a 1 mm tolerance.
 
 1. **Floors.** The Segment's Faces that are Floor and Ground. One interface covers them all. A Heated basement
@@ -2766,13 +2768,14 @@ values of a Suspended floor are never read from the Model.
 `ph_composer.foundation_interface.segment.suggest` takes a Segment `id` and up to three `types` in order (which
 floors each covers depends on the others) and answers one entry per type: `values`, `reasons` by key for each null,
 `zone_ids` and `floor_count` of the floors it covers, and a Heated basement's `wall_thicknesses_m`. Where the export
-would refuse the snapshot, `unreadable` holds why and every value is null with that reason. It refuses
-`target.not_found` and `record.unreadable` for the Segment. It reads the whole Model, so the panel asks on opening
-the settings, not on every refresh.
+would refuse what it reads of the Zones, `unreadable` holds why and every value is null with that reason; since API
+1.152 a refusal outside every Zone, which the export preflight names, no longer blanks the values. It refuses
+`target.not_found` and `record.unreadable` for the Segment. It reads every Zone, so the panel asks on opening the
+settings, not on every refresh.
 
-`ph_composer.foundation_interface.export_preflight` reads each exported Segment's Ground Faces from a snapshot, as
-`Zones::Faces::ExportProjection.segment_envelope` gives the Faces PHX keeps, and the Model's values from the same
-snapshot, and never blocks. When that snapshot is refused (the check that owns the refusal names it), the two Ground
+`ph_composer.foundation_interface.export_preflight` reads each exported Segment's Ground Faces from a snapshot of
+the Zones, as `Zones::Faces::ExportProjection.segment_envelope` gives the Faces PHX keeps, and the Model's values
+from the same snapshot, and never blocks. When that snapshot is refused (the check that owns the refusal names it), the two Ground
 rows are left out and `value_missing` still shows, from the entered values and defaults alone:
 
 | Code | When |
@@ -3097,8 +3100,11 @@ id number, so a Ventilator on two Rooms gives its ducts once (`tests/python/test
 Export reads one revision-bound `GeometrySnapshot`: one traversal recording each occurrence path
 and accumulated transform, with no live SketchUp objects. Its entries are Faces, Edges (world SI
 endpoints, vertex and Face ids within their container), Groups and ComponentInstances; Faces and
-Edges inside a cutting component are left out. Contributors project from it and never
-rescan the Model. A changed export-relevant revision discards the snapshot; selection and camera
+Edges inside a cutting component are left out, and their dictionaries are not read. Contributors project from it
+and never rescan the Model. `GeometrySnapshot.capture(scope, revision:, keep:)` takes a partial snapshot for a
+query or check that needs part of the Model: `keep` is given each Group's and ComponentInstance's detached
+dictionaries, and the snapshot holds each container it keeps and everything inside it, with the whole walk's paths
+and transforms, and reads no Face, Edge or definition outside them. Export always reads the whole Model. A changed export-relevant revision discards the snapshot; selection and camera
 neither enter it nor invalidate it. A contributor that reads another contributor's section names it
 in `requires:`; registration refuses a section that is not registered, or whose owner is neither
 the contributor's feature nor one that feature requires, with `registration.missing_dependency`.
