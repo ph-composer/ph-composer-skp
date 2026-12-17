@@ -854,7 +854,7 @@ A residential Building Segment with more than one dwelling unit takes its lighti
 multifamily rules (2024 Certification Guidebook v25.1.0, 1.4.2.6, 1.4.4.8 and N-7): five annual loads, interior
 lighting, exterior lighting, garage lighting, plug loads and plug loads outside the envelope, each a whole kWh a year.
 `ph_composer.programs` owns them (`features/programs/multifamily/`). Since API 1.153 the records, the calculation and
-the reads exist; since API 1.154 the Program export writes the loads in place of the single-family devices.
+the reads exist; since API 1.155 the Program export writes the loads in place of the single-family devices.
 
 - **Segment settings**, the structured extension `ph_composer.programs.multifamily_loads` (schema 1, `required`) on
   each Building Segment, written by Zones' `save_segment_settings` like every settings section: `method` (null for
