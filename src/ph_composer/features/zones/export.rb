@@ -190,6 +190,15 @@ module PhComposer
         left_out.any? { |zone_path| path.length > zone_path.length && path[0, zone_path.length] == zone_path }
       end
 
+      # Whether a container with these detached dictionaries holds a Zone record: the `keep` of a partial
+      # snapshot (Export::GeometrySnapshot.capture) that a reader of this section and the Faces section's
+      # projection takes when it needs only what is inside Zones. It holds every Zone, in a Building Segment or
+      # not, with everything inside it, so the two projections answer for each exported Zone as they do on the
+      # whole snapshot.
+      def zone_container?(dictionaries)
+        dictionaries.key?(ZONE_DICTIONARY)
+      end
+
       # Every Zone occurrence in the snapshot as [entry, record], in snapshot order, read once per export and
       # shared by every lookup below. Every caller gets the same pairs: read them, never change them.
       def zone_occurrences(reader)

@@ -379,6 +379,11 @@ ships the published formulas and typed limits, and takes location values from th
   3. With the panel closed, time `segment.suggest` three times on the 200-Zone building-versions file (`large-v1`).
      Offline it took 126 to 149 ms on a synthetic copy. Over 1 s, the plan reads only the Segment's Zones and their
      neighbours.
+- #782 FI-02b (PR pending), bridge only, panel closed, on an unsaved copy of the 27-Zone multifamily model on the PR
+  head: time `ph_composer.foundation_interface.segment.suggest` five times with its Segment's id and
+  `["heated_basement"]`, then with all three types. Before, 1,017 to 1,076 ms median; the target is under 200 ms.
+  The `values` match main's, and `unreadable` is null. Then time `ph_composer.foundation_interface.export_preflight`
+  three times, and once `segment.suggest` on `large-v1`.
 
 ## Host results, 2026-12-16
 

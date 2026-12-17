@@ -383,6 +383,8 @@ and `designer_license_number`, which reach METr.
 Since API 1.150 a blank foundation interface value follows the Model at every export, and
 `ph_composer.foundation_interface.segment.suggest` answers what the Model gives a Segment's interfaces of the given
 types, with a reason for each value not found ([CONTRACTS.md](CONTRACTS.md), "Values from the Model").
+Since API 1.151 it reads the Zones alone, so its `unreadable` names a refusal inside a Zone, and one elsewhere in the
+Model leaves the values as they are.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

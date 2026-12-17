@@ -433,7 +433,7 @@ types' at the outside of the envelope. The exposed perimeter leaves out edges ag
    `types` of its interfaces in order, for example `["heated_basement", "slab_on_grade"]`. Each answer has the
    `values` found and, for each value not found, its reason in `reasons`, with the Zones whose Ground floors it
    covers. A heated basement is measured inside its walls, by each wall's Assembly thickness
-   (`wall_thicknesses_m`). It reads the whole Model, so call it when you need the numbers, not in a loop.
+   (`wall_thicknesses_m`). It reads every Zone, so call it when you need the numbers, not in a loop.
 3. Write them with `ph_composer.zones.save_segment_settings`, the whole list in
    `extension_payloads["ph_composer.foundation_interface.segment"]`, each entry with exactly its type's values.
    Four entries, an unknown type, a missing or extra value, or a number out of range refuses `validation.failed`

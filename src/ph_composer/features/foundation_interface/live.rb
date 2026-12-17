@@ -3,21 +3,25 @@
 module PhComposer
   module FoundationInterface
     # Reads the Model for the foundation suggestion: the Faces of every exported Zone, as detached Suggestion::Face
-    # values, from one captured snapshot. The `segment.suggest` query and the checks capture their own; the export
-    # passes the reader it already holds, so the dialog and the file read the same values. Zones and Faces are read
-    # through their export sections' projections and Assemblies through theirs, which the export section declares
-    # in `requires:`; a Zone in no Building Segment is not read.
+    # values, from one captured snapshot. The `segment.suggest` query and the checks capture their own, of the Zones
+    # alone; the export passes the reader it already holds, of the whole Model, so the dialog and the file read the
+    # same values. Zones and Faces are read through their export sections' projections and Assemblies through
+    # theirs, which the export section declares in `requires:`; a Zone in no Building Segment is not read.
     module Live
       ZONES = Zones::ExportProjection::SECTION
       FACES = Zones::Faces::ExportProjection::SECTION
       CONSTRUCTIONS = Assemblies::ExportProjection::SECTION
+      ZONE_CONTAINER = Zones::ExportProjection.method(:zone_container?)
 
       module_function
 
-      # Yields a reader over a fresh snapshot of the Model, reading as the foundation export section, and returns
-      # the block's value. A snapshot or record the export would refuse raises its CodedError here too.
+      # Yields a reader over a fresh snapshot of every Zone and everything inside it, reading as the foundation
+      # export section, and returns the block's value. Nothing outside the Zones is read: on a 27-Zone Model the
+      # whole-Model snapshot took about 1 s on the host (context/CONTRACTS.md, "Values from the Model"). A Zone, Face
+      # or record the export would refuse raises its CodedError here too.
       def reading(request)
-        snapshot = Export::GeometrySnapshot.capture(request.scope, :revision => request.session.revision)
+        snapshot = Export::GeometrySnapshot.capture(request.scope, :revision => request.session.revision,
+                                                                   :keep => ZONE_CONTAINER)
         records = Export::RecordReader.new(request.engine, request.registry.catalog,
                                            :claims => Export::Collection.claims(request.registry),
                                            :reserved => Export::Collection.reserved(request.registry))
@@ -26,7 +30,7 @@ module PhComposer
       end
 
       # The `segment.suggest` answer: each of `types` as the Model gives it on Building Segment `segment_id`. Where
-      # the export would refuse the snapshot, every value has that reason and `unreadable` says why.
+      # the export would refuse what is read of the Zones, every value has that reason and `unreadable` says why.
       def answer(request, segment_id, types)
         found = reading(request) { |reader| suggest(reader, segment_id, types) }
         { "id" => segment_id, "interfaces" => found.map(&:to_h), "unreadable" => nil }

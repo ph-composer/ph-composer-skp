@@ -1,7 +1,7 @@
 # Foundation interface: build plan
 
 DATE: 2026-12-16
-STATUS: FI-U1 released, FI-01 merged, FI-02 implemented
+STATUS: FI-U1 released, FI-01 merged, FI-02 merged, FI-02b implemented
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 
@@ -158,6 +158,12 @@ row FI01. The host's export walk of the 200-Zone file alone measured 1.7 to 1.9 
 ([building-versions MEASUREMENT.md](../building-versions/MEASUREMENT.md)), so the call may pass 1 s there; reading
 only the Segment's Zones and their neighbours needs a partial snapshot capture, which is new core API, and waits for
 that number.
+
+FI-02b (2026-12-17): the host took 1,017 to 1,076 ms median for `segment.suggest` on a 27-Zone multifamily model, so
+the query and the checks now read a partial snapshot of the Zones alone (DECISIONS.md, FI-C4). Offline, with four
+cutting Windows a Zone, a 20,000-Edge CAD underlay and a 500-Face shading Group: 27 Zones 306 to 37 ms, 200 Zones 467
+to 210 ms; the bare 200-Zone boxes above 209 to 187 ms, of which `Suggestion.call` is about 100 ms, all one Heated
+basement with Ground Walls. Row FI01 re-times it on the host.
 
 ### FI-03: the panel section
 

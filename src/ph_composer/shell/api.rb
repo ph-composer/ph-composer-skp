@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 150
+    MINOR = 151
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -919,7 +919,11 @@ module PhComposer
                     "and exposed perimeter for every type, and a heated_basement's depth and wall U-value, with its " \
                     "area and perimeter measured inside its walls. ph_composer.foundation_interface.segment.suggest " \
                     "answers those values for a Segment and a list of types, with a reason for each one not found. " \
-                    "An export record's sources may be model, and value_missing gives the reasons." }
+                    "An export record's sources may be model, and value_missing gives the reasons." },
+      { "minor" => 151, "date" => "2026-12-17",
+        "change" => "ph_composer.foundation_interface.segment.suggest and the foundation export preflight read the " \
+                    "Zones alone: unreadable names a refusal inside a Zone, and one elsewhere in the Model leaves " \
+                    "the values as they are." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
