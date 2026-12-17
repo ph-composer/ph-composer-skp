@@ -96,6 +96,8 @@ Face types and boundary conditions follow Honeybee. A Zone owns its Face assignm
 | Boundary condition | What is on the other side of an envelope face: honeybee's `Outdoors`, `Ground`, `Adiabatic`, `Surface`, and honeybee-ph's `PhAdditionalZone`. Shown as Outdoors, Ground, To neighbour, Surface (set only by Solve adjacencies) and Attached zone |
 | Attached zone | A named unconditioned space outside the envelope (garage, attic, crawlspace) with one temperature reduction factor, initially 0.95. Zones owns the record kind and assigns it as a Face boundary condition. Maps to honeybee-ph `PhAdditionalZone` |
 | Ground depth | A per-Zone height, default the Model's z=0, below which the Classify tool suggests Ground |
+| Grade | Finished ground against the building, given as a height on the blue axis or as a grade surface. Split walls at grade cuts each Outdoors or Ground wall it crosses: Ground below the grade line, Outdoors above. Not Ground depth, which only guides Suggest classification |
+| Grade surface | Faces, Groups or components the user drew and selected as the grade, outside every Zone: one sloped Face, several, or a terrain. Upright Faces are read as steps |
 | Face record | The classification record on one face: face type, boundary condition, assembly id and Zone stamp. A retired pair can leave the boundary condition absent. Payload preservation and endpoint validity are distinct requirements, subject to native-host acceptance |
 | Face assignment | Writing a Face record through the context menu, Classify tool, Geometry view or Suggest classification |
 | Classify tool | The modal viewport tool that writes face records: palette in the panel, click, drag, Shift-click for connected coplanar faces, one Undo step per gesture |

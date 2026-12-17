@@ -6597,6 +6597,58 @@
         "src/ph_composer/features/zones/declarations/grade.rb",
         "tools/hostkit/grade_plan_check.rb"
       ]
+    },
+    {
+      "id": "GS01",
+      "label": "Split walls at grade on the host, bridge only (GradeWalkthrough in tools/examples/authoring/grade_walkthrough.rb, new unsaved file): a box on a sloped grade Face and an L-shaped Zone on a stepped one; GradeWalkthrough.split cuts each exterior wall but the one with a Window across grade, every piece's Face id unique, below Ground and above Outdoors with one cut_id per wall, below areas as the grade gives them, both Zones still manifold; one native Undo restores every wall, Face id and Window glue as setup left them, Redo applies the split again; a second split at another height cuts the pieces as they stand, and the same height again answers effect none with no new Undo step; save and reopen read the same walls",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/adjacency/face_split.rb",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "tools/examples/authoring/grade_walkthrough.rb"
+      ]
+    },
+    {
+      "id": "GS02",
+      "label": "Split walls at grade on the host, bridge only: the box's two Windows above grade are glued to the piece above after the split (host_side above, host_boundary Outdoors) whichever piece kept the original Face, each piece holding one reads opened (Face#area below its gross loop area), and neither Window moved (origin_m unchanged); the Window across grade leaves its wall whole with grade.component_below",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/adjacency/face_split.rb",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "tools/examples/authoring/grade_walkthrough.rb"
+      ]
+    },
+    {
+      "id": "GS03",
+      "label": "Split walls at grade on the host, bridge only: the box's upright corner Edge, carrying a dictionary as a Thermal Bridge record does, is split by the grade line into two Edges that both carry it, total length unchanged (tagged_edges)",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/adjacency/face_split.rb",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "tools/examples/authoring/grade_walkthrough.rb"
+      ]
+    },
+    {
+      "id": "GS04",
+      "label": "Split walls at grade on the host, bridge only: on the 200-Zone building-versions file, PhComposerGradePlanCheck.time_split splits every wall at 1 m in one call; report the time, and over 10 s report it before relying on the split for large models",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/adjacency/face_split.rb",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "tools/hostkit/grade_plan_check.rb"
+      ]
     }
   ]
 }

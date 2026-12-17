@@ -1,7 +1,7 @@
 # Split walls at grade
 
 DATE: 2026-12-16
-STATUS: GS-01 built; GS-02 to GS-04 not started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: GS-01 and GS-02 built; GS-03 and GS-04 not started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
 
@@ -20,7 +20,7 @@ in one Undo step. Walls on an open areaway can be left out. Running it again mov
 | Stage | Scope | Needs SketchUp to merge | State |
 | --- | --- | --- | --- |
 | GS-01 | Grade heights, wall lines and the plan query. Reads only | No; host row GS00 owed | Built, [PR #845](https://github.com/ph-composer/ph-composer-skp/pull/845) |
-| GS-02 | The action: cut, set boundaries, keep windows on their piece, exempt walls | Yes: GS01 to GS04 | Not started; needs GS-01 |
+| GS-02 | The action: cut, set boundaries, keep windows on their piece, exempt walls | No (GS-D34); host rows GS01 to GS04 owed | Built, [PR #848](https://github.com/ph-composer/ph-composer-skp/pull/848) |
 | GS-03 | Run again after the grade changes | Yes: GS05 | Not started; needs GS-02 |
 | GS-04 | The dialog, the lines in the viewport and the user guide | Yes: GS06, GS07 | Not started; needs GS-02 |
 

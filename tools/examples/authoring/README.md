@@ -46,6 +46,25 @@ uv run tools/hostkit/host_bridge.py save
 
 After a reopen, load the script and run `SegmentMembershipWalkthrough.verify`.
 
+## Split walls at grade
+
+`grade_walkthrough.rb` draws a box Zone on a sloped grade Face and an L-shaped Zone on a stepped one, glues
+opening components above and across grade, tags one corner Edge, then splits the walls and reports what SketchUp
+made: every wall piece, its record and area, each component's glue and whether its piece is opened, and the tagged
+Edges. Run it in a new, unsaved Model, one bridge call per step:
+
+```sh
+uv run tools/hostkit/host_bridge.py eval \
+  'load "/absolute/path/to/ph-composer/ph-composer-skp/tools/examples/authoring/grade_walkthrough.rb"; GradeWalkthrough.setup'
+uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split'
+uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.undo'
+uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.report'
+uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.redo'
+uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(1.8)'
+```
+
+The expected values are host rows GS01 to GS03 in the sweep packet's host recipes.
+
 ## Repairs: identity repair and limited Restore Zone
 
 `repair_walkthrough.rb` covers the two explicit Zone repairs. Run it in a fresh scratch Model:

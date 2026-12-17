@@ -2404,6 +2404,8 @@ pairing share one transaction. Geometry never selects an identity.
   piece gets a new id and the old endpoint is retired, after incoming references are checked.
 - Non-Surface core fields and `user_data` copy to the pieces; installed extension data follows its
   copy rules. Unsafe or unavailable extension data refuses the operation before any write.
+- Split walls at grade follows the same id rule for each wall it cuts, but extension data it cannot copy leaves
+  that wall whole, with the copy's refusal code as the wall's reason, rather than refusing the run (see "Grade").
 - Every copied adjacency is removed before new pairs are proposed. A surviving counterpart must be
   in the declared mutation scope or the operation refuses. Geometric similarity never keeps a pair.
 - Split identity repair keeps one identity, using the stored original endpoint path or an explicit
@@ -2478,7 +2480,9 @@ counted and skipped. The geometry is pure (`zones/grade/`), in each wall's own p
 - **What only the Model knows**, for a wall the split would change: the `target.*` refusal a write to it meets
   (`Occurrences.write_refusal`), a glued component whose definition bounds reach below the line
   (`grade.component_below`), and another Zone's Face that `Overlap.between` finds touching it
-  (`grade.touches_zone`). Each leaves the wall whole, with its reason.
+  (`grade.touches_zone`). A cut wall whose extension data cannot be copied to a new piece, tried with its own id
+  (`copy.rule_missing`, `extension.*` or `reference.invalid`). A component glued to a cut wall whose box middle lies
+  on no piece above (`grade.component_below`). Each leaves the wall whole, with its reason.
 
 `ph_composer.zones.grade.plan` answers, for a grade and optional `zones`, `exempt` and `include` Face
 references, a `summary` of every wall (counts by result, `boundary_changes`, `ground_wall_area_m2`, `unclassified`,
@@ -2487,6 +2491,31 @@ and the first 50 Outdoors Floors wholly below grade with their total) and a page
 areas below and above the line and `line_m`. A wall that already matches the grade is reported as it stands, with
 `changes` false. It reads only. `ph_composer.zones.grade.get` answers the saved grade and any saved surface path that
 no longer resolves, or now lies in another Building Version.
+
+`ph_composer.zones.grade.split` takes the same `grade`, `zones`, `exempt` and `include`, and an optional
+`expected_grade`, the saved grade as the caller read it; a different one refuses with `target.changed`. A locked
+active Building Version refuses the call (`target.locked`); a locked Zone is a wall left whole. It writes what the
+plan reads, in one step and one Undo entry named "Split Walls at Grade": every wall the plan changes, the
+exemptions and the grade setting. A run that changes no wall writes nothing, the setting included, and adds no
+Undo step. It answers the `summary` as the split left the walls, and `left`, the first 50 walls left whole with
+their reason, and `left_total`.
+
+- **A cut.** The preview fixes each piece's outline, a `fac_` id for every piece but one, each new id's copy of the
+  extension data, one `cut_id` for the wall, and the piece above that holds each glued component. The step
+  resolves every wall and checks its record, its outline by corners and each glued component's place before the
+  first cut; any difference is `target.changed`. It draws the line through `FaceSplit` with glued components
+  allowed, matches each piece the host made to exactly one planned outline by its corners, and checks that the
+  pieces keep the wall's area; anything else fails as `geometry.split_failed` and rolls the whole split back.
+- **Ids.** The piece left on the original Face keeps the Face id; every other piece takes the next id from the
+  preview. When no piece keeps the original Face, the old id is checked as Solve checks it. Each piece keeps the
+  wall's type, Assembly, `user_data` and extension data (its copy, on a new id), with the wall's `cut_id`: Ground
+  and `side` `below`, or Outdoors and `side` `above`. Every piece gets the Zone stamp.
+- **Glue.** The host leaves every glued component on the original Face, whichever piece that is. Each glued
+  component whose box middle lies in a piece above is glued to that piece; it must stay glued and must not move.
+- **Whole walls.** A wall wholly below grade is set to Ground, one wholly above to Outdoors, and one left out to
+  Outdoors with `{ "exempt": true }`. A wall taken back (`include`) loses that mark. The `cut_id` of an earlier cut
+  stays on a whole wall; until pieces are joined again (GS-03), a piece of an earlier cut is cut as it stands.
+- **Pairs.** A Face that becomes one side of a Surface pair, by a full match, a cut or a partition, loses `grade`.
 
 **Records.** The Face value `grade` is `{ "exempt": true }` for a wall the user left out, or
 `{ "cut_id": "grc_...", "side": "above" | "below" }` for one piece of a cut wall. It is not exported. The grade last
