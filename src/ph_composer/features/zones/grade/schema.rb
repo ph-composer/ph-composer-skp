@@ -6,6 +6,7 @@ module PhComposer
       # The shapes of the grade operations. The Face record's own `grade` value is Faces::GRADE_VALUE.
       module Schema
         PATH = Settings::PATH
+        RESULTS = %w[cut ground outdoors exempt left].freeze
         GRADE = Shapes.object({
           "height_m" => { "type" => "number", "x-unit" => "m",
                           "description" => "A flat grade: its height on the SketchUp blue axis." },
@@ -22,15 +23,32 @@ module PhComposer
           "exempt" => FACES.merge("description" => "Walls to leave out, whole and Outdoors, beside those left out " \
                                                    "before."),
           "include" => FACES.merge("description" => "Walls left out before to take back."),
+          "results" => { "type" => "array", "items" => { "type" => "string", "enum" => RESULTS },
+                         "description" => "Page only the walls with these results; the summary counts every wall." },
           "limit" => Pages::LIMIT, "cursor" => Pages::CURSOR
-        }, :optional => %w[zones exempt include limit cursor]).freeze
+        }, :optional => %w[zones exempt include results limit cursor]).freeze
+        # What grade.show and grade.select_ground read: a plan's inputs, with no page.
+        LINES_PARAMS = Shapes.object(PLAN_PARAMS.fetch("properties").slice("grade", "zones", "exempt", "include"),
+                                     :optional => %w[zones exempt include]).freeze
+        LINES_RESULT = Shapes.object({
+          "cut" => Shapes::COUNT.merge("description" => "Lines drawn solid, where walls will be cut."),
+          "left" => Shapes::COUNT.merge("description" => "Lines drawn dashed, on walls left whole.")
+        }).freeze
+        SELECT_RESULT = Shapes.object({
+          "selected" => Shapes::COUNT.merge("description" => "Ground walls selected.")
+        }).freeze
+        SELECTION_RESULT = Shapes.object({
+          "surface" => { "type" => "array", "items" => PATH,
+                         "description" => "The selected Faces, Groups and components as surface paths." },
+          "label" => { "type" => "string", "description" => "What they are: a Group's name, or \"3 Faces\"." }
+        }).freeze
         AREA = { "type" => %w[number null], "x-unit" => "m2" }.freeze
         REASON = { "type" => %w[object null], "additionalProperties" => false, "required" => %w[code message],
                    "properties" => { "code" => { "type" => "string" }, "message" => { "type" => "string" } },
                    "description" => "Why the wall is left whole; null otherwise." }.freeze
         ROW = Shapes.object({
           "reference" => Faces::FACE_REFERENCE, "zone_name" => { "type" => "string" },
-          "result" => { "type" => "string", "enum" => %w[cut ground outdoors exempt left],
+          "result" => { "type" => "string", "enum" => RESULTS,
                         "description" => "cut: Ground below the line and Outdoors above it. ground, outdoors: the " \
                                          "whole wall. exempt: left out, whole and Outdoors. left: left whole, with " \
                                          "the reason." },
@@ -47,6 +65,7 @@ module PhComposer
         COUNT = Shapes::COUNT
         SUMMARY = Shapes.object({
           "cut" => COUNT, "ground" => COUNT, "outdoors" => COUNT, "exempt" => COUNT, "left" => COUNT,
+          "changes" => COUNT.merge("description" => "Walls the split would change; none means it writes nothing."),
           "boundary_changes" => COUNT.merge("description" => "Walls wholly Ground, wholly Outdoors or left out " \
                                                              "whose boundary changes."),
           "ground_wall_area_m2" => { "type" => "number", "x-unit" => "m2",
@@ -77,7 +96,10 @@ module PhComposer
         GET_RESULT = Shapes.object({
           "grade" => Settings::VALUES.merge("description" => "The grade last used."),
           "missing" => Shapes.list(PATH, :description => "Saved surface paths that no longer name what they did: " \
-                                                         "select the surface again.")
+                                                         "select the surface again."),
+          "surface_label" => { "type" => %w[string null],
+                               "description" => "What the saved surface is, as Use selection names it; null with " \
+                                                "none." }
         }).freeze
       end
     end

@@ -83,3 +83,18 @@ Taken by the GS-03 stage under the same go, each open to Ed's veto.
 | GS-D43 | `grade.line_assigned` reads any dictionary whose name starts `ph_composer.` on an Edge of the old line, and only for a joined wall that would change | Zones names no other feature (the plan's wording); a wall left as it stands erases nothing |
 | GS-D44 | A new piece takes the old piece on its side it overlaps most; one overlapping none on its side takes the one it overlaps most on the other, then the largest on its side | The plan names only the first rule; a stepped surface can leave a new piece with no old piece on its side |
 | GS-D45 | GS-03 merges on offline checks with host row GS05 owed, as GS-D34 did for GS-02. Erasing the line merging two Faces is not measured in PH-Composer: the stub models it, keeping the first Face by default, and a test runs the split with the first, the last and a new Face kept. The walkthrough's `manifold` now counts Edges, each bounding exactly two Faces | The conductor's brief for this stage. `Group#manifold?` read false on the host for the box, which holds opening components, with no open Edge (host result for GS01) |
+
+## Changes made while building GS-04 (2026-12-17)
+
+Taken by the GS-04 stage under the same go, each open to Ed's veto.
+
+| Id | Change | Why |
+| --- | --- | --- |
+| GS-D46 | The dialog is one `GradeSplit` per Model session, owned by the Zones screen (`overview.js`), whose header button opens it on the Zones checked in the shown view, read through the view's `checkedZones` hook, or on every Zone | The checked set belongs to the shown view; the Zones screen is the one part that can read it and hand it over |
+| GS-D47 | The grade line has its own `LocateHighlight`, under its own overlay id, which now draws solid and dashed lines. It stays through a selection change, a Locate and a panel click, and goes with `grade.hide`, a committed change, an Undo, a Redo or another Model shown; the dialog then draws it again for the new revision | The Locate outline clears on each of the first three, and the user selects walls to leave out while the dialog is open |
+| GS-D48 | The line is drawn along the edges the pieces below and above share, not along the grade line | The raw line runs past the outline and across holes, and through small pieces that changed side |
+| GS-D49 | A new query, `grade.selection`, answers SketchUp's selection as surface paths with a label, and `grade.get` names the saved surface in `surface_label` | Use selection had no operation, and Zones may not call Shading's selection read |
+| GS-D50 | The plan's `summary` counts `changes`, and an optional `results` pages only the walls with those results | The dialog's lists need the walls left whole and left out from a paged plan, and Split walls needs to know whether anything changes |
+| GS-D51 | **Select Ground walls** is a view command, `grade.select_ground`, that selects every Ground wall the plan reads through `faces.select`. Whether SketchUp shows a selection across Zones is not measured; host row GS06 reads it | One step to the Assembly for below grade, whatever the panel's checked set holds |
+| GS-D52 | `floors_below` also reads the middle of each triangle of a Floor's mesh and the middle of its corners where that lies on it | GS-01's review: a pit or gap under the middle of a Floor was not seen |
+| GS-D53 | GS-04 merges on its offline and browser checks with host rows GS06 and GS07 owed, as GS-D34 and GS-D45 did. No mockup was made: the PRD fixes the screen | The conductor's brief for this stage |

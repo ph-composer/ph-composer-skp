@@ -40,7 +40,8 @@ class ZoneGradePlanTest < PhComposerTestCase
     assert_in_delta 8.0, south.fetch("above_area_m2"), 1.0e-9
     assert_in_delta 4.0, south.fetch("line_m"), 1.0e-9
     assert_nil south.fetch("reason")
-    assert_equal({ "cut" => 4, "ground" => 4, "outdoors" => 4, "exempt" => 0, "left" => 0, "boundary_changes" => 4,
+    assert_equal({ "cut" => 4, "ground" => 4, "outdoors" => 4, "exempt" => 0, "left" => 0, "changes" => 8,
+                   "boundary_changes" => 4,
                    "unclassified" => 0, "floors_below" => [], "floors_below_total" => 0 },
                  value.fetch("summary").except("ground_wall_area_m2"))
     assert_in_delta 14.0 + 42.0, value.dig("summary", "ground_wall_area_m2"), 1.0e-9
@@ -269,6 +270,45 @@ class ZoneGradePlanTest < PhComposerTestCase
     assert_equal 0, plan("grade" => { "height_m" => 0.0 }).dig("summary", "floors_below_total")
   end
 
+  # The corners stand below grade, but a pit in the surface under the middle of the Floor is lower than it.
+  def test_a_floor_over_a_pit_in_the_surface_is_not_below_grade
+    group = box("A", 100, [0, 0, 10, 10], :bottom => 0.5)
+    rewrite(group.entities.to_a.grep(Sketchup::Face).first, "boundary_condition" => "Outdoors")
+    ring = [[-2, -2, 12, 3, 1.0], [-2, 7, 12, 12, 1.0], [-2, 3, 3, 7, 1.0], [7, 3, 12, 7, 1.0]]
+    terrain = terrain_group(900, ring + [[3, 3, 7, 7, 0.0]])
+    flat = terrain_group(950, ring + [[3, 3, 7, 7, 1.0]])
+
+    pit = plan("grade" => { "surface" => [[terrain.persistent_id]] }).fetch("summary")
+    level = plan("grade" => { "surface" => [[flat.persistent_id]] }).fetch("summary")
+
+    assert_equal [0, 1], [pit, level].map { |summary| summary.fetch("floors_below_total") }
+  end
+
+  # A shaft through the middle of the Floor, over a pit in the surface: the Floor round it is still below grade.
+  def test_a_floor_round_a_shaft_over_a_pit_is_below_grade
+    group = box("A", 100, [0, 0, 10, 10], :bottom => 0.5)
+    group.entities.erase_entities(group.entities.to_a.grep(Sketchup::Face).first)
+    group.entities << face(199, [[0, 10, 0.5], [10, 10, 0.5], [10, 0, 0.5], [0, 0, 0.5]], "A", 1, "Floor", "Outdoors",
+                           :holes => [[[4, 4, 0.5], [6, 4, 0.5], [6, 6, 0.5], [4, 6, 0.5]]])
+    ring = [[-2, -2, 12, 4, 1.0], [-2, 6, 12, 12, 1.0], [-2, 4, 4, 6, 1.0], [6, 4, 12, 6, 1.0]]
+    terrain = terrain_group(900, ring + [[4, 4, 6, 6, 0.0]])
+
+    summary = plan("grade" => { "surface" => [[terrain.persistent_id]] }).fetch("summary")
+
+    assert_equal 1, summary.fetch("floors_below_total")
+  end
+
+  def test_results_pages_only_those_walls_and_the_summary_still_counts_every_wall
+    group = box("A", 100, [0, 0, 4, 3])
+    glue_window(group, group.entities.to_a.grep(Sketchup::Face)[2], [1, 0, 0.5], [2, 0, 1.5])
+
+    value = plan("grade" => { "height_m" => 1.0 }, "results" => %w[left exempt])
+
+    rows = value.fetch("walls").map { |row| [row["result"], row.dig("reason", "code")] }
+    assert_equal [["left", "grade.component_below"]], rows
+    assert_equal [1, 3], [value.fetch("total"), value.dig("summary", "cut")]
+  end
+
   def test_walls_are_paged_and_the_summary_counts_every_wall
     box("A", 100, [0, 0, 4, 3])
     box("B", 200, [10, 0, 14, 3])
@@ -283,13 +323,13 @@ class ZoneGradePlanTest < PhComposerTestCase
   end
 
   def test_get_answers_the_saved_grade_and_the_surface_paths_that_no_longer_resolve
-    assert_equal({ "grade" => Z::Grade::Settings::DEFAULTS, "missing" => [] }, get)
+    assert_equal({ "grade" => Z::Grade::Settings::DEFAULTS, "missing" => [], "surface_label" => nil }, get)
 
     surface_group(900, [-2, -2, 6, 5], 1.0)
     saved = { "kind" => "surface", "height_m" => nil, "surface_paths" => [[900], [901]] }
     Z::Grade::Settings::DEFINITION.store.write(@model, saved)
 
-    assert_equal({ "grade" => saved, "missing" => [[901]] }, get)
+    assert_equal({ "grade" => saved, "missing" => [[901]], "surface_label" => "1 Group" }, get)
   end
 
   def test_a_face_grade_value_is_exempt_or_one_side_of_a_cut

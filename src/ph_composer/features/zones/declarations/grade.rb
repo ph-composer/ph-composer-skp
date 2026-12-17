@@ -2,14 +2,18 @@
 
 module PhComposer
   module Zones
-    # Split walls at grade: the saved grade, the plan of what a grade would cut, and the split itself. The
-    # handlers are Grade::Plan, Grade::SelectedSurface and Grade::Split.
+    # Split walls at grade: the saved grade, the plan of what a grade would cut, and the split itself, and for the
+    # dialog the selection as a surface, the grade line in the viewport and the Ground walls selected. The
+    # handlers are Grade::Plan, Grade::SelectedSurface, Grade::Split and Grade::Lines.
     module GradeRegistration
       PLAN_REFUSES = (Refuses::READ + Refuses::PAGE + Refuses::FACE_TARGET +
                       %w[geometry.invalid grade.surface_invalid grade.surface_too_large]).uniq.sort.freeze
       SPLIT_REFUSES = (PLAN_REFUSES + Refuses::METADATA +
                        %w[copy.rule_missing target.changed target.locked]).uniq.sort.freeze
       EXAMPLE_ZONE = { "zone_id" => "zon_Ab12Cd34Ef56", "zone_path" => [1201] }.freeze
+      # A change to the Model, an Undo, a Redo or another Model shown leaves the grade line stale: it goes, and
+      # the dialog draws it again for the new revision.
+      LINE_CLEARS = %i[transaction_committed transaction_undone transaction_redone model_activated].freeze
 
       module_function
 
@@ -20,7 +24,9 @@ module PhComposer
                       :refuses => %w[record.unreadable],
                       :params => Shapes::NONE, :result => Grade::Schema::GET_RESULT, :examples => [{}]) do |request|
           grade = Grade::Settings.read(request.model)
-          { "grade" => grade, "missing" => Grade::SelectedSurface.missing(request.scope, grade.fetch("surface_paths")) }
+          paths = grade.fetch("surface_paths")
+          { "grade" => grade, "missing" => Grade::SelectedSurface.missing(request.scope, paths),
+            "surface_label" => Grade::SelectedSurface.describe(request.scope, paths) }
         end
         feature.query(Grade::Plan::QUERY,
                       :description => "For a grade, which Outdoors and Ground walls would be cut, made wholly Ground " \
@@ -46,6 +52,43 @@ module PhComposer
                        :side_effects => "Cuts walls, writes their Face records and Zone stamps, glues each Window " \
                                         "to its piece, and saves the grade.") do |request, proposal|
           Grade::Split.call(request, proposal, request.params)
+        end
+        install_dialog(feature)
+      end
+
+      # What the dialog asks besides the plan: the selection as a surface, the grade line, the Ground walls selected.
+      def install_dialog(feature)
+        feature.query("#{FEATURE_ID}.grade.selection",
+                      :description => "SketchUp's selection as a grade surface: the selected Faces, Groups and " \
+                                      "components as paths, and what they are. Refuses a selection that cannot be " \
+                                      "the grade.",
+                      :refuses => PLAN_REFUSES, :params => Shapes::NONE, :result => Grade::Schema::SELECTION_RESULT,
+                      :examples => [{}]) do |request|
+          Grade::SelectedSurface.selection(request.scope, request.model)
+        end
+        LINE_CLEARS.each { |kind| feature.on_host_event(kind) { |session| Grade::Lines.highlight(session).clear } }
+        feature.view_command("#{FEATURE_ID}.grade.show",
+                             :description => "Draw the grade line in the viewport on each wall a plan reads: solid " \
+                                             "where it will cut, dashed on a wall left whole. Replaces the last.",
+                             :refuses => PLAN_REFUSES, :params => Grade::Schema::LINES_PARAMS,
+                             :result => Grade::Schema::LINES_RESULT,
+                             :examples => [{ "grade" => { "height_m" => 0.9 } }]) do |request|
+          Grade::Lines.show(request, request.params)
+        end
+        feature.view_command("#{FEATURE_ID}.grade.hide", :description => "Clear the grade line from the viewport.",
+                                                         :refuses => [], :params => Shapes::NONE,
+                                                         :result => Shapes::NONE, :examples => [{}]) do |request|
+          Grade::Lines.hide(request.session)
+        end
+        feature.view_command("#{FEATURE_ID}.grade.select_ground",
+                             :description => "Select every Ground wall a plan reads, in these Zones, and bring them " \
+                                             "into view: after a split, the walls an Assembly for below grade goes on.",
+                             :refuses => PLAN_REFUSES, :params => Grade::Schema::LINES_PARAMS,
+                             :result => Grade::Schema::SELECT_RESULT,
+                             :examples => [{ "grade" => { "height_m" => 0.9 } }]) do |request|
+          walls = Grade::Plan.read(request, request.params).outcomes.flat_map { |outcome| outcome.wall.faces }
+          ground = walls.select { |wall| wall.boundary == "Ground" }.uniq(&:key)
+          { "selected" => Faces::Locate.select(request.session, ground.map(&:reference)).length }
         end
       end
     end

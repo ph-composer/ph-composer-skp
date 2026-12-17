@@ -1,7 +1,7 @@
 # Split walls at grade: build plan
 
 DATE: 2026-12-16
-STATUS: GS-01 to GS-03 built; GS-04 not started. Changes are GS-D18 to GS-D45 in DECISIONS.md
+STATUS: GS-01 to GS-04 built; host rows GS00, GS01's Undo label, GS04 to GS07 owed. Changes are GS-D18 to GS-D53 in DECISIONS.md
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
 
@@ -158,6 +158,9 @@ State: built 2026-12-17, [PR #850](https://github.com/ph-composer/ph-composer-sk
   removed; exempting a wall that was cut.
 
 ### GS-04: the dialog
+
+State: built 2026-12-17, [PR #852](https://github.com/ph-composer/ph-composer-skp/pull/852). Host rows GS06 and GS07 owed, recipe in the sweep packet's host rows owed; changes
+GS-D46 to GS-D53. Browser check `tools/ui-preview/grade_split_checks.cjs`.
 
 - New: `html/features/zones/grade_split.js`; the icon button in the Zones page header (`overview.js`); add the file to
   `html/index.html`.

@@ -108,9 +108,11 @@ module PhComposer
         def call(request, params)
           reading = read(request, params)
           outcomes = reading.outcomes
-          page, next_cursor = Pages.slice(request, QUERY, outcomes, :key => ->(outcome) { outcome.wall.key })
+          results = params["results"]
+          listed = results ? outcomes.select { |outcome| results.include?(outcome.result) } : outcomes
+          page, next_cursor = Pages.slice(request, QUERY, listed, :key => ->(outcome) { outcome.wall.key })
           { "summary" => summary(outcomes, reading.floors_below, reading.unclassified),
-            "walls" => page.map(&:row), "next_cursor" => next_cursor, "total" => outcomes.length }
+            "walls" => page.map(&:row), "next_cursor" => next_cursor, "total" => listed.length }
         end
 
         def read(request, params)
@@ -445,16 +447,40 @@ module PhComposer
         end
 
         # Outdoors Floors wholly below grade, which the split reports and does not change. A Floor the surface
-        # does not reach is not reported.
+        # does not reach is not reported. Its corners and the middle of each triangle of its mesh are read, so a
+        # pit or a gap in the surface under the middle of a Floor is seen as well as one at a corner.
         def floors_below(floors, surface)
           floors.filter_map do |occurrence, record|
-            points = FaceCapture.measure(occurrence.entity, occurrence.transform).loops_m.first
+            points = floor_points(occurrence)
             below = points.all? do |x_m, y_m, z_m|
               heights = surface.heights_at(x_m, y_m)
               !heights.empty? && z_m < heights.min - HEIGHT_TOLERANCE_M
             end
             occurrence.reference(record.fetch("id")) if below
           end
+        end
+
+        # The Floor's outer corners, the middle of each triangle the host draws it with, and the middle of its
+        # corners where that lies on the Floor, not in a hole of it, in world metres.
+        def floor_points(occurrence)
+          transform = occurrence.transform
+          mesh = occurrence.entity.mesh(0)
+          middles = mesh.polygons.map do |polygon|
+            middle(polygon.map { |index| FaceCapture.point_m(mesh.point_at(index.abs).transform(transform)) })
+          end
+          outer, *holes = FaceCapture.measure(occurrence.entity, transform).loops_m
+          centre = middle(outer)
+          on_floor = inside?(plan_loop(outer), centre.first(2)) &&
+                     holes.none? { |hole| inside?(plan_loop(hole), centre.first(2)) }
+          outer + middles + (on_floor ? [centre] : [])
+        end
+
+        def plan_loop(loop)
+          loop.map { |point| point.first(2) }
+        end
+
+        def middle(points)
+          points.transpose.map { |values| values.sum / values.length }
         end
 
         def summary(outcomes, floors, unclassified)
@@ -465,7 +491,8 @@ module PhComposer
             boundary = RESULT_BOUNDARY[outcome.result]
             boundary && outcome.wall.faces.any? { |piece| piece.boundary != boundary }
           end
-          counts.merge("boundary_changes" => boundary_changes, "ground_wall_area_m2" => ground_area_m2(outcomes),
+          counts.merge("changes" => outcomes.count(&:changes), "boundary_changes" => boundary_changes,
+                       "ground_wall_area_m2" => ground_area_m2(outcomes),
                        "unclassified" => unclassified, "floors_below" => floors.first(FLOORS_LISTED),
                        "floors_below_total" => floors.length)
         end
