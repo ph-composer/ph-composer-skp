@@ -39151,7 +39151,9 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "spaces"
+    "spaces",
+    "zones",
+    "building_segments"
   ],
   "properties": {
     "spaces": {
@@ -39165,12 +39167,14 @@ Result:
           "number",
           "name",
           "zone_id",
+          "zone_path",
           "zone_name",
           "building_segment_id",
           "method",
           "in_dwelling",
           "icfa_m2",
           "values",
+          "defaults",
           "stored",
           "extension_status",
           "counted",
@@ -39217,6 +39221,13 @@ Result:
           },
           "zone_id": {
             "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The Zone occurrence."
           },
           "zone_name": {
             "type": [
@@ -39319,6 +39330,43 @@ Result:
               }
             }
           },
+          "defaults": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hours_per_day",
+              "days_per_year",
+              "lighting_w_m2",
+              "plug_loads_kwh_m2"
+            ],
+            "properties": {
+              "hours_per_day": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "days_per_year": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "lighting_w_m2": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "plug_loads_kwh_m2": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "description": "What each blank value follows: N-7's row and 365 days; null where nothing."
+          },
           "stored": {
             "type": "boolean"
           },
@@ -39353,6 +39401,125 @@ Result:
             }
           }
         }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "icfa_m2",
+          "lighting_kwh",
+          "plug_loads_kwh",
+          "missing",
+          "zone_id",
+          "zone_path",
+          "building_segment_id",
+          "status"
+        ],
+        "properties": {
+          "icfa_m2": {
+            "type": "number",
+            "x-unit": "m2"
+          },
+          "lighting_kwh": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "kWh",
+            "description": "Its counted Spaces' lighting; null while one lacks a value."
+          },
+          "plug_loads_kwh": {
+            "type": "number",
+            "x-unit": "kWh"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The Zone occurrence."
+          },
+          "building_segment_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "counted",
+              "in_dwelling",
+              "single_family",
+              "not_residential"
+            ],
+            "description": "Whether its Spaces count, and why not."
+          }
+        },
+        "description": "A Zone occurrence: its Spaces' iCFA and counted loads."
+      }
+    },
+    "building_segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "icfa_m2",
+          "lighting_kwh",
+          "plug_loads_kwh",
+          "missing",
+          "id",
+          "method"
+        ],
+        "properties": {
+          "icfa_m2": {
+            "type": "number",
+            "x-unit": "m2"
+          },
+          "lighting_kwh": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "kWh",
+            "description": "Its counted Spaces' lighting; null while one lacks a value."
+          },
+          "plug_loads_kwh": {
+            "type": "number",
+            "x-unit": "kWh"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "multifamily",
+              "single_family",
+              null
+            ]
+          }
+        },
+        "description": "A Segment on Multifamily: the Spaces of its Zones in no Dwelling; zeros on any other method."
       }
     }
   }
@@ -41423,6 +41590,7 @@ Result:
     "applies",
     "method",
     "method_reason",
+    "automatic_method",
     "units",
     "dwellings",
     "results",
@@ -41692,6 +41860,18 @@ Result:
     },
     "method_reason": {
       "type": "string"
+    },
+    "automatic_method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "multifamily",
+        "single_family",
+        null
+      ],
+      "description": "The method Automatic gives its units; null if not residential."
     },
     "units": {
       "type": "integer",
@@ -140843,3 +141023,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.154 | 2026-12-17 | ph_composer.foundation_interface.segment.suggest answers ground (the Segment's Ground Face, floor and Wall counts and Ground floor area), with no types too; each foundation_interface export_preflight row carries a locate, the new view command ph_composer.foundation_interface.locate, which opens the Segment's settings dialog. |
 | 1.155 | 2026-12-17 | The Program export writes a residential Building Segment's multifamily lighting and plug loads on the Multifamily method: programs.export.rooms (version 4) leaves out the four Phius single-family devices and puts the loads on the Segment's first Zone as user-defined annual devices, with multifamily and plug_load_w on its Rooms; programs.export.set_points (version 3) carries the loads for the report; ph_composer.programs.export_preflight adds six programs.multifamily_ warnings. |
 | 1.156 | 2026-12-17 | The certification payload may hold the Phius performance limits: limits_from (entered or climate_data), four space conditioning limits in SI, a source energy limit per person or per floor area, and a note for each; ph_composer.certification.segment.get answers limits; certification.export.segments (version 4) carries them to METr and WUFI-Passive; the export preflight warns certification.limits_not_entered and certification.limits_calculated. |
+| 1.157 | 2026-12-17 | ph_composer.programs.common_areas.list also answers each Space's zone_path and defaults, each Zone occurrence's status and sums and each Building Segment's sums, and is the snapshot section ph_composer.programs.common_areas; ph_composer.programs.multifamily_loads.get answers automatic_method. |

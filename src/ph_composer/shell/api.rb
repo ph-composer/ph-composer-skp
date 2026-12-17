@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 156
+    MINOR = 157
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -955,7 +955,12 @@ module PhComposer
                     "climate_data), four space conditioning limits in SI, a source energy limit per person or per " \
                     "floor area, and a note for each; ph_composer.certification.segment.get answers limits; " \
                     "certification.export.segments (version 4) carries them to METr and WUFI-Passive; the export " \
-                    "preflight warns certification.limits_not_entered and certification.limits_calculated." }
+                    "preflight warns certification.limits_not_entered and certification.limits_calculated." },
+      { "minor" => 157, "date" => "2026-12-17",
+        "change" => "ph_composer.programs.common_areas.list also answers each Space's zone_path and defaults, each " \
+                    "Zone occurrence's status and sums and each Building Segment's sums, and is the snapshot section " \
+                    "ph_composer.programs.common_areas; ph_composer.programs.multifamily_loads.get answers " \
+                    "automatic_method." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -412,6 +412,11 @@ for each. `ph_composer.certification.segment.get` answers `limits`, what the Seg
 conditioning limits as "User defined", or "Calculate from climate data" with none. The export preflight warns
 `certification.limits_not_entered` and `certification.limits_calculated` ([CONTRACTS.md](CONTRACTS.md), "Translation
 sections and artifacts").
+Since API 1.157 `ph_composer.programs.common_areas.list` also answers each Space's `zone_path` and `defaults` (what a
+blank value follows), each Zone occurrence's `status` and sums and each Building Segment's sums, and is published as
+the snapshot section `ph_composer.programs.common_areas`, which the Zones / Common areas view reads.
+`ph_composer.programs.multifamily_loads.get` answers `automatic_method` ([CONTRACTS.md](CONTRACTS.md), "Multifamily
+loads").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

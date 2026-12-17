@@ -1476,6 +1476,97 @@
         record_id: "lobby", wire_schema_version: 1, snapshot: { name: "Phius MF Lobby" } }] }
   };
 
+  /* Multifamily lighting and plug loads over the Programs fixture's Zones: Apt 1 and Apt 2 are Dwellings of one unit
+     each in Apartments, so it is on the Multifamily method by Automatic; the Corridor Zone holds a corridor with a
+     sensor and a stair with no type yet, and Apt 2 a laundry closet typed by mistake. House is a single dwelling and
+     School non-residential. The numbers are the preview's own; Ruby works them out
+     (features/programs/multifamily/reads.rb). */
+  function commonSpace(id, zone, number, name, icfa, values, extra) {
+    var stored = Object.assign({ type: null, occupancy_sensor: false, hours_per_day: null, days_per_year: null,
+      lighting_w_m2: null, plug_loads_kwh_m2: null }, values || {});
+    return Object.assign({ space_id: id, reference: { space_id: id, entity_path: [zone[1], zone[1] * 10 + number] },
+      number: String(number), name: name, zone_id: zone[0], zone_path: [zone[1]], zone_name: zone[2],
+      building_segment_id: zone[3], method: "multifamily", in_dwelling: false, icfa_m2: icfa, values: stored,
+      defaults: { hours_per_day: null, days_per_year: null, lighting_w_m2: null, plug_loads_kwh_m2: null },
+      stored: Boolean(stored.type), extension_status: stored.type ? "current" : null, counted: false,
+      lighting_kwh: null, plug_loads_kwh: null, missing: [] }, extra || {});
+  }
+  var CORRIDOR = ["zon_corridor", 203, "Corridor", "bsg_apartments"];
+  var APT2 = ["zon_apt2", 202, "Apt 2", "bsg_apartments"];
+  var FT2 = 10.7639104;
+  function mfResult(kwh, parts, missing) {
+    return { kwh: kwh === null ? null : Math.round(kwh), calculated_kwh: kwh, typed_kwh: null,
+      source: kwh === null ? null : "calculated", parts: parts, missing: missing || [] };
+  }
+  var MF_SETTINGS = { method: null, interior_high_efficacy: null, exterior_high_efficacy: 1.0, garage_lighting: false,
+    garage_high_efficacy: 1.0, elevators: null, areas: [], other_loads: [],
+    typed_kwh: { interior_lighting: null, exterior_lighting: null, garage_lighting: null, plug_loads: null,
+      plug_loads_outside: null }, typed_source: null, workbook_version: null };
+  FIXTURES.multifamily = Object.assign(copy(FIXTURES.programs), {
+    // School's certification payload makes it non-residential, as a stored one does.
+    zoneOptions: Object.assign(copy(FIXTURES.programs.zoneOptions), {
+      building_segments: FIXTURES.programs.zoneOptions.building_segments.map(function (segment) {
+        if (segment.id !== "bsg_school") return copy(segment);
+        return Object.assign(copy(segment), { extension_data: { "ph_composer.certification.segment": {
+          schema_version: 1, payload: { category: "non_residential" }, references: [],
+          export_relevance: "required" } } });
+      }) }),
+    commonAreas: {
+      spaces: [
+        commonSpace("spc_corridor", CORRIDOR, 1, "Corridor", 18, { type: "indoor_corridor", occupancy_sensor: true },
+          { defaults: { hours_per_day: 24, days_per_year: 365, lighting_w_m2: 0.5 * FT2, plug_loads_kwh_m2: 0 },
+            counted: true, lighting_kwh: 763.7, plug_loads_kwh: 0 }),
+        commonSpace("spc_stair", CORRIDOR, 2, "Stair", 6),
+        commonSpace("spc_closet", APT2, 1, "Laundry closet", 3, { type: "common_laundry" },
+          { in_dwelling: true, defaults: { hours_per_day: 24, days_per_year: 365, lighting_w_m2: 0.7 * FT2,
+            plug_loads_kwh_m2: 0 } })],
+      zones: [
+        { zone_id: "zon_living", zone_path: [101], building_segment_id: "bsg_house", status: "single_family",
+          icfa_m2: 27, lighting_kwh: 0, plug_loads_kwh: 0, missing: [] },
+        { zone_id: "zon_bedroom", zone_path: [102], building_segment_id: "bsg_house", status: "single_family",
+          icfa_m2: 12.6, lighting_kwh: 0, plug_loads_kwh: 0, missing: [] },
+        { zone_id: "zon_apt1", zone_path: [201], building_segment_id: "bsg_apartments", status: "in_dwelling",
+          icfa_m2: 54, lighting_kwh: 0, plug_loads_kwh: 0, missing: [] },
+        { zone_id: "zon_apt2", zone_path: [202], building_segment_id: "bsg_apartments", status: "in_dwelling",
+          icfa_m2: 49.5, lighting_kwh: 0, plug_loads_kwh: 0, missing: [] },
+        { zone_id: "zon_corridor", zone_path: [203], building_segment_id: "bsg_apartments", status: "counted",
+          icfa_m2: 24, lighting_kwh: 763.7, plug_loads_kwh: 0, missing: [] },
+        { zone_id: "zon_classroom", zone_path: [301], building_segment_id: "bsg_school", status: "not_residential",
+          icfa_m2: 63, lighting_kwh: 0, plug_loads_kwh: 0, missing: [] }],
+      building_segments: [
+        { id: "bsg_house", method: "single_family", icfa_m2: 0, lighting_kwh: 0, plug_loads_kwh: 0, missing: [] },
+        { id: "bsg_apartments", method: "multifamily", icfa_m2: 24, lighting_kwh: 763.7, plug_loads_kwh: 0,
+          missing: [] },
+        { id: "bsg_school", method: null, icfa_m2: 0, lighting_kwh: 0, plug_loads_kwh: 0, missing: [] }]
+    },
+    multifamilyLoads: {
+      bsg_apartments: { id: "bsg_apartments", name: "Apartments", category: "residential", settings: MF_SETTINGS,
+        stored: false, extension_status: null, applies: true, method: "multifamily", automatic_method: "multifamily",
+        method_reason: "Automatic: its Dwellings hold 2 units.", units: 2,
+        dwellings: [{ name: "Apt 1", units: 1, bedrooms: 1, icfa_m2: 54, high_efficacy: 1 },
+          { name: "Apt 2", units: 1, bedrooms: 2, icfa_m2: 49.5, high_efficacy: 1 }],
+        interior_high_efficacy: 1, elevator_kwh: 0,
+        results: {
+          interior_lighting: mfResult(1386.4, [{ part: "dwellings", kwh: 622.7 },
+            { part: "common_areas", kwh: 763.7 }, { part: "elevator_cabs", kwh: 0 }]),
+          exterior_lighting: mfResult(55.3, [{ part: "dwellings", kwh: 55.3 }, { part: "outdoor_areas", kwh: 0 }]),
+          garage_lighting: mfResult(0, [{ part: "garage", kwh: 0 }]),
+          plug_loads: mfResult(1628.5, [{ part: "dwellings", kwh: 1628.5 }, { part: "common_areas", kwh: 0 },
+            { part: "elevators", kwh: 0 }, { part: "other_loads", kwh: 0 }]),
+          plug_loads_outside: mfResult(0, [{ part: "other_loads", kwh: 0 }])
+        },
+        workbook: { tabs: [], results: [], differences: [],
+          text: "Dwelling Units\nUnit method\tMultifamily\nApt 1\t581\t1\t1\nApt 2\t533\t1\t2" } },
+      bsg_house: { id: "bsg_house", name: "House", category: "residential", settings: MF_SETTINGS, stored: false,
+        extension_status: null, applies: true, method: "single_family", automatic_method: "single_family",
+        method_reason: "Automatic: its Dwellings hold one unit.", units: 1, dwellings: [], results: null,
+        workbook: null },
+      bsg_school: { id: "bsg_school", name: "School", category: "non_residential", settings: MF_SETTINGS,
+        stored: false, extension_status: null, applies: false, method: null, automatic_method: null,
+        method_reason: "For residential Building Segments.", units: 0, dwellings: [], results: null, workbook: null }
+    }
+  });
+
   /* The Mechanical tab over the Programs fixture's Zones: the reference model's ERV-1 (60 / 50 m³/h, out of balance)
      and ERV-2 (40 / 40), a third serving nothing and one with long names. `flows` is each Zone's supply and extract
      as the host's balance reads them; null is a By Program Zone whose Program gives no flow. */

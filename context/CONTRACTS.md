@@ -895,14 +895,20 @@ Space write is (a copy sharing its identity, shared storage, a lock), a Space wr
 from that write. No other feature writes a Space record.
 
 **Reads.** `ph_composer.programs.multifamily_loads.get` answers one Segment's settings, the method that applies and
-why, its Dwellings, and on Multifamily the five results (each `kwh`, `calculated_kwh`, `typed_kwh`, `source`, its
+why, the method Automatic would give its units (`automatic_method`, which the settings section shows when the draft
+goes back to Automatic), its Dwellings, and on Multifamily the five results (each `kwh`, `calculated_kwh`, `typed_kwh`, `source`, its
 `parts` and `missing`), the one interior share the workbook takes (the Dwellings' shares weighted by 455 × units +
 0.8 × iCFA, which reproduces the total), the elevator energy, and the workbook list: the values to type into the Phius
 Multifamily Lighting & Misc Load Calculator, in its tabs and order, in ft², with a tab-separated `text`. Dwellings
 with the same bedrooms and iCFA per unit, to 1 ft², are one unit type; a Space is always its own room. The Custom
 Common Areas tab replaces the Default one when any Space is Other or holds a typed number.
-`ph_composer.programs.common_areas.list` answers every Space in a Zone of a Segment with its values, whether it
-counts and its lighting and plug loads.
+`ph_composer.programs.common_areas.list` answers every Space in a Zone of a Segment with its values, what each blank
+value follows (`defaults`: N-7's row and 365 days, in SI; null where nothing does), its Zone occurrence (`zone_path`),
+whether it counts and its lighting and plug loads; then each Zone occurrence's `status` (`counted`, `in_dwelling`,
+`single_family` or `not_residential`) with its Spaces' iCFA and counted loads, and each Segment's method with the sums
+over the Spaces of its Zones in no Dwelling. The list works out no Segment's results. Published as the snapshot section
+`ph_composer.programs.common_areas` (dependencies `model`), which the Zones / Common areas view reads; it shares
+`ph_composer.spaces.all` with Spaces' own section in one refresh.
 
 **Export** (`Multifamily::ExportLoads`, pure, over `ExportPlan`'s rows; the preflight reads the same inputs live).
 The Program export's rooms section claims both extensions (`entity_projections`, the Segment's from the Zones section

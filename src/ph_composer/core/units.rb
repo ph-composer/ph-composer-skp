@@ -139,7 +139,15 @@ module PhComposer
         :factor => BTU_H_PER_W / FT2_PER_M2
       },
       "energy_per_person" => { :si_label => "kWh/(person yr)", :ip_label => "kWh/(person yr)", :si_precision => 0,
-                               :ip_precision => 0, :factor => 1.0 }
+                               :ip_precision => 0, :factor => 1.0 },
+      # A common area's plug loads a year per floor area, as Phius's N-7 table gives them in kWh/ft².
+      "electricity_per_area" => {
+        :si_label => "kWh/m²", :ip_label => "kWh/ft²", :si_precision => 1, :ip_precision => 2,
+        :factor => 1.0 / FT2_PER_M2
+      },
+      # A multifamily load in kWh a year, the same in both systems, as Phius asks for it.
+      "annual_energy" => { :si_label => "kWh/yr", :ip_label => "kWh/yr", :si_precision => 0, :ip_precision => 0,
+                           :factor => 1.0 }
     }.freeze
 
     module_function

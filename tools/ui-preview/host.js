@@ -20,6 +20,8 @@
   var TB = "ph_composer.thermal_bridges.";
   var CLIMATE = "ph_composer.climate.";
   var FOUNDATION_SUGGEST = "ph_composer.foundation_interface.segment.suggest";
+  var MULTIFAMILY_GET = "ph_composer.programs.multifamily_loads.get";
+  var COMMON_AREAS = "ph_composer.programs.common_areas";
   var PROJECT = "ph_composer.project.details";
   var MECHANICAL = "ph_composer.mechanical.";
   var PIPING = "ph_composer.piping.";
@@ -62,6 +64,10 @@
     if (this.programCatalog) {
       this.programCatalog.schedules.forEach(function (row) { row.profile = scheduleProfile(row.values); });
     }
+    // The common-area read (ph_composer.programs.common_areas.list) and each Segment's multifamily loads
+    // (multifamily_loads.get): the fixture's, or none.
+    this.commonAreas = settings.commonAreas ? JSON.parse(JSON.stringify(settings.commonAreas)) : null;
+    this.multifamilyLoads = settings.multifamilyLoads ? JSON.parse(JSON.stringify(settings.multifamilyLoads)) : null;
     // The Spaces read: the fixture's, or empty (the section is always published, as the host does).
     this.spaces = settings.spaces ? JSON.parse(JSON.stringify(settings.spaces)) : null;
     this.markTool = { active: false, weighting_factor: 1, gesture_limit: 250 };
@@ -193,6 +199,8 @@
         ["ph_composer.zones.options"]: { status: "completed", value: JSON.parse(JSON.stringify(this.zoneOptions)) },
         ["ph_composer.programs.occupancy"]: this.occupancy ? { status: "completed",
           value: JSON.parse(JSON.stringify(this.occupancy)) } : undefined,
+        [COMMON_AREAS]: this.commonAreas ? { status: "completed",
+          value: JSON.parse(JSON.stringify(this.commonAreas)) } : undefined,
         ["ph_composer.programs.programs"]: this.catalogSection("programs"),
         ["ph_composer.programs.schedules"]: this.catalogSection("schedules"),
         ["ph_composer.programs.equipment_sets"]: this.catalogSection("equipment_sets"),
@@ -381,6 +389,7 @@
         this.deviceTypesQuery(message.payload);
       } else if (message.payload.name.indexOf(CLIMATE) === 0) this.climateQuery(message.payload);
       else if (message.payload.name === FOUNDATION_SUGGEST) this.foundationQuery(message.payload);
+      else if (message.payload.name === MULTIFAMILY_GET) this.multifamilyQuery(message.payload);
       else this.libraryQuery(message.payload);
     }
     if (message.type === "file_export.invoke") this.publish("file_export.result", {
@@ -588,6 +597,72 @@
         outcome: host.foundationRefusal ||
           { status: "completed", code: "ok", revision: host.revision, value: value } });
     }, 0);
+  };
+
+  /* One Segment's multifamily loads, answered on the next turn as the host does, for the settings last saved: the
+     fixture's answer with those settings in it. A check holds the answer (`multifamilyHold`) or refuses it
+     (`multifamilyRefusal`). Synthetic; Ruby works the loads out (features/programs/multifamily/reads.rb). */
+  Host.prototype.multifamilyQuery = function (payload) {
+    var host = this, id = payload.params.id;
+    var answer = JSON.parse(JSON.stringify((this.multifamilyLoads || {})[id] || null));
+    var segment = this.zoneOptions.building_segments.filter(function (entry) { return entry.id === id; })[0];
+    var stored = segment && segment.extension_data && segment.extension_data["ph_composer.programs.multifamily_loads"];
+    if (answer && stored) { answer.settings = stored.payload; answer.stored = true; }
+    if (host.multifamilyHold) return;
+    this.window.setTimeout(function () {
+      host.publish("query.result", { request_id: payload.request_id, session: payload.session,
+        outcome: host.multifamilyRefusal || (answer ? { status: "completed", code: "ok", revision: host.revision,
+          value: answer } : refused("target.not_found", "There is no Building Segment with id " + id + ".",
+          host.revision)) });
+    }, 0);
+  };
+
+  /* Sets values on Spaces in the common-area read; a type of null clears them all. A counted Space's lighting is
+     the preview's own sum over its values (hours x days x W/m² x m² / 1000, 0.9 with a sensor). Synthetic; Ruby
+     works the loads out (features/programs/multifamily/loads.rb). */
+  Host.prototype.commonAreasAction = function (payload) {
+    var host = this, params = payload.params, rows = this.commonAreas ? this.commonAreas.spaces : [];
+    var DEFAULTS = { type: null, occupancy_sensor: false, hours_per_day: null, days_per_year: null,
+      lighting_w_m2: null, plug_loads_kwh_m2: null };
+    var N7 = { indoor_corridor: [24, 0.5, 0], common_laundry: [24, 0.7, 0], common_mail: [12, 2.8, 0],
+      common_office: [9, 1.0, 3.2], workout_room: [16, 0.9, 9.8], other: [null, null, 0] };
+    params.spaces.forEach(function (reference) {
+      var row = rows.filter(function (entry) {
+        return JSON.stringify(entry.reference) === JSON.stringify(reference);
+      })[0];
+      if (!row) return;
+      row.values = params.values.type === null ? Object.assign({}, DEFAULTS) :
+        Object.assign({}, row.values, params.values);
+      var n7 = N7[row.values.type] || [12, 1.0, 0], ft2 = 10.7639104;
+      row.defaults = row.values.type ? { hours_per_day: n7[0], days_per_year: 365,
+        lighting_w_m2: n7[1] === null ? null : n7[1] * ft2, plug_loads_kwh_m2: n7[2] * ft2 } :
+        { hours_per_day: null, days_per_year: null, lighting_w_m2: null, plug_loads_kwh_m2: null };
+      var zone = host.commonAreas.zones.filter(function (entry) {
+        return JSON.stringify(entry.zone_path) === JSON.stringify(row.zone_path);
+      })[0];
+      row.counted = Boolean(row.values.type) && zone && zone.status === "counted";
+      var hours = row.values.hours_per_day !== null ? row.values.hours_per_day : row.defaults.hours_per_day;
+      var watts = row.values.lighting_w_m2 !== null ? row.values.lighting_w_m2 : row.defaults.lighting_w_m2;
+      var days = row.values.days_per_year !== null ? row.values.days_per_year : 365;
+      row.missing = row.counted && (hours === null || watts === null) ?
+        ["Space " + row.number + " " + row.name + " is Other and has no hours a day."] : [];
+      row.lighting_kwh = row.counted && !row.missing.length ? hours * days * watts * row.icfa_m2 / 1000 *
+        (row.values.occupancy_sensor ? 0.9 : 1) : null;
+      row.plug_loads_kwh = row.counted ? (row.values.plug_loads_kwh_m2 !== null ? row.values.plug_loads_kwh_m2 :
+        row.defaults.plug_loads_kwh_m2) * row.icfa_m2 : null;
+    });
+    (this.commonAreas ? this.commonAreas.zones : []).forEach(function (zone) {
+      var counted = rows.filter(function (row) {
+        return row.counted && JSON.stringify(row.zone_path) === JSON.stringify(zone.zone_path);
+      });
+      zone.missing = [].concat.apply([], counted.map(function (row) { return row.missing; }));
+      zone.lighting_kwh = zone.missing.length ? null : counted.reduce(function (sum, row) {
+        return sum + row.lighting_kwh; }, 0);
+      zone.plug_loads_kwh = counted.reduce(function (sum, row) { return sum + row.plug_loads_kwh; }, 0);
+    });
+    this.revision += 1;
+    return { status: "completed", code: "ok", revision: this.revision,
+      value: { space_ids: params.spaces.map(function (entry) { return entry.space_id; }), changed_space_ids: [] } };
   };
 
   /* Height from solid's two reads, as SketchUp would answer them with a 36 m3 solid selected over a 12 m2 floor. */
@@ -1597,6 +1672,7 @@
     if (payload.name.indexOf("ph_composer.assemblies.") === 0 ||
         payload.name.indexOf("ph_composer.zones.faces.attached_zone.") === 0) return this.inventoryAction(payload);
     if (payload.name === "ph_composer.zones.options.manage") return this.manageZoneOptions(payload.params);
+    if (payload.name === COMMON_AREAS + ".assign") return this.commonAreasAction(payload);
     var catalogOutcome = this.programCatalogAction(payload);
     if (catalogOutcome) return catalogOutcome;
     var programsOutcome = this.programsAction(payload);

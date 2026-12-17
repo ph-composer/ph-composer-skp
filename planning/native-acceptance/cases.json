@@ -6478,6 +6478,53 @@
       ]
     },
     {
+      "id": "MF02",
+      "label": "Common areas view: check three Spaces in Zones / Common areas, choose Indoor corridor in the selection bar; one Undo clears all three and Redo restores them; copy a Zone and its Space keeps the type",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/multifamily-loads/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/programs/common_areas_view.js",
+        "src/ph_composer/html/features/programs/common_areas_cells.js",
+        "src/ph_composer/features/programs/multifamily/*",
+        "src/ph_composer/features/spaces/extension_staging.rb"
+      ]
+    },
+    {
+      "id": "MF03",
+      "label": "Lighting and plug loads section follows the Model: change a Dwelling's bedrooms and a corridor's floor, Save and reopen the Segment's settings; blank results show the new calculation and a typed one stays as typed",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/multifamily-loads/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/programs/multifamily_section.js",
+        "src/ph_composer/html/features/zones/segment_settings.js",
+        "src/ph_composer/features/programs/multifamily/*"
+      ]
+    },
+    {
+      "id": "MF04",
+      "label": "Copy for the workbook in the real HtmlDialog: paste the list into a private copy of the Phius multifamily workbook; its results agree with the five loads",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/multifamily-loads/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/programs/multifamily_section.js",
+        "src/ph_composer/features/programs/multifamily/workbook_list.rb"
+      ]
+    },
+    {
+      "id": "MF05",
+      "label": "METr import of a multifamily export: the loads show once as user-defined devices with their kWh, and the case total includes them",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/multifamily-loads/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/programs/multifamily/export_loads.rb",
+        "src/ph_composer/python/ph_composer_translation/program_sections.py"
+      ]
+    },
+    {
       "id": "PV01",
       "label": "Photovoltaics bridge: on a Model with Building Segments Main and Annex, each with an exported Zone, ph_composer.mechanical.photovoltaics.create makes two Arrays with production and factor (both in Main, the default), assign moves one to Annex in one Undo step, and the export's photovoltaics rows carry each Array once on its own Segment's Room; the METr file has one Photovoltaic / RES device per Array in its Segment's case with sitePV 1, suPV 1 and the typed aSizePV, renEnPV and sUtilPV",
       "mode": "bridge",

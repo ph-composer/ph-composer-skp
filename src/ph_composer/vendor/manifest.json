@@ -380,6 +380,16 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "2684039b720b26184c7283048ebf7a41af6e0e2eefaa5c9eacffbafbaabb0693"
     },
+    "html/features/programs/common_areas_cells.js": {
+      "bytes": 10876,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "f9d2d8dcfb11a9e84fc3efc3b2820c30394f89ce498d3767f2e64ddb06c14649"
+    },
+    "html/features/programs/common_areas_view.js": {
+      "bytes": 16360,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "63e77bb125b5bb8c3ab9842adb80f04e28ba59bc1eb585b234478b00c90cd10d"
+    },
     "html/features/programs/device_dialog.js": {
       "bytes": 18605,
       "mime": "text/javascript; charset=utf-8",
@@ -394,6 +404,11 @@
       "bytes": 5264,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "e166867b06a1efdd0a50fd9d10fad2f8c78d0c76415ef265a7816202ccded817"
+    },
+    "html/features/programs/multifamily_section.js": {
+      "bytes": 31874,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "bc852d2783f8bc06ecd544057e8b6af31327b574d036ff481467dd3cd4e12ee8"
     },
     "html/features/programs/occupancy.js": {
       "bytes": 18048,
@@ -411,9 +426,9 @@
       "sha256": "0cab0b54d0cb35a58ac89e6cca25dad97b9954a4dd1381a0b1b983b0ebe39159"
     },
     "html/features/programs/programs.css": {
-      "bytes": 15584,
+      "bytes": 16944,
       "mime": "text/css; charset=utf-8",
-      "sha256": "a9800c74ecbf16b3dce62ce136baa4b2cb0af28fc0763c9eb0f86f5ef71b1dec"
+      "sha256": "0f8a5f6df86e51e84aea76f2442a52190dbc833e84113010e35a8670aa69cee3"
     },
     "html/features/programs/record_page.js": {
       "bytes": 16293,
@@ -701,9 +716,9 @@
       "sha256": "806792ff5c81f447effddb3f3200f1bfa3ff66d41e65450c1d65120d7e4e1c2e"
     },
     "html/index.html": {
-      "bytes": 13586,
+      "bytes": 13790,
       "mime": "text/html; charset=utf-8",
-      "sha256": "9e648e2325ec0ed87289cba3071da8bbdf373ee89071183ef0634e0b6be09a58"
+      "sha256": "b0253bc540d0060cacac919c825d5828f4dc2b29a18505ed218ba7a1de5af458"
     },
     "html/inventory.js": {
       "bytes": 15568,
@@ -986,9 +1001,9 @@
       "sha256": "4a5d6e269f4f3200b35fca1aa381f705c61c5318a1eae6f70153a984da639dd3"
     },
     "html/unit_tables.js": {
-      "bytes": 17562,
+      "bytes": 18086,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c7ca694c2ea28f2b97266ece8fd39fb0a0343c51ccf65e3e61550f78f4adffba"
+      "sha256": "d4a1b667d3580553f873cab2ade511368d876c1b316096cb0d53ba63edce5bb6"
     },
     "html/units.js": {
       "bytes": 15575,

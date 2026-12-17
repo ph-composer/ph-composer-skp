@@ -213,3 +213,19 @@
   .pgm-sum, .pgm-flag[hidden] + .pgm-sum { flex-basis: 100%; max-width: none; margin-left: 24px; }
   .pgm-tags { flex-wrap: wrap; }
 }
+
+/* The Building Segment settings' Lighting and plug loads section: a small heading per group, then the dialog's
+   rows; each area with no Space and each other load is one line of its fields and its remove icon, an other load's
+   conditioned-space choice and source on a second line; each result's parts sit under its row. */
+.phc-multifamily-section .phc-multifamily-heading { margin: 12px 0 6px; font-size: var(--text-md); font-weight: 600; }
+.phc-multifamily-section .phc-multifamily-heading:first-of-type { margin-top: 10px; }
+.phc-multifamily-section .phc-zone-option-help { margin: 2px 0 6px; }
+.phc-multifamily-section .phc-zone-option-help:empty { display: none; }
+.phc-multifamily-entry { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 0; }
+.phc-multifamily-entry > select, .phc-multifamily-entry > input { flex: 1 1 0; min-width: 0; }
+.phc-multifamily-entry > .phc-segment-settings-value { flex: 1 1 0; }
+.phc-multifamily-detail { padding-bottom: 6px; }
+.phc-form-dialog label.phc-multifamily-check { display: flex; flex-direction: row; align-items: center; gap: 6px;
+  flex: 0 0 auto; white-space: nowrap; font-size: var(--text-sm); color: var(--muted-strong); }
+.phc-multifamily-section .phc-multifamily-parts { margin-top: 0; }
+.phc-multifamily-actions { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
