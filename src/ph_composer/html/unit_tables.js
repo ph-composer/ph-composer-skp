@@ -150,7 +150,13 @@ PhComposerUI.define("unit_tables", [], function () {
     load_per_area: { label: "load per area", factor: RADIATION_FACTOR, precision: { SI: 1, IP: 2 },
     si: unit("w_m2", "W/m²"), ip: unit("btu_h_ft2", "Btu/(h ft²)") },
     energy_per_person: { label: "annual energy per person", factor: 1, precision: { SI: 0, IP: 0 },
-    si: unit("kwh_person_yr", "kWh/(person yr)"), ip: unit("kwh_person_yr", "kWh/(person yr)") }
+    si: unit("kwh_person_yr", "kWh/(person yr)"), ip: unit("kwh_person_yr", "kWh/(person yr)") },
+    /* A common area's plug loads a year per floor area, as Phius's N-7 table gives them in kWh/ft². */
+    electricity_per_area: { label: "electricity per area", factor: 1 / FT2_PER_M2, precision: { SI: 1, IP: 2 },
+    si: unit("kwh_m2", "kWh/m²"), ip: unit("kwh_ft2", "kWh/ft²") },
+    /* A multifamily load in kWh a year, the same in both systems, as Phius asks for it. */
+    annual_energy: { label: "annual energy", factor: 1, precision: { SI: 0, IP: 0 }, si: unit("kwh", "kWh/yr"),
+    ip: unit("kwh", "kWh/yr") }
   };
 
   var DIMENSION_FORMATS = [

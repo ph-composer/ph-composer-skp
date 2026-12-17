@@ -670,7 +670,8 @@ type on each Space in a Zone in no Dwelling, and the Segment's settings. The exp
 single-family lighting and plug load devices.
 
 1. Read `ph_composer.programs.multifamily_loads.get` with the Segment's `id`. `method` says which method applies and
-   `method_reason` why: Automatic is `multifamily` when the Segment's Dwellings hold more than one unit. On
+   `method_reason` why: Automatic is `multifamily` when the Segment's Dwellings hold more than one unit, and
+   `automatic_method` gives what Automatic would choose. On
    `multifamily`, `results` gives each load's `kwh` (whole kWh a year, what exports), `calculated_kwh`, `typed_kwh`,
    `source`, its `parts` and `missing`, a sentence for each value that cannot be worked out, such as a Dwelling with
    no bedrooms.
@@ -680,7 +681,8 @@ single-family lighting and plug load devices.
    `multi_purpose`, `workout_room` or `other`), `occupancy_sensor`, `hours_per_day`, `days_per_year`,
    `lighting_w_m2` and `plug_loads_kwh_m2`. Values left out are kept; a blank value follows N-7 and 365 days. `other`
    needs its hours and lighting power. A `type` of null clears them all. One call is one Undo step. A type on a Space
-   in a Dwelling's Zone does not count.
+   in a Dwelling's Zone does not count. Each row of the list also gives `defaults`, what a blank value follows, and
+   the list gives each Zone's `status` (whether its Spaces count) and each Segment's sums.
 3. Save the Segment's `ph_composer.programs.multifamily_loads` payload with `ph_composer.zones.save_segment_settings`,
    every field present: `method` (null for Automatic), `interior_high_efficacy` (null follows each Dwelling's
    Programs), `exterior_high_efficacy`, `garage_lighting` and `garage_high_efficacy`, `elevators` (null for none, or

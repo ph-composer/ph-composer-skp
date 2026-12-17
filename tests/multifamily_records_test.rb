@@ -44,6 +44,7 @@ class MultifamilyRecordsTest < PhComposerTestCase
     loads = get
     assert loads.fetch("applies")
     assert_equal "multifamily", loads.fetch("method")
+    assert_equal "multifamily", loads.fetch("automatic_method")
     assert_match(/2 units/, loads.fetch("method_reason"))
     results = loads.fetch("results")
     assert_in_delta DWELLING_INTERIOR + CORRIDOR + LAUNDRY, results.dig("interior_lighting", "calculated_kwh"), 1e-6
@@ -115,6 +116,32 @@ class MultifamilyRecordsTest < PhComposerTestCase
     @model.undo
     assert_nil spaces.fetch("Corridor").dig("values", "type")
     assert_equal false, spaces.fetch("Corridor").fetch("stored")
+  end
+
+  def test_the_list_gives_each_zone_and_segment_its_sums_and_each_space_its_defaults_in_a_snapshot_section
+    assign(%w[Corridor], "type" => "indoor_corridor", "occupancy_sensor" => true)
+    list = PhComposer::Snapshot.build(@context).dig("sections", "#{P::FEATURE_ID}.common_areas", "value")
+    corridor = list.fetch("spaces").find { |row| row.fetch("name") == "Corridor" }
+    assert_equal [3000], corridor.fetch("zone_path")
+    assert_equal({ "hours_per_day" => 24, "days_per_year" => 365, "lighting_w_m2" => 0.5 * FT2,
+                   "plug_loads_kwh_m2" => 0.0 }, corridor.fetch("defaults"))
+    assert_equal [nil] * 4, list.fetch("spaces").find { |row| row.fetch("name") == "Laundry" }.fetch("defaults").values
+    zones = list.fetch("zones").to_h { |row| [row.fetch("zone_path"), row] }
+    assert_equal %w[in_dwelling in_dwelling counted counted], [[1000], [2000], [3000], [4000]].map { |path|
+      zones.fetch(path).fetch("status")
+    }
+    assert_in_delta CORRIDOR, zones.fetch([3000]).fetch("lighting_kwh"), 1e-6
+    assert_in_delta 40.0, zones.fetch([3000]).fetch("icfa_m2"), 1e-6
+    assert_equal 0, zones.fetch([4000]).fetch("lighting_kwh"), "an untyped Space counts nothing"
+    segment = list.fetch("building_segments").first
+    assert_equal "multifamily", segment.fetch("method")
+    assert_in_delta 52.0, segment.fetch("icfa_m2"), 1e-6, "the Spaces of its Zones in no Dwelling"
+    assert_in_delta CORRIDOR, segment.fetch("lighting_kwh"), 1e-6
+
+    completed(save(LOADS => settings("method" => "single_family")))
+    list = query("#{P::FEATURE_ID}.common_areas.list")
+    assert_equal "single_family", list.dig("zones", 2, "status")
+    assert_equal 0, list.dig("building_segments", 0, "lighting_kwh")
   end
 
   def test_other_needs_its_hours_and_lighting_power

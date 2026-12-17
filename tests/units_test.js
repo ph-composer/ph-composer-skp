@@ -61,7 +61,7 @@ test("the registry lists every quantity in its published order", function () {
     "irradiance", "wind_speed", "distance", "power", "power_per_area", "people_per_area", "airflow_per_person",
     "airflow_per_area", "electric_efficiency", "volume_l", "percent", "capacity", "co2e_factor",
     "electric_power", "kilohours", "annual_minutes", "hours_per_day", "energy_per_area", "load_per_area",
-    "energy_per_person"
+    "energy_per_person", "electricity_per_area", "annual_energy"
   ]);
 });
 
