@@ -1,7 +1,7 @@
 # Photovoltaic systems: build plan
 
 DATE: 2026-12-16
-STATUS: Implemented. PV-U1 and PV-U2 released; PV-01 merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843)); PV-02 merged ([PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844)); PV-03 implemented (PR_LINK); host rows PV01 to PV05 owed
+STATUS: Implemented. PV-U1 and PV-U2 released; PV-01 merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843)); PV-02 merged ([PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844)); PV-03 implemented ([PR #846](https://github.com/ph-composer/ph-composer-skp/pull/846)); host rows PV01 to PV05 owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
@@ -139,7 +139,7 @@ to PV-D19.
 
 ### PV-03: location and method
 
-State: implemented, PR_LINK. Host row PV05 owed. No pin moved: PHX 1.61.26 and honeybee-ph 1.33.89 already carry
+State: implemented, [PR #846](https://github.com/ph-composer/ph-composer-skp/pull/846). Host row PV05 owed. No pin moved: PHX 1.61.26 and honeybee-ph 1.33.89 already carry
 PV-U1 and PV-U2 (PV-D20). Departures are DECISIONS.md PV-D21 to PV-D27.
 
 - Move both pins. Add the three fields to the record, operations, plan, Python section, table and report, and the
