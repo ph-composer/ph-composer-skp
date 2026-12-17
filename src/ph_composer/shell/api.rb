@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 144
+    MINOR = 145
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -882,7 +882,15 @@ module PhComposer
                     "programs.zone_volume_open names Zones whose Program sets air changes and whose Faces do not " \
                     "close. The export's programs.export.rooms is section version 3: records add volume_m3, and " \
                     "result rows add volume_m3 (the Room as read back) and panel_volume_m3. Exported airflows do " \
-                    "not change." }
+                    "not change." },
+      { "minor" => 145, "date" => "2026-12-16",
+        "change" => "ph_composer.windows.units.place takes placements, a list of 1 to 100 Windows each with host, " \
+                    "type_id, anchor, offsets and optional user_data, in place of one Window's params, and answers " \
+                    "unit_ids in list order. ph_composer.windows.units.move is new: moves lists 1 to 100 placed " \
+                    "Windows, each with offsets (x_m, y_m or both) for its own anchor on the Face it is glued to, " \
+                    "and writes only their transforms. Each writes all of its rows in one Undo step or none; a " \
+                    "refusal's detail.refused lists every refused row as index, code and message, with overlaps " \
+                    "naming the other row of an overlapping pair, and its code is the first refused row's." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

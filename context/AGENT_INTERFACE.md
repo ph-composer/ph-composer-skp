@@ -1131,7 +1131,7 @@ The following public operations have panel-closed walkthroughs.
   most 100 rows, the most whose references or refusals fit one agent reply, and write all of them in
   one Undo step or none: a refusal's `detail.refused` lists every refused row by `index` with its
   `code` and `message`, and `overlaps` names the other row of an overlapping pair. The outcome's code
-  is the first refused row's, and one row alone refuses with its own message (API 1.143). A native copy of a Unit shares its identity until repaired:
+  is the first refused row's, and one row alone refuses with its own message (API 1.145). A native copy of a Unit shares its identity until repaired:
   `units.repair_copied_identities` takes explicit Unit references and gives the copies sharing
   their identities new ones, with a preview listing each old and new id, and the
   `window.copy_id_pending` finding names it as its repair. Each Unit finding's `repair` is that
