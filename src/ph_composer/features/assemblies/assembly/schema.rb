@@ -36,7 +36,7 @@ module PhComposer
           "face" => { "type" => "string", "enum" => %w[interior exterior] }
         }).merge("type" => %w[object null])
         RAMP = %w[#a8c9ad #a5c5d7 #d5bea3 #cab6d4 #d5b1ad #b8c9cd].freeze
-        WIRE_ID = { "type" => "string", "minLength" => 1 }.freeze
+        WIRE_ID = SchemaShapes::LIBRARY_ID.merge("type" => "string").freeze
         # The air barrier as a library row writes it: its Layer by the library's own id.
         LIBRARY_AIR_BARRIER = SchemaShapes.object({
           "layer_id" => WIRE_ID, "face" => { "type" => "string", "enum" => %w[interior exterior] }
@@ -67,7 +67,7 @@ module PhComposer
           id = ->(prefix) { local ? SchemaShapes.id(prefix, "The #{prefix} id, in the local form.") : WIRE_ID }
           segment = SchemaShapes.object({
             "id" => id.call("seg"), "width_mm" => Fields.number("mm"),
-            "material_id" => { "type" => %w[string null], "minLength" => 1 },
+            "material_id" => SchemaShapes::LIBRARY_ID,
             "is_continuous_insulation" => { "type" => "boolean" },
             "steel_stud_spacing_mm" => Fields.number("mm", :nullable => true)
           })

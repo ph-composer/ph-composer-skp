@@ -186,7 +186,9 @@ class EnvelopeLibraryKindsTest < PhComposerTestCase
   def test_a_bad_layout_or_a_blank_product_id_loses_its_row_and_a_product_row_needs_no_is_default
     blank = window.merge("id" => "win-blank", "name" => "Blank glazing",
                          "elements" => [element.merge("glazing_id" => "")])
-    write_rows(rows.merge("window_types" => rows.fetch("window_types") + [blank]))
+    spaces = window.merge("id" => "win-spaces", "name" => "Blank frame",
+                          "elements" => [element.merge("frames" => element.fetch("frames").merge("top" => "  "))])
+    write_rows(rows.merge("window_types" => rows.fetch("window_types") + [blank, spaces]))
     loaded = load_kind("window_types")
     notes = loaded.fetch("warnings").map { |row| row.values_at("code", "record_id") }
     assert_includes notes, %w[library.row_semantic_invalid win-bad]

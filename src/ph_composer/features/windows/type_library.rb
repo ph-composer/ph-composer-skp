@@ -89,7 +89,7 @@ module PhComposer
         properties = element.fetch("properties")
         properties.delete("user_data")
         element["required"] = element.fetch("required", []) - ["user_data"]
-        product = { "type" => %w[string null], "minLength" => 1 }
+        product = SchemaShapes::LIBRARY_ID
         properties["glazing_id"] = product
         %w[frames installs].each do |slot|
           properties[slot] = SchemaShapes.object(Types::SIDES.to_h { |side| [side, product] })

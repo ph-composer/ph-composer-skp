@@ -172,7 +172,7 @@ Values:
                 "properties": {
                   "id": {
                     "type": "string",
-                    "minLength": 1
+                    "pattern": "^\\s*\\S[\\s\\S]*$"
                   },
                   "thickness_mm": {
                     "type": "number",
@@ -195,7 +195,7 @@ Values:
                       "properties": {
                         "id": {
                           "type": "string",
-                          "minLength": 1
+                          "pattern": "^\\s*\\S[\\s\\S]*$"
                         },
                         "width_mm": {
                           "type": "number",
@@ -207,7 +207,7 @@ Values:
                             "string",
                             "null"
                           ],
-                          "minLength": 1
+                          "pattern": "^\\s*\\S[\\s\\S]*$"
                         },
                         "is_continuous_insulation": {
                           "type": "boolean"
@@ -239,7 +239,7 @@ Values:
               "properties": {
                 "layer_id": {
                   "type": "string",
-                  "minLength": 1
+                  "pattern": "^\\s*\\S[\\s\\S]*$"
                 },
                 "face": {
                   "type": "string",
@@ -9210,7 +9210,7 @@ Assignment target:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -9233,7 +9233,7 @@ Assignment target:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -9245,7 +9245,7 @@ Assignment target:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -9277,7 +9277,7 @@ Assignment target:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -11602,7 +11602,7 @@ Result:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "thickness_mm": {
                               "type": "number",
@@ -11625,7 +11625,7 @@ Result:
                                 "properties": {
                                   "id": {
                                     "type": "string",
-                                    "minLength": 1
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "width_mm": {
                                     "type": "number",
@@ -11637,7 +11637,7 @@ Result:
                                       "string",
                                       "null"
                                     ],
-                                    "minLength": 1
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "is_continuous_insulation": {
                                     "type": "boolean"
@@ -11669,7 +11669,7 @@ Result:
                         "properties": {
                           "layer_id": {
                             "type": "string",
-                            "minLength": 1
+                            "pattern": "^\\s*\\S[\\s\\S]*$"
                           },
                           "face": {
                             "type": "string",
@@ -12420,7 +12420,7 @@ Result:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "thickness_mm": {
                               "type": "number",
@@ -12443,7 +12443,7 @@ Result:
                                 "properties": {
                                   "id": {
                                     "type": "string",
-                                    "minLength": 1
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "width_mm": {
                                     "type": "number",
@@ -12455,7 +12455,7 @@ Result:
                                       "string",
                                       "null"
                                     ],
-                                    "minLength": 1
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "is_continuous_insulation": {
                                     "type": "boolean"
@@ -12487,7 +12487,7 @@ Result:
                         "properties": {
                           "layer_id": {
                             "type": "string",
-                            "minLength": 1
+                            "pattern": "^\\s*\\S[\\s\\S]*$"
                           },
                           "face": {
                             "type": "string",
@@ -70691,7 +70691,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -70714,7 +70714,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -70726,7 +70726,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -70758,7 +70758,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -71124,7 +71124,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -71147,7 +71147,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -71159,7 +71159,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -71191,7 +71191,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -71684,7 +71684,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -71707,7 +71707,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -71719,7 +71719,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -71751,7 +71751,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -72162,7 +72162,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -72185,7 +72185,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -72197,7 +72197,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -72229,7 +72229,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -72615,7 +72615,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -72638,7 +72638,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -72650,7 +72650,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -72682,7 +72682,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -73070,7 +73070,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -73093,7 +73093,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -73105,7 +73105,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -73137,7 +73137,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -73539,7 +73539,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -73562,7 +73562,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -73574,7 +73574,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -73606,7 +73606,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -74000,7 +74000,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -74023,7 +74023,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -74035,7 +74035,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -74067,7 +74067,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -74466,7 +74466,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -74489,7 +74489,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -74501,7 +74501,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -74533,7 +74533,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -74939,7 +74939,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -74962,7 +74962,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -74974,7 +74974,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -75006,7 +75006,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -75406,7 +75406,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -75429,7 +75429,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -75441,7 +75441,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -75473,7 +75473,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -75876,7 +75876,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -75899,7 +75899,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -75911,7 +75911,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -75943,7 +75943,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -76331,7 +76331,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -76354,7 +76354,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -76366,7 +76366,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -76398,7 +76398,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -76799,7 +76799,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -76822,7 +76822,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -76834,7 +76834,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -76866,7 +76866,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -77276,7 +77276,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -77299,7 +77299,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -77311,7 +77311,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -77343,7 +77343,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -77873,7 +77873,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "minLength": 1
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -77896,7 +77896,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -77908,7 +77908,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "minLength": 1
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -77940,7 +77940,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "minLength": 1
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",

@@ -11,6 +11,8 @@ module PhComposer
     # A colour as six-digit hex, `#a1b2c3`. A stored value reaches the panel's style attributes, so the
     # pattern is what keeps anything else out of them.
     HEX_COLOUR = { "type" => "string", "pattern" => "^#[0-9A-Fa-f]{6}$" }.freeze
+    # A library row's own id for a part or a record it names: text that is not blank, or null where nothing is named.
+    LIBRARY_ID = { "type" => %w[string null], "pattern" => "^\\s*\\S[\\s\\S]*$" }.freeze
     # The optional map a record kind's part (Records::Part) carries; absent reads as empty.
     PART_USER_DATA = { "type" => "object",
                        "description" => "Local JSON metadata of this part, written with " \
