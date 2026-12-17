@@ -48,6 +48,7 @@ class EnclosedVolumeTest < PhComposerTestCase
       "one narrow Face that folds on itself" => [[[[0, 0, 0], [2, 0.004, 0], [4, 0, 0], [2, -0.004, 0]]]],
       "a Face laid on its copy" => [box[0], box[0]],
       "a Face 5 mm from its copy" => [box[0], box[0].map { |loop| loop.map { |x, y, z| [x, y, z + 0.005] } }],
+      **thin_pairs,
       "a box and a loose Face under 1 cm" => box + [[[[30, 30, 0], [30.006, 30, 0], [30, 30.006, 0]]]],
       "a step of 6 mm in a wall" => prism([[10, 20], [14, 20], [14, 22], [14.006, 22], [14.006, 25], [10, 25]]),
       "two boxes" => box + beside,
@@ -119,6 +120,15 @@ class EnclosedVolumeTest < PhComposerTestCase
     outer = box
     floor, roof = [0, 1].map { |index| outer[index] + inner[index] }
     [floor, roof, *outer.drop(2), *inside_out(inner.drop(2))]
+  end
+
+  # A 4 × 5 m Face and a copy 5 mm above it with an extra corner, its loop started at each corner in turn.
+  def thin_pairs
+    under = [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [4.0, 5.0, 0.0], [0.0, 5.0, 0.0]]
+    over = [[2.0, 0.0, 0.005], *under.rotate.map { |x, y, _z| [x, y, 0.005] }]
+    (0...over.length).to_h do |at|
+      ["a Face 5 mm from a copy with an extra corner, from corner #{at}", [[under], [over.rotate(at)]]]
+    end
   end
 
   # The box with its east wall moved out and up by as much.

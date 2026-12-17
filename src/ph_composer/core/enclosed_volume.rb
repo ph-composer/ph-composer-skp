@@ -34,8 +34,9 @@ module PhComposer
       volume = outward.sum(0.0) do |face, sign|
         sign * cone_m3(faces[face].map { |loop| corners.values_at(*loop) }, corners[0])
       end.abs
-      # Two Faces laid on each other close around nothing.
-      volume if volume > TOLERANCE_M**3
+      # A solid thinner than the tolerance, such as two Faces laid on each other, closes around nothing.
+      widest = faces.map { |loops| Vector3.length(vector_area(corners.values_at(*loops[0]))) }.max
+      volume if volume > widest * TOLERANCE_M
     end
 
     # A Face's loops with each hole run against the outline, however the host gave it.
