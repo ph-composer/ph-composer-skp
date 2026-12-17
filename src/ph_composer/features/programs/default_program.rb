@@ -5,7 +5,7 @@ module PhComposer
     # PH-Composer's residential default Program and its Schedules, and the default Equipment Set, as frozen records
     # under reserved ids (context/CONTRACTS.md, "Programs, Schedules and Equipment Sets"). Until a write touches
     # one, reads answer it from here (Store). The values follow honeybee_grasshopper_ph's Set Residential Program
-    # (`program/set_res_program.py` at 8967c64c) over the pinned honeybee-ph 1.33.86 schedules
+    # (`program/set_res_program.py` at 8967c64c) over the pinned honeybee-ph 1.33.88 schedules
     # (`honeybee_ph_standards/schedules/hbph_sfh_*.json`) and PHIUS equipment defaults
     # (`programtypes/default_elec_equip.py`):
     #

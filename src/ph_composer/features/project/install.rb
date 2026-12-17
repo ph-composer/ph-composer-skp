@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# One feature owns the Model's project details: the building's name and address, and the client, owner and
-# designer with their contact details. They are Model settings and leave with every export, on honeybee-ph's
-# project team.
+# One feature owns the Model's project details: the project's name, the building's name, address and year of
+# construction, and the client, owner and designer with their contact details. They are Model settings and leave
+# with every export, on honeybee-ph's project team.
 #
 #   details.rb   the fields, their rules, the read and the guarded update
 #   export.rb    the export section, its preflight and its part of the report
@@ -31,9 +31,11 @@ module PhComposer
     def install(registry)
       feature = registry.feature(FEATURE_ID, :contract_version => 1)
       feature.query("#{DETAILS}.get",
-                    :description => "The Model's project details: the building's name and address, and the client's, " \
-                                    "owner's and designer's names and contact details, each null until entered. " \
-                                    "These are personal details; read them only when the user's request needs them.",
+                    :description => "The Model's project details: the project's name, the building's name, " \
+                                    "address and year of construction, the client's, owner's and designer's names " \
+                                    "and contact details, whether the owner is the client and the designer's " \
+                                    "license number, each null until entered. These are personal details; read " \
+                                    "them only when the user's request needs them.",
                     :refuses => %w[record.unreadable], :params => SchemaShapes.object({}),
                     :result => Details::VALUES, :examples => [{}]) { |request| Details::SETTINGS.read(request.model) }
       feature.snapshot_section(DETAILS, :query => "#{DETAILS}.get", :dependencies => [:model])

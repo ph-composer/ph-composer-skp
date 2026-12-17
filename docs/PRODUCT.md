@@ -31,18 +31,19 @@ the left show each part's state; at a narrow panel width they become one list ab
    step. Clear a field to unset it. A heating value at or above the cooling value is saved with a
    warning. The design temperatures stay in the Model; export does not wait on them.
 
-4. Choose **Project details**, then **Edit Project Details**, to enter the building's name and address and
-   the client, owner and designer with their contact details. All of them are optional. **Save** is one Undo
-   step. METr and WUFI-Passive show the designer as the responsible person.
+4. Choose **Project details**, then **Edit Project Details**, to enter the project's name, the building's
+   name, address and year of construction, and the client, owner and designer with their contact details.
+   Tick **Owner = Client** when the owner is the client, and enter the designer's license number. All of them
+   are optional. **Save** is one Undo step. METr and WUFI-Passive show the designer as the responsible
+   person.
 
    These are people's names and addresses. They are saved in the SketchUp file and leave with every export:
    the HBJSON, and any METr or WUFI-Passive file made from it. The Export report lists which fields were
    written and shows no value, but its file embeds a copy of the HBJSON, so share it as you would the
    HBJSON.
 
-   Four of METr's project fields cannot be set from PH-Composer, so enter them in METr: the project name,
-   which reads Project until you change it, the year of construction, **Owner = Client** and the responsible
-   person's license number. PH-Composer never uses the name of your SketchUp file as a project name.
+   The project's name goes to METr only: WUFI-Passive has no field for it. With no name entered, METr reads
+   Project. PH-Composer never uses the name of your SketchUp file as a project name.
 
 Values follow the IP and SI switch and are stored in SI. The **Phius climate data** card shows
 the state of the Model's climate and opens the station picker (see "Choose a Phius station"), and

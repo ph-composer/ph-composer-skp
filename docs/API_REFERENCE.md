@@ -44430,7 +44430,7 @@ Example params:
 
 ### `ph_composer.project.details.get`
 
-The Model's project details: the building's name and address, and the client's, owner's and designer's names and contact details, each null until entered. These are personal details; read them only when the user's request needs them. Owner: `ph_composer.project`.
+The Model's project details: the project's name, the building's name, address and year of construction, the client's, owner's and designer's names and contact details, whether the owner is the client and the designer's license number, each null until entered. These are personal details; read them only when the user's request needs them. Owner: `ph_composer.project`.
 
 Refuses: `record.unreadable`, and the `query` common set.
 
@@ -44452,10 +44452,12 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "project_name",
     "building_name",
     "building_street",
     "building_city",
     "building_post_code",
+    "building_year_constructed",
     "client_name",
     "client_street",
     "client_city",
@@ -44466,14 +44468,25 @@ Result:
     "owner_street",
     "owner_city",
     "owner_post_code",
+    "owner_is_client",
     "designer_name",
     "designer_street",
     "designer_city",
     "designer_post_code",
     "designer_telephone",
-    "designer_email"
+    "designer_email",
+    "designer_license_number"
   ],
   "properties": {
+    "project_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Project name; null when not entered."
+    },
     "building_name": {
       "type": [
         "string",
@@ -44509,6 +44522,15 @@ Result:
       "minLength": 1,
       "maxLength": 200,
       "description": "Building postal code; null when not entered."
+    },
+    "building_year_constructed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1000,
+      "maximum": 9999,
+      "description": "Building year of construction, a four-digit year; null when not entered."
     },
     "client_name": {
       "type": [
@@ -44600,6 +44622,17 @@ Result:
       "maxLength": 200,
       "description": "Owner postal code; null when not entered."
     },
+    "owner_is_client": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "enum": [
+        true,
+        null
+      ],
+      "description": "True when the owner is the client; null otherwise."
+    },
     "designer_name": {
       "type": [
         "string",
@@ -44653,6 +44686,15 @@ Result:
       "minLength": 1,
       "maxLength": 200,
       "description": "Designer email; null when not entered."
+    },
+    "designer_license_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer license number; null when not entered."
     }
   }
 }
@@ -104391,6 +104433,15 @@ Params:
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "project_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Project name; null when not entered."
+        },
         "building_name": {
           "type": [
             "string",
@@ -104426,6 +104477,15 @@ Params:
           "minLength": 1,
           "maxLength": 200,
           "description": "Building postal code; null when not entered."
+        },
+        "building_year_constructed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1000,
+          "maximum": 9999,
+          "description": "Building year of construction, a four-digit year; null when not entered."
         },
         "client_name": {
           "type": [
@@ -104517,6 +104577,17 @@ Params:
           "maxLength": 200,
           "description": "Owner postal code; null when not entered."
         },
+        "owner_is_client": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "enum": [
+            true,
+            null
+          ],
+          "description": "True when the owner is the client; null otherwise."
+        },
         "designer_name": {
           "type": [
             "string",
@@ -104570,6 +104641,15 @@ Params:
           "minLength": 1,
           "maxLength": 200,
           "description": "Designer email; null when not entered."
+        },
+        "designer_license_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer license number; null when not entered."
         }
       },
       "description": "The fields to set."
@@ -104579,6 +104659,15 @@ Params:
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "project_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Project name; null when not entered."
+        },
         "building_name": {
           "type": [
             "string",
@@ -104614,6 +104703,15 @@ Params:
           "minLength": 1,
           "maxLength": 200,
           "description": "Building postal code; null when not entered."
+        },
+        "building_year_constructed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1000,
+          "maximum": 9999,
+          "description": "Building year of construction, a four-digit year; null when not entered."
         },
         "client_name": {
           "type": [
@@ -104705,6 +104803,17 @@ Params:
           "maxLength": 200,
           "description": "Owner postal code; null when not entered."
         },
+        "owner_is_client": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "enum": [
+            true,
+            null
+          ],
+          "description": "True when the owner is the client; null otherwise."
+        },
         "designer_name": {
           "type": [
             "string",
@@ -104758,6 +104867,15 @@ Params:
           "minLength": 1,
           "maxLength": 200,
           "description": "Designer email; null when not entered."
+        },
+        "designer_license_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer license number; null when not entered."
         }
       },
       "description": "The same fields as last read; a change refuses."
@@ -104781,10 +104899,12 @@ Result:
       "items": {
         "type": "string",
         "enum": [
+          "project_name",
           "building_name",
           "building_street",
           "building_city",
           "building_post_code",
+          "building_year_constructed",
           "client_name",
           "client_street",
           "client_city",
@@ -104795,12 +104915,14 @@ Result:
           "owner_street",
           "owner_city",
           "owner_post_code",
+          "owner_is_client",
           "designer_name",
           "designer_street",
           "designer_city",
           "designer_post_code",
           "designer_telephone",
-          "designer_email"
+          "designer_email",
+          "designer_license_number"
         ]
       },
       "description": "The fields that now hold a value, by name only."
@@ -136865,3 +136987,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.146 | 2026-12-16 | ph_composer.project is new: ph_composer.project.details.get answers the building's name and address and the client's, owner's and designer's names and contact details, the only query that does, and details.update sets any of them, answering the names of the entered fields. Every export carries them on honeybee-ph's project team in the section ph_composer.project.export.details, whose result names the fields written. |
 | 1.147 | 2026-12-16 | ph_composer.programs.zones works a Program's lighting density over each Zone's icfa_m2, the area Phius and METr apply it to, not its Spaces' floor_area_m2, so lighting_w and the Segment sums change where a Space is weighted. The export still writes the density as entered. |
 | 1.148 | 2026-12-16 | A Building Segment holds up to three foundation interfaces (heated_basement, slab_on_grade, suspended_floor), the extension ph_composer.foundation_interface.segment, written through ph_composer.zones.save_segment_settings. ph_composer.foundation_interface.segment.get reads them with what each exports; ph_composer.foundation_interface.export_preflight warns foundation_interface.missing, foundation_interface.value_missing and foundation_interface.no_ground. The export adds the section ph_composer.foundation_interface.export.interfaces. |
+| 1.149 | 2026-12-16 | ph_composer.project.details gains project_name, building_year_constructed (a whole number from 1000 to 9999), owner_is_client (true or null) and designer_license_number, each null until entered. The export writes them to METr's pN, bYCon, oIsC and rLic through the pinned PHX 1.61.25 and honeybee-ph 1.33.88, and the last three to WUFI-Passive, which has no project name. |

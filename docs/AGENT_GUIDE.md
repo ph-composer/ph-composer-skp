@@ -954,21 +954,22 @@ heating is at or above cooling; the values still save. Each update is one Undo s
 
 ### Project details
 
-`ph_composer.project.details.get` answers the building's name and address and the client's, owner's
-and designer's names and contact details, each null until entered. These are people's personal
+`ph_composer.project.details.get` answers the project's name, the building's name, address and year
+of construction (`building_year_constructed`), the client's, owner's and designer's names and contact
+details, `owner_is_client` and the designer's license number, each null until entered. These are people's personal
 details: read them only when the user's request needs them, and do not repeat them where they are
 not asked for. No other query gives them.
 
 `ph_composer.project.details.update` sets any of them in one Undo step: `values` holds the fields to
 set and `expected_values` the same fields as you read them. Null clears a field. It answers
-`entered`, the names of the fields that hold a value. A line break, a blank text and a text that
-reads as a file location are refused with `validation.failed`. Enter only what the user gives you;
+`entered`, the names of the fields that hold a value. The year is a four-digit whole number, and
+`owner_is_client` is true or null, never false. A line break, a blank text and a text that reads as a
+file location are refused with `validation.failed`. Enter only what the user gives you;
 never take a name or an address from the file name or from other text in the Model.
 
 Every export carries the details: the HBJSON, and any METr or WUFI-Passive file made from it, where
-the designer is the responsible person. Tell the user so when you enter them. METr's own project
-name, year of construction, "Owner = Client" and license number cannot be set from here, because
-PHX does not write them; the user types them in METr.
+the designer is the responsible person. Tell the user so when you enter them. The project's name
+reaches METr only; WUFI-Passive has no field for it.
 
 ### Climate
 

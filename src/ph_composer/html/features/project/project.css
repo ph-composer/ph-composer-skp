@@ -1,5 +1,5 @@
-/* Project details (features/project/details.js): the pane on the Climate tab and its dialog, each with the four
-   parties in two columns that become one where they no longer fit. */
+/* Project details (features/project/details.js): the pane on the Climate tab and its dialog, each with the project
+   and its four parties in two columns that become one where they no longer fit. */
 .project-details { max-width: 760px; }
 .project-details h2 { margin: 0 0 12px; font-size: var(--text-lg); line-height: 20px; font-weight: 600; }
 .project-details h3 { margin: 0 0 6px; font-size: var(--text-md); font-weight: 600; }
@@ -19,6 +19,8 @@ fieldset.project-details-party { display: grid; grid-template-columns: repeat(2,
 fieldset.project-details-party legend { padding: 0; margin: 0 0 6px; font-weight: 600; }
 fieldset.project-details-party .project-details-wide,
 fieldset.project-details-party .project-details-note { grid-column: 1 / -1; }
+fieldset.project-details-party label.project-details-check { flex-direction: row; align-items: center; gap: 8px;
+  color: var(--muted); font-size: var(--text-sm); }
 @media (max-width: 620px) {
   .project-details-parties { grid-template-columns: minmax(0, 1fr); }
 }

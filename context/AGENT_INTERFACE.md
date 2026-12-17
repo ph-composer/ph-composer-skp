@@ -378,6 +378,8 @@ Since API 1.148 a Building Segment holds up to three foundation interfaces, the 
 `ph_composer.foundation_interface.export_preflight` warns `foundation_interface.missing`,
 `foundation_interface.value_missing` and `foundation_interface.no_ground` ([CONTRACTS.md](CONTRACTS.md), "Foundation
 interfaces").
+Since API 1.149 the project details add `project_name`, `building_year_constructed`, `owner_is_client` (true or null)
+and `designer_license_number`, which reach METr.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
