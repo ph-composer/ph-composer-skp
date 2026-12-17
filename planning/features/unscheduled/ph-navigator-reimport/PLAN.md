@@ -155,7 +155,7 @@ panel and Python assets only.
 
 ### RI-04: compare and import
 
-State: implemented in [PR #RI04PR](https://github.com/ph-composer/ph-composer-skp/pull/RI04PR). Dependencies compare in
+State: implemented in [PR #853](https://github.com/ph-composer/ph-composer-skp/pull/853). Dependencies compare in
 library terms (RI-D24); a refusal names its row as `detail.item` (RI-D25); product replacements write only the fields
 a row gives (RI-D26); a stale review refuses as `library.comparison_changed` (RI-D27). Two placed Types change in one
 import when neither is resized; with a resize the second refuses, as planned until RI-05 (measured offline: two
