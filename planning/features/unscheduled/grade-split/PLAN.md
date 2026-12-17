@@ -130,7 +130,7 @@ and 0.57 s for a 5,000-triangle terrain over 200 Zones, so no prefilter (GS-D25)
 
 ### GS-02: the split
 
-State: built 2026-12-17, PR pending. Host rows GS01 to GS04 owed, recipe in the sweep packet's host recipes. The
+State: built 2026-12-17, [PR #848](https://github.com/ph-composer/ph-composer-skp/pull/848). Host rows GS01 to GS04 owed, recipe in the sweep packet's host recipes. The
 handler is `grade/split.rb` and the step `grade/split_step.rb`; changes GS-D28 to GS-D37. Offline, one split of
 800 walls over 200 Zones took 3.6 s in the stub; the host time is row GS04.
 

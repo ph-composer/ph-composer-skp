@@ -282,6 +282,44 @@ class ZoneGradeSplitTest < PhComposerTestCase
     assert_equal Z::Grade::Settings::DEFAULTS, Z::Grade::Settings.read(@model)
   end
 
+  def test_a_cut_the_host_made_unlike_the_plan_rolls_back_every_wall
+    group = box("A", 100, [0, 0, 4, 3])
+    splitter = Z::FaceSplit
+    original = splitter.method(:apply_many)
+    calls = 0
+    splitter.define_singleton_method(:apply_many) do |occurrence, polygons, **options|
+      calls += 1
+      pieces = original.call(occurrence, polygons, **options)
+      calls == 2 ? pieces.first(1) : pieces
+    end
+
+    result = split("grade" => { "height_m" => 1.0 })
+
+    assert_equal %w[failed operation.failed rolled_back], result.values_at("status", "code", "effect")
+    assert_equal "geometry.split_failed", result.dig("detail", "cause")
+    assert_includes result.fetch("message"), "Zone A"
+    assert_equal 6, faces(live(group)).length
+    assert_equal ["Outdoors"], walls(live(group)).map { |record| record.fetch("boundary_condition") }.uniq
+  ensure
+    splitter.define_singleton_method(:apply_many, original)
+  end
+
+  def test_a_component_the_host_will_not_glue_to_its_piece_rolls_the_split_back
+    group = box("G", 200, [10, 0, 14, 3])
+    south = faces(group)[2]
+    window = glue_window(group, south, [11, 0, 2.2], [12, 0, 2.8])
+    window.define_singleton_method(:glued_to=) { |_face| nil }
+
+    result = split("grade" => { "height_m" => 2.0 })
+
+    assert_equal %w[failed operation.failed rolled_back], result.values_at("status", "code", "effect")
+    assert_equal "geometry.split_failed", result.dig("detail", "cause")
+    group = live(group)
+    assert_equal 6, faces(group).length
+    assert_equal south.persistent_id, live(window).glued_to.persistent_id
+    assert_equal Z::Grade::Settings::DEFAULTS, Z::Grade::Settings.read(@model)
+  end
+
   def test_a_thermal_bridge_on_an_edge_the_line_crosses_keeps_its_total_length
     group = box("A", 100, [0, 0, 4, 3])
     dictionaries = { "ph_composer.thermal_bridge" => { "record" => "{}" } }
