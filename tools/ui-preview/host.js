@@ -20,6 +20,7 @@
   var TB = "ph_composer.thermal_bridges.";
   var CLIMATE = "ph_composer.climate.";
   var FOUNDATION_SUGGEST = "ph_composer.foundation_interface.segment.suggest";
+  var GRADE = "ph_composer.zones.grade.";
   var MULTIFAMILY_GET = "ph_composer.programs.multifamily_loads.get";
   var COMMON_AREAS = "ph_composer.programs.common_areas";
   var PROJECT = "ph_composer.project.details";
@@ -395,6 +396,7 @@
         this.deviceTypesQuery(message.payload);
       } else if (message.payload.name.indexOf(CLIMATE) === 0) this.climateQuery(message.payload);
       else if (message.payload.name === FOUNDATION_SUGGEST) this.foundationQuery(message.payload);
+      else if (message.payload.name.indexOf(GRADE) === 0) this.gradeQuery(message.payload);
       else if (message.payload.name === MULTIFAMILY_GET) this.multifamilyQuery(message.payload);
       else this.libraryQuery(message.payload);
     }
@@ -602,6 +604,35 @@
       host.publish("query.result", { request_id: payload.request_id, session: payload.session,
         outcome: host.foundationRefusal ||
           { status: "completed", code: "ok", revision: host.revision, value: value } });
+    }, 0);
+  };
+
+  /* Split walls at grade's reads, answered on the next turn with synthetic walls: the grade used last (a height of
+     0.9 m), the selection as a surface named Terrain, and a plan with one wall left whole and one left out. A check
+     sets `gradeNothing` for a plan with nothing to change. Ruby plans the walls (features/zones/grade/plan.rb). */
+  Host.prototype.gradeQuery = function (payload) {
+    var host = this, name = payload.name.slice(GRADE.length), value;
+    var wall = { zone_id: "zon_Aa11Bb22Cc33", zone_path: [100], entity_path: [103], entity_id: "fac_Aa11Bb22Cc33" };
+    if (name === "get") {
+      value = { grade: { kind: "height", height_m: 0.9, surface_paths: [] }, missing: [], surface_label: null };
+    } else if (name === "selection") {
+      value = { surface: [[900]], label: "Terrain" };
+    } else {
+      var nothing = Boolean(host.gradeNothing);
+      value = { summary: { cut: nothing ? 0 : 14, ground: 22, outdoors: 61, exempt: 1, left: 1,
+        changes: nothing ? 0 : 45, boundary_changes: nothing ? 0 : 9, ground_wall_area_m2: 184.2, unclassified: 0,
+        floors_below: [wall], floors_below_total: 3 },
+      walls: [{ reference: wall, zone_name: "Living Zone", result: "left", changes: false, joins: null,
+        below_area_m2: 2.1, above_area_m2: 6.3, line_m: 4.2, reason: { code: "grade.component_below",
+          message: "A window or other glued component reaches below grade. Draw the window well into the surface, " +
+            "or leave the wall out." } },
+      { reference: Object.assign({}, wall, { entity_path: [104] }), zone_name: "Kitchen Zone", result: "exempt",
+        changes: false, joins: null, below_area_m2: 0, above_area_m2: 9.6, line_m: 0, reason: null }],
+      next_cursor: null, total: 2 };
+    }
+    this.window.setTimeout(function () {
+      host.publish("query.result", { request_id: payload.request_id, session: payload.session,
+        outcome: { status: "completed", code: "ok", revision: host.revision, value: value } });
     }, 0);
   };
 

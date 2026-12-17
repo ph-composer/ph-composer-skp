@@ -322,6 +322,13 @@ Outdoors and Ground wall the grade crosses, in one Undo step.
    (`grade.line_assigned`). A piece that has since become a Surface, Adiabatic or other boundary is not joined,
    and the others are cut as they stand. The same grade again changes nothing. Leaving out a wall that was cut
    joins it, Outdoors.
+6. To work as the dialog does: `ph_composer.zones.grade.selection` answers the user's SketchUp selection as
+   `surface` paths with a `label` ("Terrain", "3 Faces"), and `grade.get` names the saved surface in
+   `surface_label`. The plan's `summary.changes` counts the walls a split would change; none means it writes
+   nothing. Its optional `results`, such as `["left", "exempt"]`, pages only those walls. The view command
+   `ph_composer.zones.grade.show` draws the grade line in the viewport for the same params, solid where it cuts and
+   dashed on a wall left whole, and `grade.hide` clears it; any change to the Model clears it too. After a split,
+   `ph_composer.zones.grade.select_ground` selects every Ground wall, ready for an Assembly.
 
 ### Building Segment membership
 

@@ -176,3 +176,33 @@
 .phc-selection-field.phc-segment-move { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .phc-selection-field.phc-segment-move[hidden] { display: none; }
 .phc-selection-field.phc-segment-move select { flex: 1 1 120px; min-width: 0; }
+
+/* Split walls at grade (grade_split.js): the grade, then the summary and the two lists, which scroll inside the
+   dialog, so its footer stays in view on a short panel. */
+.phc-grade-split-dialog { display: flex; flex-direction: column; overflow: hidden;
+  width: min(560px, calc(100vw - 32px)); }
+.phc-grade-split-dialog[hidden] { display: none; }
+.phc-grade-split-dialog h2 { padding-right: 24px; }
+.phc-grade-split-dialog > * { flex-shrink: 0; }
+.phc-grade-split-grade { margin: 0; padding: 0; border: 0; min-width: 0; }
+.phc-grade-split-grade legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.phc-grade-split-kind { display: flex; gap: 6px; margin-bottom: 8px; }
+.phc-grade-split-dialog .phc-grade-split-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  min-height: 32px; }
+.phc-grade-split-dialog .phc-grade-split-row[hidden] { display: none; }
+.phc-form-dialog .phc-grade-split-height { max-width: 220px; }
+.phc-form-dialog .phc-grade-split-height[hidden] { display: none; }
+.phc-grade-split-held { min-width: 0; color: var(--muted-strong); overflow-wrap: anywhere; }
+.phc-form-dialog > .phc-grade-split-zones { margin: 12px 0 0; color: var(--muted-strong); }
+.phc-grade-split-summary { padding: 10px 0; margin-top: 10px; border-top: 1px solid var(--line); }
+.phc-grade-split-summary p { margin: 0 0 4px; }
+.phc-grade-split-waiting { color: var(--muted); }
+.phc-grade-split-floors { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.phc-grade-split-dialog > .phc-grade-split-body { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.phc-grade-split-list h3 { margin: 8px 0 4px; font-size: var(--text-md); }
+.phc-grade-split-rows { margin: 0 0 8px; padding: 0; list-style: none; }
+.phc-grade-split-item { display: flex; align-items: center; gap: 8px; min-height: 28px;
+  border-bottom: 1px solid var(--line); }
+.phc-grade-split-zone { flex: 0 0 auto; font-weight: 600; }
+.phc-grade-split-reason { flex: 1 1 auto; min-width: 0; color: var(--muted-strong); }
+.phc-grade-split-item > button:first-of-type { margin-left: auto; }

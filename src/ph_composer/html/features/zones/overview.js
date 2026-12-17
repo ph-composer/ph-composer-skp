@@ -14,9 +14,9 @@
 PhComposerUI.define("features/zones/overview", ["panel", "workspace", "request", "snapshot", "units",
   "unit_preferences", "table", "view_controls", "column_menu", "sections/colour_by", "fields", "subtabs",
   "table_views", "features/zones/zone_cells", "features/zones/zone_options", "features/zones/option_dialog",
-  "features/zones/segment_rows"],
+  "features/zones/segment_rows", "features/zones/grade_split"],
 function (panel, ui, requests, snapshot, units, preferences, tables, viewControls, columnMenus, colourBy, fields,
-          Subtabs, tableViews, ZoneCells, zoneOptions, OptionDialog, SegmentRows) {
+          Subtabs, tableViews, ZoneCells, zoneOptions, OptionDialog, SegmentRows, GradeSplit) {
   "use strict";
   var HOST = "ph_composer.zones";
   var registry = tableViews.host(HOST);
@@ -68,6 +68,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     if (screen) { screen.disposed = screen.host.disposed = true; screen.edits.reset(); screen.look.reset(); }
     if (screen && screen.optionDialog) screen.optionDialog.dispose();
     if (screen && screen.segments) screen.segments.dispose();
+    if (screen && screen.gradeSplit) screen.gradeSplit.dispose();
     if (screen && screen.zoneCells) screen.zoneCells.dispose();
     if (screen) Object.keys(screen.slots).forEach(function (id) { call(screen.slots[id], "dispose"); });
     if (screen && screen.independenceDialog) {
@@ -99,6 +100,9 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     // Adoption covers every option collection, so the heading of an unadopted Segment opens it as a Level does.
     screen.segments = new SegmentRows(session, send, function () { return draftReason(screen); }, refuse,
       function () { screen.optionDialog.open("level"); });
+    screen.gradeSplit = new GradeSplit(session, send, function (message, tone, action) {
+      panel.notify(message, tone, action);
+    });
     screen.menus = controlMenus(screen);
     screen.controls = new viewControls.ViewControls({
       label: "Zones", placeholder: "Zone", fields: ORDER_FIELDS, initialOrder: "name",
@@ -672,6 +676,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
       var parts = { toolbar: ui.element("div", "phc-toolbar"), settings: ui.element("div", "phc-view-settings") };
       parts.toolbar.setAttribute("role", "toolbar");
       parts.toolbar.setAttribute("aria-label", "Zone and Face tools");
+      parts.toolbar.appendChild(ui.iconButton("Split walls at grade", "split", function () { openGrade(state); }));
       parts.toolbar.appendChild(panel.region(pane, "actions"));
       parts.page = ui.pageHeader({ title: "Zones", actions: [parts.toolbar, parts.settings] });
       state.header = parts;
@@ -683,6 +688,15 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
       if (settings) holder.replaceChildren(settings); else holder.replaceChildren();
     }
     return state.header;
+  }
+
+  /* Split walls at grade on the Zones checked in the shown view, or on every Zone when none is. */
+  function openGrade(state) {
+    var checked = call(active(state), "checkedZones", [], null) || [];
+    var zones = (state.zoneRecords || []).filter(function (zone) {
+      return checked.indexOf(JSON.stringify(["Zone", zone.reference.zone_path])) >= 0;
+    }).map(function (zone) { return { zone_id: zone.reference.zone_id, zone_path: zone.reference.zone_path }; });
+    state.gradeSplit.open(zones, (state.zoneRecords || []).length);
   }
 
   /* The reducer preserves UI and unchanged section identities on a delta. A replacement, local
@@ -716,6 +730,7 @@ function (panel, ui, requests, snapshot, units, preferences, tables, viewControl
     screenState.revision = host.revision = state.revision;
     screenState.optionDialog.consume(state, zoneOptions.read(state));
     screenState.segments.consume(state);
+    screenState.gradeSplit.consume(state);
     if (!root.querySelector(".phc-zone-views")) {
       root.className = "phc-overview";
       root.replaceChildren(ui.element("div", "phc-heading-mount"), ui.element("div", "phc-view-tabs"),

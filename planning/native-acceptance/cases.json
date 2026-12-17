@@ -6662,6 +6662,32 @@
         "src/ph_composer/features/zones/declarations/grade.rb",
         "tools/examples/authoring/grade_walkthrough.rb"
       ]
+    },
+    {
+      "id": "GS06",
+      "label": "Split walls at grade's dialog in SketchUp, panel: on the grade walkthrough's model, open the dialog from the Zones header, Drawn surface, select the sloped grade Group and Use selection: the dialog names it and the viewport shows the grade line, solid on cut walls and dashed on the north wall left whole; Split walls, then the notice's Select Ground walls selects every Ground piece across both Zones (records whether SketchUp shows a selection outside the open edit context); one native Undo returns the walls",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "src/ph_composer/html/features/zones/grade_split.js",
+        "tools/examples/authoring/grade_walkthrough.rb"
+      ]
+    },
+    {
+      "id": "GS07",
+      "label": "Split walls at grade's dialog in SketchUp, panel: select a cut wall, Leave out selected walls, Split walls: it is one Outdoors Face marked left out; change the height and split again: that wall stays whole and Outdoors; Escape and Cancel clear the grade line, and a native edit while the dialog is open redraws it for the new revision",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "src/ph_composer/html/features/zones/grade_split.js",
+        "tools/examples/authoring/grade_walkthrough.rb"
+      ]
     }
   ]
 }
