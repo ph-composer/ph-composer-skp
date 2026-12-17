@@ -49,7 +49,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | Not started; found while doing A5 |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Merged 2026-12-16, [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. The first host test found that regions which touch broke the cut and that a later cut made pairs `stale`; both are fixed by drawing each cut line once and by stamping a Face by its corners. The second host test passed |
-| A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): most of the warnings went with #787, which no longer reports concave Faces that do not meet. The rest came from Zones that overlap by less than 0.0254 mm: Solve paired their shared wall and warned about their other Faces on every run. That overlap is now no contact |
+| A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): #787 fixed the cause, a finding for every two coplanar Faces where one is not convex, whether they meet or not. This adds the test the issue asks for: 27 Zones on three storeys, 42 pairs, no findings, where the code before #787 gives 210. Overlaps under 0.0254 mm still warn and are [#822](https://github.com/ph-composer/ph-composer-skp/issues/822), P4 |
 | A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
 | A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #815](https://github.com/ph-composer/ph-composer-skp/pull/815): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
@@ -157,7 +157,7 @@ ships the published formulas and typed limits, and takes location values from th
 | #802 | A site outside the United States gets the United States factor unless one is entered, and the Canada and Japan factors Phius publishes raise no warning | A Model holds no country, and latitude and longitude do not give one safely |
 | #802 | Electricity, natural gas and LPG only; PHX keeps its defaults for the other thirteen fuels | Those are the fuels an Equipment Set's devices can use |
 | #802 | An entered factor that is not the program's exports as entered; the warning does not block | The number is the user's |
-| #788 | Two coplanar Faces that overlap by no more than Solve's point tolerance, 0.0254 mm, get no finding, whichever way they point | Solve already pairs shared walls that far apart, and SketchUp makes two points that close one. Anything wider still warns |
+| #788 | Zones that overlap by less than 0.0254 mm keep their warnings for now ([#822](https://github.com/ph-composer/ph-composer-skp/issues/822)) | A rule for them was written and withdrawn: three review rounds each found a hole in it. No real model has shown the case |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -190,8 +190,13 @@ ships the published formulas and typed limits, and takes location values from th
   3. Draw a Space inside the building, then cut it and paste it in place at the root. The Export tab names it; its
      Locate frames it; `ph_composer.spaces.adopt_outside` returns it to the table where it stood, and one Undo
      takes it back out. Repeat once with the Building Group open: the floor must not move.
-- #795, how the panel keeps up:
-  1. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
+- #779, on a model with a Building Segment whose Zones are on two or more Levels: in the Segment's settings, **Phius
+  certification**, the line under **Number of floors** names that many Levels, and the Export report's Building Segments
+  section gives the number entered.
+- #795, on a model with a Zone whose Spaces cover less floor than its Floor Faces:
+  1. Zones tab, **Programs**: the tooltip on **Ventilation** names the gross floor area, which is the sum of the Zone's
+     Floor rows in `ph_composer.zones.faces.all`. The report's **Floor area for Program values** lists the same area.
+  2. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
      undo it. The area follows both times, and the panel refreshes about as fast as it does on the Geometry view.
      Repeat with the Mechanical tab open.
 - #774 and #674, the new PHX and honeybee-ph. Headless Chromium 137 already converts a synthetic model with the shipped
@@ -203,18 +208,26 @@ ships the published formulas and typed limits, and takes location values from th
   3. In the hot water distribution, demand recirculation is off. Calculate with it off and then on, under the unit
      method, and note whether the results differ: that tells what earlier exports got wrong.
   4. Turn Demand recirculation on for the trunk, export and load again. It is on for the distribution and the trunk.
-- #773, on a synthetic model with two Building Segments, one on Phius 2024 CORE and one on Phius 2024 ZERO:
-  1. Export METr. The second case's `certCri` is 10; 9 for the first has been seen.
+- #773, on a synthetic model with two Building Segments that have no certification settings:
+  1. `ph_composer.certification.segment.get` gives `program` `phius_2021_core` and `stored` false for both. The settings
+     list Phius 2024 CORE and Phius 2024 ZERO first. Set one Segment to each and export METr. The report names both
+     programs and says that WUFI-Passive gets the Phius 2021 ones. The second case's `certCri` is 10; 9 for the first has
+     been seen.
   2. Load that METr file by hand (do not store it). Each case shows PHIUS CORE 2024 and PHIUS ZERO 2024 as its program.
 - #775, on a synthetic model with one Hot Water System and two Piping groups renamed "Unit A" and "Unit B", each with a
   trunk, a branch and a twig:
-  1. Note the `identifier` values in `ph_composer.piping.schedule`, rename "Unit B" to "Unit A" and Refresh. Its trunk is
+  1. The Schedule names the branches and twigs as it does the trunks, down to "Unit B Twig 1". Note the `identifier` values
+     in `ph_composer.piping.schedule`, rename "Unit B" to "Unit A" and Refresh. Its trunk is
      "Unit A Trunk 2" and no identifier changed. One Undo returns the name.
   2. Export METr and load the file by hand (do not store it): the hot water distribution lists "Unit A Trunk 1" and "Unit B
      Trunk 1". Repeat with a group name of about 100 characters and note whether METr shortens it.
-- #802, on a synthetic model with two Building Segments, one on Phius 2024 CORE and one with an entered factor of 2.1 for
-  grid electricity: export METr and load the file by hand (do not store it). Each case's source energy factors are at
-  User defined, with 2.014 and 2.1.
+- #802, on a synthetic model with two Building Segments, A on Phius 2024 CORE and B with no certification settings:
+  1. In the settings, the blank **Grid electricity** field shows 2.014 under Phius 2024 CORE and 1.832 under Phius 2021
+     CORE. `ph_composer.certification.segment.get` gives B an electricity row of 1.832, not entered, and B's
+     `cliLoc.pEud[5]` in the METr file is 1.832.
+  2. Enter 2.1 for B. One Undo clears the mismatch warning.
+  3. Load the METr file by hand (do not store it). Each case's source energy factors are at User defined with those
+     numbers.
 - #783, on a synthetic model with one Hot Water System serving a Building Segment, no calculation method set:
   1. In the panel, which has not been tried: Mechanical tab, **Hot Water**, **Systems**: **Fixtures** reads Low flow
      (default). Choose Standard flow: the info mark says METr gets low flow. Set **Calculation method** to Piping per
@@ -233,10 +246,6 @@ ships the published formulas and typed limits, and takes location values from th
   4. Open a model saved before this change that has Ventilators and saved mechanical settings: both read as before, and
      it exports.
 
-- #788, on the two copies of the 27-Zone model that #787 was tested on: the finished copy has no findings and effect
-  `none`; the uncut copy makes 102 pairs with no findings, and a second Solve has effect `none`. Both passed before
-  #788 changed the overlap rule, so this only repeats them.
-
 ## Host results, 2026-12-16
 
 SketchUp 26.1.188, on unsaved copies of a 27-Zone multifamily model, API 1.138 unless a row says otherwise. METr values
@@ -247,11 +256,12 @@ were read from the exported file; no file has been loaded in METr.
 - #769: the Segment's heating coverage sums to exactly 1 in the METr file, with no coverage finding.
 - #790: a Face at the model root became a Space inside the Building Group with its corners where they were, through the
   API. One Undo restores the Face.
-- #779: the checks warn while the number of floors is blank. The entered number survives Undo and Redo and is `nFloor`.
+- #779: the checks warn while the number of floors is blank. The entered number takes one Undo and one Redo and is
+  `nFloor`.
 - #773: Phius 2024 CORE is saved, with Undo and Redo, and exports as `certCri` 9; Phius 2021 ZERO beside it is 8.
 - #802: 2.014 under Phius 2024 CORE. 2.1 entered on the other Segment exports as 2.1 with the mismatch warning, `pECO2`
   is 6, and the report lists both.
-- #795: the Programs view shows the gross floor area, and its airflow matches the sum of METr's `dVFrSup` values.
+- #795: the Programs view has the gross floor area column, and its airflow matches the sum of METr's `dVFrSup` values.
 - #774: demand recirculation is off on every distribution in the METr file.
 - #674: the climate carries the station's name in both of its name fields in the METr file.
 - #775: trunks read as their group's name and "Trunk 1" in the Schedule and in the METr file.

@@ -911,8 +911,8 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_stop_names_both_faces
   end
 
-  # Coplanar Faces all over the building: concave, with a hole, apart, edge to edge, 0.01 mm over the
-  # edge, and paired already. None of it is a problem, so none of it is reported.
+  # Coplanar Faces all over the building: concave, with a hole, apart, edge to edge, and paired already.
+  # None of it is a problem, so none of it is reported.
   def test_many_zones_with_every_contact_paired_report_nothing
     many_zones
     author
@@ -1793,12 +1793,11 @@ class ZoneSolveScopeTest < PhComposerTestCase
     zone_with(persistent_id, sides)
   end
 
-  # 27 Zones on three storeys, every shared surface drawn alike on both sides. The second L and its
-  # neighbour overlap by 0.01 mm, less than SketchUp's own point tolerance.
+  # 27 Zones on three storeys, every shared surface drawn alike on both sides.
   def many_zones
     courtyard = rectangle(44, 3, 46, 7)
     plans = [[L_SHAPE], [rectangle(3, 4, 8, 8)],
-             [L_SHAPE.map { |x, y| [x + 20, y] }], [rectangle(22.99999, 3.99999, 28, 8)],
+             [L_SHAPE.map { |x, y| [x + 20, y] }], [rectangle(23, 4, 28, 8)],
              [rectangle(40, 0, 50, 10), courtyard], [courtyard],
              [rectangle(60, 0, 68, 8)], [rectangle(80, 0, 88, 8)], [rectangle(100, 0, 108, 8)]]
     3.times do |storey|
