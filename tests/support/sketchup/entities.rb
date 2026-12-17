@@ -549,11 +549,19 @@ module Sketchup
     attr_accessor :layer, :parent_entities
     attr_writer :hidden
 
-    # The host answers the Model or ComponentDefinition; what a caller reads from either is `entities`.
+    # The host answers the Model or ComponentDefinition; what a caller reads from either is `entities`, and from a
+    # definition its `persistent_id`. Only the active Model is known here as a parent.
     def parent
+      model = Sketchup.active_model
+      return model if model && !parent_entities.nil? && model.entities.equal?(parent_entities)
+
       Parent.new(parent_entities)
     end
-    Parent = Struct.new(:entities)
+    Parent = Struct.new(:entities) do
+      def persistent_id
+        entities&.definition_id
+      end
+    end
 
     # The host's type name: "Group", "Face", "ComponentInstance".
     def typename
@@ -839,6 +847,13 @@ module Sketchup
 
     def group_definition_id
       @group_definition_id
+    end
+
+    # Set by the ComponentDefinition built on this collection.
+    attr_writer :component_definition_id
+
+    def definition_id
+      @component_definition_id || @group_definition_id
     end
 
     def initialize(values = [])
@@ -1130,6 +1145,7 @@ module Sketchup
       @guid = guid || "definition-#{object_id}"
       @behavior = Behavior.new
       @persistent_id = Entities.allocate_persistent_id
+      entities.component_definition_id = @persistent_id if entities.respond_to?(:component_definition_id=)
       @name = name
       @dictionaries = dictionaries.each_with_object({}) do |(dictionary_name, values), result|
         result[dictionary_name] = AttributeDictionary.new(dictionary_name, values)

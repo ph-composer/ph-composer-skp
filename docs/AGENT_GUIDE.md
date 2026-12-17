@@ -605,13 +605,17 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    `programs`, `generation`, `library_id`, `record_id` and the `choice` its resolution allows (`create`, or
    `keep_local` with the local id once it is in the file). The copy and the assignment are one Undo step. A Zone row
    whose `people`, `lighting_w` or `ventilation_m3h` is null says why in `missing`. `room_floor_area_m2`, the area of
-   the Zone's Floor Faces, is what people and ventilation per floor area multiply in the read and in the export;
+   the Zone's Floor Faces, is what people and ventilation per floor area multiply in the read and in the export, and
+   `room_volume_m3`, the volume its Faces enclose, is what ventilation in air changes multiplies in both;
    `floor_area_m2`, which a lighting density multiplies in the read, and `icfa_m2` are its Spaces'.
 7. Before exporting, read `ph_composer.programs.export_preflight`, or the whole `export_preflight`. A
    `programs.value_missing` or `programs.set_points_inverted` row blocks the export until the Program it names is
    fixed. `programs.no_floor_area` means a Dwelling's rule loads export at 0 per m² until its Zones have a Floor
    Face. `programs.floor_area_short` names Zones whose Program sets a value per floor area that counts only their
-   Floor Faces: a Zone with none, or one of several storeys whose Spaces have more floor than they do. A
+   Floor Faces: a Zone with none, or one of several storeys whose Spaces have more floor than they do.
+   `programs.zone_volume_open` names Zones whose Faces do not close as one solid, so a rate in air changes can export a
+   wrong airflow there: give every Face a type and a boundary, close any gap, remove any step under 1 cm, and make each
+   separate solid its own Zone. A
    `programs.counts_missing` row
    means a Dwelling exports with no bedrooms or occupants, `programs.set_points_disagree` names the set points its
    Building Segment exports, `programs.rule_without_dwelling` names Zones in no Dwelling on the residential default,
@@ -818,7 +822,19 @@ and the rest still export.
 ### Windows
 
 Place Units with `ph_composer.windows.units.place` at explicit Faces and positions you have read;
-read `ph_composer.windows.units.list` back. `ph_composer.windows.units.host_extent` gives a Face's
+read `ph_composer.windows.units.list` back. `placements` lists up to 100 Windows, on one Face or
+several, and they are placed together in one Undo step or not at all. Each is checked against its
+Face, the Windows already there and the others in the list. When any is refused, none is placed, and
+`detail.refused` names each refused row by its `index` in the list, with its `code` and `message`;
+`overlaps` is the index of the row it overlaps. Fix those rows and send the whole list again.
+
+`ph_composer.windows.units.move` puts placed Windows somewhere else on the Faces they are glued to:
+`moves` lists up to 100 Units, each with `offsets` for its own anchor in the frame `host_extent` uses.
+Give `y_m` alone to change a sill and keep the Window where it is along the wall. The Window keeps its
+id, name, Type, anchor, metadata and every assignment, and the list is checked where every Window ends
+up, so two Windows may swap places. A Window stays on its own Face: to put it on another, remove it and
+place it there. A mirrored, scaled or locked Window, one whose geometry differs from its Type and one
+lying off the Face it is glued to, as after a cut, are refused; repair or re-host it first. `ph_composer.windows.units.host_extent` gives a Face's
 outline and its bounding width and height in the frame `offsets` use, with the holes and Window
 outlines on its plane as rectangles in that frame. Keep an opening inside the outline, not only the
 bounding box, and clear of those rectangles. A Face with many holes fits a reply only with `geometry`
@@ -934,6 +950,24 @@ Read the design temperatures with `ph_composer.climate.design_temperatures.get`.
 `expected_values` the same fields as you read them. Null unsets a field. The read gives `state`
 (`not_set`, `incomplete` or `set`) and a `warning`, `climate.heating_not_below_cooling`, when
 heating is at or above cooling; the values still save. Each update is one Undo step.
+
+### Project details
+
+`ph_composer.project.details.get` answers the building's name and address and the client's, owner's
+and designer's names and contact details, each null until entered. These are people's personal
+details: read them only when the user's request needs them, and do not repeat them where they are
+not asked for. No other query gives them.
+
+`ph_composer.project.details.update` sets any of them in one Undo step: `values` holds the fields to
+set and `expected_values` the same fields as you read them. Null clears a field. It answers
+`entered`, the names of the fields that hold a value. A line break, a blank text and a text that
+reads as a file location are refused with `validation.failed`. Enter only what the user gives you;
+never take a name or an address from the file name or from other text in the Model.
+
+Every export carries the details: the HBJSON, and any METr or WUFI-Passive file made from it, where
+the designer is the responsible person. Tell the user so when you enter them. METr's own project
+name, year of construction, "Owner = Client" and license number cannot be set from here, because
+PHX does not write them; the user types them in METr.
 
 ### Climate
 

@@ -59,7 +59,7 @@ module PhComposer
             count_edge_id(spec, entity, edge_ids) if edge_ids
             contents = LineGroups.contents(entity)
             next unless contents
-            next if !scope.file? && BuildingVersions.version_entity?(entity)
+            next if (!scope.file? && BuildingVersions.version_entity?(entity)) || scope.record_free?(entity)
 
             child = Container.new(:entities => contents, :path => container.path + [entity.persistent_id],
                                   :world_transform => container.world_transform * entity.transformation,

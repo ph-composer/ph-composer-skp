@@ -369,7 +369,9 @@ A pair it makes stays `current` when a straight edge of either Face gains or los
 unless its Faces already had such a vertex when it was solved.
 Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as Interior; `ph_composer.climate.folders.add`
 needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
-Since API 1.144 a Building Segment holds up to three foundation interfaces, the extension
+Since API 1.146 `ph_composer.project.details.get` and `.update` read and set the project details, and no other query
+answers them.
+Since API 1.147 a Building Segment holds up to three foundation interfaces, the extension
 `ph_composer.foundation_interface.segment`, written through `ph_composer.zones.save_segment_settings`;
 `ph_composer.foundation_interface.segment.get` reads them with what each exports, and
 `ph_composer.foundation_interface.export_preflight` warns `foundation_interface.missing`,
@@ -1025,6 +1027,11 @@ blended heat pump that cools exports dehumidification unless the first is false,
 entered, so existing Models whose heat pumps cool change. `heat_pumps.blended` gives it in each Segment's `result.export`.
 See [dehumidification](../docs/AGENT_GUIDE.md#dehumidification).
 
+API 1.144 adds `room_volume_m3` to `ph_composer.programs.zones` rows and Segment sums, and `zone_volumes` to
+`ph_composer.zones.faces.all`. A Program's air changes now multiply that gross volume on screen, as they do in the
+export; it is null, with its reason, where the Zone's Faces do not close as one solid within 1 cm, and
+`programs.zone_volume_open` warns. Exported airflows do not change.
+
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which
 requires Mechanical and Zones. Its Pipe Types
@@ -1123,10 +1130,16 @@ The following public operations have panel-closed walkthroughs.
 - **Windows** (`ph_composer.windows.*`). Reads: product, Type and Unit lists, `settings.get`,
   `units.glazed_area_by_face` and `export_preflight`. Writes: product and Type create, update,
   duplicate and delete; Type grid gestures under `types.grid.*`; per-edge installs through the
-  batch `types.installs.save`; `settings.update`; and Unit `place`, `remove`, `rehost`,
-  `swap_type`, `reset_to_type`, `restore` and `new_flipped_type`. `units.place` takes an explicit
-  host Face reference, anchor and offsets in metres, so the Place tool's picking has an
-  explicit-reference equivalent. A native copy of a Unit shares its identity until repaired:
+  batch `types.installs.save`; `settings.update`; and Unit `place`, `move`, `remove`, `rehost`,
+  `swap_type`, `reset_to_type`, `restore` and `new_flipped_type`. `units.place` takes a list of
+  placements, each an explicit host Face reference, Type, anchor and offsets in metres, so the Place
+  tool's picking (a list of one) has an explicit-reference equivalent. `units.move` takes a list of
+  Unit references with new offsets for each Unit's own anchor on the Face it is glued to; it writes
+  only the instance's transform, so the Unit keeps its id, record, name and definition. Both take at
+  most 100 rows, the most whose references or refusals fit one agent reply, and write all of them in
+  one Undo step or none: a refusal's `detail.refused` lists every refused row by `index` with its
+  `code` and `message`, and `overlaps` names the other row of an overlapping pair. The outcome's code
+  is the first refused row's, and one row alone refuses with its own message (API 1.145). A native copy of a Unit shares its identity until repaired:
   `units.repair_copied_identities` takes explicit Unit references and gives the copies sharing
   their identities new ones, with a preview listing each old and new id, and the
   `window.copy_id_pending` finding names it as its repair. Each Unit finding's `repair` is that
@@ -1198,6 +1211,12 @@ The following public operations have panel-closed walkthroughs.
   [Site walkthrough](../tools/examples/climate/site_walkthrough.rb),
   [climate walkthrough](../tools/examples/climate/climate_walkthrough.rb), whose `run_attach` is the
   agent guide's recipe.
+
+- **Project details** (`ph_composer.project.details.*`). `get` answers the building's name and address and the
+  client's, owner's and designer's names and contact details; it is the only query that does, so no listing, context or
+  preflight gives them to an agent that did not ask. `update` sets any of the twenty fields, guarded by the same fields
+  in `expected_values`, and answers the names of the entered fields. The rules are in
+  [CONTRACTS](CONTRACTS.md#project-details).
 
 - **`ph_composer.building_versions`** (`list`, API 1.127–1.129): lists every Building Version in display order
   with its id, name, state (`group`, `component`, `unreadable`), active/existing/locked flags, provenance, path,

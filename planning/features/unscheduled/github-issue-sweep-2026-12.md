@@ -41,22 +41,22 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 
 | Order | Issue | Scope | Priority | State |
 | --- | --- | --- | --- | --- |
-| A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | Not started |
+| A1 | [#777](https://github.com/ph-composer/ph-composer-skp/issues/777) | Opening on its Face's edge stops the export; preflight says ready | P1 | Merged 2026-12-16 on Ed's word, [PR #800](https://github.com/ph-composer/ph-composer-skp/pull/800): an opening on its Face's edge exports. The host check passed at d559e4ce |
 | A2 | [#769](https://github.com/ph-composer/ph-composer-skp/issues/769) | Heating coverage above 100%; METr will not calculate | P1 (was P2) | Merged 2026-12-16, [PR #801](https://github.com/ph-composer/ph-composer-skp/pull/801): the blended heat pump takes what the electric heaters leave, or the share entered in the Segment's settings; a preflight warning where the total is not 100% |
 | A3 | [#790](https://github.com/ph-composer/ph-composer-skp/issues/790) | Space created at the model root is written and never listed | P1 | Merged 2026-12-16, [PR #803](https://github.com/ph-composer/ph-composer-skp/pull/803): Create Space outside the building places the Space in the active Building Version, as Make Zone does; a Space already left outside gets a finding and an action that moves it in. A panel button for that action is [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), P3 |
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Merged 2026-12-16, [PR #805](https://github.com/ph-composer/ph-composer-skp/pull/805): a **Number of floors** under Phius certification in the Segment's settings, exported to HBJSON, METr and WUFI-Passive and listed in the Export report; a preflight warning where it is blank and the Zones are on several Levels. honeybee-ph's description of the field is corrected (1.33.86); PHX's still says above-grade stories |
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Merged 2026-12-16, [PR #808](https://github.com/ph-composer/ph-composer-skp/pull/808): the Programs view works people and ventilation per floor area over the Zone's Floor Faces, the area honeybee and PHX use; the column, its tooltips and the Export report state it, and a preflight warning names a Zone whose Spaces have more floor |
-| A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | Not started; found while doing A5 |
+| A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | [PR #818](https://github.com/ph-composer/ph-composer-skp/pull/818): the Programs view works air changes over the Zone's gross volume, the one honeybee and PHX use; a **Gross volume** column, the Ventilation tooltip and the Export report state it, and a preflight warning names a Zone whose Faces do not close as one solid. The report lists the volume read back from the HBJSON and names a Zone where it differs. No exported airflow changes. Ed, 2026-12-16: one-line fix approved (a solid thinner than 1 cm has no volume) |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | [PR #823](https://github.com/ph-composer/ph-composer-skp/pull/823): **Dehumidification** and its COP under **Heat pump** in the Segment's settings, in the panel and through Agent Access, on at Phius's 1.2 where the heat pump cools, exported to METr and WUFI-Passive, shown in the Blended result and listed in the Export report. Found on the way: [PHX#235](https://github.com/PH-Tools/PHX/issues/235), PHX turns it on where it splits 200 kW of cooling for WUFI-Passive |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Merged 2026-12-16, [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. The first host test found that regions which touch broke the cut and that a later cut made pairs `stale`; both are fixed by drawing each cut line once and by stamping a Face by its corners. The second host test passed |
-| A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): #787 fixed the cause, a finding for every two coplanar Faces where one is not convex, whether they meet or not. This adds the test the issue asks for: 27 Zones on three storeys, 42 pairs, no findings, where the code before #787 gives 210. Overlaps under 0.0254 mm still warn and are [#822](https://github.com/ph-composer/ph-composer-skp/issues/822), P4 |
-| A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
+| A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Merged 2026-12-16, [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): #787 fixed the cause, a finding for every two coplanar Faces where one is not convex, whether they meet or not. This adds the test the issue asks for: 27 Zones on three storeys, 42 pairs, no findings, where the code before #787 gives 210. Overlaps under 0.0254 mm still warn and are [#822](https://github.com/ph-composer/ph-composer-skp/issues/822), P4 |
+| A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | [PR #826](https://github.com/ph-composer/ph-composer-skp/pull/826): reads pass by a Group that holds no record, and Make Zone's rollback check counts what is in one instead of reading it. Offline, 100,000 edges added 35 ms to an edit and 502 ms to Make Zone, and now add nothing measurable. Not merged: the host rows below come first |
 | A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #815](https://github.com/ph-composer/ph-composer-skp/pull/815): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
-| A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
+| A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | [PR #828](https://github.com/ph-composer/ph-composer-skp/pull/828): a **Project details** card on the Climate tab: the building's name and address, and the client, owner and designer with their contact details, in the panel and through Agent Access, exported to HBJSON, METr and WUFI-Passive. Only the query named for them answers the values; the Export report names the fields written. METr's project name, year of construction, Owner = Client and license number have no carrier ([PHX#237](https://github.com/PH-Tools/PHX/issues/237), [honeybee_ph#167](https://github.com/PH-Tools/honeybee_ph/issues/167)), so METr still reads Project |
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
-| A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | Not started |
+| A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | [PR #830](https://github.com/ph-composer/ph-composer-skp/pull/830): `units.place` takes a list of up to 100 placements and the new `units.move` up to 100 moves, each all or none in one Undo step, a refusal naming every refused row; a moved Window keeps its instance, id, name, Type and metadata. 100 placements offline: 2.40 s as 100 calls, 0.20 s as one. Waits for a SketchUp check. Editing sill and offset in the Schedule is [#829](https://github.com/ph-composer/ph-composer-skp/issues/829), P3 |
 | A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | [PR #813](https://github.com/ph-composer/ph-composer-skp/pull/813): a run is named after its Piping group, its role and a number, as "Unit A Trunk 1", in the Schedule, the findings, HBJSON, METr and WUFI-Passive; identifiers are unchanged. A typed name for a twig's tap is [#812](https://github.com/ph-composer/ph-composer-skp/issues/812), P3 |
-| A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | [PR #825](https://github.com/ph-composer/ph-composer-skp/pull/825): an Assembly can be **Interior**, with an indoor film on both sides; `space.offset_from_zone` allows a wall's thickness; **Add Folder** asks for the dataset name first. #787 fixed the `stale` pairs. Out: SketchUp's own location and True North ([#824](https://github.com/ph-composer/ph-composer-skp/issues/824), P3) and device names, which PHX drops ([PHX#234](https://github.com/PH-Tools/PHX/issues/234)) |
+| A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | Merged 2026-12-16, [PR #825](https://github.com/ph-composer/ph-composer-skp/pull/825): an Assembly can be **Interior**, with an indoor film on both sides; `space.offset_from_zone` allows a wall's thickness; **Add Folder** asks for the dataset name first. #787 fixed the `stale` pairs. Out: SketchUp's own location and True North ([#824](https://github.com/ph-composer/ph-composer-skp/issues/824), P3) and device names, which PHX drops ([PHX#234](https://github.com/PH-Tools/PHX/issues/234)) |
 | A16 | [#794](https://github.com/ph-composer/ph-composer-skp/issues/794) | Zone or Space floor from an outline through the API | P3 | Not started |
 
 ## Group B: needs a change in honeybee-ph or PHX first
@@ -130,6 +130,8 @@ ships the published formulas and typed limits, and takes location values from th
 | #795 | A Zone of several storeys still exports its rate over its Floor Faces alone, now with a warning | Counting every storey needs a Program per Zone in the export. The warning says to make each storey a Zone or enter the airflows |
 | #795 | A Zone with no Spaces shows no ventilation, with the reason, instead of a number | PHX gives such a Zone none |
 | #795 | Air changes ([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)) and METr lighting ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)) are issues of their own | They use another volume and another area, and the fix may change exports. Lighting on screen keeps the Spaces' floor area, which METr matches where no Space is weighted |
+| #806 | Ed, 2026-12-16: gross volume. The screen moved to the export's volume, the Zone's gross volume; no exported airflow changes, so the residential default's 0.4 air changes stay on gross volume | honeybee defines the value for the entire zone and works it over `Room.volume`; honeybee-ph and PHX follow. Phius 2024 gives no air change input: 0.3 on net volume is an informative recommendation (I-2.3, p. 191), and the requirement is airflow per person and per exhaust room (1.3.4.2, pp. 34-36). The alternative, not taken: export each Zone's net-volume airflow, which lowers every export on the residential default |
+| #806 | A Zone has a gross volume when its Faces form one solid that closes within 1 cm, however they are drawn. Any other shows "?" for its volume and its air changes, with a warning that does not block | PHX reads the HBJSON at 1 cm and turns the Faces outward. An open Zone gets a number that depends on where the building stands. Blocking would stop models that export today |
 | #773 | WUFI-Passive exports of a Phius 2024 project write the 2021 program of the same level, with a warning | The 2024 Guidebook (Table 1.4.4.1.0) says WUFI-Passive has no 2024 option and to use 2021 |
 | #773 | A new Building Segment still starts at Phius 2021 CORE | A Segment with no settings stores nothing, so nothing tells a new one from an old one, and a newer default would change what existing Models export. Starting new ones at 2024 needs a value written when a Segment is made. The contract date decides the program (2024 Guidebook, 0.6), which PH-Composer does not know. The Export report now lists each Segment's program, so a Segment left at the default shows |
 | #773 | The Export report, the user guide and the agent guide say that a WUFI-Passive file made from the HBJSON names the 2021 program | PH-Composer has no WUFI-Passive export ([#764](https://github.com/ph-composer/ph-composer-skp/issues/764)), but PHX makes one from the same HBJSON and gives its warning in its own log only |
@@ -170,19 +172,39 @@ ships the published formulas and typed limits, and takes location values from th
 | #770 | No coverage is divided with another device | Neither format has one, and PH-Composer has no other device that dehumidifies. A stand-alone dehumidifier is not modelled; the user guide says to check the entry in METr |
 | #770 | No finding where dehumidification is turned off | Turning it off is the user's choice, and the Export report lists it |
 | #788 | Zones that overlap by less than 0.0254 mm keep their warnings for now ([#822](https://github.com/ph-composer/ph-composer-skp/issues/822)) | A rule for them was written and withdrawn: three review rounds each found a hole in it. No real model has shown the case |
+| #789 | What a Group holds is kept between commits, not worked out on each one | Finding that a Group of 100,000 edges holds no record costs as much as one walk |
+| #789 | Make Zone's rollback check only counts what is in a Group that holds no record | It read every edge at the Model root, which was most of Make Zone's time. Make Zone writes nothing in such a Group |
+| #789 | Only Make Zone's check changes; other actions at the Model root still read everything there | The issue names Make Zone, and each action has to say what it changes |
 | #799 | Interior is honeybee's `Surface` as an Assembly's exterior condition, not a new flag | It is the word the Face has, so the film check from #630 agrees on a Surface pair with no rule of its own |
 | #799 | An interior Assembly never sets a Face's boundary | Only Solve makes a Surface, with its pair |
 | #799 | A Space may cross its Zone by the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known | Which wall it crosses is not known. 0.5 m covers a thick Passive House wall, and a Space drawn beside the building is metres away |
 | #799 | A climate folder's dataset name is required, in the panel and through Agent Access, with no suggestion from the folder | The suggestion is what put a folder's name into an export |
 | #799 | Writing the location and True North to SketchUp is its own issue, [#824](https://github.com/ph-composer/ph-composer-skp/issues/824) | `ShadowInfo` writes survive `abort_operation`, and what Undo does to them is not measured |
+| #784 | Project details are a card on the Climate tab after Site location, with one dialog and one Undo step; their own feature, `ph_composer.project`, adds the card through a new source-card contribution | Site location, the other Model setting with a card and a dialog, is there. Setup holds this computer's settings, and the Export tab names no feature |
+| #784 | The fields are what PHX writes to METr and WUFI-Passive: name, street, city and postal code for the building and the owner, and those with telephone and email for the client and the designer | A field that does not reach METr would read as one that does |
+| #784 | No project name, year of construction, "Owner = Client" or license number | None has a carrier: PHX writes no `pN` and drops the license number ([PHX#237](https://github.com/PH-Tools/PHX/issues/237)), and honeybee-ph drops the other two ([honeybee_ph#167](https://github.com/PH-Tools/honeybee_ph/issues/167)). The pane and the user guide say to type them in METr |
+| #784 | A blank name exports nothing, never the SKP's file name; METr then reads Project | A file name such as a job number would leave in a file the user did not name it in |
+| #784 | The panel says Designer, with a note that METr and WUFI-Passive call it the responsible person | The issue's word; the responsible person is the designer's role in both |
+| #784 | Only `ph_composer.project.details.get` answers the values. An update, a refusal, a finding, the result document and the Export report's text name fields, never what they hold. The report file keeps its embedded copy of the HBJSON, so it holds them as the HBJSON beside it does, and the report and the guides say so | These are people's details; a test reads every query a read-only agent can run without arguments, the log, a support report and the feedback preview. Leaving the HBJSON out of the report would change the report of every export, outside this issue |
+| #784 | A blank text, a control character and a text that reads as a file location are refused, at most 200 characters | A file location anywhere in the HBJSON stops every export at the artifact guard; a control character makes a WUFI-Passive XML file unreadable |
+| #784 | No finding when nothing is entered; the Export report always has a Project details section | A finding would add a row to every Model. The section says what METr and WUFI-Passive get |
+| #793 | `units.place` takes the list; no second placing operation | Pre-release: one operation with one shape. The Place tool sends a list of one |
+| #793 | At most 100 rows in `units.place` and in `units.move` | An agent's reply over 24 KiB loses its value and detail. 100 placed references with seven-digit paths, or 100 refusals with the longest message, fit; the 250 of the line gestures do not |
+| #793 | One refused row refuses the list, and `detail.refused` lists every refused row by index with its code and message; the outcome's code is the first one's | The caller fixes every row in one round. One row alone keeps its own message, so the Place tool reads as before |
+| #793 | Rows of one list that overlap are both refused, each naming the other in `overlaps` | Either may be the one to change |
+| #793 | One list may hold Windows on several Faces, Zones and Types | 94 openings sit on many Faces; the Faces are located through one walk of the Zones |
+| #793 | A move stays on the Window's own Face, by its own anchor, and keeps its direction; for another Face, remove and place it | Changing Face or Zone is a placement. Offsets read from `host_extent` mean the Face it is glued to |
+| #793 | A move leaves out `x_m` or `y_m` to keep it | A sill changes with `y_m` alone |
+| #793 | Moves in one list are checked where every Window ends up | Two Windows can swap places in one step |
+| #793 | A mirrored, scaled, sheared or locked Window, one whose geometry differs from its Type, and one with no host refuse to move, as `units.return_to_host` refuses | Offsets measured from a mirrored anchor would land it on the wrong side; each has its own repair |
+| #793 | A Window lying outside the Face it is glued to, as after a cut, refuses `window.overhang` and says to re-host; one still partly on it may move | SketchUp keeps the glue on the old Face after a cut, so offsets would measure from the wrong Face. Moving a Window back inside a shrunken Face is a repair |
+| #793 | No panel control for the list or the move; editing sill and offset in the Schedule is [#829](https://github.com/ph-composer/ph-composer-skp/issues/829) | The Schedule's rows carry no offsets, so it is not a small change to an existing pattern |
+| #793 | Not merged before a SketchUp check | Many glued `add_instance` calls in one operation and a glued Window moved within its Face, each with one native Undo, are not rows of `context/SKETCHUP_HOST_BEHAVIOR.md` |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
 ## Held for Ed
 
-- #777, [PR #800](https://github.com/ph-composer/ph-composer-skp/pull/800): the third review round still raised a P1, so
-  the loop stops and Ed decides. An opening that passes its Face's edge by exactly 0.001 mm passes preflight and is
-  refused by the translation. Recommended: accept it.
 - OE-U2, in the [opaque wall elements plan](opaque-wall-elements/PLAN.md): PHX reads Honeybee Doors as opaque
   components. It changes the results of any HBJSON that already holds opaque Doors, from any tool.
 - PV-U2, in the [photovoltaics plan](photovoltaics/PLAN.md): PHX writes the location and utilization choices to the
@@ -216,6 +238,19 @@ ships the published formulas and typed limits, and takes location values from th
   2. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
      undo it. The area follows both times, and the panel refreshes about as fast as it does on the Geometry view.
      Repeat with the Mechanical tab open.
+- #806, on a synthetic model with a Building Segment on the residential default, one Zone whose Space fills about half of
+  it, its Spaces with no airflows of their own, and a Site climate:
+  1. `ph_composer.programs.zones` gives that Zone a `room_volume_m3` equal to its width x depth x height, larger than its
+     `net_volume_m3` in `ph_composer.spaces.all`, and `ventilation_m3h` equal to 0.4 times it.
+  2. Zones tab, **Programs**: **Gross volume** shows that volume, and the tooltip on **Ventilation** names it.
+  3. Export HBJSON and METr. The report's **Floor area and volume for Program values** lists the same volume, and the
+     `dVFrSup` values of that Zone's rooms in the METr file sum to the airflow on screen.
+  4. Raise the Zone Group 1 m, then erase its roof Face. Both cells show "?", and
+     `ph_composer.programs.export_preflight` has one `programs.zone_volume_open` row. One Undo clears it.
+  5. Flip a copy of the Zone along X and Refresh: **Gross volume** shows the same number, with and without a split wall, and
+     the report names neither Zone under its volume table.
+  6. On the largest model at hand, with the Programs view open, reclassify one Face: the panel refreshes about as fast as
+     before.
 - #774 and #674, the new PHX and honeybee-ph. Headless Chromium 137 already converts a synthetic model with the shipped
   wheels; these need SketchUp, then METr:
   1. In SketchUp, export METr from a small synthetic model with a named station and two Building Segments, and with one
@@ -273,6 +308,16 @@ ships the published formulas and typed limits, and takes location values from th
   4. Serve a Zone of a second Segment, left at Phius 2021 CORE, with the same System and set the Rating again. The Export
      tab stops on `mechanical.hot_water_factors_differ` and its Locate opens the heater.
   5. Load the file from step 2 by hand (do not store it). METr shows the heater as User defined with those numbers.
+
+- #784, on any synthetic model:
+  1. Climate tab: **Project details** follows Site location and reads None entered. **Edit Project Details…**, type an
+     invented building name and client email, **Save**: one Undo step, Change Project Details; Undo clears both, Redo
+     returns them. At 360 x 520 the dialog scrolls to Save.
+  2. Export HBJSON and METr. The report's Project details section reads "Building: Name" and "Client: Email", with no
+     value; the METr file's `projD.bN` and `cEmail` hold them. Neither value is in the report, in
+     `host_bridge.py diagnostics` or in a support report.
+  3. Ed loads that METr file by hand (do not store it): the building's name and the client's email show, and the
+     project name reads Project.
 
 - #770, on a synthetic model with a heat pump that cools in a Building Segment:
   1. `ph_composer.mechanical.heat_pumps.blended` gives the Segment `result.export.dehumidification` with `used` true,
@@ -332,6 +377,22 @@ were read from the exported file; no file has been loaded in METr.
   the total area unchanged and all 27 Zones still solids. A second Solve has effect `none`, and one Undo returns every
   Face. The finished copy has no findings, where 0.2.0a5 gave 695. The six plate cases and both rectangle cases of
   `cut_walkthrough.rb` are as expected, each with a second Solve of `none`.
+
+- #789, before its PR merges. Load `tools/hostkit/underlay_fixture.rb` from the PR's branch for both builds, each in a new,
+  empty, unsaved document with the panel closed:
+  1. On `main` and on the branch, `PhComposerUnderlayFixture.build(100_000)`, then `measure(5)` in a later call. On `main`
+     an edit is about 54 ms over a `build(0)` file and Make Zone about 1.4 s over it; on the branch all three medians
+     are within 10% of `build(0)`.
+  2. On the branch, `test_cost(5)`: `passed_by` is four times true, and `kept_reading` and `length` are well under 1 ms.
+     `first_reading` is the cost after each Undo.
+  3. In a fresh document, `build(100_000)`, then for each of `zone`, `grouped_edge`, `explode`, `swapped_component` and
+     `face_at_the_same_length`: `plant(way)`, `compare`, `undo`, `compare`, `redo`, `compare`, each in its own call.
+     `agree` is true every time. The first `passed_by` is false, then true, then false. `planted` rises by one with each plant, drops
+     by one after `undo` and comes back after `redo`.
+  4. By hand, with `compare` after each: unlock the first drawing, open it and paste a Zone Group into it; drag that Group out
+     to the root and back in the Outliner; draw a Face in the drawing and make it a Zone. `agree` stays true.
+  5. Close the document without saving, quit SketchUp, and check `~/Library/Logs/DiagnosticReports/` for no new SketchUp
+     report.
 
 ## Resume
 

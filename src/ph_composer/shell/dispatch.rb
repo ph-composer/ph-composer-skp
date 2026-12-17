@@ -50,6 +50,7 @@ module PhComposer
     def export_preflight(context, location = nil, options = {})
       session, = resolve(context, "read", nil, nil)
       options = Export::PreflightView.check!(options)
+      session.reread_containers
       lists = { "findings" => [], "repairs" => [] }
       SnapshotReads.shared do |reads|
         @registry.export_contributors.values.sort_by(&:name).each_with_index do |contributor, place|

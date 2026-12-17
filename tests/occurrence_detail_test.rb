@@ -540,11 +540,12 @@ class OccurrenceDetailTest < PhComposerTestCase
   end
 
   def place(host, type, x_m, y_m, user_data)
-    placed = assignment_invoke("#{P}.windows.units.place", "host" => host, "type_id" => type, "anchor" => "sill_center",
-                                                           "offsets" => { "x_m" => x_m, "y_m" => y_m },
-                                                           "user_data" => user_data)
+    placed = assignment_invoke("#{P}.windows.units.place", "placements" => [
+      { "host" => host, "type_id" => type, "anchor" => "sill_center",
+        "offsets" => { "x_m" => x_m, "y_m" => y_m }, "user_data" => user_data }
+    ])
     assert_equal "committed", placed.fetch("effect"), placed.inspect
-    placed.dig("value", "unit_id")
+    placed.dig("value", "unit_ids", 0)
   end
 
   def unit_reference(id)

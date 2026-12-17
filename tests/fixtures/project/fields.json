@@ -1,0 +1,25 @@
+{
+  "fields": [
+    "building_name",
+    "building_street",
+    "building_city",
+    "building_post_code",
+    "client_name",
+    "client_street",
+    "client_city",
+    "client_post_code",
+    "client_telephone",
+    "client_email",
+    "owner_name",
+    "owner_street",
+    "owner_city",
+    "owner_post_code",
+    "designer_name",
+    "designer_street",
+    "designer_city",
+    "designer_post_code",
+    "designer_telephone",
+    "designer_email"
+  ],
+  "max_length": 200
+}

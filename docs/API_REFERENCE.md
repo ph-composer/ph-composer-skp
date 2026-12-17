@@ -43723,6 +43723,7 @@ Result:
           "dwelling_units",
           "equipment_set_id",
           "room_floor_area_m2",
+          "room_volume_m3",
           "floor_area_m2",
           "icfa_m2",
           "people",
@@ -43817,6 +43818,14 @@ Result:
             "x-unit": "m2",
             "description": "Its Floor Faces' area the export writes, which a Program's people and ventilation per floor area multiply here and in the export."
           },
+          "room_volume_m3": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m3",
+            "description": "The volume its Faces the export writes enclose, which a Program's air changes multiply here and in the export; null where they do not close as one solid."
+          },
           "floor_area_m2": {
             "type": "number",
             "x-unit": "m2",
@@ -43865,7 +43874,7 @@ Result:
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Why each of people, lighting_w and ventilation_m3h that is null is unknown, keyed as the row keys it."
+            "description": "Why each of room_volume_m3, people, lighting_w and ventilation_m3h that is null is unknown, keyed as the row keys it."
           },
           "findings": {
             "type": "array",
@@ -44124,6 +44133,7 @@ Result:
               "bedrooms",
               "occupants",
               "room_floor_area_m2",
+              "room_volume_m3",
               "floor_area_m2",
               "icfa_m2",
               "people",
@@ -44149,6 +44159,13 @@ Result:
               "room_floor_area_m2": {
                 "type": "number",
                 "x-unit": "m2"
+              },
+              "room_volume_m3": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "x-unit": "m3"
               },
               "floor_area_m2": {
                 "type": "number",
@@ -44183,15 +44200,16 @@ Result:
                 "items": {
                   "type": "string",
                   "enum": [
+                    "room_volume_m3",
                     "people",
                     "lighting_w",
                     "ventilation_m3h"
                   ]
                 },
-                "description": "The loads some Zone lacks; their sums cover the others."
+                "description": "What some Zone lacks; the sum covers the others."
               }
             },
-            "description": "Its heading row: the counts of the Dwellings its Zones are in, their areas and loads."
+            "description": "Its heading row: the counts of the Dwellings its Zones are in, their areas, volume and loads."
           },
           "findings": {
             "type": "array",
@@ -44397,6 +44415,383 @@ Result:
         },
         "default_equipment_set_id": {
           "type": "string"
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.project.details.get`
+
+The Model's project details: the building's name and address, and the client's, owner's and designer's names and contact details, each null until entered. These are personal details; read them only when the user's request needs them. Owner: `ph_composer.project`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "building_name",
+    "building_street",
+    "building_city",
+    "building_post_code",
+    "client_name",
+    "client_street",
+    "client_city",
+    "client_post_code",
+    "client_telephone",
+    "client_email",
+    "owner_name",
+    "owner_street",
+    "owner_city",
+    "owner_post_code",
+    "designer_name",
+    "designer_street",
+    "designer_city",
+    "designer_post_code",
+    "designer_telephone",
+    "designer_email"
+  ],
+  "properties": {
+    "building_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building name; null when not entered."
+    },
+    "building_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building street; null when not entered."
+    },
+    "building_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building city; null when not entered."
+    },
+    "building_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building postal code; null when not entered."
+    },
+    "client_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client name; null when not entered."
+    },
+    "client_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client street; null when not entered."
+    },
+    "client_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client city; null when not entered."
+    },
+    "client_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client postal code; null when not entered."
+    },
+    "client_telephone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client telephone; null when not entered."
+    },
+    "client_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client email; null when not entered."
+    },
+    "owner_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner name; null when not entered."
+    },
+    "owner_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner street; null when not entered."
+    },
+    "owner_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner city; null when not entered."
+    },
+    "owner_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner postal code; null when not entered."
+    },
+    "designer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer name; null when not entered."
+    },
+    "designer_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer street; null when not entered."
+    },
+    "designer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer city; null when not entered."
+    },
+    "designer_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer postal code; null when not entered."
+    },
+    "designer_telephone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer telephone; null when not entered."
+    },
+    "designer_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer email; null when not entered."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.project.export_preflight`
+
+Whether the project details can be exported: a blocking row when they cannot be read. It repeats no name or address. Owner: `ph_composer.project`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "repairs"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "section",
+          "object_id",
+          "message",
+          "blocks_export"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record the finding is about."
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocks_export": {
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "description": "A view command that shows what the finding is about.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "checked",
+          "action",
+          "params"
+        ],
+        "description": "An action the export workflow offers to run before exporting.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "action": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
         }
       }
     }
@@ -62030,6 +62425,7 @@ Result:
   "required": [
     "faces",
     "units",
+    "zone_volumes",
     "assembly_usage"
   ],
   "properties": {
@@ -62271,6 +62667,33 @@ Result:
           ]
         }
       }
+    },
+    "zone_volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_path",
+          "volume_m3"
+        ],
+        "properties": {
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "volume_m3": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m3"
+          }
+        }
+      },
+      "description": "The volume each Zone's exported Faces enclose, as its honeybee Room has it; null where they do not close as one solid."
     },
     "assembly_usage": {
       "type": "array",
@@ -103944,6 +104367,463 @@ Example params:
 }
 ```
 
+### `ph_composer.project.details.update`
+
+Set any of the project details in one Undo step; null clears one. Each field given is guarded by its value in expected_values, which names the same fields; fields not given keep what is stored. Answers which fields are entered, not what they hold. Owner: `ph_composer.project`.
+
+Undo step: Change Project Details. Stores the details in this SKP. Every HBJSON and METr export carries them.
+
+Refuses: `record.unreadable`, `target.changed`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "values",
+    "expected_values"
+  ],
+  "properties": {
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "building_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building name; null when not entered."
+        },
+        "building_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building street; null when not entered."
+        },
+        "building_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building city; null when not entered."
+        },
+        "building_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building postal code; null when not entered."
+        },
+        "client_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client name; null when not entered."
+        },
+        "client_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client street; null when not entered."
+        },
+        "client_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client city; null when not entered."
+        },
+        "client_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client postal code; null when not entered."
+        },
+        "client_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client telephone; null when not entered."
+        },
+        "client_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client email; null when not entered."
+        },
+        "owner_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner name; null when not entered."
+        },
+        "owner_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner street; null when not entered."
+        },
+        "owner_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner city; null when not entered."
+        },
+        "owner_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner postal code; null when not entered."
+        },
+        "designer_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer name; null when not entered."
+        },
+        "designer_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer street; null when not entered."
+        },
+        "designer_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer city; null when not entered."
+        },
+        "designer_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer postal code; null when not entered."
+        },
+        "designer_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer telephone; null when not entered."
+        },
+        "designer_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer email; null when not entered."
+        }
+      },
+      "description": "The fields to set."
+    },
+    "expected_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "building_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building name; null when not entered."
+        },
+        "building_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building street; null when not entered."
+        },
+        "building_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building city; null when not entered."
+        },
+        "building_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building postal code; null when not entered."
+        },
+        "client_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client name; null when not entered."
+        },
+        "client_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client street; null when not entered."
+        },
+        "client_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client city; null when not entered."
+        },
+        "client_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client postal code; null when not entered."
+        },
+        "client_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client telephone; null when not entered."
+        },
+        "client_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client email; null when not entered."
+        },
+        "owner_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner name; null when not entered."
+        },
+        "owner_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner street; null when not entered."
+        },
+        "owner_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner city; null when not entered."
+        },
+        "owner_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner postal code; null when not entered."
+        },
+        "designer_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer name; null when not entered."
+        },
+        "designer_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer street; null when not entered."
+        },
+        "designer_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer city; null when not entered."
+        },
+        "designer_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer postal code; null when not entered."
+        },
+        "designer_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer telephone; null when not entered."
+        },
+        "designer_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer email; null when not entered."
+        }
+      },
+      "description": "The same fields as last read; a change refuses."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entered"
+  ],
+  "properties": {
+    "entered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "building_name",
+          "building_street",
+          "building_city",
+          "building_post_code",
+          "client_name",
+          "client_street",
+          "client_city",
+          "client_post_code",
+          "client_telephone",
+          "client_email",
+          "owner_name",
+          "owner_street",
+          "owner_city",
+          "owner_post_code",
+          "designer_name",
+          "designer_street",
+          "designer_city",
+          "designer_post_code",
+          "designer_telephone",
+          "designer_email"
+        ]
+      },
+      "description": "The fields that now hold a value, by name only."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "values": {
+    "building_name": "Example House",
+    "client_name": "A. Client"
+  },
+  "expected_values": {
+    "building_name": null,
+    "client_name": null
+  }
+}
+```
+
 ### `ph_composer.records.update_metadata`
 
 Replace the user_data and installed extension payloads of stored records of any kind ph_composer.records.list reads, or the user_data of a record's part, such as an Assembly's Layer or Layer-Segment, by part_ids; guarded by the metadata last read. Values are not changed; a kind's own update action edits them. A Building Segment or Level write also rewrites the copy each Zone and member stamp keeps, in the same Undo step. An internal kind, such as Zone option settings, refuses as target.wrong_kind. Owner: `ph_composer.records`.
@@ -121518,6 +122398,123 @@ Example params:
 }
 ```
 
+### `ph_composer.windows.units.move`
+
+Move placed Windows on the Faces that host them, all of them or none. A Window keeps its id, name, Type, anchor and metadata. To put one on another Face, remove it and place it there. A refusal's detail.refused names every row refused, as index, code and message; overlaps is the index of the row it overlaps. Owner: `ph_composer.windows`.
+
+Undo step: Move Windows. Changes only the instances' positions. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `face.outside_envelope`, `geometry.invalid`, `identity.conflict`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, `window.definition_changed`, `window.mirrored`, `window.off_host`, `window.overhang`, `window.overlap`, `window.scaled`, `window.sheared`, `window.surface_host`, `window.type_geometry_unknown`, `window.unhosted`, `window.unknown_type`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "moves"
+  ],
+  "properties": {
+    "moves": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "offsets"
+        ],
+        "properties": {
+          "unit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unit_id",
+              "entity_path"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "The Window occurrence to move."
+          },
+          "offsets": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "x_m": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "y_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            },
+            "description": "Where the Window's own anchor goes on its host Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside. Give x_m, y_m or both; one left out stays as it is."
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The Windows to move, on one Face or several; each is checked where the others end up."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "unit_ids"
+  ],
+  "properties": {
+    "unit_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each Window's id, in the order of moves."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "moves": [
+    {
+      "unit": {
+        "unit_id": "wun_Ab12Cd34Ef56",
+        "entity_path": [
+          1201,
+          1203
+        ]
+      },
+      "offsets": {
+        "y_m": 0.9
+      }
+    }
+  ]
+}
+```
+
 ### `ph_composer.windows.units.new_flipped_type`
 
 Create a horizontally flipped Type for one mirrored Window. Owner: `ph_composer.windows`.
@@ -121603,9 +122600,9 @@ Example params:
 
 ### `ph_composer.windows.units.place`
 
-Place an anchored Window on an explicit writable Zone Face. Owner: `ph_composer.windows`.
+Place Windows on explicit writable Zone Faces, all of them or none. A refusal's detail.refused names every row refused, as index, code and message; overlaps is the index of the row it overlaps. Owner: `ph_composer.windows`.
 
-Undo step: Place Window. Creates or reuses the Type definition, glues an instance and stores its Unit record. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
+Undo step: Place Windows. Creates or reuses each Type's definition, glues an instance per Window and stores its Unit record. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
 
 Refuses: `copy.rule_missing`, `extension.invalid`, `face.outside_envelope`, `geometry.invalid`, `identity.conflict`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, `window.definition_changed`, `window.definition_missing`, `window.overhang`, `window.overlap`, `window.surface_host`, `window.type_geometry_unknown`, and the `action` common set.
 
@@ -121616,88 +122613,103 @@ Params:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "host",
-    "type_id",
-    "anchor",
-    "offsets"
+    "placements"
   ],
   "properties": {
-    "host": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "zone_id",
-        "zone_path",
-        "entity_path",
-        "entity_id"
-      ],
-      "properties": {
-        "zone_id": {
-          "type": "string"
-        },
-        "zone_path": {
-          "type": "array",
-          "items": {
-            "type": "integer"
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "host",
+          "type_id",
+          "anchor",
+          "offsets"
+        ],
+        "properties": {
+          "host": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "description": "The writable Zone Face to place on."
+          },
+          "type_id": {
+            "type": "string",
+            "pattern": "^wnt_[A-Za-z0-9]{12}$",
+            "description": "The Window Type to place."
+          },
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "sill_left",
+              "sill_center",
+              "sill_right",
+              "center_left",
+              "center",
+              "center_right",
+              "head_left",
+              "head_center",
+              "head_right"
+            ],
+            "description": "Which point of the opening sits at the placement point: sill, center or head, by left, center or right as seen from outside."
+          },
+          "offsets": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x_m",
+              "y_m"
+            ],
+            "properties": {
+              "x_m": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "y_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            },
+            "description": "Where the anchor goes on the Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside."
+          },
+          "user_data": {
+            "type": "object",
+            "description": "Local JSON metadata kept with the record in the Model. Export needs an explicit mapping; arbitrary metadata is left out with a finding."
           }
-        },
-        "entity_path": {
-          "type": "array",
-          "items": {
-            "type": "integer"
-          }
-        },
-        "entity_id": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
-      "description": "The writable Zone Face to place on."
-    },
-    "type_id": {
-      "type": "string",
-      "pattern": "^wnt_[A-Za-z0-9]{12}$",
-      "description": "The Window Type to place."
-    },
-    "anchor": {
-      "type": "string",
-      "enum": [
-        "sill_left",
-        "sill_center",
-        "sill_right",
-        "center_left",
-        "center",
-        "center_right",
-        "head_left",
-        "head_center",
-        "head_right"
-      ],
-      "description": "Which point of the opening sits at the placement point: sill, center or head, by left, center or right as seen from outside."
-    },
-    "offsets": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "x_m",
-        "y_m"
-      ],
-      "properties": {
-        "x_m": {
-          "type": "number",
-          "x-unit": "m"
-        },
-        "y_m": {
-          "type": "number",
-          "x-unit": "m"
-        }
-      },
-      "description": "Where the anchor goes on the Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside."
-    },
-    "user_data": {
-      "type": "object",
-      "description": "Local JSON metadata kept with the record in the Model. Export needs an explicit mapping; arbitrary metadata is left out with a finding."
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The Windows to place, on one Face or several."
     }
   }
 }
@@ -121710,11 +122722,15 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "unit_id"
+    "unit_ids"
   ],
   "properties": {
-    "unit_id": {
-      "type": "string"
+    "unit_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each Window's id, in the order of placements."
     }
   }
 }
@@ -121724,22 +122740,44 @@ Example params:
 
 ```json
 {
-  "host": {
-    "zone_id": "zon_Ab12Cd34Ef56",
-    "zone_path": [
-      1201
-    ],
-    "entity_path": [
-      1202
-    ],
-    "entity_id": null
-  },
-  "type_id": "wnt_Ab12Cd34Ef56",
-  "anchor": "sill_center",
-  "offsets": {
-    "x_m": 1.0,
-    "y_m": 0.8
-  }
+  "placements": [
+    {
+      "host": {
+        "zone_id": "zon_Ab12Cd34Ef56",
+        "zone_path": [
+          1201
+        ],
+        "entity_path": [
+          1202
+        ],
+        "entity_id": null
+      },
+      "type_id": "wnt_Ab12Cd34Ef56",
+      "anchor": "sill_center",
+      "offsets": {
+        "x_m": 1.0,
+        "y_m": 0.8
+      }
+    },
+    {
+      "host": {
+        "zone_id": "zon_Ab12Cd34Ef56",
+        "zone_path": [
+          1201
+        ],
+        "entity_path": [
+          1202
+        ],
+        "entity_id": null
+      },
+      "type_id": "wnt_Ab12Cd34Ef56",
+      "anchor": "sill_center",
+      "offsets": {
+        "x_m": 3.0,
+        "y_m": 0.8
+      }
+    }
+  ]
 }
 ```
 
@@ -135489,6 +136527,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `programs.text_left_out` | A name or comment that reads as a local file path stayed in the Model. |
 | `programs.unassigned_zone` | A Zone in a non-residential Building Segment has no Program of its own or from its Segment. |
 | `programs.value_missing` | A Program, or an Equipment Set, an exported Zone uses lacks a value its honeybee ProgramType needs, or is not in the Model. |
+| `programs.zone_volume_open` | A Zone whose Program sets air changes has Faces that do not close as one solid, so its airflow can export wrong. |
 
 ### `ph_composer.shading`
 
@@ -135821,3 +136860,6 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.141 | 2026-12-16 | Hot Water Heater records of variant electric add optional efficiency_rating (ef, uef_tank or uef_tankless) and efficiency_rating_value, above 0 and up to 1, and Heater rows add rated, the EF and performance ratio they export. Such a heater exports as honeybee-ph's user-defined one, with its Building Segment's grid electricity factors; mechanical.hot_water_factors_differ blocks one that serves Segments with different factors. The export's hot_water rows add rated_heaters, and ph_composer.mechanical requires ph_composer.certification. |
 | 1.142 | 2026-12-16 | An Assembly's exterior_condition may be Surface, an interior Assembly with an indoor film on both sides. ph_composer.climate.folders.add needs the dataset name. space.offset_from_zone allows the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known. ph_composer.zones.faces.assembly_choices rows add total_thickness_mm, the Zones section's projection adds each Zone's wall_thickness_m, and the Assemblies section registers a projection of each Assembly's thickness. |
 | 1.143 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification (true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); a payload without them stays valid and reads the defaults. A blended heat pump that cools now exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives it as result.export.dehumidification, and the export's heat_pumps rows add dehumidification_used, dehumidification_cop and dehumidification_cop_entered. |
+| 1.144 | 2026-12-16 | ph_composer.programs.zones Zone rows add room_volume_m3, the volume the Zone's exported Faces enclose when they close as one solid within 1 cm (null otherwise, with its reason in missing), and ventilation_m3h works air changes over it rather than the Spaces' net volume; Segment sums add room_volume_m3. ph_composer.zones.faces.all adds zone_volumes. The preflight warning programs.zone_volume_open names Zones whose Program sets air changes and whose Faces do not close. The export's programs.export.rooms is section version 3: records add volume_m3, and result rows add volume_m3 (the Room as read back) and panel_volume_m3. Exported airflows do not change. |
+| 1.145 | 2026-12-16 | ph_composer.windows.units.place takes placements, a list of 1 to 100 Windows each with host, type_id, anchor, offsets and optional user_data, in place of one Window's params, and answers unit_ids in list order. ph_composer.windows.units.move is new: moves lists 1 to 100 placed Windows, each with offsets (x_m, y_m or both) for its own anchor on the Face it is glued to, and writes only their transforms. Each writes all of its rows in one Undo step or none; a refusal's detail.refused lists every refused row as index, code and message, with overlaps naming the other row of an overlapping pair, and its code is the first refused row's. |
+| 1.146 | 2026-12-16 | ph_composer.project is new: ph_composer.project.details.get answers the building's name and address and the client's, owner's and designer's names and contact details, the only query that does, and details.update sets any of them, answering the names of the entered fields. Every export carries them on honeybee-ph's project team in the section ph_composer.project.export.details, whose result names the fields written. |

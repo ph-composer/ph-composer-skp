@@ -32,7 +32,7 @@
 #   single_dwelling.rb         the contributor to Zones' settings Save that switches Single dwelling, and its preview
 #   derive/occupancy.rb        pure: effective Program and Dwelling, counts, people, lighting, ventilation, set points
 #   missing_values.rb          pure: why a Zone's people, lighting or ventilation is unknown, for the view's "?"
-#   room_floors.rb             each live Zone's Floor Face area, which values per floor area multiply
+#   room_geometry.rb           each live Zone's Floor Face area and volume, which Program values multiply
 #   occupancy_reads.rb         the programs.zones and programs.dwellings reads, with their findings
 #   occupancy_declarations.rb  what occupancy registers
 #
@@ -73,7 +73,7 @@ require_relative "assignments"
 require_relative "single_dwelling"
 require_relative "segment_defaults"
 require_relative "missing_values"
-require_relative "room_floors"
+require_relative "room_geometry"
 require_relative "occupancy_reads"
 require_relative "occupancy_declarations"
 require_relative "ruleset_export"
@@ -118,6 +118,8 @@ module PhComposer
       "programs.floor_area_short" => "A Zone whose Program sets a value per floor area has no Floor Face, or has " \
                                      "Spaces with more floor than its Floor Faces, which are all the value " \
                                      "multiplies.",
+      "programs.zone_volume_open" => "A Zone whose Program sets air changes has Faces that do not close " \
+                                     "as one solid, so its airflow can export wrong.",
       "programs.counts_missing" => "A Dwelling whose Zones use a Phius rule has no bedrooms or occupants, so it " \
                                    "exports with none.",
       "programs.equipment_set_non_residential" => "A Zone carries an Equipment Set in a non-residential Building " \

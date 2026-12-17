@@ -1169,6 +1169,22 @@
     site: { latitude_deg: 42.75, longitude_deg: -73.8, elevation_m: 84, climate_zone: 15, hours_from_utc: -5 },
     design: { heating_99_c: -17.2, cooling_1_c: 30.1, design_temperature_source: "ASHRAE 2021, nearest station" } } };
 
+  // The project details: none entered, and every field of three parties, one value at its longest. Invented names.
+  var EMPTY_PROJECT = {};
+  ["building", "client", "owner", "designer"].forEach(function (party) {
+    ["name", "street", "city", "post_code"].concat(party === "client" || party === "designer" ?
+      ["telephone", "email"] : []).forEach(function (field) { EMPTY_PROJECT[party + "_" + field] = null; });
+  });
+  FIXTURES.climateproject = { parts: [], climate: FIXTURES.climateset.climate, project: {
+    building_name: "Example House", building_street: "12 Sample Street", building_city: "Northfield",
+    building_post_code: "00000", client_name: "Alder Example", client_street: "34 Invented Road",
+    client_city: "Northfield", client_post_code: "00000", client_telephone: "555-0100",
+    client_email: "alder@example.com",
+    designer_name: "Sample Architects and Passive House Consultants of Northfield ".repeat(3).trim(),
+    designer_street: "56 Madeup Avenue", designer_city: "Northfield", designer_post_code: "00000",
+    designer_telephone: "555-0101",
+    designer_email: "a-rather-long-mailbox-name-for-a-narrow-panel@architects.example.com" } };
+
   // The outline map (P4c-07): the site set, with a Phius station attached nearby. Synthetic coordinates.
   FIXTURES.climatestation = { parts: [], climate: { site: FIXTURES.climateset.climate.site,
     station: { name: "Northfield Regional", latitude_deg: 42.82, longitude_deg: -73.62, elevation_m: 90 } } };
@@ -1249,14 +1265,15 @@
       zone_path: [path] }, state: "found", face_count: 0, face_area_m2: 0, unclassified_face_area_m2: 0,
       values: { name: name, building_segment_id: segment, level_id: null, ground_depth_mm: 0 } };
   }
-  // `area` is the Spaces' floor area; the Zone's Floor Faces run to the outside of its walls, a tenth more here.
+  // `area` is the Spaces' floor area; the Zone's Floor Faces run to the outside of its walls, a tenth more here, and
+  // its Faces stand 3 m high.
   function occupancyZone(id, name, segment, path, area, values) {
     return Object.assign({ zone_id: id, reference: { zone_id: id, zone_path: [path] }, name: name,
       building_segment_id: segment, assignment: { program_id: null, dwelling_id: null, equipment_set_id: null,
         bedrooms: null, occupants: null }, program_id: "pgm_PHCDEFAULT01", program_name: "Residential default",
       dwelling_id: null, dwelling_name: null, single_dwelling: false, dwelling_units: null, equipment_set_id: null,
-      room_floor_area_m2: area * 1.1, floor_area_m2: area, icfa_m2: area * 0.9, people: null, lighting_w: null,
-      ventilation_m3h: null,
+      room_floor_area_m2: area * 1.1, room_volume_m3: area * 3.3, floor_area_m2: area, icfa_m2: area * 0.9,
+      people: null, lighting_w: null, ventilation_m3h: null,
       ventilation_source: "by_program", missing: {}, findings: [] }, values);
   }
   function occupancySegment(id, name, category, single, values) {
@@ -1265,10 +1282,13 @@
       single_dwelling: single, dwelling: null, dwelling_count: 0, set_points: { heating_c: 20, cooling_c: 25,
         agree: true }, single_dwelling_preview: { building_segment_id: id, programs: [], dwelling_ids: [],
         equipment_set_ids: [], bedrooms: null, occupants: null }, findings: [],
-      sums: { bedrooms: null, occupants: null, room_floor_area_m2: 0, floor_area_m2: 0, icfa_m2: 0, people: null,
-        lighting_w: null, ventilation_m3h: null, incomplete: [] } }, values);
+      sums: { bedrooms: null, occupants: null, room_floor_area_m2: 0, room_volume_m3: 0, floor_area_m2: 0, icfa_m2: 0,
+        people: null, lighting_w: null, ventilation_m3h: null, incomplete: [] } }, values);
   }
   var NO_BEDROOMS = "Enter the bedrooms of House: the Phius rule counts occupants from them.";
+  // What Ruby says of a Zone whose exported Faces are not one solid (features/programs/missing_values.rb).
+  var NO_VOLUME = "The Faces the export writes for Corridor do not close as one solid. Give every Face a Face Type " +
+    "and a Face Boundary, close any gap, remove any step under 1 cm, and make each separate solid its own Zone.";
   // What Ruby says of a Zone with the residential default in no Dwelling (features/programs/missing_values.rb).
   function noDwelling(name) {
     var people = name + " is in no Dwelling, so the Phius occupancy rule has no occupants.";
@@ -1410,26 +1430,28 @@
             ventilation_m3h: "Ventilation per person waits for the people. " + NO_BEDROOMS } }),
         occupancyZone("zon_apt1", "Apt 1", "bsg_apartments", 201, 60, { missing: noDwelling("Apt 1") }),
         occupancyZone("zon_apt2", "Apt 2", "bsg_apartments", 202, 55, { missing: noDwelling("Apt 2") }),
-        occupancyZone("zon_corridor", "Corridor", "bsg_apartments", 203, 24, { missing: noDwelling("Corridor") }),
+        occupancyZone("zon_corridor", "Corridor", "bsg_apartments", 203, 24, { room_volume_m3: null,
+          missing: Object.assign({ room_volume_m3: NO_VOLUME }, noDwelling("Corridor")) }),
         occupancyZone("zon_classroom", "Classroom", "bsg_school", 301, 70, { people: 3.5, lighting_w: 490,
           ventilation_m3h: 420, findings: [{ code: "programs.unassigned_zone", severity: "warning",
             message: "Classroom has no Program of its own or from School." }] })],
       building_segments: [
         occupancySegment("bsg_house", "House", "residential", true, { dwelling: { name: "House", units: 1,
           bedrooms: null, occupants: null, occupants_rule: false, equipment_set_id: null }, dwelling_count: 1,
-          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 48.4, floor_area_m2: 44, icfa_m2: 39.6,
-            people: null, lighting_w: 91, ventilation_m3h: null, incomplete: ["people", "ventilation_m3h"] } }),
+          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 48.4, room_volume_m3: 145.2,
+            floor_area_m2: 44, icfa_m2: 39.6, people: null, lighting_w: 91, ventilation_m3h: null,
+            incomplete: ["people", "ventilation_m3h"] } }),
         occupancySegment("bsg_apartments", "Apartments", "residential", false, {
           findings: [{ code: "programs.residential_without_dwelling", severity: "warning",
             message: "Apartments is residential and has no Dwelling." }],
-          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 152.9, floor_area_m2: 139, icfa_m2: 125.1,
-            people: null, lighting_w: null, ventilation_m3h: null,
-            incomplete: ["people", "lighting_w", "ventilation_m3h"] } }),
+          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 152.9, room_volume_m3: 379.5,
+            floor_area_m2: 139, icfa_m2: 125.1, people: null, lighting_w: null, ventilation_m3h: null,
+            incomplete: ["room_volume_m3", "people", "lighting_w", "ventilation_m3h"] } }),
         occupancySegment("bsg_school", "School", "non_residential", false, {
           findings: [{ code: "programs.unassigned_zone", severity: "warning",
             message: "Classroom has no Program of its own or from School." }],
-          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 77, floor_area_m2: 70, icfa_m2: 63,
-            people: 3.5, lighting_w: 490, ventilation_m3h: 420, incomplete: [] } })],
+          sums: { bedrooms: null, occupants: null, room_floor_area_m2: 77, room_volume_m3: 231, floor_area_m2: 70,
+            icfa_m2: 63, people: 3.5, lighting_w: 490, ventilation_m3h: 420, incomplete: [] } })],
       // The read lists a single dwelling's house among the Dwellings, with a null id.
       dwellings: [{ id: null, name: "House", units: 1, single_dwelling: true, own_bedrooms: null, own_occupants: null,
         bedrooms: null, occupants: null, occupants_rule: false, equipment_set_id: null,
@@ -1820,6 +1842,7 @@
     names: Object.keys(FIXTURES),
     // The Spaces section summed again after the preview host writes rates, by the same rule as the fixtures.
     spacesSection: spacesSection,
+    emptyProject: EMPTY_PROJECT,
     fromQuery: function (search) {
       var match = /[?&]fixture=([a-z]+)/.exec(search || "");
       return FIXTURES[match && FIXTURES[match[1]] ? match[1] : "parts"];

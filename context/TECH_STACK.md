@@ -58,6 +58,10 @@ any container, observed through one EntitiesObserver per container and found aga
 Undo, Redo and activation. Zones' name preservation and copy watcher and the Spaces copy watcher all
 hear additions through it, and each keeps its own `DeferredWork` pass and policy. It also reports
 `instance_modified` for a ComponentInstance changed in place; Windows' `HostWatch` is its reader.
+`record_added` follows an addition that brought a record into a Group or component: a native copy is
+reported after its commit, so a read inside that commit may have passed the Group by
+([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references), "Groups that hold no record").
+Colour-by draws again on it.
 Each feature subscribes in its `install`, subscribers run in install order, and a feature subscribes
 once per process so a reloaded `install` does not subscribe twice.
 

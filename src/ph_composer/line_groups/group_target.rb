@@ -32,7 +32,7 @@ module PhComposer
           entities.each do |entity|
             contents = LineGroups.contents(entity)
             next unless contents
-            next if !scope.file? && BuildingVersions.version_entity?(entity)
+            next if (!scope.file? && BuildingVersions.version_entity?(entity)) || scope.record_free?(entity)
 
             current = path + [entity.persistent_id]
             yield entity, current, along + [entity] if spec.group?(entity)

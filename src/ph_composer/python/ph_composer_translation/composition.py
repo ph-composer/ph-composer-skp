@@ -29,6 +29,7 @@ from .model_metadata import ModelMetadataSection
 from .model_sections import FaceSection, ZoneSection
 from .piping_sections import PipingSection
 from .program_sections import ProgramTypeSection, RoomProgramSection, ScheduleSection, SetPointSection
+from .project_sections import ProjectDetailsSection
 from .sections import Section
 from .shade_sections import ShadeSection
 from .site_sections import SiteSection
@@ -47,6 +48,7 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     CertificationSection(),
     FoundationSection(),
     ModelMetadataSection(),
+    ProjectDetailsSection(),
     SpaceSection(),
     ThermalBridgeSection(),
     AirtightnessSection(),

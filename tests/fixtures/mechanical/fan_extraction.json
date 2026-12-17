@@ -478,7 +478,8 @@
           "name": "Zone A",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000004"
+          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000004",
+          "volume_m3": 60.0
         },
         {
           "devices": [],
@@ -491,10 +492,11 @@
           "name": "Zone B",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000004"
+          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000004",
+          "volume_m3": 48.0
         }
       ],
-      "version": 2
+      "version": 3
     },
     "ph_composer.programs.export.schedules": {
       "records": [
@@ -993,6 +995,10 @@
           "winter_c": 20.0
         }
       ],
+      "version": 1
+    },
+    "ph_composer.project.export.details": {
+      "records": [],
       "version": 1
     },
     "ph_composer.shading.export.shades": {

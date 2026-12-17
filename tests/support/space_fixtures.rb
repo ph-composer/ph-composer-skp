@@ -16,14 +16,22 @@ module SpaceFixtures
     face
   end
 
-  # The Zone's own floor under a rectangular Space, classified Floor on Ground: its walls are `wall` m thick, so the
-  # Face is wider and deeper than the Space by that on each side and has a larger area than the Space's floor.
-  def zone_floor_face(persistent_id, letter, (x0, y0, width, depth), wall: 0.125)
-    face = floor_face(persistent_id, rectangle(x0 - wall, y0 - wall, width + (2 * wall), depth + (2 * wall)))
-    ZONES::Faces::FACE_STORE.write(face, "id" => "fac_#{letter * 12}", "schema_version" => 1, "face_type" => "Floor",
-                                         "boundary_condition" => "Ground", "user_data" => {},
-                                         "extension_data" => {})
-    face
+  # The Zone's own Faces around a rectangular Space, the floor first: a box 3 m high, drawn outward, with walls `wall` m
+  # thick, so it is wider and deeper than the Space by that on each side and its floor and volume are larger.
+  def zone_box_faces(persistent_id, letter, (x0, y0, width, depth), wall: 0.125)
+    x_min, y_min, x_max, y_max = [x0 - wall, y0 - wall, x0 + width + wall, y0 + depth + wall]
+    ring = rectangle(x_min, y_min, x_max - x_min, y_max - y_min)
+    top = ring.map { |x, y, _z| [x, y, 3] }
+    walls = ring.each_index.map { |at| [ring[at], ring[(at + 1) % 4], top[(at + 1) % 4], top[at]] }
+    loops = [["Floor", "Ground", ring.reverse], ["RoofCeiling", "Outdoors", top]] +
+            walls.map { |loop| ["Wall", "Outdoors", loop] }
+    loops.each_with_index.map do |(type, boundary, loop), index|
+      face = floor_face(persistent_id + index, loop)
+      ZONES::Faces::FACE_STORE.write(face, "id" => "fac_#{letter * 11}#{index}", "schema_version" => 1,
+                                           "face_type" => type, "boundary_condition" => boundary, "user_data" => {},
+                                           "extension_data" => {})
+      face
+    end
   end
 
   def rectangle(x0, y0, width, depth, z = 0)

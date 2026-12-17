@@ -344,11 +344,22 @@ module PhComposer
         # The area of the Floor Faces this section writes for the snapshot Zone occurrence `zone_entry`: honeybee's
         # Room floor area, which a per-area load multiplies.
         def floor_area_m2(reader, zone_entry)
-          Zones::ExportProjection.zone_faces(reader, zone_entry).sum(0.0) do |entry|
-            record = entry.record(FACE_DICTIONARY)
-            next 0.0 unless record && record["face_type"] == "Floor" && written?(reader, entry, record)
+          written_faces(reader, zone_entry).sum(0.0) do |entry, record|
+            record["face_type"] == "Floor" ? entry.geometry.area_m2 : 0.0
+          end
+        end
 
-            entry.geometry.area_m2
+        # The volume the Faces this section writes for `zone_entry` enclose, which a Program's air changes multiply;
+        # nil where they do not close as one solid (EnclosedVolume).
+        def volume_m3(reader, zone_entry)
+          EnclosedVolume.m3(written_faces(reader, zone_entry).map { |entry, _record| entry.geometry.loops_m })
+        end
+
+        # The snapshot Faces of `zone_entry` the section writes, each with its record.
+        def written_faces(reader, zone_entry)
+          Zones::ExportProjection.zone_faces(reader, zone_entry).filter_map do |entry|
+            record = entry.record(FACE_DICTIONARY)
+            [entry, record] if record && written?(reader, entry, record)
           end
         end
 
@@ -408,8 +419,8 @@ module PhComposer
         end
         private_class_method :face_findings, :issue, :assignment_issues, :attached_zone_issues, :attached_record_state,
                              :omission_reason, :construction_issues, :zone_faces, :attached_zones, :attached_zone,
-                             :partner_message, :context_record, :partner_issues, :written?, :interior_to?,
-                             :counterpart_path
+                             :partner_message, :context_record, :partner_issues, :written?, :written_faces,
+                             :interior_to?, :counterpart_path
       end
     end
   end

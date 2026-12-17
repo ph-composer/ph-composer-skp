@@ -31,6 +31,19 @@ the left show each part's state; at a narrow panel width they become one list ab
    step. Clear a field to unset it. A heating value at or above the cooling value is saved with a
    warning. The design temperatures stay in the Model; export does not wait on them.
 
+4. Choose **Project details**, then **Edit Project Details**, to enter the building's name and address and
+   the client, owner and designer with their contact details. All of them are optional. **Save** is one Undo
+   step. METr and WUFI-Passive show the designer as the responsible person.
+
+   These are people's names and addresses. They are saved in the SketchUp file and leave with every export:
+   the HBJSON, and any METr or WUFI-Passive file made from it. The Export report lists which fields were
+   written and shows no value, but its file embeds a copy of the HBJSON, so share it as you would the
+   HBJSON.
+
+   Four of METr's project fields cannot be set from PH-Composer, so enter them in METr: the project name,
+   which reads Project until you change it, the year of construction, **Owner = Client** and the responsible
+   person's license number. PH-Composer never uses the name of your SketchUp file as a project name.
+
 Values follow the IP and SI switch and are stored in SI. The **Phius climate data** card shows
 the state of the Model's climate and opens the station picker (see "Choose a Phius station"), and
 the **Hourly weather file** card is planned.
@@ -289,7 +302,13 @@ to plain geometry. **Delete** erases those Faces.
    Building Segment's heading row sums them. A column header's tooltip names the area a value is
    worked out on. **Gross floor area** is the area of the Zone's Floor Faces. A Program's people
    and ventilation per floor area multiply it, and so does the export, whose report lists it for each
-   Zone. Lighting uses the Spaces' floor area. The Spaces' own floor area is under **Zones > Spaces**. A Zone of several storeys counts only
+   Zone. **Gross volume** is the volume the Zone's Faces enclose. A Program's air changes multiply it,
+   on screen and in the export, as honeybee defines them. It is larger than the Spaces' net volume, on
+   which Phius states its 0.3 air changes recommendation (2024 Certification Guidebook, I-2.3), so
+   compare the airflow with that recommendation, not the rate. The volume needs the
+   Faces to close as one solid, with no gap and no step under 1 cm (about 3/8 in) and no second solid in the Zone. Otherwise
+   it is unknown and the export checks warn. It does not matter which way a Face is drawn. The export
+   report also names a Zone whose volume in the exported file differs from the one shown here. Lighting uses the Spaces' floor area. The Spaces' own floor area is under **Zones > Spaces**. A Zone of several storeys counts only
    its Floor Faces, so the export checks warn when its Spaces have more floor: make each storey a Zone,
    or enter the Spaces' airflows.
 2. A residential Building Segment starts as a single dwelling. Its Zones are one house with the

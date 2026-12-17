@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "record_free"
 
 module PhComposer
   module Records
@@ -222,10 +223,11 @@ module PhComposer
 
       def write(entity, record)
         entity.set_attribute(dictionary, key, CanonicalJson.generate(record))
+        RecordFree.record_changed(entity)
       end
 
       def delete(entity)
-        entity.delete_attribute(dictionary, key)
+        entity.delete_attribute(dictionary, key).tap { RecordFree.record_changed(entity) }
       end
     end
   end

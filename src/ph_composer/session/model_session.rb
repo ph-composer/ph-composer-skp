@@ -194,6 +194,13 @@ module PhComposer
     def unattributed_commit
       outside_commit
       @panel_generations.model_changed
+      reread_containers
+    end
+
+    # Makes the next walk read every container again rather than pass one by on an earlier reading: an export and
+    # its preflight start from the Model as it is, and a commit no callback places may have touched this Model.
+    def reread_containers
+      ContainerWatch.for(self).record_free.clear unless @detached
     end
 
     # Completes deferred Model work before something reads the Model as a whole.

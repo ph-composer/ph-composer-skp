@@ -1,0 +1,139 @@
+# frozen_string_literal: true
+
+module PhComposer
+  module Records
+    # The one test a walk that reads only records asks before it enters a Group or component: does it hold no
+    # PH-Composer record at any depth? Such a container, a CAD underlay for one, is passed by (context/CONTRACTS.md,
+    # "Geometry records"). A walk that reads geometry without a record, such as a Zone's Faces or the export
+    # snapshot, never asks it, and neither does a resolver following a path.
+    #
+    # One per open Model. What is kept is local to each definition's collection: its length, the Groups and
+    # components directly in it, and whether a loose entity in it carries a record. Everything else is read live on
+    # every call, the record on each Group or component and the definition each one places included, so a record
+    # written deep inside needs no invalidation above it. A kept reading is used only while all of this holds, and
+    # any doubt reads the collection again or answers that the container may hold a record:
+    #
+    # - the collection is one the session observes (ContainerWatch), so an entity added to it drops the reading;
+    # - its length has not changed and none of its containers was deleted;
+    # - the extension wrote no record on anything directly in it and deleted none (EntityStore), which SketchUp
+    #   reports to no observer (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts");
+    # - there was no Undo, Redo or abort, and no export started, since it was read.
+    class RecordFree
+      # The key of the Model's own collection, beside the persistent ids of the definitions.
+      ROOT = :model
+
+      Reading = Struct.new(:length, :containers, :loose_record) do
+        def current?(entities)
+          entities.length == length && containers.all? { |entity| !entity.respond_to?(:valid?) || entity.valid? }
+        end
+      end
+
+      class << self
+        # Answers `record_free(model)` and `record_changed(collection_key)`: the session registry, which owns what
+        # is kept per Model. Without a session nothing is kept and no container is passed by.
+        attr_writer :registry
+
+        def for(model)
+          (@registry && @registry.record_free(model)) || NONE
+        end
+
+        # The extension wrote or deleted a record on `entity`, so the collection it sits in is read again. For a
+        # Group or component, whose own record is read live, this finds one made in the same operation, before
+        # SketchUp reports the addition. A parent that names no definition drops every reading.
+        def record_changed(entity)
+          return if @registry.nil? || !entity.respond_to?(:parent)
+
+          parent = entity.parent
+          key = if parent.is_a?(Sketchup::Model)
+                  ROOT
+                elsif parent.respond_to?(:persistent_id)
+                  parent.persistent_id
+                end
+          @registry.record_changed(key)
+        end
+
+        def container?(entity)
+          entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+        end
+
+        # Any dictionary of the extension's counts, readable, registered or not.
+        def recorded?(entity)
+          dictionaries = entity.attribute_dictionaries
+          !dictionaries.nil? && dictionaries.any? { |dictionary| Dictionaries.valid_name?(dictionary.name) }
+        end
+      end
+
+      # `observed` answers whether the session observes the collection of a definition's persistent id.
+      def initialize(&observed)
+        @observed = observed
+        @readings = {}
+      end
+
+      # Whether `container` carries no record and holds none at any depth.
+      def skip?(container)
+        free?(container, {})
+      end
+
+      # The Groups and components directly in a collection, in its order.
+      def containers(key, entities)
+        reading(key, entities).containers
+      end
+
+      # Drops the reading of one collection and answers it, or drops every reading when none is named.
+      def changed(key)
+        return @readings.delete(key) unless key.nil?
+
+        clear
+        nil
+      end
+
+      def clear
+        @readings.clear
+      end
+
+      private
+
+      # `known` holds the answer for each definition's contents found in this call, so a block placed many times is
+      # read once. Each placement's own record is still read.
+      def free?(container, known)
+        return false if RecordFree.recorded?(container)
+
+        definition = container.definition
+        key = definition.persistent_id
+        known.fetch(key) { known[key] = contents_free?(key, definition.entities, known) }
+      end
+
+      def contents_free?(key, entities, known)
+        return false unless @observed.call(key)
+
+        held = reading(key, entities)
+        !held.loose_record && held.containers.all? { |child| free?(child, known) }
+      end
+
+      def reading(key, entities)
+        held = @readings[key]
+        return held if held&.current?(entities)
+
+        fresh = read(entities)
+        @observed.call(key) ? @readings[key] = fresh : @readings.delete(key)
+        fresh
+      end
+
+      def read(entities)
+        containers = []
+        loose_record = false
+        entities.each do |entity|
+          if RecordFree.container?(entity)
+            containers << entity
+          elsif !loose_record
+            loose_record = RecordFree.recorded?(entity)
+          end
+        end
+        Reading.new(entities.length, containers, loose_record)
+      end
+
+      NONE = new { false }
+      private_constant :Reading
+    end
+  end
+end

@@ -303,6 +303,61 @@ class ProgramExportTest < PhComposerTestCase
     assert_match(/\AStoreys have more floor in their Spaces.*\(people, ventilation\)/, short.first["message"])
   end
 
+  # The panel's air changes are the export's: over the volume the Zone's Faces enclose, whatever its Spaces fill, and
+  # beside every other rate the Program sets (tests/python/test_program_phx_round_trip.py follows them into METr).
+  def test_air_changes_work_over_the_gross_volume_beside_every_other_rate
+    @model.entities << box(1000, "P", "Part", "House", [0, 5, 0, 4], :space => false) <<
+      box(2000, "N", "None", "House", [6, 10, 0, 4], :space => false) <<
+      box(3000, "T", "Split", "House", [11, 14, 0, 5], :split_west => true)
+    add_spaces("Part", "P", [[rectangle(1, 1, 2, 3), 0.6]])
+    adopt_zone_options
+    switch_off("House")
+    zones = %w[Part None Split].map { |name| reference(name) }
+    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => zones, "choice" => "none"))
+    program = create_program("Shop", "people" => { "people_per_area" => 0.1 },
+                                     "ventilation" => { "flow_per_person" => 0.002, "flow_per_area" => 0.0002,
+                                                        "flow_per_zone" => 0.01, "air_changes_per_hour" => 0.4 })
+    completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => zones, "program_id" => program))
+
+    { "Part" => [20.0, 60.0], "Split" => [15.0, 45.0] }.each do |name, (floor, volume)|
+      row = zone_row(name)
+      assert_in_delta volume, row.fetch("room_volume_m3"), 1e-9, name
+      others = ((0.002 * 0.1 * floor) + (0.0002 * floor) + 0.01) * 3600
+      assert_in_delta others + (0.4 * volume), row.fetch("ventilation_m3h"), 1e-9, name
+    end
+    none = zone_row("None")
+    assert_in_delta 48.0, none.fetch("room_volume_m3"), 1e-9
+    assert_nil none.fetch("ventilation_m3h"), "PHX gives a Room with no Space no ventilation"
+    assert_match(/no Space floor area/, none.dig("missing", "ventilation_m3h"))
+    assert_empty(preflight.select { |finding| finding.fetch("code") == "programs.zone_volume_open" })
+  end
+
+  # honeybee sums whatever Faces it gets, so a Zone with a gap exports its air changes over no real volume.
+  def test_air_changes_in_a_zone_that_does_not_close_are_unknown_and_warned
+    house_only
+    roof = lambda do |name|
+      zone_faces(name).find { |face| Z::Faces::FACE_STORE.read(face).fetch("face_type") == "RoofCeiling" }
+    end
+    %w[Kitchen Bedroom].each do |name|
+      record = Z::Faces::FACE_STORE.read(roof.call(name))
+      Z::Faces::FACE_STORE.write(roof.call(name), record.reject { |key, _value| key == "boundary_condition" })
+    end
+    space = box_group("Bedroom").entities.to_a.grep(Sketchup::Group).first
+    SpaceFixtures::SPACES::SPACE_STORE.write(space, SpaceFixtures::SPACES::SPACE_STORE.read(space)
+                                                                          .merge("v_sup_m3h" => 60.0))
+
+    kitchen = zone_row("Kitchen")
+    assert_equal [nil, nil], kitchen.values_at("room_volume_m3", "ventilation_m3h")
+    assert_match(/do not close/, kitchen.dig("missing", "ventilation_m3h"))
+    open = preflight.select { |finding| finding.fetch("code") == "programs.zone_volume_open" }
+    assert_equal 1, open.length, open.inspect
+    refute open.first.fetch("blocks_export")
+    assert_match(/for Kitchen do not close.*Residential default's air changes/, open.first.fetch("message"),
+                 "the Bedroom has airflows of its own")
+    assert_includes extract.findings.map { |finding| finding.fetch("code") }, "programs.zone_volume_open",
+                    "the export finds the same"
+  end
+
   def test_a_detailed_zone_is_not_warned_for_ventilation_it_does_not_take
     house_only
     switch_off("House")
@@ -389,24 +444,43 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal "record.unreadable", assert_raises(PhComposer::Export::Blocked) { extract }.code
   end
 
-  def test_the_report_lists_set_points_dwellings_and_zone_floor_areas_in_the_display_units
+  def test_the_report_lists_set_points_dwellings_and_zone_measures_in_the_display_units
     fields = { "set_points" => [{ "export_identifier" => "bseg_a", "name" => "House", "winter_c" => 20.0,
                                   "summer_c" => 25.0 }],
                "dwellings" => [{ "export_identifier" => "bseg_a", "name" => "House", "units" => 1, "bedrooms" => 3,
                                  "occupants" => nil }] }
-    rooms = { "rooms" => [{ "zone_id" => "zon_a", "name" => "Living", "floor_area_m2" => 20.0 }] }
+    rooms = { "rooms" => [{ "zone_id" => "zon_a", "name" => "Living", "floor_area_m2" => 20.0, "volume_m3" => 60.0,
+                            "panel_volume_m3" => 59.9 }] }
     contributor = PhComposer::Registry.current.export_contributors.fetch(E::SET_POINTS)
     result = PhComposer::Export::ResultView.new({ E::SET_POINTS => fields, E::ROOMS => rooms }, contributor)
     si = P::ProgramReport.call(result, "SI").join
     assert_match(/Heating \(°C\)/, si)
     assert_match(%r{<td>20\.0</td>}, si)
     assert_match(%r{<td>3</td><td>\u2014</td>}, si, "an unknown count is a dash")
-    assert_match(%r{Gross floor area \(m²\).*<td>Living</td><td>20\.0</td>}m, si)
+    assert_match(%r{Gross floor area \(m²\).*Gross volume \(m³\).*<td>Living</td><td>20\.0</td><td>60\.0</td>}m, si)
+    assert_match(/Air changes multiply its gross volume, the volume its Faces enclose/, CGI.unescapeHTML(si))
+    refute_match(/Check Living/, si)
     assert_match(/multiply each Zone's gross floor area, the area of its Floor Faces/, CGI.unescapeHTML(si))
     ip = P::ProgramReport.call(result, "IP").join
     assert_match(%r{<td>68\.0</td>}, ip)
-    assert_match(%r{Gross floor area \(ft²\).*<td>215\.3</td>}m, ip)
+    assert_match(%r{Gross floor area \(ft²\).*Gross volume \(ft³\).*<td>215\.3</td><td>2118\.9</td>}m, ip)
     assert_empty P::ProgramReport.call(PhComposer::Export::ResultView.new({}, contributor), "SI")
+  end
+
+  def test_the_report_names_a_zone_whose_exported_volume_is_not_the_programs_views
+    contributor = PhComposer::Registry.current.export_contributors.fetch(E::SET_POINTS)
+    rooms = { "Same" => 60.0, "Apart" => 59.0, "Open" => nil }.map do |name, panel|
+      { "zone_id" => "zon_#{name}", "name" => name, "floor_area_m2" => 20.0, "volume_m3" => 60.0,
+        "panel_volume_m3" => panel }
+    end
+    points = [{ "export_identifier" => "bseg_a", "name" => "House", "winter_c" => 20.0, "summer_c" => 25.0 }]
+    result = PhComposer::Export::ResultView.new({ E::SET_POINTS => { "set_points" => points, "dwellings" => [] },
+                                                  E::ROOMS => { "rooms" => rooms } }, contributor)
+    report = CGI.unescapeHTML(P::ProgramReport.call(result, "SI").join)
+    assert_equal %w[Apart Open], report.scan(/Check (\w+):/).flatten
+    assert_match(/Check Apart: the Programs view shows 59\.0 m³, and the exported file gives 60\.0 m³/, report)
+    assert_match(/Check Open: the Programs view shows no volume, since its Faces do not close as one solid/, report)
+    assert_match(/gives 2118\.9 ft³/, P::ProgramReport.call(result, "IP").join)
   end
 
   def test_the_locate_command_opens_the_zones_view_with_its_zones

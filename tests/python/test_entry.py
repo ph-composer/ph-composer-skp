@@ -39,6 +39,7 @@ def test_the_product_build_lists_every_feature_section_and_the_model_section_and
         "ph_composer.certification.export.segments",
         "ph_composer.foundation_interface.export.interfaces",
         "ph_composer.model.export.model",
+        "ph_composer.project.export.details",
         "ph_composer.spaces.export.spaces",
         "ph_composer.thermal_bridges.export.thermal_bridges",
         "ph_composer.programs.export.airtightness",

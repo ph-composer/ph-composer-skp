@@ -596,6 +596,30 @@ as read, and the request's expected revision guards the rest; the station writes
 cell. Climate's three snapshot sections are `ph_composer.climate.site`, `ph_composer.climate.design_temperatures`
 and `ph_composer.climate.summary` (the Climate tab's cards). The codes are published in [API_REFERENCE](../docs/API_REFERENCE.md).
 
+### Project details
+
+`ph_composer.project` (`features/project/`) keeps the building's name and address and the client's, owner's and
+designer's names and contact details in one dictionary, `ph_composer.project_details`: twenty free-text fields such as
+`client_post_code`, each null until entered and at most 200 characters. `ph_composer.project.details.get` answers them,
+and it alone; `details.update` sets any of them in one Undo step, guards each with `expected_values` and answers only
+the names of the entered fields. A blank text, a control character and a text that reads as a file location are refused,
+since the last would stop every export at the artifact guard. Refusals and findings name the field and never repeat its
+value.
+
+These are personal details. They leave in the HBJSON, on honeybee-ph's project team, and in the files made from it. The
+result document carries the names of the fields written (`fields_written`), never a value, and the Export report's
+text shows only those names; the report file still embeds the canonical HBJSON in its result element, as for every run,
+so it holds the values as the HBJSON beside it does. Nothing puts one in the log, a support report, feedback or another
+query's answer (`tests/project_details_test.rb` reads every query and preview a read-only agent can run without
+arguments). The export section `ph_composer.project.export.details`
+(Python `project_sections.py`, attached at `MODEL`) writes one record with the entered fields, or none.
+
+The fields are the ones the pinned PHX writes to METr's `projD` and WUFI-Passive's `ProjectData`
+(`tests/python/test_project_phx_round_trip.py`). Neither format has a phone or an email for the building or its owner.
+Four of METr's fields have no carrier, so PH-Composer offers none: the project name (`pN`, which METr then shows as
+Project), the year of construction, "Owner = Client" and the responsible person's license number. The SKP's file name
+is never exported in place of a name.
+
 The foundation's `ph_composer.model` dictionary holds the Model's own `user_data` and `extension_data`
 (`shell/model_metadata.rb`), both `{}` by default; it is building metadata, not a feature's
 configuration, and no feature settings dictionary carries either map.
@@ -752,15 +776,15 @@ may not change what Save staged (`proposal.contribution_replaced`), so the house
 payload, not on a Dwelling the switch would have to link.
 
 **Reads.** `ph_composer.programs.zones` answers one row per Zone (its assignment; effective Program, Dwelling and
-Equipment Set; its Floor Faces' area, `room_floor_area_m2`; floor area and iCFA from Spaces; peak people, interior lighting W and ventilation m³/h with its
+Equipment Set; its Floor Faces' area, `room_floor_area_m2`; the volume its Faces enclose, `room_volume_m3`; floor area and iCFA from Spaces; peak people, interior lighting W and ventilation m³/h with its
 source; findings), one row per Segment (category, settings, whether Single dwelling applies, the house, set
 points and whether its Zones' Programs agree, the switch-on preview, findings) and the Program and Equipment Set
 choices; the panel reads it as the snapshot section `ph_composer.programs.occupancy`. Since API 1.82 it also
 answers every Dwelling as `programs.dwellings` does (each with its Zones' floor area and iCFA), each Zone's
-`dwelling_units` and `missing`, a sentence for each null people, lighting or ventilation naming what it waits for
-(a Program value, the Dwelling's bedrooms, a Schedule, a Floor Face, Spaces), and each Segment's `sums` for its heading row: the
-bedrooms and occupants of the Dwellings its Zones are in, its floor area and iCFA, and its people, lighting and
-ventilation summed over the Zones that have one, with `incomplete` naming each load some Zone lacks.
+`dwelling_units` and `missing`, a sentence for each null gross volume, people, lighting or ventilation naming what it waits for
+(a Program value, the Dwelling's bedrooms, a Schedule, a Floor Face, a closed Zone, Spaces), and each Segment's `sums` for its heading row: the
+bedrooms and occupants of the Dwellings its Zones are in, its areas, and its gross volume, people, lighting and
+ventilation summed over the Zones that have one, with `incomplete` naming each of these some Zone lacks.
 `ph_composer.programs.dwellings` lists every Dwelling, the houses among them with a null id. The derivations are
 pure functions in `features/programs/derive/occupancy.rb`: people from the Dwelling's occupants over the presence Schedule's
 mean (its daily full-load hours over 24, as honeybee-ph's `annual_average_operating_fraction`), shared by Floor
@@ -770,16 +794,33 @@ ventilation from the Program's four terms, or the larger of a detailed Zone's Sp
 extract.
 
 **One area per floor area.** Since API 1.133 a Program's people and ventilation per floor area multiply one area in
-the reads, the export and its report: the Zone's Floor Faces that the Faces section writes (`RoomFloors` live,
+the reads, the export and its report: the Zone's Floor Faces that the Faces section writes (`RoomGeometry` live,
 `Zones::Faces::ExportProjection.floor_area_m2` from the snapshot). honeybee defines the values against
 `Room.floor_area`, which sums those Faces, and PHX multiplies a ventilation rate by it and shares the flow over
 the Room's Spaces by their unweighted floor (`PHX/from_HBJSON/create_rooms.py`), so the Zone's total follows
 neither its Spaces' floor area nor iCFA. A value per floor area over no Floor Face is null with its reason, and so
-is the ventilation of a Zone with no Space, which PHX gives none. Two values still differ. Air changes work over the
-Spaces' net volume here and the Room's volume downstream
-([#806](https://github.com/ph-composer/ph-composer-skp/issues/806)). A lighting density works over the Spaces' floor
+is the ventilation of a Zone with no Space, which PHX gives none. One value still differs. A lighting density works over the Spaces' floor
 area here, iCFA in WUFI-Passive and METr and the Floor Faces in honeybee
 ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)).
+
+**One volume per air change.** Since API 1.144 a Program's `air_changes_per_hour` multiplies the Zone's gross volume in the reads, the
+export and its report: what the Faces the Faces section writes enclose (`RoomGeometry` live,
+`Zones::Faces::ExportProjection.volume_m3` from the snapshot, both through `EnclosedVolume`). honeybee defines the value
+for the entire zone and works it over `Room.volume` (`honeybee_energy/load/ventilation.py`), honeybee-ph does the same
+(`honeybee_ph_utils/ventilation.py`, `hb_room_vent_flowrates`), and PHX shares that flow over the Room's Spaces into
+each METr room's `dVFrSup` and `dVFrEx`. The Spaces' net volume plays no part. Phius states only a recommendation on net
+volume, 0.3 air changes at the system's highest setting (2024 Certification Guidebook, I-2.3, p. 191); what it requires
+is airflow per person and per exhaust room (1.3.4.2, pp. 34-36).
+
+`EnclosedVolume` gives a Zone a volume when its Faces form one solid that closes within 1 cm, whichever way each is
+drawn: every stretch of Edge, cut at the corners that stand on it, has exactly two Faces, and all the Faces connect.
+PHX reads the HBJSON with `Model.from_dict`, which closes each Room at the file's tolerance, 1 cm, and turns its Faces
+outward, so a wall split on one side or a Face drawn inside out changes nothing. Anything else has no volume: a gap, a
+step under 1 cm in a wall, several solids, or one inside or through another. honeybee still sums those Faces and the
+export writes them, so the gross volume and the air changes are null with their reason and `programs.zone_volume_open`
+warns. The Export report states each Room's volume as read back (`read_back_volume`, which conformance holds to the
+reloaded model) and names a Zone where it is more than 0.5% from the Programs view's, or where that view has none. A
+gap within the tolerance does that on a Zone some hundred metres from the origin, since honeybee measures from there.
 
 Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
 non-residential Segment), `programs.residential_without_dwelling`, `programs.non_residential_dwellings`,
@@ -800,7 +841,7 @@ records and compute nothing beyond honeybee's and honeybee-ph's own conversions:
 
 | Section | Records | Python |
 | --- | --- | --- |
-| `programs.export.rooms` | One per exported Zone: its ProgramType id, its name and Floor Face area (`floor_area_m2`, which the report states and conformance checks against honeybee's `Room.floor_area`), its People extension's `number_bedrooms` and `number_people`, its Dwelling (`identifier`, `num_dwellings`) or null, and its devices. Claims `programs.zone_assignment` and `programs.segment`; requires Zones, Faces, Spaces and Certification; its projection is the plan | `RoomProgramSection`, at `ROOM`: the ProgramType, the Room's own copy of its People, a `Process` per device |
+| `programs.export.rooms` | One per exported Zone: its ProgramType id, its name and Floor Face area (`floor_area_m2`, which the report states and conformance checks against honeybee's `Room.floor_area`; and the volume the Programs view shows (`volume_m3`, or null; the result row gives the read-back Room's volume under that name and this one as `panel_volume_m3`), its People extension's `number_bedrooms` and `number_people`, its Dwelling (`identifier`, `num_dwellings`) or null, and its devices. Claims `programs.zone_assignment` and `programs.segment`; requires Zones, Faces, Spaces and Certification; its projection is the plan | `RoomProgramSection`, at `ROOM`: the ProgramType, the Room's own copy of its People, a `Process` per device |
 | `programs.export.schedules` | Each Schedule a ProgramType names, and a constant one per set point given as a number (`<program>-heating_setpoint`) | `ScheduleSection`: a `ScheduleRuleset` with honeybee-ph's operating days, weeks and periods |
 | `programs.export.program_types` | One per Program, or per Program and Dwelling where a Phius rule applies | `ProgramTypeSection`: a `ProgramType` |
 | `programs.export.set_points` | One per exported Building Segment: `winter_c`, `summer_c`, and its Dwellings' counts for the report | `SetPointSection`, at `SEGMENT`: `BldgSegment.set_points` |
@@ -855,6 +896,7 @@ Segment-level occupancy finding, opens that Building Segment's settings instead)
 | `programs.set_points_inverted` | yes | A Program's heating set point is above its cooling one, read through its temperature Schedules |
 | `programs.no_floor_area` | no | A Dwelling on a Phius rule Program has no Floor Face area, so its rule loads export at 0 per m² (honeybee-ph's Set Residential Program refuses such Rooms) |
 | `programs.floor_area_short` | no | A Program sets a value per floor area on Zones with no Floor Face, where it exports as nothing, or with Spaces of more floor than their Floor Faces (a Zone of several storeys), where it counts only the Floor Faces. One row per Program and set of loads; lighting is left out, and ventilation for a detailed Zone |
+| `programs.zone_volume_open` | no | A Program sets air changes on Zones with Spaces whose written Faces do not close as one solid, so honeybee's Room volume and the airflow can be wrong there. One row per Program; a detailed Zone is left out |
 | `programs.set_points_disagree` | no | A Segment's Zones' Programs give different set points; the row names the pair exported |
 | `programs.counts_missing` | no | A Dwelling on a Phius rule has no bedrooms or occupants, so it exports with none |
 | `programs.rule_without_dwelling` | no | A Zone of a Segment record in no Dwelling uses a rule Program |
@@ -1729,6 +1771,19 @@ access and never fall back to selection, display name, proximity or the active M
 | Duct assignment | `ph_composer.ducting` | A `Sketchup::Edge` directly inside a Ducting group | `dce_` id; `duct_type_id` (a core reference to `ph_composer.ducting.duct_type`, null after a type delete with null), `direction` (`outdoor_air` or `exhaust_air`) and `quantity` (integer, at least 1). A split or copy carries the id, which reads mark `copied` |
 | Shading mark | `ph_composer.shading` | A Face, Group or ComponentInstance, inside a Zone or not | None; `{ "schema_version": 1 }` with optional `user_data` and `extension_data`. Claims nothing; excludes from the envelope (see "The shading mark") |
 
+**Groups that hold no record.** A walk that reads only records passes by a Group or component that carries no
+`ph_composer.*` dictionary and holds none at any depth, such as an imported drawing (`Scope#record_free?`,
+`Records::RecordFree`). The Building Versions index, Zone, Space, Window Unit, line group, stamp, Face record and
+shading reads all ask it. These never do: a Zone's own Faces, a resolver following a path, the claim and
+removal checks, identity repair and the export snapshot. What is kept is local to one collection: its length, its
+Groups and components, and whether a loose entity in it carries a record. The record on each Group and the definition
+it places are read live. A reading is dropped when something is added to the collection, when its length changes,
+when PH-Composer writes or deletes a record on anything in it, and, for the whole Model, on Undo, Redo, an aborted
+operation, opening or showing the Model, and before an export or its preflight. After an Undo, a Redo or an open,
+nothing is passed by until the container watch's next pass has found every collection again. A feature writes its records through a
+`Records::EntityStore`, which reports the write. A script that writes a `ph_composer.*` dictionary straight onto
+a loose Face or Edge is not heard, and that record is first read after one of those events.
+
 The Face values include an optional `assembly_id` reference to
 `ph_composer.assemblies.assembly`. An absent assignment and a dangling reference are distinct read
 states. Assembly-only assignment preserves Face type, boundary condition and reciprocal Surface
@@ -2294,7 +2349,11 @@ references; apply rebuilds the plan from the live entities with the same mapping
 
 The pre-image fingerprints the declared containers: kind, persistent id, parent path,
 transformation, loops and every `ph_composer.*` dictionary. Coordinates are rounded to six decimals
-in SketchUp's internal unit and transformations are compared exactly. An error before the
+in SketchUp's internal unit and transformations are compared exactly. Make Zone names the entities it groups
+(`Operations::EntityScope`, `members:`). Outside those, a Group or component that holds no record is compared by its
+own row and the number of entities directly in it, not entity by entity, and the check after an abort reads again
+that it still holds no record. Every other Group there is compared whole, since retiring a Surface pair can write in
+another Zone. Two steps that declare one path get the wider of their two scopes. An error before the
 operation is `effect: none`. After an abort, a matching fingerprint is `rolled_back`; any mismatch
 or unreadable target is `unknown` with `operation.rollback_unverified`. Dispatch never attempts a
 best-effort repair after an abort.

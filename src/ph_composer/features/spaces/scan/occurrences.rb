@@ -76,7 +76,7 @@ module PhComposer
         scope.building_roots.each do |root|
           walk(root.entities, root.path, root.transform,
                :found => found, :reader => reader, :shared => root.shared, :locked => root.locked,
-               :descend_versions => scope.file?)
+               :scope => scope)
         end
         found
       end
@@ -90,13 +90,14 @@ module PhComposer
 
         root = scope.site_root.first
         walk_outside(root.entities, root.path, root.transform, found.spaces, {}, :shared => root.shared,
-                                                                                 :locked => root.locked)
+                                                                                 :locked => root.locked,
+                                                                                 :scope => scope)
         found
       end
 
       # `barren` holds the definitions found to have no Space below them, so a component placed many times, such
       # as a tree on the site, is walked once. A Space's record is on its placement, so each is read first.
-      def walk_outside(entities, path, transform, spaces, barren, shared:, locked:)
+      def walk_outside(entities, path, transform, spaces, barren, shared:, locked:, scope:)
         entities.to_a.each do |entity|
           next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
           next if BuildingVersions.version_entity?(entity)
@@ -111,9 +112,10 @@ module PhComposer
             next
           end
           next if barren[entity.definition]
+          next barren[entity.definition] = true if scope.record_free?(entity)
 
           walk_outside(contents(entity), at.fetch(:path), at.fetch(:transform), spaces, barren,
-                       :shared => at.fetch(:shared), :locked => at.fetch(:locked))
+                       :shared => at.fetch(:shared), :locked => at.fetch(:locked), :scope => scope)
           barren[entity.definition] = true if spaces.length == before
         end
       end
@@ -129,8 +131,8 @@ module PhComposer
         record && Spaces.validate!(kind, record)
       end
 
-      def walk(entities, path, transform, found:, reader:, shared: false, locked: false, space: nil, volume: nil,
-               direct: false, descend_versions: false)
+      def walk(entities, path, transform, found:, reader:, scope:, shared: false, locked: false, space: nil,
+               volume: nil, direct: false)
         entities.each do |entity|
           child_path = path + [entity.persistent_id]
           if entity.is_a?(Sketchup::Face)
@@ -139,7 +141,7 @@ module PhComposer
           elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
             container(entity, child_path, transform, found, :shared => shared, :locked => locked, :space => space,
                                                             :volume => volume, :direct => direct, :reader => reader,
-                                                            :descend_versions => descend_versions)
+                                                            :scope => scope)
           end
         end
       end
@@ -160,10 +162,11 @@ module PhComposer
         volume && direct ? volume.segments << occurrence : found.misplaced_segments << occurrence
       end
 
-      def container(entity, path, transform, found, shared:, locked:, space:, volume:, direct:, reader:,
-                    descend_versions: false)
+      # A container with no record in it is passed by: a Face in it, even inside a Volume, is not directly in the
+      # Volume, so it is no Floor candidate.
+      def container(entity, path, transform, found, shared:, locked:, space:, volume:, direct:, reader:, scope:)
         version_container = BuildingVersions.version_entity?(entity)
-        return if version_container && !descend_versions
+        return if (version_container && !scope.file?) || scope.record_free?(entity)
 
         carried = transform * entity.transformation
         child_shared = shared || shared_storage?(entity)
@@ -172,7 +175,7 @@ module PhComposer
         # A Volume's own lock is its protection, which Spaces writes; any other lock is the user's.
         child_locked = locked || (entity.locked? && volume_record.nil?)
         context = { :found => found, :shared => child_shared, :locked => child_locked, :reader => reader,
-                    :descend_versions => descend_versions }
+                    :scope => scope }
         if space_record
           inner = SpaceOccurrence.new(:entity => entity, :path => path, :transform => carried, :record => space_record,
                                       :volumes => [], :shared => child_shared, :shared_above => shared,

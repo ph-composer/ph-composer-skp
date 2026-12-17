@@ -38,6 +38,12 @@ module PhComposer
           true
         end
 
+        # Whether two outlines on `host`'s plane cover some of the same area. Sharing an edge is not an overlap.
+        def overlap?(host, outline_m, other_m)
+          plane = Plane.new(host)
+          conflict?(plane, outline_m.map { |point| plane.project(point) }, other_m)
+        end
+
         def conflict?(plane, candidate, polygon)
           return false unless polygon.all? { |point| plane.signed_distance_m(point).abs <= FaceGeometry::QUANTUM_M }
 

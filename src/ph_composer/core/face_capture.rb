@@ -8,7 +8,7 @@ module PhComposer
   module FaceCapture
     INCH_TO_M = FaceGeometry::INCH_TO_M
 
-    Measurements = Struct.new(:area_m2, :normal, :highest_mm, keyword_init: true)
+    Measurements = Struct.new(:area_m2, :normal, :highest_mm, :loops_m, keyword_init: true)
 
     module_function
 
@@ -35,7 +35,7 @@ module PhComposer
       normal = read_world_normal(face, transform)
       # Convert directly from inches to preserve the exact comparison at ground depth.
       Measurements.new(:area_m2 => FaceGeometry.area_m2(loops_m), :normal => normal,
-                       :highest_mm => highest_in * 25.4)
+                       :highest_mm => highest_in * 25.4, :loops_m => loops_m)
     end
 
     def read_world_loops(face, transform)

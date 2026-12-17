@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 143
+    MINOR = 146
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -873,7 +873,30 @@ module PhComposer
                     "exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: " \
                     "existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives " \
                     "it as result.export.dehumidification, and the export's heat_pumps rows add " \
-                    "dehumidification_used, dehumidification_cop and dehumidification_cop_entered." }
+                    "dehumidification_used, dehumidification_cop and dehumidification_cop_entered." },
+      { "minor" => 144, "date" => "2026-12-16",
+        "change" => "ph_composer.programs.zones Zone rows add room_volume_m3, the volume the Zone's exported Faces " \
+                    "enclose when they close as one solid within 1 cm (null otherwise, with its reason in missing), " \
+                    "and ventilation_m3h works air changes over it rather than the Spaces' net volume; Segment sums " \
+                    "add room_volume_m3. ph_composer.zones.faces.all adds zone_volumes. The preflight warning " \
+                    "programs.zone_volume_open names Zones whose Program sets air changes and whose Faces do not " \
+                    "close. The export's programs.export.rooms is section version 3: records add volume_m3, and " \
+                    "result rows add volume_m3 (the Room as read back) and panel_volume_m3. Exported airflows do " \
+                    "not change." },
+      { "minor" => 145, "date" => "2026-12-16",
+        "change" => "ph_composer.windows.units.place takes placements, a list of 1 to 100 Windows each with host, " \
+                    "type_id, anchor, offsets and optional user_data, in place of one Window's params, and answers " \
+                    "unit_ids in list order. ph_composer.windows.units.move is new: moves lists 1 to 100 placed " \
+                    "Windows, each with offsets (x_m, y_m or both) for its own anchor on the Face it is glued to, " \
+                    "and writes only their transforms. Each writes all of its rows in one Undo step or none; a " \
+                    "refusal's detail.refused lists every refused row as index, code and message, with overlaps " \
+                    "naming the other row of an overlapping pair, and its code is the first refused row's." },
+      { "minor" => 146, "date" => "2026-12-16",
+        "change" => "ph_composer.project is new: ph_composer.project.details.get answers the building's name and " \
+                    "address and the client's, owner's and designer's names and contact details, the only query " \
+                    "that does, and details.update sets any of them, answering the names of the entered fields. " \
+                    "Every export carries them on honeybee-ph's project team in the section " \
+                    "ph_composer.project.export.details, whose result names the fields written." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

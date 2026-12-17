@@ -111,9 +111,10 @@ module PhComposerInteractionFixture
     client = window_client
     zones.each do |zone|
       host = face_target(faces, zone, south_wall(zone))
-      WindowAuthoringWalkthrough.invoke_checked(client, "units.place",
-                                                "host" => host, "type_id" => type, "anchor" => "sill_center",
-                                                "offsets" => { "x_m" => 1.5, "y_m" => 0.65 })
+      WindowAuthoringWalkthrough.invoke_checked(client, "units.place", "placements" => [
+        { "host" => host, "type_id" => type, "anchor" => "sill_center",
+          "offsets" => { "x_m" => 1.5, "y_m" => 0.65 } }
+      ])
     end
   end
 

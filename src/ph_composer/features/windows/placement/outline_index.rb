@@ -58,14 +58,16 @@ module PhComposer
         # The indexed outlines, other than `except`'s, whose padded box meets the padded box round `outline_m`,
         # in the order they were indexed.
         def near(outline_m, except: nil)
+          keys_near(outline_m, :except => except).map { |key| @entries.fetch(key).outline_m }
+        end
+
+        # The keys of the same outlines.
+        def keys_near(outline_m, except: nil)
           query = box(outline_m)
           cells = cells(query)
           keys = cells ? cells.flat_map { |cell| @cells.fetch(cell, []) }.concat(@oversize).uniq : @entries.keys
-          found = keys.filter_map do |key|
-            entry = @entries.fetch(key)
-            entry if key != except && entry.box.meets?(query)
-          end
-          found.sort_by(&:position).map(&:outline_m)
+          found = keys.select { |key| key != except && @entries.fetch(key).box.meets?(query) }
+          found.sort_by { |key| @entries.fetch(key).position }
         end
 
         private

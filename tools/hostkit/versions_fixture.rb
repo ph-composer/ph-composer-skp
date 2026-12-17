@@ -176,9 +176,10 @@ module PhComposerVersionsFixture
     [0, ZONE_DEPTH_M].each do |y|
       host = faces.fetch(wall(zone, y).persistent_id)
       (WINDOWS_PER_ZONE / 2).times do |slot|
-        WindowAuthoringWalkthrough.invoke_checked(client, "units.place",
-                                                  "host" => host, "type_id" => @type_id, "anchor" => "sill_center",
-                                                  "offsets" => { "x_m" => pitch * (slot + 0.5), "y_m" => 0.65 })
+        WindowAuthoringWalkthrough.invoke_checked(client, "units.place", "placements" => [
+          { "host" => host, "type_id" => @type_id, "anchor" => "sill_center",
+            "offsets" => { "x_m" => pitch * (slot + 0.5), "y_m" => 0.65 } }
+        ])
       end
     end
   end
