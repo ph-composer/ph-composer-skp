@@ -142,6 +142,24 @@ class ZoneGradePlanTest < PhComposerTestCase
     assert_equal ["grade.component_below", nil], rows.first(2).map { |row| row.dig("reason", "code") }
   end
 
+  # A wall split on its diagonal: both triangles have the same box, and the window is in only one of them.
+  def test_a_window_counts_only_on_the_piece_of_a_split_wall_it_lies_on
+    group = box("G", 200, [10, 0, 14, 3])
+    south = group.entities.to_a.grep(Sketchup::Face)[2]
+    group.entities.erase_entities(south)
+    group.entities << face(297, [[10, 0, 0], [14, 0, 0], [14, 0, 3]], "G", 7, "Wall", "Outdoors")
+    group.entities << face(298, [[10, 0, 0], [14, 0, 3], [10, 0, 3]], "G", 8, "Wall", "Outdoors")
+    upper = group.entities.to_a.find { |entity| entity.persistent_id == 298 }
+    glue_window(group, upper, [13, 0, 0.4], [13.5, 0, 0.8])
+
+    rows = plan("grade" => { "height_m" => 1.0 }).fetch("walls").to_h do |row|
+      [row.dig("reference", "entity_path"), row.dig("reason", "code")]
+    end
+
+    assert_equal "grade.component_below", rows.fetch([297])
+    assert_nil rows.fetch([298])
+  end
+
   def test_a_window_above_the_line_leaves_its_wall_to_be_cut
     group = box("G", 200, [10, 0, 14, 3])
     glue_window(group, group.entities.to_a.grep(Sketchup::Face)[2], [11, 0, 1.2], [12, 0, 2.4])

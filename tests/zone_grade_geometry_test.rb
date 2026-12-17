@@ -146,9 +146,10 @@ class ZoneGradeGeometryTest < PhComposerTestCase
     assert_equal :surface_ambiguous, split(loops, normal, surface).status
   end
 
-  # Two planes that cross under the middle of the wall agree there and nowhere else.
+  # Two planes, each one triangle over the whole wall, that cross under its middle: they agree there and
+  # nowhere else, so only the heights at the wall's ends tell them apart.
   def test_two_planes_crossing_under_a_wall_are_ambiguous_in_either_order
-    level = [[[-1, -1, 1.0], [5, -1, 1.0], [5, 1, 1.0]], [[-1, -1, 1.0], [5, 1, 1.0], [-1, 1, 1.0]]]
+    level = [[[-10, -1, 1.0], [10, -1, 1.0], [0, 10, 1.0]]]
     sloped = level.map { |triangle| triangle.map { |x, y, _z| [x, y, x / 2.0] } }
     loops, normal = wall(0, 0, 4, 0)
 
@@ -246,6 +247,17 @@ class ZoneGradeGeometryTest < PhComposerTestCase
                                 [[0.0, 0.5], [2.0, 0.5], [2.0, 2.5], [4.0, 2.5]])
 
     assert_equal :hole_crossed, pieces.kind
+  end
+
+  # A diamond-shaped hole with the step rising through its top and bottom corners.
+  def test_a_step_rising_through_the_corners_of_a_hole_crosses_it
+    outer = [[0.0, 0.0], [4.0, 0.0], [4.0, 3.0], [0.0, 3.0]]
+    diamond = [[1.0, 1.5], [2.0, 2.0], [3.0, 1.5], [2.0, 1.0]]
+    line = [[0.0, 0.5], [2.0, 0.5], [2.0, 2.5], [4.0, 2.5]]
+
+    assert_equal :hole_crossed, GRADE::Pieces.call([outer, diamond], line).kind
+    beside = [[0.0, 0.5], [1.0, 0.5], [1.0, 2.5], [4.0, 2.5]]
+    assert_equal :cut, GRADE::Pieces.call([outer, [[1.0, 1.0], [3.0, 1.0], [3.0, 2.0], [1.0, 2.0]]], beside).kind
   end
 
   def test_a_piece_exactly_ten_millimetres_thick_is_cut_off

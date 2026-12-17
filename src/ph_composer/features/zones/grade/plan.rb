@@ -230,13 +230,36 @@ module PhComposer
           distances.min <= HEIGHT_TOLERANCE_M && distances.max >= -HEIGHT_TOLERANCE_M
         end
 
-        # Whether two sets of [u, w] points have boxes that overlap by more than the tolerance.
-        def overlap?(left, right)
-          [0, 1].all? do |axis|
-            low, high = left.map { |point| point[axis] }.minmax
-            other_low, other_high = right.map { |point| point[axis] }.minmax
-            [high, other_high].min - [low, other_low].max > HEIGHT_TOLERANCE_M
+        # Whether the box round `corners` meets the wall's `outline` in the wall's plane, by more than the
+        # tolerance: a corner of one inside the other, or an edge of one across an edge of the other.
+        def overlap?(corners, outline)
+          u_min, u_max = corners.map(&:first).minmax
+          w_min, w_max = corners.map(&:last).minmax
+          box = [[u_min, w_min], [u_max, w_min], [u_max, w_max], [u_min, w_max]].map do |u_m, w_m|
+            [u_m.clamp(u_min + HEIGHT_TOLERANCE_M, u_max - HEIGHT_TOLERANCE_M),
+             w_m.clamp(w_min + HEIGHT_TOLERANCE_M, w_max - HEIGHT_TOLERANCE_M)]
           end
+          return false if box.uniq.length < 4
+
+          box.any? { |point| inside?(outline, point) } || outline.any? { |point| inside?(box, point) } ||
+            sides(box).any? { |side| sides(outline).any? { |other| cross?(side, other) } }
+        end
+
+        def sides(loop)
+          loop.zip(loop.rotate)
+        end
+
+        # Even-odd: whether `point` lies inside the closed `loop` of [u, w] points.
+        def inside?(loop, (u_m, w_m))
+          sides(loop).count do |(u0, w0), (u1, w1)|
+            (w0 > w_m) != (w1 > w_m) && u_m < u0 + ((w_m - w0) * (u1 - u0) / (w1 - w0))
+          end.odd?
+        end
+
+        # Whether two segments cross at a point inside both.
+        def cross?((a, b), (c, d))
+          turn = ->(p, q, r) { ((q[0] - p[0]) * (r[1] - p[1])) - ((q[1] - p[1]) * (r[0] - p[0])) }
+          turn.call(a, b, c) * turn.call(a, b, d) < 0.0 && turn.call(c, d, a) * turn.call(c, d, b) < 0.0
         end
 
         # Outdoors Floors wholly below grade, which the split reports and does not change. A Floor the surface

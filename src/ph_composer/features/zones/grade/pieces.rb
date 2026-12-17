@@ -39,6 +39,8 @@ module PhComposer
         end
 
         EPSILON_M = 1.0e-7
+        # How far beside a step its riser is read against a hole.
+        BESIDE_M = 1.0e-6
 
         module_function
 
@@ -136,20 +138,24 @@ module PhComposer
           line_middle > high.w_at(middle) + EPSILON_M && line_middle < next_low.w_at(middle) - EPSILON_M
         end
 
-        # Whether a step in the line rises through a hole: at the step's u, the riser overlaps a stretch of the
-        # hole's inside.
+        # Whether a step in the line rises through a hole: just left of the step and just right of it, the riser
+        # overlaps a stretch of the hole's inside. Reading beside the step, never at it, counts a riser through
+        # a hole's corners, and leaves out one that only runs along a hole's upright side.
         def riser_through_hole?(edges, line)
           holes = edges.select(&:hole)
           line.each_cons(2).any? do |from, to|
             next false unless (to[0] - from[0]).abs <= ROUNDOFF_M
 
-            u_m = from[0]
             low, high = [from[1], to[1]].minmax
-            crossing = holes.select { |edge| edge.start[0] < u_m - ROUNDOFF_M && edge.finish[0] > u_m + ROUNDOFF_M }
-                            .map { |edge| edge.w_at(u_m) }.sort
-            crossing.each_slice(2).any? do |hole_low, hole_high|
-              hole_high && [high, hole_high].min - [low, hole_low].max > EPSILON_M
-            end
+            [from[0] - BESIDE_M, from[0] + BESIDE_M].all? { |u_m| hole_overlaps?(holes, u_m, low, high) }
+          end
+        end
+
+        # Whether the holes' inside at `u` overlaps low..high by more than EPSILON_M.
+        def hole_overlaps?(holes, u_m, low, high)
+          crossing = holes.select { |edge| edge.start[0] < u_m && edge.finish[0] > u_m }.map { |edge| edge.w_at(u_m) }
+          crossing.sort.each_slice(2).any? do |hole_low, hole_high|
+            hole_high && [high, hole_high].min - [low, hole_low].max > EPSILON_M
           end
         end
 
