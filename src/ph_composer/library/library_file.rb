@@ -11,6 +11,9 @@ module PhComposer
     module LibraryFile
       MAX_BYTES = 32 * 1024 * 1024
       FORMAT = "ph-composer.library"
+      # The note codes of a row left out of the catalog; any other note is about a row that is kept.
+      LEFT_OUT = %w[library.row_required_invalid library.row_optional_invalid library.unit_invalid
+                    library.row_semantic_invalid library.row_label_invalid].freeze
 
       module_function
 
@@ -28,7 +31,8 @@ module PhComposer
 
         envelope, notes = translated(format, parsed, modified_at)
         # A row the format left out still counts toward the row limit, as a skipped row of a library file does.
-        skipped = notes.count { |note| note.key?("record_id") || note.key?("index") }
+        skipped = notes.select { |note| LEFT_OUT.include?(note["code"]) }
+                       .map { |note| note.values_at("kind", "record_id", "index") }.uniq.length
         budget = max_rows && max_rows - skipped
         if budget&.negative?
           raise Error.new("library.catalog_too_many_rows", "The catalog exceeds the 20,000 row aggregate limit.")

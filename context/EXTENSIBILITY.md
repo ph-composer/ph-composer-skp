@@ -437,7 +437,8 @@ another file format, which it reads into the library envelope in memory. `detect
 reads it with `read`, `->(document, modified_at:) { { "envelope" => envelope, "notes" => [note] } }`, where
 `modified_at` is the file's modification time in ISO 8601, which the envelope may give as `exported_at`. The
 envelope then passes every check a library file does, and the notes join the catalog's warnings reduced to
-the note fields. A format refuses a file by raising a `Library::Error` with a `library.` code, such as
+the note fields. Each row a note leaves out (`library.row_semantic_invalid` and the other skipped-row codes,
+once per row) counts toward the catalog's row limit, as a skipped row of a library file does. A format refuses a file by raising a `Library::Error` with a `library.` code, such as
 `library.format_invalid`; any other failure reads as `library.format_invalid` naming its `label`. With no
 match, a file is read as a library file. A format never sees the file's path. The PH-Navigator reader,
 `features/navigator_project/`, is the example: it requires only the Library and names wire kinds, never the

@@ -144,6 +144,31 @@ class PhNavigatorProjectFileTest < PhComposerTestCase
     assert_equal "library.catalog_too_many_rows", error.code
   end
 
+  # Only a row left out counts toward the limit, once however many notes name it; a note on a kept row does not.
+  def test_a_formats_left_out_rows_count_toward_the_row_limit_once_each
+    note = lambda do |code, id|
+      { "code" => code, "kind" => "materials", "library_id" => "synthetic.one", "record_id" => id }
+    end
+    notes = [note.call("library.row_fields_omitted", "m-1"), note.call("library.row_semantic_invalid", "m-9"),
+             note.call("library.unit_invalid", "m-9")]
+    materials = [{ "id" => "m-1", "name" => "Cork" }, { "id" => "m-2", "name" => "Felt" }]
+    envelope = { "format" => "ph-composer.library", "schema_version" => 1,
+                 "kind_schema_versions" => { "materials" => 1 },
+                 "library" => { "id" => "synthetic.one", "name" => "Synthetic library" },
+                 "exported_at" => "2026-12-01T12:00:00Z", "kinds" => { "materials" => materials } }
+    format = PhComposer::Declarations::LibraryFileFormat.new(
+      :label => "Synthetic format", :detect => ->(document) { document.key?("synthetic") },
+      :read => ->(_document, **) { { "envelope" => envelope, "notes" => notes } }
+    )
+    read = lambda do |max_rows|
+      PhComposer::Library::LibraryFile.read('{"synthetic": true}',
+                                            :adapters => ->(kind) { adapter(kind) }, :formats => [format],
+                                            :max_rows => max_rows, :modified_at => "2026-12-17T10:00:00Z")
+    end
+    assert_equal 3, read.call(3).fetch("raw_row_count")
+    assert_equal "library.catalog_too_many_rows", assert_raises(PhComposer::Library::Error) { read.call(2) }.code
+  end
+
   def test_a_draft_an_older_schema_and_no_project_number_refuse_the_file
     old = project.merge("schema_version" => 10)
     unnumbered = project.merge("project" => { "name" => "Synthetic project" })
