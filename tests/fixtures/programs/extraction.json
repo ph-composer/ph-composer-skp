@@ -201,7 +201,7 @@
     },
     "ph_composer.mechanical.export.heat_pumps": {
       "records": [],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [],
@@ -815,7 +815,8 @@
           "name": "Apt 1",
           "number_bedrooms": 2.0,
           "number_people": 3.0,
-          "program_type_id": "pgm_PHCDEFAULT01-dwl_FIXED0000001"
+          "program_type_id": "pgm_PHCDEFAULT01-dwl_FIXED0000001",
+          "volume_m3": 74.99999999999997
         },
         {
           "devices": [],
@@ -828,7 +829,8 @@
           "name": "Bedroom",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002"
+          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002",
+          "volume_m3": 35.99999999999998
         },
         {
           "devices": [
@@ -992,7 +994,8 @@
           "name": "Apt 2",
           "number_bedrooms": 1.0,
           "number_people": 3.0,
-          "program_type_id": "pgm_PHCDEFAULT01-dwl_FIXED0000002"
+          "program_type_id": "pgm_PHCDEFAULT01-dwl_FIXED0000002",
+          "volume_m3": 74.99999999999997
         },
         {
           "devices": [],
@@ -1005,7 +1008,8 @@
           "name": "Kitchen",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002"
+          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002",
+          "volume_m3": 48.0
         },
         {
           "devices": [
@@ -1169,7 +1173,8 @@
           "name": "Living",
           "number_bedrooms": 3.0,
           "number_people": 4.0,
-          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002"
+          "program_type_id": "pgm_PHCDEFAULT01-bsg_FIXED0000002",
+          "volume_m3": 60.0
         },
         {
           "devices": [],
@@ -1179,7 +1184,8 @@
           "name": "Corridor",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_FIXED0000002"
+          "program_type_id": "pgm_FIXED0000002",
+          "volume_m3": 59.99999999999994
         },
         {
           "devices": [],
@@ -1189,7 +1195,8 @@
           "name": "Classroom",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_FIXED0000001"
+          "program_type_id": "pgm_FIXED0000001",
+          "volume_m3": 90.00000000000006
         },
         {
           "devices": [
@@ -1245,7 +1252,8 @@
           "name": "Laundry",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_FIXED0000002"
+          "program_type_id": "pgm_FIXED0000002",
+          "volume_m3": 27.000000000000014
         },
         {
           "devices": [],
@@ -1255,10 +1263,11 @@
           "name": "Lab",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_FIXED0000003"
+          "program_type_id": "pgm_FIXED0000003",
+          "volume_m3": 60.00000000000006
         }
       ],
-      "version": 2
+      "version": 3
     },
     "ph_composer.programs.export.schedules": {
       "records": [

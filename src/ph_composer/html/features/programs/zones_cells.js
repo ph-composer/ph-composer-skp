@@ -135,7 +135,8 @@ function (panel, ui, requests, snapshot, units, preferences, fields, occupancy) 
     if (field === "bedrooms" || field === "occupants") return this.count(td, row, zone, segment, field);
     if (field === "equipment_set") return this.equipmentSet(td, row, zone, segment);
     var reasons = zone.missing || {};
-    var key = { people: "people", lighting_w: "lighting_w", ventilation_m3h: "ventilation_m3h" }[field];
+    var key = { room_volume_m3: "room_volume_m3", people: "people", lighting_w: "lighting_w",
+      ventilation_m3h: "ventilation_m3h" }[field];
     if (key && zone[key] === null && reasons[key]) return ZoneCells.missing(td, reasons[key], row.record.name);
     return false;
   };

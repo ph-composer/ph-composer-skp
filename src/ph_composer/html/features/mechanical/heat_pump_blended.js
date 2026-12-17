@@ -176,6 +176,14 @@ function (panel, snapshot, ui, systems, heatPumps) {
       " (entered)") + ", electric heaters " + share(coverage.electric_heaters) + ", " + share(coverage.total) +
       " in all. Set the heat pump's share in the Building Segment's settings on the Zones tab.";
   }
+  /* Whether the heat pump dehumidifies, and at what COP. The estimator has no row for it, so it is not among the
+     copied ones. */
+  function dehumidificationText(values) {
+    if (!values.cooling.used) return "Dehumidification: none, because this heat pump does not cool.";
+    var own = values.dehumidification;
+    return "Dehumidification: " + (own.used ? "on, COP " + own.annual_cop + (own.cop_entered ? " (entered)" :
+      " (Phius default)") : "off") + ". Set it in the same settings.";
+  }
   function segmentBlock(blend) {
     var block = ui.element("section", "mech-blend-segment");
     block.setAttribute("aria-label", "Blended heat pump of " + blend.segment);
@@ -184,6 +192,7 @@ function (panel, snapshot, ui, systems, heatPumps) {
     block.appendChild(ui.element("p", "mech-blend-lede", "One heat pump, written to " + zones.length +
       (zones.length === 1 ? " Zone: " : " Zones: ") + zones.join(", ") + ". Values in the estimator's IP units."));
     block.appendChild(ui.element("p", "mech-blend-lede", coverageText(blend.heating_coverage)));
+    block.appendChild(ui.element("p", "mech-blend-lede", dehumidificationText(blend.result.export)));
     sections(blend).forEach(function (section) {
       block.appendChild(ui.element("h4", "mech-blend-section", section.title));
       if (section.note) block.appendChild(ui.element("p", "mech-muted", section.note));

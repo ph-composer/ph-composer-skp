@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from test_certification_sections import run
+from test_enclosed_volume import CASES
 from test_program_sections import extraction, records
 from test_site_phx_round_trip import convert
 
@@ -161,6 +162,82 @@ def test_a_rate_per_floor_area_reaches_metr_over_the_floor_faces_the_run_reports
     assert "Lab" not in flows
     for name in ("Living", "Kitchen", "Bedroom", "Laundry"):
         assert flows[name] == pytest.approx(3.6 * reported[name]), name
+
+
+def test_air_changes_reach_metr_over_the_room_volume_the_run_reports_beside_every_other_rate() -> None:
+    """PHX multiplies air changes by honeybee's Room volume, adds the Program's other rates and shares the sum over the
+    Room's Spaces. The Zone's total then follows the one volume the panel and the report state, not its Spaces' net
+    volume, which is half of it or less here. A Room with no Space gets none, and supply and extract are equal."""
+    result = run(extraction())
+    rooms = {row["name"]: row for row in result["ph_composer.programs.export.rooms"]["rooms"]}
+    model = json.loads(result["canonical_model"]["hbjson"])
+    people = {}
+    for program in model["properties"]["energy"]["program_types"]:
+        program["ventilation"].update(
+            flow_per_area=0.0002, flow_per_person=0.002, flow_per_zone=0.01, air_changes_per_hour=0.4
+        )
+        people[program["identifier"]] = program["people"]["people_per_area"]
+    spaces = {room["display_name"]: room["properties"]["ph"]["spaces"] for room in model["rooms"]}
+    volume = spaces["Classroom"][0]["volumes"][0]
+    segment = volume["floor"]["floor_segments"][0]
+    # The Classroom is 6 m deep in x: its Space now covers half of it.
+    segment["geometry"]["boundary"] = [[min(x, 3.0), y, z] for x, y, z in segment["geometry"]["boundary"]]
+    upper = json.loads(json.dumps(spaces["Corridor"][0]))
+    upper.update(identifier=f"{upper['identifier']}_upper", name="Upper")
+    spaces["Corridor"].append(upper)
+    spaces["Lab"].clear()
+
+    hbjson = json.dumps(model)
+    _xml, metr = convert(dict(result, canonical_model=dict(result["canonical_model"], hbjson=hbjson)))
+    flows: dict[str, float] = {}
+    for block in metr_variants(metr).values():
+        for name, supply, extract in re.findall(
+            r"\{'n': '\d+-([^']+)', 'tRoom': [^}]*?'dVFrSup': ([\d.]+), 'dVFrEx': ([\d.]+)", block
+        ):
+            assert supply == extract, name
+            flows[name] = float(supply)
+    assert "Lab" not in flows
+    flows["Corridor"] += flows.pop("Upper")
+    assert rooms["Classroom"]["volume_m3"] == pytest.approx(90.0)
+    for name in ("Classroom", "Corridor"):
+        area, room_volume = rooms[name]["floor_area_m2"], rooms[name]["volume_m3"]
+        occupants = people[rooms[name]["program_type_id"]] * area
+        other = (0.0002 * area + 0.002 * occupants + 0.01) * 3600
+        assert flows[name] == pytest.approx(0.4 * room_volume + other, abs=0.01), name
+
+
+def test_one_air_change_reaches_metr_as_the_volume_ruby_gives_however_the_zone_is_drawn() -> None:
+    """Each Zone of tests/enclosed_volume_test.rb as a copy of the Classroom with that Zone's Faces, at one air change
+    per hour and no other rate, so its `dVFrSup` is its volume."""
+    result = run(extraction())
+    model = json.loads(result["canonical_model"]["hbjson"])
+    for program in model["properties"]["energy"]["program_types"]:
+        program["ventilation"].update(flow_per_area=0, flow_per_person=0, flow_per_zone=0, air_changes_per_hour=1)
+    classroom = next(row for row in model["rooms"] if row["display_name"] == "Classroom")
+    model["rooms"] = []
+    for index, case in enumerate(CASES):
+        copy = json.loads(json.dumps(classroom))
+        copy.update(identifier=f"case_{index}", display_name=case["name"])
+        # A Classroom Face for each, with only its geometry changed: building honeybee Faces here would fill the stack's
+        # global construction set, which tests/python/test_window_sections.py compares.
+        wall = next(face for face in classroom["faces"] if face["boundary_condition"]["type"] == "Outdoors")
+        copy["faces"] = [
+            {
+                **{key: value for key, value in wall.items() if key not in ("apertures", "doors")},
+                "identifier": f"case_{index}_face_{at}",
+                "geometry": {"type": "Face3D", "boundary": loops[0], **({"holes": loops[1:]} if loops[1:] else {})},
+            }
+            for at, loops in enumerate(case["faces"])
+        ]
+        copy["properties"]["ph"]["spaces"][0].update(identifier=f"case_{index}_space", name=f"case_{index}")
+        model["rooms"].append(copy)
+
+    hbjson = json.dumps(model)
+    _xml, metr = convert(dict(result, canonical_model=dict(result["canonical_model"], hbjson=hbjson)))
+    block = "".join(metr_variants(metr).values())
+    flows = re.findall(r"\{'n': '\d+-case_(\d+)', 'tRoom': [^}]*?'dVFrSup': ([\d.]+)", block)
+    found = {CASES[int(index)]["name"]: float(flow) for index, flow in flows}
+    assert found == {case["name"]: pytest.approx(case["volume_m3"], rel=5e-3) for case in CASES}
 
 
 def test_the_interior_lighting_device_survives_whichever_room_comes_first() -> None:

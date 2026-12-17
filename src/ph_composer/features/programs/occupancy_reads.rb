@@ -55,9 +55,9 @@ module PhComposer
       end
 
       # Every row the two reads answer, from one pass over the Model.
-      def build(request, state: nil, sums: nil, floors: nil)
+      def build(request, state: nil, sums: nil, rooms: nil)
         state ||= OccupancyState.read(request)
-        inputs = Inputs.new(request, state, :sums => sums, :floors => floors)
+        inputs = Inputs.new(request, state, :sums => sums, :rooms => rooms)
         zones = state.zones.map { |zone| inputs.zone(zone) }
         groups = zones.select(&:dwelling).group_by(&:dwelling_key)
         counts = groups.to_h do |key, rows|
@@ -94,6 +94,7 @@ module PhComposer
         missing = MissingValues.call(derived, MissingValues::Facts.new(:program => program, :zone => zone,
                                                                        :input => input, :dwelling => dwelling,
                                                                        :counts => dwelling_counts, :means => means))
+        missing["room_volume_m3"] = MissingValues.no_volume(zone.name) if input.room_volume_m3.nil?
         { "zone_id" => zone.id, "reference" => zone.reference, "name" => zone.name,
           "building_segment_id" => zone.segment_id, "assignment" => zone.assignment,
           "program_id" => row.program_id, "program_name" => program&.fetch("name"),
@@ -101,8 +102,8 @@ module PhComposer
           "single_dwelling" => dwelling ? dwelling.fetch("single") : false,
           "dwelling_units" => dwelling&.fetch("units"),
           "equipment_set_id" => dwelling ? dwelling["equipment_set_id"] : zone.assignment["equipment_set_id"],
-          "room_floor_area_m2" => input.room_floor_area_m2, "floor_area_m2" => input.floor_area_m2,
-          "icfa_m2" => input.icfa_m2,
+          "room_floor_area_m2" => input.room_floor_area_m2, "room_volume_m3" => input.room_volume_m3,
+          "floor_area_m2" => input.floor_area_m2, "icfa_m2" => input.icfa_m2,
           "people" => people, "lighting_w" => lighting, "ventilation_m3h" => ventilation.fetch("m3h"),
           "ventilation_source" => ventilation.fetch("source"), "missing" => missing,
           "findings" => zone_findings(inputs, zone, program) }
@@ -209,12 +210,12 @@ module PhComposer
       end
 
       # What a Segment's heading row shows for its Zones: the counts of the Dwellings they are in (a single
-      # dwelling's house among them), their areas and their loads. A load sums the Zones that have one, and
-      # `incomplete` names each load some Zone lacks, so the heading never passes a partial sum off as whole.
+      # dwelling's house among them), their areas, volume and loads. A volume or load sums the Zones that have one,
+      # and `incomplete` names each one some Zone lacks, so the heading never passes a partial sum off as whole.
       def sums(zones, dwelling_rows)
         ids = zones.map { |row| row.fetch("zone_id") }
         counted = dwelling_rows.reject { |row| (row.fetch("zone_ids") & ids).empty? }
-        loads = %w[people lighting_w ventilation_m3h]
+        loads = %w[room_volume_m3 people lighting_w ventilation_m3h]
         { "bedrooms" => Derive.sum(counted.map { |row| row.fetch("bedrooms") }),
           "occupants" => Derive.sum(counted.map { |row| row.fetch("occupants") }),
           "room_floor_area_m2" => zones.sum { |row| row.fetch("room_floor_area_m2") },
@@ -241,14 +242,14 @@ module PhComposer
       class Inputs
         attr_reader :state, :schedules
 
-        def initialize(request, state, sums: nil, floors: nil)
+        def initialize(request, state, sums: nil, rooms: nil)
           @state = state
           @default_program_id = Settings.default_id(request.model, PROGRAM_KIND)
           @programs = Store.all(request, PROGRAM_KIND).first.to_h { |record| [record.fetch("id"), record] }
           @schedules = Store.all(request, SCHEDULE_KIND).first.to_h { |record| [record.fetch("id"), record] }
           @dwellings = state.dwellings.to_h { |record| [record.fetch("id"), record] }
           @sums = sums || request.query(SPACES).fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
-          @floors = floors || RoomFloors.read(request)
+          @rooms = rooms || RoomGeometry.read(request)
           @means = {}
         end
 
@@ -265,11 +266,11 @@ module PhComposer
         def input(zone)
           sums = @sums.fetch(zone.id, {})
           flows = sums.fetch("airflows", {}) || {}
+          room = @rooms[zone.reference.fetch("zone_path")]
           Derive::Zone.new(:id => zone.id, :segment_id => zone.segment_id, :assignment => zone.assignment,
-                           :room_floor_area_m2 => @floors.fetch(zone.reference.fetch("zone_path"), 0.0),
+                           :room_floor_area_m2 => room.floor_area_m2, :room_volume_m3 => room.volume_m3,
                            :floor_area_m2 => sums.fetch("floor_area_m2", 0.0).to_f,
                            :icfa_m2 => sums.fetch("weighted_area_m2", 0.0).to_f,
-                           :net_volume_m3 => sums.fetch("net_volume_m3", 0.0).to_f,
                            :airflow_mode => sums.fetch("airflow_mode", "by_program"),
                            :supply_m3h => flows["v_sup_m3h"], :extract_m3h => flows["v_eta_m3h"])
         end

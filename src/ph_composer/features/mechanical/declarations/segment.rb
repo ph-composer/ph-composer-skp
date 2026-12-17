@@ -29,10 +29,21 @@ module PhComposer
       }).freeze
       HEAT_PUMP_READ = "#{SegmentHeatPump::NAMESPACE}.get"
       HEAT_PUMP_VALUES = SchemaShapes.object({
-        SegmentHeatPump::FIELD => { "type" => %w[number null], "minimum" => 0, "maximum" => 1,
-                                    "x-unit" => "fraction",
-                                    "description" => "The share of the Segment's space heating its blended heat pump " \
-                                                     "covers; null, the default, for what its Electric Heaters leave." }
+        SegmentHeatPump::COVERAGE => {
+          "type" => %w[number null], "minimum" => 0, "maximum" => 1, "x-unit" => "fraction",
+          "description" => "The share of the Segment's space heating its blended heat pump covers; null, the " \
+                           "default, for what its Electric Heaters leave."
+        },
+        HeatPumps::Dehumidification::SWITCH => {
+          "type" => "boolean",
+          "description" => "Whether its blended heat pump dehumidifies while it cools; true, the default. One that " \
+                           "does not cool never does."
+        },
+        HeatPumps::Dehumidification::COP => {
+          "type" => %w[number null], "exclusiveMinimum" => 0, "maximum" => HeatPumps::Dehumidification::MAX_COP,
+          "description" => "Its COP for dehumidification; null, the default, for Phius's " \
+                           "#{HeatPumps::Dehumidification::DEFAULT_COP}."
+        }
       }).freeze
       STATUS = {
         "stored" => { "type" => "boolean", "description" => "Whether the values are a stored payload." },
@@ -47,8 +58,9 @@ module PhComposer
       }.merge(STATUS)).freeze
       HEAT_PUMP_READ_RESULT = SchemaShapes.object({
         "id" => SEGMENT_ID,
-        "values" => SchemaShapes.described(HEAT_PUMP_VALUES, "The stored payload when it is understood, else the " \
-                                                             "default.")
+        "values" => SchemaShapes.described(HEAT_PUMP_VALUES, "The stored payload when it is understood, with the " \
+                                                             "default for each field it leaves out, else the " \
+                                                             "defaults.")
       }.merge(STATUS)).freeze
 
       module_function
@@ -70,7 +82,8 @@ module PhComposer
         feature.extension(SegmentHeatPump::EXTENSION)
         feature.query(HEAT_PUMP_READ, :description => "One Building Segment's heat pump settings: the share of its " \
                                                       "space heating its blended heat pump covers, null while it " \
-                                                      "takes what the Electric Heaters leave.",
+                                                      "takes what the Electric Heaters leave, and its " \
+                                                      "dehumidification.",
                                       :params => SchemaShapes.object({ "id" => SEGMENT_ID }),
                                       :result => HEAT_PUMP_READ_RESULT,
                                       :refuses => %w[target.not_found record.unreadable],

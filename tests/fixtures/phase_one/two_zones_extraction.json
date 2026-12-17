@@ -131,7 +131,7 @@
     },
     "ph_composer.mechanical.export.heat_pumps": {
       "records": [],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [],
@@ -411,7 +411,8 @@
           "name": "Zone A",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_PHCDEFAULT01-bsg_74e58405f923"
+          "program_type_id": "pgm_PHCDEFAULT01-bsg_74e58405f923",
+          "volume_m3": 60.0
         },
         {
           "devices": [],
@@ -424,10 +425,11 @@
           "name": "Zone B",
           "number_bedrooms": 0.0,
           "number_people": 0.0,
-          "program_type_id": "pgm_PHCDEFAULT01-bsg_74e58405f923"
+          "program_type_id": "pgm_PHCDEFAULT01-bsg_74e58405f923",
+          "volume_m3": 48.0
         }
       ],
-      "version": 2
+      "version": 3
     },
     "ph_composer.programs.export.schedules": {
       "records": [

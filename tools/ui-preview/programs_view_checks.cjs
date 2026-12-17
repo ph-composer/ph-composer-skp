@@ -148,8 +148,10 @@ check({ name: "programs_view", output }, async ({ newPage, step }) => {
   assert.equal((await classroom.locator(".col-equipment_set").textContent()).trim(), "—");
   assert.equal((await classroom.locator(".col-room_floor_area_m2").textContent()).trim(), "77",
     "the Floor Faces' area, not the Spaces' 70");
+  assert.equal((await classroom.locator(".col-room_volume_m3").textContent()).trim(), "231");
   const ventilation = classroom.locator(".col-ventilation_m3h");
-  assert.match(await ventilation.getAttribute("data-tooltip"), /per floor area \(77 m² gross\)/);
+  assert.match(await ventilation.getAttribute("data-tooltip"),
+    /per floor area \(77 m² gross\), per Zone and its air changes \(231 m³ gross\)\./);
   // A scroll hides the tooltip, so the cell is in view before the pointer reaches it.
   await ventilation.scrollIntoViewIfNeeded();
   await page.waitForTimeout(150);
@@ -157,6 +159,15 @@ check({ name: "programs_view", output }, async ({ newPage, step }) => {
   await page.getByRole("tooltip").waitFor();
   await page.screenshot({ path: path.join(output, "j4-ventilation-area.png") });
   await page.mouse.move(0, 0);
+  const open = zoneRow(page, "Corridor").locator(".col-room_volume_m3 .phc-programs-missing");
+  await open.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  await open.hover();
+  await page.getByRole("tooltip").filter({ hasText: /do not close/ }).waitFor();
+  await page.screenshot({ path: path.join(output, "j4-volume-unknown.png") });
+  await page.mouse.move(0, 0);
+  assert.equal(await heading(page, "Apartments").locator(".col-room_volume_m3 .phc-programs-missing").count(), 1,
+    "the heading does not pass a partial volume off as whole");
   await page.screenshot({ path: path.join(output, "j4-start.png") });
   await classroom.getByRole("combobox", { name: "Program for Classroom", exact: true })
     .selectOption({ label: "Phius NR Office" });
@@ -210,5 +221,7 @@ check({ name: "programs_view", output }, async ({ newPage, step }) => {
   assert.match(labels, /Lighting \(W\)/);
   assert.equal(await page.locator(`${shownTable} th.col-room_floor_area_m2 .phc-th-label`).evaluate(label =>
     label.scrollWidth <= label.clientWidth), true, "Gross floor area shows whole, with its unit");
+  assert.equal(await page.locator(`${shownTable} th.col-room_volume_m3 .phc-th-label`).evaluate(label =>
+    label.scrollWidth <= label.clientWidth), true, "Gross volume shows whole, with its unit");
   await page.screenshot({ path: path.join(output, "programs-ip.png") });
 });

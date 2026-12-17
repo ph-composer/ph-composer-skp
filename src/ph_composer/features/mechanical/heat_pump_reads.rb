@@ -21,9 +21,9 @@ module PhComposer
       # The findings a read gives as warnings.
       WARNINGS = [Codes::HP_EQUIPMENT_INCOMPLETE, Codes::HP_UNIT_UNPAIRED, Codes::SEGMENT_HEATING_COVERAGE].freeze
       # The live inputs of HeatPumpPlan: stored records by id, the ids that cannot be read, the climate, the Electric
-      # Heater pairs and the heating coverage entered on each Building Segment.
+      # Heater pairs and each Building Segment's heat pump settings.
       Inputs = Struct.new(:zones, :outdoor_equipment, :outdoor_units, :indoor_units, :unreadable, :climate,
-                          :heater_pairs, :shares, keyword_init: true)
+                          :heater_pairs, :settings, keyword_init: true)
 
       module_function
 
@@ -71,7 +71,7 @@ module PhComposer
                    :unreadable => read.values.flat_map { |_records, bad| bad.map { |row| row.fetch("id") } },
                    :climate => climate ? climate(request) : "The climate was not read.",
                    :heater_pairs => climate ? heater_pairs(engine, zones) : [],
-                   :shares => climate ? shares(request, zones) : {})
+                   :settings => climate ? settings(request, zones) : {})
       end
 
       # The readable Electric Heaters' pairs over the exported Zones; the heater export reports an unreadable one.
@@ -80,24 +80,26 @@ module PhComposer
         ElectricHeaterPlan.call(:zones => zones, :heaters => heaters).pairs
       end
 
-      # The heating coverage entered on each exported Building Segment, by the Segment's id. A payload this version
-      # does not understand, or a Segment record that cannot be read, gives none entered: the metadata check and the
-      # Zones checks block the export on them.
-      def shares(request, zones)
-        zones.select(&:exported).filter_map(&:segment_id).uniq.to_h { |id| [id, share(request, id)] }
+      # Each exported Building Segment's heat pump settings, by the Segment's id. A payload this version does not
+      # understand, or a Segment record that cannot be read, gives the defaults: the metadata check and the Zones
+      # checks block the export on them.
+      def settings(request, zones)
+        zones.select(&:exported).filter_map(&:segment_id).uniq.to_h { |id| [id, segment_settings(request, id)] }
       end
 
-      def share(request, id)
-        SegmentHeatPump.read(request, id).fetch("values").fetch(SegmentHeatPump::FIELD)
+      def segment_settings(request, id)
+        SegmentHeatPump.read(request, id).fetch("values")
       rescue CodedError => error
         raise unless error.code == "record.unreadable"
+
+        SegmentHeatPump::DEFAULTS
       end
 
       def plan_args(inputs)
         { :zones => inputs.zones, :outdoor_equipment => inputs.outdoor_equipment,
           :outdoor_units => inputs.outdoor_units, :indoor_units => inputs.indoor_units,
           :climate => inputs.climate, :unreadable => inputs.unreadable,
-          :heater_pairs => inputs.heater_pairs, :shares => inputs.shares }
+          :heater_pairs => inputs.heater_pairs, :settings => inputs.settings }
       end
 
       # The climate through Climate's published reads (its CONTRACTS section 9): the air temperature row and the
