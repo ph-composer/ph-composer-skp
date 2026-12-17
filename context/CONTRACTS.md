@@ -1703,10 +1703,11 @@ in-use refusal), name a replacement, or explicitly pass null to clear all refere
 registered referrer handlers. Definitions never name Zones or Faces.
 
 The Face Boundary condition controls its exposure at export. Assembly Builder uses the Assembly's
-Exterior condition to choose the outer film resistance for its effective U-value. Classify can
-also use it to fill a missing Face boundary when assigning an Assembly. The exterior-condition
-warning names both values for review when an Assembly is reused. On a Surface pair, the hint
-check applies to the authored side.
+Exterior condition to choose the outer film resistance for its effective U-value: Outdoors where it is
+absent, and the indoor film again where it is `Surface`, shown as Interior. Classify can also use it to
+fill a missing Face boundary when assigning an Assembly, except `Surface`, which only Solve sets. The
+exterior-condition warning names both values for review when an Assembly is reused. On a Surface pair, the
+hint check applies to the authored side.
 
 **Interior pair Assembly.** A Surface pair is one interior element. Its two sides name no Assembly,
 or both name one Assembly and exactly one side stores `assembly_reversed: true`; that side exports

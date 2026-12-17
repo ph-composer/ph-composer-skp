@@ -165,6 +165,20 @@ class FaceConstructionPreflightTest < PhComposerTestCase
     assert_includes message, "both sides use one Assembly with one side reversed"
   end
 
+  # An interior Assembly is right on a Surface pair and wrong anywhere else, and never makes a Face a Surface.
+  def test_an_interior_assembly_matches_a_surface_pair_and_warns_on_an_outdoor_face
+    pair = assignment_pair(2500).select { |face| face.dig("values", "boundary_condition") == "Surface" }
+    assembly = assembly_with_film("Surface")
+    assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params([pair.first], assembly))
+    assert_empty findings.select { |row| surface_ids(pair).include?(row.fetch("object_id")) }
+
+    outdoors = assignment_faces.find { |face| face.dig("values", "boundary_condition") == "Outdoors" }
+    assignment_invoke("#{FACE_PREFIX}.assign_assembly", assignment_params([outdoors], assembly))
+    row = findings.find { |finding| finding.fetch("object_id") == outdoors.dig("reference", "entity_id") }
+    assert_equal "face.assembly_exterior_condition_mismatch", row.fetch("code")
+    assert_includes row.fetch("message"), "Exterior condition is Interior"
+  end
+
   def test_a_ventilated_cladding_film_mismatch_still_warns
     id = seed_export_construction
     assignment_classify(assignment_faces, "boundary_condition" => { "mode" => "set", "value" => "Adiabatic" })

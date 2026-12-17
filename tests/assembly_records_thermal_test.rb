@@ -45,6 +45,22 @@ class AssemblyRecordsThermalTest < PhComposerTestCase
     assert_equal 0.13, Assemblies::Thermal.preview(outdoors, fixture_materials)["rse_m2k_w"]
   end
 
+  # Between two Zones the air is still on both sides, so the second film is the first one again.
+  def test_an_interior_assembly_has_an_indoor_film_on_both_sides
+    { "Wall" => 0.13, "RoofCeiling" => 0.10, "Floor" => 0.17 }.each do |type, film|
+      blank, interior = [{}, { "exterior_condition" => "Surface" }].map do |values|
+        assembly = fixture_assembly(reference_layers, values.merge("type" => type))
+        assert_empty Assemblies::Assembly::Schema::KIND.problems(assembly)
+        Assemblies::Thermal.preview(assembly, fixture_materials)
+      end
+      assert_equal [[film, 0.04], [film, film]], [blank, interior].map { |block|
+        block.values_at("rsi_m2k_w", "rse_m2k_w")
+      }
+      assert_in_delta (1 / blank["u_effective_w_m2k"]) + film - 0.04, 1 / interior["u_effective_w_m2k"], 1.0e-4
+      assert_equal blank["u_construction_w_m2k"], interior["u_construction_w_m2k"]
+    end
+  end
+
   def test_ventilated_cladding_changes_only_the_with_films_value
     base = Assemblies::Thermal.preview(fixture_assembly(reference_layers), fixture_materials)
     ventilated = Assemblies::Thermal.preview(fixture_assembly(reference_layers, "ventilated_cladding" => true),

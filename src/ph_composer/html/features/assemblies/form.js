@@ -9,17 +9,20 @@ function (request, snapshot, words) {
     choice("face_type", "RoofCeiling", "Roof"), choice("face_type", "Floor", "Floor")];
   // A choice in the dropdown only: what is stored is honeybee's Outdoors plus the ventilated flag.
   var VENTILATED = "Outdoors:ventilated";
+  // Honeybee's Surface, which a Face calls Surface and an Assembly between two Zones calls Interior.
+  var INTERIOR = "Surface";
   var exteriors = [choice("boundary_condition", "", "None"), choice("boundary_condition", "Outdoors", "Outdoors"),
     { value: VENTILATED, label: "Ventilated cladding", fill: words.fill("boundary_condition", "Outdoors") },
     choice("boundary_condition", "Ground", "Ground"), choice("boundary_condition", "AttachedZone", "Attached zone"),
-    choice("boundary_condition", "Adiabatic", "To neighbour")];
+    choice("boundary_condition", "Adiabatic", "To neighbour"), choice("boundary_condition", INTERIOR, "Interior")];
   function exteriorChoice(values) {
     // Thermal reads an unset exterior as Outdoors, so a flag on one is the same choice, and the dropdown can clear it.
     var outdoors = values.exterior_condition === "Outdoors" || !values.exterior_condition;
     return outdoors && values.ventilated_cladding ? VENTILATED : values.exterior_condition;
   }
   function exteriorWords(values) {
-    return exteriorChoice(values) === VENTILATED ? "Ventilated cladding" : words.boundary(values.exterior_condition);
+    var chosen = exteriorChoice(values);
+    return chosen === VENTILATED ? "Ventilated cladding" : chosen === INTERIOR ? "Interior" : words.boundary(chosen);
   }
   /* The options a RecordEdits or a table's fill and paste need for the exterior dropdown, one control over two
      stored fields. Any choice writes both, so leaving Ventilated cladding clears the flag. */

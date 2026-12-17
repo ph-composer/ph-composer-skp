@@ -671,6 +671,10 @@ Read `ph_composer.assemblies.assemblies.list`, check `ph_composer.zones.faces.as
 for the Faces you mean, then `ph_composer.zones.faces.assign_assembly` with explicit Face
 references. Never assign to "whatever is selected" without reading the selection first.
 
+An Assembly's `exterior_condition` sets the exterior film of its U-value. Use `Surface` for a partition or floor
+between two Zones, which the panel shows as Interior. Absent, the film is the outdoor one. It never makes a Face a
+Surface; only `ph_composer.zones.solve_adjacency` does.
+
 ### Thermal Bridge Types
 
 Read `ph_composer.thermal_bridges.types.list` first; names are unique. Create a type with

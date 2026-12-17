@@ -216,6 +216,8 @@ when SketchUp keeps a copied Zone shared or PH-Composer flags an ambiguous Zone.
 Create Materials in the Library. Enter thermal properties on the Material and thickness on each
 Assembly layer that uses it. In **Assemblies**, use the Builder to lay out layers and segments.
 Check thickness and U-value in the Builder header. Fill the required inputs before export.
+The Assembly's exterior choice sets the surface film on its far side for the U-value with films. Choose
+**Interior** for a partition or a floor between two Zones. Left at **None**, the film is the outdoor one.
 
 Assign the Assembly from a Face's context menu or from the Geometry selection bar. Editing an
 Assembly updates its assigned Faces. To change part of the envelope, duplicate the Assembly
