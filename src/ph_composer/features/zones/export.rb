@@ -196,7 +196,7 @@ module PhComposer
       # not, with everything inside it, so the two projections answer for each exported Zone as they do on the
       # whole snapshot.
       def zone_container?(dictionaries)
-        dictionaries.key?(ZONE_DICTIONARY)
+        ZONE_STORE.carried_by?(dictionaries)
       end
 
       # Every Zone occurrence in the snapshot as [entry, record], in snapshot order, read once per export and

@@ -286,10 +286,11 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
   def test_suggest_reads_only_the_zones
     reference
     house = segment_id("House")
-    before = query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"])
+    completed(save(house, { "interfaces" => [OPEN_SLAB] }))
+    before = [query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"]), rows]
     @model.entities << singular_group
-    assert_equal before, query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"])
-    assert_nil before.fetch("unreadable")
+    assert_equal before, [query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"]), rows]
+    assert_nil before.first.fetch("unreadable")
   end
 
   def test_suggest_names_why_the_model_cannot_be_read_and_refuses_an_unknown_segment

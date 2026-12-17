@@ -121,18 +121,18 @@ module PhComposer
       def self.walk(entities, path, transform, definitions = {}, capture_geometry: true, scope: nil,
                     in_version: true, keep: nil, &block)
         entities.each do |entity|
-          child_path = path + [entity.persistent_id]
           container = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
           next if container && outside_scope?(entity, scope, in_version)
 
-          face = entity.is_a?(Sketchup::Face)
-          # Anything else the walk does not capture is a tick, and its dictionaries are not read: a Face or Edge
-          # inside a cutting component or outside what `keep` holds, and any other entity.
-          unless container || (capture_geometry && !keep && (face || entity.is_a?(Sketchup::Edge)))
+          face = !container && capture_geometry && !keep && entity.is_a?(Sketchup::Face)
+          # Anything else the walk does not capture is a tick, read no further: a Face or Edge inside a cutting
+          # component or outside what `keep` holds, and any other entity.
+          unless container || face || (capture_geometry && !keep && entity.is_a?(Sketchup::Edge))
             block.call(nil)
             next
           end
 
+          child_path = path + [entity.persistent_id]
           dictionaries = read_dictionaries(entity)
           if face
             block.call(Entry.new(:kind => "face", :path => child_path.freeze, :transform => transform.to_a.freeze,
