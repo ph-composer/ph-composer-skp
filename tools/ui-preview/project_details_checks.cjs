@@ -104,10 +104,37 @@ check({ name: "project-details", output }, async ({ newPage, step }) => {
     document.querySelector("[aria-label='Building name']").value === "Renamed House");
   assert.equal(await field("Building city").inputValue(), "Northfield");
   await page.screenshot({ path: path.join(output, "project-dialog-refused.png") });
+
+  step("a second change after that is refused again, never written over");
+  await page.evaluate(() => {
+    window.previewHost.project.building_city = "Third Town";
+    window.previewHost.revision += 1;
+    window.previewHost.snapshot();
+  });
+  await save.click();
+  await dialog.getByText("What you typed is kept.").waitFor();
+  assert.equal(await page.evaluate(() => window.previewHost.project.building_city), "Third Town");
+  await page.evaluate(() => window.previewHost.snapshot());
+  await page.waitForFunction(() => document.querySelector(".project-details-dialog .cell-error").textContent
+    .includes("What you typed is kept."));
   await save.click();
   await dialog.waitFor({ state: "detached" });
   assert.deepEqual((await sent()).at(-1), { values: { building_city: "Northfield" },
-    expected_values: { building_city: "Elsewhere" } });
+    expected_values: { building_city: "Third Town" } });
+
+  step("a value an agent stored with spaces around it is not rewritten by an unrelated save");
+  await page.evaluate(() => {
+    window.previewHost.project.owner_name = "  Padded Owner ";
+    window.previewHost.revision += 1;
+    window.previewHost.snapshot();
+  });
+  await pane.getByRole("button", { name: "Edit Project Details…" }).click();
+  assert.equal(await save.isDisabled(), true);
+  await field("Owner city").fill("Northfield");
+  await save.click();
+  await dialog.waitFor({ state: "detached" });
+  assert.deepEqual((await sent()).at(-1), { values: { owner_city: "Northfield" },
+    expected_values: { owner_city: null } });
 
   step("long names and addresses wrap at the three sizes");
   await open("climateproject");

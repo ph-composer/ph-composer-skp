@@ -102,6 +102,9 @@ class ProjectDetailsTest < PhComposerTestCase
     finding = query("export_preflight").fetch("findings").first
     assert_equal ["record.unreadable", true], finding.values_at("code", "blocks_export")
     refute_includes JSON.generate(finding), "Zzyzx"
+    @model.set_attribute(store.dictionary, store.key, 42)
+    assert_equal "record.unreadable", assert_raises(Export::Blocked) { records }.code
+    assert_equal "record.unreadable", query("export_preflight").fetch("findings").first.fetch("code")
   end
 
   def test_the_report_names_the_fields_written_and_shows_no_value

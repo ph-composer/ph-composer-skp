@@ -37,6 +37,9 @@ module PhComposer
       def snapshot_values(snapshot)
         settings = Details::SETTINGS
         text = snapshot.model_dictionaries.fetch(settings.store.dictionary, {})[settings.store.key]
+        # The snapshot copies the attribute as SketchUp holds it, so a damaged one may not be text at all.
+        raise CodedError.new("record.unreadable", "not text") unless text.nil? || text.is_a?(String)
+
         settings.validate!(settings.effective(text.nil? ? nil : JSON.parse(text)))
       rescue JSON::ParserError, CodedError
         raise Export::Blocked.new("record.unreadable", "The project details cannot be read, so the Model cannot be " \

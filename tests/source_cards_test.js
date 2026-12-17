@@ -35,6 +35,14 @@ test("an incomplete card and a repeated id on one page are refused", function ()
   assert.throws(function () { SourceCards.contribute("climate", { id: "two", title: "Two" }); }, /needs a page/);
 });
 
+test("a page refuses a contributed card whose id is one of its own", function () {
+  var SourceCards = sourceCards();
+  var cards = [{ id: "site", title: "Site" }, { id: "site", title: "Contributed" }];
+
+  assert.throws(function () { new SourceCards({ label: "Page", groups: [{ cards: cards }] }); },
+    /Duplicate source card site/);
+});
+
 test("project details joins the Climate page", function () {
   var context = { document: dom.buildDocument("") };
   context.window = context;

@@ -11,9 +11,9 @@
 
    A feature adds a card to a page another feature owns with `SourceCards.contribute(page, { id, title, create })`;
    the page lists them with `SourceCards.contributed(page)` and names none (context/EXTENSIBILITY.md, "Source
-   cards"). `create({ session, send, repaint })` answers the card's pane: `root`, `primary` (the page header's
-   button while the card is selected, or null), `render(state)`, which answers the card's `paint` view, and
-   `dispose()`. */
+   cards"). An id is used once on a page, its own cards included. `create({ session, send, repaint })` answers the
+   card's pane: `root`, `primary` (the page header's button while the card is selected, or null), `render(state)`,
+   which answers the card's `paint` view, and `dispose()`. */
 PhComposerUI.define("source_cards", ["workspace"], function (ui) {
   "use strict";
 
@@ -41,6 +41,7 @@ PhComposerUI.define("source_cards", ["workspace"], function (ui) {
   }
 
   SourceCards.prototype.add = function (card, choices) {
+    if (this.cards[card.id]) throw new Error("Duplicate source card " + card.id + ".");
     var self = this, button = ui.element("button", "phc-source-card");
     button.type = "button";
     button.setAttribute("data-card", card.id);

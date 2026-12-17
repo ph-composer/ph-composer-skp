@@ -45,6 +45,8 @@ function (ui, RecordForm, snapshot, SourceCards) {
       className: "project-details-dialog", changed: function () { self.dispose(); closed(); } });
     this.current = current;
     this.inputs = {};
+    // The Model revision a refusal reported, until the form has taken the Model's values from it.
+    this.outrun = null;
     this.form.appendChild(ui.element("p", "project-details-note", LEAVES));
     var body = ui.element("div", "project-details-parties");
     PARTIES.forEach(function (party) { body.appendChild(self.group(party)); });
@@ -81,7 +83,13 @@ function (ui, RecordForm, snapshot, SourceCards) {
     if (party.note) group.appendChild(ui.element("p", "project-details-note", party.note));
     return group;
   };
-  DetailsForm.prototype.typed = function (name) { return this.inputs[name].value.trim() || null; };
+  /* What the field holds as a value: the value it was guarded by while its text is untouched, else the text trimmed,
+     null when empty. */
+  DetailsForm.prototype.typed = function (name) {
+    var text = this.inputs[name].value;
+    if (text === (this.expected[name] || "")) return this.expected[name];
+    return text.trim() || null;
+  };
   /* The fields that differ from the ones the form is guarded by, as `details.update` takes them. */
   DetailsForm.prototype.changes = function () {
     var self = this, values = {}, expected = {};
@@ -106,14 +114,18 @@ function (ui, RecordForm, snapshot, SourceCards) {
     var outcome = this.settle(state);
     if (outcome && outcome.status === "completed") { this.hide(); return; }
     if (outcome && (outcome.code === "target.changed" || outcome.code === "revision.stale")) {
-      this.outrun = true;
+      this.outrun = typeof outcome.revision === "number" ? outcome.revision : -Infinity;
       this.error.textContent += KEPT;
     }
-    if (this.outrun && !this.busy()) this.follow();
+    // Once, from the first paint of the Model the refusal saw, which may come after it. A later change still refuses.
+    if (this.outrun !== null && !this.busy() && !(state.revision < this.outrun)) {
+      this.outrun = null;
+      this.follow();
+    }
     if (outcome) this.paint();
   };
   /* Another change reached the Model first, and the user has been told: the next save is guarded by what the Model
-     holds now, which may be painted after the refusal. */
+     holds now. */
   DetailsForm.prototype.follow = function () {
     var self = this, current = this.current();
     if (!current) return;

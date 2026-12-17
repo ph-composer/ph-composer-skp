@@ -431,9 +431,9 @@
       "sha256": "1b6c27584131e977ce82fcd5083c34ea9879c03abb23efd95ec0c97cb5329f36"
     },
     "html/features/project/details.js": {
-      "bytes": 9779,
+      "bytes": 10372,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "262918c1446b734970442b62990b8e483851242783c12dec161d583964405501"
+      "sha256": "c559cca05c2e022c2fcb01516b5b8ae2ae727beccbd6cda64eec2795ec7c8ba0"
     },
     "html/features/project/project.css": {
       "bytes": 1631,
@@ -911,9 +911,9 @@
       "sha256": "96aca607732118ac6f7b57dbf40bc0d407d2e0ce6b3225f10e8de3f9abd81f3e"
     },
     "html/source_cards.js": {
-      "bytes": 5889,
+      "bytes": 6031,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "0c1e25fc5b3d2eaa70202363a48e517fd6c916a707e2267d478e6a17b07665e8"
+      "sha256": "6b25ef5f7c8625e57b1b1f226e6210fbf87f65c0cfd56e3a7154b76ffeb2eb16"
     },
     "html/subtabs.js": {
       "bytes": 8493,
