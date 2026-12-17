@@ -185,6 +185,20 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal({ "building_segment_id" => segment_id("School") }, rows.first.dig("locate", "params"))
     school = extract.document.dig("sections", E::SET_POINTS, "records").find { |row| row.fetch("name") == "School" }
     assert_nil school.fetch("average_occupants")
+    assert_match(/get an occupant quantity of 0\./, rows.first.fetch("message"))
+  end
+
+  # A Dwelling in a non-residential Segment carries its occupants to the export, so the warning says those go instead.
+  def test_with_no_average_a_non_residential_segment_with_a_dwelling_exports_its_occupants
+    journeys
+    completed(save("School", SEGMENT_NAMESPACE => school_occupants(nil)))
+    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => [reference("Classroom")], "choice" => "shared"))
+    completed(invoke("#{P::FEATURE_ID}.set_counts", "zone" => reference("Classroom"), "bedrooms" => 0,
+                                                    "occupants" => 3))
+    row = preflight.find { |finding| finding.fetch("code") == "programs.average_occupants_missing" }
+    assert_match(/get its Dwellings' occupants as its occupant quantity\./, row.fetch("message"))
+    rooms = by_zone(extract.document.dig("sections", E::ROOMS, "records"))
+    assert_equal 3.0, rooms.fetch("Classroom").fetch("number_people")
   end
 
   # ---------------------------------------------------------------- findings

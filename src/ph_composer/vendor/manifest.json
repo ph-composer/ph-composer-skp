@@ -386,9 +386,9 @@
       "sha256": "e166867b06a1efdd0a50fd9d10fad2f8c78d0c76415ef265a7816202ccded817"
     },
     "html/features/programs/occupancy.js": {
-      "bytes": 17619,
+      "bytes": 18048,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "349d2109b7333f0e5d426a93f2fbc5d04e7549975a1503d52aee34627ce15a07"
+      "sha256": "a5d2d0c61cc1cae7053b59db21822a79883bce7121c834d538a6a6536cc522ab"
     },
     "html/features/programs/program_editor.js": {
       "bytes": 16933,

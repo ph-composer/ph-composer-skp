@@ -200,6 +200,11 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await average.fill("many");
   assert.equal(await settings.getByRole("button", { name: "Save", exact: true }).isDisabled(), true,
     "an average that is not a number holds Save");
+  await category.selectOption("residential");
+  assert.equal(await settings.getByRole("button", { name: "Save", exact: true }).isDisabled(), false,
+    "a residential Segment hides the average, so one typed wrong gives way to the stored value");
+  await category.selectOption("non_residential");
+  assert.equal(await average.inputValue(), "", "the stored value, none");
   await average.fill("6.7");
   await settings.getByRole("textbox", { name: "Source of the average occupants", exact: true })
     .fill("Synthetic timetable");

@@ -136778,7 +136778,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | --- | --- |
 | `airtightness.no_exposed_face` | A Building Segment with an airtightness test result has no Outdoors or Ground Face, so PHX would read no infiltration. |
 | `airtightness.no_net_volume` | A Building Segment with an n50 test result has no Space net volume to convert it over. |
-| `programs.average_occupants_missing` | A non-residential Building Segment has no average occupants, so it exports an occupant quantity of 0. |
+| `programs.average_occupants_missing` | A non-residential Building Segment has no average occupants, so it exports an occupant quantity of 0, or its Dwellings' occupants. |
 | `programs.counts_missing` | A Dwelling whose Zones use a Phius rule has no bedrooms or occupants, so it exports with none. |
 | `programs.default_in_use` | A Program or Equipment Set is the Model's default; a delete must name a replacement, which becomes the default. |
 | `programs.dwelling_across_segments` | A Dwelling holds Zones in more than one Building Segment. |

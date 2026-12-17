@@ -840,7 +840,7 @@ gap within the tolerance does that on a Zone some hundred metres from the origin
 Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
 non-residential Segment), `programs.residential_without_dwelling`, `programs.non_residential_dwellings`,
 `programs.average_occupants_missing` (a non-residential Segment with Zones and no average occupants, which exports an
-occupant quantity of 0),
+occupant quantity of 0, or its Dwellings' occupants where it holds any),
 `programs.unassigned_zone`, `programs.equipment_watts_residential`, `programs.single_dwelling_overrides` (a
 Zone of a single dwelling that keeps an assignment, which the setting overrides) and `programs.set_points_disagree`,
 each a warning. A Segment row also carries its Zones' findings, one per code, for its heading. A per-person

@@ -248,7 +248,14 @@ function (panel, ui, snapshot, tableViews, units, preferences, fields) {
     // otherwise, so a field being typed in keeps its focus.
     refresh: function (draft, context) {
       var view = views && views.get(context);
-      if (view && residential(context, view.row) !== view.allowed) paint(view);
+      if (!view || residential(context, view.row) === view.allowed) return;
+      // A residential Segment hides the average, so one typed wrong there gives way to the stored value rather than
+      // holding Save on a field the user can no longer see.
+      if (!view.allowed && parsed(draft.average_occupants) === undefined) {
+        draft.average_occupants = view.row && view.row.settings.average_occupants !== undefined ?
+          view.row.settings.average_occupants : null;
+      }
+      paint(view);
     },
     validate: function (draft) {
       var problems = [];
