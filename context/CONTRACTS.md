@@ -2524,8 +2524,9 @@ their reason, and `left_total`.
 - **Running again.** Faces with one `cut_id`, in one Zone and one parent, all still Outdoors or Ground walls, are
   joined when their outlines make one outer loop with any holes inside it, whose area is theirs
   (`Zones::Grade::Rejoin`), and each Edge of the old line between them bounds exactly those two Faces; otherwise
-  each is a wall of its own. While every piece is still wholly on its own side of the new line with its side's
-  boundary, the pieces are reported as they stand with `changes` false, so the same grade changes nothing.
+  each is a wall of its own. When the joined wall's cut at the new line traces the pieces as they are, by their
+  corners within 0.0254 mm, each with its side's boundary, the pieces are reported as they stand with `changes`
+  false, so the same grade changes nothing and any other moves the line.
   Otherwise the joined wall is planned as one: cut, wholly Ground or Outdoors, or left out when any piece is left
   out, with the checks above read over the joined outline and every piece's glued components and extension data.
   It is left in its pieces when an Edge of the old line carries any `ph_composer.*` dictionary, such as a Thermal

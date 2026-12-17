@@ -201,6 +201,81 @@ class ZoneGradeRejoinTest < PhComposerTestCase
     assert_equal ids.sort, walls(group).map { |record| record.fetch("id") }.sort
   end
 
+  def test_a_face_id_another_record_names_is_not_removed_and_the_wall_stays_in_its_pieces
+    register_extension(NAMING_EXTENSION)
+    group = box("A", 100, [0, 0, 4, 3])
+    split("grade" => { "height_m" => 1.0 })
+    below = pieces_of(group, 103).find { |face| STORE.read(face).dig("grade", "side") == "below" }
+    named = STORE.read(below).fetch("id")
+    store = Z::ZONE_STORE
+    envelope = NAMING_EXTENSION.envelope("face" => named)
+    store.write(group, store.read(group).merge("extension_data" => { NAMING_EXTENSION.namespace => envelope }))
+
+    result = split("grade" => { "height_m" => -1.0 })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal ["reference.in_use"], result.dig("value", "left").map { |row| row.dig("reason", "code") }
+    assert_equal named, STORE.read(below).fetch("id")
+    assert_equal 2, pieces_of(group, 103).length
+    assert_equal 7, faces(group).length
+  end
+
+  def test_a_grade_moved_by_five_millimetres_cuts_again
+    group = box("A", 100, [0, 0, 4, 3])
+    split("grade" => { "height_m" => 1.0 })
+
+    result = split("grade" => { "height_m" => 1.005 })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    below = walls(group).select { |record| record.dig("grade", "side") == "below" }
+    assert_in_delta 14.07, area(group, below), 1.0e-6
+  end
+
+  def test_a_stepped_surface_run_twice_changes_nothing_the_second_time
+    box("A", 100, [0, 0, 4, 3])
+    terrain = terrain_group(900, [[-2, -2, 2, 5, 0.5], [2, -2, 6, 5, 1.5]])
+    split("grade" => { "surface" => [[terrain.persistent_id]] })
+
+    result = split("grade" => { "surface" => [[terrain.persistent_id]] })
+
+    assert_equal %w[completed none], result.values_at("status", "effect")
+  end
+
+  def test_pieces_whose_old_line_also_bounds_a_third_face_are_cut_as_they_stand
+    group = box("A", 100, [0, 0, 4, 3])
+    split("grade" => { "height_m" => 1.0 })
+    south = pieces_of(group, 103)
+    below = south.find { |face| STORE.read(face).dig("grade", "side") == "below" }
+    kept = STORE.read(below)
+    third = add_third_face(group, south)
+    line = group.entities.to_a.grep(Sketchup::Edge).find { |edge| edge.faces.include?(third) }
+
+    result = split("grade" => { "height_m" => 2.0 })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_includes faces(group), third
+    assert_includes group.entities.to_a, line
+    assert_equal kept, STORE.read(below)
+    assert_equal 4, result.dig("value", "summary", "cut")
+  end
+
+  def test_the_join_refuses_an_old_line_that_bounds_a_third_face_and_erases_nothing
+    group = box("A", 100, [0, 0, 4, 3])
+    split("grade" => { "height_m" => 1.0 })
+    south = pieces_of(group, 103)
+    third = add_third_face(group, south)
+    occurrences = south.map do |face|
+      Z::FaceOccurrence.new(:entity => face, :transform => Geom::Transformation.new, :entities => group.entities)
+    end
+    edges = group.entities.to_a.grep(Sketchup::Edge).length
+
+    error = assert_raises(PhComposer::CodedError) { Z::FaceSplit.join(occurrences, [[[0, 0, 0]]]) }
+
+    assert_equal "geometry.split_failed", error.code
+    assert_equal edges, group.entities.to_a.grep(Sketchup::Edge).length
+    assert_includes faces(group), third
+  end
+
   def test_leaving_out_a_wall_that_was_cut_joins_it_outdoors
     group = box("A", 100, [0, 0, 4, 3])
     split("grade" => { "height_m" => 1.0 })
@@ -286,6 +361,32 @@ class ZoneGradeRejoinTest < PhComposerTestCase
   end
 
   private
+
+  # An extension whose data names one Face by its id, so removing that id is refused.
+  NAMING_EXTENSION = PhComposer::Records::Extension.new(
+    :namespace => "test.fixture.names_face", :schema_version => 1,
+    :references => [{ "path" => "$.face", "target_kind" => Z::Faces::REFERENCE_KIND, "cardinality" => "one" }]
+  )
+
+  def register_extension(*extensions)
+    fixture = Module.new do
+      define_singleton_method(:install) do |registry|
+        feature = registry.feature("test.fixture", :contract_version => 1)
+        extensions.each { |extension| feature.extension(extension) }
+      end
+    end
+    PhComposer::Registry.install([fixture])
+  end
+
+  # A level Face inside the box whose edge is the old line between the south wall's pieces, as a floor meeting the
+  # wall there would be.
+  def add_third_face(group, south)
+    line = group.entities.to_a.grep(Sketchup::Edge).find { |edge| (edge.faces & south).length == 2 }
+    third = Sketchup::Face.new(199, {}, :points => [[1, 0, 1], [3, 0, 1], [3, 1, 1], [1, 1, 1]].map { |p| metres(p) })
+    group.entities << third
+    line.attach_face(third)
+    third
+  end
 
   def piece(outer, holes: [])
     PhComposer::FaceGeometry.build(:loops_m => [outer.map { |point| point.map(&:to_f) }] +

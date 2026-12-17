@@ -148,7 +148,7 @@ handler is `grade/split.rb` and the step `grade/split_step.rb`; changes GS-D28 t
 
 ### GS-03: run again
 
-State: built 2026-12-17, PR_GS03. Host row GS05 owed, recipe in the sweep packet's host rows owed. The pure join is
+State: built 2026-12-17, [PR #850](https://github.com/ph-composer/ph-composer-skp/pull/850). Host row GS05 owed, recipe in the sweep packet's host rows owed. The pure join is
 `grade/rejoin.rb`, the Model side `grade/joined_walls.rb`, the erase `FaceSplit.join`; changes GS-D38 to GS-D45.
 
 - New: `features/zones/grade/rejoin.rb`; join in the step.

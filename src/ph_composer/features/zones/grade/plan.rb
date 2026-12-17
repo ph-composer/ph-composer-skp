@@ -40,6 +40,9 @@ module PhComposer
         PIECE_RESULTS = { :below => "ground", :above => "outdoors", :cut => "cut" }.freeze
         # The result a piece of an earlier cut has while it is still wholly on its own side of the line.
         SIDE_RESULTS = { "below" => "ground", "above" => "outdoors" }.freeze
+        # How near a piece's corner must lie to the planned one for the piece to stand: the host's coincidence
+        # tolerance, so a grade that moved by any drawn amount cuts again.
+        TRACE_TOLERANCE_M = Adjacency::POINT_TOLERANCE_M
         TOUCH_TOLERANCES = { :plane_tolerance_m => Adjacency::PLANE_TOLERANCE_M,
                              :angle_tolerance_degrees => Adjacency::NORMAL_ANGLE_TOLERANCE_DEGREES,
                              :point_tolerance_m => Adjacency::POINT_TOLERANCE_M }.freeze
@@ -201,18 +204,16 @@ module PhComposer
           [reason ? planned.left(*reason) : planned]
         end
 
-        # The pieces of an earlier cut. While each is still wholly on its own side of the line and has its side's
-        # boundary, they are reported as they stand and nothing changes, so a run at the same grade changes
-        # nothing. Otherwise they are joined: one wall cut at the new line, made wholly Ground or Outdoors, or
-        # left out when any piece is.
+        # The pieces of an earlier cut. When the joined wall's cut at the new line gives exactly these pieces, each
+        # with its side's boundary, they are reported as they stand and nothing changes, so a run at the same grade
+        # changes nothing. Otherwise they are joined: one wall cut at the new line, made wholly Ground or Outdoors,
+        # or left out when any piece is.
         def joined_outcomes(wall, surface, exempt, lookups)
           if wall.faces.any? { |piece| exempt.include?(piece.key) }
             planned = exempt_outcome(wall)
           else
-            standing = wall.faces.map { |piece| cut_outcome(piece, surface) }
-            return standing if standing.all? { |outcome| stands?(outcome) }
-
             planned = cut_outcome(wall, surface)
+            return wall.faces.map { |piece| standing_outcome(piece) } if stands?(wall, planned)
             return [planned] unless planned.changes
           end
           planned = with_sources(wall, planned)
@@ -225,8 +226,31 @@ module PhComposer
           geometry.loops_m.map { |loop| loop.map { |point| basis.project(point) } }
         end
 
-        def stands?(outcome)
-          !outcome.changes && outcome.result == SIDE_RESULTS[outcome.wall.record.dig("grade", "side")]
+        # Whether the joined wall's planned cut traces its pieces as they are: on each side, every planned shape
+        # is exactly one piece on that side by its corners, every piece is one shape, and each has its side's
+        # boundary.
+        def stands?(wall, planned)
+          return false unless planned.result == "cut"
+
+          basis = planned.line.basis
+          { "below" => planned.pieces.below, "above" => planned.pieces.above }.all? do |side, shapes|
+            pieces = wall.faces.select { |piece| piece.record.dig("grade", "side") == side }
+            pieces.length == shapes.length &&
+              pieces.all? { |piece| piece.boundary == RESULT_BOUNDARY.fetch(SIDE_RESULTS.fetch(side)) } &&
+              shapes.all? do |loops_uw|
+                loops_m = loops_uw.map { |loop| loop.map { |point| basis.unproject(point) } }
+                pieces.count { |piece| FaceGeometry.traces_loops?(piece.geometry, loops_m, TRACE_TOLERANCE_M) } == 1
+              end
+          end
+        end
+
+        # A piece of an earlier cut that stands: wholly on its side, changing nothing.
+        def standing_outcome(piece)
+          below = piece.record.dig("grade", "side") == "below"
+          area_m2 = piece.geometry.area_m2
+          Outcome.new(:wall => piece, :result => below ? "ground" : "outdoors", :changes => false,
+                      :below_area_m2 => below ? area_m2 : 0.0, :above_area_m2 => below ? 0.0 : area_m2,
+                      :line_m => 0.0)
         end
 
         # A joined wall's outcome with the record each new piece takes. A wall left out is one piece above, in a

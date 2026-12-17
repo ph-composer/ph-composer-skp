@@ -21,7 +21,7 @@ in one Undo step. Walls on an open areaway can be left out. Running it again mov
 | --- | --- | --- | --- |
 | GS-01 | Grade heights, wall lines and the plan query. Reads only | No; host row GS00 owed | Built, [PR #845](https://github.com/ph-composer/ph-composer-skp/pull/845) |
 | GS-02 | The action: cut, set boundaries, keep windows on their piece, exempt walls | No (GS-D34); GS01 to GS03 passed, GS04 owed | Built, [PR #848](https://github.com/ph-composer/ph-composer-skp/pull/848) |
-| GS-03 | Run again after the grade changes | No (GS-D45); host row GS05 owed | Built, PR_GS03 |
+| GS-03 | Run again after the grade changes | No (GS-D45); host row GS05 owed | Built, [PR #850](https://github.com/ph-composer/ph-composer-skp/pull/850) |
 | GS-04 | The dialog, the lines in the viewport and the user guide | Yes: GS06, GS07 | Not started; needs GS-02 |
 
 ## Related
