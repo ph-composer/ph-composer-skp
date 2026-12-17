@@ -76,10 +76,14 @@ module PhComposer
       end
 
       # The parameters along `piece` (0 at `from`, its length at `to`) that the segment `from`..`to` covers in
-      # plan, or nil when it is not on the same line or covers no more than the tolerance.
+      # plan, or nil when it is not on the same line or covers no more than the tolerance. The overlap is found on
+      # the flattened edge and scaled back to the piece's own length, so a sloped edge is cut where it should be.
       def plan_overlap(piece, from, to)
         flat = ->(point) { [point[0], point[1], 0.0] }
-        overlap(flat.call(piece.from), flat.call(piece.to), flat.call(from), flat.call(to))
+        start = flat.call(piece.from)
+        finish = flat.call(piece.to)
+        interval = overlap(start, finish, flat.call(from), flat.call(to))
+        interval&.map { |at| at * piece.length_m / distance(start, finish) }
       end
 
       # The same in 3D.

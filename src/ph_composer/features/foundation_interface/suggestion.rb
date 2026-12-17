@@ -125,15 +125,29 @@ module PhComposer
           results["depth_below_grade_m"] = depth(walls, outside)
           results["wall_u_w_m2k"] = u_value(walls, "Wall", "Ground Wall", "basement wall U-value",
                                             "No Wall in these Zones is Ground, so the wall U-value is unknown.")
-          inside, reason = outside[0] ? inside(edges) : outside
+          inside, reason = outside[0] ? inside(edges, area) : outside
           results["floor_area_m2"] = [inside && (area - inside.band_m2), reason]
           results["exposed_perimeter_m"] = [inside&.perimeter_m, reason]
         end
-        pairs = Segment::TYPES.fetch(type).keys.to_h { |key| [key, results.fetch(key) { [nil, not_read(key)] }] }
-        Found.new(:type => type, :values => pairs.transform_values { |value, _reason| value&.round(DIGITS) },
+        pairs = Segment::TYPES.fetch(type).keys.to_h do |key|
+          [key, exportable(key, *results.fetch(key) { [nil, not_read(key)] })]
+        end
+        Found.new(:type => type, :values => pairs.transform_values(&:first),
                   :reasons => pairs.filter_map { |key, (value, reason)| [key, reason] if value.nil? }.to_h,
                   :zone_ids => floors.map(&:zone_id).uniq.sort, :floor_count => floors.length,
                   :wall_thicknesses_m => inside ? inside.thicknesses_m : [])
+      end
+
+      # `[value, reason]` with the value rounded, or none where the rounded value is outside the range the export
+      # takes, so a degenerate Model never passes a number Python would refuse.
+      def exportable(key, value, reason)
+        return [nil, reason] if value.nil?
+
+        rounded = value.round(DIGITS)
+        definition = Segment::VALUES.fetch(key)
+        return [rounded, nil] if definition.above_zero ? rounded.positive? : rounded >= 0
+
+        [nil, "The Model gives a #{definition.label} of #{rounded}, which is not one the export takes."]
       end
 
       def not_read(key)
@@ -187,7 +201,7 @@ module PhComposer
           PlanEdges.directed(floor).each do |piece|
             PlanEdges.unopposed(piece, others).each do |part|
               PlanEdges.covered_by(part, walls).each do |length, wall|
-                if wall.nil? || (wall.face_type == "Wall" && wall.boundary_condition.nil?)
+                if wall.nil? || wall.face_type.nil? || (wall.face_type == "Wall" && wall.boundary_condition.nil?)
                   return "Zone #{floor.zone_name} has a Ground floor edge with no classified Wall on it, so the " \
                          "exposed perimeter is unknown."
                 end
@@ -210,14 +224,14 @@ module PhComposer
 
       # A Heated basement moved in to the inside of its exposed Walls: the perimeter, the band of floor between the
       # outside and inside lines and the thicknesses used, as `[Inside, nil]`, or `[nil, reason]` when a Wall has no
-      # Assembly.
+      # Assembly or the Walls are too thick for the floor.
       #
       # Edge e has outside length L and Wall thickness t. Where exactly two exposed edges a and b meet, with turn φ
       # from a to b (positive at an outside corner), each is cut back by the distance from the corner to where the
       # two inside lines cross: a by (t_b - t_a cos φ) / sin φ, and b the same with a and b swapped; nothing when
       # they are in line. An end with no exposed neighbour is not cut back. Then L_in = L less both cuts, and the
       # band is the sum of t (L + L_in) / 2. A 10 m by 8 m floor with 0.3 m Walls gives 33.6 m and 69.56 m².
-      def inside(edges)
+      def inside(edges, area)
         bare = edges.find { |_edge, wall| wall.thickness_m.nil? }
         if bare
           return [nil, "A Wall on the exposed perimeter in Zone #{bare[1].zone_name} has no Assembly, so its " \
@@ -239,6 +253,11 @@ module PhComposer
         band = edges.each_with_index.sum do |(edge, wall), index|
           wall.thickness_m * (edge.length_m + inner[index]) / 2.0
         end
+        if inner.any?(&:negative?) || band >= area
+          return [nil, "Moved in by its Walls' thickness, the floor has no area left, so its inside area and " \
+                       "perimeter are unknown."]
+        end
+
         [Inside.new(:perimeter_m => inner.sum, :band_m2 => band,
                     :thicknesses_m => edges.map { |_edge, wall| wall.thickness_m.round(DIGITS) }.uniq.sort), nil]
       end

@@ -98,11 +98,31 @@ class FoundationInterfaceSuggestionTest < PhComposerTestCase
   def test_an_air_boundary_or_unclassified_wall_on_an_edge
     air = zone("zon_B", RECTANGLE, 0, 3, :walls => %w[Outdoors AirBoundary Outdoors Outdoors])
     assert_values({ "exposed_perimeter_m" => 28.0 }, only(air, SLAB))
-    open = zone("zon_B", RECTANGLE, 0, 3, :walls => ["Outdoors", nil, "Outdoors", "Outdoors"])
-    slab = only(open, SLAB)
-    assert_nil slab.values.fetch("exposed_perimeter_m")
-    assert_equal "Zone zon_B has a Ground floor edge with no classified Wall on it, so the exposed perimeter is " \
-                 "unknown.", slab.reasons.fetch("exposed_perimeter_m")
+    [nil, :unassigned].each do |side|
+      slab = only(zone("zon_B", RECTANGLE, 0, 3, :walls => ["Outdoors", side, "Outdoors", "Outdoors"]), SLAB)
+      assert_nil slab.values.fetch("exposed_perimeter_m"), side.inspect
+      assert_equal "Zone zon_B has a Ground floor edge with no classified Wall on it, so the exposed perimeter is " \
+                   "unknown.", slab.reasons.fetch("exposed_perimeter_m")
+    end
+  end
+
+  # A floor edge that rises 1 m over 10 m, and its reverse on the next floor: the whole length is a joint.
+  def test_a_sloped_edge_run_along_the_other_way_is_dropped_whole
+    edges = PhComposer::FoundationInterface::PlanEdges
+    edge = edges::Piece.new(:from => [0.0, 0.0, 0.0], :to => [10.0, 0.0, 1.0])
+    reverse = edges::Piece.new(:from => [10.0, 0.0, 1.0], :to => [0.0, 0.0, 0.0])
+    assert_empty edges.unopposed(edge, edges::Grid.new([reverse]))
+    half = edges::Piece.new(:from => [5.0, 0.0, 0.5], :to => [0.0, 0.0, 0.0])
+    left = edges.unopposed(edge, edges::Grid.new([half]))
+    assert_equal [[[5.0, 0.0, 0.5], [10.0, 0.0, 1.0]]], left.map { |part| [part.from, part.to] }
+  end
+
+  # A 0.5 m wide floor inside 0.3 m Walls has no floor left once moved in, so nothing is exported for it.
+  def test_walls_thicker_than_the_floor_leave_its_inside_unknown
+    basement = only(zone("zon_B", [[0, 0], [0.5, 0], [0.5, 8], [0, 8]], -2.5, 0), BASEMENT)
+    assert_equal [nil, nil], basement.values.values_at("floor_area_m2", "exposed_perimeter_m")
+    assert_equal "Moved in by its Walls' thickness, the floor has no area left, so its inside area and perimeter " \
+                 "are unknown.", basement.reasons.fetch("floor_area_m2")
   end
 
   # The south Wall is two Faces, Ground to x = 4 m and Outdoors beyond: each part of the floor edge is exposed, and
@@ -186,7 +206,8 @@ class FoundationInterfaceSuggestionTest < PhComposerTestCase
   end
 
   # A Zone over `outline` from `bottom` to `top`: its floor, its roof and a Wall on each outline edge. `walls` is
-  # one boundary condition for every Wall or one per edge ("AirBoundary" is an air boundary, nil unclassified);
+  # one boundary condition for every Wall or one per edge ("AirBoundary" is an air boundary, nil a Wall with no
+  # boundary, :unassigned a Face with no valid record);
   # `thickness` the same for the Walls' Assemblies, nil for none.
   def zone(id, outline, bottom, top, floor: "Ground", walls: "Ground", thickness: 0.3)
     [floor(id, [outline.reverse], bottom, :boundary => floor),
@@ -208,8 +229,9 @@ class FoundationInterfaceSuggestionTest < PhComposerTestCase
 
   def wall(id, from, to, bottom, top, boundary, thickness = 0.3)
     loop = [[*from, bottom], [*to, bottom], [*to, top], [*from, top]]
-    type = boundary == "AirBoundary" ? "AirBoundary" : "Wall"
-    face(id, type, boundary == "AirBoundary" ? "Surface" : boundary, [loop], thickness && 4.0, thickness)
+    type = { "AirBoundary" => "AirBoundary", :unassigned => nil }.fetch(boundary, "Wall")
+    boundary = { "AirBoundary" => "Surface", :unassigned => nil }.fetch(boundary, boundary)
+    face(id, type, boundary, [loop], thickness && 4.0, thickness)
   end
 
   def face(id, type, boundary, loops, resistance, thickness)
