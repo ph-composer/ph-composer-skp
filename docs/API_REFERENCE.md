@@ -67423,7 +67423,8 @@ Result:
   "additionalProperties": false,
   "required": [
     "grade",
-    "missing"
+    "missing",
+    "surface_label"
   ],
   "properties": {
     "grade": {
@@ -67479,6 +67480,13 @@ Result:
         "minItems": 1
       },
       "description": "Saved surface paths that no longer name what they did: select the surface again."
+    },
+    "surface_label": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What the saved surface is, as Use selection names it; null with none."
     }
   }
 }
@@ -67629,6 +67637,20 @@ Params:
       "maxItems": 500,
       "description": "Walls left out before to take back."
     },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cut",
+          "ground",
+          "outdoors",
+          "exempt",
+          "left"
+        ]
+      },
+      "description": "Page only the walls with these results; the summary counts every wall."
+    },
     "limit": {
       "type": "number",
       "description": "Page size, 1 to 500; 100 when absent."
@@ -67663,6 +67685,7 @@ Result:
         "outdoors",
         "exempt",
         "left",
+        "changes",
         "boundary_changes",
         "ground_wall_area_m2",
         "unclassified",
@@ -67689,6 +67712,11 @@ Result:
         "left": {
           "type": "integer",
           "minimum": 0
+        },
+        "changes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Walls the split would change; none means it writes nothing."
         },
         "boundary_changes": {
           "type": "integer",
@@ -67951,6 +67979,59 @@ Example params:
     }
   ]
 }
+```
+
+### `ph_composer.zones.grade.selection`
+
+SketchUp's selection as a grade surface: the selected Faces, Groups and components as paths, and what they are. Refuses a selection that cannot be the grade. Owner: `ph_composer.zones`.
+
+Refuses: `face.outside_envelope`, `geometry.invalid`, `grade.surface_invalid`, `grade.surface_too_large`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "surface",
+    "label"
+  ],
+  "properties": {
+    "surface": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "minItems": 1
+      },
+      "description": "The selected Faces, Groups and components as surface paths."
+    },
+    "label": {
+      "type": "string",
+      "description": "What they are: a Group's name, or \"3 Faces\"."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
 ```
 
 ### `ph_composer.zones.inventory`
@@ -130468,6 +130549,7 @@ Result:
         "outdoors",
         "exempt",
         "left",
+        "changes",
         "boundary_changes",
         "ground_wall_area_m2",
         "unclassified",
@@ -130494,6 +130576,11 @@ Result:
         "left": {
           "type": "integer",
           "minimum": 0
+        },
+        "changes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Walls the split would change; none means it writes nothing."
         },
         "boundary_changes": {
           "type": "integer",
@@ -137236,6 +137323,390 @@ Example params:
 
 ```json
 {}
+```
+
+### `ph_composer.zones.grade.hide`
+
+Clear the grade line from the viewport. Owner: `ph_composer.zones`.
+
+Refuses: only the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.zones.grade.select_ground`
+
+Select every Ground wall a plan reads, in these Zones, and bring them into view: after a split, the walls an Assembly for below grade goes on. Owner: `ph_composer.zones`.
+
+Refuses: `face.outside_envelope`, `geometry.invalid`, `grade.surface_invalid`, `grade.surface_too_large`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grade"
+  ],
+  "properties": {
+    "grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "height_m": {
+          "type": "number",
+          "x-unit": "m",
+          "description": "A flat grade: its height on the SketchUp blue axis."
+        },
+        "surface": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1
+          },
+          "description": "A drawn grade: the root-to-entity persistent-id paths of the Faces, Groups or components the user selected, outside every Zone."
+        }
+      },
+      "description": "The grade: exactly one of height_m or surface."
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "description": "The checked Zones; every Zone when absent or empty."
+    },
+    "exempt": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls to leave out, whole and Outdoors, beside those left out before."
+    },
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls left out before to take back."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "selected"
+  ],
+  "properties": {
+    "selected": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Ground walls selected."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "grade": {
+    "height_m": 0.9
+  }
+}
+```
+
+### `ph_composer.zones.grade.show`
+
+Draw the grade line in the viewport on each wall a plan reads: solid where it will cut, dashed on a wall left whole. Replaces the last. Owner: `ph_composer.zones`.
+
+Refuses: `face.outside_envelope`, `geometry.invalid`, `grade.surface_invalid`, `grade.surface_too_large`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grade"
+  ],
+  "properties": {
+    "grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "height_m": {
+          "type": "number",
+          "x-unit": "m",
+          "description": "A flat grade: its height on the SketchUp blue axis."
+        },
+        "surface": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1
+          },
+          "description": "A drawn grade: the root-to-entity persistent-id paths of the Faces, Groups or components the user selected, outside every Zone."
+        }
+      },
+      "description": "The grade: exactly one of height_m or surface."
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "description": "The checked Zones; every Zone when absent or empty."
+    },
+    "exempt": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls to leave out, whole and Outdoors, beside those left out before."
+    },
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls left out before to take back."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cut",
+    "left"
+  ],
+  "properties": {
+    "cut": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Lines drawn solid, where walls will be cut."
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Lines drawn dashed, on walls left whole."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "grade": {
+    "height_m": 0.9
+  }
+}
 ```
 
 ## Setup commands

@@ -37,6 +37,44 @@ module PhComposer
           surface
         end
 
+        # SketchUp's selection as surface paths, root to entity through the open edit context, with what it is
+        # (`describe`). Anything selected that is not a Face, Group or component is ignored. Refuses as `read`
+        # does, so a selection that cannot be the grade says why.
+        def selection(scope, model)
+          prefix = Array(model.active_path).map(&:persistent_id)
+          chosen = model.selection.to_a.select do |entity|
+            entity.is_a?(Sketchup::Face) || OccurrencePath.contents(entity)
+          end
+          paths = chosen.map { |entity| prefix + [entity.persistent_id] }
+          read(scope, paths)
+          { "surface" => paths, "label" => label(chosen) }
+        end
+
+        # What the surface at `paths` is, in a few words: the name of its one Group or component, or how many
+        # Faces, Groups or components it holds; nil when nothing is there.
+        def describe(scope, paths)
+          entities = paths.filter_map { |path| OccurrencePath.along(scope, path)&.last }
+          entities.empty? ? nil : label(entities)
+        end
+
+        def label(entities)
+          if entities.length == 1 && !entities.first.is_a?(Sketchup::Face)
+            entity = entities.first
+            name = entity.name.to_s
+            name = entity.definition.name.to_s if name.empty? && entity.is_a?(Sketchup::ComponentInstance)
+            return name unless name.empty?
+          end
+          faces = entities.count { |entity| entity.is_a?(Sketchup::Face) }
+          return count(faces, "Face") if faces == entities.length
+          return count(entities.length, "Group") if faces.zero? && entities.all?(Sketchup::Group)
+
+          count(entities.length, "item")
+        end
+
+        def count(number, noun)
+          "#{number} #{noun}#{'s' unless number == 1}"
+        end
+
         # The paths of a saved surface that no longer name what they did: gone, repeated, or in another Building
         # Version, so the next run asks for a new selection.
         def missing(scope, paths)

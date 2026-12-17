@@ -235,6 +235,35 @@ and use column filters to see the matching Faces. **Locate** frames the chosen g
 A native copy of a Zone at the model root gets its own identity. Use **Make Zone independent**
 when SketchUp keeps a copied Zone shared or PH-Composer flags an ambiguous Zone.
 
+## Split walls at grade
+
+A basement wall on a sloped site is Ground below grade and Outdoors above it. Make Zone classifies each Face whole,
+so these walls start Outdoors. **Split walls at grade** cuts every Outdoors and Ground wall the grade crosses, in one
+Undo step.
+
+1. Draw the finished grade outside every Zone, ideally in its own Group: one sloped Face, several, or a terrain. It
+   may run through the building. Draw a window well or a stair pit as a step down in it. On a flat site you need
+   no surface.
+2. In the Zones tab, check the Zones to split, or none for all of them, and choose the **Split walls at grade** icon
+   in the page header.
+3. Under **Grade**, choose **Height** and type it, measured on the SketchUp blue axis, or choose **Drawn surface**,
+   select the surface in SketchUp and choose **Use selection**. The dialog opens on the grade you used last.
+4. The dialog says how many walls will be cut, how many are wholly Ground or Outdoors, how many change boundary, and
+   the Ground wall area. It lists Outdoors Floors below grade, which it does not change, with **Locate**. In the
+   viewport the grade line shows on each wall: solid where it will cut, dashed on a wall left whole.
+5. **Left whole** lists each wall that cannot be cut, with the reason and what to do, such as a window reaching
+   below grade, a wall still touching another Zone (run **Solve** first), or a surface that does not reach it.
+6. To keep a wall on an open areaway Outdoors, select it in SketchUp and choose **Leave out selected walls**. It is
+   listed under **Left out**, and the choice is saved on the wall. The remove icon puts it back.
+7. Choose **Split walls**. Below the line is Ground and above it Outdoors. Each piece keeps the wall's Assembly and
+   data and has its own Face id, and Windows stay on the piece above. The notice offers **Select Ground walls**, so
+   you can assign an Assembly for below grade next. One Undo puts everything back.
+
+When the grade changes, run it again. The pieces of each wall are joined and cut at the new line; the piece above
+keeps the Assembly and data it had, and the same below. A wall the grade no longer crosses is one Face again. The
+same grade again changes nothing, and **Split walls** says so. A Thermal Bridge on the old grade line keeps that
+wall in its pieces until you clear it.
+
 ## Build and assign Assemblies
 
 Create Materials in the Library. Enter thermal properties on the Material and thickness on each

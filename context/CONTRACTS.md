@@ -2489,14 +2489,27 @@ counted and skipped. The geometry is pure (`zones/grade/`), in each wall's own p
   on no piece above (`grade.component_below`). Each leaves the wall whole, with its reason.
 
 `ph_composer.zones.grade.plan` answers, for a grade and optional `zones`, `exempt` and `include` Face
-references, a `summary` of every wall (counts by result, `boundary_changes`, `ground_wall_area_m2`, `unclassified`,
-and the first 50 Outdoors Floors wholly below grade with their total) and a page of `walls`: each its reference,
+references, a `summary` of every wall (counts by result, `changes`, the walls a split would change,
+`boundary_changes`, `ground_wall_area_m2`, `unclassified`, and the first 50 Outdoors Floors wholly below grade with
+their total; a Floor is below when its corners, the middle of each triangle of its mesh and the middle of its
+corners, where that lies on it, are all below the surface) and a page of `walls`, only those whose result is in the
+optional `results` when it is given: each its reference,
 `result` (`cut`, `ground`, `outdoors`, `exempt`, `left`), `changes`, `reason` (`{ code, message }` or null), the
 areas below and above the line and `line_m`. A wall that already matches the grade is reported as it stands, with
 `changes` false. A wall joined from the pieces of an earlier cut (below) is one row, naming its first piece in
 `reference` and every piece in `joins`; `joins` is null for a wall that is one Face. It reads only.
 `ph_composer.zones.grade.get` answers the saved grade and any saved surface path that
-no longer resolves, or now lies in another Building Version.
+no longer resolves, or now lies in another Building Version, and `surface_label`, what the saved surface is: the
+name of its one Group or component, or how many Faces it holds. `ph_composer.zones.grade.selection` answers
+SketchUp's selection, through the open edit context, as `surface` paths with the same `label`, refusing as a
+surface read refuses.
+
+**The dialog's viewport.** `ph_composer.zones.grade.show` draws the grade line for a plan's inputs with its own
+overlay (`Grade::Lines`, a second `Faces::LocateHighlight`): on each wall cut, solid, and on each wall left whole
+that has a line, dashed, along the edges its pieces below and above share, so it stops at the outline and its
+holes. A selection change, a Locate or a panel click leaves it. `grade.hide`, a committed change, an Undo, a Redo
+and another Model shown clear it. `ph_composer.zones.grade.select_ground` selects every Ground wall the plan reads,
+as `faces.select` does. None changes the Model.
 
 `ph_composer.zones.grade.split` takes the same `grade`, `zones`, `exempt` and `include`, and an optional
 `expected_grade`, the saved grade as the caller read it; a different one refuses with `target.changed`. A locked
