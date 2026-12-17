@@ -2,6 +2,7 @@
 
 require_relative "library_assignment"
 require_relative "library_imports"
+require_relative "type_library"
 
 module PhComposer
   module Windows
@@ -17,6 +18,7 @@ module PhComposer
                                :contract_version => 1,
                                :record_kind => adapter.kind.id, :adapter => adapter.declaration)
         end
+        TypeLibrary.install(feature)
       end
 
       class ProductAdapter
@@ -40,8 +42,10 @@ module PhComposer
           values
         end
 
+        # A Psi-Install Type row says whether it is its library's default installation; an export says it is not.
         def reverse(record)
-          map(record).merge("id" => record.fetch("id"))
+          row = map(record).merge("id" => record.fetch("id"))
+          @collection == "psi_install_types" ? row.merge("is_default" => false) : row
         end
 
         def fingerprint(values)
@@ -56,9 +60,12 @@ module PhComposer
           end
         end
 
+        # A Psi-Install Type row may say it is its library's default installation: `is_default`, read beside the
+        # mapped values and never part of them or the fingerprint.
         def wire_schema
           schema.tap do |shape|
             shape.fetch("properties")["id"] = { "type" => "string", "minLength" => 1 }
+            shape.fetch("properties")["is_default"] = { "type" => "boolean" } if @collection == "psi_install_types"
             shape["required"] = %w[id name]
           end
         end

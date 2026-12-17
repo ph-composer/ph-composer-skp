@@ -28,6 +28,22 @@ module PhComposer
           { "id" => id }
         end
 
+        # A library replacement (AssemblyLibrary): `values` may hold whole `layers` and `source`, which no Builder
+        # edit takes. A value not given stays; each Layer and Layer-Segment whose id stays keeps its user_data.
+        def replace(request, proposal, id:, values:, expected_values:)
+          record = request.engine.find(ASSEMBLY_KIND, id)
+          if values["name"]
+            Records::Names.unique!(values["name"], Definitions.records(request, ASSEMBLY_KIND), :except => id)
+          end
+          result = Commands.mutate(record, Definitions.materials(request)) do |candidate|
+            candidate.replace(Commands.patch(record, values))
+          end
+          request.engine.propose_update(ASSEMBLY_KIND, id, proposal,
+                                        :values => Definitions.changed_values(Schema::KIND, record, result.record),
+                                        :expected_values => expected_values)
+          { "id" => id }
+        end
+
         def duplicate(request, proposal, id:)
           catalog = Definitions.records(request, ASSEMBLY_KIND)
           identity = Records::Identity.allocator(request, "id" => id)

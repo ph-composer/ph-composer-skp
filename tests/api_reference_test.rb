@@ -105,16 +105,20 @@ class ApiReferenceTest < PhComposerTestCase
     refute_equal pointer, API.discover.fetch("refusal_documentation")
   end
 
-  # Each shipped library kind but Schedules publishes the target its copy's assignment takes and examples that meet
-  # it, so the one-Undo copy and assign can be written from describe alone; Programs names its Schedules.
+  # Each shipped library kind but Schedules, Assemblies and Window Types publishes the target its copy's assignment
+  # takes and examples that meet it, so the one-Undo copy and assign can be written from describe alone; Programs,
+  # Assemblies and Window Types name their dependencies.
   def test_every_shipped_library_kind_describes_its_assignment_target_with_examples
     kinds = API.discover.fetch("library_kinds")
     described = kinds.to_h { |row| [row.fetch("wire_kind"), API.describe(:name => row.fetch("name"))] }
+    unassigned = %w[assemblies schedules window_types]
 
-    assert_equal %w[equipment_sets frames glazings materials programs psi_install_types schedules], described.keys.sort
-    assert_equal [false, ["programs"]], [described.fetch("schedules").dig("assignment", "supported"),
-                                         described.select { |_kind, row| row.dig("dependencies", "kinds").any? }.keys]
-    described.reject { |wire_kind, _description| wire_kind == "schedules" }.each do |wire_kind, description|
+    assert_equal %w[assemblies equipment_sets frames glazings materials programs psi_install_types schedules
+                    window_types], described.keys.sort
+    assert_equal [unassigned, %w[assemblies programs window_types]],
+                 [described.reject { |_kind, row| row.dig("assignment", "supported") }.keys.sort,
+                  described.select { |_kind, row| row.dig("dependencies", "kinds").any? }.keys.sort]
+    described.reject { |wire_kind, _description| unassigned.include?(wire_kind) }.each do |wire_kind, description|
       assignment = description.fetch("assignment")
       assert_equal [true, wire_kind], [assignment.fetch("supported"), description.fetch("wire_kind")]
       refute_empty assignment.fetch("examples"), wire_kind

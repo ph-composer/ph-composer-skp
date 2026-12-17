@@ -36,6 +36,11 @@ module PhComposer
           "face" => { "type" => "string", "enum" => %w[interior exterior] }
         }).merge("type" => %w[object null])
         RAMP = %w[#a8c9ad #a5c5d7 #d5bea3 #cab6d4 #d5b1ad #b8c9cd].freeze
+        WIRE_ID = { "type" => "string", "minLength" => 1 }.freeze
+        # The air barrier as a library row writes it: its Layer by the library's own id.
+        LIBRARY_AIR_BARRIER = SchemaShapes.object({
+          "layer_id" => WIRE_ID, "face" => { "type" => "string", "enum" => %w[interior exterior] }
+        }).merge("type" => %w[object null]).freeze
 
         module_function
 
@@ -53,6 +58,22 @@ module PhComposer
           { "orientation" => "first_layer_outside", "ventilated_cladding" => false,
             "layers" => [layer(100.0, :identity => identity)], "air_barrier" => nil, "photo_collections" => {} }
             .merge(Fields.defaults(values))
+        end
+
+        # Layers as a library row holds them (AssemblyLibrary): no user_data, and each Segment's Material any record
+        # id, the library's or a local one. With `local`, each Layer and Layer-Segment id is in the local form, as the
+        # mapped values hold it; otherwise it is the library's own, as the row and its copied snapshot hold it.
+        def library_layers(local: false)
+          id = ->(prefix) { local ? SchemaShapes.id(prefix, "The #{prefix} id, in the local form.") : WIRE_ID }
+          segment = SchemaShapes.object({
+            "id" => id.call("seg"), "width_mm" => Fields.number("mm"),
+            "material_id" => { "type" => %w[string null], "minLength" => 1 },
+            "is_continuous_insulation" => { "type" => "boolean" },
+            "steel_stud_spacing_mm" => Fields.number("mm", :nullable => true)
+          })
+          layer = SchemaShapes.object({ "id" => id.call("lyr"), "thickness_mm" => Fields.number("mm"),
+                                        "segments" => { "type" => "array", "minItems" => 1, "items" => segment } })
+          { "type" => "array", "minItems" => 1, "items" => layer }
         end
 
         def color(id)
@@ -87,7 +108,7 @@ module PhComposer
           found
         end
 
-        FIELDS = Fields.with_source_snapshot(Fields.common + [
+        AUTHORED_FIELDS = (Fields.common + [
           Fields.field("type", { "type" => "string", "enum" => TYPES }),
           Fields.field("orientation", { "type" => "string", "enum" => ORIENTATIONS }, :required => true),
           Fields.field("exterior_condition", { "type" => "string", "enum" => CONDITIONS,
@@ -99,8 +120,17 @@ module PhComposer
           Fields.field("layers", LAYERS, :required => true),
           Fields.field("air_barrier", AIR_BARRIER),
           Fields.field("photo_collections", { "type" => "object" })
-        ])
-        SNAPSHOT_SCHEMA = Fields.source_snapshot_schema(FIELDS)
+        ]).freeze
+        # A copy's snapshot keeps the library row as it was, so its Layers, Layer-Segments and Materials carry the
+        # library's ids.
+        SNAPSHOT_SCHEMA = Fields.source_snapshot_schema(AUTHORED_FIELDS.map do |field|
+          case field.key
+          when "layers" then Fields.field("layers", library_layers)
+          when "air_barrier" then Fields.field("air_barrier", LIBRARY_AIR_BARRIER)
+          else field
+          end
+        end)
+        FIELDS = Fields.with_source_snapshot(AUTHORED_FIELDS, SNAPSHOT_SCHEMA)
 
         # Every Layer-Segment's Material.
         MATERIAL_REFERENCE = Records::Reference.new(:key => "layers[].segments[].material_id",

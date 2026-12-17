@@ -55,12 +55,12 @@ from the record down. "Omitted" means the map stays in the Model and the export 
 | --- | --- | --- | --- | --- | --- | --- |
 | Model | none, one per Model | `ph_composer.model.detail`, `ph_composer.model.fragment` | `ph_composer.model.update_metadata` | Not copied | The HBJSON Model's `user_data` | Not a library kind |
 | Material | `{kind: "ph_composer.assemblies.material", id}` | `ph_composer.assemblies.materials.list`, `ph_composer.records.list` | Core action; create takes `user_data` | Duplicate copies the map | Omitted | Not in the wire row; replace keeps the local map |
-| Assembly | `{kind: "ph_composer.assemblies.assembly", id}` | `ph_composer.assemblies.assemblies.list`, `ph_composer.records.list` | Core action; create takes `user_data` | Duplicate copies the map and every part's map | Its construction, and the reversed copy | Not a library kind |
-| Layer | Assembly address with `part_ids: [layer id]` | The Assembly's `values.layers` in `ph_composer.records.list` or `ph_composer.records.detail` | Core action with `part_ids` | Edits keep it; a new Layer starts empty; Duplicate copies it under a new id | Its material, the hybrid material when divided; a membrane Layer is omitted | Not a library kind |
-| Layer-Segment | Assembly address with `part_ids: [layer id, segment id]` | `ph_composer.assemblies.assemblies.segments.list` | Core action with `part_ids` | As for a Layer | Its cell material when the Layer is divided and not a membrane; otherwise omitted | Not a library kind |
+| Assembly | `{kind: "ph_composer.assemblies.assembly", id}` | `ph_composer.assemblies.assemblies.list`, `ph_composer.records.list` | Core action; create takes `user_data` | Duplicate copies the map and every part's map | Its construction, and the reversed copy | Not in the wire row; replace keeps the local map |
+| Layer | Assembly address with `part_ids: [layer id]` | The Assembly's `values.layers` in `ph_composer.records.list` or `ph_composer.records.detail` | Core action with `part_ids` | Edits keep it; a new Layer starts empty; Duplicate copies it under a new id | Its material, the hybrid material when divided; a membrane Layer is omitted | Not in the wire row; replace keeps the map of each Layer whose id stays |
+| Layer-Segment | Assembly address with `part_ids: [layer id, segment id]` | `ph_composer.assemblies.assemblies.segments.list` | Core action with `part_ids` | As for a Layer | Its cell material when the Layer is divided and not a membrane; otherwise omitted | Not in the wire row; replace keeps the map of each Layer-Segment whose id stays |
 | Frame, Glazing, Psi-Install Type | `{kind: "ph_composer.windows.frame", id}`, `glazing`, `psi_install_type` | `ph_composer.windows.frames.list` and its siblings, `ph_composer.records.list` | Core action; create takes `user_data` | Duplicate copies the map | Omitted | Not in the wire row; replace keeps the local map |
-| Window Type | `{kind: "ph_composer.windows.window_type", id}` | `ph_composer.windows.types.list`, `ph_composer.records.list` | Core action; create takes `user_data` | Duplicate copies the map and each element's map | Omitted | Not a library kind |
-| Window Element | Window Type address with `part_ids: [element id]` | `ph_composer.windows.types.elements.list` | Core action with `part_ids` | Split copies the map into each piece; merge keeps the top-left element's map and lists the others' keys in `removed_user_data`; an inserted element starts empty; an update sending the whole `elements` array keeps each map | Omitted | Not a library kind |
+| Window Type | `{kind: "ph_composer.windows.window_type", id}` | `ph_composer.windows.types.list`, `ph_composer.records.list` | Core action; create takes `user_data` | Duplicate copies the map and each element's map | Omitted | Not in the wire row; replace keeps the local map |
+| Window Element | Window Type address with `part_ids: [element id]` | `ph_composer.windows.types.elements.list` | Core action with `part_ids` | Split copies the map into each piece; merge keeps the top-left element's map and lists the others' keys in `removed_user_data`; an inserted element starts empty; an update sending the whole `elements` array keeps each map | Omitted | Not in the wire row; replace keeps the map of each element whose id stays |
 | Window Unit | the row's `reference` | `ph_composer.windows.units.list`, `ph_composer.windows.units.detail` | Owner action; place takes `user_data` | Swap and flip keep it; a Unit restored from orphaned panes, or converted from a plain component, starts empty | Each of its Apertures | Not a library kind |
 | Zone | the row's `reference` | `ph_composer.zones.list` | Owner action | Restore cannot recover it and says so in its offer | Its Room | Not a library kind |
 | Face | the row's `reference` | `ph_composer.zones.faces.list` | Owner action, once the Face has a record | An adjacency split copies the map to each piece | Its Face | Not a library kind |
@@ -101,8 +101,9 @@ in `object_id` and carries `reference`, the `{kind, id, part_ids}` the core acti
 
 ## Library files
 
-Library files carry the provider's data only. A wire row for a Material, Frame, Glazing or
-Psi-Install Type has no `user_data` or `extension_data`. Copying a row into the Model starts its
+Library files carry the provider's data only. A wire row for a Material, Frame, Glazing,
+Psi-Install Type, Assembly or Window Type has no `user_data` or `extension_data`, and neither have
+an Assembly's Layers and Layer-Segments or a Window Type's elements. Copying a row into the Model starts its
 map empty, replacing a local record from the library keeps the local map, and a library export
 lists each map it leaves out. See the [library file format](LIBRARY_FILE_FORMAT.md).
 

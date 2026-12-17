@@ -35,6 +35,7 @@ require_relative "declarations/layers"
 require_relative "declarations/segments"
 require_relative "declarations/parts"
 require_relative "library_kind"
+require_relative "assembly_library"
 require_relative "codes"
 require_relative "refuses"
 
@@ -52,6 +53,7 @@ module PhComposer
       SegmentRegistration.install(feature)
       PartRegistration.install(feature)
       MaterialsLibrary.install(feature)
+      AssemblyLibrary.install(feature)
       ExportProjection.install(feature)
       SourceReport.install(feature)
       Codes.install(feature)

@@ -128,7 +128,8 @@ class LibraryAssignmentContractTest < PhComposerTestCase
 
   def test_every_built_in_assignment_is_built_from_the_published_descriptor_alone
     kinds = described_kinds
-    assert_equal ["schedules"], kinds.reject { |_kind, row| row.dig("assignment", "supported") }.keys
+    assert_equal %w[assemblies schedules window_types],
+                 kinds.reject { |_kind, row| row.dig("assignment", "supported") }.keys.sort
 
     assembly = fixture_assembly([[100.0, [[600.0, nil]]]])
     Assemblies::Assembly::Schema::KIND.store.write(@model, assembly)

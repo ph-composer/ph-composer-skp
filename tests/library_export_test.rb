@@ -11,6 +11,7 @@ class LibraryExportTest < PhComposerTestCase
   LIBRARY = PhComposer::Library
   MATERIAL_KIND = "ph_composer.assemblies.material"
   NAME = "ph_composer.library.export_file"
+  UNSUPPORTED_KIND = "ph_composer.thermal_bridges.type"
 
   def setup
     super
@@ -50,9 +51,10 @@ class LibraryExportTest < PhComposerTestCase
     Assemblies::Materials::Schema::KIND.store.write(Sketchup.active_model, row)
     read = preview
     assert_equal "completed", read["status"], read.inspect
-    assert_equal [["equipment_sets", "Equipment Set", "0"], %w[frames Frame 0], %w[glazings Glazing 0],
-                  %w[materials Material 2], %w[programs Program 0], ["psi_install_types", "Psi-Install Type", "0"],
-                  %w[schedules Schedule 0]],
+    assert_equal [%w[assemblies Assembly 0], ["equipment_sets", "Equipment Set", "0"], %w[frames Frame 0],
+                  %w[glazings Glazing 0], %w[materials Material 2], %w[programs Program 0],
+                  ["psi_install_types", "Psi-Install Type", "0"], %w[schedules Schedule 0],
+                  ["window_types", "Window Type", "0"]],
                  read.dig("value", "kinds").map { |row|
                    row.values_at("kind", "record_kind_label", "count").map(&:to_s)
                  }
@@ -143,9 +145,15 @@ class LibraryExportTest < PhComposerTestCase
     assert_equal %w[.ph-composer-library-occupied.tmp synthetic.json], Dir.children(@directory).sort
   end
 
+  # A record of a kind with no library adapter: a Thermal Bridge Type.
+  def write_unsupported
+    type = PhComposer::ThermalBridges::Type
+    type::KIND.store.write(Sketchup.active_model, type.defaults("name" => "Corner")
+                                                     .merge("id" => "tbt_AAAAAAAAAAAA", "schema_version" => 1))
+  end
+
   def test_unsupported_definitions_and_unsafe_origins_are_disclosed_without_payloads
-    assembly = fixture_assembly(reference_layers)
-    Assemblies::Assembly::Schema::KIND.store.write(Sketchup.active_model, assembly)
+    write_unsupported
     row = @records.first
     row["source"] = { "kind" => "library", "provider_kind" => "ph_composer.library.file",
                       "library_id" => "/PRIVATE SECRET/path", "record_kind" => "materials", "record_id" => "public.row",
@@ -163,18 +171,16 @@ class LibraryExportTest < PhComposerTestCase
   end
 
   def test_preview_names_unsupported_kind_and_omitted_fields_without_values
-    assembly = fixture_assembly(reference_layers)
-    Assemblies::Assembly::Schema::KIND.store.write(Sketchup.active_model, assembly)
+    write_unsupported
     material = @records.first.merge("user_data" => { "firm.private" => "PRIVATE PAYLOAD" })
     Assemblies::Materials::Schema::KIND.store.write(Sketchup.active_model, material)
     omissions = preview.dig("value", "omissions")
     assert_includes omissions.map { |row| row.values_at("record_kind", "reason") },
-                    ["ph_composer.assemblies.assembly", "unsupported_kind"]
+                    [UNSUPPORTED_KIND, "unsupported_kind"]
     assert_includes omissions.map { |row| row.values_at("record_kind", "fields") },
                     [MATERIAL_KIND, %w[source user_data]]
     labels = omissions.to_h { |row| [row.fetch("record_kind"), row.fetch("record_kind_label")] }
-    assert_equal PhComposer::Registry.current.record_kinds.fetch("ph_composer.assemblies.assembly").label,
-                 labels.fetch("ph_composer.assemblies.assembly")
+    assert_equal "Thermal Bridge Type", labels.fetch(UNSUPPORTED_KIND)
     assert_equal "Material", labels.fetch(MATERIAL_KIND)
     refute_includes JSON.generate(omissions), "PRIVATE PAYLOAD"
   end
