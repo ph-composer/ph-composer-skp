@@ -35,13 +35,13 @@ class MechanicalPhotovoltaicTest < PhComposerTestCase
     two_segments
     id = create({ "name" => " Roof " })
     assert_match(/\Apva_[A-Za-z0-9]{12}\z/, id)
-    assert_equal COMMON.merge("name" => "Roof"), values(id)
+    assert_equal COMMON.merge("name" => "Roof", "location" => "on_site", "onsite_method" => "entered"), values(id)
     assert_equal({ "Main" => [id], "Annex" => [] }, lists)
     row = rows.fetch("Roof")
     assert_equal [segment("Main"), "Main", "Roof", nil, false, ["mechanical.pv_incomplete"]],
                  row.values_at("building_segment_id", "building_segment", "export_name", "credited_kwh",
                                "export_ready", "export_blockers")
-    assert_equal [%w[mechanical.pv_incomplete warning false]],
+    assert_equal [%w[mechanical.pv_incomplete warning false], %w[mechanical.pv_utilization_method warning false]],
                  row.fetch("findings").map { |found| found.values_at("code", "severity", "blocks_export").map(&:to_s) }
 
     [{ "capacity_kw" => 0.0 }, { "capacity_kw" => -1.0 }, { "annual_production_kwh" => -1.0 },
@@ -63,8 +63,11 @@ class MechanicalPhotovoltaicTest < PhComposerTestCase
     id = create({ "name" => "Roof", "capacity_kw" => 8.4, "annual_production_kwh" => 10_000.0,
                   "utilization_factor" => 0.75, "manufacturer" => "Sonnwerk" })
     row = rows.fetch("Roof")
-    assert_equal ["Roof (8.4 kW, Sonnwerk)", 7500.0, true, [], []],
-                 row.values_at("export_name", "credited_kwh", "export_ready", "export_blockers", "findings")
+    assert_equal ["Roof (8.4 kW, Sonnwerk)", 7500.0, true, []],
+                 row.values_at("export_name", "credited_kwh", "export_ready", "export_blockers")
+    assert_equal [%w[mechanical.pv_utilization_method warning]],
+                 row.fetch("findings").map { |found| found.values_at("code", "severity") },
+                 "Main is residential on Phius 2021 CORE, which asks for the calculator; the warning keeps it ready"
     assert_equal id, row.fetch("id")
   end
 

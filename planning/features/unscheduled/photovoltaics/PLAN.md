@@ -1,7 +1,7 @@
 # Photovoltaic systems: build plan
 
 DATE: 2026-12-16
-STATUS: In progress. PV-U1 and PV-U2 released; PV-01 merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843)); PV-02 implemented ([PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844))
+STATUS: Implemented. PV-U1 and PV-U2 released; PV-01 merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843)); PV-02 merged ([PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844)); PV-03 implemented (PR_LINK); host rows PV01 to PV05 owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
@@ -106,7 +106,7 @@ State: merged, [PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843
 
 ### PV-02: the panel
 
-State: implemented, [PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844). Host rows PV02 to PV04 owed. Departures are DECISIONS.md PV-D17
+State: merged, [PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844). Host rows PV02 to PV04 owed. Departures are DECISIONS.md PV-D17
 to PV-D19.
 
 - New: `html/features/mechanical/photovoltaics.js` on `equipment_table.js`, after `pumps.js`; add it to `html/index.html`.
@@ -138,6 +138,9 @@ to PV-D19.
 - Record the six keys in `context/METR.md`. Needs PV-U1 released. Merging publishes a release.
 
 ### PV-03: location and method
+
+State: implemented, PR_LINK. Host row PV05 owed. No pin moved: PHX 1.61.26 and honeybee-ph 1.33.89 already carry
+PV-U1 and PV-U2 (PV-D20). Departures are DECISIONS.md PV-D21 to PV-D27.
 
 - Move both pins. Add the three fields to the record, operations, plan, Python section, table and report, and the
   program checks.

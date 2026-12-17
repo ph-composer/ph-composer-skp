@@ -1588,14 +1588,21 @@ A photovoltaic Array is kept in the Model as a definition and belongs to one Bui
 its production. Its values are typed, never worked out from the Model: `capacity_kw` (the nameplate
 rating, above 0), `annual_production_kwh` (the yearly total from PVWatts, before any factor, 0 or more)
 and `utilization_factor` (the share credited, 0 to 1). Each is blank until you give it, and a blank
-factor is never read as 100%. For Phius CORE non-residential use 0.75 or the factor Phius gave you, and
-for ZERO on-site 1.0. For CORE residential, type the result of Phius's PV utilization calculator, then
-choose that option for the device in METr.
+factor is never read as 100%.
+
+Its `location` is `on_site` (the default) or `off_site`. An on-site Array's `onsite_method` is `entered`
+(the default: its `utilization_factor` is credited) or `calculator` (METr's PV utilization calculator
+works the factor out). An off-site Array's `offsite_kind` is `owned`, `community`, `virtual_ppa` (a virtual
+power purchase agreement) or `recs` (renewable energy certificates), null until chosen, and METr credits
+it by its kind. The choice that does not apply, and a typed factor METr does not use, stay stored, so
+switching back keeps them. An Array stored before these choices existed reads as on site with an entered
+factor. Phius asks for the calculator on CORE residential, an entered factor on CORE non-residential (0.75,
+or the factor Phius gave you) and on ZERO (1.0 on site), and takes on-site renewables only on CORE.
 
 1. Read `ph_composer.mechanical.photovoltaics.list`, a bounded page at a time; names are unique. Each row
    gives `building_segment_id` and `building_segment` (null for none), `export_name`, `credited_kwh`
-   (production times factor, null while either is blank), `findings`, `export_ready` and
-   `export_blockers`.
+   (production times an entered factor, null while either is blank and where METr works it out),
+   `findings`, `export_ready` and `export_blockers`.
 2. Create one with `ph_composer.mechanical.photovoltaics.create`, giving at least `name`. It goes to the
    Model's default Building Segment, or to the one you name in `building_segment_id`; null puts it in
    none, as does a Model with no Zone yet. A value outside its range is refused as `params.invalid` and
@@ -1613,13 +1620,18 @@ choose that option for the device in METr.
 The export adds each Array to one Room of its Building Segment, the Segment's exported Zone with the
 lowest id, as one honeybee-ph photovoltaic device under the Array's id. Its name is the export name: the
 Array's name with its capacity and maker, "Roof south (8.4 kW, Maker)", or the name as typed when it
-holds "kW". PHX writes it to METr as one Photovoltaic / RES device in that Segment's case, on site with
-a user-defined utilization factor, and to WUFI-Passive.
+holds "kW". PHX writes it to METr as one Photovoltaic / RES device in that Segment's case, and to
+WUFI-Passive, with its location, on-site method and off-site kind. Its factor is the entered one, or 1.0
+where METr works out the share credited.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its photovoltaic rows name the
-   photovoltaic export as their `section` and the Array as their `object_id`. `mechanical.pv_incomplete` (no production above 0, or no factor) and
+   photovoltaic export as their `section` and the Array as their `object_id`. `mechanical.pv_incomplete`
+   (no production above 0, no factor where it is entered, or no kind where it is off site) and
    `mechanical.pv_unassigned` (in no Building Segment with an exported Zone) leave the Array out;
-   `mechanical.pv_capacity_missing` exports it with no array size. None of these blocks.
+   `mechanical.pv_capacity_missing` exports it with no array size. Two checks read the Building Segment's
+   certification program and category and export the Array as it is: `mechanical.pv_offsite_core` (an
+   off-site Array on a CORE program) and `mechanical.pv_utilization_method` (an on-site Array whose method
+   is not the one Phius asks for). None of these blocks.
    `mechanical.pv_across_segments` blocks: two Segments name one Array, which only a metadata write can
    do. Move it with `assign`. A row about a readable Array carries `locate`, naming
    `ph_composer.mechanical.locate` with `photovoltaic_ids`, which opens the panel's Photovoltaics table
@@ -1627,9 +1639,11 @@ a user-defined utilization factor, and to WUFI-Passive.
    the Model, carries none.
 2. Export, then read back. The result gives `photovoltaics`, one row per Array: `identifier`, `zone_id`,
    `zone_name`, `building_segment_id`, `segment`, `display_name`, `capacity_kw` (0 when blank),
-   `annual_production_kwh`, `utilization_factor` and `digest`. In the HBJSON that Room has an entry in
-   `properties.ph_hvac.renewable_devices` with that identifier. The report's Photovoltaics section lists
-   each Array's credited production and each Segment's totals.
+   `annual_production_kwh`, `utilization_factor` (as exported), `location`, `onsite_method` and
+   `offsite_kind` (the one that does not apply null), the device's METr option numbers `location_type`,
+   `onsite_utilization_type` and `offsite_utilization_type`, and `digest`. In the HBJSON that Room has an
+   entry in `properties.ph_hvac.renewable_devices` with that identifier. The report's Photovoltaics section
+   lists each Array's location, utilization and credited production and each Segment's totals.
 
 ### Hot water piping
 

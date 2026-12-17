@@ -647,15 +647,22 @@ Hot water flow stays in L/h per m².
 3. Choose its **Building Segment**, the Segment that gets its production, in the row. An array belongs to one
    Segment: choosing another moves it, and **None** takes it out. When one array serves two Segments, enter
    two arrays and divide the production between them.
-4. Enter its **Capacity** in kW, its **Annual production** in kWh a year (the yearly total from PVWatts,
-   before any factor; keep the PVWatts report, as Phius asks for it) and its **Utilization factor** in percent.
-   For Phius CORE non-residential use 75%, or the factor Phius gave you, and for ZERO on-site 100%. For CORE
-   residential, enter the result of Phius's PV utilization calculator, then choose that option for the device
-   in METr. **Credited** shows the production times the factor.
-5. A value the export needs is amber until you enter it: an array with no production above 0 or no factor,
-   or in no Building Segment with an exported Zone, is left out of the export. A blank capacity is noted, and
-   the array still exports.
-6. Duplicating an array puts the copy in the same Segment. Deleting one takes it out of its Segment in the
+4. Enter its **Capacity** in kW and its **Annual production** in kWh a year (the yearly total from PVWatts,
+   before any factor; keep the PVWatts report, as Phius asks for it).
+5. Choose its **Location**, **On-site** or **Off-site**, and its **Utilization**. An on-site array either
+   uses **Enter a factor**, with its **Utilization factor** in percent, or the **PV utilization calculator**,
+   which works the factor out in METr. Phius asks for the calculator for CORE residential, and for an entered
+   factor for CORE non-residential (75%, or the factor Phius gave you) and ZERO (100% on site). An off-site
+   array is **Owned by the project**, **Community**, a **Virtual power purchase agreement** or **Renewable
+   energy certificates**, and METr credits it by its kind; Phius CORE takes on-site renewables only.
+   **Credited** shows the production times an entered factor, and is blank where METr works it out. A typed
+   factor that is not used is muted and kept, so switching back restores it.
+6. A value the export needs is amber until you enter it: an array with no production above 0, no factor
+   where it is entered, no kind where it is off site, or in no Building Segment with an exported Zone, is left
+   out of the export. A blank capacity is noted, and the array still exports. A location or utilization that
+   is not what the Building Segment's certification program asks for is amber with what to choose, and the
+   array still exports.
+7. Duplicating an array puts the copy in the same Segment. Deleting one takes it out of its Segment in the
    same Undo step.
 
 ## Draw hot water piping

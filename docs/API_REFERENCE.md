@@ -4230,6 +4230,36 @@ Values:
               "maximum": 1,
               "x-unit": "fraction",
               "description": "The share of its production credited, 0 to 1; absent when not entered."
+            },
+            "location": {
+              "type": "string",
+              "enum": [
+                "on_site",
+                "off_site"
+              ],
+              "description": "Where the array is: on_site or off_site; absent reads on_site."
+            },
+            "onsite_method": {
+              "type": "string",
+              "enum": [
+                "entered",
+                "calculator"
+              ],
+              "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+            },
+            "offsite_kind": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "owned",
+                "community",
+                "virtual_ppa",
+                "recs",
+                null
+              ],
+              "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
             }
           }
         },
@@ -4286,6 +4316,36 @@ Values:
       "maximum": 1,
       "x-unit": "fraction",
       "description": "The share of its production credited, 0 to 1; absent when not entered."
+    },
+    "location": {
+      "type": "string",
+      "enum": [
+        "on_site",
+        "off_site"
+      ],
+      "description": "Where the array is: on_site or off_site; absent reads on_site."
+    },
+    "onsite_method": {
+      "type": "string",
+      "enum": [
+        "entered",
+        "calculator"
+      ],
+      "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+    },
+    "offsite_kind": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "owned",
+        "community",
+        "virtual_ppa",
+        "recs",
+        null
+      ],
+      "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
     }
   }
 }
@@ -31907,6 +31967,36 @@ Result:
                         "maximum": 1,
                         "x-unit": "fraction",
                         "description": "The share of its production credited, 0 to 1; absent when not entered."
+                      },
+                      "location": {
+                        "type": "string",
+                        "enum": [
+                          "on_site",
+                          "off_site"
+                        ],
+                        "description": "Where the array is: on_site or off_site; absent reads on_site."
+                      },
+                      "onsite_method": {
+                        "type": "string",
+                        "enum": [
+                          "entered",
+                          "calculator"
+                        ],
+                        "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+                      },
+                      "offsite_kind": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "owned",
+                          "community",
+                          "virtual_ppa",
+                          "recs",
+                          null
+                        ],
+                        "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
                       }
                     }
                   },
@@ -31963,6 +32053,36 @@ Result:
                 "maximum": 1,
                 "x-unit": "fraction",
                 "description": "The share of its production credited, 0 to 1; absent when not entered."
+              },
+              "location": {
+                "type": "string",
+                "enum": [
+                  "on_site",
+                  "off_site"
+                ],
+                "description": "Where the array is: on_site or off_site; absent reads on_site."
+              },
+              "onsite_method": {
+                "type": "string",
+                "enum": [
+                  "entered",
+                  "calculator"
+                ],
+                "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+              },
+              "offsite_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "owned",
+                  "community",
+                  "virtual_ppa",
+                  "recs",
+                  null
+                ],
+                "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
               }
             }
           },
@@ -32295,6 +32415,36 @@ Result:
                         "maximum": 1,
                         "x-unit": "fraction",
                         "description": "The share of its production credited, 0 to 1; absent when not entered."
+                      },
+                      "location": {
+                        "type": "string",
+                        "enum": [
+                          "on_site",
+                          "off_site"
+                        ],
+                        "description": "Where the array is: on_site or off_site; absent reads on_site."
+                      },
+                      "onsite_method": {
+                        "type": "string",
+                        "enum": [
+                          "entered",
+                          "calculator"
+                        ],
+                        "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+                      },
+                      "offsite_kind": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "owned",
+                          "community",
+                          "virtual_ppa",
+                          "recs",
+                          null
+                        ],
+                        "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
                       }
                     }
                   },
@@ -32351,6 +32501,36 @@ Result:
                 "maximum": 1,
                 "x-unit": "fraction",
                 "description": "The share of its production credited, 0 to 1; absent when not entered."
+              },
+              "location": {
+                "type": "string",
+                "enum": [
+                  "on_site",
+                  "off_site"
+                ],
+                "description": "Where the array is: on_site or off_site; absent reads on_site."
+              },
+              "onsite_method": {
+                "type": "string",
+                "enum": [
+                  "entered",
+                  "calculator"
+                ],
+                "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+              },
+              "offsite_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "owned",
+                  "community",
+                  "virtual_ppa",
+                  "recs",
+                  null
+                ],
+                "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
               }
             }
           },
@@ -96203,6 +96383,36 @@ Params:
                   "maximum": 1,
                   "x-unit": "fraction",
                   "description": "The share of its production credited, 0 to 1; absent when not entered."
+                },
+                "location": {
+                  "type": "string",
+                  "enum": [
+                    "on_site",
+                    "off_site"
+                  ],
+                  "description": "Where the array is: on_site or off_site; absent reads on_site."
+                },
+                "onsite_method": {
+                  "type": "string",
+                  "enum": [
+                    "entered",
+                    "calculator"
+                  ],
+                  "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+                },
+                "offsite_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "owned",
+                    "community",
+                    "virtual_ppa",
+                    "recs",
+                    null
+                  ],
+                  "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
                 }
               }
             },
@@ -96259,6 +96469,36 @@ Params:
           "maximum": 1,
           "x-unit": "fraction",
           "description": "The share of its production credited, 0 to 1; absent when not entered."
+        },
+        "location": {
+          "type": "string",
+          "enum": [
+            "on_site",
+            "off_site"
+          ],
+          "description": "Where the array is: on_site or off_site; absent reads on_site."
+        },
+        "onsite_method": {
+          "type": "string",
+          "enum": [
+            "entered",
+            "calculator"
+          ],
+          "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+        },
+        "offsite_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "owned",
+            "community",
+            "virtual_ppa",
+            "recs",
+            null
+          ],
+          "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
         }
       },
       "description": "The new Array's values; name is required and every other value takes its default."
@@ -96470,6 +96710,36 @@ Params:
                   "maximum": 1,
                   "x-unit": "fraction",
                   "description": "The share of its production credited, 0 to 1; absent when not entered."
+                },
+                "location": {
+                  "type": "string",
+                  "enum": [
+                    "on_site",
+                    "off_site"
+                  ],
+                  "description": "Where the array is: on_site or off_site; absent reads on_site."
+                },
+                "onsite_method": {
+                  "type": "string",
+                  "enum": [
+                    "entered",
+                    "calculator"
+                  ],
+                  "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+                },
+                "offsite_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "owned",
+                    "community",
+                    "virtual_ppa",
+                    "recs",
+                    null
+                  ],
+                  "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
                 }
               }
             },
@@ -96526,6 +96796,44 @@ Params:
           "maximum": 1,
           "x-unit": "fraction",
           "description": "The share of its production credited, 0 to 1; absent when not entered."
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "on_site",
+            "off_site",
+            null
+          ],
+          "description": "Where the array is: on_site or off_site; absent reads on_site."
+        },
+        "onsite_method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "entered",
+            "calculator",
+            null
+          ],
+          "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+        },
+        "offsite_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "owned",
+            "community",
+            "virtual_ppa",
+            "recs",
+            null
+          ],
+          "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -96762,6 +97070,44 @@ Params:
           "maximum": 1,
           "x-unit": "fraction",
           "description": "The share of its production credited, 0 to 1; absent when not entered."
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "on_site",
+            "off_site",
+            null
+          ],
+          "description": "Where the array is: on_site or off_site; absent reads on_site."
+        },
+        "onsite_method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "entered",
+            "calculator",
+            null
+          ],
+          "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+        },
+        "offsite_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "owned",
+            "community",
+            "virtual_ppa",
+            "recs",
+            null
+          ],
+          "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
         }
       },
       "description": "The values to change; any not given stay. Null removes an optional value."
@@ -96899,6 +97245,36 @@ Params:
                   "maximum": 1,
                   "x-unit": "fraction",
                   "description": "The share of its production credited, 0 to 1; absent when not entered."
+                },
+                "location": {
+                  "type": "string",
+                  "enum": [
+                    "on_site",
+                    "off_site"
+                  ],
+                  "description": "Where the array is: on_site or off_site; absent reads on_site."
+                },
+                "onsite_method": {
+                  "type": "string",
+                  "enum": [
+                    "entered",
+                    "calculator"
+                  ],
+                  "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+                },
+                "offsite_kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "owned",
+                    "community",
+                    "virtual_ppa",
+                    "recs",
+                    null
+                  ],
+                  "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
                 }
               }
             },
@@ -96955,6 +97331,44 @@ Params:
           "maximum": 1,
           "x-unit": "fraction",
           "description": "The share of its production credited, 0 to 1; absent when not entered."
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "on_site",
+            "off_site",
+            null
+          ],
+          "description": "Where the array is: on_site or off_site; absent reads on_site."
+        },
+        "onsite_method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "entered",
+            "calculator",
+            null
+          ],
+          "description": "How an on-site array's utilization is found: entered (its utilization factor) or calculator (METr's PV utilization calculator); absent reads entered."
+        },
+        "offsite_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "owned",
+            "community",
+            "virtual_ppa",
+            "recs",
+            null
+          ],
+          "description": "How the project owns an off-site array's production: owned, community, virtual_ppa or recs; absent until chosen."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -140624,8 +141038,10 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `mechanical.item_unserved` | An item serves no Zone, so nothing exports it. |
 | `mechanical.pv_across_segments` | Two Building Segments name one photovoltaic Array, so its production would count twice; export blocks until one does. |
 | `mechanical.pv_capacity_missing` | A photovoltaic Array has no capacity. Phius asks for it in the device's name; the Array still exports, and METr gets no array size. |
-| `mechanical.pv_incomplete` | A photovoltaic Array has no annual production above 0 or no utilization factor, so the export leaves it out. |
+| `mechanical.pv_incomplete` | A photovoltaic Array has no annual production above 0, no utilization factor where it is entered, or no kind where it is off site, so the export leaves it out. |
+| `mechanical.pv_offsite_core` | An off-site photovoltaic Array is in a Building Segment on a Phius CORE program, which credits on-site renewables only (Phius Certification Guidebook v25.1.0, 1.4.4.14). |
 | `mechanical.pv_unassigned` | A photovoltaic Array is in no Building Segment with an exported Zone, so the export leaves it out. |
+| `mechanical.pv_utilization_method` | An on-site photovoltaic Array's utilization is not found the way Phius asks: METr's PV utilization calculator for CORE residential, an entered factor for CORE non-residential and ZERO (Phius Certification Guidebook v25.1.0, 1.4.4.14). |
 | `mechanical.segment_cooling_mismatch` | A Building Segment's mechanical cooling switch disagrees with its blended heat pump: on with no heat pump cooling in its export, or off with a blend that cools. |
 | `mechanical.segment_heating_coverage` | A Building Segment's heat pump and electric heaters do not cover 100% of its space heating in all, so METr gives no results, or its electric heaters leave its heat pump nothing. |
 | `mechanical.slot_filled` | The Zone's slot already names another item; assign with replace to use the new one. |

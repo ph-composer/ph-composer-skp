@@ -600,11 +600,20 @@ class FanRecord:
 # -- Photovoltaics ------------------------------------------------------------
 
 
+#: An Array's locations, on-site methods and off-site kinds, each with METr's option number (`sitePV`, `suPV` and
+#: `ouPV`), which honeybee-ph's PhPhotovoltaicDevice carries as `location_type`, `onsite_utilization_type` and
+#: `offsite_utilization_type`.
+PV_LOCATIONS = {"on_site": 1, "off_site": 2}
+PV_ONSITE_METHODS = {"entered": 1, "calculator": 2}
+PV_OFFSITE_KINDS = {"owned": 1, "community": 2, "virtual_ppa": 3, "recs": 4}
+
+
 @dataclass(frozen=True)
 class PhotovoltaicRecord:
     """One photovoltaic Array on its Building Segment's Room: its identifier (its record id), the name it exports under,
     its capacity in kW (0 when blank), its yearly production in kWh before the factor, above 0, its utilization factor
-    and its `user_data` (`PhotovoltaicPlan`)."""
+    (1.0 where METr works it out), its location, its on-site method on site and its off-site kind off site, the other
+    None, and its `user_data` (`PhotovoltaicPlan`)."""
 
     id: str
     zone_id: str
@@ -615,6 +624,9 @@ class PhotovoltaicRecord:
     capacity_kw: float
     annual_production_kwh: float
     utilization_factor: float
+    location: str
+    onsite_method: str | None
+    offsite_kind: str | None
     user_data: JSONObject
 
     @classmethod
@@ -622,6 +634,8 @@ class PhotovoltaicRecord:
         identifier = as_text(raw.get("id"), "photovoltaic id")
         label = f"photovoltaic {identifier}"
         production = positive(raw.get("annual_production_kwh"), f"{label} annual_production_kwh")
+        location = pv_choice(raw.get("location"), PV_LOCATIONS, f"{label} location")
+        on_site = location == "on_site"
         return cls(
             identifier,
             as_text(raw.get("zone_id"), f"{label} zone_id"),
@@ -632,5 +646,24 @@ class PhotovoltaicRecord:
             non_negative(raw.get("capacity_kw"), f"{label} capacity_kw"),
             production,
             fraction(raw.get("utilization_factor"), f"{label} utilization_factor"),
+            location,
+            pv_applicable(raw.get("onsite_method"), PV_ONSITE_METHODS, f"{label} onsite_method", on_site),
+            pv_applicable(raw.get("offsite_kind"), PV_OFFSITE_KINDS, f"{label} offsite_kind", not on_site),
             user_data(raw.get("user_data"), label),
         )
+
+
+def pv_choice(value: object, choices: Mapping[str, int], label: str) -> str:
+    """One of an Array's choices."""
+    if not isinstance(value, str) or value not in choices:
+        raise RecordError(f"{label} must be one of {', '.join(choices)}")
+    return value
+
+
+def pv_applicable(value: object, choices: Mapping[str, int], label: str, applies: bool) -> str | None:
+    """One of an Array's choices where it applies, and None, only None, where it does not."""
+    if applies:
+        return pv_choice(value, choices, label)
+    if value is not None:
+        raise RecordError(f"{label} must be null for this location")
+    return None

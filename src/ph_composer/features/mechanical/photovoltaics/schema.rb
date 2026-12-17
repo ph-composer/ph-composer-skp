@@ -9,8 +9,17 @@ module PhComposer
     # any utilization factor, and its utilization factor the share of that production credited. Each is blank until
     # typed: nothing comes from the Model, and a blank factor never stands for 100%. It is a definition only: which
     # Building Segment has it is stored on the Segment.
+    #
+    # Its location is on site or off site. An on-site Array's factor is entered, or worked out by METr's PV
+    # utilization calculator; an off-site Array's kind says how the project owns its production, and METr credits it.
+    # The choices that do not apply stay stored and are not read, so switching back keeps a typed factor. A record
+    # stored before these choices existed has none of them and reads as on site with an entered factor.
     module Photovoltaics
       KIND_ID = PHOTOVOLTAIC_KIND
+      LOCATIONS = %w[on_site off_site].freeze
+      ONSITE_METHODS = %w[entered calculator].freeze
+      # Directly owned off-site, community, a virtual power purchase agreement and renewable energy certificates.
+      OFFSITE_KINDS = %w[owned community virtual_ppa recs].freeze
       FIELDS = Fields.with_source_snapshot(Fields.common + [
         Fields.field("manufacturer", { "type" => %w[string null], "description" => "The maker; absent when unknown." }),
         Fields.field("model",
@@ -24,7 +33,18 @@ module PhComposer
         Fields.field("utilization_factor", { "type" => %w[number null], "minimum" => 0, "maximum" => 1,
                                              "x-unit" => "fraction",
                                              "description" => "The share of its production credited, 0 to 1; " \
-                                                              "absent when not entered." })
+                                                              "absent when not entered." }),
+        Fields.field("location", { "type" => "string", "enum" => LOCATIONS,
+                                   "description" => "Where the array is: on_site or off_site; absent reads " \
+                                                    "on_site." }),
+        Fields.field("onsite_method", { "type" => "string", "enum" => ONSITE_METHODS,
+                                        "description" => "How an on-site array's utilization is found: entered (its " \
+                                                         "utilization factor) or calculator (METr's PV utilization " \
+                                                         "calculator); absent reads entered." }),
+        Fields.field("offsite_kind", { "type" => %w[string null], "enum" => OFFSITE_KINDS + [nil],
+                                       "description" => "How the project owns an off-site array's production: " \
+                                                        "owned, community, virtual_ppa or recs; absent until " \
+                                                        "chosen." })
       ])
       SNAPSHOT_SCHEMA = Fields.source_snapshot_schema(FIELDS)
 
@@ -36,23 +56,48 @@ module PhComposer
 
       module_function
 
-      # A new Array has no values but its name: each is typed.
+      # A new Array is on site with an entered factor, and has no values but its name: each is typed.
       def defaults(values)
-        Fields.defaults(values)
+        { "location" => "on_site", "onsite_method" => "entered" }.merge(Fields.defaults(values))
       end
 
-      # The values an Array still needs before it exports: a production above 0 and a factor. A production of 0
-      # reaches METr as no number.
+      # Where the Array is; a record with none is on site.
+      def location(values)
+        values["location"] || "on_site"
+      end
+
+      # How an on-site Array's utilization is found; a record with none has an entered factor.
+      def onsite_method(values)
+        values["onsite_method"] || "entered"
+      end
+
+      # Whether the Array's factor is the typed one: on site, entered. Otherwise METr credits it.
+      def entered_factor?(values)
+        location(values) == "on_site" && onsite_method(values) == "entered"
+      end
+
+      # The values an Array still needs before it exports: a production above 0, and a factor where it is entered or
+      # an off-site kind where it is off site. A production of 0 reaches METr as no number.
       def missing(values)
         production = values["annual_production_kwh"]
         found = production.nil? || production.zero? ? ["annual_production_kwh"] : []
-        values["utilization_factor"].nil? ? found + ["utilization_factor"] : found
+        found << "utilization_factor" if entered_factor?(values) && values["utilization_factor"].nil?
+        found << "offsite_kind" if location(values) == "off_site" && values["offsite_kind"].nil?
+        found
       end
 
-      # The production credited, production times factor; nil while either is blank.
+      # The factor the Array exports: the typed one where it is entered, else 1.0, and METr works out the share
+      # credited. Nil while an entered factor is blank.
+      def exported_factor(values)
+        entered_factor?(values) ? values["utilization_factor"] : 1.0
+      end
+
+      # The production credited, production times an entered factor; nil while either is blank, and where METr works
+      # it out.
       def credited_kwh(values)
-        production, factor = values.values_at("annual_production_kwh", "utilization_factor")
-        production && factor && production * factor
+        production = values["annual_production_kwh"]
+        factor = values["utilization_factor"]
+        production && factor && entered_factor?(values) ? production * factor : nil
       end
 
       # The name the Array exports under: its name with its capacity and maker, as Phius asks for the device's name

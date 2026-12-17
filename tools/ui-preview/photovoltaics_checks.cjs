@@ -1,7 +1,8 @@
 /* The Mechanical tab's Photovoltaics subtab in the preview: the Arrays table after Electric Heating and Fans, the
    Building Segment chosen in place through assign and its refusal, capacity in kW and production in kWh/yr in both
    unit systems, the factor in percent, blank, 0 and typed values with their amber findings, the credited column read
-   only, the column help, Locate, New in the default Segment, Duplicate and Delete; screenshots with the page asking
+   only, the column help, the Location and Utilization chosen in place with the factor kept and locked while METr works
+   it out, a program check's amber cell, Locate, New in the default Segment, Duplicate and Delete; screenshots with the page asking
    for a light and a dark scheme (the panel has one theme), and at the panel's three sizes. Browser evidence; not host
    acceptance. */
 const assert = require("node:assert/strict");
@@ -43,8 +44,8 @@ check({ name: "photovoltaics", output }, async ({ newPage, step }) => {
   const input = (id, field) => row(id).locator(`[data-record-field='${field}']`);
   await row(ROOF).waitFor();
   const headers = await table.locator("thead th .phc-th-label").allTextContents();
-  assert.deepEqual(headers.slice(1, 7), ["Tag", "Building Segment", "Capacity kW", "Annual production kWh/yr",
-    "Utilization factor %", "Credited kWh/yr"], headers.join(" | "));
+  assert.deepEqual(headers.slice(1, 9), ["Tag", "Building Segment", "Capacity kW", "Annual production kWh/yr",
+    "Location", "Utilization", "Utilization factor %", "Credited kWh/yr"], headers.join(" | "));
 
   step("values as stored: kW, kWh/yr and percent; a blank is a dash; the credited production is the host's");
   assert.equal(await input(ROOF, "capacity_kw").inputValue(), "8.4");
@@ -113,6 +114,70 @@ check({ name: "photovoltaics", output }, async ({ newPage, step }) => {
   await row(ROOF).getByText("Enter a percentage from 0 to 100.").waitFor({ state: "attached" });
   await input(ROOF, "utilization_factor").press("Escape");
   assert.equal((await stored(ROOF)).utilization_factor, 0.75, "refused values send nothing");
+
+  step("Location and Utilization in place: one guarded update each; the factor is kept, muted and locked while " +
+    "METr works it out");
+  const choice = (id, field) => cell(id, field).locator("select");
+  const lastUpdate = async () => (await sent(PREFIX + "update")).pop().payload.params;
+  const holds = (id, field, value) => page.waitForFunction(([key, name, wanted]) => window.previewHost.mechanical
+    .photovoltaics.arrays.filter(r => r.id === key)[0].values[name] === wanted, [id, field, value]);
+  assert.equal(await choice(ROOF, "location").inputValue(), "on_site", "a record with no location is on site");
+  assert.equal(await choice(ROOF, "utilization").inputValue(), "entered");
+  assert.deepEqual(await choice(CARPORT, "utilization").locator("option").allTextContents(),
+    ["Enter a factor", "PV utilization calculator"]);
+  await choice(CARPORT, "utilization").selectOption("calculator");
+  await holds(CARPORT, "onsite_method", "calculator");
+  assert.deepEqual(await lastUpdate(), { id: CARPORT, values: { onsite_method: "calculator" },
+    expected_values: { onsite_method: "entered" } });
+  await page.waitForFunction(() => document.querySelector(
+    "[data-row-key='pva_Dd44Ee55Ff66'] td.col-credited_kwh").textContent === "—");
+  assert.equal(await cell(CARPORT, "credited_kwh").getAttribute("data-tooltip"),
+    "METr works out the production credited.");
+  assert.equal(await input(CARPORT, "utilization_factor").inputValue(), "100", "the typed factor is kept");
+  assert.match(await cell(CARPORT, "utilization_factor").getAttribute("class"), /mech-muted/);
+  assert.match(await cell(CARPORT, "utilization_factor").getAttribute("data-tooltip"), /PV utilization calculator/);
+  await input(CARPORT, "utilization_factor").dblclick();
+  assert.equal(await input(CARPORT, "utilization_factor").evaluate(node => node.readOnly), true,
+    "a factor METr works out takes no edit");
+  await input(CARPORT, "utilization_factor").press("Escape");
+  await choice(CARPORT, "location").selectOption("off_site");
+  await holds(CARPORT, "location", "off_site");
+  assert.deepEqual(await lastUpdate(), { id: CARPORT, values: { location: "off_site" },
+    expected_values: { location: "on_site" } });
+  await page.waitForFunction(() => /mech-missing/.test(document.querySelector(
+    "[data-row-key='pva_Dd44Ee55Ff66'] td.col-utilization").className));
+  assert.deepEqual(await choice(CARPORT, "utilization").locator("option").allTextContents(), ["Choose a kind",
+    "Owned by the project", "Community", "Virtual power purchase agreement", "Renewable energy certificates"]);
+  assert.match(await cell(CARPORT, "utilization").getAttribute("data-tooltip"), /needs its off-site kind/);
+  await page.screenshot({ path: path.join(output, "photovoltaics-off-site.png") });
+  await choice(CARPORT, "utilization").selectOption("community");
+  await holds(CARPORT, "offsite_kind", "community");
+  assert.deepEqual(await lastUpdate(), { id: CARPORT, values: { offsite_kind: "community" },
+    expected_values: { offsite_kind: null } });
+  await page.waitForFunction(() => !/mech-missing/.test(document.querySelector(
+    "[data-row-key='pva_Dd44Ee55Ff66'] td.col-utilization").className));
+  await choice(CARPORT, "location").selectOption("on_site");
+  await holds(CARPORT, "location", "on_site");
+  assert.equal(await choice(CARPORT, "utilization").inputValue(), "calculator", "the method is kept off site");
+  await choice(CARPORT, "utilization").selectOption("entered");
+  await holds(CARPORT, "onsite_method", "entered");
+  await page.waitForFunction(() => document.querySelector(
+    "[data-row-key='pva_Dd44Ee55Ff66'] td.col-credited_kwh").textContent === "7000");
+  assert.equal(await input(CARPORT, "utilization_factor").inputValue(), "100", "switching back keeps the factor");
+
+  step("a program check marks the cell it is about: the method on Utilization, CORE off site on Location");
+  await host(`(() => { const h = window.previewHost; h.mechanical.photovoltaics.programFindings = {
+    "${CARPORT}": [{ code: "mechanical.pv_utilization_method", severity: "warning", blocks_export: false,
+      message: "Array \u201CCarport 6 kW\u201D has an entered utilization factor." }],
+    "${ANNEX}": [{ code: "mechanical.pv_offsite_core", severity: "warning", blocks_export: false,
+      message: "Array \u201CAnnex roof\u201D is off site." }] }; h.snapshot(); })()`);
+  await page.waitForFunction(() => /mech-missing/.test(document.querySelector(
+    "[data-row-key='pva_Dd44Ee55Ff66'] td.col-utilization").className));
+  assert.match(await cell(CARPORT, "utilization").getAttribute("data-tooltip"), /has an entered utilization factor/);
+  assert.match(await cell(ANNEX, "location").getAttribute("class"), /mech-missing/);
+  assert.match(await cell(ANNEX, "location").getAttribute("data-tooltip"), /is off site/);
+  await host("(() => { const h = window.previewHost; h.mechanical.photovoltaics.programFindings = null; " +
+    "h.snapshot(); })()");
 
   step("under IP capacity stays kW and production kWh/yr");
   await page.getByRole("button", { name: "Set display units to IP", exact: true }).click();

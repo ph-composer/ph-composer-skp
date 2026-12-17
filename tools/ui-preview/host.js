@@ -1207,10 +1207,11 @@
     });
   };
   /* Each Array with its Building Segment, its export name, its credited production and the findings the host's plan
-     gives it (photovoltaic_plan.rb): in no Segment, in two, a blank or 0 production or a blank factor, and else a
-     blank capacity. Every fixture Segment has an exported Zone. */
+     gives it (photovoltaic_plan.rb): in no Segment, in two, a blank or 0 production, a blank entered factor or no
+     off-site kind, and else a blank capacity. Every fixture Segment has an exported Zone. The program checks are left
+     to a check's `programFindings`, by Array id. A record with no location is on site with an entered factor. */
   Host.prototype.photovoltaicRows = function () {
-    var data = this.mechanical.photovoltaics, names = {};
+    var data = this.mechanical.photovoltaics, names = {}, programFindings = data.programFindings || {};
     this.zoneOptions.building_segments.forEach(function (segment) { names[segment.id] = segment.values.name; });
     function present(value) { return value !== null && value !== undefined; }
     return data.arrays.map(function (record) {
@@ -1219,8 +1220,11 @@
         return data.segments[id].indexOf(record.id) >= 0;
       }).sort();
       var production = values.annual_production_kwh, factor = values.utilization_factor, found = null;
+      var offSite = values.location === "off_site";
+      var entered = !offSite && (values.onsite_method || "entered") === "entered";
       var wanted = [!present(production) || production <= 0 ? "its annual production, above 0" : null,
-        present(factor) ? null : "its utilization factor"].filter(Boolean);
+        !entered || present(factor) ? null : "its utilization factor",
+        offSite && !values.offsite_kind ? "its off-site kind" : null].filter(Boolean);
       if (!holders.length) found = { code: "mechanical.pv_unassigned", severity: "warning", blocks_export: false,
         message: titled + " is in no Building Segment with an exported Zone, so the export leaves it out. Choose " +
           "its Building Segment." };
@@ -1240,8 +1244,9 @@
         building_segment: segment ? names[segment] || null : null,
         export_name: /(^|[^a-z])kwp?([^a-z]|$)/i.test(values.name) || !parts.length ? values.name :
           values.name + " (" + parts.join(", ") + ")",
-        credited_kwh: present(production) && present(factor) ? production * factor : null,
-        findings: found ? [found] : [], export_ready: !found || found.code === "mechanical.pv_capacity_missing",
+        credited_kwh: entered && present(production) && present(factor) ? production * factor : null,
+        findings: (found ? [found] : []).concat(programFindings[record.id] || []),
+        export_ready: !found || found.code === "mechanical.pv_capacity_missing",
         export_blockers: found && found.code !== "mechanical.pv_capacity_missing" ? [found.code] : [] });
     });
   };
@@ -1302,7 +1307,8 @@
       ihg_utilization_factor: 1 } },
     fans: { label: "Fan", prefix: "fan", kind: "fan", defaults: { exhaust_type: "user_defined", quantity: 1,
       exhaust_flow_rate_m3h: 0, annual_runtime_minutes: 0, in_conditioned_space: true } },
-    photovoltaics: { label: "Array", prefix: "pva", kind: "photovoltaic", defaults: {} }
+    photovoltaics: { label: "Array", prefix: "pva", kind: "photovoltaic",
+      defaults: { location: "on_site", onsite_method: "entered" } }
   };
   /* What names each heat pump collection's records, by collection and key. */
   var HEAT_PUMP_REFERRERS = { outdoor_equipment: [["outdoor_units", "outdoor_equipment_id"]],

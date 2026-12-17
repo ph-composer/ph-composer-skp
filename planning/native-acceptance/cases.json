@@ -6573,6 +6573,18 @@
         "src/ph_composer/features/mechanical/photovoltaic_export.rb",
         "src/ph_composer/python/ph_composer_translation/mechanical_sections.py"
       ]
+    },
+    {
+      "id": "PV05",
+      "label": "METr import of a photovoltaics export with each location and method, under a Phius CORE and a ZERO program: an on-site Array with the PV utilization calculator (suPV 2) and an off-site Array of each kind (sitePV 2, ouPV 1 to 4), each with sUtilPV 1. METr calculates; compare the credited energy with production times N-4.2's factor. If METr's calculator does not run for the 2021 and 2024 programs, or METr does not apply the off-site factors, record it: the follow-up drops the calculator choice or sends N-4.2's factor",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/photovoltaics/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/mechanical/photovoltaic_plan.rb",
+        "src/ph_composer/features/mechanical/photovoltaic_export.rb",
+        "src/ph_composer/python/ph_composer_translation/mechanical_sections.py"
+      ]
     }
   ]
 }

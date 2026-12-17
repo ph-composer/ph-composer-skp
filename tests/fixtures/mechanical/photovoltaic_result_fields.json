@@ -10,6 +10,12 @@
     "capacity_kw",
     "annual_production_kwh",
     "utilization_factor",
+    "location",
+    "onsite_method",
+    "offsite_kind",
+    "location_type",
+    "onsite_utilization_type",
+    "offsite_utilization_type",
     "digest"
   ]
 }

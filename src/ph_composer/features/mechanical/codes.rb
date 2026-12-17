@@ -31,6 +31,8 @@ module PhComposer
       PV_CAPACITY_MISSING = "mechanical.pv_capacity_missing"
       PV_UNASSIGNED = "mechanical.pv_unassigned"
       PV_ACROSS_SEGMENTS = "mechanical.pv_across_segments"
+      PV_OFFSITE_CORE = "mechanical.pv_offsite_core"
+      PV_UTILIZATION_METHOD = "mechanical.pv_utilization_method"
 
       DESCRIPTIONS = {
         SLOT_FILLED => "The Zone's slot already names another item; assign with replace to use the new one.",
@@ -76,14 +78,19 @@ module PhComposer
                                     "pinned PHX writes METr one exhaust device per Building Segment with one Fan's " \
                                     "flow and no quantity; its Power keeps the quantity. A user-defined Fan's flow " \
                                     "is written times its quantity. A METr export warning only.",
-        PV_INCOMPLETE => "A photovoltaic Array has no annual production above 0 or no utilization factor, so the " \
-                         "export leaves it out.",
+        PV_INCOMPLETE => "A photovoltaic Array has no annual production above 0, no utilization factor where it " \
+                         "is entered, or no kind where it is off site, so the export leaves it out.",
         PV_CAPACITY_MISSING => "A photovoltaic Array has no capacity. Phius asks for it in the device's name; the " \
                                "Array still exports, and METr gets no array size.",
         PV_UNASSIGNED => "A photovoltaic Array is in no Building Segment with an exported Zone, so the export leaves " \
                          "it out.",
         PV_ACROSS_SEGMENTS => "Two Building Segments name one photovoltaic Array, so its production would count " \
-                              "twice; export blocks until one does."
+                              "twice; export blocks until one does.",
+        PV_OFFSITE_CORE => "An off-site photovoltaic Array is in a Building Segment on a Phius CORE program, which " \
+                           "credits on-site renewables only (Phius Certification Guidebook v25.1.0, 1.4.4.14).",
+        PV_UTILIZATION_METHOD => "An on-site photovoltaic Array's utilization is not found the way Phius asks: " \
+                                 "METr's PV utilization calculator for CORE residential, an entered factor for " \
+                                 "CORE non-residential and ZERO (Phius Certification Guidebook v25.1.0, 1.4.4.14)."
       }.freeze
 
       module_function

@@ -301,9 +301,9 @@
       "sha256": "c904d5e1173b2f5f4103991e01263f6ddd2866f884dcb81710b8ac5394c74f95"
     },
     "html/features/mechanical/photovoltaics.js": {
-      "bytes": 9812,
+      "bytes": 14747,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "974f65d1b0b69ed757edc8c51fc31951a3578861d8f63101c32591ffd414f999"
+      "sha256": "b973a98cba661ca6a59e30006fde44371a346824d77c962b689c194a37858279"
     },
     "html/features/mechanical/pumps.js": {
       "bytes": 9031,
@@ -1081,9 +1081,9 @@
       "sha256": "54c8c05e2cede4d1d8cd80dd80b1316a4799c12bbb6bc47c6247305dbe919115"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
-      "bytes": 27358,
+      "bytes": 28993,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "8f87b02ed59f67eb2921c72ef9ba7bc6e4cfdf95009008ce0f1cc31a49338914"
+      "sha256": "9fc09dda5204641eced301296cc370e6d287b52473abb9d82a12a0767559fea1"
     },
     "python/ph_composer_translation/contract/piping_records.py": {
       "bytes": 7613,
@@ -1141,9 +1141,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 51293,
+      "bytes": 52280,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "c02219acd4a621c322c75d8a2e56a3b0442bbd101daa7e01e6497346df4ab9da"
+      "sha256": "8ab31101a89bec5494da7c9e8faaebb9482f90ec1bb79cb0ad4eb0952991ddf2"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,
