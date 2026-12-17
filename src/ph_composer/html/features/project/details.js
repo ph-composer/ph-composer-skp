@@ -23,8 +23,9 @@ function (ui, RecordForm, snapshot, SourceCards) {
     { id: "designer", title: "Designer", fields: CONTACT, note: "The responsible person in METr and WUFI-Passive." }];
   var LEAVES = "These are people's names and addresses. They are saved in this SketchUp file and leave with every " +
     "export: the HBJSON and any METr or WUFI-Passive file made from it.";
-  var STAYS = "The Export report, the log, support reports and feedback do not show them. An agent you connect " +
-    "through Agent Access can read them.";
+  var STAYS = "The Export report lists the fields written and shows no value, but its file embeds a copy of the " +
+    "HBJSON. The log, support reports and feedback never hold them. An agent you connect through Agent Access can " +
+    "read them.";
   var METR_NAME = "METr has a project name of its own that an export cannot set. It reads Project until you type " +
     "one in METr.";
   var KEPT = " What you typed is kept. Check it, then save again.";

@@ -13,8 +13,10 @@ the model on your computer. PH-Composer has no background telemetry or automatic
 
 Names, addresses, phone numbers and emails you enter under **Project details** are saved in the `.skp`
 file. They leave your computer only in a file you share: the `.skp`, the HBJSON, or a METr or
-WUFI-Passive file made from it. The Export report, the log, support reports and feedback do not contain
-them. An agent you connect through Agent Access can read them when it asks for them.
+WUFI-Passive file made from it. The Export report beside the HBJSON lists which fields were written and
+shows no value, but its file embeds a copy of the HBJSON for other tools, so it holds them too. The log,
+support reports and feedback do not contain them. An agent you connect through Agent Access can read
+them when it asks for them.
 
 When you choose **Check for updates**, SketchUp makes a GET request to
 `https://ph-composer.com/latest.json`. GitHub receives normal connection information, including your

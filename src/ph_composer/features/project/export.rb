@@ -4,16 +4,17 @@ module PhComposer
   module Project
     # The project details export section: one record with the entered fields, or none, for the Python section that
     # sets them on honeybee-ph's project team (python/ph_composer_translation/project_sections.py). The HBJSON and
-    # the files made from it carry the names and addresses. The result document, and so the Export report, says
-    # only which fields were written.
+    # the files made from it carry the names and addresses. The result document, and so the Export report's text,
+    # says only which fields were written; the report file embeds the canonical HBJSON as it does for every run.
     module DetailsExport
       SECTION = "#{FEATURE_ID}.export.details"
       PREFLIGHT = "#{FEATURE_ID}.export_preflight"
       ID = "Project"
       NONE_ENTERED = "None are entered. METr and WUFI-Passive open with the building, client, owner and responsible " \
                      "person blank."
-      WRITTEN = "The HBJSON and every file made from it hold what was entered for these fields. This report does not " \
-                "show it. METr and WUFI-Passive call the designer the responsible person."
+      WRITTEN = "The HBJSON and every file made from it hold what was entered for these fields. This page does not " \
+                "show it, but this file embeds a copy of the HBJSON, so it holds it too. METr and WUFI-Passive " \
+                "call the designer the responsible person."
 
       module_function
 

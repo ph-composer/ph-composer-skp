@@ -107,6 +107,23 @@ class ProjectDetailsTest < PhComposerTestCase
     assert_equal "record.unreadable", query("export_preflight").fetch("findings").first.fetch("code")
   end
 
+  # The report's text names fields. Its file embeds the result, and so the canonical HBJSON, as for every run.
+  def test_the_report_file_holds_the_details_only_in_its_embedded_hbjson
+    result = { "schema_version" => 1, "run_id" => "project", "state" => "complete",
+               "summary" => { "objects" => 1, "unavailable" => 0, "findings" => 0, "publishable" => true },
+               "sections" => [], "findings" => [],
+               "canonical_model" => { "hbjson" => JSON.generate("properties" => { "team" => SECRETS["client_name"] }),
+                                      "rooms" => 1, "faces" => 6, "surface_pairs" => 0 },
+               X::SECTION => { "fields_written" => ["client_name"] } }
+
+    html = Export::Report.render(result)
+
+    text, embedded = html.split(%(<script id="#{Export::Report::RESULT_ELEMENT_ID}"), 2)
+    assert_includes text, "<td>Client</td><td>Name</td>"
+    refute_match(/zzyzx/i, text)
+    assert_match(/Zzyzx client name/, embedded)
+  end
+
   def test_the_report_names_the_fields_written_and_shows_no_value
     written = report("fields_written" => %w[building_name client_name client_post_code])
 
@@ -136,6 +153,8 @@ class ProjectDetailsTest < PhComposerTestCase
     %w[discover context export_preflight].each { |tool| answers[tool] = call(reader, tool) }
     answers["describe get"] = call(reader, "describe", "name" => named)
     answers["describe update"] = call(reader, "describe", "name" => "#{PREFIX}.details.update")
+    clear = { "values" => { "client_name" => nil }, "expected_values" => SECRETS.slice("client_name") }
+    answers["preview"] = call(reader, "preview", "name" => "#{PREFIX}.details.update", "params" => clear)
     answers["log"] = PhComposer::Diagnostics.tail
     answers["support report"] = PhComposer::SupportReport.capture
     answers["feedback"] = PhComposer::Feedback.context("request_id" => "feedback:1", "active_tab" => "climate",

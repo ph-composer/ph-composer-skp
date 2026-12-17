@@ -37,7 +37,8 @@ the left show each part's state; at a narrow panel width they become one list ab
 
    These are people's names and addresses. They are saved in the SketchUp file and leave with every export:
    the HBJSON, and any METr or WUFI-Passive file made from it. The Export report lists which fields were
-   written and does not show what they hold.
+   written and shows no value, but its file embeds a copy of the HBJSON, so share it as you would the
+   HBJSON.
 
    Four of METr's project fields cannot be set from PH-Composer, so enter them in METr: the project name,
    which reads Project until you change it, the year of construction, **Owner = Client** and the responsible

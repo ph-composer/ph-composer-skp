@@ -607,9 +607,11 @@ since the last would stop every export at the artifact guard. Refusals and findi
 value.
 
 These are personal details. They leave in the HBJSON, on honeybee-ph's project team, and in the files made from it. The
-result document and the Export report carry the names of the fields written (`fields_written`), never a value, and
-nothing puts one in the log, a support report, feedback or another query's answer (`tests/project_details_test.rb`
-reads every query a read-only agent can run without arguments). The export section `ph_composer.project.export.details`
+result document carries the names of the fields written (`fields_written`), never a value, and the Export report's
+text shows only those names; the report file still embeds the canonical HBJSON in its result element, as for every run,
+so it holds the values as the HBJSON beside it does. Nothing puts one in the log, a support report, feedback or another
+query's answer (`tests/project_details_test.rb` reads every query and preview a read-only agent can run without
+arguments). The export section `ph_composer.project.export.details`
 (Python `project_sections.py`, attached at `MODEL`) writes one record with the entered fields, or none.
 
 The fields are the ones the pinned PHX writes to METr's `projD` and WUFI-Passive's `ProjectData`
