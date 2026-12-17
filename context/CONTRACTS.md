@@ -2509,7 +2509,10 @@ overlay (`Grade::Lines`, a second `Faces::LocateHighlight`): on each wall cut, s
 that has a line, dashed, along the edges its pieces below and above share, so it stops at the outline and its
 holes. A selection change, a Locate or a panel click leaves it. `grade.hide`, a committed change, an Undo, a Redo
 and another Model shown clear it. `ph_composer.zones.grade.select_ground` selects every Ground wall the plan reads,
-as `faces.select` does. None changes the Model.
+as `faces.select` does, and counts in `not_selected` those the selection did not take: SketchUp selects nothing
+outside the context open for editing ([measured host behavior](SKETCHUP_HOST_BEHAVIOR.md)). The dialog sends it
+the grade and Zones alone, because the split saved which walls are left out and leaving out a cut wall joins the
+piece the split named. None changes the Model.
 
 `ph_composer.zones.grade.split` takes the same `grade`, `zones`, `exempt` and `include`, and an optional
 `expected_grade`, the saved grade as the caller read it; a different one refuses with `target.changed`. A locked

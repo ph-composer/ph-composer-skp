@@ -35,7 +35,10 @@ module PhComposer
           "left" => Shapes::COUNT.merge("description" => "Lines drawn dashed, on walls left whole.")
         }).freeze
         SELECT_RESULT = Shapes.object({
-          "selected" => Shapes::COUNT.merge("description" => "Ground walls selected.")
+          "selected" => Shapes::COUNT.merge("description" => "Ground walls selected."),
+          "not_selected" => Shapes::COUNT.merge(
+            "description" => "Ground walls SketchUp did not select: those outside the context open for editing."
+          )
         }).freeze
         SELECTION_RESULT = Shapes.object({
           "surface" => { "type" => "array", "items" => PATH,

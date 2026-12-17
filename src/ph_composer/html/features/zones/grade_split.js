@@ -37,7 +37,7 @@ function (ui, requests, unitField, fields, units) {
     this.splitting = requests.channel(session, function (type, payload) {
       send(type, Object.assign({}, payload, { expected_revision: self.revision }));
     }, "grade_split");
-    this.dialog = null; this.timer = null; this.asked = {}; this.revision = null;
+    this.dialog = null; this.timer = null; this.asked = {}; this.revision = null; this.selecting = null;
   }
 
   GradeSplit.prototype.active = function () { return Boolean(this.dialog); };
@@ -169,6 +169,7 @@ function (ui, requests, unitField, fields, units) {
   /* Each snapshot: the answers asked for, the split's outcome, and a Model that moved under the open dialog. */
   GradeSplit.prototype.consume = function (state) {
     this.currentRevision = state.revision;
+    this.selected(state);
     var outcome = this.splitting.consume(state);
     if (!this.dialog) return;
     if (outcome) return this.settled(outcome);
@@ -267,10 +268,32 @@ function (ui, requests, unitField, fields, units) {
       this.paint();
       return;
     }
-    var params = this.params(), cut = outcome.value.summary.cut, self = this;
+    // The split saved which walls are left out, and joined any piece it named, so the grade and the Zones are all
+    // Select Ground walls reads.
+    var params = this.params(), cut = outcome.value.summary.cut, self = this, ground = { grade: params.grade };
+    if (params.zones) ground.zones = params.zones;
     this.close();
     this.notice((cut ? "Split " + plural(cut, "wall", "walls") : "Walls set") + ".", "success",
-      { label: "Select Ground walls", run: function () { self.viewport.send(PREFIX + "select_ground", params); } });
+      { label: "Select Ground walls", run: function () {
+        self.selecting = self.viewport.send(PREFIX + "select_ground", ground);
+      } });
+  };
+
+  /* Select Ground walls answered, the dialog open or not. A refusal is the panel's to say; here, a Ground wall
+     SketchUp did not select, or none to select. */
+  GradeSplit.prototype.selected = function (state) {
+    var id = this.selecting, result = id && state.ui && state.ui.viewResults && state.ui.viewResults[id];
+    if (!result || !this.viewport.matches(result, id)) return;
+    this.selecting = null;
+    var value = result.outcome.status === "completed" && result.outcome.value;
+    if (!value) return;
+    if (value.not_selected) {
+      this.notice("Selected " + value.selected + " of " + plural(value.selected + value.not_selected,
+        "Ground wall", "Ground walls") + ". SketchUp selects only in the Group open for editing; close it to " +
+        "select the other " + value.not_selected + ".", "warning");
+    } else if (!value.selected) {
+      this.notice("There are no Ground walls in these Zones.", "warning");
+    }
   };
 
   /* Cancel, the close icon and Escape: nothing is written, and the line goes. */
@@ -289,7 +312,7 @@ function (ui, requests, unitField, fields, units) {
   /* The panel left this Model: forget every question and the dialog with them. */
   GradeSplit.prototype.dispose = function () {
     this.stopWaiting();
-    this.reads.reset(); this.viewport.reset(); this.splitting.reset();
+    this.reads.reset(); this.viewport.reset(); this.splitting.reset(); this.selecting = null;
     if (this.dialog) {
       this.heightField.dispose();
       this.dialog.closeModal();
