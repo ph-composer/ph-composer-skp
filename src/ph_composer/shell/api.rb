@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 143
+    MINOR = 144
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -873,7 +873,13 @@ module PhComposer
                     "exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: " \
                     "existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives " \
                     "it as result.export.dehumidification, and the export's heat_pumps rows add " \
-                    "dehumidification_used, dehumidification_cop and dehumidification_cop_entered." }
+                    "dehumidification_used, dehumidification_cop and dehumidification_cop_entered." },
+      { "minor" => 144, "date" => "2026-12-16",
+        "change" => "ph_composer.project is new: ph_composer.project.details.get answers the building's name and " \
+                    "address and the client's, owner's and designer's names and contact details, the only query " \
+                    "that does, and details.update sets any of them, answering the names of the entered fields. " \
+                    "Every export carries them on honeybee-ph's project team in the section " \
+                    "ph_composer.project.export.details, whose result names the fields written." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

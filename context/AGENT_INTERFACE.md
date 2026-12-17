@@ -369,6 +369,8 @@ A pair it makes stays `current` when a straight edge of either Face gains or los
 unless its Faces already had such a vertex when it was solved.
 Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as Interior; `ph_composer.climate.folders.add`
 needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
+Since API 1.144 `ph_composer.project.details.get` and `.update` read and set the project details, and no other query
+answers them.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
