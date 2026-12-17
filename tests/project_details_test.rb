@@ -4,7 +4,7 @@ require_relative "test_helper"
 
 # The Model's project details (context/CONTRACTS.md, "Project details"): one settings dictionary of names and
 # contact details that leaves with the export and shows nowhere else. SECRETS holds one invented value per field,
-# so a test can look for any of them.
+# so a test can look for any of the text ones; the year and Owner = Client are not text.
 class ProjectDetailsTest < PhComposerTestCase
   include FixtureFiles
 
@@ -15,7 +15,8 @@ class ProjectDetailsTest < PhComposerTestCase
   AgentAccess = PhComposer::AgentAccess
   # The fields and their limit, which the panel module and the Python section hold their own lists to.
   FIELDS = File.join(TESTS_ROOT, "fixtures", "project", "fields.json")
-  SECRETS = DETAILS::FIELDS.to_h { |field| [field, "Zzyzx #{field.tr('_', ' ')}"] }.freeze
+  SECRETS = DETAILS::FIELDS.to_h { |field| [field, "Zzyzx #{field.tr('_', ' ')}"] }
+                           .merge(DETAILS::YEAR => 1931, DETAILS::OWNER_IS_CLIENT => true).freeze
 
   def setup
     super
@@ -37,7 +38,8 @@ class ProjectDetailsTest < PhComposerTestCase
     address = %w[name street city post_code]
     contact = address + %w[telephone email]
 
-    assert_equal({ "building" => address, "client" => contact, "owner" => address, "designer" => contact },
+    assert_equal({ "project" => %w[name], "building" => address + %w[year_constructed], "client" => contact,
+                   "owner" => address + %w[is_client], "designer" => contact + %w[license_number] },
                  DETAILS::PARTIES.transform_values(&:fields))
     write_or_compare(FIELDS, "fields" => DETAILS::FIELDS, "max_length" => DETAILS::MAX_LENGTH)
   end
@@ -84,6 +86,21 @@ class ProjectDetailsTest < PhComposerTestCase
     assert_equal %w[params.invalid] * 2, ["", "x" * 201].map { |text| update("building_name" => text).fetch("code") }
     assert_nil DETAILS::SETTINGS.store.read(@model)
     assert_equal "committed", update("building_name" => "12/14 Example St & Co., Zoë's House").fetch("effect")
+  end
+
+  # The year is a whole number of four digits, and Owner = Client is true or not entered: false would read as entered.
+  def test_the_year_and_owner_is_client_take_only_their_own_values
+    [{ DETAILS::YEAR => "1931" }, { DETAILS::YEAR => 999 }, { DETAILS::YEAR => 19_310 },
+     { DETAILS::OWNER_IS_CLIENT => false }, { DETAILS::OWNER_IS_CLIENT => "yes" }].each do |values|
+      refute_equal "committed", update(values).fetch("effect", nil), values.inspect
+    end
+    assert_nil DETAILS::SETTINGS.store.read(@model)
+
+    result = update(SECRETS.slice(DETAILS::YEAR, DETAILS::OWNER_IS_CLIENT))
+
+    assert_equal "committed", result.fetch("effect")
+    assert_equal [DETAILS::YEAR, DETAILS::OWNER_IS_CLIENT], result.dig("value", "entered")
+    assert_equal SECRETS.slice(DETAILS::YEAR, DETAILS::OWNER_IS_CLIENT), details.compact
   end
 
   def test_the_export_record_holds_the_entered_fields_and_a_model_with_none_leaves_no_record
@@ -139,7 +156,7 @@ class ProjectDetailsTest < PhComposerTestCase
   end
 
   # Every read a read-only agent can make with no arguments, every general tool and everything PH-Composer writes
-  # down or sends about itself, after all twenty fields were set and one refusal was made. The one place that
+  # down or sends about itself, after every field was set and one refusal was made. The one place that
   # answers the values is the query named for them.
   def test_only_the_query_named_for_them_answers_the_details
     update(SECRETS)

@@ -431,14 +431,14 @@
       "sha256": "d5f44783da4d18a705b0c8007c703c47caa6cbb67f5be55ce17239bab52aa894"
     },
     "html/features/project/details.js": {
-      "bytes": 10466,
+      "bytes": 12518,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "043805a3c60189421f8f26140f443d8af954b60b2f0615210a61f26e5112fbb4"
+      "sha256": "8905d92466e8c69472768edf503786d68852b9b71e80a363caf055694e66a96d"
     },
     "html/features/project/project.css": {
-      "bytes": 1631,
+      "bytes": 1812,
       "mime": "text/css; charset=utf-8",
-      "sha256": "ade966ea243232c0651587c290c7b07af0a4b1f731b6196beda68846ba11143c"
+      "sha256": "acc6ef0e20427f2cb885049399bcb8d8855769b7eb29b4e8652246fe00c1e356"
     },
     "html/features/spaces/actions.js": {
       "bytes": 18568,
@@ -1131,9 +1131,9 @@
       "sha256": "88614291c08704af904eb256e9a4d3207611f2e6570291e3a0ab5e7495f1fb3a"
     },
     "python/ph_composer_translation/project_sections.py": {
-      "bytes": 3382,
+      "bytes": 4735,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "55dc525d4cbc3a787e43a9da1f0d6ebff56df9da03356b9b75e61ba6231f0c90"
+      "sha256": "10317ea40743017c76c7539c443dc7de602b197d4cc1b3c2a858e43648283c9b"
     },
     "python/ph_composer_translation/result.py": {
       "bytes": 3572,
@@ -1210,10 +1210,10 @@
       "mime": "application/octet-stream",
       "sha256": "384ff7552c131cc700b6c86f85afa39dfba1f7a3037bdb43e380d1a0f2de34e0"
     },
-    "vendor/wheels/honeybee_ph-1.33.86-py3-none-any.whl": {
-      "bytes": 230680,
+    "vendor/wheels/honeybee_ph-1.33.88-py3-none-any.whl": {
+      "bytes": 230884,
       "mime": "application/octet-stream",
-      "sha256": "244e064de15b6bab38f12f873a60cc1cbf79d94fb22eaee99ae05c5f0f86e33e"
+      "sha256": "5a89ddfc6bec58d003d9d8ba4c9b3ba349858513b6511072e597a9cf56502196"
     },
     "vendor/wheels/honeybee_standards-2.0.7-py2.py3-none-any.whl": {
       "bytes": 11109,
@@ -1240,10 +1240,10 @@
       "mime": "application/octet-stream",
       "sha256": "ee9963cf573d82401e8fba78ecbb7d6dc267835ae4a81bf33ed4ddf1206d4dbd"
     },
-    "vendor/wheels/phx-1.61.22-py3-none-any.whl": {
-      "bytes": 491962,
+    "vendor/wheels/phx-1.61.25-py3-none-any.whl": {
+      "bytes": 492544,
       "mime": "application/octet-stream",
-      "sha256": "3139ddd130bbf95cc251d4ba753b5769d7818c8765f3fe0be472cca634066af4"
+      "sha256": "cfe94180da39b67af69013ef4557d37b33289c2eb82b149bc1d20e63e08b9296"
     }
   },
   "gates": {
@@ -1331,21 +1331,21 @@
     },
     {
       "copyright_holder": "Package contributors (see bundled wheel license)",
-      "filename": "honeybee_ph-1.33.86-py3-none-any.whl",
+      "filename": "honeybee_ph-1.33.88-py3-none-any.whl",
       "license": "GPL-3.0-or-later",
       "name": "honeybee-ph",
-      "sha256": "244e064de15b6bab38f12f873a60cc1cbf79d94fb22eaee99ae05c5f0f86e33e",
-      "source": "https://files.pythonhosted.org/packages/dd/df/89b09667c866c10bf441a8e42830e0ca09d52ad3bd45d643b356c302be8c/honeybee_ph-1.33.86-py3-none-any.whl",
-      "version": "1.33.86"
+      "sha256": "5a89ddfc6bec58d003d9d8ba4c9b3ba349858513b6511072e597a9cf56502196",
+      "source": "https://files.pythonhosted.org/packages/2a/34/997684a50b499223a08bdb88fb73418d28406fbf4d7d3db7097680c15222/honeybee_ph-1.33.88-py3-none-any.whl",
+      "version": "1.33.88"
     },
     {
       "copyright_holder": "PH-Tools",
-      "filename": "phx-1.61.22-py3-none-any.whl",
+      "filename": "phx-1.61.25-py3-none-any.whl",
       "license": "GPL-3.0-or-later",
       "name": "phx",
-      "sha256": "3139ddd130bbf95cc251d4ba753b5769d7818c8765f3fe0be472cca634066af4",
-      "source": "https://files.pythonhosted.org/packages/73/34/b780b831c8e2fc60cd43307c2694650102135f1540baaf21703fb1f36b83/phx-1.61.22-py3-none-any.whl",
-      "version": "1.61.22"
+      "sha256": "cfe94180da39b67af69013ef4557d37b33289c2eb82b149bc1d20e63e08b9296",
+      "source": "https://files.pythonhosted.org/packages/8c/2d/ac1dec5e9d7d93be3a1dac9b84236f3c37eea36824175839d4c4352b66bd/phx-1.61.25-py3-none-any.whl",
+      "version": "1.61.25"
     }
   ],
   "pyodide": {
@@ -1433,7 +1433,7 @@
     "honeybee_core-1.64.65-py3-none-any.whl",
     "honeybee_energy-1.123.23-py3-none-any.whl",
     "ph_units-1.5.38-py3-none-any.whl",
-    "honeybee_ph-1.33.86-py3-none-any.whl",
-    "phx-1.61.22-py3-none-any.whl"
+    "honeybee_ph-1.33.88-py3-none-any.whl",
+    "phx-1.61.25-py3-none-any.whl"
   ]
 }

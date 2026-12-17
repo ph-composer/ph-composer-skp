@@ -1170,12 +1170,14 @@
     design: { heating_99_c: -17.2, cooling_1_c: 30.1, design_temperature_source: "ASHRAE 2021, nearest station" } } };
 
   // The project details: none entered, and every field of three parties, one value at its longest. Invented names.
-  var EMPTY_PROJECT = {};
+  var EMPTY_PROJECT = { project_name: null, building_year_constructed: null, owner_is_client: null,
+    designer_license_number: null };
   ["building", "client", "owner", "designer"].forEach(function (party) {
     ["name", "street", "city", "post_code"].concat(party === "client" || party === "designer" ?
       ["telephone", "email"] : []).forEach(function (field) { EMPTY_PROJECT[party + "_" + field] = null; });
   });
   FIXTURES.climateproject = { parts: [], climate: FIXTURES.climateset.climate, project: {
+    project_name: "Example Project", building_year_constructed: 1931, designer_license_number: "PE-0000",
     building_name: "Example House", building_street: "12 Sample Street", building_city: "Northfield",
     building_post_code: "00000", client_name: "Alder Example", client_street: "34 Invented Road",
     client_city: "Northfield", client_post_code: "00000", client_telephone: "555-0100",

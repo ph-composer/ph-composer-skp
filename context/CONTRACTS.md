@@ -598,9 +598,11 @@ and `ph_composer.climate.summary` (the Climate tab's cards). The codes are publi
 
 ### Project details
 
-`ph_composer.project` (`features/project/`) keeps the building's name and address and the client's, owner's and
-designer's names and contact details in one dictionary, `ph_composer.project_details`: twenty free-text fields such as
-`client_post_code`, each null until entered and at most 200 characters. `ph_composer.project.details.get` answers them,
+`ph_composer.project` (`features/project/`) keeps the project's name, the building's name, address and year of
+construction, the client's, owner's and designer's names and contact details, Owner = Client and the designer's license
+number in one dictionary, `ph_composer.project_details`, each field null until entered. Twenty-two are free text such as
+`client_post_code`, at most 200 characters; `building_year_constructed` is a whole number from 1000 to 9999, and
+`owner_is_client` is true or null, never false, so a field that holds a value is one the user entered. `ph_composer.project.details.get` answers them,
 and it alone; `details.update` sets any of them in one Undo step, guards each with `expected_values` and answers only
 the names of the entered fields. A blank text, a control character and a text that reads as a file location are refused,
 since the last would stop every export at the artifact guard. Refusals and findings name the field and never repeat its
@@ -616,8 +618,9 @@ arguments). The export section `ph_composer.project.export.details`
 
 The fields are the ones the pinned PHX writes to METr's `projD` and WUFI-Passive's `ProjectData`
 (`tests/python/test_project_phx_round_trip.py`). Neither format has a phone or an email for the building or its owner.
-Four of METr's fields have no carrier, so PH-Composer offers none: the project name (`pN`, which METr then shows as
-Project), the year of construction, "Owner = Client" and the responsible person's license number. The SKP's file name
+The project name, year of construction and Owner = Client go on honeybee-ph's `ProjectTeam` itself (`project_name`,
+`year_constructed`, `owner_is_client`), the rest on its four members. The project name reaches METr's `pN` only;
+WUFI-Passive has no field for it, and with none entered PHX writes no `pN` and METr shows Project. The SKP's file name
 is never exported in place of a name.
 
 The foundation's `ph_composer.model` dictionary holds the Model's own `user_data` and `extension_data`
@@ -1071,7 +1074,7 @@ it is 1. `HeatingCoverage` (`features/mechanical/heating_coverage.rb`, pure Ruby
 with a blend or an Electric Heater: the heaters' summed coverage, each heater once in each Segment it serves as PHX
 keys one device; `automatic`, 1 less that sum and never below 0; `entered`; the heat pump's share, the entered one else
 the automatic one, null when no blend exports; and the total. Shares are summed as the decimals entered and kept to
-fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.22 write each share to METr unrounded, so the sum METr reads
+fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.25 write each share to METr unrounded, so the sum METr reads
 is 1 to within a double's last place. Cooling coverage stays 1.0 whatever heaters serve the Segment. The entered share
 is the structured extension `ph_composer.mechanical.segment_heat_pump` (schema version 1, required) on the Segment
 record (`features/mechanical/segment/heat_pump.rb`): `heating_coverage`, 0 to 1 or null, beside the two dehumidification
@@ -1093,7 +1096,7 @@ blend exports: `used`, only where the blend cools and the switch is on; `annual_
 cool never dehumidifies, because PHX reads a heat pump with any cooling part used as a cooling device. No finding is
 raised for it or for a switch turned off.
 
-PHX 1.61.22 writes the three to METr as `dehumC`, `dcopC` and `udhlC`, and to WUFI-Passive as `Dehumidification`,
+PHX 1.61.25 writes the three to METr as `dehumC`, `dcopC` and `udhlC`, and to WUFI-Passive as `Dehumidification`,
 `DehumdificationCOP` and `UsefullDehumidificationHeatLoss`. Neither format has a capacity or a coverage for it: each
 mechanical system has one switch and one COP. A heat pump's own dehumidification usage (`uHWCVHD`, `UsedFor_Dehumidification`)
 stays false, as it does in files WUFI-Passive saves with dehumidification on. PH-Composer has no other device that
@@ -2672,7 +2675,7 @@ and a copy on each Space row; `ph_composer.spaces.clear_zone_airflows` (From Pro
 By Program in one Undo step. Room ventilation is never written from Space rates. A Zone exported with no
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
-["metr"]`) on those rows: the pinned PHX 1.61.22 fails the conversion with `ZeroDivisionError` while it builds the
+["metr"]`) on those rows: the pinned PHX 1.61.25 fails the conversion with `ZeroDivisionError` while it builds the
 project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts.
 `space.offset_from_zone` and the record's flag mark a Space drawn outside the plan rectangle round its Zone's own
 Faces by more than a wall's thickness and 10 mm: the thickest Assembly on the Zone's Wall Faces
