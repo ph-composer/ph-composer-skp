@@ -36,6 +36,14 @@ FI-01, 2026-12-16. None changes a decision above; each is the nearest working fo
   missing-value warning still shows and the two Ground warnings are left out; the check that owns the refusal names it.
 - PHX stays at 1.61.22, which already writes foundations on the heated zone only.
 
+## Changes in FI-02
+
+| Id | Change | Why |
+| --- | --- | --- |
+| FI-C1 | Assemblies' export section already registered a projection, each Assembly's thickness by id, which Zones reads for `wall_thickness_m`. FI-02 widens that one to `{assembly_id, r_construction_m2k_w, thickness_m}`, and Zones maps it to the thickness | A section registers one projection, and a second reader of the same records would read them twice |
+| FI-C2 | `segment.get` does not read the Model. Its `interfaces` give the entered values and defaults, and its description points to `segment.suggest`; the checks and the export do read the Model, through the same `Segment.resolve` | Reading the Model captures a snapshot of the whole Model, which a settings read should not (FI-D13) |
+| FI-C3 | Where the floors cannot be shared out (two interfaces other than a Heated basement and one more, or three), every value from the Model is left unfound, the depth and wall U-value included | The plan named the floor values only. Two Heated basements would otherwise each get the same depth and wall U-value |
+
 ## Not settled
 
 - What METr does today with the copy on an attached zone. SketchUp and METr were not available for this plan.

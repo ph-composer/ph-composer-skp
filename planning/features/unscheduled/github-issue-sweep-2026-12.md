@@ -83,7 +83,7 @@ ships the published formulas and typed limits, and takes location values from th
 
 | Order | Issue | What has to be decided | Priority | State |
 | --- | --- | --- | --- | --- |
-| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Planned: [foundation-interface](foundation-interface/README.md). Upstream FI-U1 merged: [PHX#233](https://github.com/PH-Tools/PHX/pull/233) (1.61.22). FI-01, [PR #832](https://github.com/ph-composer/ph-composer-skp/pull/832): up to three interfaces on a Building Segment, entered through Agent Access, checked by the Export tab and exported to METr on the heated zone only; FI-02 and FI-03 not started |
+| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Planned: [foundation-interface](foundation-interface/README.md). Upstream FI-U1 merged: [PHX#233](https://github.com/PH-Tools/PHX/pull/233) (1.61.22). FI-01, [PR #832](https://github.com/ph-composer/ph-composer-skp/pull/832): up to three interfaces on a Building Segment, entered through Agent Access, checked by the Export tab and exported to METr on the heated zone only. FI-02, [PR #835](https://github.com/ph-composer/ph-composer-skp/pull/835): a blank value follows the Model at every export (floor area, floor U-value and exposed perimeter, a Heated basement measured inside its walls with its depth and wall U-value), and `segment.suggest` gives the same numbers; FI-03 not started |
 | C2 | [#781](https://github.com/ph-composer/ph-composer-skp/issues/781) | Phius limits: typed limits first; whether the location table can ship in a public repository | P1 | Not started here. Upstream merged: [honeybee_ph#163](https://github.com/PH-Tools/honeybee_ph/pull/163) (1.33.84) and [PHX#232](https://github.com/PH-Tools/PHX/pull/232) (1.61.21), so a Segment can ask METr to calculate its limits. Typed limits with source notes come first |
 | C3 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Opaque doors and sleeves: a Window element or a new hosted type | P1 | Planned: [opaque-wall-elements](opaque-wall-elements/README.md). Upstream OE-U1 merged: [honeybee_ph#164](https://github.com/PH-Tools/honeybee_ph/pull/164) (1.33.85). OE-U2 is held for Ed, and the build needs PR #800 |
 | C4 | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) | Multifamily lighting and plug loads: inputs, common-area types, export form | P1 | Planned: [multifamily-loads](multifamily-loads/README.md), three stages, nothing upstream |
@@ -356,11 +356,25 @@ ships the published formulas and typed limits, and takes location values from th
      `{"interfaces": [{"type": "slab_on_grade", "values": {"floor_area_m2": 50, "floor_u_w_m2k": 0.2,
      "exposed_perimeter_m": 30}}]}` through `ph_composer.zones.save_segment_settings`: the warning goes, and one Undo
      brings it back.
-  2. Set `floor_u_w_m2k` to null: `foundation_interface.value_missing` names the floor U-value, and the METr file has no
-     foundation. Put 0.2 back and export METr: the heated zone's `lFoundPH` holds one entry with `typFound` 3,
+  2. Since FI-02 a null value follows the Model, so save two Slab on grade interfaces, the second with
+     `floor_u_w_m2k` null: `foundation_interface.value_missing` names the floor U-value and says two interfaces could
+     cover these floors, and the METr file holds only the first. Remove the second and export METr: the heated zone's `lFoundPH` holds one entry with `typFound` 3,
      `flSArea` 50, `posPerIns` 1 and `flSlabTs` 6.
   3. Load that METr file by hand (do not store it) and calculate. The case lists one Slab on grade with those values.
      Give one Wall an Attached zone, export and load again: the attached zone lists no foundation.
+- #782 FI01 (FI-02, [PR #835](https://github.com/ph-composer/ph-composer-skp/pull/835)), bridge only, on a synthetic model: two Zones side by side in one Building Segment,
+  each 5 m by 8 m by 2.5 m (10 m by 8 m together), floors and outside Walls Ground, the shared Wall a Surface pair,
+  ceilings Outdoors, and one Assembly 0.3 m thick on every Face. Read its construction resistance R from the Assembly
+  editor's thermal block (`r_construction_m2k_w`).
+  1. `ph_composer.foundation_interface.segment.suggest` with the Segment's id and `["heated_basement"]`:
+     `floor_area_m2` 69.56, `exposed_perimeter_m` 33.6, `depth_below_grade_m` 2.5, `floor_u_w_m2k` 1 / (R + 0.17)
+     and `wall_u_w_m2k` 1 / (R + 0.13) to 4 places, both Zone ids, `floor_count` 2, `wall_thicknesses_m` [0.3] and
+     `unreadable` null. With `["slab_on_grade"]`: 80 and 36.
+  2. Save that Heated basement with every value null and export METr: the heated zone's `lFoundPH` holds `flSArea`
+     69.56, `flPer` 33.6 and `bmentDepth` 2.5, and the report's Foundation table says Model for each value.
+  3. With the panel closed, time `segment.suggest` three times on the 200-Zone building-versions file (`large-v1`).
+     Offline it took 126 to 149 ms on a synthetic copy. Over 1 s, the plan reads only the Segment's Zones and their
+     neighbours.
 
 ## Host results, 2026-12-16
 
