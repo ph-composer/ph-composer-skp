@@ -1,8 +1,8 @@
 "use strict";
 
 /* Cross-language parity between the panel's JavaScript constants/decoders and the Ruby and Python
-   sources they mirror: Climate zones and Phius distance limit, Building Segment settings choices and
-   defaults, and the outline map's encoded polyline rings. */
+   sources they mirror: Climate zones and Phius distance limit, project details fields, Building Segment
+   settings choices and defaults, and the outline map's encoded polyline rings. */
 
 var assert = require("assert");
 var fs = require("fs");
@@ -30,6 +30,19 @@ test("climate zone labels and station distance limit match Ruby", function () {
 
   var vectors = readJson("tests/support/map_ring_vectors.json");
   assert.strictEqual(shared.DISTANCE_LIMIT_KM, vectors.radius_km);
+});
+
+test("project details fields and their length limit match Ruby", function () {
+  var context = { document: dom.buildDocument("") };
+  context.window = context;
+  var details = panelSource.start(context, ["features/project/details"])["features/project/details"];
+  var stored = readJson("tests/fixtures/project/fields.json"), fields = [];
+  details.PARTIES.forEach(function (party) {
+    party.fields.forEach(function (field) { fields.push(party.id + "_" + field); });
+  });
+
+  assert.deepStrictEqual(fields, stored.fields);
+  assert.strictEqual(details.MAX_LENGTH, stored.max_length);
 });
 
 test("Building Segment settings choices and defaults match Ruby fixtures", function () {

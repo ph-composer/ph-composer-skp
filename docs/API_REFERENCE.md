@@ -44016,6 +44016,383 @@ Example params:
 {}
 ```
 
+### `ph_composer.project.details.get`
+
+The Model's project details: the building's name and address, and the client's, owner's and designer's names and contact details, each null until entered. These are personal details; read them only when the user's request needs them. Owner: `ph_composer.project`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "building_name",
+    "building_street",
+    "building_city",
+    "building_post_code",
+    "client_name",
+    "client_street",
+    "client_city",
+    "client_post_code",
+    "client_telephone",
+    "client_email",
+    "owner_name",
+    "owner_street",
+    "owner_city",
+    "owner_post_code",
+    "designer_name",
+    "designer_street",
+    "designer_city",
+    "designer_post_code",
+    "designer_telephone",
+    "designer_email"
+  ],
+  "properties": {
+    "building_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building name; null when not entered."
+    },
+    "building_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building street; null when not entered."
+    },
+    "building_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building city; null when not entered."
+    },
+    "building_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Building postal code; null when not entered."
+    },
+    "client_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client name; null when not entered."
+    },
+    "client_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client street; null when not entered."
+    },
+    "client_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client city; null when not entered."
+    },
+    "client_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client postal code; null when not entered."
+    },
+    "client_telephone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client telephone; null when not entered."
+    },
+    "client_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Client email; null when not entered."
+    },
+    "owner_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner name; null when not entered."
+    },
+    "owner_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner street; null when not entered."
+    },
+    "owner_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner city; null when not entered."
+    },
+    "owner_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Owner postal code; null when not entered."
+    },
+    "designer_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer name; null when not entered."
+    },
+    "designer_street": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer street; null when not entered."
+    },
+    "designer_city": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer city; null when not entered."
+    },
+    "designer_post_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer postal code; null when not entered."
+    },
+    "designer_telephone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer telephone; null when not entered."
+    },
+    "designer_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Designer email; null when not entered."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.project.export_preflight`
+
+Whether the project details can be exported: a blocking row when they cannot be read. It repeats no name or address. Owner: `ph_composer.project`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "repairs"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "section",
+          "object_id",
+          "message",
+          "blocks_export"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record the finding is about."
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocks_export": {
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "description": "A view command that shows what the finding is about.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "checked",
+          "action",
+          "params"
+        ],
+        "description": "An action the export workflow offers to run before exporting.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "action": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.records.detail`
 
 One value of one stored record, exactly, as canonical JSON text in fragments: join every fragment's text in order, check its sha256 and parse it. Pass next_cursor back for the next fragment. Owner: `ph_composer.records`.
@@ -103546,6 +103923,463 @@ Example params:
   },
   "expected_values": {
     "default_program_id": "pgm_PHCDEFAULT01"
+  }
+}
+```
+
+### `ph_composer.project.details.update`
+
+Set any of the project details in one Undo step; null clears one. Each field given is guarded by its value in expected_values, which names the same fields; fields not given keep what is stored. Answers which fields are entered, not what they hold. Owner: `ph_composer.project`.
+
+Undo step: Change Project Details. Stores the details in this SKP. Every HBJSON and METr export carries them.
+
+Refuses: `record.unreadable`, `target.changed`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "values",
+    "expected_values"
+  ],
+  "properties": {
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "building_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building name; null when not entered."
+        },
+        "building_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building street; null when not entered."
+        },
+        "building_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building city; null when not entered."
+        },
+        "building_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building postal code; null when not entered."
+        },
+        "client_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client name; null when not entered."
+        },
+        "client_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client street; null when not entered."
+        },
+        "client_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client city; null when not entered."
+        },
+        "client_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client postal code; null when not entered."
+        },
+        "client_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client telephone; null when not entered."
+        },
+        "client_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client email; null when not entered."
+        },
+        "owner_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner name; null when not entered."
+        },
+        "owner_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner street; null when not entered."
+        },
+        "owner_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner city; null when not entered."
+        },
+        "owner_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner postal code; null when not entered."
+        },
+        "designer_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer name; null when not entered."
+        },
+        "designer_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer street; null when not entered."
+        },
+        "designer_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer city; null when not entered."
+        },
+        "designer_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer postal code; null when not entered."
+        },
+        "designer_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer telephone; null when not entered."
+        },
+        "designer_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer email; null when not entered."
+        }
+      },
+      "description": "The fields to set."
+    },
+    "expected_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "building_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building name; null when not entered."
+        },
+        "building_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building street; null when not entered."
+        },
+        "building_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building city; null when not entered."
+        },
+        "building_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Building postal code; null when not entered."
+        },
+        "client_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client name; null when not entered."
+        },
+        "client_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client street; null when not entered."
+        },
+        "client_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client city; null when not entered."
+        },
+        "client_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client postal code; null when not entered."
+        },
+        "client_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client telephone; null when not entered."
+        },
+        "client_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Client email; null when not entered."
+        },
+        "owner_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner name; null when not entered."
+        },
+        "owner_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner street; null when not entered."
+        },
+        "owner_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner city; null when not entered."
+        },
+        "owner_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Owner postal code; null when not entered."
+        },
+        "designer_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer name; null when not entered."
+        },
+        "designer_street": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer street; null when not entered."
+        },
+        "designer_city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer city; null when not entered."
+        },
+        "designer_post_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer postal code; null when not entered."
+        },
+        "designer_telephone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer telephone; null when not entered."
+        },
+        "designer_email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Designer email; null when not entered."
+        }
+      },
+      "description": "The same fields as last read; a change refuses."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entered"
+  ],
+  "properties": {
+    "entered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "building_name",
+          "building_street",
+          "building_city",
+          "building_post_code",
+          "client_name",
+          "client_street",
+          "client_city",
+          "client_post_code",
+          "client_telephone",
+          "client_email",
+          "owner_name",
+          "owner_street",
+          "owner_city",
+          "owner_post_code",
+          "designer_name",
+          "designer_street",
+          "designer_city",
+          "designer_post_code",
+          "designer_telephone",
+          "designer_email"
+        ]
+      },
+      "description": "The fields that now hold a value, by name only."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "values": {
+    "building_name": "Example House",
+    "client_name": "A. Client"
+  },
+  "expected_values": {
+    "building_name": null,
+    "client_name": null
   }
 }
 ```

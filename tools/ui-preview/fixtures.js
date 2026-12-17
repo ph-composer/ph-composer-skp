@@ -1169,6 +1169,22 @@
     site: { latitude_deg: 42.75, longitude_deg: -73.8, elevation_m: 84, climate_zone: 15, hours_from_utc: -5 },
     design: { heating_99_c: -17.2, cooling_1_c: 30.1, design_temperature_source: "ASHRAE 2021, nearest station" } } };
 
+  // The project details: none entered, and every field of three parties, one value at its longest. Invented names.
+  var EMPTY_PROJECT = {};
+  ["building", "client", "owner", "designer"].forEach(function (party) {
+    ["name", "street", "city", "post_code"].concat(party === "client" || party === "designer" ?
+      ["telephone", "email"] : []).forEach(function (field) { EMPTY_PROJECT[party + "_" + field] = null; });
+  });
+  FIXTURES.climateproject = { parts: [], climate: FIXTURES.climateset.climate, project: {
+    building_name: "Example House", building_street: "12 Sample Street", building_city: "Northfield",
+    building_post_code: "00000", client_name: "Alder Example", client_street: "34 Invented Road",
+    client_city: "Northfield", client_post_code: "00000", client_telephone: "555-0100",
+    client_email: "alder@example.com",
+    designer_name: "Sample Architects and Passive House Consultants of Northfield ".repeat(3).trim(),
+    designer_street: "56 Madeup Avenue", designer_city: "Northfield", designer_post_code: "00000",
+    designer_telephone: "555-0101",
+    designer_email: "a-rather-long-mailbox-name-for-a-narrow-panel@architects.example.com" } };
+
   // The outline map (P4c-07): the site set, with a Phius station attached nearby. Synthetic coordinates.
   FIXTURES.climatestation = { parts: [], climate: { site: FIXTURES.climateset.climate.site,
     station: { name: "Northfield Regional", latitude_deg: 42.82, longitude_deg: -73.62, elevation_m: 90 } } };
@@ -1817,6 +1833,7 @@
     names: Object.keys(FIXTURES),
     // The Spaces section summed again after the preview host writes rates, by the same rule as the fixtures.
     spacesSection: spacesSection,
+    emptyProject: EMPTY_PROJECT,
     fromQuery: function (search) {
       var match = /[?&]fixture=([a-z]+)/.exec(search || "");
       return FIXTURES[match && FIXTURES[match[1]] ? match[1] : "parts"];

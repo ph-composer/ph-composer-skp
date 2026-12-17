@@ -28,6 +28,7 @@ from ph_composer_translation.mechanical_segment_sections import MechanicalSegmen
 from ph_composer_translation.model_metadata import ModelMetadataSection
 from ph_composer_translation.model_sections import FaceSection, ZoneSection
 from ph_composer_translation.piping_sections import PipingSection
+from ph_composer_translation.project_sections import ProjectDetailsSection
 from ph_composer_translation.sections import Inputs
 from ph_composer_translation.shade_sections import ShadeSection
 from ph_composer_translation.site_sections import SiteSection
@@ -148,6 +149,7 @@ def test_model_sections_build_rooms_then_resolve_surface_pairs(monkeypatch: pyte
             SiteSection(),
             CertificationSection(),
             ModelMetadataSection(),
+            ProjectDetailsSection(),
             SpaceSection(),
             ThermalBridgeSection(),
             AirtightnessSection(),
@@ -191,6 +193,7 @@ def test_invalid_face_vocabulary_becomes_a_record_error(monkeypatch: pytest.Monk
             SiteSection(),
             CertificationSection(),
             ModelMetadataSection(),
+            ProjectDetailsSection(),
             SpaceSection(),
             ThermalBridgeSection(),
             AirtightnessSection(),
@@ -240,6 +243,7 @@ def test_surface_requires_an_available_reciprocal_counterpart(monkeypatch: pytes
             SiteSection(),
             CertificationSection(),
             ModelMetadataSection(),
+            ProjectDetailsSection(),
             SpaceSection(),
             ThermalBridgeSection(),
             AirtightnessSection(),
@@ -317,6 +321,7 @@ def test_explicit_and_reciprocal_omissions_preserve_inputs_and_publish_remaining
             SiteSection(),
             CertificationSection(),
             ModelMetadataSection(),
+            ProjectDetailsSection(),
             SpaceSection(),
             ThermalBridgeSection(),
             AirtightnessSection(),
@@ -377,6 +382,7 @@ def test_retired_face_with_no_boundary_is_a_nonblocking_reported_omission(monkey
                 SiteSection(),
                 CertificationSection(),
                 ModelMetadataSection(),
+                ProjectDetailsSection(),
                 SpaceSection(),
                 ThermalBridgeSection(),
                 AirtightnessSection(),
@@ -444,6 +450,7 @@ def test_malformed_omission_metadata_remains_a_blocker(
                 SiteSection(),
                 CertificationSection(),
                 ModelMetadataSection(),
+                ProjectDetailsSection(),
                 SpaceSection(),
                 ThermalBridgeSection(),
                 AirtightnessSection(),
@@ -485,6 +492,7 @@ def test_missing_boundary_without_explicit_omission_remains_a_blocker(monkeypatc
                 SiteSection(),
                 CertificationSection(),
                 ModelMetadataSection(),
+                ProjectDetailsSection(),
                 SpaceSection(),
                 ThermalBridgeSection(),
                 AirtightnessSection(),
@@ -528,6 +536,7 @@ def test_omitted_face_invalid_classification_still_blocks(monkeypatch: pytest.Mo
                 SiteSection(),
                 CertificationSection(),
                 ModelMetadataSection(),
+                ProjectDetailsSection(),
                 SpaceSection(),
                 ThermalBridgeSection(),
                 AirtightnessSection(),

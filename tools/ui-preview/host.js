@@ -19,6 +19,7 @@
   var ASSEMBLIES = "ph_composer.assemblies.assemblies";
   var TB = "ph_composer.thermal_bridges.";
   var CLIMATE = "ph_composer.climate.";
+  var PROJECT = "ph_composer.project.details";
   var MECHANICAL = "ph_composer.mechanical.";
   var PIPING = "ph_composer.piping.";
   var DUCTING = "ph_composer.ducting.";
@@ -106,6 +107,8 @@
       this.climate.design || {});
     this.climate.geolocation = this.climate.geolocation || { geolocated: false, latitude_deg: null,
       longitude_deg: null, hours_from_utc: null };
+    // The project details (features/project/details.rb): twenty fields, null until entered.
+    this.project = Object.assign({}, global.PhComposerPreviewFixtures.emptyProject, settings.project || {});
     // The climate data folders on this computer (features/climate/folders/), as `folders.list` answers them, and
     // the rows the folder chooser hands Add Folder and Locate in turn, then a cancel once they run out.
     this.climate.folders = this.climate.folders || [];
@@ -287,6 +290,7 @@
             segments: [], findings: [] })) },
         [CLIMATE + "site"]: { status: "completed", value: this.climateSite() },
         [CLIMATE + "design_temperatures"]: { status: "completed", value: this.climateDesign() },
+        [PROJECT]: { status: "completed", value: Object.assign({}, this.project) },
         [CLIMATE + "summary"]: { status: "completed", value: { site: this.climateSite().state,
           design_temperatures: { state: this.climateDesign().state, warning: this.climateDesign().warning },
           climate: this.climate.station ? { state: "complete", origin: "station",
@@ -1542,6 +1546,7 @@
     if (payload.name.indexOf(PIPING) === 0) return this.pipingAction(payload);
     if (payload.name.indexOf(DUCTING) === 0) return this.ductingAction(payload);
     if (payload.name.indexOf(CLIMATE) === 0) return this.climateAction(payload);
+    if (payload.name === PROJECT + ".update") return this.projectAction(payload);
     if (payload.name === "ph_composer.library.copy") return this.libraryCopy(payload);
     if (payload.name.indexOf("ph_composer.assemblies.") === 0 ||
         payload.name.indexOf("ph_composer.zones.faces.attached_zone.") === 0) return this.inventoryAction(payload);
@@ -2647,6 +2652,18 @@
     this.revision++;
     return { status: "completed", effect: "committed", revision: this.revision,
       value: target === this.climate.site ? this.climateSite() : this.climateDesign() };
+  };
+
+  Host.prototype.projectAction = function (payload) {
+    var project = this.project, values = payload.params.values, expected = payload.params.expected_values;
+    if (Object.keys(expected).some(function (key) { return project[key] !== expected[key]; })) {
+      return refused("target.changed", "The project details changed since they were read. " + NOTHING_WRITTEN,
+        this.revision);
+    }
+    Object.assign(project, values);
+    this.revision++;
+    return { status: "completed", effect: "committed", revision: this.revision, value: {
+      entered: Object.keys(project).filter(function (key) { return project[key] !== null; }) } };
   };
 
   /* Attach and Replace: the named station becomes the Model's climate, refused as the host refuses. */

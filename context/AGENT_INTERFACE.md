@@ -1188,6 +1188,12 @@ The following public operations have panel-closed walkthroughs.
   [climate walkthrough](../tools/examples/climate/climate_walkthrough.rb), whose `run_attach` is the
   agent guide's recipe.
 
+- **Project details** (`ph_composer.project.details.*`). `get` answers the building's name and address and the
+  client's, owner's and designer's names and contact details; it is the only query that does, so no listing, context or
+  preflight gives them to an agent that did not ask. `update` sets any of the twenty fields, guarded by the same fields
+  in `expected_values`, and answers the names of the entered fields. The rules are in
+  [CONTRACTS](CONTRACTS.md#project-details).
+
 - **`ph_composer.building_versions`** (`list`, API 1.127–1.129): lists every Building Version in display order
   with its id, name, state (`group`, `component`, `unreadable`), active/existing/locked flags, provenance, path,
   hidden state, `visibility_agrees`, `outside_count` (count of Zones outside every version), and `lost`

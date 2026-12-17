@@ -39,6 +39,7 @@ class LoaderTest < PhComposerTestCase
   def test_the_shipping_composition_root_lists_the_authoring_features
     assert_equal [PhComposer::Assemblies, PhComposer::BuildingVersions, PhComposer::Zones, PhComposer::Windows,
                   PhComposer::Spaces, PhComposer::ThermalBridges, PhComposer::Shading, PhComposer::Climate,
+                  PhComposer::Project,
                   PhComposer::Certification, PhComposer::Programs, PhComposer::Mechanical, PhComposer::Piping,
                   PhComposer::Ducting],
                  PhComposer::FEATURES

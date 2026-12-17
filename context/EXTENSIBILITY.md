@@ -929,6 +929,31 @@ registers one heading contribution; no Zones file changes. "Add the Programs vie
 under `html/features/programs/` with `columns`, `value`, `cell`, `check`, `selectionBar`, `segmentSums` and
 `segmentCell`; the host gained `segmentCell`, a tag's `open` and the `segmentSettings` intent, each generic.
 
+### Source cards
+
+A feature adds a card, with its pane, to a page that another feature builds on the `source_cards` kit part. The page
+lists `SourceCards.contributed(page)` and names no contributor. Climate is the one page that does, after its Site
+location card; Project details (`html/features/project/details.js`) is the example.
+
+```js
+PhComposerUI.get("source_cards").contribute("climate", {
+  id: "example", title: "Example",
+  create: function (context) {              // { session, send, repaint }, once per Model session
+    return {
+      root: node,                           // the pane, shown while the card is selected
+      primary: button,                      // the page header's primary action then, or null
+      render: function (state) {            // each paint; answers the card's lines and chip
+        return { lines: [], chip: { text: "Not set" } };
+      },
+      dispose: function () {}
+    };
+  }
+});
+```
+
+An id can be used once per page. The pane reads its own snapshot sections from `state` and writes through its own
+operations, so the two features share nothing but the page.
+
 ### Building Segment settings
 
 Implemented in P4a-02. One dialog per Building Segment, opened from its heading row in any Zone view,
