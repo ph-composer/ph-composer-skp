@@ -1580,6 +1580,53 @@ fan. The supportive device keeps its quantity.
    each of those Rooms has an entry in `properties.ph_hvac.exhaust_vent_devices` with that identifier,
    and, with power, one in `properties.ph_hvac.supportive_devices`.
 
+### Mechanical: photovoltaics
+
+A photovoltaic Array is kept in the Model as a definition and belongs to one Building Segment, which gets
+its production. Its values are typed, never worked out from the Model: `capacity_kw` (the nameplate
+rating, above 0), `annual_production_kwh` (the yearly total from PVWatts, before any factor, 0 or more)
+and `utilization_factor` (the share credited, 0 to 1). Each is blank until you give it, and a blank
+factor is never read as 100%. For Phius CORE non-residential use 0.75 or the factor Phius gave you, and
+for ZERO on-site 1.0. For CORE residential, type the result of Phius's PV utilization calculator, then
+choose that option for the device in METr.
+
+1. Read `ph_composer.mechanical.photovoltaics.list`, a bounded page at a time; names are unique. Each row
+   gives `building_segment_id` and `building_segment` (null for none), `export_name`, `credited_kwh`
+   (production times factor, null while either is blank), `findings`, `export_ready` and
+   `export_blockers`.
+2. Create one with `ph_composer.mechanical.photovoltaics.create`, giving at least `name`. It goes to the
+   Model's default Building Segment, or to the one you name in `building_segment_id`; null puts it in
+   none, as does a Model with no Zone yet. A value outside its range is refused as `params.invalid` and
+   nothing is written.
+3. Edit values with `ph_composer.mechanical.photovoltaics.update`, copying `expected_values` from the
+   values you read. Move it with `ph_composer.mechanical.photovoltaics.assign`, giving `id` and
+   `building_segment_id` (null for none): it leaves every other Segment in the same Undo step.
+   `ph_composer.mechanical.photovoltaics.duplicate` puts the copy in the original's Segment, and
+   `ph_composer.mechanical.photovoltaics.delete` takes the Array out of its Segment as it deletes it. A
+   Segment you delete leaves its Arrays in none.
+4. When one array serves two Segments, create two Arrays and divide the production between them.
+
+### Mechanical: the photovoltaic export
+
+The export adds each Array to one Room of its Building Segment, the Segment's exported Zone with the
+lowest id, as one honeybee-ph photovoltaic device under the Array's id. Its name is the export name: the
+Array's name with its capacity and maker, "Roof south (8.4 kW, Maker)", or the name as typed when it
+holds "kW". PHX writes it to METr as one Photovoltaic / RES device in that Segment's case, on site with
+a user-defined utilization factor, and to WUFI-Passive.
+
+1. Before exporting, read `ph_composer.mechanical.preflight`; its photovoltaic rows name the
+   photovoltaic export as their `section`, and a row about an Array carries `locate` with
+   `photovoltaic_ids`. `mechanical.pv_incomplete` (no production above 0, or no factor) and
+   `mechanical.pv_unassigned` (in no Building Segment with an exported Zone) leave the Array out;
+   `mechanical.pv_capacity_missing` exports it with no array size. None of these blocks.
+   `mechanical.pv_across_segments` blocks: two Segments name one Array, which only a metadata write can
+   do. Move it with `assign`.
+2. Export, then read back. The result gives `photovoltaics`, one row per Array: `identifier`, `zone_id`,
+   `zone_name`, `building_segment_id`, `segment`, `display_name`, `capacity_kw` (0 when blank),
+   `annual_production_kwh`, `utilization_factor` and `digest`. In the HBJSON that Room has an entry in
+   `properties.ph_hvac.renewable_devices` with that identifier. The report's Photovoltaics section lists
+   each Array's credited production and each Segment's totals.
+
 ### Hot water piping
 
 Hot water piping is its own feature beside Mechanical, its operations named `ph_composer.piping.*`.

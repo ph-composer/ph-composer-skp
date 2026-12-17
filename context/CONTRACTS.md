@@ -1146,6 +1146,30 @@ indoor unit's served `zones`, and the heat pump plan's `findings` about the reco
   operation follows the runtime: `Fans.annual_period_operation_khrs` gives the stored one or
   `annual_runtime_minutes / 60,000`, and rows add the runtime's as `annual_period_operation_khrs_default`. Its
   operations are `ph_composer.mechanical.fans.*`, as the Pump's over `fan_ids`.
+- **Photovoltaics** are one flat kind (`features/mechanical/photovoltaics/`), the photovoltaic **Array**
+  (`ph_composer.mechanical.photovoltaic`, `pva_`, `schema_version` 1), honeybee-ph's `PhPhotovoltaicDevice`: the shared
+  name, notes, datasheet links and source, `manufacturer` and `model`, and three values absent by default, each typed
+  and never taken from the Model: `capacity_kw` (above 0, the nameplate rating), `annual_production_kwh` (0 or more,
+  the yearly total before any factor) and `utilization_factor` (0 to 1, the share credited; a blank never stands for
+  100%). `Photovoltaics.export_name` gives the name it exports under, its name with its capacity and maker as Phius
+  asks for the device's name (2024 Certification Guidebook, 1.4.4.14), "Roof south (8.4 kW, Maker)", or the name as
+  typed when it holds "kW". An Array serves a Building Segment, not a Zone, and names none. Which Segment has it is
+  the structured extension `ph_composer.mechanical.segment_photovoltaics` (schema version 1, required) on the Segment
+  record (`features/mechanical/segment/photovoltaics.rb`): `{"array_ids": [...]}`, each a declared `many` reference to
+  the Array kind, none twice; no payload is none. Only `SegmentPhotovoltaics.place` writes it, through
+  `ph_composer.zones.stage_extension` in the action's own proposal, and it moves an Array: out of every other Segment
+  whose list it understands, into the target, so the operations never put one Array in two Segments. A target Segment
+  whose list this version does not understand refuses with that payload's code (`extension.invalid`,
+  `extension.migration_required`, `extension.schema_unsupported`, `extension.unavailable`) and nothing is written. The
+  operations are `ph_composer.mechanical.photovoltaics.list`, `.all` (also the snapshot section), `.create`, `.update`,
+  `.duplicate`, `.delete` and `.assign`, each one Undo step. Create takes an optional `building_segment_id`: absent,
+  the Model's default Segment (`ph_composer.zones.options.all`), or none while the Model has no Zone yet; null, none.
+  Duplicate puts the copy in the original's Segment. Assign takes the Array and a Segment, or null for none. Delete
+  takes it out of its Segment and deletes it in one proposal, so its declared reference never refuses. Deleting a
+  Segment takes its list along and leaves its Arrays in none. A read row adds `export_name`, `credited_kwh`
+  (production times factor, null while either is blank), `building_segment_id` and `building_segment` (null for
+  none), and the export plan's `findings` about the Array with `export_ready` and `export_blockers`. A Segment
+  adopted from another Model brings its list, and its Arrays' ids resolve only where those Arrays exist.
 
 **The blend.** `HeatPumps::Blend` (`features/mechanical/heat_pumps/blend.rb`) is the Phius Heat Pump Performance
 Estimator's air-source arithmetic (v25.1.2), pure Ruby in its IP units: one row per outdoor model, its quantity the
@@ -1284,7 +1308,7 @@ command `ph_composer.mechanical.locate` (`features/mechanical/locate.rb`), which
 param: a Ventilator's `ventilator_ids`, a Hot Water System's `hot_water_system_ids`, a Heater's
 `hot_water_heater_ids`, a Tank's `hot_water_tank_ids`, the heat pump outdoor models', outdoor units' and indoor units'
 `hp_outdoor_equipment_ids`, `hp_outdoor_unit_ids` and `hp_indoor_unit_ids`, an Electric Heater's
-`electric_heater_ids`, a Pump's `pump_ids` and a Fan's `fan_ids` open the Mechanical tab on that table, narrowed to them, one
+`electric_heater_ids`, a Pump's `pump_ids`, a Fan's `fan_ids` and an Array's `photovoltaic_ids` open the Mechanical tab on that table, narrowed to them, one
 kind per request (two refuse `params.invalid`, since one table shows at a time); a Zone's `zones` open the Zones tab
 with them checked. Rows for an unreadable record, a metadata problem and a refused
 read carry none. The panel table that shows a kind accepts its param.
@@ -1498,6 +1522,30 @@ exhaust values (flow in m3/s), the supportive device's (null without power), `di
 Fan id only where its row has power, and no Room may hold a Fan-id object the run did not report. WUFI-Passive and METr
 have no quantity on an exhaust device, so since 1.61.14 PHX writes a user-defined Fan's flow times its quantity, and a
 kitchen hood's or dryer's for one unit, whose yearly exhaust the target takes from its own usage pattern.
+
+**Photovoltaic export.** `ph_composer.mechanical.export.photovoltaics` (section version 1,
+`features/mechanical/photovoltaic_export.rb`) requires the Zones section and claims
+`ph_composer.mechanical.segment_photovoltaics` on the Building Segment kind, so Zones' section hands it the lists of
+the Segments an exported Zone names. Its records are `PhotovoltaicPlan`'s (`features/mechanical/photovoltaic_plan.rb`,
+pure Ruby, which the preflight and the reads share): one per Array that exactly one such Segment has, with a production
+above 0 and a factor, id and `identifier` the Array's id, `zone_id` the Segment's exported Zone with the lowest id,
+`building_segment_id`, `segment` (its name), `display_name` the export name, `capacity_kw` (0 when blank),
+`annual_production_kwh`, `utilization_factor` and `user_data`. PV serves the case and PHX makes one case per Segment,
+reading every Room's renewable devices with or without Spaces, so one Room carries each Array. It notes
+`mechanical.pv_incomplete` (no production above 0, or no factor; left out), `mechanical.pv_capacity_missing` (still
+exported; METr gets no array size) and `mechanical.pv_unassigned` (in no Segment with an exported Zone; left out),
+none blocking, and blocks on `mechanical.pv_across_segments` (two such Segments name one Array, which would count
+twice) and `mechanical.item_missing` (a Segment's list names an id that is not a stored Array). The preflight gives the
+same rows under this section from the live Model, an Array's carrying `locate` with `photovoltaic_ids`. The Python
+section (`PhotovoltaicSection`, required for export) builds one `PhPhotovoltaicDevice` per record, `array_size` the
+capacity in kW, `photovoltaic_renewable_energy` the production and `utilization_factor` the factor, its location and
+utilization types left unset, and adds it with `add_renewable_device`. Its result rows (`photovoltaics`) carry the
+record's ids, the Zone's name, the Segment, the values and `digest`; `conformance` compares each reloaded Room's device
+with its row, and no Room may hold an Array's device the run did not report for that Room. PHX writes each as one METr
+Photovoltaic / RES device (`typeDev` 10) in its Segment's case: `aSizePV`, `renEnPV`, `sUtilPV` and `sUtilPVro` from the
+three values (a blank capacity as `NaN`), and with the types unset `sitePV` 1 (on-site), `suPV` 1 (user-defined factor)
+and `ouPV` 2 (`tests/python/test_photovoltaics_phx_round_trip.py`). The export report's Photovoltaics section lists
+each Array by Segment with its capacity, production, factor and credited production, and each Segment's totals.
 
 **Building Segment mechanical settings.** Each Building Segment's mechanical settings are the structured extension
 `ph_composer.mechanical.segment` (schema version 1, required) on the Segment record, staged by Zones' settings Save

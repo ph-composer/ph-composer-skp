@@ -57,6 +57,7 @@ def test_the_product_build_lists_every_feature_section_and_the_model_section_and
         "ph_composer.mechanical.export.electric_heaters",
         "ph_composer.mechanical.export.pumps",
         "ph_composer.mechanical.export.fans",
+        "ph_composer.mechanical.export.photovoltaics",
     ]
     assert [exporter.name for exporter in EXPORTERS] == ["metr"]
     empty = {"schema_version": 1, "run_id": "run-0", "sections": {}}

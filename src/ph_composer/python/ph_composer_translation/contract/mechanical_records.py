@@ -4,7 +4,8 @@ Ventilation: one (Ventilator, Zone) pair with the identifiers Ruby derived from 
 values as the record stores them. Hot water: one (Hot Water System, Zone) pair with the System's values, its Tanks in
 the slots Ruby worked out and its Heaters, each Tank and Heater under its own record's id. Electric heating: one
 (Electric Heater, Zone) pair under the heater's id. Pumps: one (Pump, Zone) pair under the pump's id. Fans: one
-(Fan, Zone) pair under the fan's id, its Power absent when it has none."""
+(Fan, Zone) pair under the fan's id, its Power absent when it has none. Photovoltaics: one Array on its Building
+Segment's Room under the Array's id."""
 
 from __future__ import annotations
 
@@ -592,5 +593,44 @@ class FanRecord:
             None if power is None else non_negative(power, f"{label} norm_energy_demand_w"),
             flag(raw.get("in_conditioned_space"), f"{label} in_conditioned_space"),
             non_negative(raw.get("annual_period_operation_khrs"), f"{label} annual_period_operation_khrs"),
+            user_data(raw.get("user_data"), label),
+        )
+
+
+# -- Photovoltaics ------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PhotovoltaicRecord:
+    """One photovoltaic Array on its Building Segment's Room: its identifier (its record id), the name it exports under,
+    its capacity in kW (0 when blank), its yearly production in kWh before the factor, above 0, its utilization factor
+    and its `user_data` (`PhotovoltaicPlan`)."""
+
+    id: str
+    zone_id: str
+    building_segment_id: str
+    segment: str
+    identifier: str
+    display_name: str
+    capacity_kw: float
+    annual_production_kwh: float
+    utilization_factor: float
+    user_data: JSONObject
+
+    @classmethod
+    def read(cls, raw: Mapping[str, object]) -> PhotovoltaicRecord:
+        identifier = as_text(raw.get("id"), "photovoltaic id")
+        label = f"photovoltaic {identifier}"
+        production = positive(raw.get("annual_production_kwh"), f"{label} annual_production_kwh")
+        return cls(
+            identifier,
+            as_text(raw.get("zone_id"), f"{label} zone_id"),
+            as_text(raw.get("building_segment_id"), f"{label} building_segment_id"),
+            as_text(raw.get("segment"), f"{label} segment"),
+            as_text(raw.get("identifier"), f"{label} identifier"),
+            as_text(raw.get("display_name"), f"{label} display_name"),
+            non_negative(raw.get("capacity_kw"), f"{label} capacity_kw"),
+            production,
+            fraction(raw.get("utilization_factor"), f"{label} utilization_factor"),
             user_data(raw.get("user_data"), label),
         )

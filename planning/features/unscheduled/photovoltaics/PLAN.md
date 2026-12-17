@@ -1,7 +1,7 @@
 # Photovoltaic systems: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: In progress. PV-U1 and PV-U2 released; PV-01 implemented (PR__PR__)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
@@ -86,6 +86,8 @@ Each is one PR through `pr-loop`. Every Composer stage bumps the API minor versi
 and runs `make fixtures`.
 
 ### PV-01: record, Segment, export and checks
+
+State: implemented on branch, PR__PR__. Bridge-only host row PV01 owed. Departures are DECISIONS.md PV-D14 to PV-D16.
 
 - New: `features/mechanical/photovoltaics/{schema,reads}.rb`, `segment/photovoltaics.rb`,
   `photovoltaic_plan.rb`, `photovoltaic_export.rb`, `declarations/photovoltaics.rb`.

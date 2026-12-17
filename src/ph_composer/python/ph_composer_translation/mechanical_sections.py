@@ -43,6 +43,12 @@ fan's id, with its Tag, values and `user_data`, and, when the fan has Power, a l
 under the same id: one Fan record, two honeybee-ph objects. honeybee-ph and PHX keep the two in separate collections,
 each keyed by identifier, so they never collide, and every Room one fan serves carries equal objects. Each row records
 both digests. PHX reads both whether or not the Room has Spaces.
+
+Photovoltaics: one record per Array that a Building Segment has, already placed on that Segment's exported Zone with
+the lowest id. Each becomes one `PhPhotovoltaicDevice` under the Array's id, with its export name, capacity
+(honeybee-ph's `array_size`, in kW), yearly production, utilization factor and `user_data`, its location and
+utilization types left unset. PHX makes one case per Segment and reads every Room's renewable devices, so one Room
+carries it and no other Room may: `conformance` fails a second. PHX reads them whether or not the Room has Spaces.
 """
 
 from __future__ import annotations
@@ -67,6 +73,7 @@ from .contract.mechanical_records import (
     HeaterValues,
     HeatPumpRecord,
     HotWaterRecord,
+    PhotovoltaicRecord,
     PumpRecord,
     TankValues,
     VentilationRecord,
@@ -86,6 +93,9 @@ FAN_SECTION_ID = "ph_composer.mechanical.export.fans"
 #: A Fan's record id, which its exhaust ventilator and supportive device carry: a Room's other supportive devices (a
 #: Pump's) belong to other sections.
 FAN_ID = re.compile(r"fan_[A-Za-z0-9]{12}")
+PHOTOVOLTAIC_SECTION_ID = "ph_composer.mechanical.export.photovoltaics"
+#: An Array's record id, which its device carries: a Room's other renewable devices are not this section's.
+PHOTOVOLTAIC_ID = re.compile(r"pva_[A-Za-z0-9]{12}")
 #: The honeybee-ph heating type this section writes; a Room's other heating systems belong to other sections.
 DIRECT_ELECTRIC = "PhHeatingDirectElectric"
 ZONES = Requirement(ZONE_SECTION_ID, TranslatedZone)
@@ -945,4 +955,115 @@ def fan_row(item: TranslatedFan) -> dict[str, JSONValue]:
         "zone_name": item.zone_name,
         "display_name": record.display_name,
         **fan_fields(item.exhaust, item.device),
+    }
+
+
+# -- Photovoltaics ------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TranslatedPhotovoltaic:
+    source: PhotovoltaicRecord
+    zone_name: str
+    device: Any
+
+    @property
+    def zone_id(self) -> str:
+        return self.source.zone_id
+
+
+def photovoltaic(record: PhotovoltaicRecord) -> Any:
+    """The Array's device. Its location and utilization types stay unset, which PHX writes as on-site with a
+    user-defined factor."""
+    device = stack.load("honeybee_phhvac.renewable_devices").PhPhotovoltaicDevice()
+    device.identifier, device.display_name = record.identifier, record.display_name
+    device.array_size = record.capacity_kw
+    device.photovoltaic_renewable_energy = record.annual_production_kwh
+    device.utilization_factor = record.utilization_factor
+    device.user_data = dict(record.user_data)
+    return device
+
+
+class PhotovoltaicSection(Section[PhotovoltaicRecord, TranslatedPhotovoltaic]):
+    id = PHOTOVOLTAIC_SECTION_ID
+    versions = frozenset({1})
+    object_type = TranslatedPhotovoltaic
+    requires = (ZONES,)
+    attaches = Attachment(ROOM, lambda item: item.zone_id)
+
+    def read(self, raw: Mapping[str, object]) -> PhotovoltaicRecord:
+        return PhotovoltaicRecord.read(raw)
+
+    def translate(self, record: PhotovoltaicRecord, inputs: Inputs) -> TranslatedPhotovoltaic:
+        zone = inputs.get(ZONES, record.zone_id)
+        return TranslatedPhotovoltaic(record, zone.source.name, photovoltaic(record))
+
+    def attach(self, host: Any, objects: Sequence[TranslatedPhotovoltaic]) -> None:
+        """A Room holds each Array placed on it once, which Ruby's one record per Array makes structural."""
+        identifiers = [item.device.identifier for item in objects]
+        if len(set(identifiers)) != len(identifiers):
+            raise RecordError(f"Room {host.identifier} holds one photovoltaic array twice")
+        for item in objects:
+            host.properties.ph_hvac.add_renewable_device(item.device)
+
+    def result_fields(self, objects: Mapping[str, TranslatedPhotovoltaic]) -> Mapping[str, JSONValue]:
+        rows: list[JSONValue] = [photovoltaic_row(item) for _identifier, item in sorted(objects.items())]
+        return {"photovoltaics": rows}
+
+    def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
+        """Each reported Array's Room holds a device with the row's identifier, values and the digest it had as
+        translated; and no Room holds an Array's device the run did not report for that Room, so no Array is on two
+        Rooms. Other renewable devices are not this section's to check."""
+        rooms = {room.identifier: room for room in model.rooms}
+        reported = fields.get("photovoltaics")
+        rows = [item for item in (reported if isinstance(reported, list) else []) if isinstance(item, dict)]
+        named: dict[str, set[str]] = {}
+        for item in rows:
+            room = rooms.get(str(item.get("zone_id")))
+            if room is None:
+                raise ValueError(f"Room {item.get('zone_id')} is not in the model")
+            devices = {device.identifier: device for device in room.properties.ph_hvac.renewable_devices}
+            identifier = str(item.get("identifier"))
+            if identifier not in devices:
+                raise ValueError(f"Room {room.identifier} lost photovoltaic array {identifier}")
+            found = photovoltaic_fields(devices[identifier])
+            expected = {key: item.get(key) for key in found}
+            if found != expected:
+                raise ValueError(f"Room {room.identifier} photovoltaic array is {found}, the run reported {expected}")
+            named.setdefault(room.identifier, set()).add(identifier)
+        if extra := sorted(
+            room.identifier
+            for room in model.rooms
+            if {
+                device.identifier
+                for device in room.properties.ph_hvac.renewable_devices
+                if PHOTOVOLTAIC_ID.fullmatch(device.identifier)
+            }
+            - named.get(room.identifier, set())
+        ):
+            raise ValueError(f"Room {', '.join(extra)} holds a photovoltaic array the run did not report")
+
+
+def photovoltaic_fields(device: Any) -> dict[str, JSONValue]:
+    """What a row reports of its Array and conformance reads back: its identifier and values under the record's
+    names, and the digest of the whole, which carries its name and `user_data`."""
+    return {
+        "identifier": device.identifier,
+        "capacity_kw": device.array_size,
+        "annual_production_kwh": device.photovoltaic_renewable_energy,
+        "utilization_factor": device.utilization_factor,
+        "digest": digest(device),
+    }
+
+
+def photovoltaic_row(item: TranslatedPhotovoltaic) -> dict[str, JSONValue]:
+    record = item.source
+    return {
+        "id": record.id,
+        "zone_id": record.zone_id,
+        "zone_name": item.zone_name,
+        "building_segment_id": record.building_segment_id,
+        "segment": record.segment,
+        "display_name": record.display_name,
+        **photovoltaic_fields(item.device),
     }

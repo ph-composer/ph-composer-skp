@@ -5,14 +5,14 @@ module PhComposer
     # `ph_composer.mechanical.preflight`: every mechanical export section's checks over the live Model, one query the
     # Ventilator export names for the whole feature (the export pane runs each contributor's named preflight once). It
     # reads the Zones once through Serves and gives each family's rows (VentilationExport, HotWaterExport,
-    # HeatPumpExport, ElectricHeaterExport, PumpExport, FanExport, SegmentExport), each with
+    # HeatPumpExport, ElectricHeaterExport, PumpExport, FanExport, SegmentExport, PhotovoltaicExport), each with
     # the section, code and object its export notes, so a run lists a finding once. An exported Zone whose Serves
     # payload this version does not understand comes first, since the claim stops the export on it. A read that
     # refuses answers one blocking row, since the export would stop on the same cause.
     module Preflight
       NAME = "#{FEATURE_ID}.preflight"
       FAMILIES = [VentilationExport, HotWaterExport, HeatPumpExport, ElectricHeaterExport, PumpExport, FanExport,
-                  SegmentExport].freeze
+                  SegmentExport, PhotovoltaicExport].freeze
 
       module_function
 
@@ -29,7 +29,9 @@ module PhComposer
                                             "climate it cannot read, an unpaired unit, an incomplete outdoor model " \
                                             "and cooling over 200 kW; and a Building Segment whose " \
                                             "mechanical cooling switch disagrees with its blended heat pump, or " \
-                                            "whose heating coverage is not 100%.",
+                                            "whose heating coverage is not 100%; and a photovoltaic Array with " \
+                                            "no production or factor, no capacity, no Building Segment with an " \
+                                            "exported Zone, or in two Building Segments (blocking).",
                             :refuses => [], :params => Shapes::NONE,
                             :result => PhComposer::Export::PREFLIGHT_RESULT, :examples => [{}]) do |request|
           call(request)

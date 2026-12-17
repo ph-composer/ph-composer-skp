@@ -37,7 +37,8 @@ class ApiTest < PhComposerTestCase
                   "ph_composer.programs.zone_assignment", "ph_composer.programs.segment",
                   "ph_composer.programs.multifamily_loads", "ph_composer.programs.common_area",
                   "ph_composer.mechanical.zone_serves", "ph_composer.mechanical.segment",
-                  "ph_composer.mechanical.segment_heat_pump", "test.fixture.review"],
+                  "ph_composer.mechanical.segment_heat_pump", "ph_composer.mechanical.segment_photovoltaics",
+                  "test.fixture.review"],
                  found.fetch("extensions").map { |extension| extension.fetch("namespace") }
     assert_equal "mm", API.describe(:name => PART).dig("values", "properties", "length_mm", "x-unit")
     assert_equal "action", API.describe(:name => "test.fixture.update_parts").fetch("kind")
