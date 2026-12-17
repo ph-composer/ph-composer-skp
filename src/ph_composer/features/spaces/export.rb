@@ -277,8 +277,7 @@ module PhComposer
           zone_points, wall_m = faces_by_path[zone.path] ||= begin
             faces = own_faces(zone, space_paths)
             [faces.flat_map { |face| FaceCapture.call(face.entity, face.transform).loops_m.first },
-             Zones::Faces::WallThickness.thickest(faces.map { |face| Zones::Faces::FACE_STORE.read(face.entity) },
-                                                  thicknesses)]
+             Zones::Faces::WallThickness.of_faces(faces, thicknesses)]
           end
           space_points = space.volumes.flat_map(&:segments).flat_map do |segment|
             FaceCapture.call(segment.entity, segment.transform).loops_m.first

@@ -45,7 +45,8 @@ module PhComposer
         # The name without the space around it. Refuses params.invalid for a blank or too long one; also Add's
         # precondition, so its chooser never opens for a name that cannot be stored.
         def valid_name!(name)
-          name = name.to_s.strip
+          # Ruby's `strip` keeps a no-break space, which would store a name that looks blank.
+          name = name.to_s.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "")
           return name if Store.valid_name?(name)
 
           raise CodedError.new("params.invalid", "A dataset name is 1 to #{Store::MAX_NAME_LENGTH} characters. " \

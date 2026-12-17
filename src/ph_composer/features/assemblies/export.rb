@@ -51,13 +51,20 @@ module PhComposer
       def thicknesses(reader)
         stored = ->(kind) do
           rows = reader.snapshot.dictionaries_for(kind).fetch(kind.store.dictionary, {})
-          rows.transform_values { |text| JSON.parse(text) }.select { |_id, row| kind.problems(row).empty? }
+          rows.transform_values { |text| parsed(text) }.select { |_id, row| row && kind.problems(row).empty? }
         end
         materials = stored.call(Materials::Schema::KIND)
         stored.call(Assembly::Schema::KIND).transform_values do |row|
           Materials::Schema.thickness_mm(row.fetch("layers"), materials) / 1000.0
         end
       end
+
+      def parsed(text)
+        JSON.parse(text)
+      rescue JSON::ParserError, TypeError
+        nil
+      end
+      private_class_method :parsed
 
       # Whether the translation builds the Layer as a grid of cell materials under a hybrid host
       # (constructions.py `LayerRecord.divided`): then each Layer-Segment has a material of its own for its map.

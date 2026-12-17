@@ -91,7 +91,8 @@ class ClimateFoldersTest < PhComposerTestCase
   # The name goes into the Model and the export, so the user gives it: a folder called "USA" says nothing there.
   def test_a_new_folder_takes_the_name_given_and_never_its_own
     UI.stub(:select_directory, ->(*) { flunk "Add must not open the chooser without a name." }) do
-      [{}, { "name" => "" }, { "name" => "   " }, { "name" => "x" * 121 }].each do |params|
+      [{}, { "name" => "" }, { "name" => "   " }, { "name" => "\u00a0\u00a0" },
+       { "name" => "x" * 121 }].each do |params|
         outcome = PhComposer::NativeApproval.setup(@context, "#{PREFIX}.add", params)
         assert_equal %w[refused params.invalid none], outcome.values_at("status", "code", "effect"), params.inspect
       end
