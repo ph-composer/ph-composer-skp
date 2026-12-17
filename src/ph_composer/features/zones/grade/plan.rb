@@ -198,19 +198,44 @@ module PhComposer
           nil
         end
 
-        # Whether any glued component's bounds reach below the line, read in the wall's plane: the bottom of its
-        # box against the line's highest point across the box's width, so a crest between its sides counts.
+        # Whether a glued component on the wall reaches below the line, read in the wall's plane: the bottom of
+        # its box against the line's highest point across the box's width, so a crest between its sides counts.
+        #
+        # Glue is not trusted to name the wall: after a native split a component stays glued to the original
+        # Face even when it lies on the new one (context/SKETCHUP_HOST_BEHAVIOR.md, "Components, glue and edge
+        # attributes"). So every glued component beside the wall counts whose box the wall's plane passes
+        # through and whose outline meets the wall's in that plane.
         def component_below?(wall, line)
           occurrence = wall.occurrence
-          occurrence.entity.get_glued_instances.any? do |instance|
+          outline = wall.geometry.outer_loop.map { |point| line.basis.project(point) }
+          occurrence.entities.to_a.grep(Sketchup::ComponentInstance).any? do |instance|
+            next false unless instance.glued_to
+
             transform = occurrence.transform * instance.transformation
             bounds = instance.definition.bounds
-            corners = (0..7).map do |corner|
-              line.basis.project(FaceCapture.point_m(bounds.corner(corner).transform(transform)))
-            end
+            world = (0..7).map { |corner| FaceCapture.point_m(bounds.corner(corner).transform(transform)) }
+            next false unless on_plane?(world, wall.geometry)
+
+            corners = world.map { |point| line.basis.project(point) }
+            next false unless overlap?(corners, outline)
+
             u_min, u_max = corners.map(&:first).minmax
-            bottom_m = corners.map(&:last).min
-            bottom_m < WallLine.highest_between(line.points, u_min, u_max) - HEIGHT_TOLERANCE_M
+            corners.map(&:last).min < WallLine.highest_between(line.points, u_min, u_max) - HEIGHT_TOLERANCE_M
+          end
+        end
+
+        # Whether the wall's plane passes through the box whose world corners are given, or touches it.
+        def on_plane?(corners, geometry)
+          distances = corners.map { |point| Vector3.dot(geometry.normal, point) - geometry.plane_offset_m }
+          distances.min <= HEIGHT_TOLERANCE_M && distances.max >= -HEIGHT_TOLERANCE_M
+        end
+
+        # Whether two sets of [u, w] points have boxes that overlap by more than the tolerance.
+        def overlap?(left, right)
+          [0, 1].all? do |axis|
+            low, high = left.map { |point| point[axis] }.minmax
+            other_low, other_high = right.map { |point| point[axis] }.minmax
+            [high, other_high].min - [low, other_low].max > HEIGHT_TOLERANCE_M
           end
         end
 

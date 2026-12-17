@@ -131,6 +131,17 @@ class ZoneGradePlanTest < PhComposerTestCase
     assert_equal %w[left grade.component_below], [row.fetch("result"), row.dig("reason", "code")]
   end
 
+  # After a native split a Window stays glued to the original Face; it still counts on the wall it lies on.
+  def test_a_window_glued_to_another_face_counts_on_the_wall_it_lies_on
+    group = box("G", 200, [10, 0, 14, 3])
+    faces = group.entities.to_a.grep(Sketchup::Face)
+    glue_window(group, faces[3], [11, 0, 0.5], [12, 0, 1.5])
+
+    rows = plan("grade" => { "height_m" => 1.0 }).fetch("walls")
+
+    assert_equal ["grade.component_below", nil], rows.first(2).map { |row| row.dig("reason", "code") }
+  end
+
   def test_a_window_above_the_line_leaves_its_wall_to_be_cut
     group = box("G", 200, [10, 0, 14, 3])
     glue_window(group, group.entities.to_a.grep(Sketchup::Face)[2], [11, 0, 1.2], [12, 0, 2.4])
@@ -273,6 +284,7 @@ class ZoneGradePlanTest < PhComposerTestCase
 
     valid.each { |grade| assert_empty Z::Faces::Schema.problems(base.merge("grade" => grade)) }
     invalid.each { |grade| refute_empty Z::Faces::Schema.problems(base.merge("grade" => grade)), grade.inspect }
+    refute_includes Z::Faces::ExportProjection::EXPORTED_FIELDS, "grade"
   end
 
   private

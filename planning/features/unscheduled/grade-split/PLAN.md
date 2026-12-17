@@ -1,7 +1,7 @@
 # Split walls at grade: build plan
 
 DATE: 2026-12-16
-STATUS: GS-01 built; GS-02 to GS-04 not started. GS-01's changes are GS-D18 to GS-D26 in DECISIONS.md
+STATUS: GS-01 built; GS-02 to GS-04 not started. GS-01's changes are GS-D18 to GS-D27 in DECISIONS.md
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
 
@@ -160,6 +160,8 @@ and 0.57 s for a 5,000-triangle terrain over 200 Zones, so no prefilter (GS-D25)
 - JS tests: both grade kinds, unit conversion, a missing surface, each summary line, left whole and left out, nothing
   to change, a refused split, dispose while pending.
 - UI preview checks in light and dark, imperial and SI. `docs/PRODUCT.md` gets "Split walls at grade".
+- Follow-up from GS-01's review: `floors_below` tests a Floor's corners only, so a pit or a gap in the surface under
+  the middle of a Floor is not seen. Sample the inside too before the dialog offers **Locate** on that list.
 
 ## SketchUp rows
 
