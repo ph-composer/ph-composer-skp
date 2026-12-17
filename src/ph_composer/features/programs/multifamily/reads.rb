@@ -59,7 +59,8 @@ module PhComposer
           unless segment.category == "residential"
             return base.merge("applies" => false, "method" => nil, "method_reason" => "For residential Building " \
                                                                                       "Segments.",
-                              "units" => 0, "dwellings" => [], "results" => nil, "workbook" => nil)
+                              "automatic_method" => nil, "units" => 0, "dwellings" => [], "results" => nil,
+                              "workbook" => nil)
           end
 
           input = input(gathered, segment)
@@ -69,7 +70,8 @@ module PhComposer
             { "name" => dwelling.name, "units" => dwelling.units, "bedrooms" => dwelling.bedrooms,
               "icfa_m2" => dwelling.icfa_m2, "high_efficacy" => dwelling.high_efficacy }
           end
-          base = base.merge("applies" => true, "method" => chosen, "method_reason" => reason, "units" => units,
+          base = base.merge("applies" => true, "method" => chosen, "method_reason" => reason,
+                            "automatic_method" => method_for(nil, units).first, "units" => units,
                             "dwellings" => dwellings)
           return base.merge("results" => nil, "workbook" => nil) unless chosen == "multifamily"
 

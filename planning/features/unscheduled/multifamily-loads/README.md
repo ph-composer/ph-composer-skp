@@ -22,7 +22,7 @@ list of values to type into the Phius workbook, which is still what they submit.
 | --- | --- | --- | --- |
 | MF-01 | here | Records, the calculation, common-area types, reads, the private workbook test | [PR #838](https://github.com/ph-composer/ph-composer-skp/pull/838); host row MF01 owed |
 | MF-02 | here | The export switch, the checks and the report | [PR #840](https://github.com/ph-composer/ph-composer-skp/pull/840); host row MF06 owed |
-| MF-03 | here | The settings section, the Common areas view and the user guide | [PR #PRNUM](https://github.com/ph-composer/ph-composer-skp/pull/PRNUM); host rows MF02 to MF05 owed |
+| MF-03 | here | The settings section, the Common areas view and the user guide | [PR #842](https://github.com/ph-composer/ph-composer-skp/pull/842); host rows MF02 to MF05 owed |
 
 No change is needed in honeybee-ph or PHX.
 

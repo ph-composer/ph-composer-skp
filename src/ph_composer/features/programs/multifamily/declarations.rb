@@ -57,6 +57,8 @@ module PhComposer
           "method" => { "type" => %w[string null], "enum" => Settings::METHODS + [nil],
                         "description" => "The method that applies." },
           "method_reason" => TEXT,
+          "automatic_method" => { "type" => %w[string null], "enum" => Settings::METHODS + [nil],
+                                  "description" => "The method Automatic gives its units; null if not residential." },
           "units" => { "type" => "integer", "description" => "Its Dwellings' units." },
           "dwellings" => SchemaShapes.list(DWELLING),
           "results" => SchemaShapes.described(

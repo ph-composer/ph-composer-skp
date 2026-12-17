@@ -1541,7 +1541,7 @@
     },
     multifamilyLoads: {
       bsg_apartments: { id: "bsg_apartments", name: "Apartments", category: "residential", settings: MF_SETTINGS,
-        stored: false, extension_status: null, applies: true, method: "multifamily",
+        stored: false, extension_status: null, applies: true, method: "multifamily", automatic_method: "multifamily",
         method_reason: "Automatic: its Dwellings hold 2 units.", units: 2,
         dwellings: [{ name: "Apt 1", units: 1, bedrooms: 1, icfa_m2: 54, high_efficacy: 1 },
           { name: "Apt 2", units: 1, bedrooms: 2, icfa_m2: 49.5, high_efficacy: 1 }],
@@ -1558,11 +1558,11 @@
         workbook: { tabs: [], results: [], differences: [],
           text: "Dwelling Units\nUnit method\tMultifamily\nApt 1\t581\t1\t1\nApt 2\t533\t1\t2" } },
       bsg_house: { id: "bsg_house", name: "House", category: "residential", settings: MF_SETTINGS, stored: false,
-        extension_status: null, applies: true, method: "single_family",
+        extension_status: null, applies: true, method: "single_family", automatic_method: "single_family",
         method_reason: "Automatic: its Dwellings hold one unit.", units: 1, dwellings: [], results: null,
         workbook: null },
       bsg_school: { id: "bsg_school", name: "School", category: "non_residential", settings: MF_SETTINGS,
-        stored: false, extension_status: null, applies: false, method: null,
+        stored: false, extension_status: null, applies: false, method: null, automatic_method: null,
         method_reason: "For residential Building Segments.", units: 0, dwellings: [], results: null, workbook: null }
     }
   });

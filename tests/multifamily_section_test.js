@@ -32,7 +32,7 @@ function result(kwh, parts, missing) {
 
 function answer(extra) {
   return Object.assign({ id: "bsg_AAAAAAAAAAAA", name: "Apartments", category: "residential", settings: settings(),
-    stored: false, extension_status: null, applies: true, method: "multifamily",
+    stored: false, extension_status: null, applies: true, method: "multifamily", automatic_method: "multifamily",
     method_reason: "Automatic: its Dwellings hold 8 units.", units: 8, dwellings: [],
     interior_high_efficacy: 0.9, elevator_kwh: 0,
     results: {
@@ -178,7 +178,8 @@ test("Automatic on more than one unit shows the Multifamily inputs; the results 
 
 test("Single-family, chosen or Automatic on one unit, shows the method and why; a chosen method saves", function () {
   var one = dialog();
-  one.answer(answer({ method: "single_family", units: 1, results: null, workbook: null,
+  one.answer(answer({ method: "single_family", automatic_method: "single_family", units: 1, results: null,
+    workbook: null,
     method_reason: "Automatic: its Dwellings hold one unit." }));
   assert.deepStrictEqual(one.helps(), ["Automatic: its Dwellings hold one unit. Each Zone exports the Phius " +
     "single-family lighting and plug load devices of its Equipment Set."]);
@@ -198,7 +199,8 @@ test("Single-family, chosen or Automatic on one unit, shows the method and why; 
 
 test("a non-residential Segment shows one line", function () {
   var d = dialog(undefined, { category: "non_residential" });
-  d.answer(answer({ category: "non_residential", applies: false, method: null, results: null, workbook: null }));
+  d.answer(answer({ category: "non_residential", applies: false, method: null, automatic_method: null, results: null,
+    workbook: null }));
   assert.deepStrictEqual(d.helps(), ["For residential Building Segments."]);
   assert.strictEqual(d.select("Method"), null);
 });
@@ -302,6 +304,30 @@ test("a payload it cannot read, or of another version, is kept as stored", funct
   var newer = dialog(settings(), { schemaVersion: 2 });
   assert.strictEqual(newer.select("Method"), null);
   assert.deepStrictEqual(newer.saved(), {});
+});
+
+test("any edit marks the results and the list as not the saved settings'", function () {
+  var stored = settings({ areas: [{ type: "open_parking", name: "Lot", area_m2: 500 }] });
+  var d = dialog(stored);
+  d.answer(answer({ settings: stored }));
+  assert.strictEqual(d.button("Copy for the workbook").disabled, false);
+  d.choose("Area 1 type", "elevator_cab");
+  assert.strictEqual(d.status(), "Save to update the results.");
+  assert.strictEqual(d.button("Copy for the workbook").disabled, true);
+  d.choose("Area 1 type", "open_parking");
+  assert.strictEqual(d.button("Copy for the workbook").disabled, false, "back to the saved settings");
+});
+
+test("garage lighting switched off with its share cleared saves the saved share", function () {
+  var d = dialog(settings({ garage_lighting: true, garage_high_efficacy: 0.6 }));
+  d.answer(answer({ settings: settings({ garage_lighting: true, garage_high_efficacy: 0.6 }) }));
+  d.type("Garage high-efficacy fixtures", "");
+  assert.strictEqual(d.save().disabled, true);
+  d.choose("Garage lighting", "no");
+  assert.strictEqual(d.save().disabled, false);
+  var saved = d.saved()[NAMESPACE];
+  assert.strictEqual(saved.garage_lighting, false);
+  assert.strictEqual(saved.garage_high_efficacy, 0.6);
 });
 
 test("Copy for the workbook copies Ruby's list within the click", function () {

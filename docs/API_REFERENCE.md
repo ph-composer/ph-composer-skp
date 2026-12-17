@@ -40458,6 +40458,7 @@ Result:
     "applies",
     "method",
     "method_reason",
+    "automatic_method",
     "units",
     "dwellings",
     "results",
@@ -40727,6 +40728,18 @@ Result:
     },
     "method_reason": {
       "type": "string"
+    },
+    "automatic_method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "multifamily",
+        "single_family",
+        null
+      ],
+      "description": "The method Automatic gives its units; null if not residential."
     },
     "units": {
       "type": "integer",

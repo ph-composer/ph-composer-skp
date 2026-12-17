@@ -205,12 +205,10 @@ function (panel, ui, units, preferences, fields, snapshot, SegmentSettings) {
     return !this.answer || this.answer.category !== "non_residential";
   };
 
-  /* The method that applies to the draft: the one chosen, else Automatic's, Multifamily for more than one unit, as
-     Reads.method_for decides it; null until the answer says how many units the Dwellings hold. */
+  /* The method that applies to the draft: the one chosen, else the one Ruby gives Automatic; null until the answer. */
   View.prototype.method = function () {
     if (this.draft.method) return this.draft.method;
-    if (!this.answer || !this.answer.applies) return null;
-    return this.answer.units > 1 ? "multifamily" : "single_family";
+    return this.answer && this.answer.applies ? this.answer.automatic_method : null;
   };
 
   View.prototype.methodLine = function () {
@@ -277,6 +275,13 @@ function (panel, ui, units, preferences, fields, snapshot, SegmentSettings) {
       [["no", "Not included"], ["yes", "By dwelling unit"]], draft.garage_lighting ? "yes" : "no", disabled,
       function (chosen) {
         draft.garage_lighting = chosen === "yes";
+        // A share the hidden field cannot show goes back to the saved one, else the default, so Save never sends
+        // a payload without it.
+        if (!draft.garage_lighting && value(draft.garage_high_efficacy, RULES.share) === undefined) {
+          var saved = self.answer && self.answer.settings;
+          draft.garage_high_efficacy = saved && value(saved.garage_high_efficacy, RULES.share) !== undefined ?
+            saved.garage_high_efficacy : DEFAULTS.garage_high_efficacy;
+        }
         self.changed();
         self.build("Garage lighting");
       })));
@@ -362,7 +367,6 @@ function (panel, ui, units, preferences, fields, snapshot, SegmentSettings) {
     var line = SegmentSettings.number(name, seed, units.displayUnit(quantity, profile), disabled, function (typed) {
       store(read(typed, quantity, profile));
       self.changed();
-      self.paint();
     });
     if (placeholder) this.fields.push({ input: line.querySelector("input"), placeholder: placeholder });
     return line;
@@ -454,7 +458,12 @@ function (panel, ui, units, preferences, fields, snapshot, SegmentSettings) {
     return actions;
   };
 
-  View.prototype.changed = function () { this.context.changed(); };
+  /* Every edit marks the section changed and repaints what depends on the draft: whether the results and the list
+     to copy are still the saved settings'. Inputs are not redrawn, so the field being typed in keeps its focus. */
+  View.prototype.changed = function () {
+    this.context.changed();
+    this.paint();
+  };
 
   /* What a blank field shows, from the last answer: "Working out" while it is open, the calculated number, else
      "Enter". */

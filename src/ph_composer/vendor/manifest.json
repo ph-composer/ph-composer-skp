@@ -406,9 +406,9 @@
       "sha256": "e166867b06a1efdd0a50fd9d10fad2f8c78d0c76415ef265a7816202ccded817"
     },
     "html/features/programs/multifamily_section.js": {
-      "bytes": 31275,
+      "bytes": 31874,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "930d38241c53fb8ce5996bcc1a59374635f08b451d063ee7c6876bacb7ef48b1"
+      "sha256": "bc852d2783f8bc06ecd544057e8b6af31327b574d036ff481467dd3cd4e12ee8"
     },
     "html/features/programs/occupancy.js": {
       "bytes": 18048,

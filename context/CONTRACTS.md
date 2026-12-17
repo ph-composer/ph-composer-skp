@@ -895,7 +895,8 @@ Space write is (a copy sharing its identity, shared storage, a lock), a Space wr
 from that write. No other feature writes a Space record.
 
 **Reads.** `ph_composer.programs.multifamily_loads.get` answers one Segment's settings, the method that applies and
-why, its Dwellings, and on Multifamily the five results (each `kwh`, `calculated_kwh`, `typed_kwh`, `source`, its
+why, the method Automatic would give its units (`automatic_method`, which the settings section shows when the draft
+goes back to Automatic), its Dwellings, and on Multifamily the five results (each `kwh`, `calculated_kwh`, `typed_kwh`, `source`, its
 `parts` and `missing`), the one interior share the workbook takes (the Dwellings' shares weighted by 455 × units +
 0.8 × iCFA, which reproduces the total), the elevator energy, and the workbook list: the values to type into the Phius
 Multifamily Lighting & Misc Load Calculator, in its tabs and order, in ft², with a tab-separated `text`. Dwellings

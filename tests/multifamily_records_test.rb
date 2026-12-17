@@ -44,6 +44,7 @@ class MultifamilyRecordsTest < PhComposerTestCase
     loads = get
     assert loads.fetch("applies")
     assert_equal "multifamily", loads.fetch("method")
+    assert_equal "multifamily", loads.fetch("automatic_method")
     assert_match(/2 units/, loads.fetch("method_reason"))
     results = loads.fetch("results")
     assert_in_delta DWELLING_INTERIOR + CORRIDOR + LAUNDRY, results.dig("interior_lighting", "calculated_kwh"), 1e-6

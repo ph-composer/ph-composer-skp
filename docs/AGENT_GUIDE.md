@@ -654,7 +654,8 @@ type on each Space in a Zone in no Dwelling, and the Segment's settings. The exp
 single-family lighting and plug load devices.
 
 1. Read `ph_composer.programs.multifamily_loads.get` with the Segment's `id`. `method` says which method applies and
-   `method_reason` why: Automatic is `multifamily` when the Segment's Dwellings hold more than one unit. On
+   `method_reason` why: Automatic is `multifamily` when the Segment's Dwellings hold more than one unit, and
+   `automatic_method` gives what Automatic would choose. On
    `multifamily`, `results` gives each load's `kwh` (whole kWh a year, what exports), `calculated_kwh`, `typed_kwh`,
    `source`, its `parts` and `missing`, a sentence for each value that cannot be worked out, such as a Dwelling with
    no bedrooms.
