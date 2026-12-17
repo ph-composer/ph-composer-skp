@@ -21,6 +21,8 @@ module PhComposer
                                                 "where it has no effect.",
         "programs.residential_without_dwelling" => "A residential Building Segment has no Dwelling.",
         "programs.non_residential_dwellings" => "A non-residential Building Segment holds Dwellings.",
+        "programs.average_occupants_missing" => "A non-residential Building Segment has no average occupants, so " \
+                                                "it exports an occupant quantity of 0, or its Dwellings' occupants.",
         "programs.unassigned_zone" => "A Zone in a non-residential Building Segment has no Program of its own or " \
                                       "from its Segment.",
         "programs.equipment_watts_residential" => "A Zone's Program has electric equipment watts in a residential " \
@@ -205,6 +207,14 @@ module PhComposer
         if segment.category == "non_residential" && !dwellings.empty?
           found << finding("programs.non_residential_dwellings", "#{segment.name} is non-residential and holds " \
                                                                  "Dwellings.")
+        end
+        if segment.category == "non_residential" && !zones.empty? && segment.settings[Occupancy::AVERAGE_OCCUPANTS].nil?
+          quantity = if dwellings.empty? then "an occupant quantity of 0"
+                     else "its Dwellings' occupants as its occupant quantity"
+                     end
+          found << finding("programs.average_occupants_missing",
+                           "#{segment.name} has no average occupants, so WUFI-Passive and METr get #{quantity}. " \
+                           "Enter them in its settings, under Occupancy.")
         end
         found
       end

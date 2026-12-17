@@ -26,8 +26,8 @@ does not resolve wheel dependencies, and the METr conversion does not import it.
 | honeybee-core | 1.64.65 | AGPL-3.0 | [Pinned wheel](https://files.pythonhosted.org/packages/d5/87/940c8ebe18c370d5f1e5e044f589643c9b68c9b9c1e6a52ad8f1080d9e2d/honeybee_core-1.64.65-py3-none-any.whl) |
 | honeybee-energy | 1.123.23 | AGPL-3.0 | [Pinned wheel](https://files.pythonhosted.org/packages/fe/6c/0f829cd768acf43c53253d8fbd1c3f7b4498d7f7c1f009080af6d20c2907/honeybee_energy-1.123.23-py3-none-any.whl) |
 | ph-units | 1.5.38 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/1e/19/ae8ecfb3de7d612f77b6c64dd80ee8f345f318fd826d831ead14c23308c8/ph_units-1.5.38-py3-none-any.whl) |
-| honeybee-ph | 1.33.88 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/2a/34/997684a50b499223a08bdb88fb73418d28406fbf4d7d3db7097680c15222/honeybee_ph-1.33.88-py3-none-any.whl) |
-| PHX | 1.61.25 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/8c/2d/ac1dec5e9d7d93be3a1dac9b84236f3c37eea36824175839d4c4352b66bd/phx-1.61.25-py3-none-any.whl) |
+| honeybee-ph | 1.33.89 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/96/23/45345ec98e0ece25ad87745e56f66e49df5333fe701f365ab6d59255ca8f/honeybee_ph-1.33.89-py3-none-any.whl) |
+| PHX | 1.61.26 | GPL-3.0-or-later | [Pinned wheel](https://files.pythonhosted.org/packages/39/89/77fe09a7f67ab474d9a64d0e1430fbcc1d88d7b36f9d2bd50ed24473752a/phx-1.61.26-py3-none-any.whl) |
 
 The honeybee-standards 2.0.7 metadata classifier says GPL-3.0, while its bundled
 LICENSE contains the MIT license. The unmodified wheel and its full license text

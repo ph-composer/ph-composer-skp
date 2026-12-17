@@ -15,7 +15,7 @@ require_relative "support/zone_options"
 #   Laundry carrying the Laundry Equipment Set.
 # - School (journeys 4 and 5), non-residential: Classroom (6 × 5) on the Classroom Program, a 5-day, 44-week
 #   Schedule; Lab (4 × 5) on the Lab Program, temperature set point Schedules and a ventilation Schedule, and the
-#   Laundry Set.
+#   Laundry Set. Its average occupants over 24 hours are 6.7.
 #
 # The golden feeds the Python translation and PHX round trip (tests/python/test_program_sections.py,
 # test_program_phx_round_trip.py).
@@ -163,6 +163,42 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal [20.0, 26.0, false], points.fetch("School").values_at("winter_c", "summer_c", "agree"),
                  "the Classroom's, its first Zone's"
     assert_equal [20.0, 25.0, true], points.fetch("House").values_at("winter_c", "summer_c", "agree")
+  end
+
+  # The School's average occupants reach its BldgSegment; a residential Segment carries none, and the source stays in
+  # the Model.
+  def test_a_non_residential_segment_exports_its_average_occupants
+    journeys
+    points = extract.document.dig("sections", E::SET_POINTS, "records").to_h { |row| [row.fetch("name"), row] }
+    assert_in_delta 6.7, points.fetch("School").fetch("average_occupants"), 1e-12
+    assert_nil points.fetch("House").fetch("average_occupants")
+    refute_includes extract.document.to_json, "Synthetic timetable"
+    refute(preflight.any? { |row| row.fetch("code") == "programs.average_occupants_missing" })
+  end
+
+  def test_a_non_residential_segment_with_no_average_occupants_warns_and_locates_its_settings
+    journeys
+    completed(save("School", SEGMENT_NAMESPACE => school_occupants(nil)))
+    rows = preflight.select { |row| row.fetch("code") == "programs.average_occupants_missing" }
+    assert_equal 1, rows.length, rows.inspect
+    refute rows.first.fetch("blocks_export")
+    assert_equal({ "building_segment_id" => segment_id("School") }, rows.first.dig("locate", "params"))
+    school = extract.document.dig("sections", E::SET_POINTS, "records").find { |row| row.fetch("name") == "School" }
+    assert_nil school.fetch("average_occupants")
+    assert_match(/get an occupant quantity of 0\./, rows.first.fetch("message"))
+  end
+
+  # A Dwelling in a non-residential Segment carries its occupants to the export, so the warning says those go instead.
+  def test_with_no_average_a_non_residential_segment_with_a_dwelling_exports_its_occupants
+    journeys
+    completed(save("School", SEGMENT_NAMESPACE => school_occupants(nil)))
+    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => [reference("Classroom")], "choice" => "shared"))
+    completed(invoke("#{P::FEATURE_ID}.set_counts", "zone" => reference("Classroom"), "bedrooms" => 0,
+                                                    "occupants" => 3))
+    row = preflight.find { |finding| finding.fetch("code") == "programs.average_occupants_missing" }
+    assert_match(/get its Dwellings' occupants as its occupant quantity\./, row.fetch("message"))
+    rooms = by_zone(extract.document.dig("sections", E::ROOMS, "records"))
+    assert_equal 3.0, rooms.fetch("Classroom").fetch("number_people")
   end
 
   # ---------------------------------------------------------------- findings
@@ -567,8 +603,14 @@ class ProgramExportTest < PhComposerTestCase
     adopt_zone_options
     completed(save("House", SEGMENT_NAMESPACE => settings("bedrooms" => 3)))
     completed(save("School", CERTIFICATION => certification("non_residential")))
+    completed(save("School", SEGMENT_NAMESPACE => school_occupants(6.7)))
     apartments
     school
+  end
+
+  def school_occupants(average)
+    settings("single_dwelling" => false, "average_occupants" => average,
+             "average_occupants_source" => "Synthetic timetable")
   end
 
   def apartments

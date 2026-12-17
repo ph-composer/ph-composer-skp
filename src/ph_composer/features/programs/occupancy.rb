@@ -49,13 +49,21 @@ module PhComposer
     #   zone_assignment   on each Zone: its Program, Dwelling, Equipment Set and counts. Absent, or every field
     #                     null, the Zone is unassigned.
     #   segment           on each Building Segment: Single dwelling, its Zones' default Program, and while single the
-    #                     house's bedrooms, occupants and Equipment Set. Absent, Single dwelling is on.
+    #                     house's bedrooms, occupants and Equipment Set. Absent, Single dwelling is on. A
+    #                     non-residential Segment's average occupants and their source may be left out, and then
+    #                     read null, so settings stored before they existed stay understood.
     module Occupancy
       ZONE_NAMESPACE = "#{FEATURE_ID}.zone_assignment"
       SEGMENT_NAMESPACE = "#{FEATURE_ID}.segment"
       SEGMENT_KIND = Zones::Options::SEGMENT_KIND
       ZONE_FIELDS = %w[program_id dwelling_id equipment_set_id bedrooms occupants].freeze
       SEGMENT_FIELDS = %w[single_dwelling default_program_id bedrooms occupants equipment_set_id].freeze
+      # A non-residential Segment's average number of occupants over 24 hours, Phius's Occupant Quantity (2024
+      # Certification Guidebook 1.4.4.9), and where the number comes from. The export writes the first to honeybee-ph's
+      # BldgSegment.average_occupants; the source stays in the Model.
+      AVERAGE_OCCUPANTS = "average_occupants"
+      AVERAGE_OCCUPANTS_SOURCE = "average_occupants_source"
+      SEGMENT_OPTIONAL = [AVERAGE_OCCUPANTS, AVERAGE_OCCUPANTS_SOURCE].freeze
       UNASSIGNED = ZONE_FIELDS.to_h { |key| [key, nil] }.freeze
       SEGMENT_DEFAULTS = { "single_dwelling" => true, "default_program_id" => nil, "bedrooms" => nil,
                            "occupants" => nil, "equipment_set_id" => nil }.freeze
@@ -74,18 +82,21 @@ module PhComposer
         end
       end
 
-      # Every reason `payload` is not a whole payload of `fields`: each one present, the ids of their kind or null,
-      # the counts numbers at least 0 or null, and Single dwelling true or false.
-      def problems(payload, fields)
-        extra = payload.keys - fields
+      # Every reason `payload` is not a whole payload of `fields`, with any of `optional`: each field present, the ids
+      # of their kind or null, the counts numbers at least 0 or null, the source text or null, and Single dwelling
+      # true or false.
+      def problems(payload, fields, optional = [])
+        extra = payload.keys - fields - optional
         missing = fields - payload.keys
         found = extra.empty? ? [] : ["unknown fields #{extra.sort.join(', ')}"]
         found << "missing fields #{missing.join(', ')}" unless missing.empty?
-        (fields & payload.keys).each do |key|
+        ((fields + optional) & payload.keys).each do |key|
           value = payload[key]
           next if value.nil? && key != "single_dwelling"
 
-          if key == "single_dwelling"
+          if key == AVERAGE_OCCUPANTS_SOURCE
+            found << "#{key} must be text or null" unless value.is_a?(String)
+          elsif key == "single_dwelling"
             found << "single_dwelling must be true or false" unless [true, false].include?(value)
           elsif ID_PATTERNS.key?(key)
             found << "#{key} must be a #{TARGETS.fetch(key).split('.').last} id or null" unless ID_PATTERNS
@@ -109,7 +120,9 @@ module PhComposer
       SEGMENT_EXTENSION = Records::Extension.new(:namespace => SEGMENT_NAMESPACE, :schema_version => 1,
                                                  :references => references(SEGMENT_FIELDS),
                                                  :export_relevance => "required",
-                                                 :validate => ->(payload) { problems(payload, SEGMENT_FIELDS) })
+                                                 :validate => lambda { |payload|
+                                                   problems(payload, SEGMENT_FIELDS, SEGMENT_OPTIONAL)
+                                                 })
 
       # The understood payload of `namespace` in a record's `extension_data`, or nil for none, or one this version
       # does not understand.

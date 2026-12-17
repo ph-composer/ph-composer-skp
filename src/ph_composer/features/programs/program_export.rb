@@ -11,7 +11,8 @@ module PhComposer
     #                          registers the plan as its projection, which the other three read.
     #   export.schedules       every Schedule the ProgramTypes use, as RulesetExport writes it
     #   export.program_types   one per Program, or per Program and Dwelling where a Phius rule applies
-    #   export.set_points      one per exported Building Segment: its set points, and its Dwellings for the report
+    #   export.set_points      one per exported Building Segment: its set points, a non-residential Segment's average
+    #                          occupants, and its Dwellings for the report
     #
     # A blocking finding stops the export with its code; every other finding is a note. `ProgramPreflight` reads the
     # same findings live.
@@ -29,7 +30,7 @@ module PhComposer
         { "namespace" => Occupancy::ZONE_NAMESPACE, "target_kind" => Zones::REFERENCE_KIND,
           "source_section" => ZONES, "fields" => Occupancy::ZONE_FIELDS },
         { "namespace" => Occupancy::SEGMENT_NAMESPACE, "target_kind" => Occupancy::SEGMENT_KIND,
-          "source_section" => ZONES, "fields" => Occupancy::SEGMENT_FIELDS }
+          "source_section" => ZONES, "fields" => Occupancy::SEGMENT_FIELDS + [Occupancy::AVERAGE_OCCUPANTS] }
       ].freeze
       # The rows each section's Python half adds to the result, by section and field: what conformance reads back
       # and, for the set points, what the report shows. The Python tests hold their rows to these keys.
@@ -38,7 +39,7 @@ module PhComposer
                                  number_bedrooms number_people dwelling_identifier num_dwellings device_count] },
         SCHEDULES => { "schedules" => %w[id days_per_week weeks_per_year period_count] },
         PROGRAM_TYPES => { "program_types" => %w[id people_per_area lighting_watts_per_area] },
-        SET_POINTS => { "set_points" => %w[export_identifier name winter_c summer_c],
+        SET_POINTS => { "set_points" => %w[export_identifier name winter_c summer_c average_occupants],
                         "dwellings" => %w[export_identifier name units bedrooms occupants] }
       }.transform_values { |fields| fields.transform_values(&:freeze).freeze }.freeze
       ROOMS_RESULT, SCHEDULES_RESULT, PROGRAM_TYPES_RESULT, SET_POINTS_RESULT = RESULT_FIELDS.values.map do |fields|
@@ -63,7 +64,7 @@ module PhComposer
                                                   :result => PROGRAM_TYPES_RESULT) do |reader|
           reader.section(ROOMS).program_types
         end
-        feature.export_contributor(SET_POINTS, :section_version => 1, :requires => [ROOMS],
+        feature.export_contributor(SET_POINTS, :section_version => 2, :requires => [ROOMS],
                                                :result => SET_POINTS_RESULT,
                                                :report => ProgramReport.method(:call)) do |reader|
           reader.section(ROOMS).segments

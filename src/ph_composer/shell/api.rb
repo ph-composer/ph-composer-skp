@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 150
+    MINOR = 151
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -919,7 +919,14 @@ module PhComposer
                     "and exposed perimeter for every type, and a heated_basement's depth and wall U-value, with its " \
                     "area and perimeter measured inside its walls. ph_composer.foundation_interface.segment.suggest " \
                     "answers those values for a Segment and a list of types, with a reason for each one not found. " \
-                    "An export record's sources may be model, and value_missing gives the reasons." }
+                    "An export record's sources may be model, and value_missing gives the reasons." },
+      { "minor" => 151, "date" => "2026-12-17",
+        "change" => "ph_composer.programs.segment takes average_occupants and average_occupants_source, optional, " \
+                    "for a non-residential Building Segment's average occupants over 24 hours (Phius Occupant " \
+                    "Quantity) and where they come from. programs.export.set_points (version 2) writes the average " \
+                    "to honeybee-ph 1.33.89's BldgSegment.average_occupants, which PHX 1.61.26 writes, rounded, as " \
+                    "METr's nOcc and WUFI-Passive's OccupantQuantityUserDef; the source stays in the Model. A " \
+                    "non-residential Segment with Zones and no average warns programs.average_occupants_missing." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
