@@ -2,7 +2,7 @@
 
 # Host checks for the grade plan read (`ph_composer.zones.grade.plan`), on the building-versions files
 # (versions_fixture.rb). Development setup: the terrain is drawn by Ruby at the Model root in one operation, and
-# every PH-Composer read goes through the public API. Nothing here writes a PH-Composer record.
+# every PH-Composer read goes through the public API. Only `time_split` writes, through the public split.
 #
 #   uv run tools/hostkit/host_bridge.py eval "require \"$PWD/tools/hostkit/grade_plan_check.rb\""
 #   # On the small file (3 Zones): a sloped terrain Face with a hole exactly round the building, which the host
@@ -11,6 +11,8 @@
 #   # On the large file (200 Zones): a 5,000-triangle terrain, then three timed plans of each grade kind.
 #   uv run tools/hostkit/host_bridge.py eval 'PhComposerGradePlanCheck.terrain'
 #   uv run tools/hostkit/host_bridge.py eval 'PhComposerGradePlanCheck.time'
+#   # Then the split itself at a height, timed (host row GS04). It writes: close without saving.
+#   uv run tools/hostkit/host_bridge.py eval 'PhComposerGradePlanCheck.time_split'
 #
 # Close the file without saving afterwards; the terrain is not part of the fixture.
 module PhComposerGradePlanCheck
@@ -88,6 +90,21 @@ module PhComposerGradePlanCheck
       [label, { "seconds" => results.map { |seconds, _value| seconds.round(3) }, "total" => value.fetch("total"),
                 "summary" => value.fetch("summary").except("floors_below") }]
     end
+  end
+
+  # One split of every wall at `height_m`, timed from invoke to its answer, with what it did.
+  def time_split(height_m = 1.0)
+    model = Sketchup.active_model
+    context = API.connect(:session_id => PhComposer::Sessions.for(model).id)
+    revision = query("ph_composer.zones.all").fetch("revision")
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    result = API.invoke(:context => context, :name => "ph_composer.zones.grade.split",
+                        :params => { "grade" => { "height_m" => height_m } },
+                        :request => { "sequence" => 1, "expected_revision" => revision })
+    seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    { "seconds" => seconds.round(3), "split" => result.values_at("status", "code", "effect"),
+      "summary" => result.dig("value", "summary")&.except("floors_below"),
+      "left_total" => result.dig("value", "left_total") }
   end
 
   # The area below the plane on one upright wall standing on z = 0: its length times the plane's height at its

@@ -433,6 +433,12 @@ walls, which Outdoors and Ground walls would be cut, made wholly Ground or Outdo
 `grade.*` or `target.*` reason: a `summary` of every wall and a page of `walls`. `ph_composer.zones.grade.get` answers
 the saved grade and any saved surface path that no longer resolves. A Face record may carry `grade`
 ([CONTRACTS.md](CONTRACTS.md), "Grade"). Both read only; the split itself comes with the action.
+Since API 1.161 `ph_composer.zones.grade.split` takes the same `grade`, `zones`, `exempt` and `include` and an
+optional `expected_grade`, and writes what the plan reads in one Undo step, "Split Walls at Grade": each wall cut
+Ground below and Outdoors above, with the Face id on the piece left on the original Face and a fresh id on each
+other, every glued component glued to its piece above, the walls wholly Ground or Outdoors, the exemptions and the
+saved grade. A locked active Building Version refuses it. It answers the `summary` and the first 50 walls `left`
+whole with `left_total`. A Face that becomes one side of a Surface pair loses `grade`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

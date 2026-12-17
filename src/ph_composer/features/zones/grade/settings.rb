@@ -29,6 +29,15 @@ module PhComposer
           DEFINITION.read(model)
         end
 
+        # The setting a split saves for the grade it was given ({ height_m } or { surface }).
+        def for_grade(grade)
+          if grade.key?("height_m")
+            { "kind" => "height", "height_m" => grade.fetch("height_m").to_f, "surface_paths" => [] }
+          else
+            { "kind" => "surface", "height_m" => nil, "surface_paths" => grade.fetch("surface") }
+          end
+        end
+
         def problems(values)
           case values.fetch("kind")
           when "height"

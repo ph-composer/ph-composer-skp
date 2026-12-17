@@ -51,3 +51,19 @@ Taken by the GS-01 stage under the same go, each open to Ed's veto.
 | GS-D25 | No box prefilter on walls. On a synthetic 200-Zone model in the offline stub, `grade.plan` took 0.24 s for a height and 0.57 s for a 5,000-triangle terrain | Both are under the plan's 1 s. The host timing is owed as row GS00 |
 | GS-D26 | New host row GS00 for GS-01: a holed terrain Face, triangulated by the host, and the timing on the 200-Zone file | The stub fans a Face's outer loop, so a holed or concave surface is not tested offline; GS01 to GS07 stay as planned |
 | GS-D27 | A glued component counts on every wall whose plane passes through its box and whose outline meets it, not only on the Face it is glued to | After a native split a component stays glued to the original Face (host behaviour, "Components, glue and edge attributes"), and hand-split walls are the starting state of this issue |
+
+## Changes made while building GS-02 (2026-12-17)
+
+Taken by the GS-02 stage under the same go, each open to Ed's veto.
+
+| Id | Change | Why |
+| --- | --- | --- |
+| GS-D28 | `FaceSplit` gains only `allow_glued:` and `tracing`. Its outline direction is not edited: since #787 it draws each stretch of an outline once with `add_line` (`CutLines`) and calls `find_faces` only for islands, so there is no `oriented_local_points` left. The split hands it every loop of each piece below the line | The plan predates #787. Drawing lines is the measured way to cut a Face more than once; `add_face` leaves twin Faces |
+| GS-D29 | Extension data the installed extension cannot copy (`copy.rule_missing`) is a reason a wall is left whole, read by `grade.plan` too, with a message saying to leave the wall out or install the extension | The plan's test list says such a wall is left whole. Reading it in the plan keeps the dialog's list and the split's the same |
+| GS-D30 | A run that changes no wall writes nothing, the saved grade included, and adds no Undo step | "Nothing to change adds no Undo step." A grade that cuts nothing has nothing to come back to |
+| GS-D31 | Each glued component on a cut wall goes to the piece above that holds the middle of its box, chosen at preview and checked unmoved after the glue. One whose middle lies on no piece above keeps its glue | A component reaching below the line has already left the wall whole, so the piece above is the only candidate. Choosing at preview makes the step's result checkable |
+| GS-D32 | `expected_grade` is optional; given, a different saved grade refuses with `target.changed` | A script that never read the grade has nothing to compare; the dialog has |
+| GS-D33 | A wall wholly Ground or Outdoors keeps the `cut_id` of an earlier cut; a piece of an earlier cut is cut as it stands | Joining pieces is GS-03's; until then nothing reads `cut_id` |
+| GS-D34 | GS-02 merges on its offline checks, with host rows GS01 to GS04 owed to one sitting | The conductor's brief for this stage, which overrides the README's "Needs SketchUp to merge" for it |
+| GS-D35 | The host recipe (`tools/examples/authoring/grade_walkthrough.rb`) glues components that cut an opening, not Window records, and tags the corner Edge with a neutral dictionary | Glue and edge dictionaries are what the host decides; a Window record or a Thermal Bridge record needs its Types and adds nothing to what the rows measure |
+| GS-D36 | The offline stub's `add_line` splits an Edge a fixture planted where a drawn line ends on it, both halves carrying its dictionary | The host does this (T01, "Components, glue and edge attributes"); without it the Thermal Bridge test would pass whatever the split did |

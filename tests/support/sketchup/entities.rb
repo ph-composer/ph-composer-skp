@@ -789,6 +789,11 @@ module Sketchup
       @faces << face unless @faces.include?(face)
     end
 
+    # The stub's Edge#split: the Edge now ends at `point`.
+    def end_at!(point)
+      @end = Vertex.new(point)
+    end
+
     # Erasing a Face keeps its Edges, which then bound it no longer.
     def detach_face(face)
       @faces.delete(face)
@@ -983,6 +988,7 @@ module Sketchup
 
       PhComposerStub.spike_sides!(grep(Face), from, to)
       [from, to].each { |point| PhComposerStub.divide_sides!(grep(Face), point) }
+      split_edges_at([from, to])
       drawn = lines.find { |edge| PhComposerStub.same_segment?([edge.start.position, edge.end.position], [from, to]) }
       unless drawn
         drawn = Edge.new(self.class.allocate_persistent_id, from, to)
@@ -992,6 +998,23 @@ module Sketchup
       split_faces_along_lines
       drawn
     end
+
+    # A line that ends part way along an Edge splits it: the Edge keeps its persistent id on one half, the other
+    # half is a new Edge, and both carry the whole dictionary (measured on 26.1.188, 2026-10-21:
+    # context/SKETCHUP_HOST_BEHAVIOR.md, "Components, glue and edge attributes"). Only the Edges a fixture plants
+    # are split; the lines `add_line` drew are cuts.
+    def split_edges_at(points)
+      (grep(Edge) - lines).each do |edge|
+        points.each do |point|
+          next unless PhComposerStub.between?(point, edge.start.position, edge.end.position)
+
+          dictionaries = (edge.attribute_dictionaries || []).to_h { |dictionary| [dictionary.name, dictionary.to_h] }
+          self << Edge.new(self.class.allocate_persistent_id, point, edge.end.position, dictionaries)
+          edge.end_at!(point)
+        end
+      end
+    end
+    private :split_edges_at
 
     def find_faces_along_lines
       split_faces_along_lines(:islands => true)

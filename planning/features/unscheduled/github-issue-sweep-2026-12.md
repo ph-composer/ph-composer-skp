@@ -88,7 +88,7 @@ ships the published formulas and typed limits, and takes location values from th
 | C3 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Opaque doors and sleeves: a Window element or a new hosted type | P1 | Planned: [opaque-wall-elements](opaque-wall-elements/README.md). Upstream OE-U1 merged: [honeybee_ph#164](https://github.com/PH-Tools/honeybee_ph/pull/164) (1.33.85). OE-U2 is held for Ed, and the build needs PR #800 |
 | C4 | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) | Multifamily lighting and plug loads: inputs, common-area types, export form | P1 | Done, feature complete; host rows MF01 to MF06 owed. MF-01 [PR #838](https://github.com/ph-composer/ph-composer-skp/pull/838): the Segment's multifamily settings and each Space's common-area type, written through Zones' Save and a new Spaces participant; the five loads worked out from N-7 and ENERGY STAR with every missing reason; `multifamily_loads.get` with the values to type into the Phius workbook, and `common_areas.list`. The export claims both extensions and is unchanged. The private test matches the v24.0.2 workbook's saved sample. MF-02 [PR #840](https://github.com/ph-composer/ph-composer-skp/pull/840): a Segment on the Multifamily method exports its loads once on its first Zone as METr user-defined devices (types 17 and 18) in place of the four Phius single-family devices, each Room a plain plug load for EnergyPlus; six preflight warnings, conformance and a report table; nothing upstream. MF-03 [PR #842](https://github.com/ph-composer/ph-composer-skp/pull/842): the Lighting and plug loads section of the Segment settings (method, fixtures, garage, elevators, areas, other loads, five results to type over with their parts, Copy for the workbook) and the Zones / Common areas view with its selection bar; `common_areas.list` gains placeholders and sums and is a snapshot section; two unit quantities; "Multifamily lighting and plug loads" in the user guide. ([multifamily-loads](multifamily-loads/README.md)) |
 | C5 | [#776](https://github.com/ph-composer/ph-composer-skp/issues/776) | PV: on the Segment or a Zone; where capacity goes | P2 | In progress: [photovoltaics](photovoltaics/README.md). Upstream PV-U1 [honeybee_ph#165](https://github.com/PH-Tools/honeybee_ph/pull/165) (1.33.86) and PV-U2 [PHX#236](https://github.com/PH-Tools/PHX/pull/236) (1.61.23) merged. PV-01 [PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843): the Array record, its Building Segment, export to HBJSON and METr, and its checks; merged; host row PV01 owed. PV-02 [PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844): the Mechanical › Photovoltaics › Arrays table, Locate and the user guide; host rows PV02 to PV04 owed. PV-03 next |
-| C6 | [#792](https://github.com/ph-composer/ph-composer-skp/issues/792) | Split walls at grade: plane or surface, areaway exemption (feeds C1) | P2 | Planned: [grade-split](grade-split/README.md), four stages; only GS-01 can merge without SketchUp. GS-01, [PR #845](https://github.com/ph-composer/ph-composer-skp/pull/845): `ph_composer.zones.grade.plan` reads, for a height or a selected surface, which Outdoors and Ground walls would be cut, made wholly Ground or Outdoors, or left whole and why; `grade.get` the saved grade; the Face value `grade` and the setting `ph_composer.zones_grade`. 0.57 s offline on 200 Zones with a 5,000-triangle terrain. Host row GS00 owed |
+| C6 | [#792](https://github.com/ph-composer/ph-composer-skp/issues/792) | Split walls at grade: plane or surface, areaway exemption (feeds C1) | P2 | Planned: [grade-split](grade-split/README.md), four stages; only GS-01 can merge without SketchUp. GS-01, [PR #845](https://github.com/ph-composer/ph-composer-skp/pull/845): `ph_composer.zones.grade.plan` reads, for a height or a selected surface, which Outdoors and Ground walls would be cut, made wholly Ground or Outdoors, or left whole and why; `grade.get` the saved grade; the Face value `grade` and the setting `ph_composer.zones_grade`. 0.57 s offline on 200 Zones with a 5,000-triangle terrain. Host row GS00 owed. GS-02, PR pending: `ph_composer.zones.grade.split` cuts every wall the plan changes in one Undo step, Ground below and Outdoors above, the Face id on the piece left on the original Face and a fresh id on each other, each Window glued to its piece above, the exemptions and the grade saved; a Face paired by Solve loses `grade`. Host rows GS01 to GS04 owed |
 | C7 | [#791](https://github.com/ph-composer/ph-composer-skp/issues/791) | Repeat PH-Navigator imports: how changes are shown and chosen | P2 | Planned: [ph-navigator-reimport](ph-navigator-reimport/README.md), six stages; RI-01 to RI-04 can merge without SketchUp |
 | C8 | [#796](https://github.com/ph-composer/ph-composer-skp/issues/796) | Window comfort and condensation checks | P3 | Not started |
 | C9 | [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) | CAD underlay import and placement | P3 | Not started |
@@ -462,6 +462,31 @@ ships the published formulas and typed limits, and takes location values from th
      'PhComposerGradePlanCheck.time'`. Expected: each of the three `height` and three `surface` reads under 1 s
      (offline stub 0.24 s and 0.57 s), `total` the same for both. Over 1 s, report it: the plan then computes lines only
      for walls whose box meets the surface's heights. Close without saving.
+
+- #792 GS01 to GS03 (GS-02), bridge only, on the PR's head, in a new unsaved file. Load and set up:
+  `uv run tools/hostkit/host_bridge.py eval "load \"$PWD/tools/examples/authoring/grade_walkthrough.rb\";
+  GradeWalkthrough.setup"`. It draws a box Zone (6 m by 4 m) on a Face sloping 0.8 m + 5% along red and an L-shaped
+  Zone on a grade stepping from 0.6 m to 1.4 m at x = 15 m, glues two opening components above grade on the box's
+  south wall and one across grade on its north wall, and tags the box's corner Edge at x = 6 m, y = 0. Expected:
+  `plan` reads 9 `cut` and 1 `left`.
+  1. `eval 'GradeWalkthrough.split'`. Expected: `split` `completed committed`; `left` the north wall with
+     `grade.component_below`; 18 pieces from the 9 cut walls, `face_ids_unique` true, each piece `Ground` with `side` `below` or
+     `Outdoors` with `side` `above`, one `cut_id` per wall; the box's south wall below area 6 x (0.8 + 0.05 x 3) =
+     5.7 m2 within 0.01; both Zones `manifold` true (GS01). Both south Windows `host_side` `above`,
+     `host_boundary` `Outdoors`, `origin_m` as setup printed, and each host piece `opened` true (GS02).
+     `tagged_edges` `count` 2, `total_length_m` 3.0 (GS03).
+  2. `eval 'AuthoringExample.undo'`, then `eval 'GradeWalkthrough.report'`: every wall, Face id and Window
+     `glued_to` as setup printed, `tagged_edges` count 1, `grade` kind null. `eval 'AuthoringExample.redo'`, then
+     `report`: as step 1 left it.
+  3. `eval 'GradeWalkthrough.split_height(1.8)'`: the pieces above are cut again where 1.8 m crosses them (more
+     pieces, ids still unique); the Windows' walls, whose components now reach below 1.8 m, are left whole. Run it
+     again: `split` `completed none` and the Edit menu's Undo still reads "Split Walls at Grade" once.
+  4. `uv run tools/hostkit/host_bridge.py eval 'Sketchup.active_model.save(File.join(Dir.tmpdir, "gs01.skp"))'`,
+     reopen it (`Sketchup.open_file`), load the walkthrough again and run `report`: the same walls, ids and glue.
+- #792 GS04 (GS-02), bridge only: on the 200-Zone building-versions file, `eval "require
+  \"$PWD/tools/hostkit/grade_plan_check.rb\""`, then `eval 'PhComposerGradePlanCheck.time_split'`. Expected:
+  `split` `completed committed`, `summary` `cut` equal to `grade.plan`'s at 1 m. Report `seconds`; over 10 s,
+  report it before relying on the split on large models. Close without saving.
 
 ## Host results, 2026-12-16
 
