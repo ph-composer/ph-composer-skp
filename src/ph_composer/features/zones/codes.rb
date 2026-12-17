@@ -50,6 +50,16 @@ module PhComposer
         "face.type_missing" => "A Face has no Face type.",
         "face.unclassified" => "A Zone has unclassified Faces.",
         "face.wrong_zone" => "A Face is contained by more than one Zone.",
+        "grade.component_below" => "A glued component, such as a Window, reaches below grade, so the wall is " \
+                                   "left whole.",
+        "grade.surface_ambiguous" => "The grade surface has two heights at a wall, so the wall is left whole.",
+        "grade.surface_invalid" => "The grade surface is empty, inside or holding a Zone, or has only upright " \
+                                   "Faces.",
+        "grade.surface_missing" => "The grade surface does not reach a wall, so the wall is left whole.",
+        "grade.surface_too_large" => "The grade surface has more triangles than one run reads.",
+        "grade.touches_zone" => "A wall touches another Zone, so it is left whole until Solve has run.",
+        "grade.wall_hole" => "The grade crosses a hole in a wall, so the wall is left whole.",
+        "grade.wall_leans" => "A wall leans and the grade is a drawn surface, so the wall is left whole.",
         "gesture.retirement_conflict" => "One gesture would retire the same Face's pair two different ways.",
         "gesture.too_large" => "The gesture selects more Faces than one edit may change.",
         "zone.option_duplicate" => "An equivalent managed option name already exists.",

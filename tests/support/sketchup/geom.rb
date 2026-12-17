@@ -27,6 +27,12 @@ module Geom
       (high - low).length
     end
 
+    # The host numbers the eight corners with x in bit 0, y in bit 1 and z in bit 2: 0 is the lowest of all.
+    def corner(index)
+      low, high = extremes
+      Point3d.new(index[0].zero? ? low.x : high.x, index[1].zero? ? low.y : high.y, index[2].zero? ? low.z : high.z)
+    end
+
     private
 
     def extremes

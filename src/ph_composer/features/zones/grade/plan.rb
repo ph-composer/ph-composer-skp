@@ -1,0 +1,293 @@
+# frozen_string_literal: true
+
+module PhComposer
+  module Zones
+    module Grade
+      # Which walls a grade cuts, which it leaves wholly Ground or Outdoors, and why any is left whole: the answer
+      # of `ph_composer.zones.grade.plan`. Reads only, over the active Building Version.
+      #
+      # A wall is a Face of type Wall whose boundary is Outdoors or Ground, in the checked Zones or in every
+      # Zone. The geometry is the pure WallLine and Pieces; this module reads the Model into them, and checks
+      # what only the Model knows: a lock on the way, a glued component reaching below the line, and another
+      # Zone touching the wall. Those checks apply to a wall the split would change; one that already matches
+      # the grade is reported as it stands.
+      module Plan
+        QUERY = "#{FEATURE_ID}.grade.plan"
+        # The Floors below grade a reply lists; `floors_below_total` counts them all.
+        FLOORS_LISTED = 50
+        WALL_BOUNDARIES = %w[Outdoors Ground].freeze
+        RESULT_BOUNDARY = { "ground" => "Ground", "outdoors" => "Outdoors", "exempt" => "Outdoors" }.freeze
+        # Each reason a wall is left whole, with what the user can do about it.
+        REASONS = {
+          "grade.component_below" => "A window or other glued component reaches below grade. Draw the window well " \
+                                     "into the surface, or leave the wall out.",
+          "grade.touches_zone" => "This wall touches another Zone. Run Solve first.",
+          "grade.surface_missing" => "The surface does not reach this wall. Extend the surface.",
+          "grade.surface_ambiguous" => "The surface has two heights at this wall. Remove the overlap.",
+          "grade.wall_leans" => "This wall leans, and the grade is a drawn surface. Use a height, or draw the line " \
+                                "by hand.",
+          "grade.wall_hole" => "The grade crosses a hole in this wall. Draw the line by hand."
+        }.freeze
+        LINE_REASONS = { :surface_missing => "grade.surface_missing", :surface_ambiguous => "grade.surface_ambiguous",
+                         :wall_leans => "grade.wall_leans" }.freeze
+        PIECE_RESULTS = { :below => "ground", :above => "outdoors", :cut => "cut" }.freeze
+        TOUCH_TOLERANCES = { :plane_tolerance_m => Adjacency::PLANE_TOLERANCE_M,
+                             :angle_tolerance_degrees => Adjacency::NORMAL_ANGLE_TOLERANCE_DEGREES,
+                             :point_tolerance_m => Adjacency::POINT_TOLERANCE_M }.freeze
+
+        # One wall read from the Model: its occurrence, record and world geometry (FaceGeometry::Snapshot).
+        Wall = Struct.new(:occurrence, :record, :geometry, keyword_init: true) do
+          def key
+            occurrence.zone.path + occurrence.path
+          end
+
+          def boundary
+            record.fetch("boundary_condition")
+          end
+        end
+
+        # What a split would do to one wall. `reason` is { code, message } for a wall left whole, else nil; `line`
+        # the WallLine::Result it was cut by, when there is one.
+        Outcome = Struct.new(:wall, :result, :changes, :reason, :below_area_m2, :above_area_m2, :line_m, :line,
+                             keyword_init: true) do
+          def left(code, message)
+            Outcome.new(**to_h, :result => "left", :changes => false,
+                                :reason => { "code" => code, "message" => message })
+          end
+
+          def row
+            { "reference" => wall.occurrence.reference(wall.record.fetch("id")),
+              "zone_name" => wall.occurrence.zone.record.fetch("name"), "result" => result, "changes" => changes,
+              "reason" => reason, "below_area_m2" => below_area_m2, "above_area_m2" => above_area_m2,
+              "line_m" => line_m }
+          end
+        end
+
+        module_function
+
+        def call(request, params)
+          scope = request.scope
+          surface = surface_for(scope, params.fetch("grade"))
+          index = Zones::Index.new(scope)
+          zones = selected_zones(scope, params["zones"], index)
+          walls, floors, unclassified = read_faces(zones, index)
+          exempt = face_keys(scope, params.fetch("exempt", []), index)
+          included = face_keys(scope, params.fetch("include", []), index)
+          check_references!(walls, exempt, included)
+          neighbours = Neighbours.new(index)
+          children = ChildLookup.new
+          outcomes = walls.map { |wall| outcome(wall, surface, exempt, included, neighbours, children) }
+          page, next_cursor = Pages.slice(request, QUERY, outcomes, :key => ->(outcome) { outcome.wall.key })
+          { "summary" => summary(outcomes, floors_below(floors, surface), unclassified),
+            "walls" => page.map(&:row), "next_cursor" => next_cursor, "total" => outcomes.length }
+        end
+
+        # The grade as a Surface: one height, or the surface at the selected paths.
+        def surface_for(scope, grade)
+          if grade.keys == ["height_m"]
+            Surface.flat(grade.fetch("height_m").to_f)
+          elsif grade.keys == ["surface"]
+            SelectedSurface.read(scope, grade.fetch("surface"))
+          else
+            raise CodedError.new("validation.failed", "Give the grade as either height_m or surface.")
+          end
+        end
+
+        # The checked Zones, each resolved by its reference, or every Zone when none is checked.
+        def selected_zones(scope, references, index)
+          zones = Occurrences.zones(scope, :index => index)
+          return zones if references.nil? || references.empty?
+
+          paths = references.map { |reference| Occurrences.resolve_zone(scope, reference, :index => index).path }
+          zones.select { |zone| paths.include?(zone.path) }
+        end
+
+        # The selected Zones' walls in path order, their Outdoors Floors, and how many Faces are unclassified.
+        def read_faces(zones, index)
+          walls = []
+          floors = []
+          unclassified = 0
+          zones.each do |zone|
+            Occurrences.faces(zone, :index => index).each do |occurrence|
+              record = Occurrences.face_record(occurrence.entity)
+              if record.nil? || !record["face_type"] || !record["boundary_condition"]
+                unclassified += 1
+              elsif record["face_type"] == "Wall" && WALL_BOUNDARIES.include?(record["boundary_condition"])
+                walls << Wall.new(:occurrence => occurrence, :record => record,
+                                  :geometry => FaceCapture.call(occurrence.entity, occurrence.transform))
+              elsif record["face_type"] == "Floor" && record["boundary_condition"] == "Outdoors"
+                floors << [occurrence, record]
+              end
+            end
+          end
+          [walls.sort_by(&:key), floors, unclassified]
+        end
+
+        def face_keys(scope, references, index)
+          references.map do |reference|
+            occurrence = Occurrences.resolve_face(scope, reference, :index => index)
+            occurrence.zone.path + occurrence.path
+          end
+        end
+
+        def check_references!(walls, exempt, included)
+          keys = walls.map(&:key)
+          unless (exempt + included - keys).empty?
+            raise CodedError.new("validation.failed", "A wall to leave out or take back is not an Outdoors or " \
+                                                      "Ground wall of these Zones.")
+          end
+          return if (exempt & included).empty?
+
+          raise CodedError.new("validation.failed", "A wall cannot be both left out and taken back.")
+        end
+
+        def outcome(wall, surface, exempt, included, neighbours, children)
+          planned = if exempt.include?(wall.key) || (wall.record.dig("grade", "exempt") && !included.include?(wall.key))
+                      exempt_outcome(wall)
+                    else
+                      cut_outcome(wall, surface)
+                    end
+          return planned unless planned.changes
+
+          reason = blocker(wall, planned, neighbours, children)
+          reason ? planned.left(*reason) : planned
+        end
+
+        # A wall left out stays whole and Outdoors; it changes when it is not Outdoors or not yet marked.
+        def exempt_outcome(wall)
+          changes = wall.boundary != "Outdoors" || wall.record["grade"] != { "exempt" => true }
+          Outcome.new(:wall => wall, :result => "exempt", :changes => changes, :below_area_m2 => 0.0,
+                      :above_area_m2 => wall.geometry.area_m2, :line_m => 0.0)
+        end
+
+        def cut_outcome(wall, surface)
+          geometry = wall.geometry
+          line = WallLine.call(:loops_m => geometry.loops_m, :normal => geometry.normal, :surface => surface)
+          unless line.ok?
+            code = LINE_REASONS.fetch(line.status)
+            return Outcome.new(:wall => wall, :result => "left", :changes => false,
+                               :reason => { "code" => code, "message" => REASONS.fetch(code) })
+          end
+
+          pieces = Pieces.call(geometry.loops_m.map { |loop| loop.map { |point| line.basis.project(point) } },
+                               line.points)
+          areas = { :below_area_m2 => pieces.below_area_m2, :above_area_m2 => pieces.above_area_m2,
+                    :line_m => pieces.line_m }
+          if pieces.kind == :hole_crossed
+            return Outcome.new(:wall => wall, :result => "left", :changes => false,
+                               :reason => { "code" => "grade.wall_hole",
+                                            "message" => REASONS.fetch("grade.wall_hole") }, **areas)
+          end
+
+          result = PIECE_RESULTS.fetch(pieces.kind)
+          # A wall taken back from being left out changes too: its mark is removed.
+          changes = result == "cut" || wall.boundary != RESULT_BOUNDARY.fetch(result) ||
+                    wall.record.dig("grade", "exempt") == true
+          Outcome.new(:wall => wall, :result => result, :changes => changes, :line => line, **areas)
+        end
+
+        # Why a wall the split would change must be left whole, as [code, message], or nil.
+        def blocker(wall, planned, neighbours, children)
+          refusal = Occurrences.write_refusal(wall.occurrence, :children => children)
+          return [refusal.fetch("code"), refusal.fetch("message")] if refusal
+          if %w[cut ground].include?(planned.result) && component_below?(wall, planned.line)
+            return ["grade.component_below", REASONS.fetch("grade.component_below")]
+          end
+          return ["grade.touches_zone", REASONS.fetch("grade.touches_zone")] if neighbours.touch?(wall)
+
+          nil
+        end
+
+        # Whether a corner of any glued component's bounds lies below the line, read in the wall's plane.
+        def component_below?(wall, line)
+          occurrence = wall.occurrence
+          occurrence.entity.get_glued_instances.any? do |instance|
+            transform = occurrence.transform * instance.transformation
+            bounds = instance.definition.bounds
+            (0..7).any? do |corner|
+              u_m, w_m = line.basis.project(FaceCapture.point_m(bounds.corner(corner).transform(transform)))
+              w_m < WallLine.height_at(line.points, u_m) - HEIGHT_TOLERANCE_M
+            end
+          end
+        end
+
+        # Outdoors Floors wholly below grade, which the split reports and does not change. A Floor the surface
+        # does not reach is not reported.
+        def floors_below(floors, surface)
+          floors.filter_map do |occurrence, record|
+            points = FaceCapture.measure(occurrence.entity, occurrence.transform).loops_m.first
+            below = points.all? do |x_m, y_m, z_m|
+              heights = surface.heights_at(x_m, y_m)
+              !heights.empty? && z_m < heights.min - HEIGHT_TOLERANCE_M
+            end
+            occurrence.reference(record.fetch("id")) if below
+          end
+        end
+
+        def summary(outcomes, floors, unclassified)
+          counts = %w[cut ground outdoors exempt left].to_h do |result|
+            [result, outcomes.count { |outcome| outcome.result == result }]
+          end
+          boundary_changes = outcomes.count do |outcome|
+            boundary = RESULT_BOUNDARY[outcome.result]
+            boundary && outcome.wall.boundary != boundary
+          end
+          counts.merge("boundary_changes" => boundary_changes, "ground_wall_area_m2" => ground_area_m2(outcomes),
+                       "unclassified" => unclassified, "floors_below" => floors.first(FLOORS_LISTED),
+                       "floors_below_total" => floors.length)
+        end
+
+        # The Ground wall area after the split: what is cut off below, the walls wholly Ground, and the walls left
+        # whole that are Ground already.
+        def ground_area_m2(outcomes)
+          outcomes.sum do |outcome|
+            case outcome.result
+            when "cut", "ground" then outcome.below_area_m2
+            when "left" then outcome.wall.boundary == "Ground" ? outcome.wall.geometry.area_m2 : 0.0
+            else 0.0
+            end
+          end
+        end
+
+        # Every Face of every Zone, by its box, for the one question a wall asks: does another Zone touch it.
+        # Read the first time a wall asks, once per query.
+        class Neighbours
+          def initialize(index)
+            @index = index
+          end
+
+          def touch?(wall)
+            box = box3(wall.geometry.loops_m.first)
+            grid.near(box.first(4)).any? do |zone_path, geometry, face_box|
+              next false if zone_path == wall.occurrence.zone.path || face_box[4] > box[5] || box[4] > face_box[5]
+
+              Overlap.between(wall.geometry, geometry, **TOUCH_TOLERANCES).kind != :none
+            end
+          end
+
+          private
+
+          def grid
+            @grid ||= begin
+              entries = @index.zones.flat_map do |zone|
+                @index.faces(zone).map do |occurrence|
+                  geometry = FaceCapture.call(occurrence.entity, occurrence.transform)
+                  box = box3(geometry.outer_loop)
+                  [[zone.path, geometry, box], box.first(4)]
+                end
+              end
+              PlanGrid.new(entries, :cell_m => 5.0)
+            end
+          end
+
+          # [x_min, y_min, x_max, y_max, z_min, z_max], widened by the point tolerance.
+          def box3(points)
+            margin = Adjacency::POINT_TOLERANCE_M
+            zs = points.map { |point| point[2] }
+            PlanGrid.box(points, margin) + [zs.min - margin, zs.max + margin]
+          end
+        end
+      end
+    end
+  end
+end

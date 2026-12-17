@@ -34,3 +34,19 @@ SketchUp was not available for this plan. Each item has a choice and the row tha
 | Drawing a many-sided outline on a Face that has glued components (GS01, GS02) | Draw the part below as a Face, as Solve does | Draw the line itself. One straight line across a Face is measured |
 | Setting glue again in the same operation as the cut (GS02) | Set it right after the cut | Walls with glued components are left whole and listed |
 | Which record survives when the line between two pieces is erased (GS05) | Do not rely on it. Every record is written again from the plan | Cut the old pieces again and keep the old line |
+
+## Changes made while building GS-01 (2026-12-17)
+
+Taken by the GS-01 stage under the same go, each open to Ed's veto.
+
+| Id | Change | Why |
+| --- | --- | --- |
+| GS-D18 | A piece is too small when its area is under 0.01 m², or when it is under 10 mm wide along the wall or under 10 mm thick at its thickest. `PolygonOverlay.narrower_than?` is not used | That check also counts any edge under 10 mm. A large piece whose line meets a wall's end a few millimetres from its corner would change side whole, and a wall half below grade would read wholly Outdoors |
+| GS-D19 | The lock, glued-component and touching-Zone checks apply only to a wall the split would change. A wall that already matches the grade is reported with its result and `changes` false | A wall the split does not write cannot be stopped by them, and listing it under "Left whole" would ask the user to fix something that needs no fixing |
+| GS-D20 | `grade.plan` reads in a Locked version. Its walls are left whole with `target.locked`; the split (GS-02) refuses the call. A surface in the active version is read whatever its lock | The plan reads only. A lock stops writes |
+| GS-D21 | A row's `reason` is `{ code, message }`, the message saying what to do, as the PRD's "Walls left whole" table does | The dialog and an agent show the same words; the code is for logic |
+| GS-D22 | `floors_below` lists the first 50 Floors, with `floors_below_total` | The summary is outside the paged list, and a reply is bounded |
+| GS-D23 | The SketchUp read of a selected surface is its own file, `grade/selected_surface.rb` | `surface.rb` stays pure, as `wall_line.rb` and `pieces.rb` are |
+| GS-D24 | `grade.line_assigned` is registered by GS-03, which is the first stage to raise it | A code no operation can answer would be listed in the API reference with nothing behind it |
+| GS-D25 | No box prefilter on walls. On a synthetic 200-Zone model in the offline stub, `grade.plan` took 0.24 s for a height and 0.57 s for a 5,000-triangle terrain | Both are under the plan's 1 s. The host timing is owed as row GS00 |
+| GS-D26 | New host row GS00 for GS-01: a holed terrain Face, triangulated by the host, and the timing on the 200-Zone file | The stub fans a Face's outer loop, so a holed or concave surface is not tested offline; GS01 to GS07 stay as planned |
