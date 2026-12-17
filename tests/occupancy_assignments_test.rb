@@ -463,9 +463,16 @@ class OccupancyAssignmentsTest < PhComposerTestCase
     assert_equal revision, @session.revision
   end
 
-  def test_stored_payload_with_retired_average_occupants_stays_understood_and_drops_them
+  def test_retired_average_occupants_refuse_new_writes_but_stay_understood_when_stored
     legacy = settings("average_occupants" => 6.7, "average_occupants_source" => "Synthetic timetable")
-    completed(save("House", SEGMENT_NAMESPACE => legacy))
+    refused(save("House", SEGMENT_NAMESPACE => legacy), "validation.failed")
+
+    holder = PhComposer::Scope.active(@model).group || @model
+    house_id = segments.fetch("House").fetch("id")
+    stored = O::SEGMENTS.store.read(holder, house_id)
+    envelope = P::Occupancy::SEGMENT_EXTENSION.envelope(legacy)
+    O::SEGMENTS.store.write(holder, stored.merge("extension_data" => { SEGMENT_NAMESPACE => envelope }))
+
     assert_equal true, segments.fetch("House").fetch("stored")
     assert_equal P::Occupancy::SEGMENT_DEFAULTS, segments.fetch("House").fetch("settings")
   end

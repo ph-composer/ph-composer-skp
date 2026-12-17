@@ -658,9 +658,11 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    Switching on clears every Zone's assignment and deletes the Dwellings no Zone names.
 5. A non-residential Segment (its Phius certification `category`) is never a single dwelling. Changing the
    category writes no assignment; the Segment's Zones then need a Program of their own or from the Segment's
-   `default_program_id`, which the `programs.unassigned_zone` finding reports. The export leaves any Dwelling counts
-   empty unless entered and relies on PHX to derive the Segment's 24-hour occupant quantity from its Zones' occupancy
-   Programs for WUFI-Passive and METr, rounded to a whole number, while keeping each Zone's design occupancy.
+   `default_program_id`, which the `programs.unassigned_zone` finding reports. When explicit Dwelling/Room occupant
+   counts sum to 0, PHX derives the Segment's 24-hour occupant quantity from its Zones' occupancy Programs for
+   WUFI-Passive and METr, rounded to a whole number, while keeping each Zone's design occupancy; if any Dwelling with
+   non-zero occupants remains on a non-residential Segment, its explicit occupant count takes precedence (clear
+   Dwellings/counts to obtain the Program-derived quantity).
 6. To give Zones a Program from a library file, read the source's `programs` rows with `ph_composer.library.in_file`
    (load its `schedules` too: the copy brings the Schedules the Program names), then call
    `ph_composer.programs.assign_library_program` with the Zones and `copy`: the row's `provider_id`, `kind`

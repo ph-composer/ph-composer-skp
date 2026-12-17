@@ -394,7 +394,9 @@ to plain geometry. **Delete** erases those Faces.
 5. Choose an Equipment Set for a Dwelling on any of its Zones, or for a Zone in no Dwelling. A Zone in
    a non-residential Building Segment shows a dash: PHX reads its Program's equipment watts there, and works out
    the Segment's 24-hour occupant quantity from its Zones' occupancy Programs while keeping each Zone's design
-   occupancy for heat gains.
+   occupancy for heat gains. If a Dwelling remains on a non-residential Segment with non-zero occupants, that
+   explicit count takes precedence; set its Zones' Dwellings to **None** (or clear their counts) to use the
+   Program-derived quantity.
 6. To assign several Zones at once, check them and choose a Building Segment, Program, Dwelling (one
    shared, one each, none, or an existing one) or Equipment Set in the selection bar. Each choice is
    one Undo step for every checked Zone. Zones of a single dwelling cannot be checked.

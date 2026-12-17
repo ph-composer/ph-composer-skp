@@ -388,3 +388,15 @@ def test_utilization_patterns_read_back_the_schedule_forms() -> None:
     )
     assert day, "the School day's occupancy pattern"
     assert float(tags(day.group(1), "RelativeAbsenteeism")[0]) == pytest.approx(1 - 8 * 220 / 8760)
+
+
+def test_non_residential_explicit_occupants_take_precedence_over_program_derivation() -> None:
+    """When a non-residential Segment carries nonzero explicit Dwelling/Room occupants, PHX uses that count."""
+    value = extraction()
+    classroom = next(row for row in records(value, "rooms") if row["name"] == "Classroom")
+    classroom["number_people"] = 3.0
+    xml, metr = convert(run(value))
+    wufi = wufi_variants(xml)
+    school = next(variant for variant in metr["lVariant"] if variant["n"] == "School")
+    loads = school["building"]["lZone"][0]["loadsZ"]
+    assert (loads["nOcc"], int(tags(wufi["School"], "OccupantQuantityUserDef")[0])) == (3, 3)

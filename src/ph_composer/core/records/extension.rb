@@ -42,13 +42,14 @@ module PhComposer
       # `->(payload) { payload_at_the_next_version }`. `validate` is `->(payload) { [finding, ...] }`.
       # `copy` is :remap (declared references follow a duplicated collection) or :refuse.
       def initialize(namespace:, schema_version:, references: [], export_relevance: "unknown",
-                     migrations: {}, validate: nil, copy: :remap)
+                     migrations: {}, validate: nil, validate_stored: nil, copy: :remap)
         @namespace = DeepCopy.frozen(namespace)
         @schema_version = schema_version
         @references = DeepCopy.frozen(references.map { |reference| DeepCopy.string_keys(reference) })
         @export_relevance = DeepCopy.frozen(export_relevance)
         @migrations = migrations.freeze
         @validate = validate
+        @validate_stored = validate_stored
         @copy = copy
       end
 
@@ -61,9 +62,12 @@ module PhComposer
       end
 
       def problems(payload)
-        found = JsonValue.problems(payload)
-        found.concat(Array(@validate&.call(payload))) if found.empty?
-        found
+        check_payload(payload, @validate)
+      end
+
+      # Validate an already-stored payload (allows retired fields when `validate_stored` is given).
+      def stored_problems(payload)
+        check_payload(payload, @validate_stored || @validate)
       end
 
       # Every reason a current-version envelope does not meet this installed contract. Empty means it is
@@ -72,10 +76,17 @@ module PhComposer
         canonical = ->(list) { list.map { |reference| CanonicalJson.generate(reference) }.sort }
         declared = canonical.call(Array(envelope.fetch("references", [])))
         found = declared == canonical.call(references) ? [] : ["references differ from the installed declaration"]
-        found + problems(envelope.fetch("payload"))
+        found + stored_problems(envelope.fetch("payload"))
       rescue StandardError => error
         ["the installed validator failed (#{error.class})"]
       end
+
+      def check_payload(payload, validator)
+        found = JsonValue.problems(payload)
+        found.concat(Array(validator&.call(payload))) if found.empty?
+        found
+      end
+      private :check_payload
 
       # A current-version envelope for `payload`, carrying this declaration's references.
       def envelope(payload)

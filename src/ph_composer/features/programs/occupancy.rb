@@ -108,12 +108,12 @@ module PhComposer
                                               :references => references(ZONE_FIELDS),
                                               :export_relevance => "required",
                                               :validate => ->(payload) { problems(payload, ZONE_FIELDS) })
-      SEGMENT_EXTENSION = Records::Extension.new(:namespace => SEGMENT_NAMESPACE, :schema_version => 1,
-                                                 :references => references(SEGMENT_FIELDS),
-                                                 :export_relevance => "required",
-                                                 :validate => lambda { |payload|
-                                                   problems(payload, SEGMENT_FIELDS, LEGACY_SEGMENT_FIELDS)
-                                                 })
+      SEGMENT_EXTENSION = Records::Extension.new(
+        :namespace => SEGMENT_NAMESPACE, :schema_version => 1,
+        :references => references(SEGMENT_FIELDS), :export_relevance => "required",
+        :validate => ->(payload) { problems(payload, SEGMENT_FIELDS) },
+        :validate_stored => ->(payload) { problems(payload, SEGMENT_FIELDS, LEGACY_SEGMENT_FIELDS) }
+      )
 
       # The understood payload of `namespace` in a record's `extension_data`, or nil for none, or one this version
       # does not understand.
