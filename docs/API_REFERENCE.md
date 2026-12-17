@@ -44102,6 +44102,21 @@ Result:
                   "string",
                   "null"
                 ]
+              },
+              "average_occupants": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "A non-residential Segment's average number of occupants over 24 hours (Phius Occupant Quantity); may be absent, which reads null."
+              },
+              "average_occupants_source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Where the average comes from; stays in the Model."
               }
             },
             "description": "Its occupancy settings, the defaults where it stores none."
@@ -136763,6 +136778,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | --- | --- |
 | `airtightness.no_exposed_face` | A Building Segment with an airtightness test result has no Outdoors or Ground Face, so PHX would read no infiltration. |
 | `airtightness.no_net_volume` | A Building Segment with an n50 test result has no Space net volume to convert it over. |
+| `programs.average_occupants_missing` | A non-residential Building Segment has no average occupants, so it exports an occupant quantity of 0, or its Dwellings' occupants. |
 | `programs.counts_missing` | A Dwelling whose Zones use a Phius rule has no bedrooms or occupants, so it exports with none. |
 | `programs.default_in_use` | A Program or Equipment Set is the Model's default; a delete must name a replacement, which becomes the default. |
 | `programs.dwelling_across_segments` | A Dwelling holds Zones in more than one Building Segment. |
@@ -137121,4 +137137,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.148 | 2026-12-16 | A Building Segment holds up to three foundation interfaces (heated_basement, slab_on_grade, suspended_floor), the extension ph_composer.foundation_interface.segment, written through ph_composer.zones.save_segment_settings. ph_composer.foundation_interface.segment.get reads them with what each exports; ph_composer.foundation_interface.export_preflight warns foundation_interface.missing, foundation_interface.value_missing and foundation_interface.no_ground. The export adds the section ph_composer.foundation_interface.export.interfaces. |
 | 1.149 | 2026-12-16 | ph_composer.project.details gains project_name, building_year_constructed (a whole number from 1000 to 9999), owner_is_client (true or null) and designer_license_number, each null until entered. The export writes them to METr's pN, bYCon, oIsC and rLic through the pinned PHX 1.61.25 and honeybee-ph 1.33.88, and the last three to WUFI-Passive, which has no project name. |
 | 1.150 | 2026-12-16 | A blank foundation interface value follows the Model at every export: floor area, floor U-value and exposed perimeter for every type, and a heated_basement's depth and wall U-value, with its area and perimeter measured inside its walls. ph_composer.foundation_interface.segment.suggest answers those values for a Segment and a list of types, with a reason for each one not found. An export record's sources may be model, and value_missing gives the reasons. |
-| 1.151 | 2026-12-17 | ph_composer.foundation_interface.segment.suggest and the foundation export preflight read the Zones alone: unreadable names a refusal inside a Zone, and one elsewhere in the Model leaves the values as they are. |
+| 1.151 | 2026-12-17 | ph_composer.programs.segment takes average_occupants and average_occupants_source, optional, for a non-residential Building Segment's average occupants over 24 hours (Phius Occupant Quantity) and where they come from. programs.export.set_points (version 2) writes the average to honeybee-ph 1.33.89's BldgSegment.average_occupants, which PHX 1.61.26 writes, rounded, as METr's nOcc and WUFI-Passive's OccupantQuantityUserDef; the source stays in the Model. A non-residential Segment with Zones and no average warns programs.average_occupants_missing. |
+| 1.152 | 2026-12-17 | ph_composer.foundation_interface.segment.suggest and the foundation export preflight read the Zones alone: unreadable names a refusal inside a Zone, and one elsewhere in the Model leaves the values as they are. |

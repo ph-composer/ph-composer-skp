@@ -639,7 +639,8 @@ module PhComposer
 
       # ---------------------------------------------------------------- Segments
 
-      # Each exported Segment's set points and, for the report, its Dwellings' counts.
+      # Each exported Segment's set points, a non-residential Segment's average occupants (null in a residential one,
+      # whose occupants come from its Dwellings) and, for the report, its Dwellings' counts.
       def segments(input, rows, groups, text)
         rows.group_by { |row| row.zone.segment_id }.reject { |_id, members| members.first.segment.nil? }
             .sort_by { |segment_id, _members| input.export_identifiers.fetch(segment_id) }.map do |segment_id, members|
@@ -652,11 +653,16 @@ module PhComposer
               "units" => group.first.dwelling.fetch("units"), "bedrooms" => counts["bedrooms"],
               "occupants" => counts["occupants"] }
           end
+          segment = members.first.segment
           { "id" => segment_id, "export_identifier" => input.export_identifiers.fetch(segment_id),
-            "name" => text.call(members.first.segment.name, segment_id), "winter_c" => points.fetch("heating_c"),
+            "name" => text.call(segment.name, segment_id), "winter_c" => points.fetch("heating_c"),
             "summer_c" => points.fetch("cooling_c"), "agree" => points.fetch("agree"),
-            "dwellings" => dwellings }
+            "average_occupants" => average_occupants(segment), "dwellings" => dwellings }
         end
+      end
+
+      def average_occupants(segment)
+        segment.category == "non_residential" ? segment.settings[Occupancy::AVERAGE_OCCUPANTS] : nil
       end
     end
   end

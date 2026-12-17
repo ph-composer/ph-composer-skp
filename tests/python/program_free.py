@@ -21,7 +21,7 @@ PROGRAM_SECTIONS = {
     SCHEDULES_SECTION_ID: 1,
     PROGRAM_TYPES_SECTION_ID: 1,
     ROOMS_SECTION_ID: 3,
-    SET_POINTS_SECTION_ID: 1,
+    SET_POINTS_SECTION_ID: 2,
 }
 #: Each Building-Segment section and the version it reads.
 SEGMENT_SECTIONS = {
