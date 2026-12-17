@@ -178,13 +178,6 @@ def test_each_segment_takes_its_set_points() -> None:
     assert points["Lab"] == points["Classroom"] == (20.0, 26.0), "the School carries its first Zone's pair"
 
 
-def test_a_non_residential_segment_takes_its_average_occupants() -> None:
-    by_name = rooms(run(extraction()))
-    averages = {name: room.properties.ph.ph_bldg_segment.average_occupants for name, room in by_name.items()}
-    assert averages["Classroom"] == averages["Lab"] == 6.7
-    assert averages["Living"] is None, "a residential Segment's occupants come from its Dwellings"
-
-
 def test_an_unknown_device_class_refuses_its_room_and_names_the_class() -> None:
     value = extraction()
     room = next(row for row in records(value, "rooms") if row["devices"])

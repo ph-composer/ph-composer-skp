@@ -20,7 +20,7 @@ module PhComposer
       PATH_LEFT_OUT = "A name in this finding reads as a local file path, so it is left out here."
       # The occupancy reads' Segment findings; a Segment row also repeats its Zones' findings, read from the Zones.
       SEGMENT_CODES = %w[programs.single_dwelling_no_effect programs.residential_without_dwelling
-                         programs.non_residential_dwellings programs.average_occupants_missing].freeze
+                         programs.non_residential_dwellings].freeze
       LOCATE_PARAMS = SchemaShapes.object({
         "zones" => { "type" => "array", "items" => Zones::ZONE_REFERENCE, "maxItems" => 500,
                      "description" => "Zones to check in the Zones / Programs view." },

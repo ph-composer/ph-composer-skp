@@ -727,12 +727,10 @@ through `update_settings`); a Schedule copies without assignment. Copying a libr
 - **Segment occupancy**, `ph_composer.programs.segment` on each Building Segment: `single_dwelling` (absent reads
   true), `default_program_id`, and the house's `bedrooms`, `occupants` and `equipment_set_id` while single. Single
   dwelling applies on a residential Segment only (the certification category); then every Zone uses the Model's
-  default Program and is in the house, which is no record, and its Zone assignments are ignored. Two optional
-  fields, `average_occupants` (a number of at least 0, or null) and `average_occupants_source` (text or null), give
-  a non-residential Segment's average number of occupants over 24 hours, Phius's Occupant Quantity (2024
-  Certification Guidebook 1.4.4.9), and where it comes from. A payload may leave either out, which reads null, so
-  settings stored before them stay understood at schema 1. Only the Occupancy section shows them, and only for a
-  non-residential category; a residential Segment keeps a stored average and does not export it.
+  default Program and is in the house, which is no record, and its Zone assignments are ignored. Stored schema-1
+  payloads carrying retired `average_occupants` or `average_occupants_source` keys stay understood and ignore those
+  keys on read. A non-residential Segment has no separate occupant-quantity setting: PHX 1.61.27 derives its 24-hour
+  occupant quantity from its Rooms' occupancy Programs while keeping each Room's design occupancy.
 
 Both extensions are `required` since API 1.83: the Program export's rooms section claims them ("Program export",
 below), so a payload on an exported Zone or Segment is read, and one this version does not understand blocks.
@@ -842,8 +840,6 @@ gap within the tolerance does that on a Zone some hundred metres from the origin
 
 Findings: `programs.dwelling_across_segments`, `programs.single_dwelling_no_effect` (a stored true on a
 non-residential Segment), `programs.residential_without_dwelling`, `programs.non_residential_dwellings`,
-`programs.average_occupants_missing` (a non-residential Segment with Zones and no average occupants, which exports an
-occupant quantity of 0, or its Dwellings' occupants where it holds any),
 `programs.unassigned_zone`, `programs.equipment_watts_residential`, `programs.single_dwelling_overrides` (a
 Zone of a single dwelling that keeps an assignment, which the setting overrides) and `programs.set_points_disagree`,
 each a warning. A Segment row also carries its Zones' findings, one per code, for its heading. A per-person
@@ -965,7 +961,7 @@ records and compute nothing beyond honeybee's and honeybee-ph's own conversions:
 | `programs.export.rooms` | Version 4. One per exported Zone: its ProgramType id, its name and Floor Face area (`floor_area_m2`, which the report states and conformance checks against honeybee's `Room.floor_area`; and the volume the Programs view shows (`volume_m3`, or null; the result row gives the read-back Room's volume under that name and this one as `panel_volume_m3`), its People extension's `number_bedrooms` and `number_people`, its Dwelling (`identifier`, `num_dwellings`) or null, and its devices; in a Segment on the Multifamily method `multifamily` and any `plug_load_w` ("Multifamily loads"). Claims `programs.zone_assignment`, `programs.segment`, `programs.multifamily_loads` and `programs.common_area`; requires Zones, Faces, Spaces and Certification; its projection is the plan | `RoomProgramSection`, at `ROOM`: the ProgramType, the Room's own copy of its People, a `Process` per device |
 | `programs.export.schedules` | Each Schedule a ProgramType names, and a constant one per set point given as a number (`<program>-heating_setpoint`) | `ScheduleSection`: a `ScheduleRuleset` with honeybee-ph's operating days, weeks and periods |
 | `programs.export.program_types` | One per Program, or per Program and Dwelling where a Phius rule applies | `ProgramTypeSection`: a `ProgramType` |
-| `programs.export.set_points` | Version 3. One per exported Building Segment: `winter_c`, `summer_c`, `average_occupants` (a non-residential Segment's, else null), and for the report its Dwellings' counts and, on the Multifamily method, its `multifamily` loads | `SetPointSection`, at `SEGMENT`: `BldgSegment.set_points` and `BldgSegment.average_occupants`, which honeybee-ph 1.33.89 carries and PHX 1.61.26 writes, rounded half up, as METr's `loadsZ.nOcc` and WUFI-Passive's `OccupantQuantityUserDef`, keeping each Room's design occupancy (`tests/python/test_program_phx_round_trip.py`) |
+| `programs.export.set_points` | Version 4. One per exported Building Segment: `winter_c`, `summer_c`, and for the report its Dwellings' counts and, on the Multifamily method, its `multifamily` loads | `SetPointSection`, at `SEGMENT`: `BldgSegment.set_points` (`honeybee-ph` 1.33.90); PHX 1.61.27 derives a non-residential Segment's 24-hour occupant quantity from its Rooms' occupancy Programs and writes it, rounded half up, as METr's `loadsZ.nOcc` and WUFI-Passive's `OccupantQuantityUserDef`, keeping each Room's design occupancy (`tests/python/test_program_phx_round_trip.py`) |
 
 **ProgramTypes.** A Program whose People, Lighting or Service hot water names a Phius rule exports once per
 Dwelling, as honeybee-ph's Set Residential Program builds one per dwelling group, under the id

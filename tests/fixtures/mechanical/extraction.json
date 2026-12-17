@@ -993,7 +993,6 @@
       "records": [
         {
           "agree": true,
-          "average_occupants": null,
           "dwellings": [
             {
               "bedrooms": null,
@@ -1009,7 +1008,7 @@
           "winter_c": 20.0
         }
       ],
-      "version": 3
+      "version": 4
     },
     "ph_composer.project.export.details": {
       "records": [],

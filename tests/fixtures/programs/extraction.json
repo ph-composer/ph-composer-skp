@@ -2332,7 +2332,6 @@
       "records": [
         {
           "agree": false,
-          "average_occupants": null,
           "dwellings": [
             {
               "bedrooms": 2,
@@ -2386,7 +2385,6 @@
         },
         {
           "agree": true,
-          "average_occupants": null,
           "dwellings": [
             {
               "bedrooms": 3,
@@ -2403,7 +2401,6 @@
         },
         {
           "agree": false,
-          "average_occupants": 6.7,
           "dwellings": [],
           "export_identifier": "bseg_6cd2e331855da821",
           "id": "bsg_FIXED0000003",
@@ -2412,7 +2409,7 @@
           "winter_c": 20.0
         }
       ],
-      "version": 3
+      "version": 4
     },
     "ph_composer.project.export.details": {
       "records": [],

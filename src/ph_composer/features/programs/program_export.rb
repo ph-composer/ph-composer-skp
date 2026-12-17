@@ -13,8 +13,8 @@ module PhComposer
     #                          projection, which the other three read.
     #   export.schedules       every Schedule the ProgramTypes use, as RulesetExport writes it
     #   export.program_types   one per Program, or per Program and Dwelling where a Phius rule applies
-    #   export.set_points      one per exported Building Segment: its set points, a non-residential Segment's average
-    #                          occupants, and its Dwellings and multifamily loads for the report
+    #   export.set_points      one per exported Building Segment: its set points, and its Dwellings and multifamily
+    #                          loads for the report
     #
     # A blocking finding stops the export with its code; every other finding is a note. `ProgramPreflight` reads the
     # same findings live.
@@ -32,7 +32,7 @@ module PhComposer
         { "namespace" => Occupancy::ZONE_NAMESPACE, "target_kind" => Zones::REFERENCE_KIND,
           "source_section" => ZONES, "fields" => Occupancy::ZONE_FIELDS },
         { "namespace" => Occupancy::SEGMENT_NAMESPACE, "target_kind" => Occupancy::SEGMENT_KIND,
-          "source_section" => ZONES, "fields" => Occupancy::SEGMENT_FIELDS + [Occupancy::AVERAGE_OCCUPANTS] },
+          "source_section" => ZONES, "fields" => Occupancy::SEGMENT_FIELDS },
         { "namespace" => Multifamily::Settings::NAMESPACE, "target_kind" => Occupancy::SEGMENT_KIND,
           "source_section" => ZONES, "fields" => Multifamily::Settings::DEFAULTS.keys },
         { "namespace" => Multifamily::CommonAreas::NAMESPACE, "target_kind" => Spaces::SPACE_KIND,
@@ -47,7 +47,7 @@ module PhComposer
                    "multifamily_devices" => %w[zone_id identifier load kwh] },
         SCHEDULES => { "schedules" => %w[id days_per_week weeks_per_year period_count] },
         PROGRAM_TYPES => { "program_types" => %w[id people_per_area lighting_watts_per_area] },
-        SET_POINTS => { "set_points" => %w[export_identifier name winter_c summer_c average_occupants],
+        SET_POINTS => { "set_points" => %w[export_identifier name winter_c summer_c],
                         "dwellings" => %w[export_identifier name units bedrooms occupants],
                         "multifamily_loads" => %w[export_identifier load kwh source typed_source workbook_version] }
       }.transform_values { |fields| fields.transform_values(&:freeze).freeze }.freeze
@@ -73,7 +73,7 @@ module PhComposer
                                                   :result => PROGRAM_TYPES_RESULT) do |reader|
           reader.section(ROOMS).program_types
         end
-        feature.export_contributor(SET_POINTS, :section_version => 3, :requires => [ROOMS],
+        feature.export_contributor(SET_POINTS, :section_version => 4, :requires => [ROOMS],
                                                :result => SET_POINTS_RESULT,
                                                :report => ProgramReport.method(:call)) do |reader|
           reader.section(ROOMS).segments

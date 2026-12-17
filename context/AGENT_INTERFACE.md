@@ -385,9 +385,10 @@ Since API 1.150 a blank foundation interface value follows the Model at every ex
 types, with a reason for each value not found ([CONTRACTS.md](CONTRACTS.md), "Values from the Model").
 Since API 1.152 it reads the Zones alone, so its `unreadable` names a refusal inside a Zone, and one elsewhere in the
 Model leaves the values as they are.
-Since API 1.151 a non-residential Building Segment's `ph_composer.programs.segment` payload takes `average_occupants`
-and `average_occupants_source`, both optional, and the export writes the average as METr's and WUFI-Passive's
-occupant quantity ([CONTRACTS.md](CONTRACTS.md), "Occupancy").
+Since API 1.151 (later removed at API 1.170), a non-residential Building Segment's `ph_composer.programs.segment`
+payload took optional `average_occupants` and `average_occupants_source`. Since API 1.170 those fields and
+`programs.average_occupants_missing` are removed; PHX 1.61.27 derives a non-residential Segment's occupant
+quantity from its Rooms' occupancy Programs ([CONTRACTS.md](CONTRACTS.md), "Occupancy").
 Since API 1.153 a residential Building Segment's multifamily lighting and plug loads have their records and reads:
 the Segment extension `ph_composer.programs.multifamily_loads`, written by `ph_composer.zones.save_segment_settings`;
 each Space's common-area type, `ph_composer.programs.common_area`, written on many Spaces in one Undo step by
@@ -480,6 +481,10 @@ on, with its `state` against the local records (`new`, `same`, `link`, `library_
 one Undo step, all or nothing, naming a refused row in `detail.item`; a stale row refuses as
 `library.comparison_changed`. Resolution, `in_file` and copy included, compares only the fields a row gives, and every
 shipped kind's replacement writes only those ([CONTRACTS.md](CONTRACTS.md), "Library providers and catalogs").
+Since API 1.170 `ph_composer.programs.segment` removes `average_occupants` and `average_occupants_source`,
+`programs.average_occupants_missing` is retired, and `programs.export.set_points` (version 4) drops
+`average_occupants`; PHX 1.61.27 derives a non-residential Segment's occupant quantity from its Rooms' occupancy
+Programs (`honeybee-ph` 1.33.90).
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

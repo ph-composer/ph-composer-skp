@@ -658,12 +658,9 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    Switching on clears every Zone's assignment and deletes the Dwellings no Zone names.
 5. A non-residential Segment (its Phius certification `category`) is never a single dwelling. Changing the
    category writes no assignment; the Segment's Zones then need a Program of their own or from the Segment's
-   `default_program_id`, which the `programs.unassigned_zone` finding reports. Its payload also takes
-   `average_occupants`, the average number of occupants over 24 hours that Phius asks of a non-residential building
-   (2024 Certification Guidebook 1.4.4.9), a number of at least 0, and `average_occupants_source`, text saying where
-   it comes from. Either may be left out, which reads null. The export writes the average to the Segment for WUFI-Passive and METr,
-   rounded to a whole number, and keeps each Zone's people from its Program. The source stays in the Model. A
-   residential Segment's average is kept but not exported.
+   `default_program_id`, which the `programs.unassigned_zone` finding reports. The export leaves any Dwelling counts
+   empty unless entered and relies on PHX to derive the Segment's 24-hour occupant quantity from its Zones' occupancy
+   Programs for WUFI-Passive and METr, rounded to a whole number, while keeping each Zone's design occupancy.
 6. To give Zones a Program from a library file, read the source's `programs` rows with `ph_composer.library.in_file`
    (load its `schedules` too: the copy brings the Schedules the Program names), then call
    `ph_composer.programs.assign_library_program` with the Zones and `copy`: the row's `provider_id`, `kind`
@@ -689,13 +686,12 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    stayed in the Model because it reads as a file path. The occupancy reads' findings on exported Zones and
    Segments come through as warnings too: `programs.unassigned_zone`, `programs.equipment_watts_residential`,
    `programs.single_dwelling_overrides`, `programs.single_dwelling_no_effect`,
-   `programs.residential_without_dwelling`, `programs.non_residential_dwellings` and
-   `programs.average_occupants_missing`, a non-residential Segment that exports an occupant quantity of 0. Each row's `locate` opens the
+   `programs.residential_without_dwelling` and `programs.non_residential_dwellings`. Each row's `locate` opens the
    Zones / Programs view at its Zones, or a Segment's settings, for the user (`ph_composer.programs.locate`).
 8. The export writes each Zone's Room with a ProgramType (one per Dwelling for the residential default), its own
    People with the honeybee-ph bedrooms, occupants and dwelling, and its Equipment Set's devices, once per Dwelling
    on its largest Zone with each quantity times the Dwelling's units; each Building Segment carries the set points
-   of its Zones' Programs, and a non-residential one its average occupants. The export result lists what was written, Room by Room and Segment by Segment.
+   of its Zones' Programs. The export result lists what was written, Room by Room and Segment by Segment.
 
 ### Multifamily lighting and plug loads
 

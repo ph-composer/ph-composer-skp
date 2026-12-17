@@ -2,9 +2,8 @@
    on every Segment heading (context/EXTENSIBILITY.md, "Building Segment settings" and "Zone views").
 
    The section edits a draft of the Segment's `ph_composer.programs.segment` payload, which Zones' Save sends with
-   the other sections in one Undo step: Single dwelling, the default Program for its Zones, while single the
-   house's bedrooms, occupants and Equipment Set, and in a non-residential Segment its average occupants over 24
-   hours (Phius's Occupant Quantity) with their source. Single dwelling applies only to a residential Segment, so the
+   the other sections in one Undo step: Single dwelling, the default Program for its Zones, and while single the
+   house's bedrooms, occupants and Equipment Set. Single dwelling applies only to a residential Segment, so the
    checkbox reads the Phius certification section's draft and is disabled, with the reason, while that says
    non-residential; this section never changes the category. Switching it on names what gives way (each Zone's own
    Program, its Dwellings and their Equipment Sets) and enters the Zones' summed bedrooms, both from Ruby's preview;
@@ -21,13 +20,9 @@ function (panel, ui, snapshot, tableViews, units, preferences, fields) {
   var NAMESPACE = "ph_composer.programs.segment";
   var CERTIFICATION = "ph_composer.certification.segment";
   var SECTION = "ph_composer.programs.occupancy";
-  var FIELDS = ["single_dwelling", "default_program_id", "bedrooms", "occupants", "equipment_set_id",
-    "average_occupants", "average_occupants_source"];
+  var FIELDS = ["single_dwelling", "default_program_id", "bedrooms", "occupants", "equipment_set_id"];
   var DEFAULTS = { single_dwelling: true, default_program_id: null, bedrooms: null, occupants: null,
-    equipment_set_id: null, average_occupants: null, average_occupants_source: null };
-  var AVERAGE = "The average number of people in the building over 24 hours, as Phius asks of a non-residential " +
-    "building (2024 Certification Guidebook 1.4.4.9). It sets hot water use and the supply air for people. It is " +
-    "not the design occupancy of the Programs, which sets their heat gains.";
+    equipment_set_id: null };
   var RESIDENTIAL_ONLY = "Residential Building Segments only. Set the building category to Residential under " +
     "Phius certification first.";
   var SINGLE = "Its Zones are one dwelling with the residential default.";
@@ -116,23 +111,6 @@ function (panel, ui, snapshot, tableViews, units, preferences, fields) {
     return input;
   }
 
-  function text(label, value, placeholder, disabled, changed) {
-    var input = ui.element("input");
-    input.type = "text"; input.setAttribute("type", "text");
-    input.setAttribute("aria-label", label);
-    input.placeholder = placeholder;
-    input.value = value === null || value === undefined ? "" : String(value);
-    input.disabled = disabled;
-    input.addEventListener("input", function () { changed(input.value); });
-    return input;
-  }
-
-  /* The typed source: null when blank, else the trimmed text. */
-  function note(value) {
-    var trimmed = value === null || value === undefined ? "" : String(value).trim();
-    return trimmed === "" ? null : trimmed;
-  }
-
   /* Each pair of a choice list: the Model's default first as null, then the records by name. */
   function options(records, defaultId, defaultLabel) {
     var named = (records || []).filter(function (record) { return record.id === defaultId; })[0];
@@ -206,14 +184,6 @@ function (panel, ui, snapshot, tableViews, units, preferences, fields) {
       })));
       part.appendChild(field("Dwelling units", ui.element("span", "", "1")));
     } else if (!allowed) {
-      var average = count("Average occupants", draft.average_occupants, "?", disabled,
-        function (value) { draft.average_occupants = value; context.changed(); });
-      ui.tooltip(average, AVERAGE);
-      part.appendChild(field("Average occupants", average));
-      part.appendChild(field("Source", text("Source of the average occupants", draft.average_occupants_source,
-        "Where the number comes from", disabled, function (value) {
-          draft.average_occupants_source = value; context.changed();
-        })));
       part.appendChild(field("Dwelling units", ui.element("span", "", String(row ? row.dwelling_count : 0))));
     } else {
       part.appendChild(field("Bedrooms and appliances", ui.element("span", "phc-zone-option-help",
@@ -249,12 +219,6 @@ function (panel, ui, snapshot, tableViews, units, preferences, fields) {
     refresh: function (draft, context) {
       var view = views && views.get(context);
       if (!view || residential(context, view.row) === view.allowed) return;
-      // A residential Segment hides the average, so one typed wrong there gives way to the stored value rather than
-      // holding Save on a field the user can no longer see.
-      if (!view.allowed && parsed(draft.average_occupants) === undefined) {
-        draft.average_occupants = view.row && view.row.settings.average_occupants !== undefined ?
-          view.row.settings.average_occupants : null;
-      }
       paint(view);
     },
     validate: function (draft) {
@@ -262,15 +226,12 @@ function (panel, ui, snapshot, tableViews, units, preferences, fields) {
       if (parsed(draft.bedrooms) === undefined) problems.push("Enter the bedrooms as a number of at least 0.");
       if (parsed(draft.occupants) === undefined) problems.push("Enter the occupants as a number of at least 0, or " +
         "leave them empty for the Phius rule.");
-      if (parsed(draft.average_occupants) === undefined) problems.push("Enter the average occupants as a number " +
-        "of at least 0, or leave them empty.");
       return problems;
     },
     collect: function (draft) {
       return { single_dwelling: Boolean(draft.single_dwelling), default_program_id: draft.default_program_id || null,
         bedrooms: parsed(draft.bedrooms), occupants: parsed(draft.occupants),
-        equipment_set_id: draft.equipment_set_id || null, average_occupants: parsed(draft.average_occupants),
-        average_occupants_source: note(draft.average_occupants_source) };
+        equipment_set_id: draft.equipment_set_id || null };
     }
   });
 

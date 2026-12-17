@@ -730,9 +730,6 @@ class SetPointRecord:
     name: str
     winter_c: float
     summer_c: float
-    #: A non-residential Segment's average occupants over 24 hours, or None (honeybee-ph's
-    #: BldgSegment.average_occupants, which PHX writes as the occupant quantity).
-    average_occupants: float | None
     #: (name, units, bedrooms or None, occupants or None) per Dwelling, for the report.
     dwellings: tuple[tuple[str, int, float | None, float | None], ...]
     #: On the multifamily method, (load, kWh or None, source or None) per load, then the typed results' source and the
@@ -765,7 +762,7 @@ def _multifamily(
 
 class SetPointSection(Section[SetPointRecord, SetPointRecord]):
     id = SET_POINTS_SECTION_ID
-    versions = frozenset({3})
+    versions = frozenset({4})
     object_type = SetPointRecord
     attaches = Attachment(SEGMENT, lambda item: item.export_identifier)
 
@@ -789,7 +786,6 @@ class SetPointSection(Section[SetPointRecord, SetPointRecord]):
             as_text(raw.get("name"), f"{label} name"),
             as_number(raw.get("winter_c"), f"{label} winter_c"),
             as_number(raw.get("summer_c"), f"{label} summer_c"),
-            _optional(raw.get("average_occupants"), f"{label} average_occupants"),
             tuple(dwellings),
             _multifamily(raw.get("multifamily"), label),
         )
@@ -798,12 +794,11 @@ class SetPointSection(Section[SetPointRecord, SetPointRecord]):
         return record
 
     def attach(self, host: Any, objects: Sequence[SetPointRecord]) -> None:
-        """Sets the set points and average occupants of the one `BldgSegment` the Segment's Rooms share."""
+        """Sets the set points of the one `BldgSegment` the Segment's Rooms share."""
         if len(objects) != 1:
             raise RecordError(f"Building Segment {host.identifier} has more than one set points record")
         host.set_points.winter = objects[0].winter_c
         host.set_points.summer = objects[0].summer_c
-        host.average_occupants = objects[0].average_occupants
 
     def result_fields(self, objects: Mapping[str, SetPointRecord]) -> Mapping[str, JSONValue]:
         items = [item for _identifier, item in sorted(objects.items())]
@@ -813,7 +808,6 @@ class SetPointSection(Section[SetPointRecord, SetPointRecord]):
                 "name": item.name,
                 "winter_c": item.winter_c,
                 "summer_c": item.summer_c,
-                "average_occupants": item.average_occupants,
             }
             for item in items
         ]
@@ -857,5 +851,3 @@ class SetPointSection(Section[SetPointRecord, SetPointRecord]):
                 raise ValueError(f"Building Segment {row.get('export_identifier')} is not in the model")
             if segment.set_points.winter != row.get("winter_c") or segment.set_points.summer != row.get("summer_c"):
                 raise ValueError(f"Building Segment {segment.identifier} lost its set points")
-            if segment.average_occupants != row.get("average_occupants"):
-                raise ValueError(f"Building Segment {segment.identifier} lost its average occupants")
