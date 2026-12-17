@@ -473,6 +473,13 @@ SketchUp's selection as surface paths with a `label`, `grade.get` names the save
 selects every Ground wall a plan reads; since API 1.NNN it counts in `not_selected` the Ground walls SketchUp did not
 select. A Floor counts as below grade only when the middle of each triangle of its mesh
 is below too ([CONTRACTS.md](CONTRACTS.md), "Grade").
+Since API 1.168 `ph_composer.library.compare` pages every row of the kinds `generations` names, and those they depend
+on, with its `state` against the local records (`new`, `same`, `link`, `library_changed`, `local_changed`,
+`both_changed`, `same_name`, `ambiguous`, `gone`, `blocked`), `differences`, `choices`, `default_choice`, `use_count`,
+`needed_by`, `removed_user_data` and `expected_digest`, and `ph_composer.library.import` imports the chosen `items` in
+one Undo step, all or nothing, naming a refused row in `detail.item`; a stale row refuses as
+`library.comparison_changed`. Resolution, `in_file` and copy included, compares only the fields a row gives, and every
+shipped kind's replacement writes only those ([CONTRACTS.md](CONTRACTS.md), "Library providers and catalogs").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -1259,9 +1266,10 @@ The following public operations have panel-closed walkthroughs.
   not involved, so a script and the menu reach the same actions (context/CONTRACTS.md, "The shading
   mark").
 - **Library** (`ph_composer.library.*`). Reads: `providers`, `providers.setup_state`, `catalog`,
-  `in_file` and `export_preview`, with `warnings.list`, `unavailable.list`, `catalog.detail`,
+  `in_file`, `compare` and `export_preview`, with `warnings.list`, `unavailable.list`, `catalog.detail`,
   `in_file.detail` and `export_preview.omissions` for what their compact forms leave out. Writes: `copy`, with preview, an explicit choice and optional
-  assignment, and the `copy_into_proposal` participant for a feature's own action. The setup command
+  assignment, `import`, the rows `compare` reviewed in one Undo step, and the `copy_into_proposal` participant for a
+  feature's own action. The setup command
   `load` reads a configured provider into the session catalog and `providers.remove` removes one,
   both under the `setup` grant. When `providers.setup_state` reports this machine's stored setup
   `unreadable`, adding or removing a provider refuses with `library.setup_unreadable` until

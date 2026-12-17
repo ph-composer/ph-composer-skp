@@ -22220,6 +22220,382 @@ Example params:
 }
 ```
 
+### `ph_composer.library.compare`
+
+Compare every row of a library's kinds with the local records: each row's state, differences, uses and choices, in pages. Owner: `ph_composer.library`.
+
+Refuses: `library.adapter_invalid`, `library.callback_invalid`, `library.catalog_stale`, `library.kind_unavailable`, `library.provider_ambiguous`, `library.provider_failed`, `library.provider_invalid`, `library.provider_unavailable`, `library.row_semantic_invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "provider_id",
+    "generations"
+  ],
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A configured library, by the id providers lists."
+    },
+    "generations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "The catalog generation of each kind to compare, by wire kind, as load answers it. Name every kind those kinds depend on too; a stale one is refused as library.catalog_stale."
+    },
+    "compact": {
+      "type": "boolean",
+      "description": "true gives each row's and candidate's difference_fields in place of its differences. false, the default, answers them in full."
+    },
+    "limit": {
+      "type": "number",
+      "description": "Page size, 1 to 500; 100 when absent."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "provider_id",
+    "generations",
+    "states",
+    "rows",
+    "total",
+    "next_cursor"
+  ],
+  "properties": {
+    "provider_id": {
+      "type": "string"
+    },
+    "generations": {
+      "type": "object"
+    },
+    "states": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "How many rows of every page are in each state."
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "library_id",
+          "record_id",
+          "display_label",
+          "state",
+          "candidates",
+          "choices",
+          "default_choice",
+          "needed_by",
+          "removed_user_data",
+          "expected_digest",
+          "use_count"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "library_id": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": "string"
+          },
+          "display_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "same",
+              "link",
+              "library_changed",
+              "local_changed",
+              "both_changed",
+              "same_name",
+              "ambiguous",
+              "gone",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "blocked only: the code of why the row cannot be imported."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "id"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "blocked only: the records the row names that its library lacks."
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "display_label",
+                "use_count",
+                "removed_user_data"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "display_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "differences": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "field",
+                      "local",
+                      "incoming"
+                    ],
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "local": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean",
+                          "object",
+                          "array",
+                          "null"
+                        ]
+                      },
+                      "incoming": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean",
+                          "object",
+                          "array",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "difference_fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Compact only: the fields that differ."
+                },
+                "use_count": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "description": "How many records here name it, by the record kind naming it, in every Building Version."
+                },
+                "removed_user_data": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Each part here with user_data the library row no longer holds, which use_library drops."
+                }
+              }
+            }
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "local",
+                "incoming"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "local": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "null"
+                  ]
+                },
+                "incoming": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "difference_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Compact only: the fields that differ."
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "create",
+                "keep_local",
+                "use_library"
+              ]
+            }
+          },
+          "default_choice": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "create",
+              "keep_local",
+              "use_library",
+              null
+            ],
+            "description": "The choice made unless the user makes another; null when the user must choose."
+          },
+          "needed_by": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "library_id",
+                "record_id"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "library_id": {
+                  "type": "string"
+                },
+                "record_id": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The rows that name this one."
+          },
+          "removed_user_data": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its one candidate's; see each candidate's."
+          },
+          "expected_digest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What import checks the row against."
+          },
+          "use_count": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "How many records here name it, by the record kind naming it, in every Building Version."
+          }
+        }
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows matching the filter, on every page."
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "provider_id": "example",
+  "generations": {
+    "example_parts": 1
+  }
+}
+```
+
 ### `ph_composer.library.connections`
 
 Hosted library connections: each one's label, state and the actions it offers. No credential or address. Owner: `ph_composer.library`.
@@ -86711,6 +87087,233 @@ Example params:
 }
 ```
 
+### `ph_composer.library.import`
+
+Import the chosen rows of a library in one Undo step, all or nothing. Owner: `ph_composer.library`.
+
+Undo step: Import from Library. Copies, replaces or links local definitions, with their optional assignments, in one Undo step.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `face.outside_envelope`, `geometry.invalid`, `identity.conflict`, `library.adapter_invalid`, `library.callback_invalid`, `library.catalog_stale`, `library.comparison_changed`, `library.connection_changed`, `library.dependency_missing`, `library.kind_unavailable`, `library.local_choice_required`, `library.model_changed`, `library.provider_ambiguous`, `library.provider_failed`, `library.provider_invalid`, `library.provider_unavailable`, `library.reauthorization_required`, `library.reload_required`, `library.review_required`, `library.row_semantic_invalid`, `library.row_unavailable`, `library.selection_changed`, `library.use_expired`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, `window.definition_editing`, `window.definition_missing`, `window.host_required`, `window.nested_units`, `window.overhang`, `window.overlap`, `window.surface_host`, `window.type_geometry_unknown`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "provider_id",
+    "generations",
+    "items"
+  ],
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A configured library, by the id providers lists."
+    },
+    "generations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "The catalog generation of each kind to compare, by wire kind, as load answers it. Name every kind those kinds depend on too; a stale one is refused as library.catalog_stale."
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "library_id",
+          "record_id",
+          "choice",
+          "expected_digest"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "library_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "record_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "create",
+              "keep_local",
+              "use_library"
+            ],
+            "description": "One of the row's choices. use_library on a link row only links it."
+          },
+          "local_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The local candidate for keep_local or use_library; may be omitted when the row has one."
+          },
+          "expected_digest": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The row's expected_digest from compare."
+          },
+          "assignment": {
+            "type": "object",
+            "description": "Optional, as for copy: where the owning feature also assigns the record, such as the Model's default installation."
+          }
+        }
+      },
+      "description": "The rows to import, each with its choice; a row left out is skipped."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "created",
+    "updated",
+    "linked",
+    "kept",
+    "items"
+  ],
+  "properties": {
+    "created": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "linked": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "kept": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "library_id",
+          "record_id",
+          "choice",
+          "local_id",
+          "outcome",
+          "assigned",
+          "dependencies"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "library_id": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": "string"
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "create",
+              "keep_local",
+              "use_library"
+            ]
+          },
+          "local_id": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated",
+              "linked",
+              "kept"
+            ]
+          },
+          "assigned": {
+            "type": "boolean"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "record_id",
+                "local_id",
+                "outcome"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "record_id": {
+                  "type": "string"
+                },
+                "local_id": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "reused"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "provider_id": "example",
+  "generations": {
+    "example_parts": 1
+  },
+  "items": [
+    {
+      "kind": "example_parts",
+      "library_id": "synthetic",
+      "record_id": "one",
+      "choice": "create",
+      "expected_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}
+```
+
 ### `ph_composer.mechanical.electric_heaters.create`
 
 Create one Electric Heater. Unless values give it, it covers the whole heating load (percent_coverage 1.0, honeybee-ph's default), with no manufacturer or model. Owner: `ph_composer.mechanical`.
@@ -143025,3 +143628,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.165 | 2026-12-17 | ph_composer.zones.grade.plan and .split join the pieces of an earlier cut and cut them at the new grade; a row's joins lists a joined wall's pieces; reason grade.line_assigned. |
 | 1.166 | 2026-12-17 | A file library reads the registered file format ph_composer.navigator_project.project_file; ph_composer.library.providers.replace_file points one at a newer file of the same library. |
 | 1.167 | 2026-12-17 | ph_composer.zones.grade.selection, .show, .hide and .select_ground are new; grade.get answers surface_label; grade.plan takes results and counts changes. |
+| 1.168 | 2026-12-17 | ph_composer.library.compare gives each library row its state against the Model and ph_composer.library.import imports chosen rows in one Undo step; resolution compares only the fields a row gives, and replacements write only those; library.comparison_changed. |

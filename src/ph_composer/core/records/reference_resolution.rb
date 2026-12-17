@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "set"
+
 module PhComposer
   module Records
     class Engine
@@ -47,6 +49,27 @@ module PhComposer
                     scoped
                   end
         match_incoming_references(entries, kind_id, id, :removing => removing)
+      end
+
+      # How many records name each of `targets` (`[kind_id, id]` pairs), by the kind of the record naming it, in
+      # one pass over the entries incoming_references reads for each target's home: `{ [kind_id, id] => { kind =>
+      # count } }`, a target no record names left out. A record naming a target twice counts once. Envelopes that
+      # cannot be read are skipped, as a read skips them.
+      def reference_counts(targets)
+        counts = Hash.new { |hash, key| hash[key] = Hash.new(0) }
+        targets.group_by { |kind_id, _id| target_home(kind_id) == :model && @scope.versioned? }
+               .each do |file_wide, group|
+          wanted = group.to_set
+          entries = file_wide ? file_reference_entries : all_reference_entries
+          entries.each do |entry|
+            next if entry.opaque
+
+            named = @catalog.descriptor(entry.kind).referenced_targets(entry.record) +
+                    validated_extension_targets(entry, entry.record, :removing => false)
+            named.uniq.each { |target| counts[target][entry.kind] += 1 if wanted.include?(target) }
+          end
+        end
+        counts.transform_values(&:to_h)
       end
 
       def version_incoming_references(kind_id, id, change_set: nil, removing: false, reference_plan: nil, exclude: [])

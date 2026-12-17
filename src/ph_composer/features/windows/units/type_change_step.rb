@@ -74,6 +74,11 @@ module PhComposer
           @definition_id && (@geometry_changed || @name_changed)
         end
 
+        # Whether the change redraws the Type's placed Windows at a new outline.
+        def resizes?
+          needed? && @geometry_changed
+        end
+
         def descriptor
           DeepCopy.call({ "name" => "change_window_type_definition", "before" => @before, "after" => @after,
                           "definition_id" => @definition_id, "geometry_changed" => @geometry_changed,

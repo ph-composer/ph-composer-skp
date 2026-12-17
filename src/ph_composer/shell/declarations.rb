@@ -49,7 +49,8 @@ module PhComposer
       export.metadata_omitted export.user_data_passed export.revoked task.expired task.foreign task.running
       artifact.none artifact.changed
       library.adapter_invalid library.assignment_unavailable library.callback_invalid library.catalog_budget
-      library.catalog_stale library.catalog_too_large library.catalog_too_many_rows library.connection_changed
+      library.catalog_stale library.catalog_too_large library.catalog_too_many_rows library.comparison_changed
+      library.connection_changed
       library.connection_required library.credential_store_failed library.credential_store_unavailable
       library.dependency_missing library.destination_changed library.destination_invalid library.export_write_failed
       library.file_malformed library.file_too_large library.file_unreadable library.format_invalid

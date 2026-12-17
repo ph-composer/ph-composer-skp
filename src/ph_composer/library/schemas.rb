@@ -115,6 +115,53 @@ module PhComposer
                  "next_cursor" => Pages::NEXT_CURSOR })
       end
 
+      # One page of a compare: every row of the compared kinds, with its state against the local records.
+      def comparison
+        difference = object({ "field" => TEXT, "local" => VALUE, "incoming" => VALUE })
+        uses = described({ "type" => "object", "additionalProperties" => COUNT },
+                         "How many records here name it, by the record kind naming it, in every Building Version.")
+        fields = described(list(TEXT), "Compact only: the fields that differ.")
+        removed = described(list(TEXT), "Each part here with user_data the library row no longer holds, which " \
+                                        "use_library drops.")
+        candidate = object({ "id" => TEXT, "display_label" => NULLABLE_TEXT, "differences" => list(difference),
+                             "difference_fields" => fields, "use_count" => uses, "removed_user_data" => removed },
+                           :optional => %w[differences difference_fields])
+        identity = object({ "kind" => TEXT, "library_id" => TEXT, "record_id" => TEXT })
+        choice = { "type" => "string", "enum" => %w[create keep_local use_library] }
+        row = object({
+          "kind" => TEXT, "library_id" => TEXT, "record_id" => TEXT, "display_label" => NULLABLE_TEXT,
+          "state" => { "type" => "string", "enum" => ImportPlan::STATES },
+          "reason" => described(TEXT, "blocked only: the code of why the row cannot be imported."),
+          "missing" => described(list(object({ "kind" => TEXT, "id" => TEXT })),
+                                 "blocked only: the records the row names that its library lacks."),
+          "candidates" => list(candidate), "differences" => list(difference),
+          "difference_fields" => fields, "choices" => list(choice),
+          "default_choice" => described({ "type" => %w[string null],
+                                          "enum" => choice.fetch("enum") + [nil] },
+                                        "The choice made unless the user makes another; null when the " \
+                                        "user must choose."),
+          "needed_by" => described(list(identity), "The rows that name this one."),
+          "removed_user_data" => described(removed, "Its one candidate's; see each candidate's."),
+          "expected_digest" => described(NULLABLE_TEXT, "What import checks the row against."),
+          "use_count" => uses
+        }, :optional => %w[reason missing differences difference_fields])
+        object({ "provider_id" => TEXT, "generations" => OBJECT,
+                 "states" => described({ "type" => "object", "additionalProperties" => COUNT },
+                                       "How many rows of every page are in each state."),
+                 "rows" => list(row), "total" => Pages::TOTAL, "next_cursor" => Pages::NEXT_CURSOR })
+      end
+
+      def import_result
+        dependency = copy_result.fetch("properties").fetch("dependencies").fetch("items")
+        item = object({ "kind" => TEXT, "library_id" => TEXT, "record_id" => TEXT,
+                        "choice" => { "type" => "string", "enum" => %w[create keep_local use_library] },
+                        "local_id" => TEXT,
+                        "outcome" => { "type" => "string", "enum" => %w[created updated linked kept] },
+                        "assigned" => BOOLEAN, "dependencies" => list(dependency) })
+        object({ "created" => COUNT, "updated" => COUNT, "linked" => COUNT, "kept" => COUNT,
+                 "items" => list(item) })
+      end
+
       def copy_result
         dependency = object({ "kind" => TEXT, "record_id" => TEXT, "local_id" => TEXT,
                               "outcome" => { "type" => "string", "enum" => %w[created reused] } })
