@@ -32,7 +32,8 @@ class ApiTest < PhComposerTestCase
     assert_equal [@session.id], found.fetch("sessions").map { |session| session.fetch("id") }
     assert_includes found.fetch("actions").map { |action| action.fetch("name") }, "test.fixture.update_parts"
     assert_includes found.fetch("queries").map { |query| query.fetch("name") }, "ph_composer.records.list"
-    assert_equal ["ph_composer.certification.segment", "ph_composer.programs.airtightness",
+    assert_equal ["ph_composer.certification.segment", "ph_composer.foundation_interface.segment",
+                  "ph_composer.programs.airtightness",
                   "ph_composer.programs.zone_assignment", "ph_composer.programs.segment",
                   "ph_composer.mechanical.zone_serves", "ph_composer.mechanical.segment",
                   "ph_composer.mechanical.segment_heat_pump", "test.fixture.review"],

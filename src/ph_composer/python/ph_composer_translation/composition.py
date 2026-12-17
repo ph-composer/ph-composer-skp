@@ -13,6 +13,7 @@ from .certification_sections import CertificationSection
 from .constructions import ConstructionSection
 from .ducting_sections import DuctingSection
 from .exporters import Exporter
+from .foundation_sections import FoundationSection
 from .material_sources import MaterialSourcesSection
 from .mechanical_sections import (
     ElectricHeaterSection,
@@ -44,6 +45,7 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     ZoneSection(),
     SiteSection(),
     CertificationSection(),
+    FoundationSection(),
     ModelMetadataSection(),
     SpaceSection(),
     ThermalBridgeSection(),

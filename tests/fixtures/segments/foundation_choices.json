@@ -1,0 +1,91 @@
+{
+  "limit": 3,
+  "types": {
+    "heated_basement": {
+      "keys": [
+        "floor_area_m2",
+        "floor_u_w_m2k",
+        "exposed_perimeter_m",
+        "depth_below_grade_m",
+        "wall_u_w_m2k"
+      ],
+      "label": "Heated basement"
+    },
+    "slab_on_grade": {
+      "keys": [
+        "floor_area_m2",
+        "floor_u_w_m2k",
+        "exposed_perimeter_m"
+      ],
+      "label": "Slab on grade"
+    },
+    "suspended_floor": {
+      "keys": [
+        "floor_area_m2",
+        "floor_u_w_m2k",
+        "exposed_perimeter_m",
+        "crawlspace_wall_height_m",
+        "crawlspace_wall_u_w_m2k",
+        "crawlspace_floor_u_w_m2k",
+        "vent_opening_m2"
+      ],
+      "label": "Suspended floor"
+    }
+  },
+  "values": {
+    "crawlspace_floor_u_w_m2k": {
+      "above_zero": true,
+      "default": 5.678,
+      "label": "crawlspace floor U-value",
+      "quantity": "u_value"
+    },
+    "crawlspace_wall_height_m": {
+      "above_zero": false,
+      "default": null,
+      "label": "crawlspace wall height above grade",
+      "quantity": "length"
+    },
+    "crawlspace_wall_u_w_m2k": {
+      "above_zero": true,
+      "default": null,
+      "label": "crawlspace wall U-value",
+      "quantity": "u_value"
+    },
+    "depth_below_grade_m": {
+      "above_zero": false,
+      "default": null,
+      "label": "mean depth below grade",
+      "quantity": "length"
+    },
+    "exposed_perimeter_m": {
+      "above_zero": true,
+      "default": null,
+      "label": "exposed perimeter",
+      "quantity": "length"
+    },
+    "floor_area_m2": {
+      "above_zero": true,
+      "default": null,
+      "label": "floor area",
+      "quantity": "area"
+    },
+    "floor_u_w_m2k": {
+      "above_zero": true,
+      "default": null,
+      "label": "floor U-value",
+      "quantity": "u_value"
+    },
+    "vent_opening_m2": {
+      "above_zero": false,
+      "default": 0.0,
+      "label": "crawlspace vent openings",
+      "quantity": "area"
+    },
+    "wall_u_w_m2k": {
+      "above_zero": true,
+      "default": null,
+      "label": "basement wall U-value",
+      "quantity": "u_value"
+    }
+  }
+}

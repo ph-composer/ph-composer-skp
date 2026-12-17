@@ -407,6 +407,43 @@ and `lpg_source_energy` (kWh/kWh, greater than 0), `electricity_co2e_g_kwh`, `na
    `certification.energy_factor_not_published` for Phius 2015, which exports 1.8 until a factor is entered.
    Phius publishes CO2e factors in g/kBtu; multiply by 3.412 for g/kWh.
 
+### Foundation interfaces
+
+A foundation interface tells METr how a Building Segment meets the ground, so it can reduce the heat loss
+through Faces whose boundary is Ground. Each Segment holds up to three as the
+`ph_composer.foundation_interface.segment` payload: `interfaces`, a list in which each entry has a `type` and its
+`values`, in SI units.
+
+- `heated_basement` (a conditioned basement, a walk-out basement or a slab below grade): `floor_area_m2`,
+  `floor_u_w_m2k`, `exposed_perimeter_m`, `depth_below_grade_m` and `wall_u_w_m2k`.
+- `slab_on_grade` (a slab with no basement or crawlspace): `floor_area_m2`, `floor_u_w_m2k` and
+  `exposed_perimeter_m`.
+- `suspended_floor` (a floor over an unconditioned crawlspace): the same three, then `crawlspace_wall_height_m`,
+  `crawlspace_wall_u_w_m2k`, `crawlspace_floor_u_w_m2k` and `vent_opening_m2`.
+
+Every value is a number or null. Areas, the perimeter and U-values are above 0; the depth, the wall height and the
+vent openings may be 0. Phius measures a heated basement's floor area and perimeter inside the walls, and the other
+types' at the outside of the envelope. The exposed perimeter leaves out edges against conditioned space.
+
+1. Read one Segment's interfaces with `ph_composer.foundation_interface.segment.get` and its `id`. A Segment with
+   none reads `{"interfaces": []}` with `stored` false; check `extension_status` as for Phius certification.
+   `interfaces` in the same answer gives each one as it exports: its `name`, `values`, `sources` (`entered` or
+   `default`) and `missing`, the values that have neither.
+2. Write them with `ph_composer.zones.save_segment_settings`, the whole list in
+   `extension_payloads["ph_composer.foundation_interface.segment"]`, each entry with exactly its type's values.
+   Four entries, an unknown type, a missing or extra value, or a number out of range refuses `validation.failed`
+   and writes nothing. Send `{"interfaces": []}` to remove them all.
+3. A null crawlspace floor U-value exports 5.678 W/(m² K), an uninsulated floor, and null vent openings export 0.
+   Any other null value leaves its interface out of the export, and
+   `ph_composer.foundation_interface.export_preflight` warns `foundation_interface.value_missing`. Ask the user for
+   the numbers rather than guessing them.
+4. The same preflight warns `foundation_interface.missing` for a Segment with Ground Faces and no interface, and
+   `foundation_interface.no_ground` for one with an interface and no Ground Face. Neither blocks. Do not add an
+   interface on your own: which type applies is the user's call.
+5. Export writes each complete interface to one honeybee-ph Room of the Segment, and PHX carries it to the METr and
+   WUFI-Passive files, with the U-values as numbers and the slab edge insulation undefined; enter edge losses as
+   thermal bridges. The export report's Foundation table lists each value and whether it was entered.
+
 ### Airtightness
 
 Each Building Segment carries its airtightness as the `ph_composer.programs.airtightness` payload, three
