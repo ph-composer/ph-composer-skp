@@ -417,6 +417,14 @@ blank value follows), each Zone occurrence's `status` and sums and each Building
 the snapshot section `ph_composer.programs.common_areas`, which the Zones / Common areas view reads.
 `ph_composer.programs.multifamily_loads.get` answers `automatic_method` ([CONTRACTS.md](CONTRACTS.md), "Multifamily
 loads").
+Since API 1.158 a Model holds photovoltaic Arrays (`ph_composer.mechanical.photovoltaic`, `pva_`): a typed
+`capacity_kw`, `annual_production_kwh` and `utilization_factor`, each blank until entered, and the Building Segment that
+has each, kept on the Segment as `ph_composer.mechanical.segment_photovoltaics`. `ph_composer.mechanical.photovoltaics`
+has `list`, `all` (also the snapshot section), `create`, `update`, `duplicate`, `delete` and `assign`, which moves an
+Array to one Segment or none in one Undo step. The export section `ph_composer.mechanical.export.photovoltaics` puts
+each complete Array on its Segment's first exported Zone for METr and WUFI-Passive, and the mechanical preflight
+warns `mechanical.pv_incomplete`, `mechanical.pv_capacity_missing` and `mechanical.pv_unassigned` and blocks on
+`mechanical.pv_across_segments` ([CONTRACTS.md](CONTRACTS.md), "Mechanical equipment").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

@@ -1617,8 +1617,7 @@ holds "kW". PHX writes it to METr as one Photovoltaic / RES device in that Segme
 a user-defined utilization factor, and to WUFI-Passive.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its photovoltaic rows name the
-   photovoltaic export as their `section`, and a row about an Array carries `locate` with
-   `photovoltaic_ids`. `mechanical.pv_incomplete` (no production above 0, or no factor) and
+   photovoltaic export as their `section` and the Array as their `object_id`. `mechanical.pv_incomplete` (no production above 0, or no factor) and
    `mechanical.pv_unassigned` (in no Building Segment with an exported Zone) leave the Array out;
    `mechanical.pv_capacity_missing` exports it with no array size. None of these blocks.
    `mechanical.pv_across_segments` blocks: two Segments name one Array, which only a metadata write can
