@@ -13,9 +13,8 @@ module PhComposer
       NAMESPACE = "#{FEATURE_ID}.segment"
       SEGMENT_KIND = Zones::Options::SEGMENT_KIND
       # The summer heat recovery mode, under honeybee-ph's name for it: "always" is heat recovery that is never
-      # bypassed. A Ventilator's `has_summer_bypass` is the other input, whether the unit can bypass at all. The values
-      # are honeybee-ph's PhVentilationSummerBypassMode's, in its order; the translation maps each
-      # (python/ph_composer_translation/mechanical_segment_sections.py).
+      # bypassed. The values are honeybee-ph's PhVentilationSummerBypassMode's, in its order; the translation maps
+      # each (python/ph_composer_translation/mechanical_segment_sections.py).
       BYPASS_MODES = %w[none temperature_controlled enthalpy_controlled always].freeze
       # Air changes per hour, each null-able only where honeybee-ph's default is None.
       RATES = { "ventilation_system_ach" => true, "daytime_window_ach" => false,

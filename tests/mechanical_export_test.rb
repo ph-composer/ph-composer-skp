@@ -35,7 +35,7 @@ class MechanicalExportTest < PhComposerTestCase
   ERV2 = { "name" => "ERV-2", "sensible_heat_recovery" => 0.75, "latent_heat_recovery" => 0.0,
            "electric_efficiency_wh_m3" => 0.35, "frost_protection_reqd" => false,
            "temperature_below_defrost_used_c" => -5.0, "in_conditioned_space" => false, "quantity" => 1,
-           "subsoil_heat_exchange_efficiency" => 0.2, "has_summer_bypass" => false }.freeze
+           "subsoil_heat_exchange_efficiency" => 0.2 }.freeze
 
   def setup
     super
@@ -61,9 +61,6 @@ class MechanicalExportTest < PhComposerTestCase
     assert_equal [nil, nil], a.values_at("subsoil_heat_exchange_efficiency", "preheated_intake_temperature_c")
     b = pairs.find { |row| row.fetch("item_id") == erv2 }
     assert_equal [0.2, nil], b.values_at("subsoil_heat_exchange_efficiency", "preheated_intake_temperature_c")
-    bypass = %w[has_summer_bypass summer_bypass_entered]
-    assert_equal [[true, false], [false, true]], [a, b].map { |row| row.values_at(*bypass) },
-                 "a Ventilator with no value exports as having a summer bypass"
     assert_empty mechanical_notes(base)
     assert_empty preflight_rows
     write_or_compare(BASE, stable(base.document))
@@ -265,17 +262,13 @@ class MechanicalExportTest < PhComposerTestCase
     assert_includes html, "Mechanical: Ventilators"
     assert_includes html, "Electric efficiency (Wh/m³)"
     assert_includes html, "<td>ERV-1</td><td>Zone A, Zone B</td><td>1</td><td>0.85</td><td>0.60</td>" \
-                          "<td>Yes (not entered)</td><td>0.45</td>"
+                          "<td>0.45</td>"
     # Under IP the efficiency is in W/cfm: 0.45 Wh/m³ moves 1.699 m³/h for each cfm, 0.76 W/cfm.
     html = X.report(view, "IP").join
     assert_includes html, "Electric efficiency (W/cfm)"
-    assert_includes html, "<td>Yes (not entered)</td><td>0.76</td>"
+    assert_includes html, "<td>0.60</td><td>0.76</td>"
     assert_includes html, "ERV-2 serves no Zone, so nothing exports it."
     refute_includes html, "Not this section's."
-    entered = rows.map { |row| row.merge("has_summer_bypass" => false, "summer_bypass_entered" => true) }
-    view = PhComposer::Export::ResultView.new({ "findings" => [], X::SECTION => { "ventilation" => entered } },
-                                              contributor)
-    assert_includes X.report(view, "SI").join, "<td>0.60</td><td>No</td><td>0.45</td>"
     assert_empty X.report(PhComposer::Export::ResultView.new({ "findings" => [] }, contributor), "SI")
   end
 
@@ -299,7 +292,6 @@ class MechanicalExportTest < PhComposerTestCase
     X::RESULT_FIELDS.fetch("ventilation").to_h { |key| [key, nil] }
                     .merge("id" => id, "item_id" => item, "zone_name" => zone, "display_name" => name)
                     .merge(ERV1.reject { |key, _| key == "name" })
-                    .merge("has_summer_bypass" => true, "summer_bypass_entered" => false)
   end
 
   def zone_id(letter)

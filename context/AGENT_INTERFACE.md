@@ -1071,8 +1071,9 @@ naming the Zones. Since API 1.89 the export writes each served Zone's Room a ven
 feature also requires Programs: each `ventilators.all` and `ventilators.list` row carries `balance`, the supply and
 extract summed over the Zones the export writes it to (a By Program Zone counts its Program's flow as both), and
 a preflight row about a Ventilator or a Zone carries `locate`, which `ph_composer.mechanical.locate` opens. API 1.139
-adds the Ventilator's optional `has_summer_bypass`, whether the unit has a summer bypass, and `summer_bypass_entered` on the
-export's rows; the Segment's `summer_bypass_mode` is the summer heat recovery mode. `ph_composer.zones.occurrences`
+briefly added `has_summer_bypass` and `summer_bypass_entered`; API 1.171 retires `has_summer_bypass` (tolerated on read,
+refused on write) and drops both from `mechanical.export.ventilation` (version 2), while PHX 1.61.28 derives WUFI
+`NoSummerBypass` and METr `noSByP` from the Building Segment's `summer_bypass_mode` (`honeybee-ph` 1.33.91). `ph_composer.zones.occurrences`
 reads every Zone occurrence without its Faces, for a feature that colours or assigns Zones. Since API 1.91 hot water
 is three more catalogs, `ph_composer.mechanical.hot_water_systems`, `hot_water_heaters` and `hot_water_tanks`, each
 with `list`, `all`, a snapshot section, `create`, `update`, `duplicate` and `delete`; a Heater or Tank names its

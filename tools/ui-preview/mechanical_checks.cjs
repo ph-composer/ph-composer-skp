@@ -77,21 +77,6 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   await page.getByRole("button", { name: "Set display units to SI", exact: true }).click();
   assert.equal(await efficiency(ERV1).inputValue(), "0.45");
 
-  step("a Ventilator with no summer bypass entered reads Yes (default), takes a No and is cleared again");
-  const bypass = id => rowOf(id).locator("[data-record-field='has_summer_bypass']");
-  const chosenBypass = id => bypass(id).evaluate(node => node.options[node.selectedIndex].textContent);
-  assert.deepEqual([await chosenBypass(ERV1), await chosenBypass(ERV2), await chosenBypass(ERV3)],
-    ["Yes", "No", "Yes (default)"]);
-  for (const [choice, stored, expected] of [["false", false, null], ["", undefined, false]]) {
-    await bypass(ERV3).selectOption(choice);
-    await page.waitForFunction(([id, value]) => window.previewHost.mechanical.ventilators.filter(r => r.id === id)[0]
-      .values.has_summer_bypass === value, [ERV3, stored]);
-    const params = (await sent(PREFIX + "ventilators.update")).pop().payload.params;
-    assert.deepEqual([params.values, params.expected_values],
-      [{ has_summer_bypass: stored === undefined ? null : stored }, { has_summer_bypass: expected }]);
-  }
-  await page.screenshot({ path: path.join(output, "ventilators-summer-bypass.png") });
-
   step("the Zone picker: assign, refused naming the Ventilator, then Replace and assign");
   await clickSettled(page, rowOf(ERV3).locator(".mech-serves-cell"));
   const picker = page.getByRole("dialog", { name: "Zones served by ERV-3 Spare" });

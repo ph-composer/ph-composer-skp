@@ -16,6 +16,7 @@ from test_site_phx_round_trip import metr_builder, xml_builder
 from test_ventilation_sections import BASE, SHARED, document, records, reloaded, run
 
 create_project = pytest.importorskip("PHX.from_HBJSON.create_project")
+MECHANICAL_SEGMENT_SECTION_ID = "ph_composer.mechanical.export.segments"
 
 
 def converted(path: Any) -> tuple[dict[str, Any], Any]:
@@ -47,7 +48,6 @@ def test_the_base_case_gives_two_ventilation_devices_each_named_by_its_rooms_spa
         assert device.params.sensible_heat_recovery == rows[name]["sensible_heat_recovery"]
         assert device.params.latent_heat_recovery == rows[name]["latent_heat_recovery"]
         assert device.params.electric_efficiency == rows[name]["electric_efficiency_wh_m3"]
-        assert device.params.has_summer_bypass is rows[name]["has_summer_bypass"]
     spaces = [space for zone in variant.building.zones for space in zone.spaces]
     assert len(spaces) == 2
     assert sorted(space.vent_unit_id_num for space in spaces) == sorted(device.id_num for device in devices.values())
@@ -57,20 +57,34 @@ def test_the_base_case_gives_two_ventilation_devices_each_named_by_its_rooms_spa
     assert sorted(name for name in metr_names(project) if name.startswith("ERV-")) == ["ERV-1", "ERV-2"]
 
 
-def test_a_summer_bypass_reaches_metr_and_wufi_passive() -> None:
-    """ERV-2 has none, entered; ERV-1 has no value, which exports as having one. Both files store the opposite."""
-    _value, project = converted(BASE)
+@pytest.mark.parametrize(
+    "summer_bypass_mode, expected_metr, expected_wufi",
+    [
+        ("always", True, "true"),
+        ("temperature_controlled", False, "false"),
+    ],
+)
+def test_segment_summer_bypass_mode_drives_metr_and_wufi_no_summer_bypass(
+    summer_bypass_mode: str, expected_metr: bool, expected_wufi: str
+) -> None:
+    """PHX derives METr `noSByP` and WUFI `<NoSummerBypass>` from the Building Segment's `summer_bypass_mode`."""
+    value = document(BASE)
+    for segment_record in value["sections"][MECHANICAL_SEGMENT_SECTION_ID]["records"]:
+        segment_record["summer_bypass_mode"] = summer_bypass_mode
+    result = run(value)
+    assert result["summary"]["publishable"] is True, result["findings"]
+    project = create_project.convert_hb_model_to_PhxProject(reloaded(result))
 
     metr = metr_builder.generate_metr_json_dict(project)
     devices = [device for system in metr["lVariant"][0]["HVAC"]["lSystem"] for device in system["lDevice"]]
     found = {device["n"]: device["noSByP"] for device in devices if device["n"].startswith("ERV-")}
-    assert found == {"ERV-1": False, "ERV-2": True}
+    assert found == {"ERV-1": expected_metr, "ERV-2": expected_metr}
 
     root = ElementTree.fromstring(xml_builder.generate_WUFI_XML_from_object(project))
     nodes = {str(node.findtext("Name")): node.find(".//NoSummerBypass") for node in root.iter("Device")}
     assert {name: str(node.text).lower() for name, node in nodes.items() if node is not None} == {
-        "ERV-1": "false",
-        "ERV-2": "true",
+        "ERV-1": expected_wufi,
+        "ERV-2": expected_wufi,
     }
 
 

@@ -1686,10 +1686,10 @@
   FIXTURES.mechanical = Object.assign(copy(FIXTURES.programs), { mechanical: {
     ventilators: [
       ventilator("vnt_Aa11Bb22Cc33", "ERV-1", { sensible_heat_recovery: 0.85, latent_heat_recovery: 0.6,
-        electric_efficiency_wh_m3: 0.45, has_summer_bypass: true, manufacturer: "Nordvent", model: "Q350" }),
+        electric_efficiency_wh_m3: 0.45, manufacturer: "Nordvent", model: "Q350" }),
       ventilator("vnt_Dd44Ee55Ff66", "ERV-2", { sensible_heat_recovery: 0.75, electric_efficiency_wh_m3: 0.35,
-        frost_protection_reqd: false, has_summer_bypass: false, in_conditioned_space: false,
-        subsoil_heat_exchange_efficiency: 0.2, manufacturer: "Nordvent", model: "Q600" }),
+        frost_protection_reqd: false, in_conditioned_space: false, subsoil_heat_exchange_efficiency: 0.2,
+        manufacturer: "Nordvent", model: "Q600" }),
       ventilator("vnt_Gg77Hh88Ii99", "ERV-3 Spare", { sensible_heat_recovery: 0.84, latent_heat_recovery: 0.73,
         electric_efficiency_wh_m3: 0.24 }),
       ventilator("vnt_Jj00Kk11Ll22", "ERV-4 Retail and common areas, long tag", { sensible_heat_recovery: 0.8,

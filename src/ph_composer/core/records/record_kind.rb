@@ -17,7 +17,8 @@ module PhComposer
       RESERVED_KEYS = %w[id schema_version user_data extension_data].freeze
       HOMES = %i[model version].freeze
 
-      attr_reader :id, :label, :schema_version, :id_prefix, :fields, :store, :parts, :metadata_follow_up, :home
+      attr_reader :id, :label, :schema_version, :id_prefix, :fields, :retired_fields, :store, :parts,
+                  :metadata_follow_up, :home
 
       # `validate`, when given, is `->(values) { [finding, ...] }` for rules a schema cannot express. The kind
       # keeps frozen copies of its id, label, prefix and fields; `validate`, `store` and `metadata_follow_up`
@@ -35,13 +36,14 @@ module PhComposer
       #
       # `parts` are the Records::Part declarations of nested objects that carry their own `user_data`, such as
       # an Assembly's Layers and Layer-Segments; the kind validates each part's map as it does the record's.
-      def initialize(id:, label:, schema_version:, id_prefix:, fields:, validate: nil, store: nil, references: [],
-                     owner_writes_metadata: false, metadata_follow_up: nil, parts: [], home: :model)
+      def initialize(id:, label:, schema_version:, id_prefix:, fields:, retired_fields: [], validate: nil, store: nil,
+                     references: [], owner_writes_metadata: false, metadata_follow_up: nil, parts: [], home: :model)
         @id = DeepCopy.frozen(id)
         @label = DeepCopy.frozen(label)
         @schema_version = schema_version
         @id_prefix = DeepCopy.frozen(id_prefix)
         @fields = fields.map { |field| Fields.detached(field) }.freeze
+        @retired_fields = retired_fields.map { |key| DeepCopy.frozen(key) }.freeze
         @nested_references = references.map { |reference| Fields.detached(reference) }.freeze
         @validate = validate
         @store = store || DictionaryStore.new(id)
@@ -109,8 +111,30 @@ module PhComposer
         references.flat_map { |reference| reference.ids(record).map { |id| [reference.target_kind, id] } }
       end
 
+      def without_retired_fields(record)
+        return record if retired_fields.empty? || !record.is_a?(Hash)
+
+        cleaned = record.reject { |key, _value| retired_fields.include?(key) }
+        source = cleaned["source"]
+        if source.is_a?(Hash) && source["snapshot"].is_a?(Hash)
+          cleaned["source"] = source.merge(
+            "snapshot" => source["snapshot"].reject { |key, _value| retired_fields.include?(key) }
+          )
+        end
+        cleaned
+      end
+
       def values(record)
+        without_retired_fields(record).reject { |key, _value| RESERVED_KEYS.include?(key) }
+      end
+
+      def raw_values(record)
         record.reject { |key, _value| RESERVED_KEYS.include?(key) }
+      end
+
+      # Validate an already-stored record (tolerates retired fields omitted by `without_retired_fields`).
+      def stored_problems(record)
+        problems(without_retired_fields(record))
       end
 
       # Every reason `record` is not a valid stored record of this kind. Empty means it may be written.
@@ -123,9 +147,10 @@ module PhComposer
           found << "#{label} #{record['id']} uses schema version #{record['schema_version'].inspect}, " \
                    "not #{schema_version}"
         end
-        found.concat(JsonSchema.validate(values(record), values_schema))
+        unfiltered = raw_values(record)
+        found.concat(JsonSchema.validate(unfiltered, values_schema))
         found.concat(metadata_problems(record))
-        found.concat(Array(@validate&.call(values(record)))) if found.empty?
+        found.concat(Array(@validate&.call(unfiltered))) if found.empty?
         found
       end
 

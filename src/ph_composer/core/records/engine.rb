@@ -128,7 +128,9 @@ module PhComposer
           @scope.write_holder_for(kind)
           before = find(kind_id, id)
           check_expected!(kind, before, expected_values)
-          after = Metadata.updated(before, @catalog, :extension_payloads => extension_payloads)
+          after = kind.without_retired_fields(
+            Metadata.updated(before, @catalog, :extension_payloads => extension_payloads)
+          )
           check_value_keys!(kind, values)
           values.each { |key, value| value.nil? ? after.delete(key) : after[key] = DeepCopy.call(value) }
           keep_part_maps!(kind, before, after) unless derived_part_maps
@@ -148,7 +150,7 @@ module PhComposer
           @scope.write_holder_for(kind)
           staged = change_set.find(kind.id, id)
           before = find(kind_id, id, :change_set => change_set)
-          after = DeepCopy.call(before)
+          after = kind.without_retired_fields(DeepCopy.call(before))
           label, target = metadata_target(kind, after, update)
           target.replace(Metadata.planned(self, @catalog, target, update, label, :change_set => change_set))
           if staged
@@ -278,7 +280,7 @@ module PhComposer
       def checked(kind, id, record)
         raise CodedError.new("target.not_found", "There is no #{kind.label} with id #{id}.") unless record
 
-        problems = kind.problems(record)
+        problems = kind.stored_problems(record)
         return record if problems.empty?
 
         raise CodedError.new("record.unreadable", "#{kind.label} #{id} cannot be used: #{problems.first}.",
@@ -338,7 +340,7 @@ module PhComposer
       # One original with its new id, its references among the copied records pointed at their copies,
       # and its extension data copied under the installed copy rules.
       def copy_of(kind, record, mapping)
-        copy = kind.references.reduce(DeepCopy.call(record)) do |value, field|
+        copy = kind.references.reduce(kind.without_retired_fields(DeepCopy.call(record))) do |value, field|
           field.target_kind == kind.id ? field.remap(value, mapping) : value
         end
         copy["id"] = mapping.fetch(record.fetch("id"))
@@ -402,7 +404,8 @@ module PhComposer
       end
 
       def check_expected!(kind, record, expected_values)
-        changed = expected_values.keys.reject { |key| record[key] == expected_values[key] }
+        current = kind.without_retired_fields(record)
+        changed = expected_values.keys.reject { |key| current[key] == expected_values[key] }
         return if changed.empty?
 
         raise CodedError.new("target.changed", "#{kind.label} #{record['id']} has changed since it was read " \

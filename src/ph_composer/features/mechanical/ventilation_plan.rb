@@ -10,13 +10,11 @@ module PhComposer
     # values and the identifiers derived from its id, so honeybee-ph reloads one system for them all and PHX keys one
     # device. A Ventilator that serves no Zone, and a Zone in no Building Segment, give no pair; each has its finding.
     module VentilationPlan
-      # The unit's values each pair carries, as the Ventilator stores them, the optional ones null when absent, but
-      # for its summer bypass: each pair carries what is exported, with whether it was entered.
+      # The unit's values each pair carries, as the Ventilator stores them, the optional ones null when absent.
       UNIT_FIELDS = %w[quantity sensible_heat_recovery latent_heat_recovery electric_efficiency_wh_m3
-                       frost_protection_reqd temperature_below_defrost_used_c has_summer_bypass
+                       frost_protection_reqd temperature_below_defrost_used_c
                        in_conditioned_space subsoil_heat_exchange_efficiency
                        preheated_intake_temperature_c].freeze
-      BYPASS_ENTERED = "summer_bypass_entered"
       UNIT_SUFFIX = "_unit"
 
       SLOT = "ventilator_id"
@@ -47,8 +45,6 @@ module PhComposer
                 "system_identifier" => item_id, "unit_identifier" => "#{item_id}#{UNIT_SUFFIX}",
                 "display_name" => item.fetch("name") }
         UNIT_FIELDS.each { |key| row[key] = item.fetch(key, nil) }
-        row["has_summer_bypass"] = Ventilators.summer_bypass?(item)
-        row[BYPASS_ENTERED] = Ventilators.summer_bypass_entered?(item)
         item.key?("user_data") ? row.merge("user_data" => DeepCopy.call(item.fetch("user_data"))) : row
       end
 

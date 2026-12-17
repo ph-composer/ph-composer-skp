@@ -15,10 +15,10 @@ module PhComposer
         "summer_bypass_mode" => { "type" => "string", "enum" => SegmentSettings::BYPASS_MODES,
                                   "description" => "The summer heat recovery mode: when the ventilation " \
                                                    "system's heat recovery runs in summer. always: whatever the " \
-                                                   "weather, for units with no bypass. temperature_controlled and " \
+                                                   "weather, for units with no bypass (PHX exports NoSummerBypass " \
+                                                   "and noSByP as true). temperature_controlled and " \
                                                    "enthalpy_controlled: bypassed when outdoor air helps. none: " \
-                                                   "never. Whether a unit has a bypass is the Ventilator's " \
-                                                   "has_summer_bypass." },
+                                                   "never." },
         "ventilation_system_ach" => { "type" => %w[number null], "minimum" => 0,
                                       "description" => "The ventilation system's summer air changes per hour; null " \
                                                        "for none entered." },
