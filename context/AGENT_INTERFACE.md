@@ -372,6 +372,12 @@ needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows ca
 Since API 1.146 `ph_composer.project.details.get` and `.update` read and set the project details, and no other query
 answers them.
 Since API 1.147 `ph_composer.programs.zones` works a Program's lighting density over the Zone's `icfa_m2`, as METr does.
+Since API 1.148 a Building Segment holds up to three foundation interfaces, the extension
+`ph_composer.foundation_interface.segment`, written through `ph_composer.zones.save_segment_settings`;
+`ph_composer.foundation_interface.segment.get` reads them with what each exports, and
+`ph_composer.foundation_interface.export_preflight` warns `foundation_interface.missing`,
+`foundation_interface.value_missing` and `foundation_interface.no_ground` ([CONTRACTS.md](CONTRACTS.md), "Foundation
+interfaces").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

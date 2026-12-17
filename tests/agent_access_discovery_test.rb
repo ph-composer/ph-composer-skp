@@ -77,7 +77,8 @@ class AgentAccessDiscoveryTest < PhComposerTestCase
       end
     end
     assert_includes all_rows("record_kinds").map { |row| row.fetch("id") }, "test.fixture.part"
-    assert_equal ["ph_composer.certification.segment", "ph_composer.programs.airtightness",
+    assert_equal ["ph_composer.certification.segment", "ph_composer.foundation_interface.segment",
+                  "ph_composer.programs.airtightness",
                   "ph_composer.programs.zone_assignment", "ph_composer.programs.segment",
                   "ph_composer.mechanical.zone_serves", "ph_composer.mechanical.segment",
                   "ph_composer.mechanical.segment_heat_pump", "test.fixture.review"],

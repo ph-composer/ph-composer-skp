@@ -83,7 +83,7 @@ ships the published formulas and typed limits, and takes location values from th
 
 | Order | Issue | What has to be decided | Priority | State |
 | --- | --- | --- | --- | --- |
-| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Planned: [foundation-interface](foundation-interface/README.md). Upstream FI-U1 merged: [PHX#233](https://github.com/PH-Tools/PHX/pull/233) (1.61.22) |
+| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Planned: [foundation-interface](foundation-interface/README.md). Upstream FI-U1 merged: [PHX#233](https://github.com/PH-Tools/PHX/pull/233) (1.61.22). FI-01, [PR #832](https://github.com/ph-composer/ph-composer-skp/pull/832): up to three interfaces on a Building Segment, entered through Agent Access, checked by the Export tab and exported to METr on the heated zone only; FI-02 and FI-03 not started |
 | C2 | [#781](https://github.com/ph-composer/ph-composer-skp/issues/781) | Phius limits: typed limits first; whether the location table can ship in a public repository | P1 | Not started here. Upstream merged: [honeybee_ph#163](https://github.com/PH-Tools/honeybee_ph/pull/163) (1.33.84) and [PHX#232](https://github.com/PH-Tools/PHX/pull/232) (1.61.21), so a Segment can ask METr to calculate its limits. Typed limits with source notes come first |
 | C3 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Opaque doors and sleeves: a Window element or a new hosted type | P1 | Planned: [opaque-wall-elements](opaque-wall-elements/README.md). Upstream OE-U1 merged: [honeybee_ph#164](https://github.com/PH-Tools/honeybee_ph/pull/164) (1.33.85). OE-U2 is held for Ed, and the build needs PR #800 |
 | C4 | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) | Multifamily lighting and plug loads: inputs, common-area types, export form | P1 | Planned: [multifamily-loads](multifamily-loads/README.md), three stages, nothing upstream |
@@ -353,6 +353,18 @@ ships the published formulas and typed limits, and takes location values from th
      Zone's Walls an Assembly 0.2 m thick: it does.
   3. Climate tab, **Climate Data on This Computer**, **Add Folder**: the name is asked for first, then the folder chooser
      opens in front, and the row has the typed name. Cancel the chooser once: nothing is added.
+
+- #782 FI-01, on a synthetic model with two Zones in one Building Segment, each with a Ground floor, and no Panel
+  section yet (the settings section comes with FI-03), so every step is a bridge call:
+  1. The Export tab warns `foundation_interface.missing` for the Segment. Save
+     `{"interfaces": [{"type": "slab_on_grade", "values": {"floor_area_m2": 50, "floor_u_w_m2k": 0.2,
+     "exposed_perimeter_m": 30}}]}` through `ph_composer.zones.save_segment_settings`: the warning goes, and one Undo
+     brings it back.
+  2. Set `floor_u_w_m2k` to null: `foundation_interface.value_missing` names the floor U-value, and the METr file has no
+     foundation. Put 0.2 back and export METr: the heated zone's `lFoundPH` holds one entry with `typFound` 3,
+     `flSArea` 50, `posPerIns` 1 and `flSlabTs` 6.
+  3. Load that METr file by hand (do not store it) and calculate. The case lists one Slab on grade with those values.
+     Give one Wall an Attached zone, export and load again: the attached zone lists no foundation.
 
 ## Host results, 2026-12-16
 

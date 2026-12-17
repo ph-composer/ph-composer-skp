@@ -40,7 +40,8 @@ class LoaderTest < PhComposerTestCase
     assert_equal [PhComposer::Assemblies, PhComposer::BuildingVersions, PhComposer::Zones, PhComposer::Windows,
                   PhComposer::Spaces, PhComposer::ThermalBridges, PhComposer::Shading, PhComposer::Climate,
                   PhComposer::Project,
-                  PhComposer::Certification, PhComposer::Programs, PhComposer::Mechanical, PhComposer::Piping,
+                  PhComposer::Certification, PhComposer::FoundationInterface, PhComposer::Programs,
+                  PhComposer::Mechanical, PhComposer::Piping,
                   PhComposer::Ducting],
                  PhComposer::FEATURES
     assert PhComposer::Registry.installed?("ph_composer.assemblies")

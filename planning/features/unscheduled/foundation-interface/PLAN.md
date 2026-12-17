@@ -1,7 +1,7 @@
 # Foundation interface: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: FI-U1 released, FI-01 implemented
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 
@@ -128,6 +128,12 @@ Each is one PR through `pr-loop`. Every Composer stage bumps the API minor versi
   conformance after reload, and the METr keys in the table above through PHX.
 - Docs: `context/CONTRACTS.md` (a "Foundation interfaces" section), `AGENT_INTERFACE.md`,
   `UBIQUITOUS_LANGUAGE.md` (Foundation interface, Exposed perimeter), `docs/AGENT_GUIDE.md`.
+
+As built (2026-12-16): the export record also carries `building_segment` and `sources`, for the report. The section
+requires the Zones and Faces sections; FI-02 adds the constructions. The preflight reads Ground Faces from a
+snapshot through `Zones::Faces::ExportProjection.segment_envelope`, since Zones' Face storage is private to it. The
+panel's `workedOn` call is `html/features/foundation_interface/section.js`; FI-03 adds `segment_section.js` beside it.
+PHX stays at 1.61.22, which already holds FI-U1.
 
 ### FI-02: values from the Model
 
