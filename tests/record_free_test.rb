@@ -112,11 +112,14 @@ class RecordFreeTest < PhComposerTestCase
                         [volume_group(9361, volume_record("P"),
                                       [floor_face(9362, rectangle(0, 9, 2, 2), segment_record("P"))])])
     warm
-    values[0] = space
+    plain = edge(9366)
+    values[0, 2] = [plain, space]
     assert skipped?(@site), "nothing has told of it yet"
     @session.host_event(:transaction_committed)
     before = readout.call
-    observer.onElementAdded(@drawing.entities, space)
+    # The Edge is reported first and drops the reading; the Space still has to be drawn.
+    [plain, space].each { |entity| observer.onElementAdded(@drawing.entities, entity) }
+    UI.run_timers
     assert_operator readout.call, :>, before
     assert_includes space_ids, "spc_PPPPPPPPPPPP"
 
@@ -124,6 +127,7 @@ class RecordFreeTest < PhComposerTestCase
     unsubscribe = PhComposer::Sessions.on_host_event(:record_added) { |_session| events << :record_added }
     @drawing.entities << edge(9363)
     @drawing.entities << Sketchup::Group.new(9364, Sketchup::Entities.new([edge(9365)]))
+    UI.run_timers
     assert_empty events, "an addition without a record draws nothing again"
   ensure
     unsubscribe&.call

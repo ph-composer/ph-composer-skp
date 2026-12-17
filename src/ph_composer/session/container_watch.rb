@@ -62,6 +62,8 @@ module PhComposer
       @session = session
       @observed = {}
       @uncertain = false
+      @doubted = {}
+      @arrival = CoalescedTimer.new
       @record_free = Records::RecordFree.new { |container_key| !@uncertain && @observed.key?(container_key) }
       @timer = CoalescedTimer.new
     end
@@ -83,13 +85,15 @@ module PhComposer
 
     # SketchUp reports a native copy after its commit (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit
     # contexts"). A read made inside that commit's callbacks may have passed this collection by, when something left
-    # as the copy came, so a record in what was added is published for whoever read then.
+    # as the copy came, so a record in what was added is published, once for the batch, for whoever read then. The
+    # collection stays doubted until the next pass: a plain addition reported first drops its reading.
     def element_added(container_key, entity)
       kept = @record_free.changed(container_key)
+      @doubted[container_key] = true if kept && !kept.loose_record && container_key != Records::RecordFree::ROOT
       added(entity)
-      return if kept.nil? || container_key == Records::RecordFree::ROOT || @session.mutating?
+      return if !@doubted.key?(container_key) || @session.mutating? || !carries_record?(entity)
 
-      @session.host_event(:record_added) if carries_record?(entity)
+      @arrival.schedule { @session.host_event(:record_added) }
     rescue StandardError => error
       Diagnostics.exception("record_added", error) unless self.class.deleted_reference?(error)
     end
@@ -120,6 +124,7 @@ module PhComposer
     # it was read is not enumerated again, so loose geometry costs nothing here until something is added beside it.
     def discover
       @timer.cancel
+      @doubted.clear
       observe_anew if @uncertain
       found = {}
       observe_within(Records::RecordFree::ROOT, @session.model.entities, found)
@@ -131,6 +136,7 @@ module PhComposer
 
     def detach
       @timer.cancel
+      @arrival.cancel
       @observed.each_value { |observed| unobserve(observed) }
       @observed = {}
       @record_free.clear
