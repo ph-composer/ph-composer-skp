@@ -265,18 +265,22 @@ module PhComposer
       # Segment record also carries its id and export identifier, which the HBJSON BldgSegment takes as its
       # identifier. A Zone in no Building Segment keeps its row with `exported` false:
       # the section leaves it out, and a contributor leaves out what it holds, yet still knows the container is
-      # a Zone. It writes no finding; the section contract validates the same records and refuses a choice it
+      # a Zone. `wall_thickness_m` is its thickest Wall Assembly's (Faces::WallThickness), nil when none is
+      # known. It writes no finding; the section contract validates the same records and refuses a choice it
       # cannot export.
       def occurrences(reader)
         segments = option_choices(reader).fetch(Options::SEGMENTS.id)
+        thicknesses = reader.section(CONSTRUCTIONS)
         zone_occurrences(reader).map do |entry, record|
+          faces = zone_faces(reader, entry).map { |face| face.record(Faces::FACE_DICTIONARY) }
           record = Names.project(record, entry.native_name)
           segment = segments[record["building_segment_id"]]
           { "zone_id" => record.fetch("id"), "zone_path" => entry.path, "name" => record.fetch("name"),
             "building_segment" => segment&.fetch("name"),
             "building_segment_id" => segment && record["building_segment_id"],
             "building_segment_export_identifier" => segment&.[]("export_identifier"),
-            "exported" => Schema.exported?(record) }
+            "exported" => Schema.exported?(record),
+            "wall_thickness_m" => Faces::WallThickness.thickest(faces, thicknesses) }
         end
       end
 

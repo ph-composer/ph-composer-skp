@@ -122,6 +122,14 @@ check({ name: "builder", output }, async ({ newPage, step }) => {
     assert.equal(await page.evaluate(() => window.previewHost.assemblies.records[0].display.thermal.rse_m2k_w), 0.13);
     assert.equal(await page.evaluate(() => window.previewHost.assemblies.records[0].display.thermal.u_construction_w_m2k), 0.21);
     assert.equal(await page.evaluate(() => window.previewHost.assemblies.records[0].values.exterior_condition), "Outdoors");
+    step("an interior Assembly takes an indoor film at its far side");
+    await editor.locator("select[data-record-field='exterior_condition']").selectOption({ label: "Interior" });
+    await editor.getByText("FAR SIDE · Interior · Rse 0.13", { exact: false }).waitFor();
+    assert.deepEqual(await page.evaluate(() => {
+      const values = window.previewHost.assemblies.records[0].values;
+      return [values.exterior_condition, values.ventilated_cladding];
+    }), ["Surface", false], "choosing Interior clears Ventilated cladding");
+    await page.screenshot({ path: path.join(output, "builder-interior.png") });
     step("builder at panel widths");
     for (const width of [1600, 1280, 900, 420, 280]) {
       await page.setViewportSize({ width, height: 900 });

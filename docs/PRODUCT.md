@@ -46,10 +46,10 @@ behind the gear at the right end of the tab row, where its line says how many fo
 there are. With no folder set up, the **Phius climate data** card offers **Choose Climate Data
 Folder** as well.
 
-1. Choose **Add Folder** and pick the folder that holds your Phius station files. Subfolders are
+1. Choose **Add Folder** and type the dataset name, such as the publisher and the year. It is the name
+   the Model, the Export report and the exported files show. The pencil beside it changes it later.
+2. Choose **Choose Folder** and pick the folder that holds your Phius station files. Subfolders are
    read too; a station's state is the name of the folder its file sits in.
-2. Type the dataset name. It starts as the folder's own name, and it is the name the Model and the
-   Export report show.
 3. Each folder's row shows where it is, the format found, the number of stations and states, and
    the files it did not read, by kind. A folder that also holds spreadsheets or other files is not
    at fault: those are counted and left alone.
@@ -217,6 +217,8 @@ when SketchUp keeps a copied Zone shared or PH-Composer flags an ambiguous Zone.
 Create Materials in the Library. Enter thermal properties on the Material and thickness on each
 Assembly layer that uses it. In **Assemblies**, use the Builder to lay out layers and segments.
 Check thickness and U-value in the Builder header. Fill the required inputs before export.
+The Assembly's exterior choice sets the surface film on its far side for the U-value with films. Choose
+**Interior** for a partition or a floor between two Zones. Left at **None**, the film is the outdoor one.
 
 Assign the Assembly from a Face's context menu or from the Geometry selection bar. Editing an
 Assembly updates its assigned Faces. To change part of the envelope, duplicate the Assembly
@@ -269,7 +271,8 @@ reported by preflight.
    its own Supply, Extract and Transfer, and a blank counts as 0. **From Program** on the Zone row
    clears them all. Transfer reaches PHPP only; WUFI-Passive and METr receive supply and extract.
    A Zone with no Spaces shows an amber No Spaces row and exports with no iCFA, net volume or
-   ventilation.
+   ventilation. The Export tab warns about a Space drawn outside its Zone by more than a wall's
+   thickness: that of the thickest Wall Assembly in the Zone, or 0.5 m (20 in) where none is assigned.
 
 A Space outside the building's Group is not listed or exported. The Export tab names it. Check **Move the
 Space into the building** there to move it when you export; the export must have no blocking finding.

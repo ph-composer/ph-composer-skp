@@ -91,9 +91,9 @@
       "sha256": "b5aadfb3db2a47d54809adc47a7c7aada880f97598338cb75340bb61a32ed4b4"
     },
     "html/features/assemblies/form.js": {
-      "bytes": 5216,
+      "bytes": 5439,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bcfd04af9c85f2ec125853dbd7690baf8106cdbbe332c258865ebda2861a7264"
+      "sha256": "a93fa610281fa76385692a18fffd0fedf983055d99d5a58ba138d9d95381d92c"
     },
     "html/features/assemblies/header.js": {
       "bytes": 6364,
@@ -131,9 +131,9 @@
       "sha256": "f865323f5373f07af44ede0dcb9dd3d12685e221f363737d9d972985377e8875"
     },
     "html/features/assemblies/stage.js": {
-      "bytes": 19110,
+      "bytes": 19241,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "9e8041546528ef8733c8da7b2359bd980cee349c3ed13ef3ebafc023a11a3479"
+      "sha256": "9b1a03a0317bfe1435e58165a505404aae6bc1dfe5053dd8becb25a500ed8ab8"
     },
     "html/features/certification/section.js": {
       "bytes": 12826,
@@ -151,9 +151,9 @@
       "sha256": "36db5b404da70b0d4552e90de992c144c966001a39039fcf1059f41df29b8c24"
     },
     "html/features/climate/data_setup.js": {
-      "bytes": 19419,
+      "bytes": 21131,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "8a5fa245a58977c984a70f1d12e5ab74d5c522601e18b42a2ae7f9d7ee346efc"
+      "sha256": "1ec4c9ad8828a8034ff1c6480250c502c7c861121548882a351f1e8458f7f344"
     },
     "html/features/climate/design_temperatures.js": {
       "bytes": 8478,

@@ -16,7 +16,8 @@ module PhComposer
         "space.identity_unique" => "The occurrence already has an identity of its own; there is nothing to repair.",
         "space.net_area_zero" => "A Volume has no net floor area, so no height can be derived from a solid.",
         "space.nested" => "A Space is inside another Space.",
-        "space.offset_from_zone" => "A Space's Floor Segments lie outside its Zone's extents; it exports as drawn.",
+        "space.offset_from_zone" => "A Space's Floor Segments lie outside its Zone's extents by more than the " \
+                                    "Zone's wall thickness; it exports as drawn.",
         "space.nothing_to_create" => "None of the Faces given can become a Space.",
         "space.number_duplicate" => "Two Spaces in one Zone share a number.",
         "space.outside_version" => "A Space is outside every Building Version, so no list shows it and no export " \
