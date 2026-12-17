@@ -291,14 +291,19 @@
       "sha256": "24318afc58eb927c63add9a3c1dc82d7df8fc63ca58cd571c740583d9b1c20e9"
     },
     "html/features/mechanical/mechanical.css": {
-      "bytes": 7358,
+      "bytes": 7449,
       "mime": "text/css; charset=utf-8",
-      "sha256": "7639e05b9d91cd1a4037536495146c341b68ea5e039962ca37601f8371150b42"
+      "sha256": "dad1f212edd4488dfdef3cff63f82a814c88065fcedb1fdbfee038edcfa88df9"
     },
     "html/features/mechanical/optional_values.js": {
       "bytes": 14523,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "c904d5e1173b2f5f4103991e01263f6ddd2866f884dcb81710b8ac5394c74f95"
+    },
+    "html/features/mechanical/photovoltaics.js": {
+      "bytes": 9470,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "176c557ee9d0170ac164b7fff981847372a3f438b5ef1b3df79f55b1377978e2"
     },
     "html/features/mechanical/pumps.js": {
       "bytes": 9031,
@@ -706,9 +711,9 @@
       "sha256": "ad295b0ea96fa6c589a7e5bc57408cc6dfce0a226463fa028af1ee85437dc0bc"
     },
     "html/fields.js": {
-      "bytes": 4141,
+      "bytes": 4455,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ded4d5c6c6bf9354c5b6e90820115471035b02bebf3663a36af56008c04ed746"
+      "sha256": "9d46d85937f05e9eb59cb3c79a7d30660ac627a165272b277e9d523575f39ffc"
     },
     "html/icons.js": {
       "bytes": 12496,
@@ -716,14 +721,14 @@
       "sha256": "806792ff5c81f447effddb3f3200f1bfa3ff66d41e65450c1d65120d7e4e1c2e"
     },
     "html/index.html": {
-      "bytes": 13790,
+      "bytes": 13855,
       "mime": "text/html; charset=utf-8",
-      "sha256": "b0253bc540d0060cacac919c825d5828f4dc2b29a18505ed218ba7a1de5af458"
+      "sha256": "714c0bedc33bbf79caed39b77a44cf79490e4215a8c510d41ac6a7a1b068ddf6"
     },
     "html/inventory.js": {
-      "bytes": 15568,
+      "bytes": 15710,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c04222ddf853da69c8b806dc6175aeb5ebab264e4494b296b006afe6bb65814b"
+      "sha256": "b7252e1168da88cd871055bd41cbd3e98eaf9c29ec4c10340c8363925c6d886e"
     },
     "html/inventory_forms.js": {
       "bytes": 30976,
@@ -1001,9 +1006,9 @@
       "sha256": "4a5d6e269f4f3200b35fca1aa381f705c61c5318a1eae6f70153a984da639dd3"
     },
     "html/unit_tables.js": {
-      "bytes": 18086,
+      "bytes": 18343,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d4a1b667d3580553f873cab2ade511368d876c1b316096cb0d53ba63edce5bb6"
+      "sha256": "bb37e60256bbdb27413a2ac611d551ea43cd8259ffd155287d62bfcb2ac65089"
     },
     "html/units.js": {
       "bytes": 15575,

@@ -47,6 +47,9 @@ PhComposerUI.define("fields", [], function () {
   var ENERGY_PER_AREA = descriptor("energy_per_area", "kwh_m2_yr");
   var LOAD_PER_AREA = descriptor("load_per_area", "w_m2");
   var ENERGY_PER_PERSON = descriptor("energy_per_person", "kwh_person_yr");
+  /* A photovoltaic Array's capacity in kW and its production in kWh a year, unconverted under IP. */
+  var ELECTRIC_CAPACITY_KW = descriptor("electric_capacity", "kw");
+  var ANNUAL_ENERGY_KWH = descriptor("annual_energy", "kwh");
 
   /* A copy of a descriptor with a screen's own settings (label, scope, allowBlank, allowZero). */
   function withSettings(base, settings) {
@@ -62,5 +65,5 @@ PhComposerUI.define("fields", [], function () {
     PERCENT: PERCENT, CAPACITY_KW: CAPACITY_KW, ELECTRIC_POWER_W: ELECTRIC_POWER_W, KILOHOURS: KILOHOURS,
     ANNUAL_MINUTES: ANNUAL_MINUTES, HOURS_PER_DAY: HOURS_PER_DAY, CO2E_G_KWH: CO2E_G_KWH,
     ENERGY_PER_AREA: ENERGY_PER_AREA, LOAD_PER_AREA: LOAD_PER_AREA, ENERGY_PER_PERSON: ENERGY_PER_PERSON,
-    with: withSettings };
+    ELECTRIC_CAPACITY_KW: ELECTRIC_CAPACITY_KW, ANNUAL_ENERGY_KWH: ANNUAL_ENERGY_KWH, with: withSettings };
 });

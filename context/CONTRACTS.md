@@ -1314,7 +1314,8 @@ command `ph_composer.mechanical.locate` (`features/mechanical/locate.rb`), which
 param: a Ventilator's `ventilator_ids`, a Hot Water System's `hot_water_system_ids`, a Heater's
 `hot_water_heater_ids`, a Tank's `hot_water_tank_ids`, the heat pump outdoor models', outdoor units' and indoor units'
 `hp_outdoor_equipment_ids`, `hp_outdoor_unit_ids` and `hp_indoor_unit_ids`, an Electric Heater's
-`electric_heater_ids`, a Pump's `pump_ids` and a Fan's `fan_ids` open the Mechanical tab on that table, narrowed to them, one
+`electric_heater_ids`, a Pump's `pump_ids`, a Fan's `fan_ids` and a photovoltaic Array's `photovoltaic_ids` open the
+Mechanical tab on that table, narrowed to them, one
 kind per request (two refuse `params.invalid`, since one table shows at a time); a Zone's `zones` open the Zones tab
 with them checked. Rows for an unreadable record, a metadata problem and a refused
 read carry none. The panel table that shows a kind accepts its param.
@@ -1371,6 +1372,16 @@ null), the Serves chips with the Zone picker over the `fan_ids` list, then Manuf
 conditioned space (a choice of Yes and No) and Operation (`kilohours`, blank allowed) sit behind each row's disclosure;
 the Operation field's placeholder names the value the runtime gives (`optional_values.js` takes a unit field's
 `placeholder(record)`).
+
+Photovoltaics › Arrays (`photovoltaics.js`) is another: Tag, Building Segment, Capacity (the `electric_capacity`
+quantity, kW in SI and IP), Annual production (`annual_energy`, kWh/yr in both), Utilization factor (`percent`), each
+blank allowed and sent as null, and Credited, the read row's `credited_kwh`, read only; then Manufacturer, Model and
+Notes. Building Segment is a choice of the Model's Segments by name, and None, applied at once through
+`photovoltaics.assign` with no guard; a refusal is a warning notice and the cell shows the Model's Segment again. A
+production that is blank or 0, a blank factor and a blank capacity are amber with the row's finding, as is the
+Segment cell for `pv_unassigned` and `pv_across_segments`. Delete is a plain confirmation: it names no replacement,
+since the Array leaves its Segment in the same step. The header help on Annual production, Utilization factor and
+Credited reaches the kit table through the Inventory's `header(th, field)`.
 
 **Ventilator export.** `ph_composer.mechanical.export.ventilation` (section version 1, `features/mechanical/export.rb`)
 requires the Zones section and claims `ph_composer.mechanical.zone_serves` on the Zone record (`entity_projections`),

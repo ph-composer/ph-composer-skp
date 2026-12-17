@@ -61,7 +61,7 @@ test("the registry lists every quantity in its published order", function () {
     "irradiance", "wind_speed", "distance", "power", "power_per_area", "people_per_area", "airflow_per_person",
     "airflow_per_area", "electric_efficiency", "volume_l", "percent", "capacity", "co2e_factor",
     "electric_power", "kilohours", "annual_minutes", "hours_per_day", "energy_per_area", "load_per_area",
-    "energy_per_person", "electricity_per_area", "annual_energy"
+    "energy_per_person", "electricity_per_area", "annual_energy", "electric_capacity"
   ]);
 });
 
@@ -134,6 +134,16 @@ test("a percentage reads and enters a stored fraction the same way in either sys
   parsed("42.1234567", share, "pct", 0.421234567);
   parsed("85 %", share, "pct", 0.85);
   assert.strictEqual(units.format(0.85, share, units.profile(share, { unitSystem: "IP" })), "85 %");
+});
+
+test("a photovoltaic Array's capacity stays in kW and its production in kWh/yr under IP", function () {
+  var capacity = field("electric_capacity", "kw"), production = field("annual_energy", "kwh");
+  var ip = units.profile(capacity, { unitSystem: "IP" });
+  assert.strictEqual(units.format(8.4, capacity, ip), "8.4 kW");
+  assert.strictEqual(units.format(10200, production, units.profile(production, { unitSystem: "IP" })),
+    "10,200 kWh/yr");
+  parsed("8.4 kW", capacity, "kw", 8.4);
+  code("8.4 kBtu/h", capacity, "kw", "wrong_quantity");
 });
 
 test("a length expression carries its units through the arithmetic", function () {

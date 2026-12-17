@@ -1621,7 +1621,8 @@ a user-defined utilization factor, and to WUFI-Passive.
    `mechanical.pv_unassigned` (in no Building Segment with an exported Zone) leave the Array out;
    `mechanical.pv_capacity_missing` exports it with no array size. None of these blocks.
    `mechanical.pv_across_segments` blocks: two Segments name one Array, which only a metadata write can
-   do. Move it with `assign`.
+   do. Move it with `assign`. Each row's `locate` names `ph_composer.mechanical.locate` with
+   `photovoltaic_ids`, which opens the panel's Photovoltaics table narrowed to the Array.
 2. Export, then read back. The result gives `photovoltaics`, one row per Array: `identifier`, `zone_id`,
    `zone_name`, `building_segment_id`, `segment`, `display_name`, `capacity_kw` (0 when blank),
    `annual_production_kwh`, `utilization_factor` and `digest`. In the HBJSON that Room has an entry in

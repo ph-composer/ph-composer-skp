@@ -132511,7 +132511,7 @@ Example params:
 
 ### `ph_composer.mechanical.locate`
 
-Open where a Mechanical finding is fixed: the Mechanical tab on the table of the items named (ventilator_ids, hot_water_system_ids, hot_water_heater_ids, hot_water_tank_ids, hp_outdoor_equipment_ids, hp_outdoor_unit_ids, hp_indoor_unit_ids, electric_heater_ids, pump_ids or fan_ids; one kind per request), narrowed to them, or, with none, the Zones tab with zones checked. Owner: `ph_composer.mechanical`.
+Open where a Mechanical finding is fixed: the Mechanical tab on the table of the items named (ventilator_ids, hot_water_system_ids, hot_water_heater_ids, hot_water_tank_ids, hp_outdoor_equipment_ids, hp_outdoor_unit_ids, hp_indoor_unit_ids, electric_heater_ids, pump_ids, fan_ids or photovoltaic_ids; one kind per request), narrowed to them, or, with none, the Zones tab with zones checked. Owner: `ph_composer.mechanical`.
 
 Side effects: Opens or raises the panel on the Mechanical or the Zones tab.
 
@@ -132600,7 +132600,7 @@ Params:
       "items": {
         "type": "string",
         "pattern": "^ehr_[A-Za-z0-9]{12}$",
-        "description": "A Electric Heater id."
+        "description": "An Electric Heater id."
       },
       "description": "Electric Heaters to show on the Mechanical tab, their table narrowed to them.",
       "maxItems": 500
@@ -132623,6 +132623,16 @@ Params:
         "description": "A Fan id."
       },
       "description": "Fans to show on the Mechanical tab, their table narrowed to them.",
+      "maxItems": 500
+    },
+    "photovoltaic_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^pva_[A-Za-z0-9]{12}$",
+        "description": "An Array id."
+      },
+      "description": "Arrays to show on the Mechanical tab, their table narrowed to them.",
       "maxItems": 500
     },
     "zones": {

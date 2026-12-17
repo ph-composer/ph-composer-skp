@@ -156,7 +156,10 @@ PhComposerUI.define("unit_tables", [], function () {
     si: unit("kwh_m2", "kWh/m²"), ip: unit("kwh_ft2", "kWh/ft²") },
     /* A multifamily load in kWh a year, the same in both systems, as Phius asks for it. */
     annual_energy: { label: "annual energy", factor: 1, precision: { SI: 0, IP: 0 }, si: unit("kwh", "kWh/yr"),
-    ip: unit("kwh", "kWh/yr") }
+    ip: unit("kwh", "kWh/yr") },
+    /* A photovoltaic Array's nameplate capacity: kilowatts in both systems, as METr and WUFI-Passive take it. */
+    electric_capacity: { label: "electric capacity", factor: 1, precision: { SI: 2, IP: 2 }, si: unit("kw", "kW"),
+    ip: unit("kw", "kW") }
   };
 
   var DIMENSION_FORMATS = [

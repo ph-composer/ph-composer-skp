@@ -17,11 +17,12 @@ module PhComposer
         HeatPumps::OutdoorEquipment::KIND => "hp_outdoor_equipment_ids",
         HeatPumps::OutdoorUnits::KIND => "hp_outdoor_unit_ids", HeatPumps::IndoorUnits::KIND => "hp_indoor_unit_ids",
         ElectricHeaters::KIND => "electric_heater_ids", Pumps::KIND => "pump_ids",
-        Fans::KIND => "fan_ids"
+        Fans::KIND => "fan_ids", Photovoltaics::KIND => "photovoltaic_ids"
       }.freeze
       PARAMS = Shapes.object(
         ITEMS.to_h do |kind, param|
-          [param, Shapes.list(Shapes.id(kind.id_prefix, "A #{kind.label} id."),
+          article = kind.label.match?(/\A[AEIOU]/) ? "An" : "A"
+          [param, Shapes.list(Shapes.id(kind.id_prefix, "#{article} #{kind.label} id."),
                               :description => "#{kind.label}s to show on the Mechanical tab, their table narrowed " \
                                               "to them.").merge("maxItems" => LIMIT)]
         end.merge("zones" => Shapes.list(Zones::ZONE_REFERENCE,
@@ -38,8 +39,8 @@ module PhComposer
                                                    "hot_water_system_ids, hot_water_heater_ids, " \
                                                    "hot_water_tank_ids, hp_outdoor_equipment_ids, " \
                                                    "hp_outdoor_unit_ids, hp_indoor_unit_ids, " \
-                                                   "electric_heater_ids, pump_ids or fan_ids; one kind " \
-                                                   "per request), narrowed to " \
+                                                   "electric_heater_ids, pump_ids, fan_ids or " \
+                                                   "photovoltaic_ids; one kind per request), narrowed to " \
                                                    "them, or, with none, the Zones tab with zones checked.",
                                    :refuses => %w[session.inactive], :params => PARAMS,
                                    :side_effects => "Opens or raises the panel on the Mechanical or the Zones tab.",
