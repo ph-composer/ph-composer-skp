@@ -42,6 +42,11 @@ PhComposerUI.define("fields", [], function () {
   var PERCENT = descriptor("percent", "1");
   /* A heat pump's rated capacity in kW, shown kBtu/h under IP. */
   var CAPACITY_KW = descriptor("capacity", "kw");
+  /* A Phius performance limit: an annual demand per floor area, a peak load per floor area, and a source energy limit
+     per person, which stays in kWh under IP. */
+  var ENERGY_PER_AREA = descriptor("energy_per_area", "kwh_m2_yr");
+  var LOAD_PER_AREA = descriptor("load_per_area", "w_m2");
+  var ENERGY_PER_PERSON = descriptor("energy_per_person", "kwh_person_yr");
 
   /* A copy of a descriptor with a screen's own settings (label, scope, allowBlank, allowZero). */
   function withSettings(base, settings) {
@@ -56,5 +61,6 @@ PhComposerUI.define("fields", [], function () {
     DISTANCE_KM: DISTANCE_KM, ELECTRIC_EFFICIENCY: ELECTRIC_EFFICIENCY, VOLUME_L: VOLUME_L, POWER_W: POWER_W,
     PERCENT: PERCENT, CAPACITY_KW: CAPACITY_KW, ELECTRIC_POWER_W: ELECTRIC_POWER_W, KILOHOURS: KILOHOURS,
     ANNUAL_MINUTES: ANNUAL_MINUTES, HOURS_PER_DAY: HOURS_PER_DAY, CO2E_G_KWH: CO2E_G_KWH,
+    ENERGY_PER_AREA: ENERGY_PER_AREA, LOAD_PER_AREA: LOAD_PER_AREA, ENERGY_PER_PERSON: ENERGY_PER_PERSON,
     with: withSettings };
 });

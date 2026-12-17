@@ -3,7 +3,9 @@ Segment settings"): the canonical HBJSON of the two-Segment extraction tests/seg
 House residential and ADU non-residential with no default value on either, converted by the pinned PHX of the
 optional `phx` group. WUFI XML and METr JSON each carry two Variants, and each reads back its Segment's category,
 program, use, status, type, number of floors and source energy and CO2 factors. WUFI-Passive has no Phius 2024
-program, so its file gets the 2021 one, with the 2024 factor.
+program, so its file gets the 2021 one, with the 2024 factor. House leaves its performance limits to METr, which gets
+"Calculate from climate data" and PHX's placeholder limits, and the ADU's four entered limits reach METr's climate data
+as typed, under "User defined".
 Skipped without the group: `uv run --group phx pytest tests/python/test_certification_phx_round_trip.py`."""
 
 from __future__ import annotations
@@ -154,6 +156,39 @@ def test_each_variant_gets_its_own_segments_factors_in_both_files() -> None:
     ]
     for pe, co2 in metr_factors(metr).values():
         assert [[table[number] for number in others] for table in (pe, co2)] == expected
+
+
+#: METr's space conditioning limits, in its climate data (`cliLoc`) in kWh/m2 a year and W/m2, and where they come
+#: from: `selSpCtD` 1 is "Calculate from climate data" and 2 "User defined".
+METR_LIMITS = ("selSpCtD", "aHDem", "aCDem", "pHLoad", "pCLoad")
+WUFI_LIMITS = (
+    "PH_SelectionTargetData",
+    "AnnualHeatingDemand",
+    "AnnualCoolingDemand",
+    "PeakHeatingLoad",
+    "PeakCoolingLoad",
+)
+
+
+def test_each_variant_gets_its_segments_limits_or_metrs_calculation_in_both_files() -> None:
+    """The ADU's four distinct limits, so a swapped key shows, and House's choice to have METr calculate them, which
+    still writes PHX's placeholders beside it. The climate data METr would calculate from has no degree days or
+    electricity price (PH-Tools/PHX#245)."""
+    xml, metr = convert(run(json.loads(FIXTURE.read_text())))
+
+    sites = {variant["n"]: variant["cliLoc"] for variant in metr["lVariant"]}
+    assert {name: tuple(site[key] for key in METR_LIMITS) for name, site in sites.items()} == {
+        "House": (1, 15.0, 15.0, 10.0, 10.0),
+        "ADU": (2, 20.8, 12.3, 17.0, 9.1),
+    }
+    for site in sites.values():
+        assert [site[key] for key in ("hDegDays65", "cDegDays50", "elPrice")] == ["NaN"] * 3
+    wufi = {}
+    for block in re.findall(r"<Variant index=\"\d+\">(.*?)</Variant>", xml, re.S):
+        name = re.search(r"<Name>([^<]*)</Name>", block)
+        assert name is not None
+        wufi[name.group(1)] = tuple(float(re.findall(rf"<{tag}>([^<]*)</{tag}>", block)[0]) for tag in WUFI_LIMITS)
+    assert wufi == {"House": (1, 15.0, 15.0, 10.0, 10.0), "ADU": (2, 20.8, 12.3, 17.0, 9.1)}
 
 
 def test_two_segments_on_different_programs_get_each_programs_factor() -> None:

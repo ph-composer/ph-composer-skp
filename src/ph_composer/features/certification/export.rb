@@ -4,10 +4,10 @@ module PhComposer
   module Certification
     # The Phius certification export section: one record per exported Building Segment, for the Python section
     # that sets its honeybee-ph BldgSegment's `phius_certification` (python/ph_composer_translation/
-    # certification_sections.py), its number of floors and its source energy and CO2e factors, which are the program's
-    # or the entered ones (EnergyFactors). The settings are this feature's extension on Zones'
-    # Segment records, so the section claims them on the Segment kind (`entity_projections`); Zones' section
-    # reads each Segment and hands over the claimed fields of the ones an exported Zone names. Its own
+    # certification_sections.py), its number of floors, its source energy and CO2e factors, which are the program's
+    # or the entered ones (EnergyFactors), and its performance limits (Limits). The settings are this feature's
+    # extension on Zones' Segment records, so the section claims them on the Segment kind (`entity_projections`);
+    # Zones' section reads each Segment and hands over the claimed fields of the ones an exported Zone names. Its own
     # projection names the exported Segments and the export identifier each becomes in the HBJSON. A Segment
     # with no settings exports the defaults, written out rather than left to honeybee-ph's.
     module SegmentExport
@@ -16,19 +16,21 @@ module PhComposer
       CLAIM = { "namespace" => Segment::NAMESPACE, "target_kind" => Segment::SEGMENT_KIND,
                 "source_section" => ZONES, "fields" => Segment::FIELDS }.freeze
       FACTORS = "energy_factors"
+      LIMITS = "limits"
       VALUES = (Segment::CHOICES.keys + [Segment::FLOORS]).freeze
       # What the Python section reports for conformance and the report: each Segment's values as it set them, whether
-      # its number of floors and each factor was entered, and the note on where the entered factors come from.
+      # its number of floors and each factor was entered, the note on where the entered factors come from, and its
+      # limits with where each comes from.
       RESULT = { "building_segments" => [PhComposer::Export::Privacy.fields(
-        %w[export_identifier name number_of_floors_entered] + VALUES + [EnergyFactors::NOTE]
+        %w[export_identifier name number_of_floors_entered] + VALUES + [EnergyFactors::NOTE, Limits::FROM]
       ).merge(FACTORS => [PhComposer::Export::Privacy.fields(
         %w[fuel] + EnergyFactors::KINDS.keys.flat_map { |kind| [kind, "#{kind}_entered"] }
-      )])] }.freeze
+      )], LIMITS => [PhComposer::Export::Privacy.fields(%w[limit value entered note])])] }.freeze
 
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 3, :requires => [ZONES], :result => RESULT,
+        feature.export_contributor(SECTION, :section_version => 4, :requires => [ZONES], :result => RESULT,
                                             :entity_projections => [CLAIM], :preflight => Preflight::NAME,
                                             :report => method(:report),
                                             :projection => method(:records)) { |reader| records(reader) }
@@ -51,11 +53,12 @@ module PhComposer
         end
       end
 
-      # A Segment's settings as its record carries them: the choices, the number of floors, and each fuel's factors
-      # worked out from the program and the entered numbers.
+      # A Segment's settings as its record carries them: the choices, the number of floors, each fuel's factors
+      # worked out from the program and the entered numbers, and the limits.
       def exported_values(values)
         values.slice(*VALUES).merge(FACTORS => EnergyFactors.rows(values),
-                                    EnergyFactors::NOTE => EnergyFactors.exported_note(values))
+                                    EnergyFactors::NOTE => EnergyFactors.exported_note(values),
+                                    Limits::FROM => values.fetch(Limits::FROM), LIMITS => Limits.rows(values))
       end
 
       # The export report's Building Segments section: each one's certification program and number of floors as the
@@ -71,7 +74,8 @@ module PhComposer
         end
         table = Export::ReportHtml.table(["Building Segment", "Certification program", "Number of floors"], rows.sort)
         [Export::ReportHtml.section("Building Segments", table + wufi_passive_notes(segments) +
-                                                         FactorReport.call(segments, display_units))]
+                                                         FactorReport.call(segments, display_units) +
+                                                         LimitReport.call(segments, display_units))]
       end
 
       def wufi_passive_notes(segments)

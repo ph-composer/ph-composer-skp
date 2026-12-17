@@ -1,12 +1,14 @@
 /* The Phius certification section of the Building Segment settings dialog (context/EXTENSIBILITY.md, "Building
    Segment settings"): the building category, certification program, building use, building status and building
    type of one Segment, each a choice, its number of floors, a whole number or blank, and the source energy and CO2e
-   factor of each fuel, blank for the program's. It edits a draft of its
+   factor of each fuel, blank for the program's, and the performance limits, each typed from the project's Phius
+   calculator with a note on where it comes from, or the four space conditioning ones left to METr to calculate from
+   climate data. It edits a draft of its
    namespace's payload, which Zones' Save sends with the dialog's other sections in one Undo step; the
    certification feature's validator checks it there too. A Segment with no settings shows the defaults, and Save
    sends every field once the user changes one. The values and defaults are Ruby's
-   (features/certification/segment.rb, program.rb and energy_factors.rb); this file only labels them, and shows the
-   program's factors in the blank fields. Under the number of floors it
+   (features/certification/segment.rb, program.rb, energy_factors.rb and limits.rb); this file only labels them, and
+   shows the program's factors and honeybee-ph's default limits in the blank fields. Under the number of floors it
    says how many Levels the Segment's Zones are on, Zones' own count (`usage.levels`), and never enters it: a
    Level is not always a full-height floor. */
 PhComposerUI.define("features/certification/section", ["panel", "workspace", "units", "unit_preferences",
@@ -33,7 +35,10 @@ function (panel, ui, units, preferences, fields) {
   var DEFAULTS = { category: "residential", program: "phius_2021_core", use: "residential", status: "in_planning",
     type: "new_construction", number_of_floors: null, electricity_source_energy: null, electricity_co2e_g_kwh: null,
     natural_gas_source_energy: null, natural_gas_co2e_g_kwh: null, lpg_source_energy: null, lpg_co2e_g_kwh: null,
-    energy_factor_source: null };
+    energy_factor_source: null, limits_from: "entered", heating_demand_kwh_m2: null, cooling_demand_kwh_m2: null,
+    heating_load_w_m2: null, cooling_load_w_m2: null, source_energy_kwh_person: null, source_energy_kwh_m2: null,
+    heating_demand_note: null, cooling_demand_note: null, heating_load_note: null, cooling_load_note: null,
+    source_energy_per_person_note: null, source_energy_per_floor_area_note: null };
   // Each fuel's label and the factors every program shares; grid electricity's source energy factor is the program's.
   var FUELS = [
     { key: "electricity", label: "Grid electricity", co2e_g_kwh: 680 },
@@ -52,6 +57,31 @@ function (panel, ui, units, preferences, fields) {
   var FACTORS_NOTE = "Left blank, a factor exports as shown: the certification program's, for a site in the United " +
     "States. The export checks warn when an entered one is not the program's.";
   var FLOORS_NOTE = "Count every full-height floor, a basement included. Left blank, it exports as 1.";
+  // Where the four space conditioning limits come from, and each limit: a blank one exports `default`, honeybee-ph's.
+  var LIMITS_FROM = [["entered", "Entered here"], ["climate_data", "Calculated by METr from climate data"]];
+  var SPACE_CONDITIONING = [
+    { id: "heating_demand", label: "Annual heating demand", field: "heating_demand_kwh_m2", note: "heating_demand_note",
+      unit: fields.ENERGY_PER_AREA, default: 15 },
+    { id: "cooling_demand", label: "Annual cooling demand", field: "cooling_demand_kwh_m2", note: "cooling_demand_note",
+      unit: fields.ENERGY_PER_AREA, default: 15 },
+    { id: "heating_load", label: "Peak heating load", field: "heating_load_w_m2", note: "heating_load_note",
+      unit: fields.LOAD_PER_AREA, default: 10 },
+    { id: "cooling_load", label: "Peak cooling load", field: "cooling_load_w_m2", note: "cooling_load_note",
+      unit: fields.LOAD_PER_AREA, default: 10 }
+  ];
+  // Per person for a residential Segment, per floor area for a non-residential one, each in its own fields.
+  var SOURCE_ENERGY = {
+    residential: { id: "source_energy_per_person", label: "Source energy", field: "source_energy_kwh_person",
+      note: "source_energy_per_person_note", unit: fields.ENERGY_PER_PERSON, default: null },
+    non_residential: { id: "source_energy_per_floor_area", label: "Source energy", field: "source_energy_kwh_m2",
+      note: "source_energy_per_floor_area_note", unit: fields.ENERGY_PER_AREA, default: null }
+  };
+  var LIMITS_NOTE = "Enter each limit from the project's Phius calculator and say where it comes from. Left blank, a " +
+    "space conditioning limit exports the default shown, which is not the project's. METr and WUFI-Passive have no " +
+    "field for source energy, so it goes to the export report only.";
+  var CALCULATED_NOTE = "METr calculates the four space conditioning limits from the climate data when it opens the " +
+    "file. Check them against the Phius calculator: the climate data PH-Composer exports has no heating or cooling " +
+    "degree days or electricity price, which the calculation needs.";
 
   function offered(field, value) {
     return field.values.some(function (pair) { return pair[0] === value; });
@@ -82,6 +112,19 @@ function (panel, ui, units, preferences, fields) {
   function programFactor(fuel, kind, program) {
     if (fuel[kind.key] !== undefined) return fuel[kind.key];
     return GRID_ELECTRICITY[program] === undefined ? NOT_PUBLISHED : GRID_ELECTRICITY[program];
+  }
+
+  /* An entered limit: null when blank, the number when 0 or more, or undefined for text or a negative number. */
+  function limit(value) {
+    if (value === null || value === undefined) return null;
+    return typeof value === "number" && isFinite(value) && value >= 0 ? value : undefined;
+  }
+
+  /* A typed limit in the unit it was drawn in, as stored: null when blank, else the text where it could not be read. */
+  function readLimit(text, field, settings) {
+    if (String(text).trim() === "") return null;
+    var parsed = units.parse(text, field, units.parseContext(field, settings));
+    return parsed.ok && typeof parsed.value === "number" ? parsed.value : text;
   }
 
   function labelled(label, control) {
@@ -155,6 +198,97 @@ function (panel, ui, units, preferences, fields) {
     return function (program) { inputs.forEach(function (show) { show(program); }); };
   }
 
+  function textInput(name, value, disabled, inputmode) {
+    var input = ui.element("input");
+    input.type = "text"; input.setAttribute("type", "text");
+    if (inputmode) input.setAttribute("inputmode", inputmode);
+    input.setAttribute("aria-label", name);
+    input.value = value;
+    input.disabled = disabled;
+    ui.tooltip(input, name);
+    return input;
+  }
+
+  /* One limit's row: its value in the user's unit, the unit in the label, and the note on where it comes from. Returns
+     the row, a function that greys it out while METr calculates it, and one that sets a value that cannot be read back
+     to the last one that could, so a row the user can no longer edit never holds Save. */
+  function limitRow(spec, draft, context) {
+    var settings = units.profile(spec.unit, preferences.current()), unit = units.displayUnit(spec.unit, settings);
+    var shown = function (value) {
+      return typeof value === "number" ? units.formatExact(value, spec.unit, settings) : String(value || "");
+    };
+    var value = draft[spec.field], line = ui.element("span", "phc-segment-settings-values");
+    var lastValid = limit(value) === undefined ? null : limit(value);
+    var input = textInput(spec.label + " limit", shown(value), Boolean(context.readOnly), "decimal");
+    input.size = 6;
+    if (spec.default !== null) {
+      input.setAttribute("placeholder", units.format(spec.default, spec.unit, settings, { showUnit: false }));
+    }
+    input.addEventListener("input", function () {
+      draft[spec.field] = readLimit(input.value, spec.unit, settings);
+      if (limit(draft[spec.field]) !== undefined) lastValid = draft[spec.field];
+      context.changed();
+    });
+    var note = textInput(spec.label + " source", draft[spec.note] || "", Boolean(context.readOnly));
+    note.addEventListener("input", function () { draft[spec.note] = note.value; context.changed(); });
+    line.appendChild(input);
+    line.appendChild(note);
+    function settle() {
+      if (limit(draft[spec.field]) !== undefined) return;
+      draft[spec.field] = lastValid;
+      input.value = shown(lastValid);
+    }
+    return { row: labelled(spec.label + (unit ? ", " + unit : ""), line), settle: settle, calculated: function (on) {
+      if (on) settle();
+      input.disabled = Boolean(context.readOnly) || on; note.disabled = Boolean(context.readOnly) || on;
+    } };
+  }
+
+  /* The choice of where the space conditioning limits come from, one row per limit and the notes. The source energy
+     row follows the category chosen. */
+  function limitRows(part, draft, context) {
+    var select = ui.element("select");
+    select.setAttribute("aria-label", "Space conditioning limits");
+    LIMITS_FROM.forEach(function (pair) {
+      var option = ui.element("option", "", pair[1]);
+      option.value = pair[0];
+      select.appendChild(option);
+    });
+    select.value = draft.limits_from;
+    select.disabled = Boolean(context.readOnly);
+    part.appendChild(labelled("Space conditioning limits", select));
+    var calculatedNote = ui.element("p", "phc-zone-option-help", CALCULATED_NOTE);
+    part.appendChild(calculatedNote);
+    var headings = ui.element("span", "phc-segment-settings-values");
+    ["Limit", "Source"].forEach(function (heading) {
+      headings.appendChild(ui.element("span", "phc-segment-settings-heading", heading));
+    });
+    part.appendChild(labelled("Performance limits", headings));
+    var rows = SPACE_CONDITIONING.map(function (spec) {
+      var made = limitRow(spec, draft, context);
+      part.appendChild(made.row);
+      return made;
+    });
+    var sourceEnergy = ui.element("div"), sourceRow = null;
+    part.appendChild(sourceEnergy);
+    part.appendChild(ui.element("p", "phc-zone-option-help", LIMITS_NOTE));
+    function showFrom(from) {
+      calculatedNote.hidden = from !== "climate_data";
+      rows.forEach(function (made) { made.calculated(from === "climate_data"); });
+    }
+    select.addEventListener("change", function () {
+      draft.limits_from = select.value; showFrom(select.value); context.changed();
+    });
+    showFrom(draft.limits_from);
+    return function (category) {
+      if (sourceRow) sourceRow.settle();
+      sourceEnergy.textContent = "";
+      var spec = SOURCE_ENERGY[category];
+      sourceRow = spec ? limitRow(spec, draft, context) : null;
+      if (sourceRow) sourceEnergy.appendChild(sourceRow.row);
+    };
+  }
+
   function choice(field, draft, context, chosen) {
     var select = ui.element("select");
     select.setAttribute("aria-label", field.label);
@@ -188,15 +322,16 @@ function (panel, ui, units, preferences, fields) {
       Object.keys(DEFAULTS).forEach(function (key) {
         if (!Object.prototype.hasOwnProperty.call(draft, key)) draft[key] = DEFAULTS[key];
       });
-      var showFactors;
-      FIELDS.forEach(function (field) {
-        part.appendChild(choice(field, draft, context, field.key === "program" ?
-          function (program) { showFactors(program); } : null));
-      });
+      var showFactors, showSourceEnergy;
+      var follow = { program: function (program) { showFactors(program); },
+        category: function (category) { showSourceEnergy(category); } };
+      FIELDS.forEach(function (field) { part.appendChild(choice(field, draft, context, follow[field.key] || null)); });
       part.appendChild(labelled("Number of floors", floorsInput(draft, context)));
       part.appendChild(ui.element("p", "phc-zone-option-help", floorsNote(segment)));
       showFactors = factorRows(part, draft, context);
       showFactors(draft.program);
+      showSourceEnergy = limitRows(part, draft, context);
+      showSourceEnergy(draft.category);
       return part;
     },
     validate: function (draft) {
@@ -212,6 +347,13 @@ function (panel, ui, units, preferences, fields) {
             (kind.above ? "greater than 0" : "of 0 or more") + ", or leave it blank.");
         });
       });
+      if (!LIMITS_FROM.some(function (pair) { return pair[0] === draft.limits_from; })) {
+        problems.push("Choose where the space conditioning limits come from.");
+      }
+      SPACE_CONDITIONING.concat([SOURCE_ENERGY.residential, SOURCE_ENERGY.non_residential]).forEach(function (spec) {
+        if (limit(draft[spec.field]) !== undefined) return;
+        problems.push("Enter the " + spec.label.toLowerCase() + " limit as a number of 0 or more, or leave it blank.");
+      });
       return problems;
     },
     collect: function (draft) {
@@ -224,10 +366,16 @@ function (panel, ui, units, preferences, fields) {
         });
       });
       payload.energy_factor_source = String(draft.energy_factor_source || "").trim() || null;
+      payload.limits_from = draft.limits_from;
+      SPACE_CONDITIONING.concat([SOURCE_ENERGY.residential, SOURCE_ENERGY.non_residential]).forEach(function (spec) {
+        payload[spec.field] = limit(draft[spec.field]);
+        payload[spec.note] = String(draft[spec.note] || "").trim() || null;
+      });
       return payload;
     }
   });
 
   return { NAMESPACE: NAMESPACE, FIELDS: FIELDS, DEFAULTS: DEFAULTS, FUELS: FUELS, GRID_ELECTRICITY: GRID_ELECTRICITY,
-    NOT_PUBLISHED: NOT_PUBLISHED };
+    NOT_PUBLISHED: NOT_PUBLISHED, LIMITS_FROM: LIMITS_FROM, SPACE_CONDITIONING: SPACE_CONDITIONING,
+    SOURCE_ENERGY: SOURCE_ENERGY };
 });

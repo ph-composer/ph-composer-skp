@@ -84,6 +84,39 @@
           ],
           "export_identifier": "bseg_d6e6d36e20e0d1ed",
           "id": "bsg_FIXED0000001",
+          "limits": [
+            {
+              "entered": true,
+              "limit": "heating_demand",
+              "note": "Synthetic calculator run",
+              "value": 20.8
+            },
+            {
+              "entered": true,
+              "limit": "cooling_demand",
+              "note": "Synthetic calculator run",
+              "value": 12.3
+            },
+            {
+              "entered": true,
+              "limit": "heating_load",
+              "note": "Synthetic calculator run",
+              "value": 17.0
+            },
+            {
+              "entered": true,
+              "limit": "cooling_load",
+              "note": "Synthetic calculator run",
+              "value": 9.1
+            },
+            {
+              "entered": true,
+              "limit": "source_energy_per_floor_area",
+              "note": "Synthetic source energy letter",
+              "value": 120.0
+            }
+          ],
+          "limits_from": "entered",
           "name": "ADU",
           "number_of_floors": 2,
           "program": "phius_2021_zero",
@@ -119,6 +152,39 @@
           ],
           "export_identifier": "bseg_2526c620c18174be",
           "id": "bsg_FIXED0000002",
+          "limits": [
+            {
+              "entered": false,
+              "limit": "heating_demand",
+              "note": null,
+              "value": null
+            },
+            {
+              "entered": false,
+              "limit": "cooling_demand",
+              "note": null,
+              "value": null
+            },
+            {
+              "entered": false,
+              "limit": "heating_load",
+              "note": null,
+              "value": null
+            },
+            {
+              "entered": false,
+              "limit": "cooling_load",
+              "note": null,
+              "value": null
+            },
+            {
+              "entered": true,
+              "limit": "source_energy_per_person",
+              "note": "Synthetic source energy letter",
+              "value": 4100.0
+            }
+          ],
+          "limits_from": "climate_data",
           "name": "House",
           "number_of_floors": 4,
           "program": "phius_2018_zero",
@@ -127,7 +193,7 @@
           "use": "other"
         }
       ],
-      "version": 3
+      "version": 4
     },
     "ph_composer.climate.export.site": {
       "records": [

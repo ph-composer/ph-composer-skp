@@ -86,6 +86,17 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
   });
   assert.deepStrictEqual(plain(cert.FUELS.map(function (fuel) { return fuel.key; })).sort(),
     Object.keys(certChoices.factors.common).sort());
+  // Each limit, its fields and the default a blank one shows, as Ruby exports them.
+  function limitFacts(spec) {
+    return { id: spec.id, label: spec.label, field: spec.field, note: spec.note, quantity: spec.unit.quantity,
+      default: spec.default };
+  }
+  assert.deepStrictEqual(plain(cert.LIMITS_FROM.map(function (pair) { return pair[0]; })), certChoices.limits.from);
+  assert.deepStrictEqual(plain(cert.SPACE_CONDITIONING.map(limitFacts)), certChoices.limits.space_conditioning);
+  Object.keys(certChoices.limits.source_energy).forEach(function (category) {
+    assert.deepStrictEqual(plain(limitFacts(cert.SOURCE_ENERGY[category])),
+      certChoices.limits.source_energy[category], category);
+  });
 
   var mech = modules["features/mechanical/segment_settings"];
   var mechChoices = readJson("tests/fixtures/segments/mechanical_choices.json");

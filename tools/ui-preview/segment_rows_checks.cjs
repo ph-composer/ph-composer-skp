@@ -264,12 +264,44 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await electricity.fill("1.96");
   await gasCo2e.fill("73.28 g/kBtu");
   await certification.getByRole("textbox", { name: "Source of entered factors", exact: true }).fill(" Synthetic letter ");
+  step("Phius certification: the performance limits, each beside its note, the defaults shown, left to METr or typed");
+  const heatingDemand = certification.getByRole("textbox", { name: "Annual heating demand limit", exact: true });
+  const coolingLoad = certification.getByRole("textbox", { name: "Peak cooling load limit", exact: true });
+  const from = certification.getByRole("combobox", { name: "Space conditioning limits", exact: true });
+  assert.deepEqual([await heatingDemand.inputValue(), await heatingDemand.getAttribute("placeholder"),
+    await coolingLoad.getAttribute("placeholder")], ["", "15", "10"], "a blank limit shows honeybee-ph's default");
+  assert.match(await certification.innerText(), /Source energy, kWh\/\(person yr\)/, "per person while residential");
+  await from.selectOption("climate_data");
+  assert.equal(await heatingDemand.isDisabled(), true, "METr calculates the four");
+  await certification.getByText("Check them against the Phius calculator").waitFor();
+  await from.selectOption("entered");
+  await heatingDemand.fill("-1");
+  assert.equal(await applied.isDisabled(), true, "a negative limit holds Save");
+  await from.selectOption("climate_data");
+  assert.deepEqual([await heatingDemand.inputValue(), await applied.isDisabled()], ["", false],
+    "a limit greyed out goes back to its last readable value and no longer holds Save");
+  await from.selectOption("entered");
+  const sourceEnergyLimit = certification.getByRole("textbox", { name: "Source energy limit", exact: true });
+  const certificationCategory = certification.getByRole("combobox", { name: "Building category", exact: true });
+  await sourceEnergyLimit.fill("two");
+  assert.equal(await applied.isDisabled(), true, "an unreadable source energy limit holds Save");
+  await certificationCategory.selectOption("non_residential");
+  assert.equal(await applied.isDisabled(), false, "nor once its category's row is hidden");
+  assert.match(await certification.innerText(), /Source energy, kWh\/\(m² yr\)/, "per floor area when non-residential");
+  await certificationCategory.selectOption("residential");
+  await heatingDemand.fill("20.8");
+  await certification.getByRole("textbox", { name: "Annual heating demand source", exact: true })
+    .fill(" Synthetic calculator ");
+  await certification.getByRole("textbox", { name: "Source energy limit", exact: true }).fill("4100");
   for (const [width, height] of PANEL_SIZES) {
     await setPanelSize(page, width, height);
     const ends = await certification.locator(".phc-segment-settings-values").evaluateAll(lines =>
       lines.map(line => Array.from(line.children).map(part => Math.round(part.getBoundingClientRect().right))));
-    assert.equal(ends.length, 4, "the headings and three fuels");
-    ends.forEach(line => assert.deepEqual(line, ends[0], `the factors line up at ${width} x ${height}`));
+    assert.equal(ends.length, 10, "the factors' headings and three fuels, then the limits' headings and five limits");
+    ends.slice(0, 4).forEach(line => assert.deepEqual(line, ends[0], `the factors line up at ${width} x ${height}`));
+    ends.slice(4).forEach(line => assert.deepEqual(line, ends[4], `the limits line up at ${width} x ${height}`));
+    assert(await settings.evaluate(node => node.scrollWidth <= node.clientWidth),
+      `the limits fit at ${width} x ${height}`);
     await certification.screenshot({ path: path.join(output, `certification-factors-${width}.png`) });
   }
   await setPanelSize(page, 1280, 800);
@@ -282,7 +314,11 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   assert.deepEqual(certified, { category: "residential", program: "phius_2024_zero", use: "residential",
     status: "in_planning", type: "new_construction", number_of_floors: 3, electricity_source_energy: 1.96,
     electricity_co2e_g_kwh: null, natural_gas_source_energy: null, lpg_source_energy: null, lpg_co2e_g_kwh: null,
-    energy_factor_source: "Synthetic letter" });
+    energy_factor_source: "Synthetic letter", limits_from: "entered", heating_demand_kwh_m2: 20.8,
+    cooling_demand_kwh_m2: null, heating_load_w_m2: null, cooling_load_w_m2: null, source_energy_kwh_person: 4100,
+    source_energy_kwh_m2: null, heating_demand_note: "Synthetic calculator", cooling_demand_note: null,
+    heating_load_note: null, cooling_load_note: null, source_energy_per_person_note: null,
+    source_energy_per_floor_area_note: null });
 
   step("Mechanical: each number beside its unit, every panel size, six values in one Save");
   await main.hover();

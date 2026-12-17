@@ -7,7 +7,8 @@ module PhComposer
     # this feature writes no record. A Segment with no payload, or one this version does not understand, reads
     # the defaults, which are honeybee-ph's own (honeybee_ph/phius.py, PhiusCertification). The number of floors
     # (honeybee_ph/bldg_segment.py, num_floor_levels) is null until it is entered, and null exports as 1. The source
-    # energy and CO2e factors (EnergyFactors) are null until entered, and null exports the program's.
+    # energy and CO2e factors (EnergyFactors) are null until entered, and null exports the program's. The performance
+    # limits (Limits) are entered by default, each null until entered.
     #
     # The default program stays Phius 2021 CORE though Phius 2024 is newer: a Segment with no settings stores
     # nothing to tell a new one from an old one, so a newer default would change what existing Models export.
@@ -28,20 +29,20 @@ module PhComposer
       FLOORS = "number_of_floors"
       # What a Segment with none entered exports: honeybee-ph's own default.
       DEFAULT_FLOORS = 1
-      FIELDS = (CHOICES.keys + [FLOORS] + EnergyFactors::FIELDS).freeze
+      FIELDS = (CHOICES.keys + [FLOORS] + EnergyFactors::FIELDS + Limits::FIELDS).freeze
       DEFAULTS = { "category" => "residential", "program" => "phius_2021_core", "use" => "residential",
                    "status" => "in_planning", "type" => "new_construction", FLOORS => nil }
-                 .merge(EnergyFactors::FIELDS.to_h { |field| [field, nil] }).freeze
+                 .merge(EnergyFactors::FIELDS.to_h { |field| [field, nil] }, Limits::DEFAULTS).freeze
 
       module_function
 
       # Every reason `payload` is not a whole certification payload: each of the five choices holding one of its
-      # values, the number of floors and the factors where they are given, and nothing else.
+      # values, the number of floors, the factors and the limits where they are given, and nothing else.
       def problems(payload)
         extra = payload.keys - FIELDS
         found = extra.empty? ? [] : ["unknown fields #{extra.sort.join(', ')}"]
         found << "#{FLOORS} must be a whole number of 1 or more, or null" unless floors?(payload[FLOORS])
-        found + EnergyFactors.problems(payload) + CHOICES.filter_map do |field, values|
+        found + EnergyFactors.problems(payload) + Limits.problems(payload) + CHOICES.filter_map do |field, values|
           "#{field} must be one of #{values.join(', ')}" unless values.include?(payload[field])
         end
       end

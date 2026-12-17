@@ -209,6 +209,14 @@ to create the Groups and preserve the original Face identities.
    in **Source of entered factors**. The export checks warn when an entered factor is not the program's, and
    when a Segment is set to Phius 2015, for which no published factor is known and 1.8 is exported. The export
    report lists every Segment's factors and their sources.
+   Enter the Segment's **Performance limits** from the project's Phius calculator: annual heating and cooling demand,
+   peak heating and cooling load, and source energy, per person for a residential Segment and per floor area for a
+   non-residential one, each with its source. PH-Composer does not work them out. A blank space conditioning limit
+   exports the default shown in its field, which is not the project's, and the export checks warn. METr and
+   WUFI-Passive receive the four space conditioning limits; neither has a field for source energy, which the export
+   report lists. To have METr calculate the four from the climate data instead, choose **Calculated by METr from
+   climate data** under **Space conditioning limits**. The climate data PH-Composer exports has no degree days or
+   electricity price, which that calculation needs, so check the limits METr shows against the Phius calculator.
 4. Set Face Type, Face Boundary and Face Assembly from the context menu. To paint a value onto
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.

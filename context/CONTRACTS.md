@@ -2978,9 +2978,9 @@ temperatures (`heating_99_c`, `cooling_1_c`, null while not set), as stored and 
 Mechanical's heat pump export reads it.
 
 Phius certification is the first section to attach at `SEGMENT`: `ph_composer.certification.export.segments`
-(section version 3, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
+(section version 4, Ruby `features/certification/export.rb`, Python `certification_sections.py`) writes one record per exported
 Building Segment record, `{id, export_identifier, name, category, program, use, status, type, number_of_floors, energy_factors,
-energy_factor_source}`, from the
+energy_factor_source, limits_from, limits}`, from the
 Segment's `ph_composer.certification.segment` settings, which it claims on the Building Segment kind
 (`entity_projections`, "Exporting a payload on another feature's entity", above), or their defaults where
 it has none. The Zones section's projection names the exported Segments and their export identifiers.
@@ -3029,6 +3029,33 @@ program and carries the 2024 factor. The preflight warns, and never blocks, on `
 entered number that is not the program's, which still exports, and `certification.energy_factor_not_published`, Phius 2015
 with no grid electricity factor entered. The export report lists each Segment's factors, marks the entered ones and gives
 their sources. `tests/python/test_certification_phx_round_trip.py` reads two Segments' factors back from both files.
+
+The Phius performance limits are part of the same record (`features/certification/limits.rb`). The payload may hold
+`limits_from`, `entered` (the default, also when left out) or `climate_data`; the four space conditioning limits in SI,
+`heating_demand_kwh_m2` and `cooling_demand_kwh_m2` (kWh/(m² yr)) and `heating_load_w_m2` and `cooling_load_w_m2` (W/m²);
+the source energy limit, `source_energy_kwh_person` for a residential Segment and `source_energy_kwh_m2` for a
+non-residential one, each in its own field so a change of category never reinterprets a number (Phius 2024 Certification
+Guidebook v25.1.0, 0.5.4); and one note on where each comes from, `<limit>_note` (`heating_demand_note`, ...,
+`source_energy_per_person_note`, `source_energy_per_floor_area_note`). Each number is 0
+or more, or null while none is entered, and each may be left out. `limits` has five rows `{limit, value, entered, note}`:
+`heating_demand`, `cooling_demand`, `heating_load`, `cooling_load`, then `source_energy_per_person` or
+`source_energy_per_floor_area` by category. Entered, a space conditioning limit left blank carries honeybee-ph's default
+(15 kWh/(m² yr), 10 W/m²), not the project's; under `climate_data` the four carry no value. A source energy limit not
+entered carries null, and a note that names a file location is replaced.
+
+Python sets `localization_selection_type` on the Segment's `PhiusCertification`, 2 for `entered` and 1 for
+`climate_data`, and, when entered, the four `PHIUS2021_*` values; conformance reads them back. PHX 1.61.26 writes METr's
+`cliLoc.selSpCtD` (1 "Calculate from climate data", 2 "User defined") with `aHDem`, `aCDem`, `pHLoad` and `pCLoad`
+unconverted, and the WUFI XML's `PH_SelectionTargetData`, `AnnualHeatingDemand`, `AnnualCoolingDemand`, `PeakHeatingLoad`
+and `PeakCoolingLoad`. Under `climate_data` both files still carry honeybee-ph's defaults beside the selection. The climate
+data PHX writes has no heating or cooling degree days or electricity price (`hDegDays65`, `cDegDays50`, `elPrice` NaN)
+and fixed design temperatures and annual radiation, which the Phius formulas take
+([PHX#245](https://github.com/PH-Tools/PHX/issues/245)), so what METr calculates is unchecked. PH-Composer holds no Phius
+location table and works out no limit itself. Neither file has a source energy limit: it reaches the export report alone.
+The preflight warns, and never blocks, on `certification.limits_not_entered`, a space conditioning limit left blank while
+entered, and `certification.limits_calculated`, limits left to METr. The export report's Performance limits table gives
+each limit in the user's units, marks the defaults and the ones METr calculates, and lists the notes.
+`tests/python/test_certification_phx_round_trip.py` reads both choices back from both files.
 
 Airtightness attaches at `ROOM`: `ph_composer.programs.export.airtightness` (Ruby `features/programs/export.rb`,
 Python `airtightness_sections.py`) writes one record per exported Zone whose Building Segment stores
