@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,8 @@ from program_free import without_programs, without_segments
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fixtures/windows/aperture_export_section.json"
 LEGACY = ROOT / "tests/fixtures/phase_one/two_zones_extraction.json"
+#: The cases the Ruby preflight's Fit test reads too (tests/window_placement_fit_test.rb).
+HOST_EDGE_CASES = json.loads((ROOT / "tests/fixtures/windows/host_edge_cases.json").read_text())["cases"]
 
 
 def windows() -> dict[str, Any]:
@@ -244,6 +248,68 @@ def test_invalid_host_geometry_or_classification_is_refused(failure: str) -> Non
         face["omission"] = {"code": "adjacency.stale", "reason": "Synthetic stale", "area_m2": 12, "zone_id": "zone_A"}
     output = result(payload)
     assert withheld(output, *(row["id"] for row in apertures))
+
+
+def on_host(case: dict[str, Any], place: Callable[[float, float], list[float]] = lambda x, z: [x, 0, z]) -> Any:
+    """The synthetic document with one Face and its openings from a host edge case, drawn by `place`."""
+    payload = document()
+    loops = [[place(*point) for point in loop] for loop in case["face_loops"]]
+    payload["sections"][FaceSection.id]["records"][0]["geometry"]["loops_m"] = loops
+    rows = payload["sections"][APERTURE_SECTION_ID]["records"][: len(case["openings"])]
+    for row, polygon in zip(rows, case["openings"], strict=True):
+        row["polygon_m"] = [place(*point) for point in polygon]
+    payload["sections"][APERTURE_SECTION_ID]["records"] = rows
+    return payload
+
+
+def corners(aperture: Any, digits: int | None = None) -> list[tuple[float, ...]]:
+    """The Aperture's corners, sorted because honeybee chooses which one comes first; rounded to `digits`."""
+    boundary = [tuple(point) for point in aperture.geometry.boundary]
+    return sorted(boundary if digits is None else [tuple(round(c, digits) for c in point) for point in boundary])
+
+
+@pytest.mark.parametrize("case", HOST_EDGE_CASES, ids=lambda case: case["name"])
+def test_an_opening_fits_its_host_within_the_preflights_tolerance(case: dict[str, Any]) -> None:
+    payload = on_host(case)
+    drawn = {row["id"]: row["polygon_m"] for row in payload["sections"][APERTURE_SECTION_ID]["records"]}
+    output = result(payload)
+    if not case["fits"]:
+        assert withheld(output, *drawn)
+        return
+    assert output["summary"]["publishable"] is True, output["findings"]
+    apertures = {ap.identifier: ap for ap in model(output).rooms[0].faces[0].apertures}
+    assert set(apertures) == set(drawn)
+    for identifier, polygon in drawn.items():
+        assert corners(apertures[identifier], digits=5) == sorted(tuple(round(c, 5) for c in p) for p in polygon)
+
+
+@pytest.mark.parametrize("turn_degrees", [0, 17, 45, 90, 200])
+def test_contact_exports_wherever_the_wall_stands(turn_degrees: int) -> None:
+    angle = math.radians(turn_degrees)
+
+    def place(x: float, z: float) -> list[float]:
+        return [120.3 + x * math.cos(angle), -87.1 + x * math.sin(angle), 31.7 + z]
+
+    for case in HOST_EDGE_CASES:
+        if case["fits"]:
+            output = result(on_host(case, place))
+            assert output["summary"]["publishable"] is True, (case["name"], output["findings"])
+
+
+def test_an_opening_clear_of_its_hosts_edges_exports_exactly_as_drawn() -> None:
+    case = HOST_EDGE_CASES[0]
+    apertures = model(result(on_host(case))).rooms[0].faces[0].apertures
+    assert corners(apertures[1]) == sorted((x, 0, z) for x, z in case["openings"][1])
+
+
+def test_a_warped_opening_on_its_hosts_edge_is_refused_not_flattened() -> None:
+    payload = on_host(
+        {"face_loops": [[[0, 0], [4, 0], [4, 3], [0, 3]]], "openings": [[[1, 0], [2, 0], [2, 2], [1, 2]]]}
+    )
+    payload["sections"][APERTURE_SECTION_ID]["records"][0]["polygon_m"][2][1] = 6e-6
+    output = result(payload)
+    assert withheld(output, "ap_0")
+    assert any("ap_0 could not be built" in row["message"] for row in output["findings"]), output["findings"]
 
 
 @pytest.mark.parametrize("g", [-0.01, 1.01, True, "0.5", float("inf")])

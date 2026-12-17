@@ -25,7 +25,7 @@ module PhComposer
             samples(right).any? { |point| inside?(point, left, :strict => true) } ||
             edges(left).any? do |a, b|
               edges(right).any? do |c, d|
-                turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0
+                divides?(a, b, c, d) && divides?(c, d, a, b)
               end
             end
         end
@@ -56,6 +56,14 @@ module PhComposer
               point[axis].between?([a[axis], b[axis]].min - TOLERANCE_M,
                                    [a[axis], b[axis]].max + TOLERANCE_M)
             }
+        end
+
+        # Whether `c` and `d` lie on opposite sides of the line through `a` and `b`, each farther from it than
+        # the tolerance: a jamb that passes a taller neighbour's by rounding only touches it.
+        def divides?(a, b, c, d)
+          margin = TOLERANCE_M * Math.hypot(b[0] - a[0], b[1] - a[1])
+          right, left = [turn(a, b, c), turn(a, b, d)].minmax
+          right < -margin && left > margin
         end
 
         def intersections(a, b, c, d)
@@ -104,7 +112,7 @@ module PhComposer
           cross(difference(b, a), difference(point, a))
         end
         private_class_method :samples, :edges, :parameter, :interpolate, :difference, :cross, :turn,
-                             :on_edge?, :intersections
+                             :on_edge?, :divides?, :intersections
       end
     end
   end
