@@ -141,6 +141,7 @@
       "grid_electricity": {},
       "honeybee_ph": "2-PHIUS 2015",
       "label": "Phius 2015",
+      "level": null,
       "wufi_passive": null
     },
     "phius_2018": {
@@ -152,6 +153,7 @@
       },
       "honeybee_ph": "3-PHIUS 2018",
       "label": "Phius 2018",
+      "level": null,
       "wufi_passive": null
     },
     "phius_2018_core": {
@@ -163,6 +165,7 @@
       },
       "honeybee_ph": "5-PHIUS 2018 CORE",
       "label": "Phius 2018 CORE",
+      "level": "core",
       "wufi_passive": null
     },
     "phius_2018_zero": {
@@ -174,6 +177,7 @@
       },
       "honeybee_ph": "6-PHIUS 2018 ZERO",
       "label": "Phius 2018 ZERO",
+      "level": "zero",
       "wufi_passive": null
     },
     "phius_2021_core": {
@@ -186,6 +190,7 @@
       },
       "honeybee_ph": "7-PHIUS 2021 CORE",
       "label": "Phius 2021 CORE",
+      "level": "core",
       "wufi_passive": null
     },
     "phius_2021_zero": {
@@ -198,6 +203,7 @@
       },
       "honeybee_ph": "8-PHIUS 2021 ZERO",
       "label": "Phius 2021 ZERO",
+      "level": "zero",
       "wufi_passive": null
     },
     "phius_2024_core": {
@@ -210,6 +216,7 @@
       },
       "honeybee_ph": "9-PHIUS 2024 CORE",
       "label": "Phius 2024 CORE",
+      "level": "core",
       "wufi_passive": "phius_2021_core"
     },
     "phius_2024_zero": {
@@ -222,6 +229,7 @@
       },
       "honeybee_ph": "10-PHIUS 2024 ZERO",
       "label": "Phius 2024 ZERO",
+      "level": "zero",
       "wufi_passive": "phius_2021_zero"
     }
   }

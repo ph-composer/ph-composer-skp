@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 160
+    MINOR = 162
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -976,7 +976,16 @@ module PhComposer
         "change" => "Split walls at grade, the read: ph_composer.zones.grade.plan answers which Outdoors and Ground " \
                     "walls a height or a selected surface would cut, make wholly Ground or Outdoors, or leave whole " \
                     "and why, with a summary and a page of walls; ph_composer.zones.grade.get answers the saved " \
-                    "grade. The Face value grade and the codes grade.*." }
+                    "grade. The Face value grade and the codes grade.*." },
+      { "minor" => 161, "date" => "2026-12-17",
+        "change" => "Photovoltaic Arrays take location (on_site, off_site), onsite_method (entered, calculator) and " \
+                    "offsite_kind (owned, community, virtual_ppa, recs); credited_kwh is null where METr works " \
+                    "the credit out. The export section moves to version 2 with the three choices and their METr " \
+                    "option numbers, and the preflight adds mechanical.pv_offsite_core and " \
+                    "mechanical.pv_utilization_method." },
+      { "minor" => 162, "date" => "2026-12-17",
+        "change" => "ph_composer.windows.export_preflight warns window_type.install_depth_zero once, without " \
+                    "blocking, counting the exported Window Types whose install depth in use is 0." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

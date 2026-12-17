@@ -563,6 +563,9 @@ reference to `ph_composer.windows.psi_install_type`, or null), `default_psi_inst
 `default_install_depth_m`. An edge with no assignment takes the default Type when one is chosen and
 otherwise `default_psi_install_w_mk`; a default Type no longer in the Model resolves to nothing, never
 to that value. A field the stored dictionary does not hold reads its default, without a write.
+`default_install_depth_m` starts at 0, and a saved settings record may hold a 0 nobody typed, so the
+Windows export preflight warns `window_type.install_depth_zero` once, without blocking, counting the
+exported Window Types whose depth in use, their own or the default, is 0.
 
 Climate keeps three dictionaries so each update guards its own fields. `ph_composer.climate_site` holds `latitude_deg`, `longitude_deg`,
 `elevation_m`, `climate_zone` (the WUFI-Passive code) and `hours_from_utc`; latitude, longitude and
@@ -1157,7 +1160,12 @@ indoor unit's served `zones`, and the heat pump plan's `findings` about the reco
   name, notes, datasheet links and source, `manufacturer` and `model`, and three values absent by default, each typed
   and never taken from the Model: `capacity_kw` (above 0, the nameplate rating), `annual_production_kwh` (0 or more,
   the yearly total before any factor) and `utilization_factor` (0 to 1, the share credited; a blank never stands for
-  100%). `Photovoltaics.export_name` gives the name it exports under, its name with its capacity and maker as Phius
+  100%); and three choices: `location` (`on_site` or `off_site`), `onsite_method` (`entered` or `calculator`, METr's PV
+  utilization calculator) and `offsite_kind` (`owned`, `community`, `virtual_ppa`, `recs`, or null until chosen). A new
+  Array is on site with an entered factor, and a record with no `location` or `onsite_method`, as one stored before
+  they existed, reads so (`Photovoltaics.location`, `.onsite_method`); the schema version stays 1. The choice that does
+  not apply, and a factor METr works out, stay stored and are not read, so switching back keeps them.
+  `Photovoltaics.export_name` gives the name it exports under, its name with its capacity and maker as Phius
   asks for the device's name (2024 Certification Guidebook, 1.4.4.14), "Roof south (8.4 kW, Maker)", or the name as
   typed when it holds "kW". An Array serves a Building Segment, not a Zone, and names none. Which Segment has it is
   the structured extension `ph_composer.mechanical.segment_photovoltaics` (schema version 1, required) on the Segment
@@ -1173,7 +1181,7 @@ indoor unit's served `zones`, and the heat pump plan's `findings` about the reco
   Duplicate puts the copy in the original's Segment. Assign takes the Array and a Segment, or null for none. Delete
   takes it out of its Segment and deletes it in one proposal, so its declared reference never refuses. Deleting a
   Segment takes its list along and leaves its Arrays in none. A read row adds `export_name`, `credited_kwh`
-  (production times factor, null while either is blank), `building_segment_id` and `building_segment` (null for
+  (production times an entered factor, null while either is blank and where METr works out the share credited), `building_segment_id` and `building_segment` (null for
   none), and the export plan's `findings` about the Array with `export_ready` and `export_blockers`. A Segment
   adopted from another Model brings its list, and its Arrays' ids resolve only where those Arrays exist.
 
@@ -1374,12 +1382,17 @@ the Operation field's placeholder names the value the runtime gives (`optional_v
 `placeholder(record)`).
 
 Photovoltaics › Arrays (`photovoltaics.js`) is another: Tag, Building Segment, Capacity (the `electric_capacity`
-quantity, kW in SI and IP), Annual production (`annual_energy`, kWh/yr in both), Utilization factor (`percent`), each
-blank allowed and sent as null, and Credited, the read row's `credited_kwh`, read only; then Manufacturer, Model and
-Notes. Building Segment is a choice of the Model's Segments by name, and None, applied at once through
+quantity, kW in SI and IP), Annual production (`annual_energy`, kWh/yr in both), Location (On-site, Off-site),
+Utilization, Utilization factor (`percent`), the three numbers blank allowed and sent as null, and Credited, the read
+row's `credited_kwh`, read only; then Manufacturer, Model and Notes. Location and Utilization are each chosen in place
+through one guarded update (`EquipmentTable.choose`): Utilization is the `onsite_method` on site (Enter a factor, PV
+utilization calculator) and the `offsite_kind` off site (Owned by the project, Community, Virtual power purchase
+agreement, Renewable energy certificates, with "Choose a kind" while it is null). A factor METr works out is muted and
+read only, its typed value kept. Building Segment is a choice of the Model's Segments by name, and None, applied at once through
 `photovoltaics.assign` with no guard; a refusal is a warning notice and the cell shows the Model's Segment again. A
-production that is blank or 0, a blank factor and a blank capacity are amber with the row's finding, as is the
-Segment cell for `pv_unassigned` and `pv_across_segments`. Delete is a plain confirmation: it names no replacement,
+production that is blank or 0, a blank entered factor and a blank capacity are amber with the row's finding, as is the
+Segment cell for `pv_unassigned` and `pv_across_segments`, the Utilization cell for a missing off-site kind and for
+`pv_utilization_method`, and the Location cell for `pv_offsite_core`. Delete is a plain confirmation: it names no replacement,
 since the Array leaves its Segment in the same step. The header help on Annual production, Utilization factor and
 Credited reaches the kit table through the Inventory's `header(th, field)`.
 
@@ -1540,29 +1553,43 @@ Fan id only where its row has power, and no Room may hold a Fan-id object the ru
 have no quantity on an exhaust device, so since 1.61.14 PHX writes a user-defined Fan's flow times its quantity, and a
 kitchen hood's or dryer's for one unit, whose yearly exhaust the target takes from its own usage pattern.
 
-**Photovoltaic export.** `ph_composer.mechanical.export.photovoltaics` (section version 1,
-`features/mechanical/photovoltaic_export.rb`) requires the Zones section and claims
+**Photovoltaic export.** `ph_composer.mechanical.export.photovoltaics` (section version 2,
+`features/mechanical/photovoltaic_export.rb`) requires the Zones section and the Certification section, and claims
 `ph_composer.mechanical.segment_photovoltaics` on the Building Segment kind, so Zones' section hands it the lists of
 the Segments an exported Zone names. Its records are `PhotovoltaicPlan`'s (`features/mechanical/photovoltaic_plan.rb`,
 pure Ruby, which the preflight and the reads share): one per Array that exactly one such Segment has, with a production
-above 0 and a factor, id and `identifier` the Array's id, `zone_id` the Segment's exported Zone with the lowest id,
-`building_segment_id`, `segment` (its name), `display_name` the export name, `capacity_kw` (0 when blank),
-`annual_production_kwh`, `utilization_factor` and `user_data`. PV serves the case and PHX makes one case per Segment,
-reading every Room's renewable devices with or without Spaces, so one Room carries each Array. It notes
-`mechanical.pv_incomplete` (no production above 0, or no factor; left out), `mechanical.pv_capacity_missing` (still
-exported; METr gets no array size) and `mechanical.pv_unassigned` (in no Segment with an exported Zone; left out),
-none blocking, and blocks on `mechanical.pv_across_segments` (two such Segments name one Array, which would count
-twice) and `mechanical.item_missing` (a Segment's list names an id that is not a stored Array). The preflight gives the
-same rows under this section from the live Model, with no `locate` until a Mechanical table shows Arrays. The Python
-section (`PhotovoltaicSection`, required for export) builds one `PhPhotovoltaicDevice` per record, `array_size` the
-capacity in kW, `photovoltaic_renewable_energy` the production and `utilization_factor` the factor, its location and
-utilization types left unset, and adds it with `add_renewable_device`. Its result rows (`photovoltaics`) carry the
-record's ids, the Zone's name, the Segment, the values and `digest`; `conformance` compares each reloaded Room's device
-with its row, and no Room may hold an Array's device the run did not report for that Room. PHX writes each as one METr
-Photovoltaic / RES device (`typeDev` 10) in its Segment's case: `aSizePV`, `renEnPV`, `sUtilPV` and `sUtilPVro` from the
-three values (a blank capacity as `NaN`), and with the types unset `sitePV` 1 (on-site), `suPV` 1 (user-defined factor)
-and `ouPV` 2 (`tests/python/test_photovoltaics_phx_round_trip.py`). The export report's Photovoltaics section lists
-each Array by Segment with its capacity, production, factor and credited production, and each Segment's totals.
+above 0 and its entered factor or off-site kind, id and `identifier` the Array's id, `zone_id` the Segment's exported
+Zone with the lowest id, `building_segment_id`, `segment` (its name), `display_name` the export name, `capacity_kw` (0
+when blank), `annual_production_kwh`, `utilization_factor` (the entered one, or 1.0 where METr works out the share
+credited: the calculator, or off site), `location`, `onsite_method` (null off site), `offsite_kind` (null on site) and
+`user_data`. PV serves the case and PHX makes one case per Segment, reading every Room's renewable devices with or
+without Spaces, so one Room carries each Array. It notes `mechanical.pv_incomplete` (no production above 0, no factor
+where it is entered, or no kind off site; left out), `mechanical.pv_capacity_missing` (still exported; METr gets no
+array size) and `mechanical.pv_unassigned` (in no Segment with an exported Zone; left out), none blocking, and blocks on
+`mechanical.pv_across_segments` (two such Segments name one Array, which would count twice) and
+`mechanical.item_missing` (a Segment's list names an id that is not a stored Array). Two program checks read the
+Segment's `category` and its program's `level` (`Certification::Program`; at export from the Certification section's
+records, live from `Certification::Segment.read`, none where they cannot be read) and keep the Array in the export
+(Phius Certification Guidebook v25.1.0, 1.4.4.14 and N-4.2): `mechanical.pv_offsite_core`, an off-site Array on a
+CORE program, which credits on-site renewables only; and `mechanical.pv_utilization_method`, an on-site Array whose
+method is not the calculator on CORE residential, or not an entered factor on CORE non-residential or ZERO. A program
+of neither level asks for nothing. The preflight gives the same rows under this section from the live Model, each
+about an Array carrying its `locate`. The Python section (`PhotovoltaicSection`, required for export) builds one
+`PhPhotovoltaicDevice` per record, `array_size` the capacity in kW, `photovoltaic_renewable_energy` the production,
+`utilization_factor` the factor, and `location_type`, `onsite_utilization_type` and `offsite_utilization_type` METr's
+option numbers (location 1 on-site, 2 off-site; method 1 entered, 2 calculator; kind 1 owned, 2 community, 3 virtual
+PPA, 4 RECs), the one of the last two that does not apply set to 1, because PHX writes an unset one differently to METr
+and to WUFI-Passive. It adds it with `add_renewable_device`. Its result rows (`photovoltaics`) carry the record's ids,
+the Zone's name, the Segment, the values, the three choices, the device's three option numbers and `digest`;
+`conformance` compares each reloaded Room's device with its row, and no Room may hold an Array's device the run did not
+report for that Room. PHX (1.61.23 or later) writes each as one METr Photovoltaic / RES device (`typeDev` 10) in its
+Segment's case: `aSizePV`, `renEnPV`, `sUtilPV` and `sUtilPVro` from the three values (a blank capacity as `NaN`), and
+`sitePV`, `suPV` and `ouPV` from the three option numbers; WUFI-Passive gets the same numbers as `SelectionLocation`,
+`SelectionOnSiteUtilization` and `SelectionUtilization` with `OnsiteUtilization` the factor
+(`tests/python/test_photovoltaics_phx_round_trip.py`, each location and method). The export report's Photovoltaics
+section lists each Array by Segment with its capacity, production, location, utilization, factor and credited
+production ("Worked out in METr" where METr credits it), and each Segment's production and, where every factor is
+entered, credited totals.
 
 **Building Segment mechanical settings.** Each Building Segment's mechanical settings are the structured extension
 `ph_composer.mechanical.segment` (schema version 1, required) on the Segment record, staged by Zones' settings Save
@@ -3137,8 +3164,8 @@ Segment's `usage.levels`, and is never written as the number of floors. PHX writ
 (`tests/python/test_certification_phx_round_trip.py`).
 
 `Certification::Program` (`features/certification/program.rb`) holds the facts of each certification program: its label,
-the edition of its Phius standard, its honeybee-ph value and, for Phius 2024 CORE and ZERO, the 2021 program PHX writes to
-WUFI-Passive, which has no 2024 one (METr gets 9 and 10). A feature that depends on the program reads the Segment's id from
+the edition of its Phius standard, its honeybee-ph value, its `level` (`core`, `zero`, or null for Phius 2018 and 2015)
+and, for Phius 2024 CORE and ZERO, the 2021 program PHX writes to WUFI-Passive, which has no 2024 one (METr gets 9 and 10). A feature that depends on the program reads the Segment's id from
 `Certification::Segment.read` or, at export, from the `program` of this section's projection
 (`reader.section(Certification::SegmentExport::SECTION)`), and looks its facts up there, never by parsing the id or label. The
 report says where WUFI-Passive would get a 2021 program. The default stays Phius 2021 CORE, honeybee-ph's own: a Segment with no

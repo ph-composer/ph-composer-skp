@@ -251,6 +251,9 @@
           "display_name": "Annex roof",
           "id": "pva_FIXED0000002",
           "identifier": "pva_FIXED0000002",
+          "location": "on_site",
+          "offsite_kind": null,
+          "onsite_method": "entered",
           "segment": "Annex",
           "utilization_factor": 0.5,
           "zone_id": "zon_CCCCCCCCCCCC"
@@ -262,6 +265,9 @@
           "display_name": "Carport 6 kW",
           "id": "pva_FIXED0000003",
           "identifier": "pva_FIXED0000003",
+          "location": "on_site",
+          "offsite_kind": null,
+          "onsite_method": "entered",
           "segment": "Main",
           "utilization_factor": 1.0,
           "zone_id": "zon_AAAAAAAAAAAA"
@@ -273,6 +279,9 @@
           "display_name": "Roof south (8.4 kW, Sonnwerk)",
           "id": "pva_FIXED0000005",
           "identifier": "pva_FIXED0000005",
+          "location": "on_site",
+          "offsite_kind": null,
+          "onsite_method": "entered",
           "segment": "Main",
           "user_data": {
             "maker_ref": "PV-ROOF"
@@ -281,7 +290,7 @@
           "zone_id": "zon_AAAAAAAAAAAA"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.pumps": {
       "records": [],

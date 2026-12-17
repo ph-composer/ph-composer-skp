@@ -46,9 +46,11 @@ both digests. PHX reads both whether or not the Room has Spaces.
 
 Photovoltaics: one record per Array that a Building Segment has, already placed on that Segment's exported Zone with
 the lowest id. Each becomes one `PhPhotovoltaicDevice` under the Array's id, with its export name, capacity
-(honeybee-ph's `array_size`, in kW), yearly production, utilization factor and `user_data`, its location and
-utilization types left unset. PHX makes one case per Segment and reads every Room's renewable devices, so one Room
-carries it and no other Room may: `conformance` fails a second. PHX reads them whether or not the Room has Spaces.
+(honeybee-ph's `array_size`, in kW), yearly production, utilization factor and `user_data`, and its location, on-site
+method and off-site kind as METr's option numbers. The one of the last two that does not apply is set to its first
+option, 1, so METr and WUFI-Passive read the same: PHX writes an unset one differently to each. PHX makes one case per
+Segment and reads every Room's renewable devices, so one Room carries it and no other Room may: `conformance` fails a
+second. PHX reads them whether or not the Room has Spaces.
 """
 
 from __future__ import annotations
@@ -65,6 +67,9 @@ from .contract import JSONValue, RecordError
 from .contract.mechanical_records import (
     EXHAUST_CLASSES,
     FIXTURE_CHOICES,
+    PV_LOCATIONS,
+    PV_OFFSITE_KINDS,
+    PV_ONSITE_METHODS,
     TANK_SLOTS,
     UNIT_FIELDS,
     USER_DEFINED_FIXTURES,
@@ -972,21 +977,28 @@ class TranslatedPhotovoltaic:
         return self.source.zone_id
 
 
+#: The option number of a choice that does not apply to the Array: the first.
+NOT_APPLICABLE = 1
+
+
 def photovoltaic(record: PhotovoltaicRecord) -> Any:
-    """The Array's device. Its location and utilization types stay unset, which PHX writes as on-site with a
-    user-defined factor."""
+    """The Array's device, with its three choices as METr's option numbers, the one that does not apply as 1."""
     device = stack.load("honeybee_phhvac.renewable_devices").PhPhotovoltaicDevice()
     device.identifier, device.display_name = record.identifier, record.display_name
     device.array_size = record.capacity_kw
     device.photovoltaic_renewable_energy = record.annual_production_kwh
     device.utilization_factor = record.utilization_factor
+    device.location_type = PV_LOCATIONS[record.location]
+    method, kind = record.onsite_method, record.offsite_kind
+    device.onsite_utilization_type = NOT_APPLICABLE if method is None else PV_ONSITE_METHODS[method]
+    device.offsite_utilization_type = NOT_APPLICABLE if kind is None else PV_OFFSITE_KINDS[kind]
     device.user_data = dict(record.user_data)
     return device
 
 
 class PhotovoltaicSection(Section[PhotovoltaicRecord, TranslatedPhotovoltaic]):
     id = PHOTOVOLTAIC_SECTION_ID
-    versions = frozenset({1})
+    versions = frozenset({2})
     object_type = TranslatedPhotovoltaic
     requires = (ZONES,)
     attaches = Attachment(ROOM, lambda item: item.zone_id)
@@ -1046,12 +1058,15 @@ class PhotovoltaicSection(Section[PhotovoltaicRecord, TranslatedPhotovoltaic]):
 
 def photovoltaic_fields(device: Any) -> dict[str, JSONValue]:
     """What a row reports of its Array and conformance reads back: its identifier and values under the record's
-    names, and the digest of the whole, which carries its name and `user_data`."""
+    names, its three METr option numbers, and the digest of the whole, which carries its name and `user_data`."""
     return {
         "identifier": device.identifier,
         "capacity_kw": device.array_size,
         "annual_production_kwh": device.photovoltaic_renewable_energy,
         "utilization_factor": device.utilization_factor,
+        "location_type": device.location_type,
+        "onsite_utilization_type": device.onsite_utilization_type,
+        "offsite_utilization_type": device.offsite_utilization_type,
         "digest": digest(device),
     }
 
@@ -1065,5 +1080,8 @@ def photovoltaic_row(item: TranslatedPhotovoltaic) -> dict[str, JSONValue]:
         "building_segment_id": record.building_segment_id,
         "segment": record.segment,
         "display_name": record.display_name,
+        "location": record.location,
+        "onsite_method": record.onsite_method,
+        "offsite_kind": record.offsite_kind,
         **photovoltaic_fields(item.device),
     }

@@ -1802,15 +1802,18 @@
           in_conditioned_space: false, annual_period_operation_khrs: 2 })],
       serves: { zon_apt1: ["fan_Aa11Bb22Cc33", "fan_Dd44Ee55Ff66"], zon_apt2: ["fan_Dd44Ee55Ff66"] } },
     /* Photovoltaics: Roof south (8.4 kW, 10,200 kWh a year at 75%) on House; Carport 6 kW (7,000 kWh at 100%) and
-       Annex roof, with no capacity or factor yet, on Apartments; PV-Spare, with no production, in no Segment. */
+       Annex roof, with no capacity or factor yet, on Apartments; PV-Spare, with no production, in no Segment. Each is
+       on site with an entered factor but Roof south, stored before location and method existed, which reads so. */
     photovoltaics: {
       arrays: [
         heatPump("pva_Aa11Bb22Cc33", "photovoltaic", "Roof south", { capacity_kw: 8.4,
           annual_production_kwh: 10200, utilization_factor: 0.75, manufacturer: "Sonnwerk", model: "SW-420" }),
         heatPump("pva_Dd44Ee55Ff66", "photovoltaic", "Carport 6 kW", { capacity_kw: 6, annual_production_kwh: 7000,
-          utilization_factor: 1 }),
-        heatPump("pva_Gg77Hh88Ii99", "photovoltaic", "Annex roof", { annual_production_kwh: 3000 }),
-        heatPump("pva_Jj00Kk11Ll22", "photovoltaic", "PV-Spare", { capacity_kw: 2, utilization_factor: 1 })],
+          utilization_factor: 1, location: "on_site", onsite_method: "entered" }),
+        heatPump("pva_Gg77Hh88Ii99", "photovoltaic", "Annex roof", { annual_production_kwh: 3000,
+          location: "on_site", onsite_method: "entered" }),
+        heatPump("pva_Jj00Kk11Ll22", "photovoltaic", "PV-Spare", { capacity_kw: 2, utilization_factor: 1,
+          location: "on_site", onsite_method: "entered" })],
       segments: { bsg_house: ["pva_Aa11Bb22Cc33"], bsg_apartments: ["pva_Dd44Ee55Ff66", "pva_Gg77Hh88Ii99"] } }
   }, piping: piping(), ducting: ducting() });
 

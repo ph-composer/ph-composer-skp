@@ -286,7 +286,7 @@
     },
     "ph_composer.mechanical.export.photovoltaics": {
       "records": [],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.pumps": {
       "records": [],

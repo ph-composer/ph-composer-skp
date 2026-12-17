@@ -1,7 +1,7 @@
 # Repeat PH-Navigator imports
 
 DATE: 2026-12-16
-STATUS: Scoped. Ready to build in six stages; none started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: Building. RI-01 in PR #847. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#791](https://github.com/ph-composer/ph-composer-skp/issues/791)
 
@@ -19,7 +19,7 @@ the chosen records in one Undo step, as often as needed. The one-time Ruby Conso
 
 | Stage | Scope | Needs SketchUp to merge | State |
 | --- | --- | --- | --- |
-| RI-01 | Export warning for an install depth of 0 | No | Not started |
+| RI-01 | Export warning for an install depth of 0 | No | Implemented, [PR #847](https://github.com/ph-composer/ph-composer-skp/pull/847): the Windows export preflight warns `window_type.install_depth_zero` once, counting exported Types at 0; blocks nothing |
 | RI-02 | Assemblies and Window Types as library kinds | No | Not started |
 | RI-03 | Read a PH-Navigator project as a library file | No | Not started; needs RI-02 |
 | RI-04 | Compare a library with the Model, and import many records in one Undo step | No | Not started; needs RI-02 |
