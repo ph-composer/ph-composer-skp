@@ -140,7 +140,13 @@ PhComposerUI.define("unit_tables", [], function () {
     ip: unit("min", "min/yr") },
     /* A recirculation pipe's hours a day, the same in both systems, as honeybee-ph's daily_period takes it. */
     hours_per_day: { label: "hours a day", factor: 1, precision: { SI: 1, IP: 1 }, si: unit("h_day", "h/day"),
-    ip: unit("h_day", "h/day") }
+    ip: unit("h_day", "h/day") },
+    /* A common area's plug loads a year per floor area, as Phius's N-7 table gives them in kWh/ft². */
+    energy_per_area: { label: "energy per area", factor: 1 / FT2_PER_M2, precision: { SI: 1, IP: 2 },
+    si: unit("kwh_m2", "kWh/m²"), ip: unit("kwh_ft2", "kWh/ft²") },
+    /* A multifamily load in kWh a year, the same in both systems, as Phius asks for it. */
+    annual_energy: { label: "annual energy", factor: 1, precision: { SI: 0, IP: 0 }, si: unit("kwh", "kWh/yr"),
+    ip: unit("kwh", "kWh/yr") }
   };
 
   var DIMENSION_FORMATS = [

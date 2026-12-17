@@ -370,6 +370,67 @@ missing. A Zone's alert flag names its findings, such as a Program with equipmen
 residential Building Segment. Areas and ventilation follow the unit system (ft² and cfm in IP);
 lighting stays in W. Escape closes an open bubble, then clears the checked Zones.
 
+## Multifamily lighting and plug loads
+
+Phius asks a building with more than one dwelling unit for its lighting and plug loads as annual numbers, worked out
+under its multifamily rules (2024 Certification Guidebook, 1.4.2.6, 1.4.4.8 and N-7). PH-Composer works them out for
+each residential Building Segment from its Dwellings, the common areas in its other Zones and a few settings, and
+exports them as user-defined loads in place of the single-family lighting and plug load devices. You still submit
+the Phius Multifamily Lighting & Misc Load Calculator; PH-Composer gives you its values to type in.
+
+**In the Segment's settings.** Open **Settings** on a Segment's heading row in the Zones tab and find **Lighting and
+plug loads**.
+
+1. **Method** starts on Automatic: Multifamily when the Segment's Dwellings hold more than one unit, otherwise
+   single-family, which exports the Phius single-family devices of each Zone's Equipment Set as before. The line
+   under it says which applies and why. A duplex or a row of townhouses drawn as one Segment per house needs
+   Multifamily chosen on each, because each Segment alone holds one unit. A non-residential Segment shows only
+   "For residential Building Segments."
+2. **High-efficacy fixtures**, in percent. Leave **Interior** blank to follow each Dwelling's Program; the field
+   shows the one percent the workbook takes. **Exterior** starts at 100%.
+3. **Garage lighting** is Not included unless you choose By dwelling unit, with its own percent. Phius does not
+   require it.
+4. **Elevators**: choose Yes to add their energy. Leave **Stories served** blank for the Segment's number of floors
+   and **Energy** blank for the ENERGY STAR value for all its elevators together. Where ENERGY STAR gives none (7
+   stories or more with 20 units or fewer, 21 or more with 50 or fewer), the Energy field reads **Enter**: type it.
+   An elevator two Segments share goes on one of them, with its energy typed.
+5. **Areas with no Space**: **Add area** for an elevator cab, outdoor stairs, an outdoor walkway or open parking,
+   with its name and area. A cab counts as interior lighting, the rest as exterior lighting.
+6. **Other loads**: **Add load** for a pool pump, a spa or anything else with a known number of kWh a year. Uncheck
+   **In conditioned space** for one outside the envelope, and say where the number comes from.
+7. **Results** lists the five loads in kWh a year: Interior lighting, Exterior lighting, Garage lighting, Plug loads
+   and Plug loads outside. A blank result follows the calculation, which the field shows, and the line under it
+   gives its parts, such as "Dwellings 18,400, common areas 9300, elevator cabs 1100." A field that reads
+   **Enter** cannot be worked out yet, and the line says why. Type a number to replace a result, then say where the
+   numbers come from in **Source of typed results**.
+8. The results are for the saved settings. After a change the section says "Save to update the results."; **Save**,
+   then open the settings again to see them. **Save** writes the whole dialog as one Undo step.
+9. **Copy for the workbook** copies the values to type into the Phius workbook, in its tabs and order, in ft², with
+   the five results to compare and the differences to expect. Enter the workbook version you submit under
+   **Workbook submitted**.
+
+**In the Zones tab.** **Zones > Common areas** lists the Spaces of each Zone in no Dwelling in a Segment on the
+Multifamily method.
+
+1. Choose each Space's **Common area**: Central restroom, Common laundry, Common mail, Common office, Elevator,
+   Equipment room, Indoor corridor, Multi-purpose, Workout room or Other. A Space with none is amber: it exports no
+   lighting or plug loads. The Guidebook lists no interior stair: use Indoor corridor, or Other with your design's
+   numbers.
+2. Choose **Occupancy sensor** Yes where sensors are documented, for 10% less lighting power.
+3. **Hours a day**, **Days a year**, **Lighting power** and **Plug loads** follow N-7 and 365 days when blank, shown
+   in grey. Type a number to use your own. Other follows nothing, so type its hours and lighting power.
+4. **Lighting** and **Plug loads** in kWh a year are what each Space works out to. Each Zone row and each Segment
+   heading sums them.
+5. To set several Spaces at once, check them and choose a **Common area** or **Occupancy sensor** in the selection
+   bar. Each choice is one Undo step for every checked Space; a type also takes the sensor choice the bar shows.
+6. A Zone whose Spaces do not count says why: In a Dwelling, Single-family or Not residential. A Space there that
+   still has a type is listed in amber, because the export warns about it; set its Common area to None, or take
+   the Zone out of its Dwelling.
+
+The Export tab warns about a common Space with no type, a load that cannot be worked out, a typed Space in a
+Dwelling, typed results with no source, an Equipment Set with its own lighting or plug load device that may count
+twice, and several one-unit Segments on Automatic. None of the warnings blocks the export.
+
 ## Edit Programs, Schedules and Equipment Sets
 
 1. Use the **Programs** tab. Its subtabs, **Programs**, **Schedules** and **Equipment Sets**, each show

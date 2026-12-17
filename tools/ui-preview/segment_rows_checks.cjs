@@ -136,8 +136,8 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   const settings = page.getByRole("dialog", { name: "Building Segment settings", exact: true });
   await settings.waitFor();
   assert.deepEqual(await settings.locator("h3").allTextContents(),
-    ["General", "Occupancy", "Phius certification", "Airtightness", "Comfort", "Mechanical", "Heat pump", "Foundation",
-      "Note"]);
+    ["General", "Occupancy", "Lighting and plug loads", "Phius certification", "Airtightness", "Comfort", "Mechanical",
+      "Heat pump", "Foundation", "Note"]);
   assert.equal(await settings.getByRole("checkbox", { name: "New Zones join this Segment", exact: true }).isDisabled(), true);
   const result = await settings.locator(".phc-airtightness-result > *").evaluateAll(parts =>
     parts.map(part => { const box = part.getBoundingClientRect(); return Math.round(box.top + box.height / 2); }));

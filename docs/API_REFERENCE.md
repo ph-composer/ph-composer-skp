@@ -38019,7 +38019,9 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "spaces"
+    "spaces",
+    "zones",
+    "building_segments"
   ],
   "properties": {
     "spaces": {
@@ -38033,12 +38035,14 @@ Result:
           "number",
           "name",
           "zone_id",
+          "zone_path",
           "zone_name",
           "building_segment_id",
           "method",
           "in_dwelling",
           "icfa_m2",
           "values",
+          "defaults",
           "stored",
           "extension_status",
           "counted",
@@ -38085,6 +38089,13 @@ Result:
           },
           "zone_id": {
             "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The Zone occurrence."
           },
           "zone_name": {
             "type": [
@@ -38187,6 +38198,43 @@ Result:
               }
             }
           },
+          "defaults": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hours_per_day",
+              "days_per_year",
+              "lighting_w_m2",
+              "plug_loads_kwh_m2"
+            ],
+            "properties": {
+              "hours_per_day": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "days_per_year": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "lighting_w_m2": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "plug_loads_kwh_m2": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "description": "What each blank value follows: N-7's row and 365 days; null where nothing."
+          },
           "stored": {
             "type": "boolean"
           },
@@ -38221,6 +38269,125 @@ Result:
             }
           }
         }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "icfa_m2",
+          "lighting_kwh",
+          "plug_loads_kwh",
+          "missing",
+          "zone_id",
+          "zone_path",
+          "building_segment_id",
+          "status"
+        ],
+        "properties": {
+          "icfa_m2": {
+            "type": "number",
+            "x-unit": "m2"
+          },
+          "lighting_kwh": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "kWh",
+            "description": "Its counted Spaces' lighting; null while one lacks a value."
+          },
+          "plug_loads_kwh": {
+            "type": "number",
+            "x-unit": "kWh"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The Zone occurrence."
+          },
+          "building_segment_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "counted",
+              "in_dwelling",
+              "single_family",
+              "not_residential"
+            ],
+            "description": "Whether its Spaces count, and why not."
+          }
+        },
+        "description": "A Zone occurrence: its Spaces' iCFA and counted loads."
+      }
+    },
+    "building_segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "icfa_m2",
+          "lighting_kwh",
+          "plug_loads_kwh",
+          "missing",
+          "id",
+          "method"
+        ],
+        "properties": {
+          "icfa_m2": {
+            "type": "number",
+            "x-unit": "m2"
+          },
+          "lighting_kwh": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "kWh",
+            "description": "Its counted Spaces' lighting; null while one lacks a value."
+          },
+          "plug_loads_kwh": {
+            "type": "number",
+            "x-unit": "kWh"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "multifamily",
+              "single_family",
+              null
+            ]
+          }
+        },
+        "description": "A Segment on Multifamily: the Spaces of its Zones in no Dwelling; zeros on any other method."
       }
     }
   }

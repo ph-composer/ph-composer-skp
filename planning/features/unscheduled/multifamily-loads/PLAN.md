@@ -1,7 +1,7 @@
 # Multifamily lighting and plug loads: build plan
 
 DATE: 2026-12-16
-STATUS: In progress. MF-01 and MF-02 built (see README); MF-03 not started
+STATUS: Built (see README); host rows MF01 to MF06 owed
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 

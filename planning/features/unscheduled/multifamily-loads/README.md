@@ -1,7 +1,7 @@
 # Multifamily lighting and plug loads
 
 DATE: 2026-12-16
-STATUS: In progress. MF-01 and MF-02 built; MF-03 not started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: Built. MF-01 to MF-03 merged or armed; host rows MF01 to MF06 owed. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 
@@ -22,7 +22,7 @@ list of values to type into the Phius workbook, which is still what they submit.
 | --- | --- | --- | --- |
 | MF-01 | here | Records, the calculation, common-area types, reads, the private workbook test | [PR #838](https://github.com/ph-composer/ph-composer-skp/pull/838); host row MF01 owed |
 | MF-02 | here | The export switch, the checks and the report | [PR #840](https://github.com/ph-composer/ph-composer-skp/pull/840); host row MF06 owed |
-| MF-03 | here | The settings section, the Common areas view and the user guide | Not started; needs MF-02 |
+| MF-03 | here | The settings section, the Common areas view and the user guide | [PR #PRNUM](https://github.com/ph-composer/ph-composer-skp/pull/PRNUM); host rows MF02 to MF05 owed |
 
 No change is needed in honeybee-ph or PHX.
 

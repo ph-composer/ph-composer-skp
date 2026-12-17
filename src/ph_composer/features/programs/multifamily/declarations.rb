@@ -68,18 +68,42 @@ module PhComposer
           "elevator_kwh" => KWH.merge("description" => "The elevators' energy, typed or ENERGY STAR's."),
           "workbook" => SchemaShapes.described(WORKBOOK.merge("type" => %w[object null]), "Null off Multifamily.")
         }, :optional => %w[interior_high_efficacy elevator_kwh])
+        ZONE_PATH = SchemaShapes.list({ "type" => "integer" }, :description => "The Zone occurrence.")
+        DEFAULT_FIELDS = %w[hours_per_day days_per_year lighting_w_m2 plug_loads_kwh_m2].to_h do |key|
+          [key, { "type" => %w[number null] }]
+        end.freeze
         SPACE_ROW = SchemaShapes.object({
           "space_id" => TEXT, "reference" => SPACE_REFERENCE, "number" => NULLABLE_TEXT, "name" => NULLABLE_TEXT,
-          "zone_id" => TEXT, "zone_name" => NULLABLE_TEXT, "building_segment_id" => TEXT,
+          "zone_id" => TEXT, "zone_path" => ZONE_PATH,
+          "zone_name" => NULLABLE_TEXT, "building_segment_id" => TEXT,
           "method" => { "type" => %w[string null], "description" => "Its Segment's method; null if not residential." },
           "in_dwelling" => { "type" => "boolean", "description" => "Its Zone is in a Dwelling, which a common " \
                                                                    "area never counts in." },
           "icfa_m2" => { "type" => %w[number null], "x-unit" => "m2" },
-          "values" => CommonAreas::SCHEMA, "stored" => { "type" => "boolean" }, "extension_status" => NULLABLE_TEXT,
+          "values" => CommonAreas::SCHEMA,
+          "defaults" => SchemaShapes.object(DEFAULT_FIELDS,
+                                            :description => "What each blank value follows: N-7's row and 365 days; " \
+                                                            "null where nothing."),
+          "stored" => { "type" => "boolean" }, "extension_status" => NULLABLE_TEXT,
           "counted" => { "type" => "boolean", "description" => "It has a type, its Zone is in no Dwelling and its " \
                                                                "Segment is on Multifamily." },
           "lighting_kwh" => KWH, "plug_loads_kwh" => KWH, "missing" => SchemaShapes.list(TEXT)
         })
+        SUMS = {
+          "icfa_m2" => { "type" => "number", "x-unit" => "m2" },
+          "lighting_kwh" => KWH.merge("description" => "Its counted Spaces' lighting; null while one lacks a value."),
+          "plug_loads_kwh" => { "type" => "number", "x-unit" => "kWh" }, "missing" => SchemaShapes.list(TEXT)
+        }.freeze
+        STATUS = { "type" => "string", "enum" => Reads::STATUSES,
+                   "description" => "Whether its Spaces count, and why not." }.freeze
+        ZONE_SUMS = SchemaShapes.object(
+          SUMS.merge("zone_id" => TEXT, "zone_path" => ZONE_PATH, "building_segment_id" => TEXT, "status" => STATUS),
+          :description => "A Zone occurrence: its Spaces' iCFA and counted loads."
+        )
+        SEGMENT_SUMS = SchemaShapes.object(
+          SUMS.merge("id" => TEXT, "method" => { "type" => %w[string null], "enum" => Settings::METHODS + [nil] }),
+          :description => "A Segment on Multifamily: the Spaces of its Zones in no Dwelling; zeros on any other method."
+        )
         ASSIGN_PARAMS = SchemaShapes.object({
           "spaces" => SchemaShapes.list(SPACE_REFERENCE, :description => "Each Space, as a list returns its " \
                                                                          "reference.")
@@ -109,10 +133,17 @@ module PhComposer
                                                           "common-area type and values, whether it counts, and its " \
                                                           "lighting and plug loads.",
                                           :refuses => OccupancyState::REFUSES, :params => SchemaShapes.object({}),
-                                          :result => SchemaShapes.object({ "spaces" => SchemaShapes.list(SPACE_ROW) }),
+                                          :result => SchemaShapes.object({
+                                            "spaces" => SchemaShapes.list(SPACE_ROW),
+                                            "zones" => SchemaShapes.list(ZONE_SUMS),
+                                            "building_segments" => SchemaShapes.list(SEGMENT_SUMS)
+                                          }),
                                           :examples => [{}]) do |request|
             Reads.list(request)
           end
+          # The Common areas view of the Zones table reads it; Spaces' own section reads ph_composer.spaces.all in the
+          # same refresh, so the two share that read.
+          feature.snapshot_section(COMMON, :query => "#{COMMON}.list", :dependencies => [:model])
           feature.action("#{COMMON}.assign",
                          :description => "Set the common-area type and values of Spaces, in one Undo step. A type " \
                                          "of null clears every value.",

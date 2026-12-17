@@ -127,6 +127,14 @@ module PhComposer
                             :factor => 1.0 },
       # A recirculation pipe's hours a day, the same in both systems, as honeybee-ph's daily_period takes it.
       "hours_per_day" => { :si_label => "h/day", :ip_label => "h/day", :si_precision => 1, :ip_precision => 1,
+                           :factor => 1.0 },
+      # A common area's plug loads a year per floor area, as Phius's N-7 table gives them in kWh/ft².
+      "energy_per_area" => {
+        :si_label => "kWh/m²", :ip_label => "kWh/ft²", :si_precision => 1, :ip_precision => 2,
+        :factor => 1.0 / FT2_PER_M2
+      },
+      # A multifamily load in kWh a year, the same in both systems, as Phius asks for it.
+      "annual_energy" => { :si_label => "kWh/yr", :ip_label => "kWh/yr", :si_precision => 0, :ip_precision => 0,
                            :factor => 1.0 }
     }.freeze
 
