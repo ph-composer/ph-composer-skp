@@ -1,7 +1,7 @@
 # Photovoltaic systems: build plan
 
 DATE: 2026-12-16
-STATUS: In progress. PV-U1 and PV-U2 released; PV-01 implemented ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843))
+STATUS: In progress. PV-U1 and PV-U2 released; PV-01 merged ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843)); PV-02 implemented ([PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844))
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
@@ -87,7 +87,7 @@ and runs `make fixtures`.
 
 ### PV-01: record, Segment, export and checks
 
-State: implemented on branch, [PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843). Bridge-only host row PV01 owed. Departures are DECISIONS.md PV-D14 to PV-D16.
+State: merged, [PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843). Bridge-only host row PV01 owed. Departures are DECISIONS.md PV-D14 to PV-D16.
 
 - New: `features/mechanical/photovoltaics/{schema,reads}.rb`, `segment/photovoltaics.rb`,
   `photovoltaic_plan.rb`, `photovoltaic_export.rb`, `declarations/photovoltaics.rb`.
@@ -105,6 +105,9 @@ State: implemented on branch, [PR #843](https://github.com/ph-composer/ph-compos
   `AGENT_INTERFACE.md`, `docs/AGENT_GUIDE.md`.
 
 ### PV-02: the panel
+
+State: implemented, [PR #844](https://github.com/ph-composer/ph-composer-skp/pull/844). Host rows PV02 to PV04 owed. Departures are DECISIONS.md PV-D17
+to PV-D19.
 
 - New: `html/features/mechanical/photovoltaics.js` on `equipment_table.js`, after `pumps.js`; add it to `html/index.html`.
   Building Segment is a select cell in place of the Serves chips. kW and kWh/yr use the kit's power and energy fields,

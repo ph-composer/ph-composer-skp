@@ -425,7 +425,9 @@ Array to one Segment or none in one Undo step. The export section `ph_composer.m
 each complete Array on its Segment's first exported Zone for METr and WUFI-Passive, and the mechanical preflight
 warns `mechanical.pv_incomplete`, `mechanical.pv_capacity_missing` and `mechanical.pv_unassigned` and blocks on
 `mechanical.pv_across_segments` ([CONTRACTS.md](CONTRACTS.md), "Mechanical equipment").
-Since API 1.159 `ph_composer.zones.grade.plan` reads, for a grade (`{ "height_m": n }` or `{ "surface": [path, ...] }`,
+Since API 1.159 `ph_composer.mechanical.locate` takes `photovoltaic_ids`, and a preflight row about a readable Array
+carries `locate` with it, opening the panel's Photovoltaics table narrowed to the Array.
+Since API 1.160 `ph_composer.zones.grade.plan` reads, for a grade (`{ "height_m": n }` or `{ "surface": [path, ...] }`,
 the selected Faces, Groups or components outside every Zone) and optional checked `zones`, `exempt` and `include`
 walls, which Outdoors and Ground walls would be cut, made wholly Ground or Outdoors, left out, or left whole with a
 `grade.*` or `target.*` reason: a `summary` of every wall and a page of `walls`. `ph_composer.zones.grade.get` answers

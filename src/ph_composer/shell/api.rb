@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 159
+    MINOR = 160
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -970,6 +970,9 @@ module PhComposer
                     "mechanical.pv_incomplete, pv_capacity_missing and pv_unassigned and the blocking " \
                     "mechanical.pv_across_segments." },
       { "minor" => 159, "date" => "2026-12-17",
+        "change" => "ph_composer.mechanical.locate takes photovoltaic_ids, and a mechanical preflight row about a " \
+                    "readable photovoltaic Array carries locate with it, opening the panel's Photovoltaics table." },
+      { "minor" => 160, "date" => "2026-12-17",
         "change" => "Split walls at grade, the read: ph_composer.zones.grade.plan answers which Outdoors and Ground " \
                     "walls a height or a selected surface would cut, make wholly Ground or Outdoors, or leave whole " \
                     "and why, with a summary and a page of walls; ph_composer.zones.grade.get answers the saved " \
