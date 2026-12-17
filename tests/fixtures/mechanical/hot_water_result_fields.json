@@ -13,6 +13,7 @@
     "fixture_effectiveness_value",
     "fixture_choice",
     "heater_identifiers",
+    "rated_heaters",
     "tank_1_identifier",
     "tank_1_capacity_l",
     "tank_2_identifier",

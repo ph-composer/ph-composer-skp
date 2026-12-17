@@ -23,7 +23,9 @@ module PhComposer
                                             "serving Zones in two Building Segments, a Tank with no free slot, " \
                                             "Hot Water Systems pooled in one Building Segment or setting different " \
                                             "piping calculation methods there, an annual Hot Water " \
-                                            "Heater missing its performance ratio, and the heat pump blend's: a " \
+                                            "Heater missing its performance ratio, a Hot Water Heater with an EF or " \
+                                            "UEF serving Building Segments with different electricity factors " \
+                                            "(blocking), and the heat pump blend's: a " \
                                             "climate it cannot read, an unpaired unit, an incomplete outdoor model " \
                                             "and cooling over 200 kW; and a Building Segment whose " \
                                             "mechanical cooling switch disagrees with its blended heat pump, or " \

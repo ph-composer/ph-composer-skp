@@ -1008,6 +1008,10 @@ API 1.138 adds `fixture_effectiveness` and `fixture_effectiveness_value` to Hot 
 and the preflight note `mechanical.hot_water_fixtures_not_exported` where the choice is not what WUFI-Passive and METr
 get, and the export's `hot_water` rows give the method and fixtures each system carries.
 
+API 1.141 adds `efficiency_rating` and `efficiency_rating_value` to an electric Hot Water Heater's values, `rated` to its
+row and `rated_heaters` to the export's `hot_water` rows. A rated heater exports with its Building Segment's grid electricity
+factors, and `mechanical.hot_water_factors_differ` blocks one that serves Segments with different ones.
+
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which
 requires Mechanical and Zones. Its Pipe Types

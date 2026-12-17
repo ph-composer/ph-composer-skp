@@ -49,9 +49,11 @@ class MechanicalDependencyTest < PhComposerTestCase
     assert_empty offenders(others, DOWNWARD)
   end
 
-  # Programs since the airflow balance counts a By Program Zone's flow, Climate since the heat pump blend reads it.
-  def test_mechanical_requires_zones_spaces_programs_and_climate
-    assert_equal %w[ph_composer.zones ph_composer.spaces ph_composer.programs ph_composer.climate],
+  # Programs since the airflow balance counts a By Program Zone's flow, Climate since the heat pump blend reads it, and
+  # Certification since a hot water heater with an EF or UEF exports its Building Segment's electricity factors.
+  def test_mechanical_requires_zones_spaces_programs_climate_and_certification
+    assert_equal %w[ph_composer.zones ph_composer.spaces ph_composer.programs ph_composer.climate
+                    ph_composer.certification],
                  PhComposer::Registry.current.features.fetch("ph_composer.mechanical").requires
   end
 end

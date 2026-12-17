@@ -121,15 +121,19 @@ TANK_FIELDS = (
 )
 #: honeybee-ph's tank types, as its enumeration reads them back.
 TANK_TYPES = ("0-NO STORAGE TANK", "1-DHW AND HEATING", "2-DHW ONLY")
-#: Each heater variant's efficiency values, the Ruby record's names; Ruby's `HotWater::Heaters::VARIANT_FIELDS`.
+#: Each heater variant's efficiency values, the Ruby record's names; Ruby's `HotWater::Heaters::VARIANT_FIELDS`, but for
+#: an electric heater with an EF or UEF, which Ruby sends as `user_defined` (`HotWaterPlan::RATED_FIELDS`).
 VARIANT_FIELDS: dict[str, tuple[str, ...]] = {
     "electric": (),
     "heat_pump_annual": ("total_system_perf_ratio",),
     "heat_pump_monthly": ("cop_1", "ambient_temp_1_c", "cop_2", "ambient_temp_2_c"),
     "heat_pump_inside": ("annual_energy_factor",),
+    "user_defined": ("performance_ratio", "source_energy_factor", "co2e_factor"),
 }
-#: The monthly variant's temperatures, any finite number; every other efficiency value is above 0.
+#: The monthly variant's temperatures, any finite number; every other efficiency value but the CO2e factor is above 0.
 TEMPERATURE_FIELDS = frozenset({"ambient_temp_1_c", "ambient_temp_2_c"})
+#: What an electric heater can be rated by; Ruby's `HotWater::EfficiencyRating::KINDS`.
+RATING_KINDS = ("ef", "uef_tank", "uef_tankless")
 
 
 @dataclass(frozen=True)
@@ -180,6 +184,28 @@ class TankValues:
 
 
 @dataclass(frozen=True)
+class RatingValues:
+    """The EF or UEF a user-defined heater's performance ratio comes from, as the user entered it, and its EF."""
+
+    kind: str
+    value: float
+    energy_factor: float
+
+    @classmethod
+    def read(cls, raw: object, label: str) -> RatingValues:
+        if not isinstance(raw, Mapping):
+            raise RecordError(f"{label} must be an object")
+        kind = raw.get("kind")
+        if not isinstance(kind, str) or kind not in RATING_KINDS:
+            raise RecordError(f"{label} kind must be one of {', '.join(RATING_KINDS)}")
+        return cls(
+            kind,
+            positive(raw.get("value"), f"{label} value"),
+            positive(raw.get("energy_factor"), f"{label} energy_factor"),
+        )
+
+
+@dataclass(frozen=True)
 class HeaterValues:
     identifier: str
     display_name: str
@@ -188,6 +214,8 @@ class HeaterValues:
     in_conditioned_space: bool
     #: The variant's own efficiency values, under the record's names.
     efficiency: dict[str, float]
+    #: What a `user_defined` heater is rated by; None for every other variant.
+    rating: RatingValues | None
     user_data: JSONObject
 
     @classmethod
@@ -205,9 +233,10 @@ class HeaterValues:
         )
         if foreign:
             raise RecordError(f"{label} is a {variant} heater and takes no {', '.join(foreign)}")
-        efficiency = {
-            key: (as_number if key in TEMPERATURE_FIELDS else positive)(raw.get(key), f"{label} {key}") for key in own
-        }
+        efficiency = {key: efficiency_value(key, raw.get(key), f"{label} {key}") for key in own}
+        rating = raw.get("rating")
+        if (rating is not None) != (variant == "user_defined"):
+            raise RecordError(f"{label} takes a rating with the user_defined variant only, which needs one")
         return cls(
             identifier,
             as_text(raw.get("display_name"), f"{label} display_name"),
@@ -215,8 +244,15 @@ class HeaterValues:
             fraction(raw.get("percent_coverage"), f"{label} percent_coverage"),
             flag(raw.get("in_conditioned_space"), f"{label} in_conditioned_space"),
             efficiency,
+            None if rating is None else RatingValues.read(rating, f"{label} rating"),
             user_data(raw.get("user_data"), label),
         )
+
+
+def efficiency_value(key: str, value: object, label: str) -> float:
+    if key in TEMPERATURE_FIELDS:
+        return as_number(value, label)
+    return non_negative(value, label) if key == "co2e_factor" else positive(value, label)
 
 
 #: Each fixture choice and its honeybee-ph `PhHwFixtureEffectiveness` number.

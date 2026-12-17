@@ -2501,6 +2501,28 @@ Values:
               "type": "boolean",
               "description": "Whether the heater sits inside the thermal envelope."
             },
+            "efficiency_rating": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "ef",
+                "uef_tank",
+                "uef_tankless",
+                null
+              ],
+              "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+            },
+            "efficiency_rating_value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+            },
             "total_system_perf_ratio": {
               "type": [
                 "number",
@@ -2601,6 +2623,28 @@ Values:
     "in_conditioned_space": {
       "type": "boolean",
       "description": "Whether the heater sits inside the thermal envelope."
+    },
+    "efficiency_rating": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "ef",
+        "uef_tank",
+        "uef_tankless",
+        null
+      ],
+      "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+    },
+    "efficiency_rating_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
     },
     "total_system_perf_ratio": {
       "type": [
@@ -27823,7 +27867,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.all`
 
-Every Hot Water Heater, with export readiness and any missing annual performance finding, for the panel snapshot. Owner: `ph_composer.mechanical`.
+Every Hot Water Heater, with export readiness, any missing annual performance finding and what an electric heater's EF or UEF exports, for the panel snapshot. Owner: `ph_composer.mechanical`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.mechanical.hot_water_heaters.list` instead.
 
@@ -27866,7 +27910,8 @@ Result:
           "extension_status",
           "export_ready",
           "export_blockers",
-          "findings"
+          "findings",
+          "rated"
         ],
         "properties": {
           "id": {
@@ -28001,6 +28046,28 @@ Result:
                         "type": "boolean",
                         "description": "Whether the heater sits inside the thermal envelope."
                       },
+                      "efficiency_rating": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "ef",
+                          "uef_tank",
+                          "uef_tankless",
+                          null
+                        ],
+                        "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                      },
+                      "efficiency_rating_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                      },
                       "total_system_perf_ratio": {
                         "type": [
                           "number",
@@ -28101,6 +28168,28 @@ Result:
               "in_conditioned_space": {
                 "type": "boolean",
                 "description": "Whether the heater sits inside the thermal envelope."
+              },
+              "efficiency_rating": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ef",
+                  "uef_tank",
+                  "uef_tankless",
+                  null
+                ],
+                "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+              },
+              "efficiency_rating_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
               },
               "total_system_perf_ratio": {
                 "type": [
@@ -28208,6 +28297,28 @@ Result:
                 }
               }
             }
+          },
+          "rated": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "energy_factor",
+              "performance_ratio"
+            ],
+            "properties": {
+              "energy_factor": {
+                "type": "number",
+                "description": "Its EF; a tank's is converted from its UEF."
+              },
+              "performance_ratio": {
+                "type": "number",
+                "description": "1 over that EF, which the export writes."
+              }
+            },
+            "description": "What an electric heater's rating exports; null with none."
           }
         }
       }
@@ -28247,7 +28358,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.list`
 
-One bounded page of Hot Water Heaters in id order, with export readiness and any missing annual performance finding. Owner: `ph_composer.mechanical`.
+One bounded page of Hot Water Heaters in id order, with export readiness, any missing annual performance finding and what an electric heater's EF or UEF exports. Owner: `ph_composer.mechanical`.
 
 Refuses: `query.cursor_expired`, `query.limit_invalid`, and the `query` common set.
 
@@ -28280,7 +28391,8 @@ Params:
           "extension_status",
           "export_ready",
           "export_blockers",
-          "findings"
+          "findings",
+          "rated"
         ]
       },
       "description": "What each row carries beside kind, id and schema_version; the whole row when absent. Ask for fewer when a row is larger than your reply."
@@ -28453,6 +28565,28 @@ Result:
                         "type": "boolean",
                         "description": "Whether the heater sits inside the thermal envelope."
                       },
+                      "efficiency_rating": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "ef",
+                          "uef_tank",
+                          "uef_tankless",
+                          null
+                        ],
+                        "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                      },
+                      "efficiency_rating_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                      },
                       "total_system_perf_ratio": {
                         "type": [
                           "number",
@@ -28553,6 +28687,28 @@ Result:
               "in_conditioned_space": {
                 "type": "boolean",
                 "description": "Whether the heater sits inside the thermal envelope."
+              },
+              "efficiency_rating": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ef",
+                  "uef_tank",
+                  "uef_tankless",
+                  null
+                ],
+                "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+              },
+              "efficiency_rating_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
               },
               "total_system_perf_ratio": {
                 "type": [
@@ -28660,6 +28816,28 @@ Result:
                 }
               }
             }
+          },
+          "rated": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "energy_factor",
+              "performance_ratio"
+            ],
+            "properties": {
+              "energy_factor": {
+                "type": "number",
+                "description": "Its EF; a tank's is converted from its UEF."
+              },
+              "performance_ratio": {
+                "type": "number",
+                "description": "1 over that EF, which the export writes."
+              }
+            },
+            "description": "What an electric heater's rating exports; null with none."
           }
         }
       }
@@ -30632,7 +30810,7 @@ Example params:
 
 ### `ph_composer.mechanical.preflight`
 
-Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump, or whose heating coverage is not 100%. Owner: `ph_composer.mechanical`.
+Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, a Hot Water Heater with an EF or UEF serving Building Segments with different electricity factors (blocking), and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump, or whose heating coverage is not 100%. Owner: `ph_composer.mechanical`.
 
 Refuses: only the `query` common set.
 
@@ -88249,7 +88427,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.create`
 
-Create one Hot Water Heater. Unless values give them, it is an electric heater covering all the System's hot water, in conditioned space. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at 8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat pump needs its energy factor. Owner: `ph_composer.mechanical`.
+Create one Hot Water Heater. Unless values give them, it is an electric heater covering all the System's hot water, in conditioned space, exported as electric resistance until it has an efficiency_rating and its efficiency_rating_value. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at 8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat pump needs its energy factor. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Hot Water Heater. Creates one version-owned definition.
 
@@ -88390,6 +88568,28 @@ Params:
                   "type": "boolean",
                   "description": "Whether the heater sits inside the thermal envelope."
                 },
+                "efficiency_rating": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ef",
+                    "uef_tank",
+                    "uef_tankless",
+                    null
+                  ],
+                  "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                },
+                "efficiency_rating_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                },
                 "total_system_perf_ratio": {
                   "type": [
                     "number",
@@ -88490,6 +88690,28 @@ Params:
         "in_conditioned_space": {
           "type": "boolean",
           "description": "Whether the heater sits inside the thermal envelope."
+        },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
         },
         "total_system_perf_ratio": {
           "type": [
@@ -88737,6 +88959,28 @@ Params:
                   "type": "boolean",
                   "description": "Whether the heater sits inside the thermal envelope."
                 },
+                "efficiency_rating": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ef",
+                    "uef_tank",
+                    "uef_tankless",
+                    null
+                  ],
+                  "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                },
+                "efficiency_rating_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                },
                 "total_system_perf_ratio": {
                   "type": [
                     "number",
@@ -88850,6 +89094,28 @@ Params:
             "null"
           ],
           "description": "Whether the heater sits inside the thermal envelope."
+        },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
         },
         "total_system_perf_ratio": {
           "type": [
@@ -89143,6 +89409,28 @@ Params:
           ],
           "description": "Whether the heater sits inside the thermal envelope."
         },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+        },
         "total_system_perf_ratio": {
           "type": [
             "number",
@@ -89325,6 +89613,28 @@ Params:
                   "type": "boolean",
                   "description": "Whether the heater sits inside the thermal envelope."
                 },
+                "efficiency_rating": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ef",
+                    "uef_tank",
+                    "uef_tankless",
+                    null
+                  ],
+                  "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                },
+                "efficiency_rating_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                },
                 "total_system_perf_ratio": {
                   "type": [
                     "number",
@@ -89438,6 +89748,28 @@ Params:
             "null"
           ],
           "description": "Whether the heater sits inside the thermal envelope."
+        },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
         },
         "total_system_perf_ratio": {
           "type": [
@@ -134595,6 +134927,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | --- | --- |
 | `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
+| `mechanical.hot_water_factors_differ` | A Hot Water Heater with an EF or UEF serves Building Segments that export different grid electricity factors. It carries one pair of them, so export blocks; give each Building Segment its own Hot Water System or the same factors. |
 | `mechanical.hot_water_fixtures_not_exported` | A Hot Water System's fixture choice does not reach WUFI-Passive and METr, because its calculation method carries none or another System of its Building Segment differs; the finding gives what they get. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
 | `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods, or one method with different fixtures; PHX then falls back to its default, so WUFI-Passive gets the floor method (4) and METr the unit method (3), both with low flow fixtures. |
@@ -134985,3 +135318,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.138 | 2026-12-16 | Hot Water System records add optional fixture_effectiveness (standard_flow, low_flow or user_defined) and fixture_effectiveness_value, above 0 and up to 1. ph_composer.mechanical.hot_water_systems.list and .all and ph_composer.mechanical.preflight add mechanical.hot_water_fixtures_not_exported for a choice WUFI-Passive and METr do not get; mechanical.hot_water_method_mixed also covers Systems of one method with different fixtures; and the export's hot_water rows add segment, piping_calc_method, the fixtures written and fixture_choice. |
 | 1.139 | 2026-12-16 | Ventilator records add optional has_summer_bypass, whether the unit has a summer bypass; one with no value exports as having one. The export's ventilation rows add has_summer_bypass as written and summer_bypass_entered. The Building Segment's summer_bypass_mode is unchanged, and is described as the summer heat recovery mode it is. |
 | 1.140 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. adjacency_state stays current when a straight edge of a paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already had one. |
+| 1.141 | 2026-12-16 | Hot Water Heater records of variant electric add optional efficiency_rating (ef, uef_tank or uef_tankless) and efficiency_rating_value, above 0 and up to 1, and Heater rows add rated, the EF and performance ratio they export. Such a heater exports as honeybee-ph's user-defined one, with its Building Segment's grid electricity factors; mechanical.hot_water_factors_differ blocks one that serves Segments with different factors. The export's hot_water rows add rated_heaters, and ph_composer.mechanical requires ph_composer.certification. |
