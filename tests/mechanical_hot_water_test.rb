@@ -56,6 +56,34 @@ class MechanicalHotWaterTest < PhComposerTestCase
     refute values(SYSTEMS, id).key?(field)
   end
 
+  # A user-defined choice holds its number, above 0 and up to 1, and no other choice holds one; a change of choice
+  # nulls the number in the same guarded update.
+  def test_a_systems_fixtures_are_absent_until_chosen_and_only_a_user_defined_choice_holds_a_number
+    id = create(SYSTEMS, "name" => "HWS-1")
+    choice, number = HW::Systems::FIELDS.map(&:key).last(2)
+    refute values(SYSTEMS, id).key?(choice), "a new System has no choice"
+    set = lambda do |values, expected|
+      invoke("#{SYSTEMS}.update", "id" => id, "values" => values, "expected_values" => expected)
+    end
+    blank = { choice => nil }
+    [{ choice => "high_flow" }, { choice => "user_defined", number => 0 },
+     { choice => "user_defined", number => 1.01 }].each do |invalid|
+      assert_equal %w[refused params.invalid], set.call(invalid, blank).values_at("status", "code"), invalid.inspect
+    end
+    [{ choice => "user_defined" }, { choice => "low_flow", number => 0.9 }].each do |invalid|
+      assert_equal %w[refused validation.failed], set.call(invalid, blank).values_at("status", "code"), invalid.inspect
+    end
+
+    completed(set.call({ choice => "user_defined", number => 1 }, blank))
+    assert_equal ["user_defined", 1], values(SYSTEMS, id).values_at(choice, number)
+    stale = set.call({ choice => nil, number => nil }, { choice => "low_flow" })
+    assert_equal %w[refused target.changed], stale.values_at("status", "code")
+    completed(set.call({ choice => "standard_flow", number => nil }, { choice => "user_defined", number => 1 }))
+    assert_equal ["standard_flow", nil], values(SYSTEMS, id).values_at(choice, number)
+    completed(set.call(blank, { choice => "standard_flow" }))
+    refute values(SYSTEMS, id).key?(choice)
+  end
+
   def test_a_system_three_tanks_and_two_heaters_round_trip_with_their_defaults
     assert_equal %w[refused params.invalid],
                  invoke("#{SYSTEMS}.create", "values" => { "name" => "X", "number_tap_points" => 0 })
@@ -125,6 +153,43 @@ class MechanicalHotWaterTest < PhComposerTestCase
     stored = values(HEATERS, id)
     assert_equal ["heat_pump_inside", 3.2], stored.values_at("variant", "annual_energy_factor")
     refute stored.key?("total_system_perf_ratio")
+  end
+
+  # Phius Certification Guidebook v25.1.0, section 1.4.4.14: a tank's UEF becomes an EF, at most 0.96; an EF and a
+  # tankless heater's UEF are used as they are.
+  def test_an_electric_heater_takes_an_ef_or_uef_and_its_row_gives_what_it_exports
+    hws = create(SYSTEMS, "name" => "HWS-1")
+    id = create(HEATERS, "name" => "H", "hot_water_system_id" => hws)
+    assert_nil row(HEATERS, id).fetch("rated")
+    [["uef_tank", 0.93, 0.9503], ["uef_tank", 0.95, 0.96], ["uef_tankless", 0.93, 0.93], ["ef", 0.98, 0.98]]
+      .each do |kind, value, factor|
+      stored = values(HEATERS, id)
+      rating = { "efficiency_rating" => kind, "efficiency_rating_value" => value }
+      completed(invoke("#{HEATERS}.update", "id" => id, "values" => rating,
+                                            "expected_values" => rating.keys.to_h { |key| [key, stored[key]] }))
+      rated = row(HEATERS, id).fetch("rated")
+      assert_in_delta factor, rated.fetch("energy_factor"), 0.00005, "#{kind} #{value}"
+      assert_in_delta 1 / factor, rated.fetch("performance_ratio"), 0.0001
+    end
+    cleared = { "efficiency_rating" => nil, "efficiency_rating_value" => nil }
+    completed(invoke("#{HEATERS}.update", "id" => id, "values" => cleared, "expected_values" => {}))
+    assert_nil row(HEATERS, id).fetch("rated")
+  end
+
+  def test_a_rating_without_its_number_out_of_range_or_on_a_heat_pump_refuses
+    hws = create(SYSTEMS, "name" => "HWS-1")
+    [[{ "efficiency_rating" => "ef" }, "validation.failed"],
+     [{ "efficiency_rating_value" => 0.9 }, "validation.failed"],
+     [{ "efficiency_rating" => "uef_tank", "efficiency_rating_value" => 0.5 }, "validation.failed"],
+     [{ "efficiency_rating" => "ef", "efficiency_rating_value" => 1e-310 }, "validation.failed"],
+     [{ "efficiency_rating" => "ef", "efficiency_rating_value" => 3.5 }, "params.invalid"],
+     [{ "efficiency_rating" => "ef", "efficiency_rating_value" => 0 }, "params.invalid"],
+     [{ "efficiency_rating" => "uef", "efficiency_rating_value" => 0.9 }, "params.invalid"],
+     [{ "variant" => "heat_pump_inside", "annual_energy_factor" => 3.0, "efficiency_rating" => "ef",
+        "efficiency_rating_value" => 0.9 }, "validation.failed"]].each do |extra, code|
+      outcome = invoke("#{HEATERS}.create", "values" => { "name" => "H", "hot_water_system_id" => hws }.merge(extra))
+      assert_equal ["refused", code], outcome.values_at("status", "code"), extra.inspect
+    end
   end
 
   def test_a_heater_or_tank_naming_a_missing_system_or_none_refuses_and_names_are_unique
@@ -376,8 +441,12 @@ class MechanicalHotWaterTest < PhComposerTestCase
     completed(invoke("#{prefix}.create", params)).fetch("id")
   end
 
+  def row(prefix, id)
+    query("#{prefix}.all").fetch("records").find { |record| record.fetch("id") == id }
+  end
+
   def values(prefix, id)
-    query("#{prefix}.all").fetch("records").find { |row| row.fetch("id") == id }.fetch("values")
+    row(prefix, id).fetch("values")
   end
 
   def rows(prefix)

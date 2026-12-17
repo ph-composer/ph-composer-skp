@@ -6,7 +6,7 @@ module PhComposer
       # One blended air-source heat pump from outdoor models and their unit counts, worked out as the Phius Heat Pump
       # Performance Estimator (v25.1.2) does, in pure Ruby over plain values. The estimator works in IP, so this does
       # too: capacities in kBtu/h, temperatures in F, airflow in cfm. `export` gives the SI values honeybee-ph's rated
-      # monthly heat pump and its recirculation cooling take.
+      # monthly heat pump, its recirculation cooling and its dehumidification take.
       #
       # Each row is one device type (one outdoor model) with the summed quantity of its outdoor units: the
       # estimator's "line items for each unique device type". Its SEER derating is not linear in the quantity, so
@@ -47,14 +47,16 @@ module PhComposer
         # estimator reads it, the performance rows, the weighted values, the totals, the inputs for the energy model
         # and the SI values for export. `heating_coverage` is the share of the space heating it covers, the
         # estimator's 1.0 unless the caller splits it (HeatingCoverage); cooling coverage does not follow it.
-        def call(rows, climate, heating_coverage: 1.0)
+        # `dehumidification` is the Segment's two settings for it (Dehumidification), which the estimator leaves out,
+        # so they reach `export` alone.
+        def call(rows, climate, heating_coverage: 1.0, dehumidification: Dehumidification::DEFAULTS)
           climate_f = climate_information(climate)
           devices = rows.map { |row| device(row) }
           weighted = weigh(devices, climate_f)
           totals = totals(devices, weighted)
           { "climate" => climate_f, "devices" => devices, "weighted" => weighted, "totals" => totals,
             "energy_model" => energy_model(totals, heating_coverage),
-            "export" => export(totals, heating_coverage) }
+            "export" => export(totals, heating_coverage, dehumidification) }
         end
 
         # ------------------------------------------------------------------ climate
@@ -235,18 +237,19 @@ module PhComposer
 
         # What honeybee-ph's PhHeatPumpRatedMonthly and its PhHeatPumpCoolingParams_Recirculation take, in SI: COPs
         # at -8.333 C and 8.333 C, its heating coverage, and recirculation cooling with the whole blended capacity
-        # in kW and its airflow in m3/h, used only when the blend cools.
-        def export(totals, heating_coverage)
+        # in kW and its airflow in m3/h, used only when the blend cools, and dehumidification beside it.
+        def export(totals, heating_coverage, dehumidification)
           cooling = totals.fetch("cooling")
           kbtuh = cooling.fetch("capacity_kbtuh")
+          cools = kbtuh.positive? && cooling.fetch("cop").positive?
           { "percent_coverage" => heating_coverage, "cop_1" => totals.fetch("heating_17f").fetch("cop"),
             "ambient_temp_1_c" => AMBIENT_1_C, "cop_2" => totals.fetch("heating_47f").fetch("cop"),
             "ambient_temp_2_c" => AMBIENT_2_C,
-            "cooling" => { "used" => kbtuh.positive? && cooling.fetch("cop").positive?,
-                           "percent_coverage" => 1.0, "capacity_kw" => kbtuh / KBTUH_PER_KW,
+            "cooling" => { "used" => cools, "percent_coverage" => 1.0, "capacity_kw" => kbtuh / KBTUH_PER_KW,
                            "flow_rate_m3_hr" => kbtuh / KBTUH_PER_TON * CFM_PER_TON * M3H_PER_CFM,
                            "annual_cop" => cooling.fetch("cop"), "min_coil_temp_c" => MIN_COIL_TEMP_C,
-                           "single_speed" => false, "flow_rate_variable" => true } }
+                           "single_speed" => false, "flow_rate_variable" => true },
+            "dehumidification" => Dehumidification.export(dehumidification, :cools => cools) }
         end
       end
     end

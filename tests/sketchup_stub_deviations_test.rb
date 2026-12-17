@@ -213,4 +213,72 @@ class SketchupStubDeviationsTest < Minitest::Test
 
     assert_same shared, first.entities, "a Group whose definition has one instance keeps it"
   end
+
+  # What SketchUp makes of cuts that touch (context/SKETCHUP_HOST_BEHAVIOR.md, "Cutting one Face into
+  # regions that touch"). These are its unwelcome answers; nothing in the plugin should ask for them.
+  def test_an_outline_beside_an_earlier_cut_leaves_a_second_face_on_top_of_it
+    entities = floor_entities
+    entities.add_face(level([[0, 0], [4, 0], [4, 6], [0, 6]]))
+    assert_in_delta 72.0, total_area(entities)
+
+    entities.add_face(level([[4, 0], [8, 0], [8, 6], [4, 6]]))
+
+    assert_equal [24.0] * 4, entities.grep(Sketchup::Face).map { |face| face.area.round(6) }
+  end
+
+  def test_a_line_over_part_of_an_edge_leaves_a_spike
+    entities = floor_entities
+    entities.add_line(*level([[4, 0], [4, 6]]))
+    entities.add_line(*level([[4, 2], [12, 2]]))
+    assert_equal [4, 5, 4], corner_counts(entities)
+
+    entities.add_line(*level([[4, 6], [4, 0]]))
+
+    assert_operator corner_counts(entities).sum, :>, 13
+    assert_in_delta 72.0, total_area(entities)
+  end
+
+  def test_a_line_adds_a_corner_to_every_face_whose_edge_it_ends_on
+    entities = floor_entities
+    wall = Sketchup::Face.new(12, {}, :points => [[0, 0, 0], [12, 0, 0], [12, 0, 3], [0, 0, 3]].map { |xyz|
+      Geom::Point3d.new(*xyz)
+    })
+    entities << wall
+
+    entities.add_line(*level([[4, 0], [4, 6]]))
+
+    assert_equal 5, wall.outer_loop.vertices.length
+    assert_equal [24.0, 48.0], (entities.grep(Sketchup::Face) - [wall]).map(&:area).sort
+  end
+
+  def test_a_loop_of_lines_inside_a_face_is_cut_out_by_find_faces
+    entities = floor_entities
+    corners = level([[2, 2], [4, 2], [4, 4], [2, 4]])
+    edges = corners.zip(corners.rotate).map { |from, to| entities.add_line(from, to) }
+    assert_equal 1, entities.grep(Sketchup::Face).length
+    assert(edges.all? { |edge| edge.faces.length < 2 })
+
+    edges.first.find_faces
+
+    assert_equal [4.0, 68.0], entities.grep(Sketchup::Face).map(&:area).sort
+    assert(edges.all? { |edge| edge.faces.length == 2 })
+  end
+
+  private
+
+  def floor_entities
+    Sketchup::Entities.new([Sketchup::Face.new(11, {}, :points => level([[0, 0], [12, 0], [12, 6], [0, 6]]))])
+  end
+
+  def level(points)
+    points.map { |x, y| Geom::Point3d.new(x, y, 0) }
+  end
+
+  def total_area(entities)
+    entities.grep(Sketchup::Face).sum(&:area)
+  end
+
+  def corner_counts(entities)
+    entities.grep(Sketchup::Face).map { |face| face.outer_loop.vertices.length }
+  end
 end

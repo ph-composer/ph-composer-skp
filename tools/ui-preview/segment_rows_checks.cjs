@@ -291,7 +291,7 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await setPanelSize(page, 1280, 800);
   await mechanical.getByRole("checkbox", { name: "Mechanical cooling", exact: true }).check();
   await mechanical.getByRole("textbox", { name: "Mechanical room temperature", exact: true }).fill("18.5");
-  await mechanical.getByRole("combobox", { name: "Summer bypass", exact: true }).selectOption("enthalpy_controlled");
+  await mechanical.getByRole("combobox", { name: "Summer heat recovery", exact: true }).selectOption("enthalpy_controlled");
   await mechanical.getByRole("textbox", { name: "Windows, nighttime air changes", exact: true }).fill("1.5");
   await settings.getByRole("button", { name: "Save", exact: true }).click();
   await settings.waitFor({ state: "detached" });
@@ -327,15 +327,39 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   await share.fill("33.3");
   await saveSettings.click();
   await settings.waitFor({ state: "detached" });
-  assert.deepEqual(await savedShare(), { heating_coverage: 0.333 });
+  assert.deepEqual(await savedShare(), { heating_coverage: 0.333, dehumidification: true, dehumidification_cop: null });
   await main.hover();
   await main.getByRole("button", { name: "Settings for Main house", exact: true }).click();
   await settings.waitFor();
   assert.equal(await share.inputValue(), "33.3");
+
+  step("Heat pump: dehumidification starts on at the Phius default, takes a COP up to 20, and turns off");
+  const dehumidifies = heatPump.getByRole("checkbox", { name: "Dehumidification", exact: true });
+  const cop = heatPump.getByRole("textbox", { name: "Dehumidification COP", exact: true });
+  assert.deepEqual([await dehumidifies.isChecked(), await cop.inputValue(), await cop.getAttribute("placeholder")],
+    [true, "", "1.2"]);
   await share.fill("");
+  await cop.fill("25");
+  assert.equal(await saveSettings.isDisabled(), true);
+  await settings.getByText("Enter the dehumidification COP as a number above 0, up to 20, or leave it blank.").waitFor();
+  await heatPump.scrollIntoViewIfNeeded();
+  await settings.screenshot({ path: path.join(output, "heat-pump-cop-refused.png") });
+  await dehumidifies.uncheck();
+  assert.deepEqual([await cop.isDisabled(), await saveSettings.isDisabled()], [true, false],
+    "off, its COP is off too and no longer holds Save");
+  await heatPump.screenshot({ path: path.join(output, "heat-pump-dehumidification-off.png") });
   await saveSettings.click();
   await settings.waitFor({ state: "detached" });
-  assert.deepEqual(await savedShare(), { heating_coverage: null });
+  assert.deepEqual(await savedShare(), { heating_coverage: null, dehumidification: false, dehumidification_cop: null });
+  await main.hover();
+  await main.getByRole("button", { name: "Settings for Main house", exact: true }).click();
+  await settings.waitFor();
+  assert.deepEqual([await dehumidifies.isChecked(), await cop.isDisabled()], [false, true]);
+  await dehumidifies.check();
+  await cop.fill("1.5");
+  await saveSettings.click();
+  await settings.waitFor({ state: "detached" });
+  assert.deepEqual(await savedShare(), { heating_coverage: null, dehumidification: true, dehumidification_cop: 1.5 });
 
   step("a long name is cut in its cell and whole in its tooltip");
   const long = "Residential tower with retail podium and below-grade parking, phase two";

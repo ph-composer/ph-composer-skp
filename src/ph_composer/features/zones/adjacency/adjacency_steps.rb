@@ -90,6 +90,26 @@ module PhComposer
 
       private
 
+      # Runs one native cut. A cut the host did not make as planned undoes the whole Solve, so its
+      # error names the Faces, and the Zones they are in, for the user to find.
+      def stopping_on(faces)
+        yield
+      rescue CodedError => error
+        raise unless error.code == "geometry.split_failed"
+
+        raise split_failed(error.message, faces)
+      end
+
+      def split_failed(reason, faces)
+        references = faces.map { |face| face.fetch("reference") }
+        names = faces.map do |face|
+          "the #{face.dig('before', 'face_type')} of #{face.fetch('zone_name')} (#{face.dig('reference', 'entity_id')})"
+        end
+        CodedError.new("geometry.split_failed", "#{reason} Solve stopped on #{names.join(' and ')}.",
+                       "zones" => references.map { |reference| reference.slice("zone_id", "zone_path") }.uniq,
+                       "faces" => references)
+      end
+
       def verify_cut_guard!(occurrence, side, needs_cut)
         return unless needs_cut
         return if occurrence.entity.get_glued_instances.any? == side.fetch("has_glued_instances")
@@ -120,19 +140,19 @@ module PhComposer
         pieces = if side.fetch("remainder_count").zero?
                    [FaceSplit.whole(occurrence)]
                  else
-                   FaceSplit.apply(occurrence, @polygon_m)
+                   stopping_on([@left, @right]) { FaceSplit.apply(occurrence, @polygon_m) }
                  end
         shared, rest = pieces.partition { |piece| shared_outline?(piece) }
         unless shared.length == 1
-          raise CodedError.new("geometry.split_failed",
-                               "The cut produced #{shared.length} Faces matching the shared outline, not one.")
+          raise split_failed("The cut produced #{shared.length} Faces matching the shared outline, not one.",
+                             [@left, @right])
         end
 
         assign(side, occurrence, before, shared.first, rest)
       end
 
       def shared_outline?(piece)
-        FaceGeometry.loop_equal?(piece.geometry.outer_loop, @polygon_m, Adjacency::POINT_TOLERANCE_M)
+        FaceGeometry.traces_loops?(piece.geometry, [@polygon_m], Adjacency::POINT_TOLERANCE_M)
       end
 
       # The split rules: the piece that kept the original native persistent id keeps the Face id.
@@ -167,8 +187,8 @@ module PhComposer
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => @pair_id,
             "self" => endpoint(side), "counterpart" => endpoint(counterpart),
-            "self_geometry" => stamp(side.fetch(:shared)),
-            "counterpart_geometry" => stamp(counterpart.fetch(:shared))
+            "self_geometry" => Adjacency.geometry_stamp(side.fetch(:shared).geometry),
+            "counterpart_geometry" => Adjacency.geometry_stamp(counterpart.fetch(:shared).geometry)
           }
           Faces::Schema.validate!(record)
         end
@@ -194,10 +214,6 @@ module PhComposer
       # own persistent id.
       def path_to(piece, occurrence)
         occurrence.path[0...-1] + [piece.persistent_id]
-      end
-
-      def stamp(piece)
-        { "digest" => piece.geometry.digest, "area_m2" => piece.geometry.area_m2 }
       end
 
       def write(side)
@@ -264,33 +280,38 @@ module PhComposer
       # The native cut, then what it made: which piece is each shared region, whether the cut kept
       # the original area, and which piece keeps the original Face id. Only the first touches SketchUp.
       def cut_partition(face, occurrence, before)
-        pieces = split_natively(face, occurrence)
-        regions = match_regions(face.fetch("regions"), pieces)
+        pieces = stopping_on([face, *counterparts(face)]) { split_natively(face, occurrence) }
+        regions = match_regions(face, pieces)
         check_area_conserved!(face, pieces, regions)
         project_identities(face, occurrence, before, pieces, regions)
       end
 
       def split_natively(face, occurrence)
-        regions = face.fetch("regions")
-        complete = face.fetch("complete")
-        return [FaceSplit.whole(occurrence)] if regions.length == 1 && complete
-
-        FaceSplit.apply_many(occurrence, regions.map { |region| region.fetch("polygon_m") }, :complete => complete)
+        outlines = face.fetch("outlines_m")
+        outlines.empty? ? [FaceSplit.whole(occurrence)] : FaceSplit.apply_many(occurrence, outlines)
       end
 
-      # { match index => piece }: exactly one hole-free piece per region outline, none used twice.
-      def match_regions(regions, pieces)
-        regions.each_with_object({}) do |region, matched|
+      # The Faces this one shares a region with, or the one it shares the region of `match_index` with.
+      def counterparts(face, match_index = nil)
+        face.fetch("regions").map { |region| region.fetch("match_index") }
+            .select { |index| match_index.nil? || index == match_index }
+            .flat_map { |index| @matches.fetch(index).values_at("left", "right").map { |side| @faces.fetch(side) } }
+            .uniq - [face]
+      end
+
+      # { match index => piece }: exactly one piece per region, holes included, none used twice.
+      def match_regions(face, pieces)
+        face.fetch("regions").each_with_object({}) do |region, matched|
           candidates = pieces.select do |piece|
-            piece.geometry.holes.empty? &&
-              FaceGeometry.loop_equal?(piece.geometry.outer_loop, region.fetch("polygon_m"),
-                                       Adjacency::POINT_TOLERANCE_M)
+            FaceGeometry.traces_loops?(piece.geometry, region.fetch("loops_m"), Adjacency::POINT_TOLERANCE_M)
           end
+          index = region.fetch("match_index")
           unless candidates.length == 1 && !matched.value?(candidates.first)
-            raise CodedError.new("geometry.split_failed", "The partition did not produce one Face per shared region.")
+            raise split_failed("The partition produced #{candidates.length} Faces matching a shared region, not one.",
+                               [face, *counterparts(face, index)])
           end
 
-          matched[region.fetch("match_index")] = candidates.first
+          matched[index] = candidates.first
         end
       end
 
@@ -298,11 +319,12 @@ module PhComposer
         expected_area = face.fetch("area_m2")
         actual_area = pieces.sum { |piece| piece.geometry.area_m2 }
         rest_area = pieces.reject { |piece| regions.value?(piece) }.sum { |piece| piece.geometry.area_m2 }
-        tolerance = [1.0e-6, expected_area * 1.0e-8].max
+        tolerance = Overlap.area_tolerance(expected_area)
         return if (actual_area - expected_area).abs <= tolerance &&
                   (rest_area - face.fetch("remainder_area_m2")).abs <= tolerance
 
-        raise CodedError.new("geometry.split_failed", "The native partition did not conserve the original Face area.")
+        raise split_failed("The native partition did not conserve the original Face area.",
+                           [face, *counterparts(face)])
       end
 
       # The piece that kept the original native persistent id keeps the Face id; every other piece
@@ -313,7 +335,8 @@ module PhComposer
         records = pieces.map do |piece|
           id = piece.equal?(survivor) ? before.fetch("id") : fresh.shift
           unless id
-            raise CodedError.new("geometry.split_failed", "The native partition produced more Faces than planned.")
+            raise split_failed("The native partition produced more Faces than planned.",
+                               [face, *counterparts(face)])
           end
 
           [piece, carried(before, id, face)]
@@ -333,7 +356,8 @@ module PhComposer
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => pair_id,
             "self" => region_endpoint(side, piece), "counterpart" => region_endpoint(other, other_piece),
-            "self_geometry" => stamp(piece), "counterpart_geometry" => stamp(other_piece)
+            "self_geometry" => Adjacency.geometry_stamp(piece.geometry),
+            "counterpart_geometry" => Adjacency.geometry_stamp(other_piece.geometry)
           }
           Faces::Schema.validate!(record)
         end

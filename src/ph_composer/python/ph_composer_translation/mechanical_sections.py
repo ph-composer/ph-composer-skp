@@ -10,21 +10,23 @@ since honeybee-ph refuses to reload two systems that share an identifier and dif
 
 Hot water: one record per (Hot Water System, served Zone) pair. Each becomes its own `PhHotWaterSystem` under the
 System's id, holding the Tanks in the slots Ruby worked out and the Heaters, each a fresh honeybee-ph object under its
-own record's id, so every Room one System serves carries equal objects and PHX keys each tank and heater once. A
-System's piping calculation method, when it sets one, becomes honeybee-ph's piping method object for that number. The
-recirculation temperature and hours are honeybee-ph's, read from piping this section does not write. honeybee-ph
-reloads two hot water systems sharing an identifier by keeping the last, so a difference between them would vanish
-before `conformance`: each row records the digest of its system as translated, and `conformance` compares every
-reloaded Room's system with its own row's digest.
+own record's id, so every Room one System serves carries equal objects and PHX keys each tank and heater once. An
+electric Heater with an EF or UEF arrives as `user_defined`, with the performance ratio and grid electricity factors
+Ruby worked out. A System's piping calculation method, when it sets one, becomes honeybee-ph's piping method object
+for that number. The recirculation temperature and hours are honeybee-ph's, read from piping this section does not
+write. honeybee-ph reloads two hot water systems sharing an identifier by keeping the last, so a difference between
+them would vanish before `conformance`: each row records the digest of its system as translated, and `conformance`
+compares every reloaded Room's system with its own row's digest.
 
 Ventilation and hot water systems attach after geometry finalization. Honeybee's Room transform would copy and
 recompute their piping and ducting geometry; roundoff in pipe lengths can change the truncated recirculation hours.
 
 Heat pumps: one record per (Building Segment's blended heat pump, served Zone) pair. Each becomes its own
-`PhHeatPumpRatedMonthly` under the Segment's identifier, with recirculation cooling when the blend cools, so every
-Room of one Segment carries an equal object and PHX keys one device. Its four cooling parameter sets take
-identifiers derived from it, so two exports of one Model write equal dictionaries. honeybee-ph reloads heat pumps
-sharing an identifier by keeping the last, so each row records its heat pump's digest, as hot water does.
+`PhHeatPumpRatedMonthly` under the Segment's identifier, with recirculation cooling when the blend cools and
+dehumidification where the Segment's settings leave it on, so every Room of one Segment carries an equal object and
+PHX keys one device. Its four cooling parameter sets take identifiers derived from it, so two exports of one Model
+write equal dictionaries. honeybee-ph reloads heat pumps sharing an identifier by keeping the last, so each row records
+its heat pump's digest, as hot water does.
 
 Electric heating: one record per (Electric Heater, served Zone) pair. Each becomes its own `PhHeatingDirectElectric`
 under the heater's id, with its Tag, coverage and `user_data`, so every Room one heater serves carries an equal object
@@ -56,8 +58,10 @@ from . import stack
 from .contract import JSONValue, RecordError
 from .contract.mechanical_records import (
     EXHAUST_CLASSES,
+    FIXTURE_CHOICES,
     TANK_SLOTS,
     UNIT_FIELDS,
+    USER_DEFINED_FIXTURES,
     ElectricHeaterRecord,
     FanRecord,
     HeaterValues,
@@ -98,6 +102,7 @@ UNIT_ATTRIBUTES = dict(
             "electric_efficiency",
             "frost_protection_reqd",
             "temperature_below_defrost_used",
+            "has_summer_bypass",
             "in_conditioned_space",
             "subsoil_heat_exchange_efficiency",
             "preheated_intake_temperature_c",
@@ -200,6 +205,7 @@ def row(item: TranslatedVentilation) -> dict[str, JSONValue]:
     }
     for key in UNIT_FIELDS:
         values[key] = getattr(record, key)
+    values["summer_bypass_entered"] = record.summer_bypass_entered
     return values
 
 
@@ -248,6 +254,7 @@ HEATER_CLASSES = {
     "heat_pump_annual": "PhHvacHotWaterHeaterHeatPump_Annual",
     "heat_pump_monthly": "PhHvacHotWaterHeaterHeatPump_Monthly",
     "heat_pump_inside": "PhHvacHotWaterHeaterHeatPump_Inside",
+    "user_defined": "PhHvacHotWaterHeaterUserDefined",
 }
 #: Each efficiency value and the heater attribute it sets.
 HEATER_ATTRIBUTES = {
@@ -257,6 +264,9 @@ HEATER_ATTRIBUTES = {
     "cop_2": "COP_2",
     "ambient_temp_2_c": "ambient_temp_2",
     "annual_energy_factor": "annual_energy_factor",
+    "performance_ratio": "performance_ratio",
+    "source_energy_factor": "source_energy_factor",
+    "co2e_factor": "co2e_factor",
 }
 
 
@@ -264,6 +274,7 @@ HEATER_ATTRIBUTES = {
 class TranslatedHotWater:
     source: HotWaterRecord
     zone_name: str
+    segment: str
     system: Any
 
     @property
@@ -303,9 +314,33 @@ def hot_water_system(record: HotWaterRecord) -> Any:
     for heater in record.heaters:
         system.add_heater(hot_water_heater(heater))
     if record.piping_calc_method is not None:
-        methods = stack.load("honeybee_phhvac.hot_water_piping_method")
-        system.piping_method = methods.PhHwPipingMethodBuilder.from_calc_method(record.piping_calc_method)
+        system.piping_method = piping_method(record)
     return system
+
+
+def piping_method(record: HotWaterRecord) -> Any:
+    """honeybee-ph's object for the System's calculation method, with its fixture choice where the method carries one.
+    With no choice it keeps honeybee-ph's default, low flow."""
+    methods = stack.load("honeybee_phhvac.hot_water_piping_method")
+    built = methods.PhHwPipingMethodBuilder.from_calc_method(record.piping_calc_method)
+    if record.fixture_effectiveness is not None and hasattr(built, "fixture_effectiveness"):
+        number = FIXTURE_CHOICES[record.fixture_effectiveness]
+        built.fixture_effectiveness = methods.PhHwFixtureEffectiveness(number)
+        if record.fixture_effectiveness_value is not None:
+            built.fixture_effectiveness_value = record.fixture_effectiveness_value
+    return built
+
+
+def method_fields(method: Any) -> dict[str, JSONValue]:
+    """A piping method's number, and the fixture choice it carries with a user-defined choice's number: None for each
+    it does not have."""
+    selection = getattr(method, "fixture_effectiveness", None)
+    choice = None if selection is None else next(k for k, n in FIXTURE_CHOICES.items() if n == selection.number)
+    return {
+        "piping_calc_method": None if method is None else method.calc_method,
+        "fixture_effectiveness": choice,
+        "fixture_effectiveness_value": method.fixture_effectiveness_value if choice == USER_DEFINED_FIXTURES else None,
+    }
 
 
 def digest(system: Any) -> str:
@@ -326,7 +361,7 @@ class HotWaterSection(Section[HotWaterRecord, TranslatedHotWater]):
 
     def translate(self, record: HotWaterRecord, inputs: Inputs) -> TranslatedHotWater:
         zone = inputs.get(ZONES, record.zone_id)
-        return TranslatedHotWater(record, zone.source.name, hot_water_system(record))
+        return TranslatedHotWater(record, zone.source.name, zone.source.building_segment, hot_water_system(record))
 
     def attach(self, host: Any, objects: Sequence[TranslatedHotWater]) -> None:
         """A Room holds one hot water system, which Ruby's one Hot Water System per Zone makes structural."""
@@ -366,11 +401,13 @@ class HotWaterSection(Section[HotWaterRecord, TranslatedHotWater]):
 
 
 def system_fields(system: Any) -> dict[str, JSONValue]:
-    """What a row reports of its system and conformance reads back: identifiers, tap points as stored, each slot's
-    tank identifier and capacity, the heaters' identifiers in order, and the digest of the whole."""
+    """What a row reports of its system and conformance reads back: identifiers, tap points as stored, its piping
+    method and fixtures, each slot's tank identifier and capacity, the heaters' identifiers in order, and the digest
+    of the whole."""
     values: dict[str, JSONValue] = {
         "system_identifier": system.identifier,
         "number_tap_points": system._number_tap_points,
+        **method_fields(system.piping_method),
         "heater_identifiers": sorted(heater.identifier for heater in system.heaters),
     }
     for slot in TANK_SLOTS:
@@ -388,7 +425,21 @@ def hot_water_row(item: TranslatedHotWater) -> dict[str, JSONValue]:
         "item_id": record.item_id,
         "zone_id": record.zone_id,
         "zone_name": item.zone_name,
+        "segment": item.segment,
         "display_name": record.display_name,
+        "fixture_choice": record.fixture_effectiveness,
+        "rated_heaters": [
+            {
+                "identifier": heater.identifier,
+                "display_name": heater.display_name,
+                "kind": heater.rating.kind,
+                "value": heater.rating.value,
+                "energy_factor": heater.rating.energy_factor,
+                **heater.efficiency,
+            }
+            for heater in record.heaters
+            if heater.rating is not None
+        ],
         **system_fields(item.system),
     }
 
@@ -432,12 +483,16 @@ def heat_pump(record: HeatPumpRecord) -> Any:
     recirculation.min_coil_temp = cooling.min_coil_temp_c
     recirculation.single_speed = cooling.single_speed
     recirculation.flow_rate_variable = cooling.flow_rate_variable
+    dehumidification = params.dehumidification
+    dehumidification.used = record.dehumidification.used
+    dehumidification.annual_COP = record.dehumidification.annual_cop
+    dehumidification.useful_heat_loss = record.dehumidification.useful_heat_loss
     return heat_pump
 
 
 class HeatPumpSection(Section[HeatPumpRecord, TranslatedHeatPump]):
     id = HEAT_PUMP_SECTION_ID
-    versions = frozenset({1})
+    versions = frozenset({2})
     object_type = TranslatedHeatPump
     requires = (ZONES,)
     attaches = Attachment(ROOM, lambda item: item.zone_id)
@@ -488,8 +543,9 @@ class HeatPumpSection(Section[HeatPumpRecord, TranslatedHeatPump]):
 
 def heat_pump_fields(heat_pump: Any) -> dict[str, JSONValue]:
     """What a row reports of its heat pump and conformance reads back: its identifier, heating coverage, COPs,
-    recirculation cooling and the digest of the whole."""
+    recirculation cooling, dehumidification and the digest of the whole."""
     recirculation = heat_pump.cooling_params.recirculation
+    dehumidification = heat_pump.cooling_params.dehumidification
     return {
         "system_identifier": heat_pump.identifier,
         "percent_coverage": heat_pump.percent_coverage,
@@ -499,6 +555,8 @@ def heat_pump_fields(heat_pump: Any) -> dict[str, JSONValue]:
         "capacity_kw": recirculation.capacity,
         "flow_rate_m3_hr": recirculation.flow_rate_m3_hr,
         "annual_cop": recirculation.annual_COP,
+        "dehumidification_used": dehumidification.used,
+        "dehumidification_cop": dehumidification.annual_COP,
         "digest": digest(heat_pump),
     }
 
@@ -511,6 +569,7 @@ def heat_pump_row(item: TranslatedHeatPump) -> dict[str, JSONValue]:
         "zone_name": item.zone_name,
         "segment": record.segment,
         "display_name": record.display_name,
+        "dehumidification_cop_entered": record.dehumidification.cop_entered,
         **heat_pump_fields(item.heat_pump),
     }
 

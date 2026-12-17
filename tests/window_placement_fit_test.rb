@@ -43,6 +43,24 @@ class WindowPlacementFitTest < PhComposerTestCase
     assert F.check!(host, unit, :existing_polygons_m => [rectangle(2, 1, 3, 2)])
   end
 
+  # The translation's tests read the same cases (tests/python/test_window_sections.py), so a Unit this
+  # preflight passes is one the translation builds.
+  JSON.parse(File.read(File.join(__dir__, "fixtures/windows/host_edge_cases.json"))).fetch("cases").each do |row|
+    define_method("test_host_edge: #{row.fetch('name')}") do
+      loops, openings = row.values_at("face_loops", "openings").map do |polygons|
+        polygons.map { |polygon| polygon.map { |x, z| [x, 0.0, z] } }
+      end
+      wall = PhComposer::FaceGeometry::Snapshot.new(:loops_m => loops, :normal => [0.0, -1.0, 0.0])
+      refused = openings.filter_map do |opening|
+        F.check!(wall, opening, :existing_polygons_m => openings - [opening])
+        nil
+      rescue PhComposer::CodedError => error
+        error.code
+      end
+      assert_equal row.fetch("fits"), refused.empty?, refused.inspect
+    end
+  end
+
   def test_missing_outline_and_nonplanar_hole_refuse
     assert_raises(PhComposer::CodedError) { F.check!(host, []) }
     face = host([rectangle(1.2, 1.2, 1.8, 1.8, 0.1)])

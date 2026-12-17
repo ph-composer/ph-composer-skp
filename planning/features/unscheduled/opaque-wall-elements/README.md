@@ -1,7 +1,7 @@
 # Opaque wall elements: doors and through-wall equipment
 
 DATE: 2026-12-16
-STATUS: Scoped. Five stages; OE-U1 is released, OE-U2 is held for Ed, and the rest wait on it. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: On hold 2026-12-16 for research and a prototype (Ed). Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 
@@ -32,3 +32,5 @@ any Window, and exports as its own opaque component, taken out of the host Wall'
   Wall's bottom edge. OE-01 must use that PR's fit and inset for Doors too, so it goes first.
 - [#793](https://github.com/ph-composer/ph-composer-skp/issues/793), place many and move: opaque elements get it
   with no extra work, in either order.
+
+Read [RESEARCH.md](RESEARCH.md) first: it reopens parts of this plan.

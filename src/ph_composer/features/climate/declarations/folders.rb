@@ -80,14 +80,18 @@ module PhComposer
       # The two commands that take a folder the user chooses.
       def install_chosen(feature)
         feature.setup_command("#{PREFIX}.add",
-                              :description => "Add a climate data folder the user chooses in SketchUp, stored " \
-                                              "under the folder's own name. Refuses climate.folder_overlaps for a " \
+                              :description => "Add a climate data folder the user chooses in SketchUp, under " \
+                                              "the dataset name given. Refuses climate.folder_overlaps for a " \
                                               "folder already listed, or inside or around one.",
                               :refuses => STORE_REFUSES + [Folders::Operations::NOT_FOUND,
                                                            Folders::Operations::OVERLAPS],
-                              :params => Shapes::NONE, :result => FOLDER, :examples => [{}], :approval => ADD,
-                              :precondition => ->(_request) { Folders::Store.read }) do |request|
-          Folders::Operations.add(request.approval.path)
+                              :params => Shapes.object({ "name" => NAME }), :result => FOLDER,
+                              :examples => [{ "name" => "Phius 2022" }], :approval => ADD,
+                              :precondition => lambda { |request|
+                                Folders::Operations.valid_name!(request.params.fetch("name"))
+                                Folders::Store.read
+                              }) do |request|
+          Folders::Operations.add(request.approval.path, request.params.fetch("name"))
         end
         feature.setup_command("#{PREFIX}.locate",
                               :description => "Point a climate data folder's setting at the folder the user " \

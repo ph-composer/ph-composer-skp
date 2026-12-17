@@ -21,6 +21,7 @@ UNIT_FIELDS = (
     "electric_efficiency_wh_m3",
     "frost_protection_reqd",
     "temperature_below_defrost_used_c",
+    "has_summer_bypass",
     "in_conditioned_space",
     "subsoil_heat_exchange_efficiency",
     "preheated_intake_temperature_c",
@@ -41,6 +42,9 @@ class VentilationRecord:
     electric_efficiency_wh_m3: float
     frost_protection_reqd: bool
     temperature_below_defrost_used_c: float
+    has_summer_bypass: bool
+    #: Whether the user entered the summer bypass, or the unit has Ruby's default.
+    summer_bypass_entered: bool
     in_conditioned_space: bool
     subsoil_heat_exchange_efficiency: float | None
     preheated_intake_temperature_c: float | None
@@ -71,6 +75,8 @@ class VentilationRecord:
             efficiency,
             flag(raw.get("frost_protection_reqd"), f"{label} frost_protection_reqd"),
             as_number(raw.get("temperature_below_defrost_used_c"), f"{label} temperature_below_defrost_used_c"),
+            flag(raw.get("has_summer_bypass"), f"{label} has_summer_bypass"),
+            flag(raw.get("summer_bypass_entered"), f"{label} summer_bypass_entered"),
             flag(raw.get("in_conditioned_space"), f"{label} in_conditioned_space"),
             None if subsoil is None else fraction(subsoil, f"{label} subsoil_heat_exchange_efficiency"),
             None if preheated is None else as_number(preheated, f"{label} preheated_intake_temperature_c"),
@@ -115,15 +121,19 @@ TANK_FIELDS = (
 )
 #: honeybee-ph's tank types, as its enumeration reads them back.
 TANK_TYPES = ("0-NO STORAGE TANK", "1-DHW AND HEATING", "2-DHW ONLY")
-#: Each heater variant's efficiency values, the Ruby record's names; Ruby's `HotWater::Heaters::VARIANT_FIELDS`.
+#: Each heater variant's efficiency values, the Ruby record's names; Ruby's `HotWater::Heaters::VARIANT_FIELDS`, but for
+#: an electric heater with an EF or UEF, which Ruby sends as `user_defined` (`HotWaterPlan::RATED_FIELDS`).
 VARIANT_FIELDS: dict[str, tuple[str, ...]] = {
     "electric": (),
     "heat_pump_annual": ("total_system_perf_ratio",),
     "heat_pump_monthly": ("cop_1", "ambient_temp_1_c", "cop_2", "ambient_temp_2_c"),
     "heat_pump_inside": ("annual_energy_factor",),
+    "user_defined": ("performance_ratio", "source_energy_factor", "co2e_factor"),
 }
-#: The monthly variant's temperatures, any finite number; every other efficiency value is above 0.
+#: The monthly variant's temperatures, any finite number; every other efficiency value but the CO2e factor is above 0.
 TEMPERATURE_FIELDS = frozenset({"ambient_temp_1_c", "ambient_temp_2_c"})
+#: What an electric heater can be rated by; Ruby's `HotWater::EfficiencyRating::KINDS`.
+RATING_KINDS = ("ef", "uef_tank", "uef_tankless")
 
 
 @dataclass(frozen=True)
@@ -174,6 +184,28 @@ class TankValues:
 
 
 @dataclass(frozen=True)
+class RatingValues:
+    """The EF or UEF a user-defined heater's performance ratio comes from, as the user entered it, and its EF."""
+
+    kind: str
+    value: float
+    energy_factor: float
+
+    @classmethod
+    def read(cls, raw: object, label: str) -> RatingValues:
+        if not isinstance(raw, Mapping):
+            raise RecordError(f"{label} must be an object")
+        kind = raw.get("kind")
+        if not isinstance(kind, str) or kind not in RATING_KINDS:
+            raise RecordError(f"{label} kind must be one of {', '.join(RATING_KINDS)}")
+        return cls(
+            kind,
+            positive(raw.get("value"), f"{label} value"),
+            positive(raw.get("energy_factor"), f"{label} energy_factor"),
+        )
+
+
+@dataclass(frozen=True)
 class HeaterValues:
     identifier: str
     display_name: str
@@ -182,6 +214,8 @@ class HeaterValues:
     in_conditioned_space: bool
     #: The variant's own efficiency values, under the record's names.
     efficiency: dict[str, float]
+    #: What a `user_defined` heater is rated by; None for every other variant.
+    rating: RatingValues | None
     user_data: JSONObject
 
     @classmethod
@@ -199,9 +233,10 @@ class HeaterValues:
         )
         if foreign:
             raise RecordError(f"{label} is a {variant} heater and takes no {', '.join(foreign)}")
-        efficiency = {
-            key: (as_number if key in TEMPERATURE_FIELDS else positive)(raw.get(key), f"{label} {key}") for key in own
-        }
+        efficiency = {key: efficiency_value(key, raw.get(key), f"{label} {key}") for key in own}
+        rating = raw.get("rating")
+        if (rating is not None) != (variant == "user_defined"):
+            raise RecordError(f"{label} takes a rating with the user_defined variant only, which needs one")
         return cls(
             identifier,
             as_text(raw.get("display_name"), f"{label} display_name"),
@@ -209,14 +244,27 @@ class HeaterValues:
             fraction(raw.get("percent_coverage"), f"{label} percent_coverage"),
             flag(raw.get("in_conditioned_space"), f"{label} in_conditioned_space"),
             efficiency,
+            None if rating is None else RatingValues.read(rating, f"{label} rating"),
             user_data(raw.get("user_data"), label),
         )
 
 
+def efficiency_value(key: str, value: object, label: str) -> float:
+    if key in TEMPERATURE_FIELDS:
+        return as_number(value, label)
+    return non_negative(value, label) if key == "co2e_factor" else positive(value, label)
+
+
+#: Each fixture choice and its honeybee-ph `PhHwFixtureEffectiveness` number.
+FIXTURE_CHOICES = {"standard_flow": 1, "low_flow": 2, "user_defined": 3}
+USER_DEFINED_FIXTURES = "user_defined"
+
+
 @dataclass(frozen=True)
 class HotWaterRecord:
-    """One (Hot Water System, Zone) pair: the System's identifier (its id), name, tap points and piping calculation
-    method, its Tanks by slot (None for an empty slot) and its Heaters in name order."""
+    """One (Hot Water System, Zone) pair: the System's identifier (its id), name, tap points, piping calculation
+    method and fixture choice (None for no choice) with a user-defined choice's number, its Tanks by slot (None for an
+    empty slot) and its Heaters in name order."""
 
     id: str
     item_id: str
@@ -225,6 +273,8 @@ class HotWaterRecord:
     system_identifier: str
     number_tap_points: int | None
     piping_calc_method: int | None
+    fixture_effectiveness: str | None
+    fixture_effectiveness_value: float | None
     tanks: dict[str, TankValues | None]
     heaters: tuple[HeaterValues, ...]
 
@@ -234,6 +284,7 @@ class HotWaterRecord:
         label = f"hot water {identifier}"
         taps = optional_whole(raw.get("number_tap_points"), f"{label} number_tap_points", 1, None)
         method = optional_whole(raw.get("piping_calc_method"), f"{label} piping_calc_method", 1, 4)
+        fixtures, effectiveness = fixture_choice(raw, label)
         heaters = raw.get("heaters")
         if not isinstance(heaters, list):
             raise RecordError(f"{label} heaters must be a list")
@@ -245,12 +296,27 @@ class HotWaterRecord:
             as_text(raw.get("system_identifier"), f"{label} system_identifier"),
             taps,
             method,
+            fixtures,
+            effectiveness,
             {
                 slot: None if raw.get(slot) is None else TankValues.read(raw.get(slot), f"{label} {slot}")
                 for slot in TANK_SLOTS
             },
             tuple(HeaterValues.read(heater, f"{label} heater") for heater in heaters),
         )
+
+
+def fixture_choice(raw: Mapping[str, object], label: str) -> tuple[str | None, float | None]:
+    """A System's fixture choice and, for a user-defined one alone, its number."""
+    choice, value = raw.get("fixture_effectiveness"), raw.get("fixture_effectiveness_value")
+    if choice is not None and (not isinstance(choice, str) or choice not in FIXTURE_CHOICES):
+        raise RecordError(f"{label} fixture_effectiveness must be one of {', '.join(FIXTURE_CHOICES)}")
+    if choice == USER_DEFINED_FIXTURES:
+        number = positive(value, f"{label} fixture_effectiveness_value")
+        return choice, fraction(number, f"{label} fixture_effectiveness_value")
+    if value is not None:
+        raise RecordError(f"{label} takes a fixture_effectiveness_value with {USER_DEFINED_FIXTURES} fixtures only")
+    return choice, None
 
 
 def non_negative(value: object, label: str) -> float:
@@ -309,11 +375,42 @@ class RecirculationValues:
         )
 
 
+#: The most METr accepts for a dehumidification COP, as Ruby's settings do.
+MAX_DEHUMIDIFICATION_COP = 20
+
+
+@dataclass(frozen=True)
+class DehumidificationValues:
+    """The blend's dehumidification: used only when the blend cools and its Segment's settings leave it on, and whether
+    its COP was entered or is the default. Its heat loss is never useful: the heat pump rejects it outdoors."""
+
+    used: bool
+    annual_cop: float
+    cop_entered: bool
+    useful_heat_loss: bool
+
+    @classmethod
+    def read(cls, raw: object, label: str) -> DehumidificationValues:
+        if not isinstance(raw, dict):
+            raise RecordError(f"{label} must be an object")
+        annual_cop = positive(raw.get("annual_cop"), f"{label} annual_cop")
+        if annual_cop > MAX_DEHUMIDIFICATION_COP:
+            raise RecordError(f"{label} annual_cop must be at most {MAX_DEHUMIDIFICATION_COP}")
+        if flag(raw.get("useful_heat_loss"), f"{label} useful_heat_loss"):
+            raise RecordError(f"{label} useful_heat_loss must be false")
+        return cls(
+            flag(raw.get("used"), f"{label} used"),
+            annual_cop,
+            flag(raw.get("cop_entered"), f"{label} cop_entered"),
+            useful_heat_loss=False,
+        )
+
+
 @dataclass(frozen=True)
 class HeatPumpRecord:
     """One (Building Segment's blended heat pump, Zone) pair: the blend's identifier and name, which every pair of
-    one Segment shares, its COPs at its two rating temperatures and its recirculation cooling, as Ruby worked them
-    out (`HeatPumpPlan`)."""
+    one Segment shares, its COPs at its two rating temperatures, its recirculation cooling and its dehumidification,
+    as Ruby worked them out (`HeatPumpPlan`)."""
 
     id: str
     zone_id: str
@@ -326,11 +423,17 @@ class HeatPumpRecord:
     cop_2: float
     ambient_temp_2_c: float
     cooling: RecirculationValues
+    dehumidification: DehumidificationValues
 
     @classmethod
     def read(cls, raw: Mapping[str, object]) -> HeatPumpRecord:
         identifier = as_text(raw.get("id"), "heat pump id")
         label = f"heat pump {identifier}"
+        cooling = RecirculationValues.read(raw.get("cooling"), f"{label} cooling")
+        dehumidification = DehumidificationValues.read(raw.get("dehumidification"), f"{label} dehumidification")
+        # PHX reads a heat pump with any cooling part used as one that covers all of the cooling.
+        if dehumidification.used and not cooling.used:
+            raise RecordError(f"{label} dehumidification is used, but the heat pump does not cool")
         return cls(
             identifier,
             as_text(raw.get("zone_id"), f"{label} zone_id"),
@@ -342,7 +445,8 @@ class HeatPumpRecord:
             as_number(raw.get("ambient_temp_1_c"), f"{label} ambient_temp_1_c"),
             positive(raw.get("cop_2"), f"{label} cop_2"),
             as_number(raw.get("ambient_temp_2_c"), f"{label} ambient_temp_2_c"),
-            RecirculationValues.read(raw.get("cooling"), f"{label} cooling"),
+            cooling,
+            dehumidification,
         )
 
 

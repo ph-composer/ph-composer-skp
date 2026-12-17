@@ -22,7 +22,8 @@ module PhComposer
                                    :user_data_keys => %w[ph_composer.assembly_id ph_composer.membrane_layers],
                                    :result => { "construction_definitions" => [Export::Privacy.fields(
                                      %w[assembly_id name thermal_layer_count membrane_names defaulted_material_ids]
-                                   )] }, :report => method(:report)) { |reader| records(reader) }
+                                   )] }, :report => method(:report),
+                                   :projection => method(:thicknesses)) { |reader| records(reader) }
       end
 
       def records(reader)
@@ -44,6 +45,26 @@ module PhComposer
           )
         end
       end
+
+      # The section's registered projection: each readable Assembly's thickness in metres by id. It reads no
+      # metadata and refuses nothing; the section itself checks the records.
+      def thicknesses(reader)
+        stored = ->(kind) do
+          rows = reader.snapshot.dictionaries_for(kind).fetch(kind.store.dictionary, {})
+          rows.transform_values { |text| parsed(text) }.select { |_id, row| row && kind.problems(row).empty? }
+        end
+        materials = stored.call(Materials::Schema::KIND)
+        stored.call(Assembly::Schema::KIND).transform_values do |row|
+          Materials::Schema.thickness_mm(row.fetch("layers"), materials) / 1000.0
+        end
+      end
+
+      def parsed(text)
+        JSON.parse(text)
+      rescue JSON::ParserError, TypeError
+        nil
+      end
+      private_class_method :parsed
 
       # Whether the translation builds the Layer as a grid of cell materials under a hybrid host
       # (constructions.py `LayerRecord.divided`): then each Layer-Segment has a material of its own for its map.

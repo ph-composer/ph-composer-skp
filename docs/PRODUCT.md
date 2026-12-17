@@ -46,10 +46,10 @@ behind the gear at the right end of the tab row, where its line says how many fo
 there are. With no folder set up, the **Phius climate data** card offers **Choose Climate Data
 Folder** as well.
 
-1. Choose **Add Folder** and pick the folder that holds your Phius station files. Subfolders are
+1. Choose **Add Folder** and type the dataset name, such as the publisher and the year. It is the name
+   the Model, the Export report and the exported files show. The pencil beside it changes it later.
+2. Choose **Choose Folder** and pick the folder that holds your Phius station files. Subfolders are
    read too; a station's state is the name of the folder its file sits in.
-2. Type the dataset name. It starts as the folder's own name, and it is the name the Model and the
-   Export report show.
 3. Each folder's row shows where it is, the format found, the number of stations and states, and
    the files it did not read, by kind. A folder that also holds spreadsheets or other files is not
    at fault: those are counted and left alone.
@@ -175,8 +175,9 @@ to create the Groups and preserve the original Face identities.
    floors**: every full-height floor, a basement included), its **Airtightness**
    (the blower-door result as n50 or q50, and the wind exposure), read its **Comfort** set points,
    which come from its Zones' Programs, set its **Mechanical** settings (whether the building has
-   mechanical cooling, the mechanical room temperature, and the summer bypass and summer air changes), and
-   set its **Heat pump** heating coverage when the share its electric heaters leave is not the one you want.
+   mechanical cooling, the mechanical room temperature, **Summer heat recovery** and the summer air changes), and
+   set its **Heat pump** heating coverage when the share its electric heaters leave is not the one you want,
+   and its **Dehumidification** (see "Add heat pumps").
    Save writes every section in one Undo step. With no blower-door result, the Zones keep their
    Program's infiltration. The export checks warn when mechanical cooling is switched on and no heat
    pump serving the Segment cools, or off while its heat pumps cool. A Segment with no number of
@@ -198,7 +199,12 @@ to create the Groups and preserve the original Face identities.
    several Faces, use the paint icon beside it in the column menu. An Attached zone, such as
    a garage or attic, defines a boundary with a temperature reduction factor.
 5. Check the Zones you want to pair and choose **Solve**. Include both Zones in a shared
-   adjacency. Solve cuts partial overlaps and assigns the Surface boundary to the paired regions.
+   adjacency. Solve cuts partial overlaps and assigns the Surface boundary to the paired regions. The
+   Faces can be L-shaped or U-shaped or have a courtyard, and two Faces can share several separate
+   regions. Solve leaves a pair uncut, with a warning, when a piece would be under 0.01 m² or 10 mm
+   wide, or when the cut would run round a hole the Face already has. Zones that only touch, and Faces
+   already paired, get no warning. If SketchUp does not make a cut as planned, Solve stops, changes
+   nothing and names the two Zones and Faces.
 
 Make Zone runs Suggest classification by default. The Geometry view's settings let you change
 that behavior and the roof and floor tilt thresholds. Review the suggestions with **Colour by**
@@ -212,6 +218,8 @@ when SketchUp keeps a copied Zone shared or PH-Composer flags an ambiguous Zone.
 Create Materials in the Library. Enter thermal properties on the Material and thickness on each
 Assembly layer that uses it. In **Assemblies**, use the Builder to lay out layers and segments.
 Check thickness and U-value in the Builder header. Fill the required inputs before export.
+The Assembly's exterior choice sets the surface film on its far side for the U-value with films. Choose
+**Interior** for a partition or a floor between two Zones. Left at **None**, the film is the outdoor one.
 
 Assign the Assembly from a Face's context menu or from the Geometry selection bar. Editing an
 Assembly updates its assigned Faces. To change part of the envelope, duplicate the Assembly
@@ -264,7 +272,8 @@ reported by preflight.
    its own Supply, Extract and Transfer, and a blank counts as 0. **From Program** on the Zone row
    clears them all. Transfer reaches PHPP only; WUFI-Passive and METr receive supply and extract.
    A Zone with no Spaces shows an amber No Spaces row and exports with no iCFA, net volume or
-   ventilation.
+   ventilation. The Export tab warns about a Space drawn outside its Zone by more than a wall's
+   thickness: that of the thickest Wall Assembly in the Zone, or 0.5 m (20 in) where none is assigned.
 
 A Space outside the building's Group is not listed or exported. The Export tab names it. Check **Move the
 Space into the building** there to move it when you export; the export must have no blocking finding.
@@ -361,7 +370,11 @@ Hot water flow stays in L/h per m².
 2. **+ New Ventilator** asks for a Tag; every other value starts at its default (0.55 Wh/m³, frost
    protection on below -5 °C, in conditioned space). Edit any value in its cell: Enter or leaving the cell
    applies it as one Undo step. Recovery efficiencies are fractions from 0 to 1. Electric efficiency
-   reads in Wh/m³, or W/cfm in IP.
+   reads in Wh/m³, or W/cfm in IP. **Summer bypass** says whether the unit can take outdoor air around its
+   heat recovery core in summer, which datasheets also call an economizer mode or free cooling. Until you
+   choose, it reads Yes (default), and the unit exports as having one, so set it to No for a unit without
+   one. When heat recovery runs in summer is a separate choice, **Summer heat recovery** in the Building
+   Segment's settings: keep it at Always where no unit has a bypass.
 3. Click a row's **Serves** cell to choose its Zones. Zones are listed under their Building Segments, and a
    Segment's checkbox takes all of its Zones. A Zone another Ventilator serves says so; assigning it asks
    first and then **Replace and assign** moves it. Zones you uncheck are cleared. Each Zone has one
@@ -400,14 +413,24 @@ Hot water flow stays in L/h per m².
    serving the Segment has the values the blend needs, there is no blend and the export writes no heat
    pump for that Segment. **Copy for the estimator** copies its rows. Under each Segment's name, a line
    gives its space heating split: the heat pump covers what the Segment's electric heaters leave, or the
-   **Heating coverage** entered under **Heat pump** in the Segment's settings.
+   **Heating coverage** entered under **Heat pump** in the Segment's settings. The next line says whether
+   the heat pump dehumidifies.
 6. The Export pane notes an indoor unit serving no Zone, an outdoor unit with no indoor unit serving
    one, an outdoor unit whose Zones sit in two Building Segments, and a Segment whose cooling passes
    200 kW (682 kBtu/h), which is still exported as one heat pump. It also warns when a Segment's heating
    does not add up to 100%, or its electric heaters leave its heat pump nothing. None of these stops the export. An exported Zone
    naming an indoor unit that is no longer in the model does, and so does a served indoor unit whose
    outdoor unit, or that unit's outdoor model, is gone.
-7. Deleting a model or unit that another record or a Zone names asks which takes its place.
+7. **Dehumidification**, under **Heat pump** in the Building Segment's settings, is the moisture the heat
+   pump removes while it cools. It is on by default with a COP of 1.2, the value Phius gives for air-source
+   heat pumps, mini-splits and VRF (2024 Certification Guidebook, 1.4.2.5 and 1.4.4.13). Enter a
+   **Dehumidification COP** of up to 20 to replace it, or turn it off where the heat pump is not meant to
+   dehumidify. A heat pump with no cooling ratings exports none. Versions before this setting exported it
+   as off, so the METr results of a model whose heat pumps cool can change when it is exported again. METr and
+   WUFI-Passive take one dehumidification COP for each Building Segment: PH-Composer has no separate
+   dehumidifier, so check that entry in METr if the building has one. The export report lists each Segment's
+   dehumidification and says when the COP is the Phius default.
+8. Deleting a model or unit that another record or a Zone names asks which takes its place.
 
 ## Add hot water systems, heaters and tanks
 
@@ -425,6 +448,11 @@ Hot water flow stays in L/h per m².
    recirculation pipes, and read 60 °C and 24 h, muted, until one is drawn. A **Calculation method** is stored
    with the System and exported with it. When two Systems of one Building Segment store different methods,
    the info mark beside each says so: WUFI-Passive then gets Piping per floor and METr Piping per unit.
+   **Fixtures** are Standard flow (1.0), Low flow (0.95) or User defined, which asks for a **Fixture
+   effectiveness** above 0 and up to 1. Phius takes Low flow where the fixtures are low flow as EPA WaterSense
+   defines them, shown on a fixture schedule. They are exported when the Calculation method is Piping per unit or
+   Piping per floor, and the info mark says when a choice is not exported. Until you choose, the cell reads
+   Low flow (default). The export report lists each Building Segment's fixtures and says when they are the default.
 4. When two Systems serve one Building Segment, a note under the table says that WUFI-Passive and METr add
    their tanks and heaters together.
 5. **+ New Hot Water Heater** and **+ New Hot Water Tank** ask for a Tag and the System. In New Heater,
@@ -433,7 +461,13 @@ Hot water flow stays in L/h per m².
    included in the export. Choose another System in a row's **System** cell.
 6. A Heater's **Type** decides which efficiency values it takes: a performance ratio for an annual heat
    pump, two COPs at two rating temperatures for a monthly one, an energy factor for one inside the
-   envelope, and none for an electric heater. The others read as a dash and cannot be typed or pasted
+   envelope. An electric heater exports as electric resistance at 100% unless you choose its **Rating** and
+   enter its **EF or UEF**: EF, UEF of a heater with a tank, or UEF of a tankless one. It then exports as Phius
+   asks, as a user-defined heater with a performance ratio and its Building Segment's electricity factors. For a
+   tank, PH-Composer works out the EF from the UEF first; point at the cell to see both numbers, which the
+   export report lists too. The rating counts the tank's losses, so do not add a Tank for it. A rated Heater
+   cannot serve Building Segments with different electricity factors, and the export stops until each has its own
+   Hot Water System or the same factors. The others read as a dash and cannot be typed or pasted
    into. Changing the Type opens a form for the new Type's values and names the values that go.
    **Coverage** is the share of the System's hot water the Heater makes, in percent.
 7. A Tank's **Role** (Storage, Buffer or Solar) and Tag decide its **Export slot**: storage Tanks fill

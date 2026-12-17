@@ -13,6 +13,9 @@
     "capacity_kw",
     "flow_rate_m3_hr",
     "annual_cop",
+    "dehumidification_used",
+    "dehumidification_cop",
+    "dehumidification_cop_entered",
     "digest"
   ]
 }

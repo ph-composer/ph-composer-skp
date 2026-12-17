@@ -348,7 +348,7 @@ Segment with Zones moved in. `ph_composer.certification.segment.get` reads one S
 certification payload with its defaults applied, the read other features take it from;
 `ph_composer.programs.airtightness.get` reads one Segment's airtightness test result and wind exposure
 the same way, `ph_composer.mechanical.segment.get` its mechanical settings and `ph_composer.mechanical.segment_heat_pump.get` its heat
-pump's heating coverage. Since API 1.132 the certification payload holds `number_of_floors`,
+pump's heating coverage and dehumidification. Since API 1.132 the certification payload holds `number_of_floors`,
 `ph_composer.certification.export_preflight` warns `certification.floors_not_set`, and a Building Segment's `usage` gives
 the `levels` its Zones are on.
 Since API 1.133 `ph_composer.programs.zones` gives each Zone's `room_floor_area_m2`, its Floor Faces' area, which
@@ -363,6 +363,12 @@ Since API 1.137 each Building Segment exports its program's source energy and CO
 hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
 `energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
 `certification.energy_factor_not_published`.
+Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
+`pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
+A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,
+unless its Faces already had such a vertex when it was solved.
+Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as Interior; `ph_composer.climate.folders.add`
+needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -948,7 +954,9 @@ naming the Zones. Since API 1.89 the export writes each served Zone's Room a ven
 `ph_composer.mechanical.preflight` lists the Ventilator export's findings before you export. Since API 1.90 the
 feature also requires Programs: each `ventilators.all` and `ventilators.list` row carries `balance`, the supply and
 extract summed over the Zones the export writes it to (a By Program Zone counts its Program's flow as both), and
-a preflight row about a Ventilator or a Zone carries `locate`, which `ph_composer.mechanical.locate` opens. `ph_composer.zones.occurrences`
+a preflight row about a Ventilator or a Zone carries `locate`, which `ph_composer.mechanical.locate` opens. API 1.139
+adds the Ventilator's optional `has_summer_bypass`, whether the unit has a summer bypass, and `summer_bypass_entered` on the
+export's rows; the Segment's `summer_bypass_mode` is the summer heat recovery mode. `ph_composer.zones.occurrences`
 reads every Zone occurrence without its Faces, for a feature that colours or assigns Zones. Since API 1.91 hot water
 is three more catalogs, `ph_composer.mechanical.hot_water_systems`, `hot_water_heaters` and `hot_water_tanks`, each
 with `list`, `all`, a snapshot section, `create`, `update`, `duplicate` and `delete`; a Heater or Tank names its
@@ -997,6 +1005,19 @@ API 1.118 adds `fixture_route_allowances_m` to Hot Water System catalog values. 
 metres per preliminary fixture route. A guarded update with null clears it. The
 `mechanical.fixture_route_allowances` finding reports the count and total in preflight and the export report.
 Allowances do not contribute pipes to the HBJSON. See [hot water authoring](../docs/AGENT_GUIDE.md#mechanical-hot-water).
+
+API 1.138 adds `fixture_effectiveness` and `fixture_effectiveness_value` to Hot Water System catalog values. A System row
+and the preflight note `mechanical.hot_water_fixtures_not_exported` where the choice is not what WUFI-Passive and METr
+get, and the export's `hot_water` rows give the method and fixtures each system carries.
+
+API 1.141 adds `efficiency_rating` and `efficiency_rating_value` to an electric Hot Water Heater's values, `rated` to its
+row and `rated_heaters` to the export's `hot_water` rows. A rated heater exports with its Building Segment's grid electricity
+factors, and `mechanical.hot_water_factors_differ` blocks one that serves Segments with different ones.
+
+API 1.143 adds `dehumidification` and `dehumidification_cop` to the `ph_composer.mechanical.segment_heat_pump` payload. A
+blended heat pump that cools exports dehumidification unless the first is false, at a COP of 1.2 unless the second is
+entered, so existing Models whose heat pumps cool change. `heat_pumps.blended` gives it in each Segment's `result.export`.
+See [dehumidification](../docs/AGENT_GUIDE.md#dehumidification).
 
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which

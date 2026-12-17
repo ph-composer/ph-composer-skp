@@ -1,7 +1,7 @@
 /* The Mechanical tab in the preview: the Ventilation subtab and its Ventilators pill, in-place edits, electric
    efficiency in both unit systems, the Zone picker with its replace route, By ventilator from the Serves header,
    the optional values, the Columns menu and the record forms; then the Hot Water subtab's Systems, Heaters and
-   Tanks: the recirculation piping contributes, the method badge and the pooling note, Serves and By hot water system, a Heater's
+   Tanks: the recirculation piping contributes, the method badge and the pooling note, the fixtures and their number, Serves and By hot water system, a Heater's
    Type change, litres in US gallons, the export slot, the System delete and New Tank; then the Heat Pumps subtab's
    five pills: capacities in kBtu/h, a rating mode chosen in place, a lacking value, the indoor units grouped by
    outdoor unit with their list Serves slot and New with two parents, and the Blended result with its copy action;
@@ -76,6 +76,21 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   await page.screenshot({ path: path.join(output, "ventilators-ip.png") });
   await page.getByRole("button", { name: "Set display units to SI", exact: true }).click();
   assert.equal(await efficiency(ERV1).inputValue(), "0.45");
+
+  step("a Ventilator with no summer bypass entered reads Yes (default), takes a No and is cleared again");
+  const bypass = id => rowOf(id).locator("[data-record-field='has_summer_bypass']");
+  const chosenBypass = id => bypass(id).evaluate(node => node.options[node.selectedIndex].textContent);
+  assert.deepEqual([await chosenBypass(ERV1), await chosenBypass(ERV2), await chosenBypass(ERV3)],
+    ["Yes", "No", "Yes (default)"]);
+  for (const [choice, stored, expected] of [["false", false, null], ["", undefined, false]]) {
+    await bypass(ERV3).selectOption(choice);
+    await page.waitForFunction(([id, value]) => window.previewHost.mechanical.ventilators.filter(r => r.id === id)[0]
+      .values.has_summer_bypass === value, [ERV3, stored]);
+    const params = (await sent(PREFIX + "ventilators.update")).pop().payload.params;
+    assert.deepEqual([params.values, params.expected_values],
+      [{ has_summer_bypass: stored === undefined ? null : stored }, { has_summer_bypass: expected }]);
+  }
+  await page.screenshot({ path: path.join(output, "ventilators-summer-bypass.png") });
 
   step("the Zone picker: assign, refused naming the Ventilator, then Replace and assign");
   await clickSettled(page, rowOf(ERV3).locator(".mech-serves-cell"));
@@ -233,6 +248,48 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.deepEqual((await sent(PREFIX + "hot_water_systems.update")).pop().payload.params.values,
     { fixture_route_allowances_m: null });
 
+  step("Fixtures are chosen in place, User defined asks for its number, and a method without them says so");
+  const fixtures = systemRow(DHW1).locator(".col-fixture_effectiveness select");
+  const effectivenessCell = systemRow(DHW1).locator("td.col-fixture_effectiveness_value");
+  const effectiveness = effectivenessCell.locator("[data-record-field='fixture_effectiveness_value']");
+  const lastUpdate = async () => (await sent(PREFIX + "hot_water_systems.update")).pop().payload.params;
+  assert.equal(await fixtures.locator("option:checked").textContent(), "Low flow (default)");
+  assert.equal(await effectiveness.evaluate(node => node.readOnly), true, "a fixed choice has its own number");
+  assert.match(await effectivenessCell.getAttribute("data-tooltip"), /^Low flow \(default\) is 0\.95/);
+  await fixtures.selectOption("standard_flow");
+  await page.waitForFunction(() => window.previewHost.mechanical.hotWater.systems[0].values.fixture_effectiveness ===
+    "standard_flow");
+  assert.deepEqual(await lastUpdate(), { id: DHW1, values: { fixture_effectiveness: "standard_flow" },
+    expected_values: { fixture_effectiveness: null } });
+  const lost = systemRow(DHW1).locator(".col-fixture_effectiveness .mech-cell-badge");
+  await lost.waitFor();
+  const pill = await fixtures.boundingBox(), mark = await lost.boundingBox();
+  assert.ok(mark.x + mark.width <= pill.x + pill.width - 22, "the badge leaves the choice's chevron clear");
+  assert.match(await lost.getAttribute("aria-label"), /get low flow \(0\.95\)\. Choose Piping per unit/);
+  await fixtures.selectOption("user_defined");
+  const fixtureDialog = page.getByRole("dialog", { name: "Change DHW-1 Central to User defined" });
+  const typed = fixtureDialog.getByRole("textbox", { name: "Fixture effectiveness" });
+  await typed.fill("1.2");
+  await fixtureDialog.getByRole("button", { name: "Change Fixtures", exact: true }).click();
+  await fixtureDialog.getByText(/between 0 and 1/).waitFor();
+  await typed.fill("0.9");
+  await page.screenshot({ path: path.join(output, "hot-water-fixtures-user-defined.png") });
+  await fixtureDialog.getByRole("button", { name: "Change Fixtures", exact: true }).click();
+  await fixtureDialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await lastUpdate(), { id: DHW1,
+    values: { fixture_effectiveness: "user_defined", fixture_effectiveness_value: 0.9 },
+    expected_values: { fixture_effectiveness: "standard_flow" } });
+  assert.equal(await effectiveness.inputValue(), "0.9");
+  assert.equal(await effectiveness.evaluate(node => node.closest("td").classList.contains("mech-inactive")), false);
+  await fixtures.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(output, "hot-water-fixtures.png") });
+  await fixtures.selectOption("");
+  await page.waitForFunction(() =>
+    window.previewHost.mechanical.hotWater.systems[0].values.fixture_effectiveness === undefined);
+  assert.deepEqual(await lastUpdate(), { id: DHW1,
+    values: { fixture_effectiveness: null, fixture_effectiveness_value: null },
+    expected_values: { fixture_effectiveness: "user_defined", fixture_effectiveness_value: 0.9 } });
+
   step("Serves on a System assigns on the hot water slot, and By hot water system colours from its header");
   await clickSettled(page, systemRow(DHW3).locator(".mech-serves-cell"));
   const hwPicker = page.getByRole("dialog", { name: "Zones served by DHW-3 Spare" });
@@ -285,6 +342,57 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.equal(changed.total_system_perf_ratio, 2.8);
   assert.equal(changed.annual_energy_factor, undefined, "the old Type's value went with it");
   assert.match(await heaterRow(HPWH1).locator(".col-annual_energy_factor").getAttribute("class"), /mech-inactive/);
+
+  step("Hot Water › Heaters: an electric heater's Rating asks for its EF or UEF, and other Types take none");
+  const EWH1 = "hwh_Dd44Ee55Ff66";
+  const rating = id => heaterRow(id).locator("td.col-efficiency_rating");
+  const ratedCell = heaterRow(EWH1).locator("td.col-efficiency_rating_value");
+  const ratedInput = ratedCell.locator("[data-record-field='efficiency_rating_value']");
+  const heaterUpdate = async () => (await sent(PREFIX + "hot_water_heaters.update")).pop().payload.params;
+  assert.deepEqual([await rating(HPWH1).textContent(), await rating(HPWH1).getAttribute("data-tooltip")],
+    ["—", "Heat pump · annual takes no Rating."]);
+  assert.equal(await rating(EWH1).locator("select option:checked").textContent(), "None");
+  assert.equal(await ratedInput.evaluate(node => node.readOnly), true);
+  await rating(EWH1).locator("select").selectOption("uef_tank");
+  const ratingDialog = page.getByRole("dialog", { name: "Change EWH-1 to UEF, tank" });
+  const typedRating = ratingDialog.getByRole("textbox", { name: "EF or UEF" });
+  await typedRating.fill("3.5");
+  await ratingDialog.getByRole("button", { name: "Change Rating", exact: true }).click();
+  await ratingDialog.getByText(/between 0 and 1/).waitFor();
+  await typedRating.fill("0.93");
+  await page.screenshot({ path: path.join(output, "hot-water-heater-rating-form.png") });
+  await typedRating.press("Enter");
+  await ratingDialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await heaterUpdate(), { id: EWH1,
+    values: { efficiency_rating: "uef_tank", efficiency_rating_value: 0.93 },
+    expected_values: { efficiency_rating: null } });
+  assert.equal(await ratedInput.inputValue(), "0.93");
+  assert.match(await ratedCell.getAttribute("data-tooltip"), /^Exports a performance ratio of 1\.052, from an EF of 0\.95\.$/);
+  await ratedCell.hover();
+  await page.screenshot({ path: path.join(output, "hot-water-heater-rating.png") });
+  await rating(EWH1).locator("select").selectOption("ef");
+  const toEf = page.getByRole("dialog", { name: "Change EWH-1 to EF" });
+  await toEf.getByRole("textbox", { name: "EF or UEF" }).fill("0.9");
+  await page.evaluate(id => { window.previewHost.mechanical.hotWater.heaters
+    .find(row => row.id === id).values.efficiency_rating_value = 0.94; }, EWH1);
+  await toEf.getByRole("button", { name: "Change Rating", exact: true }).click();
+  await toEf.getByText(/Hot Water Heater changed/).waitFor();
+  assert.deepEqual((await heaterUpdate()).expected_values,
+    { efficiency_rating: "uef_tank", efficiency_rating_value: 0.93 }, "a number changed meanwhile is not overwritten");
+  await page.keyboard.press("Escape");
+  await toEf.waitFor({ state: "hidden" });
+  assert.equal(await ratedInput.inputValue(), "0.94");
+  await heaterRow(EWH1).locator(".col-variant select").selectOption("heat_pump_inside");
+  const toHeatPump = page.getByRole("dialog", { name: "Change EWH-1 to Heat pump · inside" });
+  await toHeatPump.getByText("Removes its Rating, EF or UEF.").waitFor();
+  await page.keyboard.press("Escape");
+  await toHeatPump.waitFor({ state: "hidden" });
+  await rating(EWH1).locator("select").selectOption("");
+  await page.waitForFunction(id => window.previewHost.mechanical.hotWater.heaters
+    .find(row => row.id === id).values.efficiency_rating === undefined, EWH1);
+  assert.deepEqual(await heaterUpdate(), { id: EWH1,
+    values: { efficiency_rating: null, efficiency_rating_value: null },
+    expected_values: { efficiency_rating: "uef_tank", efficiency_rating_value: 0.94 } });
 
   step("Hot Water › Heaters: create a linked annual draft and complete its performance ratio");
   await pane.getByRole("button", { name: "+ New Hot Water Heater", exact: true }).click();
@@ -425,6 +533,9 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
       "Building Segment's settings on the Zones tab.",
     "Space heating: heat pump 50 % (entered), electric heaters 0 %, 50 % in all. Set the heat pump's share in the " +
       "Building Segment's settings on the Zones tab."]);
+  assert.deepEqual(await blocks.locator(".mech-blend-lede").filter({ hasText: "Dehumidification" }).allTextContents(), [
+    "Dehumidification: on, COP 1.2 (Phius default). Set it in the same settings.",
+    "Dehumidification: on, COP 1.5 (entered). Set it in the same settings."]);
   assert.deepEqual(await blocks.locator("tr").filter({ hasText: "Space Heating Coverage" }).locator("td.is-number")
     .allTextContents(), ["70 %", "50 %"]);
   await pane.locator(".mech-blend-note").filter({ hasText: "House has 50% of its space heating covered" }).waitFor();

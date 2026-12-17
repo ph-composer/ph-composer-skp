@@ -507,6 +507,10 @@ module Sketchup
     def reverse!
       @vertices.reverse!
     end
+
+    def insert_corner!(index, point)
+      @vertices.insert(index, Vertex.new(point))
+    end
   end
 
   class AttributeDictionary
@@ -782,6 +786,15 @@ module Sketchup
       @faces.delete(face)
     end
 
+    def valid?
+      !parent_entities.nil?
+    end
+
+    # Makes the Faces the Edge could bound and answers how many.
+    def find_faces
+      parent_entities.find_faces_along_lines
+    end
+
     def transform!(transformation)
       @start.transform!(transformation)
       @end.transform!(transformation)
@@ -910,13 +923,95 @@ module Sketchup
     # a hole when the region sits wholly inside it, which is what SketchUp does. The original keeps
     # its persistent id here; on the host that is measured, not assumed, which is why the caller
     # looks the survivor up rather than relying on it.
+    #
+    # An outline that shares an edge with an earlier cut leaves a second Face on top of the drawn one
+    # (measured on 26.1.188, 2026-12-16: context/SKETCHUP_HOST_BEHAVIOR.md, "Cutting one Face into
+    # regions that touch").
     def add_face(points)
       face = Face.new(self.class.allocate_persistent_id, {}, :points => Array(points))
       host = to_a.grep(Face).find { |candidate| PhComposerStub.splittable?(candidate, face) }
-      PhComposerStub.split!(host, face) if host
       self << face
+      cut_face(host, face) if host
       face
     end
+
+    def cut_face(host, face)
+      corners = face.outer_loop.vertices.map(&:position)
+      boundary = host.loops.flat_map { |loop| sides_of(loop) }
+      PhComposerStub.split!(host, face).each { |piece| self << piece }
+      sides = corners.zip(corners.rotate)
+      if sides.any? { |side| cut_sides.any? { |earlier| PhComposerStub.overlap?(side, earlier) } }
+        self << Face.new(self.class.allocate_persistent_id, {}, :points => corners, :normal => face.normal)
+      end
+      cut_sides.concat(sides.reject { |side| boundary.any? { |other| PhComposerStub.overlap?(side, other) } })
+      (corners + host.vertices.map(&:position)).each { |point| PhComposerStub.divide_sides!(grep(Face), point) }
+    end
+    private :cut_face
+
+    # The sides earlier cuts drew across a Face, as [from, to] points.
+    def cut_sides
+      @cut_sides ||= []
+    end
+    private :cut_sides
+
+    def sides_of(loop)
+      corners = loop.vertices.map(&:position)
+      corners.zip(corners.rotate)
+    end
+    private :sides_of
+
+    # A model of drawing a line, from the same measurement: both its ends become corners of every Face
+    # side they lie on, a Face it closes a part of splits, and a line over part of a side leaves a spike.
+    def add_line(from, to)
+      from, to = [from, to].map { |point| point.is_a?(Array) ? Geom::Point3d.new(*point) : point }
+      return nil if same_point?(from, to)
+
+      PhComposerStub.spike_sides!(grep(Face), from, to)
+      [from, to].each { |point| PhComposerStub.divide_sides!(grep(Face), point) }
+      drawn = lines.find { |edge| PhComposerStub.same_segment?([edge.start.position, edge.end.position], [from, to]) }
+      unless drawn
+        drawn = Edge.new(self.class.allocate_persistent_id, from, to)
+        self << drawn
+        lines << drawn
+      end
+      split_faces_along_lines
+      drawn
+    end
+
+    def find_faces_along_lines
+      split_faces_along_lines(:islands => true)
+    end
+
+    # The Edges `add_line` drew; the Edges a fixture plants are not cuts.
+    def lines
+      @lines ||= []
+    end
+    private :lines
+
+    def split_faces_along_lines(islands: false)
+      segments = lines.map { |edge| [edge.start.position, edge.end.position] }
+      made = grep(Face).flat_map { |face| PhComposerStub.split_along_lines!(face, segments, :islands => islands) }
+      made.each { |piece| self << piece }
+      unless made.empty?
+        corners = grep(Face).flat_map { |face| face.vertices.map(&:position) } + segments.flatten(1)
+        corners.each { |point| PhComposerStub.divide_sides!(grep(Face), point) }
+      end
+      attach_lines
+      made.length
+    end
+    private :split_faces_along_lines
+
+    def attach_lines
+      lines.each do |edge|
+        edge.faces.clear
+        segment = [edge.start.position, edge.end.position]
+        grep(Face).each do |face|
+          bounds = face.loops.flat_map { |loop| sides_of(loop) }
+          edge.attach_face(face) if bounds.any? { |side| PhComposerStub.overlap?(segment, side) }
+        end
+      end
+    end
+    private :attach_lines
 
     # A Group's definition places a new Group over the same entities, carrying none of the original's
     # instance dictionaries or name (measured on 26.1.188, 2026-10-15: context/SKETCHUP_HOST_BEHAVIOR.md,

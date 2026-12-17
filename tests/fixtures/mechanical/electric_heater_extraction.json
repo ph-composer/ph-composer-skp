@@ -165,7 +165,7 @@
     },
     "ph_composer.mechanical.export.heat_pumps": {
       "records": [],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [],

@@ -131,23 +131,29 @@
     },
     "ph_composer.mechanical.export.heat_pumps": {
       "records": [],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [
         {
           "display_name": "HWS-1",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
           "heaters": [
             {
               "ambient_temp_1_c": null,
               "ambient_temp_2_c": null,
               "annual_energy_factor": null,
+              "co2e_factor": null,
               "cop_1": null,
               "cop_2": null,
               "display_name": "H-E",
               "identifier": "hwh_FIXED0000003",
               "in_conditioned_space": true,
               "percent_coverage": 0.3,
+              "performance_ratio": null,
+              "rating": null,
+              "source_energy_factor": null,
               "total_system_perf_ratio": null,
               "variant": "electric"
             },
@@ -155,12 +161,16 @@
               "ambient_temp_1_c": null,
               "ambient_temp_2_c": null,
               "annual_energy_factor": null,
+              "co2e_factor": null,
               "cop_1": null,
               "cop_2": null,
               "display_name": "H-HP",
               "identifier": "hwh_FIXED0000004",
               "in_conditioned_space": true,
               "percent_coverage": 0.7,
+              "performance_ratio": null,
+              "rating": null,
+              "source_energy_factor": null,
               "total_system_perf_ratio": 2.5,
               "variant": "heat_pump_annual"
             }
@@ -220,17 +230,23 @@
         },
         {
           "display_name": "HWS-1",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
           "heaters": [
             {
               "ambient_temp_1_c": null,
               "ambient_temp_2_c": null,
               "annual_energy_factor": null,
+              "co2e_factor": null,
               "cop_1": null,
               "cop_2": null,
               "display_name": "H-E",
               "identifier": "hwh_FIXED0000003",
               "in_conditioned_space": true,
               "percent_coverage": 0.3,
+              "performance_ratio": null,
+              "rating": null,
+              "source_energy_factor": null,
               "total_system_perf_ratio": null,
               "variant": "electric"
             },
@@ -238,12 +254,16 @@
               "ambient_temp_1_c": null,
               "ambient_temp_2_c": null,
               "annual_energy_factor": null,
+              "co2e_factor": null,
               "cop_1": null,
               "cop_2": null,
               "display_name": "H-HP",
               "identifier": "hwh_FIXED0000004",
               "in_conditioned_space": true,
               "percent_coverage": 0.7,
+              "performance_ratio": null,
+              "rating": null,
+              "source_energy_factor": null,
               "total_system_perf_ratio": 2.5,
               "variant": "heat_pump_annual"
             }
@@ -330,6 +350,7 @@
           "display_name": "ERV-1",
           "electric_efficiency_wh_m3": 0.55,
           "frost_protection_reqd": true,
+          "has_summer_bypass": true,
           "id": "vnt_FIXED0000001_zon_AAAAAAAAAAAA",
           "in_conditioned_space": true,
           "item_id": "vnt_FIXED0000001",
@@ -338,6 +359,7 @@
           "quantity": 1,
           "sensible_heat_recovery": 0.85,
           "subsoil_heat_exchange_efficiency": null,
+          "summer_bypass_entered": false,
           "system_identifier": "vnt_FIXED0000001",
           "temperature_below_defrost_used_c": -5.0,
           "unit_identifier": "vnt_FIXED0000001_unit",
@@ -347,6 +369,7 @@
           "display_name": "ERV-2",
           "electric_efficiency_wh_m3": 0.55,
           "frost_protection_reqd": true,
+          "has_summer_bypass": true,
           "id": "vnt_FIXED0000002_zon_BBBBBBBBBBBB",
           "in_conditioned_space": true,
           "item_id": "vnt_FIXED0000002",
@@ -355,6 +378,7 @@
           "quantity": 1,
           "sensible_heat_recovery": 0.0,
           "subsoil_heat_exchange_efficiency": null,
+          "summer_bypass_entered": false,
           "system_identifier": "vnt_FIXED0000002",
           "temperature_below_defrost_used_c": -5.0,
           "unit_identifier": "vnt_FIXED0000002_unit",

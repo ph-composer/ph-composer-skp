@@ -147,8 +147,10 @@ Values:
                 "Outdoors",
                 "Ground",
                 "AttachedZone",
-                "Adiabatic"
-              ]
+                "Adiabatic",
+                "Surface"
+              ],
+              "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
             },
             "ventilated_cladding": {
               "type": "boolean"
@@ -298,8 +300,10 @@ Values:
         "Outdoors",
         "Ground",
         "AttachedZone",
-        "Adiabatic"
-      ]
+        "Adiabatic",
+        "Surface"
+      ],
+      "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
     },
     "ventilated_cladding": {
       "type": "boolean"
@@ -2501,6 +2505,28 @@ Values:
               "type": "boolean",
               "description": "Whether the heater sits inside the thermal envelope."
             },
+            "efficiency_rating": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "ef",
+                "uef_tank",
+                "uef_tankless",
+                null
+              ],
+              "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+            },
+            "efficiency_rating_value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+            },
             "total_system_perf_ratio": {
               "type": [
                 "number",
@@ -2601,6 +2627,28 @@ Values:
     "in_conditioned_space": {
       "type": "boolean",
       "description": "Whether the heater sits inside the thermal envelope."
+    },
+    "efficiency_rating": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "ef",
+        "uef_tank",
+        "uef_tankless",
+        null
+      ],
+      "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+    },
+    "efficiency_rating_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
     },
     "total_system_perf_ratio": {
       "type": [
@@ -2788,6 +2836,29 @@ Values:
               "minimum": 1,
               "maximum": 4,
               "description": "The piping calculation method, 1 to 4; absent for none."
+            },
+            "fixture_effectiveness": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "standard_flow",
+                "low_flow",
+                "user_defined",
+                null
+              ],
+              "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+            },
+            "fixture_effectiveness_value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "x-unit": "fraction",
+              "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
             }
           }
         },
@@ -2847,6 +2918,29 @@ Values:
       "minimum": 1,
       "maximum": 4,
       "description": "The piping calculation method, 1 to 4; absent for none."
+    },
+    "fixture_effectiveness": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "standard_flow",
+        "low_flow",
+        "user_defined",
+        null
+      ],
+      "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+    },
+    "fixture_effectiveness_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "x-unit": "fraction",
+      "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
     }
   }
 }
@@ -4386,6 +4480,13 @@ Values:
               "x-unit": "C",
               "description": "The outdoor temperature below which defrost runs."
             },
+            "has_summer_bypass": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+            },
             "in_conditioned_space": {
               "type": "boolean",
               "description": "Whether the unit sits inside the thermal envelope."
@@ -4469,6 +4570,13 @@ Values:
       "type": "number",
       "x-unit": "C",
       "description": "The outdoor temperature below which defrost runs."
+    },
+    "has_summer_bypass": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
     },
     "in_conditioned_space": {
       "type": "boolean",
@@ -8807,8 +8915,10 @@ Assignment target:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -8970,8 +9080,10 @@ Assignment target:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -11201,8 +11313,10 @@ Result:
                           "Outdoors",
                           "Ground",
                           "AttachedZone",
-                          "Adiabatic"
-                        ]
+                          "Adiabatic",
+                          "Surface"
+                        ],
+                        "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                       },
                       "ventilated_cladding": {
                         "type": "boolean"
@@ -11352,8 +11466,10 @@ Result:
                   "Outdoors",
                   "Ground",
                   "AttachedZone",
-                  "Adiabatic"
-                ]
+                  "Adiabatic",
+                  "Surface"
+                ],
+                "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
               },
               "ventilated_cladding": {
                 "type": "boolean"
@@ -12027,8 +12143,10 @@ Result:
                           "Outdoors",
                           "Ground",
                           "AttachedZone",
-                          "Adiabatic"
-                        ]
+                          "Adiabatic",
+                          "Surface"
+                        ],
+                        "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                       },
                       "ventilated_cladding": {
                         "type": "boolean"
@@ -12178,8 +12296,10 @@ Result:
                   "Outdoors",
                   "Ground",
                   "AttachedZone",
-                  "Adiabatic"
-                ]
+                  "Adiabatic",
+                  "Surface"
+                ],
+                "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
               },
               "ventilated_cladding": {
                 "type": "boolean"
@@ -27763,7 +27883,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.all`
 
-Every Hot Water Heater, with export readiness and any missing annual performance finding, for the panel snapshot. Owner: `ph_composer.mechanical`.
+Every Hot Water Heater, with export readiness, any missing annual performance finding and what an electric heater's EF or UEF exports, for the panel snapshot. Owner: `ph_composer.mechanical`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.mechanical.hot_water_heaters.list` instead.
 
@@ -27806,7 +27926,8 @@ Result:
           "extension_status",
           "export_ready",
           "export_blockers",
-          "findings"
+          "findings",
+          "rated"
         ],
         "properties": {
           "id": {
@@ -27941,6 +28062,28 @@ Result:
                         "type": "boolean",
                         "description": "Whether the heater sits inside the thermal envelope."
                       },
+                      "efficiency_rating": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "ef",
+                          "uef_tank",
+                          "uef_tankless",
+                          null
+                        ],
+                        "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                      },
+                      "efficiency_rating_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                      },
                       "total_system_perf_ratio": {
                         "type": [
                           "number",
@@ -28041,6 +28184,28 @@ Result:
               "in_conditioned_space": {
                 "type": "boolean",
                 "description": "Whether the heater sits inside the thermal envelope."
+              },
+              "efficiency_rating": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ef",
+                  "uef_tank",
+                  "uef_tankless",
+                  null
+                ],
+                "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+              },
+              "efficiency_rating_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
               },
               "total_system_perf_ratio": {
                 "type": [
@@ -28148,6 +28313,28 @@ Result:
                 }
               }
             }
+          },
+          "rated": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "energy_factor",
+              "performance_ratio"
+            ],
+            "properties": {
+              "energy_factor": {
+                "type": "number",
+                "description": "Its EF; a tank's is converted from its UEF."
+              },
+              "performance_ratio": {
+                "type": "number",
+                "description": "1 over that EF, which the export writes."
+              }
+            },
+            "description": "What an electric heater's rating exports; null with none."
           }
         }
       }
@@ -28187,7 +28374,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.list`
 
-One bounded page of Hot Water Heaters in id order, with export readiness and any missing annual performance finding. Owner: `ph_composer.mechanical`.
+One bounded page of Hot Water Heaters in id order, with export readiness, any missing annual performance finding and what an electric heater's EF or UEF exports. Owner: `ph_composer.mechanical`.
 
 Refuses: `query.cursor_expired`, `query.limit_invalid`, and the `query` common set.
 
@@ -28220,7 +28407,8 @@ Params:
           "extension_status",
           "export_ready",
           "export_blockers",
-          "findings"
+          "findings",
+          "rated"
         ]
       },
       "description": "What each row carries beside kind, id and schema_version; the whole row when absent. Ask for fewer when a row is larger than your reply."
@@ -28393,6 +28581,28 @@ Result:
                         "type": "boolean",
                         "description": "Whether the heater sits inside the thermal envelope."
                       },
+                      "efficiency_rating": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "ef",
+                          "uef_tank",
+                          "uef_tankless",
+                          null
+                        ],
+                        "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                      },
+                      "efficiency_rating_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                      },
                       "total_system_perf_ratio": {
                         "type": [
                           "number",
@@ -28493,6 +28703,28 @@ Result:
               "in_conditioned_space": {
                 "type": "boolean",
                 "description": "Whether the heater sits inside the thermal envelope."
+              },
+              "efficiency_rating": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ef",
+                  "uef_tank",
+                  "uef_tankless",
+                  null
+                ],
+                "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+              },
+              "efficiency_rating_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
               },
               "total_system_perf_ratio": {
                 "type": [
@@ -28600,6 +28832,28 @@ Result:
                 }
               }
             }
+          },
+          "rated": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "energy_factor",
+              "performance_ratio"
+            ],
+            "properties": {
+              "energy_factor": {
+                "type": "number",
+                "description": "Its EF; a tank's is converted from its UEF."
+              },
+              "performance_ratio": {
+                "type": "number",
+                "description": "1 over that EF, which the export writes."
+              }
+            },
+            "description": "What an electric heater's rating exports; null with none."
           }
         }
       }
@@ -28670,7 +28924,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.all`
 
-Every Hot Water System, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment, for the panel snapshot. Owner: `ph_composer.mechanical`.
+Every Hot Water System, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment and fixture choices the export does not write, for the panel snapshot. Owner: `ph_composer.mechanical`.
 
 Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.mechanical.hot_water_systems.list` instead.
 
@@ -28852,6 +29106,29 @@ Result:
                         "minimum": 1,
                         "maximum": 4,
                         "description": "The piping calculation method, 1 to 4; absent for none."
+                      },
+                      "fixture_effectiveness": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "standard_flow",
+                          "low_flow",
+                          "user_defined",
+                          null
+                        ],
+                        "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                      },
+                      "fixture_effectiveness_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "x-unit": "fraction",
+                        "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                       }
                     }
                   },
@@ -28911,6 +29188,29 @@ Result:
                 "minimum": 1,
                 "maximum": 4,
                 "description": "The piping calculation method, 1 to 4; absent for none."
+              },
+              "fixture_effectiveness": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "standard_flow",
+                  "low_flow",
+                  "user_defined",
+                  null
+                ],
+                "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+              },
+              "fixture_effectiveness_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "x-unit": "fraction",
+                "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
               }
             }
           },
@@ -29062,7 +29362,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.list`
 
-One bounded page of Hot Water Systems in id order, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment. Owner: `ph_composer.mechanical`.
+One bounded page of Hot Water Systems in id order, with export readiness, the Zones each serves, its Heater and Tank counts and findings, among them the Building Segment pooling note and piping calculation methods that disagree within one Building Segment and fixture choices the export does not write. Owner: `ph_composer.mechanical`.
 
 Refuses: `geometry.invalid`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
 
@@ -29272,6 +29572,29 @@ Result:
                         "minimum": 1,
                         "maximum": 4,
                         "description": "The piping calculation method, 1 to 4; absent for none."
+                      },
+                      "fixture_effectiveness": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "standard_flow",
+                          "low_flow",
+                          "user_defined",
+                          null
+                        ],
+                        "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                      },
+                      "fixture_effectiveness_value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "exclusiveMinimum": 0,
+                        "maximum": 1,
+                        "x-unit": "fraction",
+                        "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                       }
                     }
                   },
@@ -29331,6 +29654,29 @@ Result:
                 "minimum": 1,
                 "maximum": 4,
                 "description": "The piping calculation method, 1 to 4; absent for none."
+              },
+              "fixture_effectiveness": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "standard_flow",
+                  "low_flow",
+                  "user_defined",
+                  null
+                ],
+                "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+              },
+              "fixture_effectiveness_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "x-unit": "fraction",
+                "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
               }
             }
           },
@@ -30480,7 +30826,7 @@ Example params:
 
 ### `ph_composer.mechanical.preflight`
 
-Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump, or whose heating coverage is not 100%. Owner: `ph_composer.mechanical`.
+Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, a Hot Water Heater with an EF or UEF serving Building Segments with different electricity factors (blocking), and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump, or whose heating coverage is not 100%. Owner: `ph_composer.mechanical`.
 
 Refuses: only the `query` common set.
 
@@ -31599,7 +31945,7 @@ Result:
             "enthalpy_controlled",
             "always"
           ],
-          "description": "The ventilation heat exchanger's summer bypass."
+          "description": "The summer heat recovery mode: when the ventilation system's heat recovery runs in summer. always: whatever the weather, for units with no bypass. temperature_controlled and enthalpy_controlled: bypassed when outdoor air helps. none: never. Whether a unit has a bypass is the Ventilator's has_summer_bypass."
         },
         "ventilation_system_ach": {
           "type": [
@@ -31647,7 +31993,7 @@ Example params:
 
 ### `ph_composer.mechanical.segment_heat_pump.get`
 
-One Building Segment's heat pump settings: the share of its space heating its blended heat pump covers, null while it takes what the Electric Heaters leave. Owner: `ph_composer.mechanical`.
+One Building Segment's heat pump settings: the share of its space heating its blended heat pump covers, null while it takes what the Electric Heaters leave, and its dehumidification. Owner: `ph_composer.mechanical`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 
@@ -31692,7 +32038,9 @@ Result:
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "heating_coverage"
+        "heating_coverage",
+        "dehumidification",
+        "dehumidification_cop"
       ],
       "properties": {
         "heating_coverage": {
@@ -31704,9 +32052,22 @@ Result:
           "maximum": 1,
           "x-unit": "fraction",
           "description": "The share of the Segment's space heating its blended heat pump covers; null, the default, for what its Electric Heaters leave."
+        },
+        "dehumidification": {
+          "type": "boolean",
+          "description": "Whether its blended heat pump dehumidifies while it cools; true, the default. One that does not cool never does."
+        },
+        "dehumidification_cop": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "description": "Its COP for dehumidification; null, the default, for Phius's 1.2."
         }
       },
-      "description": "The stored payload when it is understood, else the default."
+      "description": "The stored payload when it is understood, with the default for each field it leaves out, else the defaults."
     },
     "stored": {
       "type": "boolean",
@@ -32505,6 +32866,13 @@ Result:
                         "x-unit": "C",
                         "description": "The outdoor temperature below which defrost runs."
                       },
+                      "has_summer_bypass": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                      },
                       "in_conditioned_space": {
                         "type": "boolean",
                         "description": "Whether the unit sits inside the thermal envelope."
@@ -32588,6 +32956,13 @@ Result:
                 "type": "number",
                 "x-unit": "C",
                 "description": "The outdoor temperature below which defrost runs."
+              },
+              "has_summer_bypass": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
               },
               "in_conditioned_space": {
                 "type": "boolean",
@@ -33013,6 +33388,13 @@ Result:
                         "x-unit": "C",
                         "description": "The outdoor temperature below which defrost runs."
                       },
+                      "has_summer_bypass": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                      },
                       "in_conditioned_space": {
                         "type": "boolean",
                         "description": "Whether the unit sits inside the thermal envelope."
@@ -33096,6 +33478,13 @@ Result:
                 "type": "number",
                 "x-unit": "C",
                 "description": "The outdoor temperature below which defrost runs."
+              },
+              "has_summer_bypass": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
               },
               "in_conditioned_space": {
                 "type": "boolean",
@@ -61624,7 +62013,7 @@ Example params:
 
 ### `ph_composer.zones.faces.assembly_choices`
 
-Current Assembly names, hints and colours. Owner: `ph_composer.zones`.
+Current Assembly names, hints, colours and thicknesses. Owner: `ph_composer.zones`.
 
 Refuses: only the `query` common set.
 
@@ -61658,7 +62047,8 @@ Result:
           "id",
           "name",
           "type",
-          "color"
+          "color",
+          "total_thickness_mm"
         ],
         "properties": {
           "id": {
@@ -61675,6 +62065,11 @@ Result:
           },
           "color": {
             "type": "string"
+          },
+          "total_thickness_mm": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "mm"
           }
         }
       }
@@ -66027,8 +66422,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -66178,8 +66575,10 @@ Params:
             "Outdoors",
             "Ground",
             "AttachedZone",
-            "Adiabatic"
-          ]
+            "Adiabatic",
+            "Surface"
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": "boolean"
@@ -66468,8 +66867,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -66631,8 +67032,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -67036,8 +67439,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -67199,8 +67604,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -67522,8 +67929,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -67685,8 +68094,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -67983,8 +68394,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -68146,8 +68559,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -68446,8 +68861,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -68609,8 +69026,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -68923,8 +69342,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -69086,8 +69507,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -69392,8 +69815,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -69555,8 +69980,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -69866,8 +70293,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -70029,8 +70458,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -70347,8 +70778,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -70510,8 +70943,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -70822,8 +71257,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -70985,8 +71422,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -71300,8 +71739,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -71463,8 +71904,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -71763,8 +72206,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -71926,8 +72371,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -72239,8 +72686,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -72402,8 +72851,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -72724,8 +73175,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -72887,8 +73340,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -73171,8 +73626,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -73327,8 +73784,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -73490,8 +73949,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -88115,7 +88576,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_heaters.create`
 
-Create one Hot Water Heater. Unless values give them, it is an electric heater covering all the System's hot water, in conditioned space. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at 8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat pump needs its energy factor. Owner: `ph_composer.mechanical`.
+Create one Hot Water Heater. Unless values give them, it is an electric heater covering all the System's hot water, in conditioned space, exported as electric resistance until it has an efficiency_rating and its efficiency_rating_value. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at 8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat pump needs its energy factor. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Hot Water Heater. Creates one version-owned definition.
 
@@ -88256,6 +88717,28 @@ Params:
                   "type": "boolean",
                   "description": "Whether the heater sits inside the thermal envelope."
                 },
+                "efficiency_rating": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ef",
+                    "uef_tank",
+                    "uef_tankless",
+                    null
+                  ],
+                  "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                },
+                "efficiency_rating_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                },
                 "total_system_perf_ratio": {
                   "type": [
                     "number",
@@ -88356,6 +88839,28 @@ Params:
         "in_conditioned_space": {
           "type": "boolean",
           "description": "Whether the heater sits inside the thermal envelope."
+        },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
         },
         "total_system_perf_ratio": {
           "type": [
@@ -88603,6 +89108,28 @@ Params:
                   "type": "boolean",
                   "description": "Whether the heater sits inside the thermal envelope."
                 },
+                "efficiency_rating": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ef",
+                    "uef_tank",
+                    "uef_tankless",
+                    null
+                  ],
+                  "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                },
+                "efficiency_rating_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                },
                 "total_system_perf_ratio": {
                   "type": [
                     "number",
@@ -88716,6 +89243,28 @@ Params:
             "null"
           ],
           "description": "Whether the heater sits inside the thermal envelope."
+        },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
         },
         "total_system_perf_ratio": {
           "type": [
@@ -89009,6 +89558,28 @@ Params:
           ],
           "description": "Whether the heater sits inside the thermal envelope."
         },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+        },
         "total_system_perf_ratio": {
           "type": [
             "number",
@@ -89191,6 +89762,28 @@ Params:
                   "type": "boolean",
                   "description": "Whether the heater sits inside the thermal envelope."
                 },
+                "efficiency_rating": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ef",
+                    "uef_tank",
+                    "uef_tankless",
+                    null
+                  ],
+                  "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+                },
+                "efficiency_rating_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+                },
                 "total_system_perf_ratio": {
                   "type": [
                     "number",
@@ -89305,6 +89898,28 @@ Params:
           ],
           "description": "Whether the heater sits inside the thermal envelope."
         },
+        "efficiency_rating": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ef",
+            "uef_tank",
+            "uef_tankless",
+            null
+          ],
+          "description": "What an electric heater is rated by, with its number in efficiency_rating_value: ef, uef_tank (the UEF of a heater with a tank) or uef_tankless. Absent for none, which exports as electric resistance."
+        },
+        "efficiency_rating_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An electric heater's EF or UEF as rated, above 0 and up to 1; a tank's UEF is converted to its EF at export. A heat pump has its own variants."
+        },
         "total_system_perf_ratio": {
           "type": [
             "number",
@@ -89394,7 +90009,7 @@ Example params:
 
 ### `ph_composer.mechanical.hot_water_systems.create`
 
-Create one Hot Water System. Unless values give them, its tap points and piping calculation method are absent. Owner: `ph_composer.mechanical`.
+Create one Hot Water System. Unless values give them, its tap points, piping calculation method and fixtures are absent. With no fixture choice it exports as low flow. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Hot Water System. Creates one version-owned definition.
 
@@ -89539,6 +90154,29 @@ Params:
                   "minimum": 1,
                   "maximum": 4,
                   "description": "The piping calculation method, 1 to 4; absent for none."
+                },
+                "fixture_effectiveness": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "standard_flow",
+                    "low_flow",
+                    "user_defined",
+                    null
+                  ],
+                  "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                },
+                "fixture_effectiveness_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "x-unit": "fraction",
+                  "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                 }
               }
             },
@@ -89598,6 +90236,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "The new Hot Water System's values; name is required and every other value takes its default."
@@ -89801,6 +90462,29 @@ Params:
                   "minimum": 1,
                   "maximum": 4,
                   "description": "The piping calculation method, 1 to 4; absent for none."
+                },
+                "fixture_effectiveness": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "standard_flow",
+                    "low_flow",
+                    "user_defined",
+                    null
+                  ],
+                  "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                },
+                "fixture_effectiveness_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "x-unit": "fraction",
+                  "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                 }
               }
             },
@@ -89860,6 +90544,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -90114,6 +90821,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "The values to change; any not given stay. Null removes an optional value."
@@ -90254,6 +90984,29 @@ Params:
                   "minimum": 1,
                   "maximum": 4,
                   "description": "The piping calculation method, 1 to 4; absent for none."
+                },
+                "fixture_effectiveness": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "standard_flow",
+                    "low_flow",
+                    "user_defined",
+                    null
+                  ],
+                  "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+                },
+                "fixture_effectiveness_value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "x-unit": "fraction",
+                  "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
                 }
               }
             },
@@ -90313,6 +91066,29 @@ Params:
           "minimum": 1,
           "maximum": 4,
           "description": "The piping calculation method, 1 to 4; absent for none."
+        },
+        "fixture_effectiveness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "standard_flow",
+            "low_flow",
+            "user_defined",
+            null
+          ],
+          "description": "The hot water fixtures: standard_flow (1.0), low_flow (0.95, EPA WaterSense fixtures) or user_defined, with its number; absent for no choice, which exports as low flow. It is exported with piping calculation methods 3 and 4 only."
+        },
+        "fixture_effectiveness_value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The effectiveness of user_defined fixtures, above 0 and up to 1; absent for any other choice."
         }
       },
       "description": "Any of the record's values as last read; if one changed since, the edit is refused as target.changed. {} skips the check."
@@ -93253,7 +94029,7 @@ Example params:
 
 ### `ph_composer.mechanical.ventilators.create`
 
-Create one Ventilator. Unless values give them, its unit values take honeybee-ph's defaults: quantity 1, no heat recovery, 0.55 Wh/m3, frost protection on below -5 C, in conditioned space, and the subsoil heat exchanger and preheated intake temperature absent. Owner: `ph_composer.mechanical`.
+Create one Ventilator. Unless values give them, its unit values take honeybee-ph's defaults: quantity 1, no heat recovery, 0.55 Wh/m3, frost protection on below -5 C, in conditioned space, and the summer bypass, the subsoil heat exchanger and the preheated intake temperature absent. A unit with no summer bypass entered exports as having one. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Ventilator. Creates one version-owned definition.
 
@@ -93402,6 +94178,13 @@ Params:
                   "x-unit": "C",
                   "description": "The outdoor temperature below which defrost runs."
                 },
+                "has_summer_bypass": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                },
                 "in_conditioned_space": {
                   "type": "boolean",
                   "description": "Whether the unit sits inside the thermal envelope."
@@ -93485,6 +94268,13 @@ Params:
           "type": "number",
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
+        },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": "boolean",
@@ -93716,6 +94506,13 @@ Params:
                   "x-unit": "C",
                   "description": "The outdoor temperature below which defrost runs."
                 },
+                "has_summer_bypass": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                },
                 "in_conditioned_space": {
                   "type": "boolean",
                   "description": "Whether the unit sits inside the thermal envelope."
@@ -93817,6 +94614,13 @@ Params:
           ],
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
+        },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": [
@@ -94118,6 +94922,13 @@ Params:
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
         },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+        },
         "in_conditioned_space": {
           "type": [
             "boolean",
@@ -94286,6 +95097,13 @@ Params:
                   "x-unit": "C",
                   "description": "The outdoor temperature below which defrost runs."
                 },
+                "has_summer_bypass": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                },
                 "in_conditioned_space": {
                   "type": "boolean",
                   "description": "Whether the unit sits inside the thermal envelope."
@@ -94387,6 +95205,13 @@ Params:
           ],
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
+        },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": [
@@ -129582,7 +130407,7 @@ Called with a context granted `setup`.
 
 ### `ph_composer.climate.folders.add`
 
-Add a climate data folder the user chooses in SketchUp, stored under the folder's own name. Refuses climate.folder_overlaps for a folder already listed, or inside or around one. Owner: `ph_composer.climate`.
+Add a climate data folder the user chooses in SketchUp, under the dataset name given. Refuses climate.folder_overlaps for a folder already listed, or inside or around one. Owner: `ph_composer.climate`.
 
 Needs the user: the panel or menu asks for a folder first. Any other caller passes `location`, the id of a location the user approved, or is refused with `access.user_required`.
 
@@ -129594,8 +130419,16 @@ Params:
 {
   "type": "object",
   "additionalProperties": false,
-  "required": [],
+  "required": [
+    "name"
+  ],
   "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The dataset name the Model and the Export report show."
+    },
     "location": {
       "type": "object",
       "additionalProperties": false,
@@ -129725,7 +130558,9 @@ Result:
 Example params:
 
 ```json
-{}
+{
+  "name": "Phius 2022"
+}
 ```
 
 ### `ph_composer.climate.folders.locate`
@@ -134251,8 +135086,10 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | --- | --- |
 | `mechanical.fan_quantity_not_in_metr` | A kitchen hood or dryer Fan of quantity above 1 serves an exported Zone. The pinned PHX writes METr one exhaust device per Building Segment with one Fan's flow and no quantity; its Power keeps the quantity. A user-defined Fan's flow is written times its quantity. A METr export warning only. |
 | `mechanical.fixture_route_allowances` | A Hot Water System has preliminary fixture route lengths. The export report gives their count and total, and only connected distribution routes enter HBJSON. |
+| `mechanical.hot_water_factors_differ` | A Hot Water Heater with an EF or UEF serves Building Segments that export different grid electricity factors. It carries one pair of them, so export blocks; give each Building Segment its own Hot Water System or the same factors. |
+| `mechanical.hot_water_fixtures_not_exported` | A Hot Water System's fixture choice does not reach WUFI-Passive and METr, because its calculation method carries none or another System of its Building Segment differs; the finding gives what they get. |
 | `mechanical.hot_water_heater_incomplete` | An annual Hot Water Heater needs its performance ratio; export blocks when its System serves an exported Zone. |
-| `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods; PHX then falls back to its default, so WUFI-Passive gets the floor method (4) and METr the unit method (3). |
+| `mechanical.hot_water_method_mixed` | Hot Water Systems of one Building Segment set different piping calculation methods, or one method with different fixtures; PHX then falls back to its default, so WUFI-Passive gets the floor method (4) and METr the unit method (3), both with low flow fixtures. |
 | `mechanical.hot_water_pooled` | More than one Hot Water System serves one Building Segment; WUFI-Passive and METr pool their tanks and heaters. |
 | `mechanical.hp_climate_missing` | Heat pumps serve Zones, and the Model's climate lacks its monthly mean air temperatures or its two design temperatures, so the blended heat pump is left out. |
 | `mechanical.hp_cooling_over_200kw` | A Building Segment's blended cooling is over 200 kW (682 kBtu/h); PH-Composer exports it as one system and PHX splits it for WUFI-Passive. |
@@ -134341,7 +135178,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `space.net_area_zero` | A Volume has no net floor area, so no height can be derived from a solid. |
 | `space.nothing_to_create` | None of the Faces given can become a Space. |
 | `space.number_duplicate` | Two Spaces in one Zone share a number. |
-| `space.offset_from_zone` | A Space's Floor Segments lie outside its Zone's extents; it exports as drawn. |
+| `space.offset_from_zone` | A Space's Floor Segments lie outside its Zone's extents by more than the Zone's wall thickness; it exports as drawn. |
 | `space.outside_version` | A Space is outside every Building Version, so no list shows it and no export carries it. ph_composer.spaces.adopt_outside moves it into the active version. |
 | `space.outside_zone` | A Space is hosted in no Zone. |
 | `space.position_unknown` | The Volume has no stored position to restore. |
@@ -134638,3 +135475,9 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.135 | 2026-12-16 | The Building Segment extension ph_composer.certification.segment takes phius_2024_core and phius_2024_zero as its program, exported as honeybee-ph's and METr's 9 and 10. The default stays phius_2021_core. |
 | 1.136 | 2026-12-16 | A piping run's display_name starts with its Piping group's name, as Unit A Trunk 1, in ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, not per Hot Water System. Identifiers are unchanged. |
 | 1.137 | 2026-12-16 | Each Building Segment exports the source energy and CO2e factors of its certification program, where PHX's defaults were written before: grid electricity is 2.014 for Phius 2024, 1.832 for Phius 2021 and 2.8 for Phius 2018. The extension ph_composer.certification.segment gains a number per fuel to enter in their place and energy_factor_source, each of which a payload may leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; and certification.energy_factor_mismatch and certification.energy_factor_not_published are new. |
+| 1.138 | 2026-12-16 | Hot Water System records add optional fixture_effectiveness (standard_flow, low_flow or user_defined) and fixture_effectiveness_value, above 0 and up to 1. ph_composer.mechanical.hot_water_systems.list and .all and ph_composer.mechanical.preflight add mechanical.hot_water_fixtures_not_exported for a choice WUFI-Passive and METr do not get; mechanical.hot_water_method_mixed also covers Systems of one method with different fixtures; and the export's hot_water rows add segment, piping_calc_method, the fixtures written and fixture_choice. |
+| 1.139 | 2026-12-16 | Ventilator records add optional has_summer_bypass, whether the unit has a summer bypass; one with no value exports as having one. The export's ventilation rows add has_summer_bypass as written and summer_bypass_entered. The Building Segment's summer_bypass_mode is unchanged, and is described as the summer heat recovery mode it is. |
+| 1.140 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. adjacency_state stays current when a straight edge of a paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already had one. |
+| 1.141 | 2026-12-16 | Hot Water Heater records of variant electric add optional efficiency_rating (ef, uef_tank or uef_tankless) and efficiency_rating_value, above 0 and up to 1, and Heater rows add rated, the EF and performance ratio they export. Such a heater exports as honeybee-ph's user-defined one, with its Building Segment's grid electricity factors; mechanical.hot_water_factors_differ blocks one that serves Segments with different factors. The export's hot_water rows add rated_heaters, and ph_composer.mechanical requires ph_composer.certification. |
+| 1.142 | 2026-12-16 | An Assembly's exterior_condition may be Surface, an interior Assembly with an indoor film on both sides. ph_composer.climate.folders.add needs the dataset name. space.offset_from_zone allows the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known. ph_composer.zones.faces.assembly_choices rows add total_thickness_mm, the Zones section's projection adds each Zone's wall_thickness_m, and the Assemblies section registers a projection of each Assembly's thickness. |
+| 1.143 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification (true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); a payload without them stays valid and reads the defaults. A blended heat pump that cools now exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives it as result.export.dehumidification, and the export's heat_pumps rows add dehumidification_used, dehumidification_cop and dehumidification_cop_entered. |

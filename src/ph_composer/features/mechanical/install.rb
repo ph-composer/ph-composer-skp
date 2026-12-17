@@ -2,7 +2,8 @@
 
 # One feature owns the mechanical equipment a Zone's Room carries in the energy model: the equipment families'
 # catalogs, which Zones each item serves, and their export. It requires Zones and Spaces, Programs, whose Zone flow
-# the airflow balance counts for a By Program Zone, and Climate, whose climate the blended heat pump reads; no file of
+# the airflow balance counts for a By Program Zone, Climate, whose climate the blended heat pump reads, and
+# Certification, whose grid electricity factors a Hot Water Heater with an EF or UEF exports with; no file of
 # theirs names it, nor does any other feature's but one that requires Mechanical and so sits above it
 # (context/EXTENSIBILITY.md, "Organization and dependencies").
 #
@@ -11,8 +12,10 @@
 #
 #   ventilators/    the Ventilator kind, its operations and its reads
 #   catalog_operations.rb  create, update, duplicate and delete, which every flat catalog shares
-#   hot_water/      the Hot Water System, Heater and Tank kinds, their operations and reads, and the pure tank slotting
-#   heat_pumps/     the outdoor and indoor models and units, their operations and reads, and the pure blend
+#   hot_water/      the Hot Water System, Heater and Tank kinds, their operations and reads, the pure tank slotting and
+#                   the fixture setting a Building Segment's Systems give, and what an electric heater's EF or UEF gives
+#   heat_pumps/     the outdoor and indoor models and units, their operations and reads, the pure blend and its
+#                   dehumidification
 #   electric_heaters/  the Electric Heater kind and its reads (its operations are the shared catalog's)
 #   pumps/          the Pump kind, the usage profile its type gives, and its reads (its operations are the shared
 #                   catalog's)
@@ -27,6 +30,7 @@
 #   export.rb            the Ventilator export section, which claims the Serves payload for the feature, and its report
 #   hot_water_plan.rb    the hot water export worked out in pure Ruby: its pairs, tank slots and findings
 #   hot_water_export.rb  the hot water export section
+#   hot_water_report.rb  the export report's Hot water fixtures and Rated electric water heaters sections
 #   heat_pump_plan.rb    the blended heat pump per Building Segment worked out in pure Ruby: its pairs and findings
 #   heat_pump_reads.rb   the heat pump tables' Zones, counts and findings, and the Blended result
 #   heat_pump_export.rb  the heat pump export section
@@ -38,6 +42,7 @@
 #   fan_export.rb        the Fan export section
 #   heating_coverage.rb  who covers each Building Segment's space heating, its heat pump or its Electric Heaters
 #   heating_report.rb    the export report's Space heating section
+#   dehumidification_report.rb  the export report's Dehumidification section
 #   segment/             a Building Segment's mechanical settings and heat pump settings: each an extension on the
 #                        Segment record with its defaults and read, and whether the cooling switch agrees with the
 #                        blended heat pump
@@ -49,7 +54,9 @@ require_relative "ventilators/schema"
 require_relative "ventilators/operations"
 require_relative "ventilators/reads"
 require_relative "catalog_operations"
+require_relative "hot_water/fixtures"
 require_relative "hot_water/systems"
+require_relative "hot_water/efficiency_rating"
 require_relative "hot_water/heaters"
 require_relative "hot_water/tanks"
 require_relative "hot_water/slotting"
@@ -57,6 +64,7 @@ require_relative "hot_water/operations"
 require_relative "hot_water/reads"
 require_relative "heat_pumps/outdoor_equipment"
 require_relative "heat_pumps/units"
+require_relative "heat_pumps/dehumidification"
 require_relative "heat_pumps/blend"
 require_relative "heat_pumps/operations"
 require_relative "electric_heaters/schema"
@@ -79,6 +87,7 @@ require_relative "export_zones"
 require_relative "ventilation_plan"
 require_relative "export"
 require_relative "hot_water_plan"
+require_relative "hot_water_report"
 require_relative "hot_water_export"
 require_relative "declarations/electric_heaters"
 require_relative "electric_heater_plan"
@@ -91,6 +100,7 @@ require_relative "heat_pumps/reads"
 require_relative "heat_pump_reads"
 require_relative "declarations/heat_pumps"
 require_relative "heating_report"
+require_relative "dehumidification_report"
 require_relative "heat_pump_export"
 require_relative "declarations/pumps"
 require_relative "pump_plan"
@@ -112,7 +122,8 @@ module PhComposer
     def install(registry)
       feature = registry.feature(FEATURE_ID, :contract_version => 1,
                                              :requires => %w[ph_composer.zones ph_composer.spaces
-                                                             ph_composer.programs ph_composer.climate])
+                                                             ph_composer.programs ph_composer.climate
+                                                             ph_composer.certification])
       ServesRegistration.install(feature)
       VentilatorRegistration.install(feature)
       HotWaterRegistration.install(feature)

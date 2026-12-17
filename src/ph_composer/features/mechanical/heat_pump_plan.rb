@@ -14,7 +14,7 @@ module PhComposer
     # same values under the Segment's identifier, so honeybee-ph reloads one system on every served Room and PHX
     # keys one device. A Segment exports its blend whole, however large: PHX splits cooling over WUFI-Passive's
     # limit, and the note says so. Its heating coverage is what the Segment's Electric Heaters leave, or the share
-    # entered on the Segment (HeatingCoverage).
+    # entered on the Segment (HeatingCoverage), and it dehumidifies as the Segment's settings say.
     module HeatPumpPlan
       SLOT = "hp_indoor_unit_ids"
       Finding = ExportZones::Finding
@@ -32,9 +32,10 @@ module PhComposer
       # `indoor_units` map each stored record's id to its values with its name. `climate` is a Blend::Climate, or
       # the sentence saying why the Model's climate cannot be read for a blend. `unreadable` are ids of stored
       # records that cannot be read, which the caller reports itself. `heater_pairs` are ElectricHeaterPlan's pairs,
-      # and `shares` the heating coverage entered on each Building Segment, by the Segment's id.
+      # and `settings` each Building Segment's heat pump settings (SegmentHeatPump.values) by the Segment's id; one
+      # with none reads the defaults.
       def call(zones:, outdoor_equipment:, outdoor_units:, indoor_units:, climate:, unreadable: [], heater_pairs: [],
-               shares: {})
+               settings: {})
         exported, left_out = zones.sort_by(&:id).partition(&:exported)
         found = zone_findings(exported, indoor_units, unreadable) + unit_findings(exported, left_out, outdoor_units,
                                                                                   indoor_units)
@@ -49,13 +50,11 @@ module PhComposer
                                :message => "#{climate} The blended heat pump is left out of the export.")
           blends = []
         else
-          coverages = segments.to_h do |entry|
-            [entry.name, HeatingCoverage.heat_pump(heated.fetch(entry.name, 0.0), shares[entry.id])]
-          end
-          blends, more = blend_segments(segments, outdoor_equipment, outdoor_units, climate, coverages)
+          inputs = segments.to_h { |entry| [entry.name, blend_inputs(entry, heated, settings)] }
+          blends, more = blend_segments(segments, outdoor_equipment, outdoor_units, climate, inputs)
           found.concat(more)
         end
-        coverage = coverage(exported, blends, heated, shares)
+        coverage = coverage(exported, blends, heated, settings)
         by_segment = coverage.to_h { |row| [row.segment, row] }
         blends = blends.map do |blend|
           blend.merge("heating_coverage" => HeatingCoverage.read(by_segment.fetch(blend.fetch("segment"))))
@@ -64,15 +63,28 @@ module PhComposer
                  :findings => found)
       end
 
+      # One Segment's heat pump settings from `settings`, or the defaults.
+      def settings_of(segment_id, settings)
+        settings.fetch(segment_id, SegmentHeatPump::DEFAULTS)
+      end
+
+      # What a Segment gives its blend besides the outdoor models: its share of the heating and its dehumidification.
+      def blend_inputs(entry, heated, settings)
+        own = settings_of(entry.id, settings)
+        share = HeatingCoverage.heat_pump(heated.fetch(entry.name, 0.0), own.fetch(SegmentHeatPump::COVERAGE))
+        { :heating_coverage => share, :dehumidification => own.slice(*HeatPumps::Dehumidification::FIELDS) }
+      end
+
       # Each exported Segment's heating coverage, for the ones a blend or an Electric Heater heats.
-      def coverage(exported, blends, heated, shares)
+      def coverage(exported, blends, heated, settings)
         blended = blends.map { |blend| blend.fetch("segment") }
         exported.uniq(&:segment).sort_by { |zone| zone.segment.to_s }.filter_map do |zone|
           name = zone.segment
           next unless blended.include?(name) || heated.key?(name)
 
           HeatingCoverage.row(:segment => name, :segment_id => zone.segment_id,
-                              :electric_heaters => heated.fetch(name, 0.0), :entered => shares[zone.segment_id],
+                              :electric_heaters => heated.fetch(name, 0.0),
+                              :entered => settings_of(zone.segment_id, settings).fetch(SegmentHeatPump::COVERAGE),
                               :heat_pump => blended.include?(name))
         end
       end
@@ -120,15 +132,15 @@ module PhComposer
         end
       end
 
-      # Each Segment's blend from the complete outdoor models its outdoor units install, with its share of the
-      # heating from `coverages` by Segment name, and the notes it gives.
-      def blend_segments(segments, outdoor_equipment, outdoor_units, climate, coverages)
+      # Each Segment's blend from the complete outdoor models its outdoor units install, with its `blend_inputs` from
+      # `inputs` by Segment name, and the notes it gives.
+      def blend_segments(segments, outdoor_equipment, outdoor_units, climate, inputs)
         notes = []
         blends = segments.filter_map do |entry|
           blend_rows = rows(entry.outdoor_unit_ids, outdoor_equipment, outdoor_units)
           next if blend_rows.empty?
 
-          result = HeatPumps::Blend.call(blend_rows, climate, :heating_coverage => coverages.fetch(entry.name))
+          result = HeatPumps::Blend.call(blend_rows, climate, **inputs.fetch(entry.name))
           blend = blend_entry(entry, blend_rows, result)
           heats = heating?(result)
           notes.concat(weightless(entry.name, result, heats))

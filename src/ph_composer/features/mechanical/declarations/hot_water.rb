@@ -25,12 +25,16 @@ module PhComposer
       SYSTEM_REFERENCE = "The Hot Water System it belongs to, which must exist."
       FINDINGS = ServesRegistration::FINDINGS
       COUNT = { "type" => "integer", "minimum" => 0 }.freeze
+      RATED = Shapes.described(Shapes.object({
+        "energy_factor" => Shapes.described({ "type" => "number" }, "Its EF; a tank's is converted from its UEF."),
+        "performance_ratio" => Shapes.described({ "type" => "number" }, "1 over that EF, which the export writes.")
+      }).merge("type" => %w[object null]), "What an electric heater's rating exports; null with none.").freeze
       ROWS = {
         SYSTEMS.id => Shapes.with(Shapes.row(SYSTEMS), ServesRegistration::SERVED.merge(
           "heater_count" => Shapes.described(COUNT, "How many readable Heaters name it."),
           "tank_count" => Shapes.described(COUNT, "How many readable Tanks name it.")
         )),
-        HEATERS.id => Shapes.with(Shapes.row(HEATERS), "findings" => FINDINGS),
+        HEATERS.id => Shapes.with(Shapes.row(HEATERS), "findings" => FINDINGS, "rated" => RATED),
         TANKS.id => Shapes.with(Shapes.row(TANKS), {
           "slot" => Shapes.described({ "type" => %w[string null],
                                        "enum" => HotWater::Slotting::SLOTS + [nil] },
@@ -40,9 +44,11 @@ module PhComposer
         })
       }.freeze
       DESCRIPTIONS = {
-        SYSTEMS.id => "Unless values give them, its tap points and piping calculation method are absent.",
+        SYSTEMS.id => "Unless values give them, its tap points, piping calculation method and fixtures " \
+                      "are absent. With no fixture choice it exports as low flow.",
         HEATERS.id => "Unless values give them, it is an electric heater covering all the System's hot water, in " \
-                      "conditioned space. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at " \
+                      "conditioned space, exported as electric resistance until it has an efficiency_rating and its " \
+                      "efficiency_rating_value. A monthly heat pump takes honeybee-ph's COP 2.5 at -8.333 C and at " \
                       "8.333 C. An annual heat pump can be saved before its ratio is known; an inside heat " \
                       "pump needs its energy factor.",
         TANKS.id => "Unless values give them, it is one 300 L storage tank for hot water only in conditioned space, " \
@@ -107,9 +113,10 @@ module PhComposer
         case kind
         when SYSTEMS then ", with export readiness, the Zones each serves, its Heater and Tank counts and findings, " \
                           "among them the Building Segment pooling note and piping calculation methods that disagree " \
-                          "within one Building Segment"
+                          "within one Building Segment and fixture choices the export does not write"
         when TANKS then ", with export readiness and the System tank slot each fills"
-        else ", with export readiness and any missing annual performance finding"
+        else ", with export readiness, any missing annual performance finding and what an electric heater's EF or " \
+             "UEF exports"
         end
       end
 
@@ -128,8 +135,8 @@ module PhComposer
         members = HotWater::Reads.system_extra(request)
         systems = HotWater::Reads.members(request.engine, SYSTEMS.id).to_h { |record| [record.fetch("id"), record] }
         exported = ExportZones.live(zones).select(&:exported)
-        noted = (HotWaterPlan.pooled(exported, systems) + HotWaterPlan.mixed_methods(exported, systems))
-                .group_by(&:record_id)
+        noted = (HotWaterPlan.pooled(exported, systems) + HotWaterPlan.mixed_methods(exported, systems) +
+                 HotWaterPlan.fixtures_not_exported(exported, systems)).group_by(&:record_id)
         lambda do |record|
           notes = noted.fetch(record.fetch("id"), []).map { |found| Codes.finding(found.code, "info", found.message) }
           served = usage.call(record)

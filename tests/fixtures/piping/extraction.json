@@ -131,12 +131,14 @@
     },
     "ph_composer.mechanical.export.heat_pumps": {
       "records": [],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [
         {
           "display_name": "HWS-1",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
           "heaters": [],
           "id": "hws_FIXED0000002_zon_AAAAAAAAAAAA",
           "item_id": "hws_FIXED0000002",
@@ -151,6 +153,8 @@
         },
         {
           "display_name": "HWS-1",
+          "fixture_effectiveness": null,
+          "fixture_effectiveness_value": null,
           "heaters": [],
           "id": "hws_FIXED0000002_zon_BBBBBBBBBBBB",
           "item_id": "hws_FIXED0000002",

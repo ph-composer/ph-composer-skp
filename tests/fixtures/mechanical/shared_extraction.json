@@ -131,7 +131,7 @@
     },
     "ph_composer.mechanical.export.heat_pumps": {
       "records": [],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [],
@@ -163,6 +163,7 @@
           "display_name": "ERV-1",
           "electric_efficiency_wh_m3": 0.45,
           "frost_protection_reqd": true,
+          "has_summer_bypass": true,
           "id": "vnt_FIXED0000001_zon_AAAAAAAAAAAA",
           "in_conditioned_space": true,
           "item_id": "vnt_FIXED0000001",
@@ -171,6 +172,7 @@
           "quantity": 1,
           "sensible_heat_recovery": 0.85,
           "subsoil_heat_exchange_efficiency": null,
+          "summer_bypass_entered": false,
           "system_identifier": "vnt_FIXED0000001",
           "temperature_below_defrost_used_c": -5.0,
           "unit_identifier": "vnt_FIXED0000001_unit",
@@ -180,6 +182,7 @@
           "display_name": "ERV-1",
           "electric_efficiency_wh_m3": 0.45,
           "frost_protection_reqd": true,
+          "has_summer_bypass": true,
           "id": "vnt_FIXED0000001_zon_BBBBBBBBBBBB",
           "in_conditioned_space": true,
           "item_id": "vnt_FIXED0000001",
@@ -188,6 +191,7 @@
           "quantity": 1,
           "sensible_heat_recovery": 0.85,
           "subsoil_heat_exchange_efficiency": null,
+          "summer_bypass_entered": false,
           "system_identifier": "vnt_FIXED0000001",
           "temperature_below_defrost_used_c": -5.0,
           "unit_identifier": "vnt_FIXED0000001_unit",

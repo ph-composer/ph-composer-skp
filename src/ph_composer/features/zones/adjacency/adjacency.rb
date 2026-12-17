@@ -217,7 +217,11 @@ module PhComposer
                 next
               end
               check_scope!(left, right, in_scope)
-              matches << { :left => left, :right => right, :overlap => result }
+              # Two Faces can share several separate regions, and each one becomes a pair.
+              result.regions_m.each_with_index do |region, number|
+                matches << { :left => left, :right => right, :overlap => result, :region_m => region,
+                             :region_number => number }
+              end
             end
           end
         end
@@ -240,32 +244,48 @@ module PhComposer
       end
 
       # Match components share original Faces. Accept a component only when every original Face
-      # has a complete, disjoint partition; otherwise none of its pairs is written.
+      # has a complete, disjoint partition; otherwise none of its pairs is written. A concave or holed
+      # neighbour must not cost the others their pairs, so a refused component is tried again without it.
       def resolve_contested(matches, findings)
         accepted = []
         partitions = {}
         components(matches).each do |group|
-          if group.length == 1
+          unless partitioned?(group)
             accepted.concat(group)
             next
           end
 
           # Each original Face in the component, with every shared region the component cuts from it.
           cuts = group.flat_map do |match|
-            [:left, :right].map { |name| { :side => match.fetch(name), :polygon_m => match.fetch(:overlap).polygon_m } }
+            [:left, :right].map { |name| { :side => match.fetch(name), :region_m => match.fetch(:region_m) } }
           end
+          laid_over, others = group.partition { |match| match.fetch(:overlap).partition }
           group_partitions = cuts.group_by { |cut| face_key(cut.fetch(:side)) }.to_h do |key, face_cuts|
             geometry = face_cuts.first.fetch(:side).fetch(:geometry)
-            [key, Overlap.partition(geometry, face_cuts.map { |cut| cut.fetch(:polygon_m) })]
+            [key, Overlap.partition(geometry, face_cuts.map { |cut| cut.fetch(:region_m) },
+                                    :laid_over => laid_over.any?)]
           end
-          if group_partitions.values.any?(&:nil?)
-            findings << multiple_neighbours(group)
-          else
+          if group_partitions.values.none?(&:nil?)
             accepted.concat(group)
             partitions.merge!(group_partitions)
+            next
           end
+
+          findings << multiple_neighbours(laid_over.empty? ? group : laid_over)
+          next if laid_over.empty?
+
+          kept, kept_partitions = resolve_contested(others, findings)
+          accepted.concat(kept)
+          partitions.merge!(kept_partitions)
         end
         [accepted, partitions]
+      end
+
+      # Whether a connected group of matches is planned per Face: a Face in it has several shared
+      # regions, or one that is cut from a concave or holed outline.
+      def partitioned?(group)
+        overlap = group.first.fetch(:overlap)
+        group.length > 1 || (overlap.kind == :partial && overlap.partition == true)
       end
 
       def components(matches)
@@ -349,10 +369,13 @@ module PhComposer
           [pair_id]
       end
 
-      # A pair's id derives from its two Face ids alone, in either order, so a full match, a cut and a
-      # partition all name the same pair the same way.
-      def pair_id_for(left, right)
-        Records::Identity.derived("adj", "faces" => [left, right].map { |side| side.fetch(:record).fetch("id") }.sort)
+      # A pair's id derives from its two Face ids, in either order, so a full match, a cut and a
+      # partition all name the same pair the same way. The second and later regions two Faces share
+      # add their number, so each region's pair has its own id.
+      def pair_id_for(left, right, region_number = 0)
+        seed = { "faces" => [left, right].map { |side| side.fetch(:record).fetch("id") }.sort }
+        seed["region"] = region_number if region_number.positive?
+        Records::Identity.derived("adj", seed)
       end
 
       def state(scope_or_model, occurrence, record, index: nil)
@@ -372,8 +395,8 @@ module PhComposer
         other_record = Faces::FACE_STORE.read(counterpart.entity)
         return "unresolved" unless other_record && reciprocal?(record, Faces::Schema.validate!(other_record))
 
-        digests = [occurrence, counterpart].map { |side| FaceCapture.call(side.entity, side.transform).digest }
-        geometry_current?(record, other_record, *digests) ? "current" : "stale"
+        geometries = [occurrence, counterpart].map { |side| FaceCapture.call(side.entity, side.transform) }
+        geometry_current?(record, other_record, *geometries) ? "current" : "stale"
       rescue CodedError
         "unresolved"
       end
@@ -384,7 +407,7 @@ module PhComposer
         reciprocal?(left_record, right_record) &&
           endpoint_path(left_record.dig("adjacency", "self")) == left_entry.path &&
           endpoint_path(right_record.dig("adjacency", "self")) == right_entry.path &&
-          geometry_current?(left_record, right_record, left_entry.geometry.digest, right_entry.geometry.digest)
+          geometry_current?(left_record, right_record, left_entry.geometry, right_entry.geometry)
       end
 
       # Whether two Face records are the two ends of one Surface pair: both Surface, one pair id, and
@@ -400,16 +423,25 @@ module PhComposer
           right.dig("counterpart", "entity_id") == left_record["id"]
       end
 
-      # Whether both ends' geometry stamps, of themselves and of each other, match these digests.
-      def geometry_current?(left_record, right_record, left_digest, right_digest)
+      # Whether both ends' geometry stamps, of themselves and of each other, match these Faces.
+      def geometry_current?(left_record, right_record, left_geometry, right_geometry)
         left = left_record["adjacency"]
         right = right_record["adjacency"]
-        left.dig("self_geometry", "digest") == left_digest &&
-          left.dig("counterpart_geometry", "digest") == right_digest &&
-          right.dig("self_geometry", "digest") == right_digest &&
-          right.dig("counterpart_geometry", "digest") == left_digest
+        stamped?(left_geometry, left.dig("self_geometry", "digest"), right.dig("counterpart_geometry", "digest")) &&
+          stamped?(right_geometry, right.dig("self_geometry", "digest"), left.dig("counterpart_geometry", "digest"))
       end
-      private_class_method :geometry_current?
+
+      # A stamp names a Face by its corners. Earlier versions stamped every vertex, so that digest still
+      # counts; the two differ only where a straight edge has a vertex on it.
+      def stamped?(geometry, *stored)
+        stored.uniq == [geometry.digest] || stored.uniq == [FaceGeometry.outline_digest(geometry)]
+      end
+      private_class_method :geometry_current?, :stamped?
+
+      # What a pair stores of one Face, to tell later whether its outline has changed.
+      def geometry_stamp(geometry)
+        { "digest" => FaceGeometry.outline_digest(geometry), "area_m2" => geometry.area_m2 }
+      end
 
       # The two FaceRecordUpdates that retire a Surface pair: this Face's, then its counterpart's.
       def retirement_pair(model, occurrence, record, index: nil)
@@ -482,7 +514,7 @@ module PhComposer
         reciprocal?(left_record, right_record) &&
           left_record.dig("adjacency", "self") == left_reference &&
           right_record.dig("adjacency", "self") == right_reference &&
-          geometry_current?(left_record, right_record, left.fetch(:geometry).digest, right.fetch(:geometry).digest)
+          geometry_current?(left_record, right_record, left.fetch(:geometry), right.fetch(:geometry))
       end
       private_class_method :current_pair?
 
@@ -500,11 +532,6 @@ module PhComposer
         Faces::Schema.validate!(result)
       end
       private_class_method :with_pair
-
-      def geometry_stamp(geometry)
-        { "digest" => geometry.digest, "area_m2" => geometry.area_m2 }
-      end
-      private_class_method :geometry_stamp
 
       def retired(record)
         result = Faces::Schema.leave_pair!(DeepCopy.call(record))

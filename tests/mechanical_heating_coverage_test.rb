@@ -10,8 +10,9 @@ require_relative "support/zone_options"
 # Each Building Segment's heating coverage. First the pure split: what the Electric Heaters leave the blended heat
 # pump, as the decimals entered, and the findings. Then the whole path over Zones A and B in Main and Zone C in
 # Annex, each Segment with the same heat pump model: EH-1 (10%) serves all three Zones and EH-2 (20%) Zone B, so
-# Main's heat pump takes 70% and Annex's the 90% entered. The golden feeds the PHX round trip, which reads the
-# numbers METr gets (tests/python/test_heating_coverage_phx_round_trip.py).
+# Main's heat pump takes 70% and Annex's the 90% entered. The settings that hold the entered share also hold the heat
+# pump's dehumidification: Main's is Phius's default and Annex's COP 1.5 is entered. The golden feeds the PHX round
+# trip, which reads the numbers METr and WUFI-Passive get (tests/python/test_heating_coverage_phx_round_trip.py).
 class MechanicalHeatingCoverageTest < PhComposerTestCase
   include BoxZoneFixtures
   include ConstructionExportFixtures
@@ -27,6 +28,7 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
   READ = M::SegmentRegistration::HEAT_PUMP_READ
   CODE = M::Codes::SEGMENT_HEATING_COVERAGE
   PREFIX = "ph_composer.mechanical"
+  DEHUMIDIFICATION = %w[used annual_cop cop_entered].freeze
   GOLDEN = File.join(TESTS_ROOT, "fixtures", "mechanical", "heating_coverage_extraction.json")
   ODU = { "name" => "ODU-A", "heating_cap_17f_kw" => 6.4, "heating_cap_47f_kw" => 7.3, "cop_17f" => 2.4,
           "cop_47f" => 3.9, "cooling_rating_mode" => "ieer", "cooling_cap_95f_kw" => 6.4, "ieer" => 20.0 }.freeze
@@ -83,9 +85,10 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
 
   def test_each_segment_exports_its_own_split_and_owns_the_golden
     reference
-    completed(save("Annex", 0.9))
+    completed(save("Annex", 0.9, "dehumidification_cop" => 1.5))
     extraction = extract
     assert_equal({ "Main" => 0.7, "Annex" => 0.9 }, heat_pump_shares(extraction))
+    assert_equal({ "Main" => [true, 1.2, false], "Annex" => [true, 1.5, true] }, dehumidification(extraction))
     cooling = extraction.document.dig("sections", M::HeatPumpExport::SECTION, "records").map { |row| row["cooling"] }
     assert_equal [1.0], cooling.map { |row| row.fetch("percent_coverage") }.uniq, "heaters take nothing from cooling"
     assert_empty coverage_rows
@@ -111,7 +114,7 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
     operations = @model.operations.length
     completed(save("Main", 0.5))
     assert_equal operations + 1, @model.operations.length
-    assert_equal({ "id" => main, "values" => { "heating_coverage" => 0.5 }, "stored" => true,
+    assert_equal({ "id" => main, "values" => S::DEFAULTS.merge("heating_coverage" => 0.5), "stored" => true,
                    "extension_status" => "understood" }, query(READ, "id" => main))
     assert_equal [[CODE, main, false]], coverage_rows.map { |row| row.values_at("code", "object_id", "blocks_export") }
     extraction = extract
@@ -121,6 +124,39 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
     assert_equal [[CODE, "warning", main]], found.map { |row| row.values_at("code", "severity", "object_id") }
     @model.undo
     assert_empty coverage_rows
+  end
+
+  def test_dehumidification_is_turned_off_undone_and_refused_out_of_range
+    reference
+    main = segment_id("Main")
+    [{ "dehumidification" => "on" }, { "dehumidification" => nil }, { "dehumidification_cop" => 0 },
+     { "dehumidification_cop" => 20.1 }, { "dehumidification_cop" => "1.2" }, { "useful_heat_loss" => true }]
+      .each do |fields|
+      assert_equal %w[refused validation.failed], save("Main", nil, fields).values_at("status", "code"), fields.inspect
+    end
+    assert_equal false, query(READ, "id" => main).fetch("stored")
+
+    completed(save("Main", nil, "dehumidification" => false, "dehumidification_cop" => 20))
+    assert_equal({ "Main" => [false, 20.0, true], "Annex" => [true, 1.2, false] }, dehumidification(extract))
+    blended = query("#{PREFIX}.heat_pumps.blended").fetch("segments").to_h do |row|
+      [row.fetch("segment"), row.dig("result", "export", "dehumidification").values_at(*DEHUMIDIFICATION)]
+    end
+    assert_equal dehumidification(extract), blended, "the Blended result gives what the export writes"
+    @model.undo
+    assert_equal [true, 1.2, false], dehumidification(extract).fetch("Main")
+  end
+
+  def test_settings_stored_before_dehumidification_stay_understood_and_export_the_default
+    reference
+    main = segment_id("Main")
+    stored = O::SEGMENTS.store.read(@model, main)
+    envelope = { "schema_version" => 1, "payload" => { "heating_coverage" => 0.7 } }
+    O::SEGMENTS.store.write(@model, stored.merge("extension_data" => { S::NAMESPACE => envelope }))
+    assert_equal [S::DEFAULTS.merge("heating_coverage" => 0.7), true, "understood"],
+                 query(READ, "id" => main).values_at("values", "stored", "extension_status")
+    extraction = extract
+    assert_equal 0.7, heat_pump_shares(extraction).fetch("Main")
+    assert_equal [true, 1.2, false], dehumidification(extraction).fetch("Main")
   end
 
   def test_a_payload_this_version_cannot_read_blocks_the_export_and_reads_as_automatic
@@ -160,10 +196,25 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
     heater = { "segment" => "Main", "identifier" => "eh-1", "percent_coverage" => 0.1 }
     rows = [heater, heater, heater.merge("identifier" => "eh-2", "percent_coverage" => 0.2),
             heater.merge("segment" => "Annex")]
-    html = report([pump, pump], rows).first
+    html = M::HeatingReport.report(result([pump, pump], rows), "ip").first
     assert_includes html, "<tr><td>Annex</td><td>None</td><td>10%</td><td>10%</td></tr>"
     assert_includes html, "<tr><td>Main</td><td>70%</td><td>30%</td><td>100%</td></tr>"
-    assert_empty report([], [])
+    assert_empty M::HeatPumpExport.report(result([], []), "ip")
+  end
+
+  def test_the_report_says_what_each_heat_pump_dehumidifies_at
+    pump = { "system_identifier" => "a", "segment" => "Annex", "cooling_used" => true, "dehumidification_used" => true,
+             "dehumidification_cop" => 1.2, "dehumidification_cop_entered" => false, "percent_coverage" => 1.0 }
+    pumps = [pump.merge("system_identifier" => "m", "segment" => "Main", "dehumidification_cop_entered" => true,
+                        "dehumidification_cop" => 1.5), pump, pump,
+             pump.merge("system_identifier" => "o", "segment" => "Offices", "dehumidification_used" => false),
+             pump.merge("system_identifier" => "p", "segment" => "Plant", "dehumidification_used" => false,
+                        "cooling_used" => false)]
+    html = M::HeatPumpExport.report(result(pumps, []), "ip").last
+    assert_includes html, "<tr><td>Annex</td><td>On</td><td>1.2 (Phius default)</td></tr>" \
+                          "<tr><td>Main</td><td>On</td><td>1.5</td></tr>" \
+                          "<tr><td>Offices</td><td>Off</td><td></td></tr>" \
+                          "<tr><td>Plant</td><td>None, its heat pump does not cool</td><td></td></tr>"
   end
 
   private
@@ -173,11 +224,12 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
           :heat_pump => pump)
   end
 
-  def report(pumps, heaters)
+  # The result view the heat pump export's report reads.
+  def result(pumps, heaters)
     contributor = PhComposer::Registry.current.export_contributors.fetch(M::HeatPumpExport::SECTION)
-    result = { M::HeatPumpExport::SECTION => { "heat_pumps" => pumps },
-               M::ElectricHeaterExport::SECTION => { "electric_heaters" => heaters } }
-    M::HeatingReport.report(PhComposer::Export::ResultView.new(result, contributor), "ip")
+    sections = { M::HeatPumpExport::SECTION => { "heat_pumps" => pumps },
+                 M::ElectricHeaterExport::SECTION => { "electric_heaters" => heaters } }
+    PhComposer::Export::ResultView.new(sections, contributor)
   end
 
   def reference(climate: true)
@@ -222,7 +274,7 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
     completed(invoke("#{PREFIX}.serves.assign", "zones" => targets, "slot" => slot, "item_id" => @ids.fetch(item)))
   end
 
-  def save(name, share)
+  def save(name, share, dehumidification = {})
     all = query("#{O::PREFIX}.all")
     row = all.fetch("building_segments").find { |candidate| candidate.dig("values", "name") == name }
     default_id = all.fetch("default_segment_id")
@@ -230,7 +282,9 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
     invoke(O::SegmentSettings::SAVE, "id" => row.fetch("id"), "values" => values, "expected_values" => values,
                                      "default" => default_id == row.fetch("id"),
                                      "expected_default_segment_id" => default_id,
-                                     "extension_payloads" => { S::NAMESPACE => { "heating_coverage" => share } },
+                                     "extension_payloads" => {
+                                       S::NAMESPACE => { "heating_coverage" => share }.merge(dehumidification)
+                                     },
                                      "expected_extension_data" => row.fetch("extension_data", {}))
   end
 
@@ -245,6 +299,13 @@ class MechanicalHeatingCoverageTest < PhComposerTestCase
   def heat_pump_shares(extraction)
     extraction.document.dig("sections", M::HeatPumpExport::SECTION, "records")
               .to_h { |row| row.values_at("segment", "percent_coverage") }
+  end
+
+  # Each Segment's exported dehumidification, as DEHUMIDIFICATION lists it.
+  def dehumidification(extraction)
+    extraction.document.dig("sections", M::HeatPumpExport::SECTION, "records").to_h do |row|
+      [row.fetch("segment"), row.fetch("dehumidification").values_at(*DEHUMIDIFICATION)]
+    end
   end
 
   def notes(extraction)

@@ -432,12 +432,14 @@ values: `basis` (`n50`, air changes per hour at 50 Pa, or `q50`, m³/h per m² o
 
 Each Building Segment carries its mechanical settings as the `ph_composer.mechanical.segment` payload, six
 values: `mechanical_cooling` (true or false), `mech_room_temp_c` (the mechanical room temperature in °C),
-`summer_bypass_mode` (`none`, `temperature_controlled`, `enthalpy_controlled`, `always`), and the summer air
+`summer_bypass_mode` (`none`, `temperature_controlled`, `enthalpy_controlled`, `always`), which the panel calls
+Summer heat recovery and which says when heat recovery runs in summer, `always` for units with no bypass (whether
+a unit has one is its Ventilator's `has_summer_bypass`), and the summer air
 changes per hour `ventilation_system_ach` (0 or more, or null for none entered), `daytime_window_ach` and
 `nighttime_window_ach` (each 0 or more).
 
 1. Read one Segment's values with `ph_composer.mechanical.segment.get` and its `id`. A Segment with no payload
-   reads honeybee-ph's defaults (no mechanical cooling, 20 °C, bypass always, no ventilation system rate, both
+   reads honeybee-ph's defaults (no mechanical cooling, 20 °C, heat recovery always, no ventilation system rate, both
    window rates 0) with `stored` false; check `extension_status` as for Phius certification.
 2. Write them with `ph_composer.zones.save_segment_settings`, all six in
    `extension_payloads["ph_composer.mechanical.segment"]`. A missing or extra field, a value of the wrong type,
@@ -463,13 +465,31 @@ what the heaters leave, and 0 when they cover it all.
 2. To set the heat pump's share, write `heating_coverage` (0 to 1) in
    `extension_payloads["ph_composer.mechanical.segment_heat_pump"]` with
    `ph_composer.zones.save_segment_settings`; null returns it to automatic. A value outside 0 to 1 or an extra
-   field refuses `validation.failed` and writes nothing. `ph_composer.mechanical.segment_heat_pump.get` reads one
+   field refuses `validation.failed` and writes nothing. The same payload holds the heat pump's dehumidification
+   (below), so send those fields too. `ph_composer.mechanical.segment_heat_pump.get` reads one
    Segment's payload by `id`. An entered share exports as entered, whatever the heaters cover.
 3. Read `ph_composer.mechanical.preflight` before exporting. `mechanical.segment_heating_coverage` names each
    Segment whose coverage is not 100%, with what covers it, and each whose heaters leave its heat pump nothing
    with no share entered. It never blocks. A Segment whose heat pump is left out of the export, because the
    climate is incomplete for instance, is checked over its heaters alone; one with no heating device is not
    checked. Heaters never reduce the heat pump's cooling coverage.
+
+### Dehumidification
+
+A blended heat pump that cools also dehumidifies, unless its Building Segment turns that off. Its COP for it is
+1.2, the value Phius gives latent cooling that comes with sensible cooling, until another is entered.
+
+1. Read what each Segment exports with `ph_composer.mechanical.heat_pumps.blended`: `result.export.dehumidification`
+   holds `used`, `annual_cop`, `cop_entered` (false for the Phius default) and `useful_heat_loss`, always false.
+   `used` is false for a blend with no cooling ratings, whatever is set.
+2. To change it, write `dehumidification` (true or false) and `dehumidification_cop` (above 0 and at most 20, or
+   null for the default) in `extension_payloads["ph_composer.mechanical.segment_heat_pump"]` with
+   `ph_composer.zones.save_segment_settings`. The payload replaces the stored one: read it first with
+   `ph_composer.mechanical.segment_heat_pump.get` and send all three fields, since `heating_coverage` is required
+   and a dehumidification field left out returns to its default.
+3. METr and WUFI-Passive take one switch and one COP for each Building Segment, with no capacity or coverage.
+   PH-Composer has no separate dehumidifier. A WUFI-Passive file PHX makes from a Segment with 200 kW of cooling or
+   more has dehumidification on even where it is turned off here.
 
 ### Programs, Schedules and Equipment Sets
 
@@ -617,7 +637,8 @@ rates. `ph_composer.spaces.clear_zone_airflows` with the Zones' references (`zon
 them to By Program in one Undo step. The export preflight warns `space.zone_without_spaces` for a Zone with
 no Spaces; it does not block the HBJSON export, and its `blocks: ["metr"]` blocks the METr exporter. Its `locate`
 frames the Zone's Faces through `ph_composer.zones.faces.locate`, which takes `zones`, Zone references
-(`zone_id`, `zone_path`), in place of `faces`.
+(`zone_id`, `zone_path`), in place of `faces`. `space.offset_from_zone` names a Space drawn outside its Zone by more
+than the thickness of the Zone's thickest Wall Assembly, or 0.5 m where no Wall has one.
 
 For Height from solid, find the solid with `ph_composer.context.children`: a Group or component with `solid`
 true and no Spaces record. `ph_composer.spaces.volumes.height_from_solid_preview` with the Volume and the
@@ -671,6 +692,10 @@ them together in one Undo step. A refusal on any edit leaves the whole batch unw
 Read `ph_composer.assemblies.assemblies.list`, check `ph_composer.zones.faces.assembly_choices`
 for the Faces you mean, then `ph_composer.zones.faces.assign_assembly` with explicit Face
 references. Never assign to "whatever is selected" without reading the selection first.
+
+An Assembly's `exterior_condition` sets the exterior film of its U-value. Use `Surface` for a partition or floor
+between two Zones, which the panel shows as Interior. Absent, the film is the outdoor one. It never makes a Face a
+Surface; only `ph_composer.zones.solve_adjacency` does.
 
 ### Thermal Bridge Types
 
@@ -941,8 +966,9 @@ Undo step.
 - `ph_composer.climate.folders.add` and `ph_composer.climate.folders.locate` need the user to choose
   the folder in SketchUp. Called with no `location`, they are refused with `access.user_required` and
   no dialog opens. To use a folder the user approved, pass `location: {"id": "<location id>"}` with
-  an id from `ph_composer.locations.list`. Add names the dataset after the folder; Locate points an existing setting, by `id`,
-  at a new folder and keeps its name.
+  an id from `ph_composer.locations.list`. Add needs the dataset `name`,
+  which goes into the Model and the export: ask the user for it, and never take it from the folder. Locate
+  points an existing setting, by `id`, at a new folder and keeps its name.
 - `ph_composer.climate.folders.rename` sets the dataset name, 1 to 120 characters.
 - `ph_composer.climate.folders.remove` removes the setting. The folder and its files are not touched.
 - `ph_composer.climate.folders.remember_dataset` records the folder the station picker opens on.
@@ -1020,7 +1046,13 @@ with `ph_composer.mechanical.ventilators.create`, giving at least `name` (shown 
 takes its default: `quantity` 1, `sensible_heat_recovery` and `latent_heat_recovery` 0 (fractions from 0
 to 1), `electric_efficiency_wh_m3` 0.55 Wh/m³, `frost_protection_reqd` true,
 `temperature_below_defrost_used_c` -5 °C and `in_conditioned_space` true. `manufacturer`, `model`,
-`subsoil_heat_exchange_efficiency` and `preheated_intake_temperature_c` stay absent until you give them.
+`has_summer_bypass`, `subsoil_heat_exchange_efficiency` and `preheated_intake_temperature_c` stay absent until you
+give them.
+Set `has_summer_bypass` from the unit's datasheet, where a bypass is often called an economizer mode or free
+cooling: true when the unit can take outdoor air around its heat recovery core, false when it cannot. Until you
+set it, the unit exports as having one. WUFI-Passive and METr store the opposite, as "No summer bypass feature".
+When heat recovery runs in summer is a separate value, the Building Segment's `summer_bypass_mode` (see
+"Mechanical settings"): leave it at `always` where no unit of the Segment has a bypass.
 A recovery fraction outside 0 to 1, a negative efficiency or a `quantity` below 1 is refused and nothing
 is written.
 
@@ -1097,8 +1129,10 @@ reloads one system for them and PHX makes one device.
    `system_identifier`, `unit_identifier` and the unit's values. In the HBJSON, each of those Rooms
    has `properties.ph_hvac.ventilation_system` with that `identifier` and `sys_type` 1, and its
    `ventilation_unit` with the unit identifier and the Ventilator's values. The report's
-   "Mechanical: Ventilators" section lists each Ventilator with the Zones it serves, its electric
-   efficiency in Wh/m³, or W/cfm when the report is in IP units.
+   "Mechanical: Ventilators" section lists each Ventilator with the Zones it serves, its summer bypass,
+   "(not entered)" when nobody has set it, and its electric
+   efficiency in Wh/m³, or W/cfm when the report is in IP units. In the result, `summer_bypass_entered` says the
+   same beside `has_summer_bypass`.
 
 ### Mechanical: hot water
 
@@ -1120,6 +1154,13 @@ Send null as the new value to clear the allowances. Preflight and the export rep
 and total under `mechanical.fixture_route_allowances`. They stay on the System when connected
 routes are drawn. HBJSON distribution piping comes from the authored network.
 
+Set the System's fixtures with `fixture_effectiveness`: `standard_flow` (1.0), `low_flow` (0.95) or
+`user_defined` with `fixture_effectiveness_value`, a number above 0 and up to 1. Choose `low_flow` where the
+fixtures are low flow as EPA WaterSense defines them, and keep the fixture schedule that shows it (Phius 2024
+Certification Guidebook, 1.4.4.13). The choice is exported when `piping_calc_method` is 3 (per unit) or 4
+(per floor). With no choice a System exports as low flow. To leave `user_defined`, set
+`fixture_effectiveness_value` to null in the same update.
+
 A Tank's `role` is `storage`, `buffer` or `solar`, and decides the slot it fills at export: storage
 Tanks fill `tank_1` then `tank_2`, in name order ignoring case; a buffer Tank `tank_buffer`; a solar Tank
 `tank_solar`. A Tank with no free slot of its role reads `slot` null and
@@ -1130,7 +1171,7 @@ fraction of 0.3, 20 °C room and 60 °C water.
 A Heater's `variant` is `electric`, `heat_pump_annual`, `heat_pump_monthly` or `heat_pump_inside`,
 and picks its efficiency values: `total_system_perf_ratio` for an annual heat pump, `cop_1`,
 `ambient_temp_1_c`, `cop_2` and `ambient_temp_2_c` for a monthly one, `annual_energy_factor` for one
-inside the envelope, none for electric. Each efficiency value belongs to one variant. To change the
+inside the envelope, and for electric an optional EF or UEF. Each efficiency value belongs to one variant. To change the
 variant, null the old efficiency values in the same update. A new Heater defaults to electric,
 covers all the hot water (`percent_coverage` 1.0), and is in conditioned space. A monthly heat pump
 takes COP 2.5 at -8.333 °C and at 8.333 °C unless you give them.
@@ -1140,6 +1181,19 @@ linked Heater before its performance ratio is known. The Heater's row shows
 `mechanical.hot_water_heater_incomplete` until you enter a positive Performance ratio. Use the
 same record and update `total_system_perf_ratio` when you have it. Set
 `expected_values.total_system_perf_ratio` to null when filling a blank ratio.
+
+Give an electric Heater its EF or UEF with `efficiency_rating` and `efficiency_rating_value`, together in one
+update. `efficiency_rating` is `ef`, `uef_tank` for the UEF of a heater with a tank, or `uef_tankless`. The value
+is above 0 and up to 1; a heat pump water heater has its own variants. Enter the number as rated:
+for a tank, the export converts the UEF to an EF as Phius does (Phius 2024 Certification Guidebook, 1.4.4.14)
+and takes no more than 0.96. The row's `rated` gives the EF and the performance ratio it exports. Without a
+rating, the Heater exports as electric resistance at 100%. To clear one, set both to null. An EF or UEF already
+counts the tank's standby losses, so do not add a Hot Water Tank for that same tank.
+
+A Heater with an EF or UEF exports with its Building Segment's source energy and CO2e factors for grid
+electricity, which `ph_composer.certification.segment.get` lists under `energy_factors`. When its System serves
+Building Segments with different factors, export is blocked as `mechanical.hot_water_factors_differ`: give each
+Building Segment its own System, or the same factors.
 
 Edit any of them with its `update`, copying `expected_values` from what you read; duplicate and
 delete work as for Ventilators. Assign a System to Zones with `ph_composer.mechanical.serves.assign`,
@@ -1154,9 +1208,10 @@ temperature and hours come from its recirculation pipes: read them with `ph_comp
 `findings` add
 `mechanical.hot_water_pooled`, info, when two served Systems share a Building Segment: WUFI-Passive
 and METr pool their tanks and heaters; and `mechanical.hot_water_method_mixed`,
-info, when served Systems of one Building Segment set different `piping_calc_method` values (1 to 4):
-WUFI-Passive then gets the floor method (4) and METr the unit
-method (3). The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
+info, when served Systems of one Building Segment set different `piping_calc_method` values (1 to 4), or
+one method with different fixtures: WUFI-Passive then gets the floor method (4) and METr the unit
+method (3), with low flow fixtures. `mechanical.hot_water_fixtures_not_exported`, info, names a System whose
+fixture choice is not the one its Building Segment is written with, and says what to change. The Colour-by mode By hot water system colours each Zone by the System serving it. A System's
 `user_data` is not
 exported, since honeybee-ph's hot water system has none; a Tank's and a Heater's ride on their
 objects.
@@ -1174,17 +1229,23 @@ once.
    System, `mechanical.item_unserved` a System that serves no Zone, `mechanical.zone_left_out` a
    served Zone in no Building Segment, `mechanical.item_across_segments` a System on Zones in two
    Building Segments, `mechanical.tank_unslotted` a Tank left out and
-   `mechanical.hot_water_pooled` two Systems in one Building Segment. An annual draft adds
+   `mechanical.hot_water_pooled` two Systems in one Building Segment.
+   `mechanical.hot_water_fixtures_not_exported` names a fixture choice that is not written. An annual draft adds
    `mechanical.hot_water_heater_incomplete` on its Heater. It blocks when the System serves an
    exported Zone. A row about a Zone carries `locate` to the Zones tab; a row about a System, Heater or Tank carries
    `locate` with `hot_water_system_ids`, `hot_water_heater_ids` or `hot_water_tank_ids`, which opens
    that table on the Mechanical tab narrowed to it. Name one item kind per Locate; two are refused as
    `params.invalid`.
 2. Export, then read back. The result gives `hot_water`, one row per (System, Zone) pair:
-   `system_identifier`, `number_tap_points`, `heater_identifiers`, each slot's tank identifier and
-   capacity in litres, and `digest`. In the HBJSON each of those Rooms has
+   `system_identifier`, `number_tap_points`, `piping_calc_method`, `fixture_effectiveness` and
+   `fixture_effectiveness_value` as the HBJSON carries them, `fixture_choice` (the System's own choice,
+   null for none), `heater_identifiers`, `rated_heaters` (each electric Heater with an EF or UEF: its rating,
+   EF, `performance_ratio`, `source_energy_factor` and `co2e_factor`, which the report lists too), each slot's tank identifier and
+   capacity in litres, and `digest`. The export report lists the fixtures WUFI-Passive and METr get for
+   each Building Segment, and says when they are the default. In the HBJSON each of those Rooms has
    `properties.ph_hvac.hot_water_system` with that identifier, the Tanks in `tank_1`, `tank_2`,
-   `tank_buffer` and `tank_solar`, and the Heaters under `heaters`. A System that sets a
+   `tank_buffer` and `tank_solar`, and the Heaters under `heaters`, one with an EF or UEF as
+   `PhHvacHotWaterHeaterUserDefined`. A System that sets a
    `piping_calc_method` carries `piping_method`, whose `type` names the method; one that sets none
    carries no `piping_method`.
 
@@ -1233,7 +1294,8 @@ exported: the blend is one object built from several records.
 
 The export writes each served Zone's Room one rated monthly heat pump per Building Segment, the blend:
 its COPs at -8.333 °C and 8.333 °C, its heating coverage (see "Heating coverage"), and recirculation cooling with the whole
-blended capacity in kW, its airflow at 300 cfm per ton in m³/h, its weighted COP and a 12.0 °C coil.
+blended capacity in kW, its airflow at 300 cfm per ton in m³/h, its weighted COP and a 12.0 °C coil, with
+dehumidification beside it (see "Dehumidification").
 Every Room of one Segment carries the same identifier, so PHX makes one device per Segment.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its heat pump rows name the heat pump
@@ -1250,7 +1312,8 @@ Every Room of one Segment carries the same identifier, so PHX makes one device p
    `hp_outdoor_unit_ids` or `hp_indoor_unit_ids`.
 2. Export, then read back. The result gives `heat_pumps`, one row per (Segment, Zone) pair:
    `segment`, `system_identifier`, `percent_coverage`, `cop_1`, `cop_2`, `cooling_used`, `capacity_kw`, `flow_rate_m3_hr`,
-   `annual_cop` and `digest`. In the HBJSON each of those Rooms has one entry in
+   `annual_cop`, `dehumidification_used`, `dehumidification_cop`, `dehumidification_cop_entered` and `digest`.
+   In the HBJSON each of those Rooms has one entry in
    `properties.ph_hvac.heat_pump_systems` with that identifier.
 
 ### Mechanical: electric heaters

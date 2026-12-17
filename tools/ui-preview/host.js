@@ -913,12 +913,16 @@
         row.findings = [{ code: code, severity: "warning", blocks_export: false,
           message: "Enter the performance ratio for annual Hot Water Heater “" + row.values.name + "”." }];
       }
+      var kind = row.values.efficiency_rating, factor = row.values.efficiency_rating_value;
+      if (kind === "uef_tank") factor = Math.min(2.4029 * factor - 1.2844, 0.96);
+      row.rated = kind ? { energy_factor: factor, performance_ratio: 1 / factor } : null;
       return row;
     });
   };
   /* Each Hot Water System with the Zones it serves, its Heater and Tank counts, honeybee-ph's recirculation
-     defaults and the host's findings: serving nothing, two Systems serving one Building Segment, and two such
-     Systems setting different piping calculation methods. */
+     defaults and the host's findings: serving nothing, two Systems serving one Building Segment, two such
+     Systems setting different piping calculation methods, and a fixture choice its calculation method does not carry
+     (the host also reports two such Systems with different fixtures). */
   Host.prototype.hotWaterSystemRows = function () {
     var hotWater = this.mechanical.hotWater, zones = this.zones, segments = {};
     this.zoneOptions.building_segments.forEach(function (segment) { segments[segment.id] = segment.values.name; });
@@ -962,6 +966,12 @@
         }).sort().join(", ") + " serve Building Segment " + segments[segment] + " with different piping " +
           "calculation methods; WUFI-Passive gets the floor method (4) and METr the unit method (3)."));
       });
+      var values = record.values, choice = values.fixture_effectiveness;
+      if (served.length && choice && choice !== "low_flow" && [3, 4].indexOf(values.piping_calc_method) < 0) {
+        found.push(finding("mechanical.hot_water_fixtures_not_exported", "info", values.name + " has " +
+          choice.replace("_", " ") + " (" + (values.fixture_effectiveness_value || "1.0") + ") fixtures, but " +
+          "WUFI-Passive and METr get low flow (0.95). Choose Piping per unit (3) or Piping per floor (4)."));
+      }
       return Object.assign(JSON.parse(JSON.stringify(record)), { findings: found,
         heater_count: count(hotWater.heaters), tank_count: count(hotWater.tanks),
         zones: served.map(function (zone) {
@@ -1127,23 +1137,29 @@
   var HEAT_PUMP_REFERRERS = { outdoor_equipment: [["outdoor_units", "outdoor_equipment_id"]],
     indoor_equipment: [["outdoor_equipment", "paired_indoor_equipment_id"], ["indoor_units", "indoor_equipment_id"]],
     outdoor_units: [["indoor_units", "outdoor_unit_id"]], indoor_units: [] };
-  var HEATER_FIELDS = { electric: [], heat_pump_annual: ["total_system_perf_ratio"],
+  var HEATER_FIELDS = { electric: ["efficiency_rating", "efficiency_rating_value"],
+    heat_pump_annual: ["total_system_perf_ratio"],
     heat_pump_monthly: ["cop_1", "ambient_temp_1_c", "cop_2", "ambient_temp_2_c"],
     heat_pump_inside: ["annual_energy_factor"] };
-  /* The annual performance ratio can be omitted while drafting. Every efficiency value belongs to one Type. */
+  var OPTIONAL_HEATER_FIELDS = ["total_system_perf_ratio", "efficiency_rating", "efficiency_rating_value"];
+  /* The annual performance ratio can be omitted while drafting, and an electric heater's rating always. Every
+     efficiency value belongs to one Type. */
   function heaterProblem(values) {
     var own = HEATER_FIELDS[values.variant] || [], problem = "";
     Object.keys(HEATER_FIELDS).forEach(function (variant) {
       HEATER_FIELDS[variant].forEach(function (field) {
         var mine = own.indexOf(field) >= 0;
-        var draftRatio = field === "total_system_perf_ratio" && values[field] === undefined;
-        if (mine && !draftRatio && typeof values[field] !== "number") {
+        var optional = OPTIONAL_HEATER_FIELDS.indexOf(field) >= 0;
+        if (mine && !optional && typeof values[field] !== "number") {
           problem = problem || "A " + values.variant + " heater needs " + field + ".";
         }
         if (!mine && values[field] !== undefined) problem = problem || "A " + values.variant + " heater takes no " +
           field + ".";
       });
     });
+    if (Boolean(values.efficiency_rating) !== (values.efficiency_rating_value !== undefined)) {
+      problem = problem || "An efficiency_rating and its efficiency_rating_value go together.";
+    }
     return problem;
   }
   Host.prototype.mechanicalAction = function (payload) {
@@ -2309,8 +2325,9 @@
     } else return refused("request.unknown_operation", "Unavailable fixture action.", this.revision);
     if (!material && !attached && operation === "update" && params.values.ventilated_cladding !== undefined) {
       // Synthetic canonical responses, not a thermal calculation in the preview host.
-      target.display.thermal.rse_m2k_w = params.values.ventilated_cladding ? 0.13 : 0.04;
-      target.display.thermal.u_effective_w_m2k = params.values.ventilated_cladding ? 0.195 : 0.2;
+      var still = params.values.ventilated_cladding || params.values.exterior_condition === "Surface";
+      target.display.thermal.rse_m2k_w = still ? 0.13 : 0.04;
+      target.display.thermal.u_effective_w_m2k = still ? 0.195 : 0.2;
     }
     this.revision += 1;
     return { status: "completed", code: "ok", message: "Done.", effect: "committed", revision: this.revision,
@@ -2459,7 +2476,8 @@
       outcome = refused("climate.folder_not_found", "No climate data folder with that id is set up on this " +
         "computer. Nothing was written.", this.revision);
     } else if (verb === "add") {
-      folders.push(chosen); outcome = { status: "completed", value: JSON.parse(JSON.stringify(chosen)) };
+      chosen.name = params.name; folders.push(chosen);
+      outcome = { status: "completed", value: JSON.parse(JSON.stringify(chosen)) };
     } else if (verb === "remember_dataset") {
       this.climate.lastDatasetId = row.id; outcome = { status: "completed", value: this.climateFolders() };
     } else if (verb === "remove") {

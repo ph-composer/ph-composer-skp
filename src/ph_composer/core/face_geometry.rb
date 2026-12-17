@@ -39,16 +39,26 @@ module PhComposer
     # The detached value for one Face from explicit world loops in metres (outer first) and its
     # world unit normal. Pure: the SketchUp read is FaceCapture's.
     def build(loops_m:, normal:, has_glued_instances: false)
-      plane = Vector3.dot(normal, loops_m.fetch(0).fetch(0))
-      area = area_m2(loops_m)
+      Snapshot.new(:loops_m => loops_m, :normal => normal,
+                   :plane_offset_m => Vector3.dot(normal, loops_m.fetch(0).fetch(0)), :area_m2 => area_m2(loops_m),
+                   :digest => loops_digest(loops_m, normal), :has_glued_instances => has_glued_instances)
+    end
+
+    # The digest of the Face's corners. It stays the same when a straight edge gains or loses a vertex,
+    # and it is `digest` itself for a Face that has no such vertex.
+    def outline_digest(geometry)
+      corners = outline_loops(geometry)
+      corners == geometry.loops_m ? geometry.digest : loops_digest(corners, geometry.normal)
+    end
+
+    def loops_digest(loops_m, normal)
       canonical = {
-        "plane" => quantize(plane), "normal" => normal.map { |value| quantize(value) },
+        "plane" => quantize(Vector3.dot(normal, loops_m.fetch(0).fetch(0))),
+        "normal" => normal.map { |value| quantize(value) },
         "outer" => canonical_loop(loops_m.fetch(0)),
         "holes" => loops_m.drop(1).map { |loop| canonical_loop(loop) }.sort
       }
-      Snapshot.new(:loops_m => loops_m, :normal => normal, :plane_offset_m => plane, :area_m2 => area,
-                   :digest => "sha256:#{CanonicalJson.digest(canonical)}",
-                   :has_glued_instances => has_glued_instances)
+      "sha256:#{CanonicalJson.digest(canonical)}"
     end
 
     # SDK Face.area includes visual openings cut by glued components, even when those openings
@@ -89,8 +99,13 @@ module PhComposer
       same_loops?(outline_loops(left), outline_loops(right), tolerance_m)
     end
 
-    # Full-outline comparisons use corners; the captured vertices still identify the live
-    # geometry and verify the results of native cuts.
+    # Whether a Face has exactly these loops, the outer one first, wherever its straight edges are
+    # subdivided. The host adds a vertex to an edge whenever a neighbouring Face is cut up to it.
+    def traces_loops?(geometry, loops_m, tolerance_m)
+      same_loops?(outline_loops(geometry), loops_m.map { |loop| outline_corners(loop) }, tolerance_m)
+    end
+
+    # Full-outline comparisons and pair stamps use corners; `digest` still covers every captured vertex.
     def outline_loops(geometry)
       geometry.loops_m.map { |loop| outline_corners(loop) }
     end
@@ -221,7 +236,7 @@ module PhComposer
       rounded.zero? ? 0.0 : rounded
     end
 
-    private_class_method :outline_loops, :outline_corners, :edge_subdivision?,
+    private_class_method :loops_digest, :outline_loops, :edge_subdivision?,
                          :opposite_normals?, :same_loops?, :match_unordered,
                          :point_close?, :minimum_edge, :distance, :canonical_loop, :quantize,
                          :loop_area_m2

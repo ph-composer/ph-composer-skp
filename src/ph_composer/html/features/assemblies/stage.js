@@ -13,8 +13,10 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
     var NARROW_PX = 90;
     function boundary(thermal, exterior, values) {
       var condition = exterior && values.exterior_condition ? AssemblyForm.exteriorWords(values) + " · " : "";
+      // Between two Zones neither end is outside.
+      var end = values.exterior_condition === "Surface" ? "FAR SIDE · " : "EXTERIOR · ";
       return el("div", "assembly-boundary", exterior ?
-        "EXTERIOR · " + condition + "Rse " + shared.format(thermal.rse_m2k_w, shared.R_VALUE) :
+        end + condition + "Rse " + shared.format(thermal.rse_m2k_w, shared.R_VALUE) :
         "INTERIOR · Rsi " + shared.format(thermal.rsi_m2k_w, shared.R_VALUE) +
         (thermal.direction ? " · " + thermal.direction + " heat flow" : ""));
     }

@@ -231,6 +231,12 @@
           },
           "cop_1": 2.4,
           "cop_2": 3.9,
+          "dehumidification": {
+            "annual_cop": 1.5,
+            "cop_entered": true,
+            "used": true,
+            "useful_heat_loss": false
+          },
           "display_name": "Heat pumps: Annex",
           "id": "ph_composer_heat_pump_4d61017c9cda_zon_CCCCCCCCCCCC",
           "percent_coverage": 0.9,
@@ -253,6 +259,12 @@
           },
           "cop_1": 2.4,
           "cop_2": 3.9,
+          "dehumidification": {
+            "annual_cop": 1.2,
+            "cop_entered": false,
+            "used": true,
+            "useful_heat_loss": false
+          },
           "display_name": "Heat pumps: Main",
           "id": "ph_composer_heat_pump_eb814be3ca3b_zon_AAAAAAAAAAAA",
           "percent_coverage": 0.7,
@@ -275,6 +287,12 @@
           },
           "cop_1": 2.4,
           "cop_2": 3.9,
+          "dehumidification": {
+            "annual_cop": 1.2,
+            "cop_entered": false,
+            "used": true,
+            "useful_heat_loss": false
+          },
           "display_name": "Heat pumps: Main",
           "id": "ph_composer_heat_pump_eb814be3ca3b_zon_BBBBBBBBBBBB",
           "percent_coverage": 0.7,
@@ -283,7 +301,7 @@
           "zone_id": "zon_BBBBBBBBBBBB"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [],

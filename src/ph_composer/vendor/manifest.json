@@ -91,9 +91,9 @@
       "sha256": "b5aadfb3db2a47d54809adc47a7c7aada880f97598338cb75340bb61a32ed4b4"
     },
     "html/features/assemblies/form.js": {
-      "bytes": 5216,
+      "bytes": 5439,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bcfd04af9c85f2ec125853dbd7690baf8106cdbbe332c258865ebda2861a7264"
+      "sha256": "a93fa610281fa76385692a18fffd0fedf983055d99d5a58ba138d9d95381d92c"
     },
     "html/features/assemblies/header.js": {
       "bytes": 6364,
@@ -131,9 +131,9 @@
       "sha256": "f865323f5373f07af44ede0dcb9dd3d12685e221f363737d9d972985377e8875"
     },
     "html/features/assemblies/stage.js": {
-      "bytes": 19110,
+      "bytes": 19241,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "9e8041546528ef8733c8da7b2359bd980cee349c3ed13ef3ebafc023a11a3479"
+      "sha256": "9b1a03a0317bfe1435e58165a505404aae6bc1dfe5053dd8becb25a500ed8ab8"
     },
     "html/features/certification/section.js": {
       "bytes": 12826,
@@ -151,9 +151,9 @@
       "sha256": "36db5b404da70b0d4552e90de992c144c966001a39039fcf1059f41df29b8c24"
     },
     "html/features/climate/data_setup.js": {
-      "bytes": 19419,
+      "bytes": 21131,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "8a5fa245a58977c984a70f1d12e5ab74d5c522601e18b42a2ae7f9d7ee346efc"
+      "sha256": "1ec4c9ad8828a8034ff1c6480250c502c7c861121548882a351f1e8458f7f344"
     },
     "html/features/climate/design_temperatures.js": {
       "bytes": 8478,
@@ -236,9 +236,9 @@
       "sha256": "1fb995863730022a02d74d13d8cb12fb4e25a60a4e7dbcc6ea02e88e991d6976"
     },
     "html/features/mechanical/equipment_table.js": {
-      "bytes": 25024,
+      "bytes": 25145,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6bdfc81400c50791ada34a6b151e94c1afca317437c4f3e3b247b0f8e477ed66"
+      "sha256": "1e96a48ac413ad2bd11e162de59677ebc4cd916639a2ff72429289c9d810bba8"
     },
     "html/features/mechanical/fans.js": {
       "bytes": 8575,
@@ -246,9 +246,9 @@
       "sha256": "715c94cf4663261b2c4955c2bf59e976effeb91c5ba9f863a61b408633aa5808"
     },
     "html/features/mechanical/heat_pump_blended.js": {
-      "bytes": 13079,
+      "bytes": 13684,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d95a508dba6f5083f1a59a4d258ea6081b67e0e76e716e57ccfec636d5b1891d"
+      "sha256": "bfd38af3fa36ae6b6cfeb638f30cfb08f5cde1a641ed4b60ecff15c2625c158b"
     },
     "html/features/mechanical/heat_pump_units.js": {
       "bytes": 11907,
@@ -261,14 +261,14 @@
       "sha256": "f7e22dec4511d3c2806dd8912de1b511434b80c5750fce518763c1d3b3a8f9a6"
     },
     "html/features/mechanical/hot_water.js": {
-      "bytes": 15765,
+      "bytes": 19258,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "3b0f37747e5edacb6fdc45cc7998858a3891fc25d5be0243de2cb075c1c1fa51"
+      "sha256": "5a327d3e2b5f69b35809c6d2452478a446e0702aa493de80936bf29019dbf1d9"
     },
     "html/features/mechanical/hot_water_heaters.js": {
-      "bytes": 9195,
+      "bytes": 12918,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "19ed09b388319def6b958ea4d4db242109a45703d7b28a1c9d4692e18f8bbe89"
+      "sha256": "2bfe0641526fd16f588f1807c3994fc11d1529978e6a42f2dbaf00b10812241d"
     },
     "html/features/mechanical/hot_water_tanks.js": {
       "bytes": 7005,
@@ -276,9 +276,9 @@
       "sha256": "24318afc58eb927c63add9a3c1dc82d7df8fc63ca58cd571c740583d9b1c20e9"
     },
     "html/features/mechanical/mechanical.css": {
-      "bytes": 7706,
+      "bytes": 7850,
       "mime": "text/css; charset=utf-8",
-      "sha256": "97a0e308761ce9b99bfe4868064e9b59cd0b0de417b65f48645db2ed6ed2a13a"
+      "sha256": "62287740fcf75176dd6bd255fc0fc1d10c5b2013f20026fed7df5f6ce6ec8472"
     },
     "html/features/mechanical/optional_values.js": {
       "bytes": 14523,
@@ -296,14 +296,14 @@
       "sha256": "682e789c9c0dd4f3c16d0685ff77d04b1b14f153701f64876b5416225e96159d"
     },
     "html/features/mechanical/segment_heat_pump.js": {
-      "bytes": 3645,
+      "bytes": 7335,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "03ed598105eb91f360a2e9535c32123ab08db04198f83e10c51c352394441fa3"
+      "sha256": "215aa9943741eab002d9905c07e8e24178a3e28908ff18e05b6c7f7fe61d91d3"
     },
     "html/features/mechanical/segment_settings.js": {
-      "bytes": 8894,
+      "bytes": 9105,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b87700cf2cfc09de02db08820414425e58f18616179c90d9fc076f7d6ebd4578"
+      "sha256": "18b90cc9b85bd8e5bc5745bcc387287574414532b6fef74a991ea25555af95f3"
     },
     "html/features/mechanical/serves.js": {
       "bytes": 17190,
@@ -316,9 +316,9 @@
       "sha256": "e96bd2c8e94a83789b7dc7e6c6d94881916c6c7ef158d2b806b584c2c6bfa01f"
     },
     "html/features/mechanical/ventilators.js": {
-      "bytes": 10050,
+      "bytes": 10625,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b1f410e5e479269353893963d6024c8fdbd3e9779174f2658fd8f4d92efd19d7"
+      "sha256": "7106591c46c32cee6a156eb60f5d33c7f348e7decf2f5423559d6d647c52f229"
     },
     "html/features/piping/assign_bar.js": {
       "bytes": 11065,
@@ -1031,9 +1031,9 @@
       "sha256": "d3c8ea8fd9885f3a10cc572a4829e4425b2d73e4a9e53b6013b9c25da2991845"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
-      "bytes": 20641,
+      "bytes": 25702,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "285330d0449382db3493665fd32b20a8cb5d041c8b438fd9a4a1586519638403"
+      "sha256": "7e5cc4d1bab0eea604185190c9a4cb0fd8f7b9354573b0720f1037d112123e58"
     },
     "python/ph_composer_translation/contract/piping_records.py": {
       "bytes": 7613,
@@ -1086,9 +1086,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 42340,
+      "bytes": 45357,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "68832303907fa7cb4b1d7dfc17e55b90faf316310216d47d0d295fdfec95377e"
+      "sha256": "26d1e0f817b8cbfa519a059ace9081a9f18385b305993a5f9f23defe8fe2ccaa"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,
@@ -1156,9 +1156,9 @@
       "sha256": "e0238baa07c7c66f6f02936b31ae9605236b4dba0494931ebcb0cb0ddef9bd38"
     },
     "python/ph_composer_translation/window_sections.py": {
-      "bytes": 11626,
+      "bytes": 15200,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "a648b709aafe951394875177c00fdd358e87ad2b0ad60cd1f957ab2a32228234"
+      "sha256": "814337d1fa4bd710b75e3e21d06d61e591f1bc9f3c58d35a750dfde39e807ead"
     },
     "vendor/pyodide/pyodide-lock.json": {
       "bytes": 84412,
