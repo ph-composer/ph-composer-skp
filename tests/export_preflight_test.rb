@@ -17,7 +17,7 @@ class ExportPreflightTest < PhComposerTestCase
   def beside_spaces(outcome)
     findings = outcome.dig("value", "findings")
     lacking = %w[space.zone_without_spaces mechanical.zone_unventilated mechanical.zone_no_hot_water
-                 climate.missing programs.counts_missing programs.no_floor_area]
+                 climate.missing programs.counts_missing programs.no_floor_area certification.limits_not_entered]
     spaces, others = findings.partition { |finding| lacking.include?(finding["code"]) }
     assert(spaces.none? { |finding| finding.fetch("blocks_export") })
     others

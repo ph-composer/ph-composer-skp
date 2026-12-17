@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 155
+    MINOR = 156
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -949,7 +949,13 @@ module PhComposer
                     "single-family devices and puts the loads on the Segment's first Zone as user-defined annual " \
                     "devices, with multifamily and plug_load_w on its Rooms; programs.export.set_points (version 3) " \
                     "carries the loads for the report; ph_composer.programs.export_preflight adds six " \
-                    "programs.multifamily_ warnings." }
+                    "programs.multifamily_ warnings." },
+      { "minor" => 156, "date" => "2026-12-17",
+        "change" => "The certification payload may hold the Phius performance limits: limits_from (entered or " \
+                    "climate_data), four space conditioning limits in SI, a source energy limit per person or per " \
+                    "floor area, and a note for each; ph_composer.certification.segment.get answers limits; " \
+                    "certification.export.segments (version 4) carries them to METr and WUFI-Passive; the export " \
+                    "preflight warns certification.limits_not_entered and certification.limits_calculated." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

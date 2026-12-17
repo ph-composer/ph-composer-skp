@@ -23,7 +23,7 @@ function (panel, ui, requests, units, preferences, fields, ZoneCells) {
     hours_per_day: { quantity: { quantity: "hours_per_day", unit: "h_day" }, max: 24, words: "Hours a day" },
     days_per_year: { quantity: null, max: 366, words: "Days a year" },
     lighting_w_m2: { quantity: { quantity: "power_per_area", unit: "w_m2" }, words: "Lighting power" },
-    plug_loads_kwh_m2: { quantity: { quantity: "energy_per_area", unit: "kwh_m2" }, words: "Plug loads" }
+    plug_loads_kwh_m2: { quantity: { quantity: "electricity_per_area", unit: "kwh_m2" }, words: "Plug loads" }
   };
 
   function copy(value) { return JSON.parse(JSON.stringify(value)); }

@@ -84,6 +84,39 @@
           ],
           "export_identifier": "bseg_35807ac1baf4cf21",
           "id": "bsg_FIXED0000001",
+          "limits": [
+            {
+              "entered": false,
+              "limit": "heating_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "heating_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "source_energy_per_person",
+              "note": null,
+              "value": null
+            }
+          ],
+          "limits_from": "entered",
           "name": "Apartments",
           "number_of_floors": null,
           "program": "phius_2021_core",
@@ -119,6 +152,39 @@
           ],
           "export_identifier": "bseg_2526c620c18174be",
           "id": "bsg_FIXED0000002",
+          "limits": [
+            {
+              "entered": false,
+              "limit": "heating_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "heating_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "source_energy_per_person",
+              "note": null,
+              "value": null
+            }
+          ],
+          "limits_from": "entered",
           "name": "House",
           "number_of_floors": null,
           "program": "phius_2021_core",
@@ -154,6 +220,39 @@
           ],
           "export_identifier": "bseg_6cd2e331855da821",
           "id": "bsg_FIXED0000003",
+          "limits": [
+            {
+              "entered": false,
+              "limit": "heating_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "heating_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "source_energy_per_floor_area",
+              "note": null,
+              "value": null
+            }
+          ],
+          "limits_from": "entered",
           "name": "School",
           "number_of_floors": null,
           "program": "phius_2021_core",
@@ -162,7 +261,7 @@
           "use": "residential"
         }
       ],
-      "version": 3
+      "version": 4
     },
     "ph_composer.climate.export.site": {
       "records": [

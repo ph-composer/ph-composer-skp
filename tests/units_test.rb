@@ -75,7 +75,7 @@ class UnitsTest < PhComposerTestCase
       [8.76, "kilohours", "8.76 kh/yr", "8.76 kh/yr"],
       [10_950, "annual_minutes", "10,950 min/yr", "10,950 min/yr"],
       [18, "hours_per_day", "18 h/day", "18 h/day"],
-      [105.48, "energy_per_area", "105.5 kWh/m²", "9.8 kWh/ft²"],
+      [105.48, "electricity_per_area", "105.5 kWh/m²", "9.8 kWh/ft²"],
       [18_400, "annual_energy", "18,400 kWh/yr", "18,400 kWh/yr"]
     ].each do |value, quantity, si, ip|
       assert_equal si, Units.format(value, :quantity => quantity, :system => "SI")

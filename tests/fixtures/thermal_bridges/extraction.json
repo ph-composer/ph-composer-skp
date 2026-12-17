@@ -84,6 +84,39 @@
           ],
           "export_identifier": "bseg_8bc8764d037c828c",
           "id": "bsg_74e58405f923",
+          "limits": [
+            {
+              "entered": false,
+              "limit": "heating_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_demand",
+              "note": null,
+              "value": 15.0
+            },
+            {
+              "entered": false,
+              "limit": "heating_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "cooling_load",
+              "note": null,
+              "value": 10.0
+            },
+            {
+              "entered": false,
+              "limit": "source_energy_per_person",
+              "note": null,
+              "value": null
+            }
+          ],
+          "limits_from": "entered",
           "name": "Main Building",
           "number_of_floors": null,
           "program": "phius_2021_core",
@@ -92,7 +125,7 @@
           "use": "residential"
         }
       ],
-      "version": 3
+      "version": 4
     },
     "ph_composer.climate.export.site": {
       "records": [

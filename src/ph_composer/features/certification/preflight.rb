@@ -8,6 +8,8 @@ module PhComposer
     #   always a full-height floor, so a number that differs from the Levels is the user's and gets no warning.
     # - An entered source energy or CO2e factor that is not its certification program's.
     # - No grid electricity factor entered, under a program PH-Composer knows no published one for.
+    # - A space conditioning limit not entered, which exports honeybee-ph's default, or the limits left to METr to
+    #   calculate from climate data that PHX writes without what the Phius formulas need.
     module Preflight
       NAME = "#{FEATURE_ID}.export_preflight"
 
@@ -23,9 +25,18 @@ module PhComposer
                                                            "energy factor entered, and PH-Composer knows no " \
                                                            "published one for its certification program, so it " \
                                                            "exports PHX's default.")
+        feature.code(LIMITS_NOT_ENTERED, :description => "A Building Segment that enters its performance limits has " \
+                                                         "left a space conditioning limit blank, so it exports " \
+                                                         "honeybee-ph's default, which is not the project's.")
+        feature.code(LIMITS_CALCULATED, :description => "A Building Segment leaves its space conditioning limits to " \
+                                                        "METr to calculate from climate data, which PHX writes " \
+                                                        "without heating and cooling degree days or an electricity " \
+                                                        "price. Check the limits METr shows against the Phius " \
+                                                        "calculator.")
         feature.query(NAME, :description => "Phius certification export checks: a Building Segment with no number " \
-                                            "of floors whose Zones are on more than one Level, and source energy " \
-                                            "and CO2e factors that are not the certification program's. Never blocks.",
+                                            "of floors whose Zones are on more than one Level, source energy " \
+                                            "and CO2e factors that are not the certification program's, and " \
+                                            "performance limits not entered or left to METr. Never blocks.",
                             :refuses => [], :params => SchemaShapes.object({}),
                             :result => Export::PREFLIGHT_RESULT, :examples => [{}]) { |request| call(request) }
       end
@@ -47,7 +58,9 @@ module PhComposer
         name = request.engine.find(Segment::SEGMENT_KIND, id).fetch("name")
         [[FLOORS_NOT_SET, floors_message(name, values, Zones::Options.level_count(zones))],
          [FACTOR_MISMATCH, mismatch_message(name, values)],
-         [FACTOR_NOT_PUBLISHED, not_published_message(name, values)]].filter_map do |code, message|
+         [FACTOR_NOT_PUBLISHED, not_published_message(name, values)],
+         [LIMITS_NOT_ENTERED, limits_message(name, values)],
+         [LIMITS_CALCULATED, calculated_message(name, values)]].filter_map do |code, message|
           next unless message
 
           { "code" => code, "section" => SegmentExport::SECTION, "object_id" => id, "message" => message,
@@ -89,6 +102,26 @@ module PhComposer
           "#{Program::ALL.fetch(values.fetch('program')).label}, so Building Segment #{name} exports PHX's default, " \
           "#{EnergyFactors::NOT_PUBLISHED}. Enter the project's factor and its source under Phius certification in " \
           "its settings."
+      end
+
+      def limits_message(name, values)
+        blank = Limits.not_entered(values)
+        return if blank.empty?
+
+        defaults = blank.map do |limit|
+          "#{limit.label.downcase} #{Units.format(limit.default, :quantity => limit.quantity, :system => 'SI')}"
+        end
+        "Building Segment #{name} has no #{blank.map { |limit| limit.label.downcase }.join(', ')} limit entered, so " \
+          "it exports honeybee-ph's default (#{defaults.join('; ')}), which is not the project's. Enter the " \
+          "project's limits from the Phius calculator under Phius certification in its settings."
+      end
+
+      def calculated_message(name, values)
+        return unless values.fetch(Limits::FROM) == Limits::CLIMATE_DATA
+
+        "Building Segment #{name} leaves its space conditioning limits to METr to calculate from climate data. PHX " \
+          "writes that climate data without heating and cooling degree days or an electricity price, which the " \
+          "Phius formulas need, so check the limits METr shows against the Phius calculator."
       end
     end
   end

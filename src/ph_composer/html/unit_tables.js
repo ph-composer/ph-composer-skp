@@ -141,8 +141,18 @@ PhComposerUI.define("unit_tables", [], function () {
     /* A recirculation pipe's hours a day, the same in both systems, as honeybee-ph's daily_period takes it. */
     hours_per_day: { label: "hours a day", factor: 1, precision: { SI: 1, IP: 1 }, si: unit("h_day", "h/day"),
     ip: unit("h_day", "h/day") },
+    /* A Phius performance limit: an annual demand per floor area, a peak load per floor area, and a residential
+       source energy limit per person, which Phius gives in kWh in both systems. Kilowatt-hours to thousands of Btu
+       is watts to Btu per hour, so demand and load share radiation's factor. */
+    energy_per_area: { label: "annual energy per area", factor: RADIATION_FACTOR, precision: { SI: 1, IP: 2 },
+    si: unit("kwh_m2_yr", "kWh/(m² yr)", ["kWh/m²", "kWh/(m² a)"]),
+    ip: unit("kbtu_ft2_yr", "kBtu/(ft² yr)", ["kBtu/ft²"]) },
+    load_per_area: { label: "load per area", factor: RADIATION_FACTOR, precision: { SI: 1, IP: 2 },
+    si: unit("w_m2", "W/m²"), ip: unit("btu_h_ft2", "Btu/(h ft²)") },
+    energy_per_person: { label: "annual energy per person", factor: 1, precision: { SI: 0, IP: 0 },
+    si: unit("kwh_person_yr", "kWh/(person yr)"), ip: unit("kwh_person_yr", "kWh/(person yr)") },
     /* A common area's plug loads a year per floor area, as Phius's N-7 table gives them in kWh/ft². */
-    energy_per_area: { label: "energy per area", factor: 1 / FT2_PER_M2, precision: { SI: 1, IP: 2 },
+    electricity_per_area: { label: "electricity per area", factor: 1 / FT2_PER_M2, precision: { SI: 1, IP: 2 },
     si: unit("kwh_m2", "kWh/m²"), ip: unit("kwh_ft2", "kWh/ft²") },
     /* A multifamily load in kWh a year, the same in both systems, as Phius asks for it. */
     annual_energy: { label: "annual energy", factor: 1, precision: { SI: 0, IP: 0 }, si: unit("kwh", "kWh/yr"),

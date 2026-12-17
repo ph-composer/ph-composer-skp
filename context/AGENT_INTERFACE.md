@@ -405,6 +405,13 @@ of the four Phius single-family lighting and plug load devices, and its first Zo
 annual devices that reach METr as `lHomeDev` types 17 and 18. `ph_composer.programs.export_preflight` adds six
 warnings, `programs.multifamily_common_area_missing`, `_value_missing`, `_common_area_in_dwelling`, `_no_source`,
 `_custom_device` and `_one_unit_segments`, and the export report a Lighting and plug loads table.
+Since API 1.156 the certification payload may hold the Phius performance limits, typed from the project's Phius
+calculator: `limits_from` (`entered` or `climate_data`), `heating_demand_kwh_m2`, `cooling_demand_kwh_m2`,
+`heating_load_w_m2`, `cooling_load_w_m2`, `source_energy_kwh_person` or `source_energy_kwh_m2` by category, and a note
+for each. `ph_composer.certification.segment.get` answers `limits`, what the Segment exports; METr gets the four space
+conditioning limits as "User defined", or "Calculate from climate data" with none. The export preflight warns
+`certification.limits_not_entered` and `certification.limits_calculated` ([CONTRACTS.md](CONTRACTS.md), "Translation
+sections and artifacts").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
