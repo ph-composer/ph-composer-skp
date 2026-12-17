@@ -561,7 +561,36 @@ were read from the exported file; no file has been loaded in METr.
   5. Close the document without saving, quit SketchUp, and check `~/Library/Logs/DiagnosticReports/` for no new SketchUp
      report.
 
+## Stopped 2026-12-17
+
+Ed asked the run to finish the phase in hand and stop at the next good break point. It stopped on `main` at
+`b4842327`, after #861 (import time grows with the row count, #855) and #862 (installed-size ceiling, #858).
+
+- **Not started:** A16 [#794](https://github.com/ph-composer/ph-composer-skp/issues/794),
+  [#804](https://github.com/ph-composer/ph-composer-skp/issues/804), C8 [#796](https://github.com/ph-composer/ph-composer-skp/issues/796)
+  (window comfort), C9 [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) (CAD underlays), the marker half of
+  [#797](https://github.com/ph-composer/ph-composer-skp/issues/797). Group D (#766, #767, #768) still waits on outside answers;
+  C3 (#786) is research and a prototype only.
+- **C7 [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), RI-05 needs a plan rewrite before it is built.** A
+  spike on `9a6545b5` found PLAN.md's single growing step impossible: growing the earlier Type change from a second
+  library callback is refused as `proposal.contribution_replaced`. Two Types that fit on one wall only with both new
+  sizes refuse in the first Type's constructor, before the second change exists, so fit must be decided after the
+  last Type change, at commit, which preview does not run. Nearest working option, for the plan owner: each Type
+  change stays its own step and the changes share a batch; the first to apply checks every member's guard; in a
+  library replace each member's fit becomes a commit check against the others' planned outlines, and Import runs the
+  commit checks at the end of its handler so preview and invoke agree. A closing hook on Proposal would be a contract
+  change: write the case, do not build it. RI-06 (the dialog) follows RI-05.
+- **Follow-ups filed on the way:** [#829](https://github.com/ph-composer/ph-composer-skp/issues/829),
+  [#831](https://github.com/ph-composer/ph-composer-skp/issues/831), [#857](https://github.com/ph-composer/ph-composer-skp/issues/857),
+  [#860](https://github.com/ph-composer/ph-composer-skp/issues/860); PH-Tools/PHX#240, #241, #245 (METr's own limit
+  calculation gets no HDD65, CDD50 or electricity price, and fixed design temperatures); PH-Tools/honeybee_ph#171;
+  PH-Tools/honeybee_grasshopper_ph#108. #855's review left per-row scans in compare paging, Assembly replace and
+  `Contributions.preserved!`.
+- **Host rows owed:** every row under "Host rows owed" not marked passed, chiefly FI02 to FI05, MF01 to MF06, PV01 to
+  PV05, GS00, GS04, GS06, GS07, the METr loads for #781's two choices and #784's project name, and #789's native
+  gestures. GS01 to GS03 and GS05 passed on 2026-12-17.
+
 ## Resume
 
-Read this file, then `gh pr list` and `git log origin/main`. Reconcile the first row that is not merged, and
-continue from it.
+Read "Stopped 2026-12-17" first: the next step is the RI-05 plan rewrite, then the rows it lists as not started.
+Then `gh pr list` and `git log origin/main`.
