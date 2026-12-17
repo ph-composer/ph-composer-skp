@@ -126,12 +126,16 @@ class FoundationInterfaceSuggestionTest < PhComposerTestCase
   end
 
   # The south Wall is two Faces, Ground to x = 4 m and Outdoors beyond: each part of the floor edge is exposed, and
-  # the two parts are in line.
+  # the two parts are in line. Split 0.2 m from the corner, the first part is shorter than the corner cuts back,
+  # and the part in line with it makes up the difference.
   def test_a_wall_split_in_two_above_one_floor_edge
-    faces = zone("zon_B", RECTANGLE, -2.5, 0).reject { |face| face.face_type == "Wall" && south?(face) } +
-            [wall("zon_B", [0, 0], [4, 0], -2.5, 0, "Ground"), wall("zon_B", [4, 0], [10, 0], -2.5, 0, "Outdoors")]
-    assert_values({ "floor_area_m2" => 69.56, "exposed_perimeter_m" => 33.6, "depth_below_grade_m" => 2.0833 },
-                  only(faces, BASEMENT))
+    [[4, 2.0833], [0.2, 1.8194]].each do |split, depth|
+      faces = zone("zon_B", RECTANGLE, -2.5, 0).reject { |face| face.face_type == "Wall" && south?(face) } +
+              [wall("zon_B", [0, 0], [split, 0], -2.5, 0, "Ground"),
+               wall("zon_B", [split, 0], [10, 0], -2.5, 0, "Outdoors")]
+      assert_values({ "floor_area_m2" => 69.56, "exposed_perimeter_m" => 33.6, "depth_below_grade_m" => depth },
+                    only(faces, BASEMENT))
+    end
   end
 
   # A basement and a slab on grade at grade beside it share a line in plan, which neither counts. The basement

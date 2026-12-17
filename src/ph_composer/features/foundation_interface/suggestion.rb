@@ -253,7 +253,9 @@ module PhComposer
         band = edges.each_with_index.sum do |(edge, wall), index|
           wall.thickness_m * (edge.length_m + inner[index]) / 2.0
         end
-        if inner.any?(&:negative?) || band >= area
+        # One piece of a split Wall can come out below 0 near a corner; the pieces in line with it make up the
+        # difference, so only the whole band is checked.
+        if band >= area
           return [nil, "Moved in by its Walls' thickness, the floor has no area left, so its inside area and " \
                        "perimeter are unknown."]
         end
