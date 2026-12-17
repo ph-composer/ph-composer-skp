@@ -1,7 +1,7 @@
 # Photovoltaic systems: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: In progress. PV-U1 and PV-U2 released; PV-01 implemented ([PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843))
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#776](https://github.com/ph-composer/ph-composer-skp/issues/776)
 
@@ -87,6 +87,8 @@ and runs `make fixtures`.
 
 ### PV-01: record, Segment, export and checks
 
+State: implemented on branch, [PR #843](https://github.com/ph-composer/ph-composer-skp/pull/843). Bridge-only host row PV01 owed. Departures are DECISIONS.md PV-D14 to PV-D16.
+
 - New: `features/mechanical/photovoltaics/{schema,reads}.rb`, `segment/photovoltaics.rb`,
   `photovoltaic_plan.rb`, `photovoltaic_export.rb`, `declarations/photovoltaics.rb`.
 - Edit: `install.rb`, `preflight.rb`, `codes.rb`, `locate.rb`, the report, `mechanical_sections.py`, `composition.py`, the
@@ -107,6 +109,8 @@ and runs `make fixtures`.
 - New: `html/features/mechanical/photovoltaics.js` on `equipment_table.js`, after `pumps.js`; add it to `html/index.html`.
   Building Segment is a select cell in place of the Serves chips. kW and kWh/yr use the kit's power and energy fields,
   or gain one in `fields.js`.
+- Locate: add the Array kind to `Locate::ITEMS` as `photovoltaic_ids` once the table accepts it, so preflight rows
+  about an Array carry `locate` (left out of PV-01, which has no table to open).
 - Tests: blank, 0 and typed values; percent; a Segment change and its refusal; the credited column; Locate; read-only
   state. UI preview checks in light and dark. `docs/PRODUCT.md` gets "Add photovoltaics".
 

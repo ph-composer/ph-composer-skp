@@ -1,0 +1,15 @@
+{
+  "photovoltaics": [
+    "id",
+    "zone_id",
+    "zone_name",
+    "building_segment_id",
+    "segment",
+    "display_name",
+    "identifier",
+    "capacity_kw",
+    "annual_production_kwh",
+    "utilization_factor",
+    "digest"
+  ]
+}

@@ -6523,6 +6523,21 @@
         "src/ph_composer/features/programs/multifamily/export_loads.rb",
         "src/ph_composer/python/ph_composer_translation/program_sections.py"
       ]
+    },
+    {
+      "id": "PV01",
+      "label": "Photovoltaics bridge: on a Model with Building Segments Main and Annex, each with an exported Zone, ph_composer.mechanical.photovoltaics.create makes two Arrays with production and factor (both in Main, the default), assign moves one to Annex in one Undo step, and the export's photovoltaics rows carry each Array once on its own Segment's Room; the METr file has one Photovoltaic / RES device per Array in its Segment's case with sitePV 1, suPV 1 and the typed aSizePV, renEnPV and sUtilPV",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/photovoltaics/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/mechanical/photovoltaics/*",
+        "src/ph_composer/features/mechanical/segment/photovoltaics.rb",
+        "src/ph_composer/features/mechanical/declarations/photovoltaics.rb",
+        "src/ph_composer/features/mechanical/photovoltaic_plan.rb",
+        "src/ph_composer/features/mechanical/photovoltaic_export.rb",
+        "src/ph_composer/python/ph_composer_translation/mechanical_sections.py"
+      ]
     }
   ]
 }

@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 157
+    MINOR = 158
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -960,7 +960,15 @@ module PhComposer
         "change" => "ph_composer.programs.common_areas.list also answers each Space's zone_path and defaults, each " \
                     "Zone occurrence's status and sums and each Building Segment's sums, and is the snapshot section " \
                     "ph_composer.programs.common_areas; ph_composer.programs.multifamily_loads.get answers " \
-                    "automatic_method." }
+                    "automatic_method." },
+      { "minor" => 158, "date" => "2026-12-17",
+        "change" => "Photovoltaic Arrays: the kind ph_composer.mechanical.photovoltaic (pva_) with capacity_kw, " \
+                    "annual_production_kwh and utilization_factor, each blank until typed; the Building Segment " \
+                    "extension ph_composer.mechanical.segment_photovoltaics; ph_composer.mechanical.photovoltaics." \
+                    "list, all (also the snapshot section), create, update, duplicate, delete and assign; the export " \
+                    "section mechanical.export.photovoltaics; and the mechanical preflight warnings " \
+                    "mechanical.pv_incomplete, pv_capacity_missing and pv_unassigned and the blocking " \
+                    "mechanical.pv_across_segments." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

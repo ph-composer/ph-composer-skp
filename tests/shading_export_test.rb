@@ -45,6 +45,7 @@ class ShadingExportTest < PhComposerTestCase
      PhComposer::Project::DetailsExport::SECTION,
      PhComposer::Mechanical::ElectricHeaterExport::SECTION, PhComposer::Mechanical::PumpExport::SECTION,
      PhComposer::Mechanical::FanExport::SECTION, PhComposer::Mechanical::SegmentExport::SECTION,
+     PhComposer::Mechanical::PhotovoltaicExport::SECTION,
      PhComposer::Piping::ExportProjection::SECTION, PhComposer::Ducting::ExportProjection::SECTION, X::SECTION]
   end
 
