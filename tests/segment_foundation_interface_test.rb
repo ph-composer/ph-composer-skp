@@ -146,6 +146,10 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
 
     completed(save(house, { "interfaces" => [SLAB] }))
     assert_empty rows
+    # The panel's Foundation section opens its editor only on this version's envelope, as the options read gives it.
+    stored = query("#{O::PREFIX}.all").fetch("building_segments").find { |row| row.fetch("id") == house }
+    assert_equal [1, { "interfaces" => [SLAB] }],
+                 stored.dig("extension_data", NAMESPACE).values_at("schema_version", "payload")
   end
 
   # Each row's Locate opens the Segment's settings dialog, where the Foundation section is.
