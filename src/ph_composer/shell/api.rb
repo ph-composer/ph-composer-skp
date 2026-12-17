@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 161
+    MINOR = 162
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -982,7 +982,10 @@ module PhComposer
                     "offsite_kind (owned, community, virtual_ppa, recs); credited_kwh is null where METr works " \
                     "the credit out. The export section moves to version 2 with the three choices and their METr " \
                     "option numbers, and the preflight adds mechanical.pv_offsite_core and " \
-                    "mechanical.pv_utilization_method." }
+                    "mechanical.pv_utilization_method." },
+      { "minor" => 162, "date" => "2026-12-17",
+        "change" => "ph_composer.windows.export_preflight warns window_type.install_depth_zero once, without " \
+                    "blocking, counting the exported Window Types whose install depth in use is 0." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
