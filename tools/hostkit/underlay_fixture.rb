@@ -17,6 +17,7 @@ module PhComposerUnderlayFixture
   DRAWINGS = 4
   DRAWING = "Underlay drawing"
   EDIT_GROUP = "Underlay edit target"
+  HOLDER = "Underlay holder"
   MM = 1 / 25.4
   ROOM = 3000 * MM
   PLANTED_ID = "zon_789789789789"
@@ -58,7 +59,7 @@ module PhComposerUnderlayFixture
     { "build" => PhComposer::BuildIdentity.recorded,
       "zones" => value(client, "ph_composer.zones.all").fetch("zones").length,
       "spaces" => value(client, "ph_composer.spaces.all").fetch("spaces").length,
-      "drawing_edges" => drawings.sum { |group| group.entities.length }, "locked" => drawings.all?(&:locked?) }
+      "drawing_edges" => drawing_edges, "locked" => drawings.all?(&:locked?) }
   end
 
   # Medians over `runs`. The edit is a Line drawn in a Group of its own; what its commit leaves to timers (the
@@ -70,7 +71,7 @@ module PhComposerUnderlayFixture
     boxes = operation("Underlay candidates") { Array.new(runs) { box(model.entities, next_column, 2) } }
     settle(session)
     { "build" => PhComposer::BuildIdentity.recorded,
-      "drawing_edges" => drawings.sum { |group| group.entities.length },
+      "drawing_edges" => drawing_edges,
       "committed_edit" => times(runs) { |index| edit(model, session, index) },
       "make_zone" => times(runs) { |index| make(client, boxes.fetch(index), "Timed #{boxes[index].persistent_id}") },
       "spaces_read" => times(runs) { value(client, "ph_composer.spaces.all") } }
@@ -127,20 +128,19 @@ module PhComposerUnderlayFixture
     mark(entities.add_group(loose_edges(entities).first(1)), ZONE_DICTIONARY, zone_record)
   end
 
-  # A Zone two Groups down, left one Group down by exploding what held it.
+  # The Group the drawing already held becomes a Zone's holder and is exploded: one entity out and one in.
   def plant_explode(entities)
-    holder = entities.add_group
-    mark(holder.entities.add_group([face(holder.entities)]), ZONE_DICTIONARY, zone_record)
+    holder = entities.grep(Sketchup::Group).find { |group| group.name == HOLDER }
+    holder.entities.add_group(holder.entities.to_a)
+    mark(holder.entities.grep(Sketchup::Group).first, ZONE_DICTIONARY, zone_record)
     holder.explode
   end
 
-  # A placed component whose definition is changed for one that holds a Zone.
+  # The component the drawing already held is given a definition that holds a Zone: nothing is added to the drawing.
   def plant_swapped_component(entities)
-    definitions = Sketchup.active_model.definitions
-    plain, holding = %w[plain holding].map { |name| definitions.add("Underlay #{name}") }
-    add_line(plain.entities, [0, 0, 0], [100 * MM, 0, 0])
+    holding = Sketchup.active_model.definitions.add("Underlay holding")
     mark(holding.entities.add_group([face(holding.entities)]), ZONE_DICTIONARY, zone_record)
-    entities.add_instance(plain, Geom::Transformation.new).definition = holding
+    entities.grep(Sketchup::ComponentInstance).first.definition = holding
   end
 
   def mark(entity, dictionary, record)
@@ -271,7 +271,18 @@ module PhComposerUnderlayFixture
       [[x, y, 0], [x, y + (100 * MM), 0]]
     end
     add_lines(group.entities, lines)
+    add_containers(group.entities) if index.zero?
     group.locked = true
+  end
+
+  # A plain Group and a placed component in the first drawing, as a CAD file's blocks are, for `plant` to change.
+  def add_containers(entities)
+    holder = entities.add_group
+    holder.name = HOLDER
+    add_line(holder.entities, [0, -30_000 * MM, 0], [100 * MM, -30_000 * MM, 0])
+    plain = Sketchup.active_model.definitions.add("Underlay plain")
+    add_line(plain.entities, [0, 0, 0], [100 * MM, 0, 0])
+    entities.add_instance(plain, Geom::Transformation.new)
   end
 
   # The bulk builder takes 100,000 lines without testing each against the rest.
@@ -281,6 +292,10 @@ module PhComposerUnderlayFixture
     entities.build do |builder|
       lines.each { |from, to| builder.add_edge(Geom::Point3d.new(*from), Geom::Point3d.new(*to)) }
     end
+  end
+
+  def drawing_edges
+    drawings.sum { |group| group.entities.grep(Sketchup::Edge).length }
   end
 
   def drawings

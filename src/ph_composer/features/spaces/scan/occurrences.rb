@@ -100,7 +100,7 @@ module PhComposer
       def walk_outside(entities, path, transform, spaces, barren, shared:, locked:, scope:)
         entities.to_a.each do |entity|
           next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-          next if BuildingVersions.version_entity?(entity) || scope.record_free?(entity)
+          next if BuildingVersions.version_entity?(entity)
 
           at = { :path => path + [entity.persistent_id], :transform => transform * entity.transformation,
                  :shared => shared || shared_storage?(entity), :locked => locked || entity.locked? }
@@ -112,6 +112,7 @@ module PhComposer
             next
           end
           next if barren[entity.definition]
+          next barren[entity.definition] = true if scope.record_free?(entity)
 
           walk_outside(contents(entity), at.fetch(:path), at.fetch(:transform), spaces, barren,
                        :shared => at.fetch(:shared), :locked => at.fetch(:locked), :scope => scope)

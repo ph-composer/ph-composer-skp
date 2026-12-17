@@ -159,6 +159,19 @@ class RecordFreeTest < PhComposerTestCase
     assert_equal [[9001, 9002]], zone_paths("zon_PPPPPPPPPPPP").map { |path| path[0...-1] }
   end
 
+  # The Zone's arrival is not reported and the length stays: only the wrapper's end shows it.
+  def test_an_explode_of_a_group_already_read_is_found_without_its_addition
+    wrapper = Sketchup::Group.new(9500, Sketchup::Entities.new([edge(9501)]))
+    @drawing.entities << wrapper
+    warm
+    assert skipped?(@site)
+    values = @drawing.entities.instance_variable_get(:@values)
+    released = zone("P")
+    values[values.index(wrapper)] = released
+    wrapper.define_singleton_method(:valid?) { false }
+    assert_equal [[9001, 9002, released.persistent_id]], zone_paths("zon_PPPPPPPPPPPP")
+  end
+
   def test_a_copy_made_unique_is_read_by_its_own_contents
     copy = Sketchup::Group.new(9003, @drawing.entities)
     @site.entities << copy

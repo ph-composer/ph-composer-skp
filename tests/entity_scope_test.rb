@@ -24,15 +24,20 @@ class EntityScopeTest < PhComposerTestCase
   end
 
   def test_a_failed_make_zone_beside_a_drawing_is_a_verified_rollback
-    context = API.connect(:session_id => @session.id)
-    names = PhComposer::Zones::Names
-    outcome = names.stub(:track, ->(*) { raise IOError, "injected" }) do
-      API.invoke(:context => context, :name => "ph_composer.zones.make",
-                 :params => { "parent_path" => [], "entity_ids" => [700] },
-                 :request => { "sequence" => 1, "expected_revision" => @session.revision })
-    end
+    outcome = failing_make(700)
     assert_equal %w[failed rolled_back], outcome.values_at("status", "effect"), outcome.inspect
     assert_equal [1000, 9001, 700], @model.entities.to_a.map(&:persistent_id)
+  end
+
+  def test_a_failed_make_zone_that_joins_the_active_version_is_a_verified_rollback
+    @model.entities << Sketchup::Group.new(710, Sketchup::Entities.new([Sketchup::Face.new(711)]))
+    UI.run_timers
+    assert_equal "committed", make(710)["effect"]
+    UI.run_timers
+    held = @model.entities.to_a.map(&:persistent_id)
+    outcome = failing_make(700)
+    assert_equal %w[failed rolled_back], outcome.values_at("status", "effect"), outcome.inspect
+    assert_equal held, @model.entities.to_a.map(&:persistent_id)
   end
 
   def test_only_a_group_without_records_outside_the_members_is_counted
@@ -72,6 +77,18 @@ class EntityScopeTest < PhComposerTestCase
   end
 
   private
+
+  def make(id)
+    @context ||= API.connect(:session_id => @session.id)
+    @sequence = @sequence.to_i + 1
+    API.invoke(:context => @context, :name => "ph_composer.zones.make",
+               :params => { "parent_path" => [], "entity_ids" => [id] },
+               :request => { "sequence" => @sequence, "expected_revision" => @session.revision })
+  end
+
+  def failing_make(id)
+    PhComposer::Zones::Names.stub(:track, ->(*) { raise IOError, "injected" }) { make(id) }
+  end
 
   def edge(id)
     Sketchup::Edge.new(id, Geom::Point3d.new(id, 0, 0), Geom::Point3d.new(id, 1, 0))

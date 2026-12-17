@@ -20,9 +20,9 @@ module PhComposer
 
       def capture(model)
         free = Records::RecordFree.for(model)
-        @counted = []
+        @counted = {}
         digest(model) do |container|
-          free.skip?(container).tap { |skipped| @counted << container.persistent_id if skipped }
+          free.skip?(container).tap { |skipped| @counted[container.persistent_id] = true if skipped }
         end
       end
 
@@ -30,7 +30,7 @@ module PhComposer
       # keeps is trusted for that: this reads each one whole.
       def unchanged?(model, before)
         free = Records::RecordFree.new { true }
-        digest(model) { |container| @counted.include?(container.persistent_id) && free.skip?(container) } == before
+        digest(model) { |container| @counted.key?(container.persistent_id) && free.skip?(container) } == before
       rescue StandardError
         false
       end
