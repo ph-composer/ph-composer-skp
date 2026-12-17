@@ -17,15 +17,9 @@ module PhComposer
                  .to_h { |row| [row.fetch("id"), row.fetch("total_thickness_mm") / 1000.0] }
         end
 
-        # The same as `thickest`, for live Face occurrences. A Face record that cannot be read gives no thickness;
-        # the Faces preflight reports it.
+        # The same as `thickest`, for live Face occurrences.
         def of_faces(occurrences, thickness_by_assembly)
-          records = occurrences.map do |face|
-            FACE_STORE.read(face.entity)
-          rescue CodedError
-            nil
-          end
-          thickest(records, thickness_by_assembly)
+          thickest(occurrences.map { |face| FACE_STORE.read(face.entity) }, thickness_by_assembly)
         end
 
         # The thickest Assembly on the Wall Faces among `face_records`, in metres, or nil when none is known.

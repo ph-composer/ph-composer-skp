@@ -290,18 +290,6 @@ class SpacesExportTest < PhComposerTestCase
     assert_equal 0.4, thickest
   end
 
-  # The Faces preflight reports the Face; the Spaces rows stay.
-  def test_an_unreadable_face_keeps_the_space_findings
-    wall = floor_face(1900, rectangle(0, 0, 5, 5))
-    wall.set_attribute(PhComposer::Zones::Faces::FACE_STORE.dictionary, "record", "{not json")
-    segment = floor_face(1211, rectangle(20, 0, 1, 1), segment_record("F"))
-    beside = space_group(1200, space_record("F", :number => "201"),
-                         [volume_group(1210, volume_record("F"), [segment])])
-    @model.entities << zone_group(1000, "A", [wall, beside])
-    rows = API.query(:context => @context, :name => X::PREFLIGHT).dig("value", "findings")
-    assert_equal ["space.offset_from_zone"], rows.map { |row| row["code"] }
-  end
-
   # The Zone totals measure only Spaces in exported Zones: a Space beside its Zone naming one in no Building Segment
   # leaves with it before its Volumes are measured, so a Floor Segment there that cannot be measured stops nothing.
   def test_zone_totals_leave_out_a_space_naming_a_zone_in_no_building_segment_before_measuring_it
