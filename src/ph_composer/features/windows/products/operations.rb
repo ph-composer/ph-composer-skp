@@ -11,7 +11,7 @@ module PhComposer
 
         def create(request, proposal, collection, values:, user_data: nil)
           kind = KINDS.fetch(collection)
-          Records::Names.unique!(values.fetch("name"), Definitions.records(request, kind))
+          Records::Names.unique!(values.fetch("name"), request.engine.named(kind.id, values.fetch("name")))
           id = request.engine.propose_create(kind.id, proposal, :values => Products.defaults(collection, values),
                                                                 :user_data => user_data)
           { "id" => id }
@@ -23,7 +23,7 @@ module PhComposer
           values = DeepCopy.call(values)
           if values["name"]
             values["name"] = values["name"].strip
-            Records::Names.unique!(values["name"], Definitions.records(request, kind), :except => id)
+            Records::Names.unique!(values["name"], request.engine.named(kind.id, values["name"]), :except => id)
           end
           request.engine.propose_update(kind.id, id, proposal,
                                         :values => values,

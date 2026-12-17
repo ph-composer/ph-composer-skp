@@ -488,6 +488,29 @@ class LibraryImportTest < PhComposerTestCase
     puts "\n300 rows: #{timings.join(', ')}" if ENV["PHC_TIMINGS"]
   end
 
+  # An import's work grows with its row count, not with its square (#855): 30 rows, then 120, each created in one
+  # call. The records it checks, the values it copies and the names it compares grow about four times, not sixteen.
+  def test_import_work_grows_with_the_row_count
+    watched = { PhComposer::DeepCopy.singleton_class => :call, PhComposer::Records::RecordKind => :problems,
+                PhComposer::Records::Names.singleton_class => :key }
+    counts = [30, 120].map do |count|
+      change_library do |library|
+        library["materials"] = (1..count).map { |index| material("m-#{count}-#{index}", "M #{count}-#{index}", 0.04) }
+      end
+      rows = all_rows.select { |row| row.fetch("kind") == "materials" && row.fetch("state") == "new" }
+      calls = Hash.new(0)
+      trace = TracePoint.new(:call) do |point|
+        calls[point.method_id] += 1 if watched[point.defined_class] == point.method_id
+      end
+      trace.enable { assert_equal count, imported(rows.map { |row| item(row) }).fetch("created") }
+      calls
+    end
+    puts "\nimport calls at 30 and 120 rows: #{counts.inspect}" if ENV["PHC_TIMINGS"]
+    watched.each_value do |method|
+      assert_operator counts.last.fetch(method), :<, counts.first.fetch(method) * 8, counts.inspect
+    end
+  end
+
   # A Type placed in two Building Versions counts its Windows in both, and one import that brings a new Frame and
   # resizes the Type to use it redraws the Windows of both versions.
   def test_a_type_used_in_two_building_versions

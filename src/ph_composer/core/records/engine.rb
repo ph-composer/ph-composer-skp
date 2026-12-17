@@ -32,18 +32,23 @@ module PhComposer
       def find(kind_id, id, change_set: nil)
         kind = @catalog.kind(kind_id)
         staged = change_set&.find(kind_id, id)
-        record = staged ? DeepCopy.call(staged.after) : read(kind, id)
-        raise CodedError.new("target.not_found", "There is no #{kind.label} with id #{id}.") unless record
-
-        problems = kind.problems(record)
-        return record if problems.empty?
-
-        raise CodedError.new("record.unreadable", "#{kind.label} #{id} cannot be used: #{problems.first}.",
-                             "findings" => problems)
+        checked(kind, id, staged ? DeepCopy.call(staged.after) : read(kind, id))
       end
 
       def kind(kind_id)
         @catalog.kind(kind_id)
+      end
+
+      # The records of `kind_id` that hold `name` by the naming rule every catalog kind shares (Names.key), as
+      # `change_set` leaves them, as frozen rows of `id` and `name` for Names.unique!. Every record of the kind is
+      # checked as `find` checks it, so an unreadable one refuses as a read of the whole kind does. Through one
+      # change set the stored records are read once (NameIndex): an owner that checks a name for each record a
+      # proposal stages costs a lookup each time, not a read of the kind.
+      def named(kind_id, name, change_set: nil)
+        kind = @catalog.kind(kind_id)
+        index = change_set ? name_index(change_set) : NameIndex.new(nil)
+        index.named(kind, name, :ids => -> { ids(kind_id) }, :read => ->(id) { read(kind, id) },
+                                :check => ->(id, record) { checked(kind, id, record) })
       end
 
       # The part of a stored record that `part_ids` names (Records::Part), as a detached object, or a
@@ -264,6 +269,23 @@ module PhComposer
       rescue Error => error
         change_set.refuse(error)
         raise
+      end
+
+      # The record, or a refusal: absent, or not valid for its kind.
+      def checked(kind, id, record)
+        raise CodedError.new("target.not_found", "There is no #{kind.label} with id #{id}.") unless record
+
+        problems = kind.problems(record)
+        return record if problems.empty?
+
+        raise CodedError.new("record.unreadable", "#{kind.label} #{id} cannot be used: #{problems.first}.",
+                             "findings" => problems)
+      end
+
+      # The NameIndex for `change_set`, the latest one `named` was asked about.
+      def name_index(change_set)
+        @name_index = NameIndex.new(change_set) unless @name_index&.change_set.equal?(change_set)
+        @name_index
       end
 
       def read(kind, id)

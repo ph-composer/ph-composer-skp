@@ -31,6 +31,10 @@ module PhComposer
         (@engine.ids(kind_id) + staged.select(&:after).map(&:id) - staged.reject(&:after).map(&:id)).uniq
       end
 
+      def named(kind_id, name)
+        @engine.named(kind_id, name, :change_set => @change_set)
+      end
+
       def raw_read(kind_id, id)
         staged = @change_set&.find(kind_id, id)
         staged ? DeepCopy.call(staged.after) : @engine.raw_read(kind_id, id)
