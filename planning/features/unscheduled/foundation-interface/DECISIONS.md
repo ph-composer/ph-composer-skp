@@ -45,6 +45,15 @@ FI-01, 2026-12-16. None changes a decision above; each is the nearest working fo
 | FI-C3 | Where the floors cannot be shared out (two interfaces other than a Heated basement and one more, or three), every value from the Model is left unfound, the depth and wall U-value included | The plan named the floor values only. Two Heated basements would otherwise each get the same depth and wall U-value |
 | FI-C4 | FI-02b: `segment.suggest` and the foundation export preflight read a partial snapshot of every Zone and what is inside it, through a new `keep:` on `Export::GeometrySnapshot.capture` (`Zones::ExportProjection.zone_container?`). `unreadable` names a refusal inside a Zone only; one elsewhere, which the export preflight already names, leaves the values. The walk also no longer reads the dictionaries of Faces and Edges it does not capture | Caching the whole snapshot per revision; reading only the Segment's Zones and their neighbours | The whole-Model walk was the cost: about 1 s on a 27-Zone multifamily model on the host. A cache leaves the first call, on opening the dialog, at that cost. Every Zone, not only the Segment's neighbours, keeps the Faces the suggestion reads exactly those the export reads, so another Segment's floor along a party line still counts, with no neighbour search to get wrong. Offline, the native reads fall from 65,828 to 1,155 on a 27-Zone model with windows and a CAD underlay |
 
+## Changes in FI-03
+
+| Id | Change | Why |
+| --- | --- | --- |
+| FI-C5 | `segment.suggest` also answers `ground`: the Segment's Ground Face, floor and Wall counts and its Ground floor area at the outside, with any list of types, an empty one included. A public shape, so the API minor version moves | With no interface, the section names the Ground floor area, and the first interface's type depends on a Ground Wall. With no types the query answered nothing, and reading a reason sentence to find a Ground Wall would be brittle |
+| FI-C6 | A section asks through `context.query(label)`, a `query.invoke` channel the dialog makes and resets when it closes, rather than a channel the section makes from a session and transport the dialog does not give it | The dialog told a section nothing when it closed. An unanswered read would keep its 20 s recovery timer and warn after the dialog had gone |
+| FI-C7 | Each foundation warning carries a `locate` that runs a new view command, `ph_composer.foundation_interface.locate`, which opens the Zones tab and that Segment's settings dialog. The messages say "under Foundation in the Segment's settings" | The warning's Open Zones only opened the tab. The Programs checks open a Segment's settings the same way (`programs.locate`) |
+| FI-C8 | The dark captures show the section unchanged under a dark colour scheme; nothing is themed | The panel has no dark theme (Design System, "Source and limits"); the plan asked for light and dark checks |
+
 ## Not settled
 
 - What METr does today with the copy on an attached zone. SketchUp and METr were not available for this plan.

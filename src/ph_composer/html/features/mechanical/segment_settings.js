@@ -8,9 +8,10 @@
    arrives, in the unit and format the field was drawn with, so a preference that changes while the dialog is open
    never rereads it. Whether the cooling switch agrees with the heat pumps is the export preflight's warning. */
 PhComposerUI.define("features/mechanical/segment_settings", ["panel", "workspace", "units", "unit_preferences",
-  "unit_numbers", "fields"],
-function (panel, ui, units, preferences, numbers, fields) {
+  "unit_numbers", "fields", "features/zones/segment_settings"],
+function (panel, ui, units, preferences, numbers, fields, SegmentSettings) {
   "use strict";
+  var row = SegmentSettings.row, number = SegmentSettings.number;
   var NAMESPACE = "ph_composer.mechanical.segment";
   // When heat recovery runs in summer, named apart from a Ventilator's Summer bypass, which says whether a unit can
   // bypass at all. "always" never bypasses.
@@ -59,28 +60,6 @@ function (panel, ui, units, preferences, numbers, fields) {
     if (value === null || value === undefined) return "";
     if (typeof value !== "number") return String(value);
     return String(value).replace(".", numbers.normalizeNumberFormat(settings.numberFormat).decimal);
-  }
-
-  function row(label, content) {
-    var part = ui.element("div", "phc-segment-settings-row");
-    part.appendChild(ui.element("span", "phc-segment-settings-label", label));
-    part.appendChild(content);
-    return part;
-  }
-
-  /* A number field with its unit after it, on one line. */
-  function number(label, text, unit, disabled, changed) {
-    var line = ui.element("span", "mech-segment-value");
-    var input = ui.element("input");
-    input.type = "text"; input.setAttribute("type", "text"); input.setAttribute("inputmode", "decimal");
-    input.setAttribute("aria-label", label);
-    input.size = 6;
-    input.value = text;
-    input.disabled = disabled;
-    input.addEventListener("input", function () { changed(input.value); });
-    line.appendChild(input);
-    line.appendChild(ui.element("span", "mech-segment-unit", unit));
-    return line;
   }
 
   panel.segmentSettingsSection(NAMESPACE, {
@@ -163,6 +142,5 @@ function (panel, ui, units, preferences, numbers, fields) {
     }
   });
 
-  return { NAMESPACE: NAMESPACE, BYPASS_MODES: BYPASS_MODES, DEFAULTS: DEFAULTS, rate: rate, temperature: temperature,
-    row: row, number: number };
+  return { NAMESPACE: NAMESPACE, BYPASS_MODES: BYPASS_MODES, DEFAULTS: DEFAULTS, rate: rate, temperature: temperature };
 });

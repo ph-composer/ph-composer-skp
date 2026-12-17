@@ -969,13 +969,27 @@ PhComposerUI.get("panel").segmentSettingsSection("example.segment.note", {
   readOnly: false,                          // true: renders, collects nothing, needs no collect
   render: function (segment, draft, context) { return node; },   // draft: a copy of the stored payload, or {}
   validate: function (draft) { return []; },                      // problems; any holds Save
-  collect: function (draft) { return payload; }                   // what Save sends for this namespace
+  collect: function (draft) { return payload; },                  // what Save sends for this namespace
+  receive: function (state, draft, context) {}                    // optional: each snapshot while open
 });
 ```
 
-`render` returns the section's content (rows may use `phc-segment-settings-row` and
-`phc-segment-settings-label` for a label beside its control) and calls `context.changed()` after
-editing the draft: that marks the section changed and the dialog validates again. Only a changed
+`render` returns the section's content and calls `context.changed()` after editing the draft: that marks the
+section changed and the dialog validates again. Rows use the dialog module's own parts, which every section shares:
+`SegmentSettings.row(label, control)` (`phc-segment-settings-row`, a label beside its control) and
+`SegmentSettings.number(label, text, unit, disabled, changed)`, a text field with its unit after it on one line,
+which calls `changed(text)` on each keystroke (`PhComposerUI.get("features/zones/segment_settings")`; a feature that
+uses them requires `ph_composer.zones`, which owns the dialog).
+
+A section that shows something worked out from the Model asks for it while the dialog is open, never on a panel
+refresh. `context.query(label)` gives it a read-only channel for `query.invoke` (`request.channel`), which the dialog
+resets whenever it closes, so a late answer is ignored and no unanswered read
+outlives the dialog. The section declares `receive(state, draft, context)`, which the dialog calls with every
+snapshot while it is open, and settles its read there with the channel's `consume(state)`. `receive` may repaint
+what the section shows; it never edits the draft or calls `context.changed()`, so a value the Model fills stays
+blank in the payload. Foundation (`html/features/foundation_interface/segment_section.js`) asks
+`ph_composer.foundation_interface.segment.suggest` when the dialog opens and whenever its list of types changes,
+resetting the channel first so an answer to the earlier list is never shown. Only a changed
 section is validated and sent, so a section the user leaves alone keeps its stored payload.
 `context.state` is the panel state the dialog opened on. A section that depends on another reads that section's
 draft as it stands with `context.draft(namespace)` (a copy, or null) and declares `refresh(draft, context)`, which

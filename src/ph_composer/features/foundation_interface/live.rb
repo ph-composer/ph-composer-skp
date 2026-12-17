@@ -29,15 +29,18 @@ module PhComposer
         reader.within(InterfaceExport::SECTION) { yield reader }
       end
 
-      # The `segment.suggest` answer: each of `types` as the Model gives it on Building Segment `segment_id`. Where
-      # the export would refuse what is read of the Zones, every value has that reason and `unreadable` says why.
+      # The `segment.suggest` answer: each of `types` as the Model gives it on Building Segment `segment_id`, and what
+      # the Segment has against the ground. Where the export would refuse what is read of the Zones, every value has
+      # that reason, `ground` is null and `unreadable` says why.
       def answer(request, segment_id, types)
-        found = reading(request) { |reader| suggest(reader, segment_id, types) }
-        { "id" => segment_id, "interfaces" => found.map(&:to_h), "unreadable" => nil }
+        found, ground = reading(request) do |reader|
+          [suggest(reader, segment_id, types), Suggestion.ground(faces(reader), segment_id)]
+        end
+        { "id" => segment_id, "interfaces" => found.map(&:to_h), "ground" => ground, "unreadable" => nil }
       rescue CodedError => error
         reason = "The Model cannot be read: #{error.message}"
         { "id" => segment_id, "interfaces" => types.map { |type| Suggestion.none(type, reason).to_h },
-          "unreadable" => error.message }
+          "ground" => nil, "unreadable" => error.message }
       end
 
       # The suggestion for each of `types` on Building Segment `segment_id`, from `reader`.

@@ -1,7 +1,7 @@
 # Foundation interface
 
 DATE: 2026-12-16
-STATUS: Building. FI-U1 is released, FI-01 merged and FI-02 implemented; FI-03 not started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: Building. FI-U1 is released, FI-01, FI-02 and FI-02b merged; FI-03 implemented, host rows FI02 to FI05 owed. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 
@@ -21,8 +21,8 @@ any of them. They export to HBJSON, and through PHX to METr and WUFI-Passive.
 | --- | --- | --- | --- |
 | FI-U1 | PHX | Write foundations on the heated zone only | Merged 2026-12-16, [PHX#233](https://github.com/PH-Tools/PHX/pull/233), 1.61.22 |
 | FI-01 | here | Feature, settings record, export and checks, with entered values | Merged 2026-12-16, [PR #832](https://github.com/ph-composer/ph-composer-skp/pull/832); host rows owed in the sweep packet |
-| FI-02 | here | Values worked out from the Model | Implemented, [PR #835](https://github.com/ph-composer/ph-composer-skp/pull/835), merging on the offline gate; row FI01 owed in the sweep packet |
-| FI-03 | here | The Foundation section of the Segment settings, and the user guide | Not started |
+| FI-02 | here | Values worked out from the Model | Merged, [PR #835](https://github.com/ph-composer/ph-composer-skp/pull/835), and FI-02b, [PR #837](https://github.com/ph-composer/ph-composer-skp/pull/837); row FI01 owed in the sweep packet |
+| FI-03 | here | The Foundation section of the Segment settings, and the user guide | Implemented, [PR #839](https://github.com/ph-composer/ph-composer-skp/pull/839); rows FI02 to FI05 owed in the sweep packet |
 
 [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809) moved the pin to the release that holds FI-U1.
 

@@ -6,7 +6,7 @@
    (features/mechanical/segment/heat_pump.rb). Ruby works out the automatic share and what the heat pump exports, the
    Blended result shows both, and the export preflight warns when the Segment's heating does not add up to 100%. */
 PhComposerUI.define("features/mechanical/segment_heat_pump", ["panel", "workspace", "units", "unit_preferences",
-  "unit_numbers", "fields", "features/mechanical/segment_settings"],
+  "unit_numbers", "fields", "features/zones/segment_settings"],
 function (panel, ui, units, preferences, numbers, fields, settingsSection) {
   "use strict";
   var NAMESPACE = "ph_composer.mechanical.segment_heat_pump";

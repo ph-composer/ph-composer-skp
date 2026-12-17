@@ -433,7 +433,8 @@ types' at the outside of the envelope. The exposed perimeter leaves out edges ag
    `types` of its interfaces in order, for example `["heated_basement", "slab_on_grade"]`. Each answer has the
    `values` found and, for each value not found, its reason in `reasons`, with the Zones whose Ground floors it
    covers. A heated basement is measured inside its walls, by each wall's Assembly thickness
-   (`wall_thicknesses_m`). It reads every Zone, so call it when you need the numbers, not in a loop.
+   (`wall_thicknesses_m`). Its `ground` counts the Segment's Ground Faces, floors and Walls and gives the Ground
+   floor area, with no `types` too. It reads every Zone, so call it when you need the numbers, not in a loop.
 3. Write them with `ph_composer.zones.save_segment_settings`, the whole list in
    `extension_payloads["ph_composer.foundation_interface.segment"]`, each entry with exactly its type's values.
    Four entries, an unknown type, a missing or extra value, or a number out of range refuses `validation.failed`
@@ -445,7 +446,8 @@ types' at the outside of the envelope. The exposed perimeter leaves out edges ag
    `foundation_interface.value_missing` with the reason. Ask the user for the numbers rather than guessing them.
 5. The same preflight warns `foundation_interface.missing` for a Segment with Ground Faces and no interface, and
    `foundation_interface.no_ground` for one with an interface and no Ground Face. Neither blocks. Do not add an
-   interface on your own: which type applies is the user's call.
+   interface on your own: which type applies is the user's call. Each row's `locate` opens that Segment's settings
+   in the panel, where the user sets the interfaces under Foundation.
 6. Export writes each complete interface to one honeybee-ph Room of the Segment, and PHX carries it to the METr and
    WUFI-Passive files, with the U-values as numbers and the slab edge insulation undefined; enter edge losses as
    thermal bridges. The export report's Foundation table lists each value and whether it was entered, from the Model or a default.
