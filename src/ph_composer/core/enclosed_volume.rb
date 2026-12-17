@@ -22,15 +22,18 @@ module PhComposer
 
     def m3(faces)
       corners = []
-      faces = faces.map { |loops| holes_against_outline(loops) }
-      pairs = stretches(cut(edges(faces, corners), corners))
+      faces = name_corners(faces.map { |loops| holes_against_outline(loops) }, corners)
+      pairs = stretches(cut(edges(faces), corners))
       return nil unless pairs.any? && pairs.all? { |uses| uses.length == 2 && uses[0].face != uses[1].face }
 
       outward = signs(pairs)
-      return nil unless outward
+      return nil unless outward && outward.length == faces.length
 
-      # Measured from a corner of its own, so a gap within the tolerance counts the same wherever the Zone stands.
-      volume = outward.sum(0.0) { |face, sign| sign * cone_m3(faces[face], corners[0]) }.abs
+      # Between the shared corners, so a gap within the tolerance adds nothing, and from one of them, so that where the
+      # Zone stands does not matter.
+      volume = outward.sum(0.0) do |face, sign|
+        sign * cone_m3(faces[face].map { |loop| corners.values_at(*loop) }, corners[0])
+      end.abs
       # Two Faces laid on each other close around nothing.
       volume if volume > TOLERANCE_M**3
     end
@@ -48,14 +51,20 @@ module PhComposer
       edges.group_by { |edge| [edge.from, edge.to].sort }.values
     end
 
-    # Every Face's Edges between named corners. One whose ends are the same corner has no length and is left out.
-    def edges(faces, corners)
+    # The Faces' loops as indexes into `corners`, which it fills: points within the tolerance share one.
+    def name_corners(faces, corners)
       named = {}
       cells = Hash.new { |hash, cell| hash[cell] = [] }
+      faces.map do |loops|
+        loops.map { |loop| loop.map { |point| named[point] ||= corner(point, corners, cells) } }
+      end
+    end
+
+    # Every Face's Edges. One whose ends are the same corner has no length and is left out.
+    def edges(faces)
       faces.each_with_index.flat_map do |loops, face|
         loops.flat_map do |loop|
-          ends = loop.map { |point| named[point] ||= corner(point, corners, cells) }
-          ends.each_index.filter_map { |at| Edge.new(face, ends[at - 1], ends[at]) if ends[at - 1] != ends[at] }
+          loop.each_index.filter_map { |at| Edge.new(face, loop[at - 1], loop[at]) if loop[at - 1] != loop[at] }
         end
       end
     end
@@ -104,7 +113,7 @@ module PhComposer
     end
 
     # 1 or -1 for each Face so that the two on every stretch run it in opposite directions, which turns all of them
-    # outward or all inward; nil when the Faces do not all connect, or no choice of signs does.
+    # outward or all inward; nil when they do not all connect, or no choice of signs does.
     def signs(pairs)
       neighbours = Hash.new { |hash, face| hash[face] = [] }
       pairs.each do |one, other|
@@ -138,7 +147,7 @@ module PhComposer
       spokes.each_cons(2).map { |left, right| Vector3.cross(left, right) }
             .reduce([0.0, 0.0, 0.0]) { |sum, row| sum.zip(row).map { |a, b| a + (b / 2.0) } }
     end
-    private_class_method :holes_against_outline, :stretches, :edges, :corner, :cut, :between, :signs,
+    private_class_method :holes_against_outline, :stretches, :name_corners, :edges, :corner, :cut, :between, :signs,
                          :cone_m3, :vector_area
   end
 end

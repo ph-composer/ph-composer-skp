@@ -47,6 +47,8 @@ class EnclosedVolumeTest < PhComposerTestCase
       "a partition inside" => box + [[[[10, 22, 3], [14, 22, 3], [14, 22, 6], [10, 22, 6]]]],
       "one narrow Face that folds on itself" => [[[[0, 0, 0], [2, 0.004, 0], [4, 0, 0], [2, -0.004, 0]]]],
       "a Face laid on its copy" => [box[0], box[0]],
+      "a Face 5 mm from its copy" => [box[0], box[0].map { |loop| loop.map { |x, y, z| [x, y, z + 0.005] } }],
+      "a box and a loose Face under 1 cm" => box + [[[[30, 30, 0], [30.006, 30, 0], [30, 30.006, 0]]]],
       "a step of 6 mm in a wall" => prism([[10, 20], [14, 20], [14, 22], [14.006, 22], [14.006, 25], [10, 25]]),
       "two boxes" => box + beside,
       "two boxes, one turned inside out" => box + inside_out(beside),
