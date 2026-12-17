@@ -142,9 +142,28 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     assert_equal [[F::Codes::MISSING, house, SECTION, false]],
                  rows.map { |row| row.values_at("code", "object_id", "section", "blocks_export") }
     assert_match(/Building Segment House has Ground Faces and no foundation interface/, rows.first.fetch("message"))
+    assert_match(/Add one under Foundation in the Segment's settings\.\z/, rows.first.fetch("message"))
 
     completed(save(house, { "interfaces" => [SLAB] }))
     assert_empty rows
+    # The panel's Foundation section opens its editor only on this version's envelope, as the options read gives it.
+    stored = query("#{O::PREFIX}.all").fetch("building_segments").find { |row| row.fetch("id") == house }
+    assert_equal [1, { "interfaces" => [SLAB] }],
+                 stored.dig("extension_data", NAMESPACE).values_at("schema_version", "payload")
+  end
+
+  # Each row's Locate opens the Segment's settings dialog, where the Foundation section is.
+  def test_a_rows_locate_opens_its_segments_settings
+    reference
+    house = segment_id("House")
+    locate = rows.first.fetch("locate")
+    assert_equal({ "name" => F::Preflight::LOCATE, "params" => { "building_segment_id" => house } }, locate)
+    opened = []
+    @session.define_singleton_method(:open_in_panel) { |owner, intent| opened << [owner, intent] }
+    assert_equal({ "opened" => true },
+                 completed(API.view(:context => @context, :name => locate.fetch("name"),
+                                    :params => locate.fetch("params"))))
+    assert_equal [["ph_composer.zones", { "segmentSettings" => house }]], opened
   end
 
   def test_an_interface_with_a_value_missing_warns_and_is_left_out
@@ -155,7 +174,8 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     assert_equal [[F::Codes::VALUE_MISSING, house]], rows.map { |row| row.values_at("code", "object_id") }
     assert_equal "The Slab on grade 2 foundation interface of Building Segment House has no floor U-value and " \
                  "exposed perimeter entered or found in the Model, so it is left out of the export. Two interfaces " \
-                 "could cover these floors, so none is worked out. Enter them in the Segment's settings.",
+                 "could cover these floors, so none is worked out. Enter them under Foundation in the Segment's " \
+                 "settings.",
                  rows.first.fetch("message")
     records = extract.document.dig("sections", SECTION, "records")
     assert_equal ["Slab on grade 1"], records.map { |row| row.fetch("name") }
@@ -254,6 +274,8 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
                  found.fetch("values"))
     assert_equal [{}, %w[zon_KKKKKKKKKKKK zon_LLLLLLLLLLLL], 2, nil],
                  [found.fetch("reasons"), found.fetch("zone_ids"), found.fetch("floor_count"), answer["unreadable"]]
+    assert_equal({ "face_count" => 2, "floor_count" => 2, "floor_area_m2" => 40.0, "wall_count" => 0 },
+                 answer.fetch("ground"))
     record = extract.document.dig("sections", SECTION, "records").first
     assert_equal found.fetch("values"), record.fetch("values")
     assert_equal(found.fetch("values").transform_values { "model" }, record.fetch("sources"))
@@ -298,6 +320,7 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     box_group("Living").entities << singular_group
     answer = query(F::SUGGEST, "id" => segment_id("House"), "types" => ["slab_on_grade"])
     refute_nil answer.fetch("unreadable")
+    assert_nil answer.fetch("ground")
     assert_equal "The Model cannot be read: #{answer.fetch('unreadable')}",
                  answer.dig("interfaces", 0, "reasons", "floor_area_m2")
 

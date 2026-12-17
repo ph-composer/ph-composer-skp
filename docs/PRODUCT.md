@@ -270,6 +270,34 @@ edges within one Building-Segment count once. If their type, quantity or Buildin
 review the warning and clear any duplicate assignment. Resolve missing types and psi-values
 reported by preflight.
 
+## Set the foundation
+
+A foundation interface tells METr how a Building Segment meets the ground, so it can reduce the heat loss through
+Faces classified as Ground. Open **Settings** on a Segment's heading row in the Zones tab and find **Foundation**.
+
+1. With no interface, the section says how much Ground floor the Segment has. Choose **Add foundation interface**.
+   The first one starts as a Heated basement when a Wall in the Segment is Ground, otherwise as a Slab on grade.
+2. Choose the **Type**: Heated basement (a conditioned or walk-out basement, or a slab below grade), Slab on grade
+   (no basement or crawlspace) or Suspended floor (a floor over an unconditioned crawlspace). Phius does not allow
+   an unheated basement, so it is not offered.
+3. Leave a value blank to follow the Model. The field shows the number PH-Composer works out, and each export works
+   it out again from the geometry. Type a number to enter your own; clear the field to go back to the Model. The
+   line under the values says which Ground floors and Zones the numbers come from.
+4. A heated basement's floor area and perimeter are measured inside its walls, moved in by each wall's Assembly
+   thickness, which the line under the values gives. If you drew the Model to the inside of the walls, type the
+   two numbers.
+5. A field that reads **Enter** has no number from the Model, and the line under the values says why. Type a
+   number, or that interface is left out of the export. The crawlspace values of a Suspended floor are never read
+   from the Model; a blank crawlspace floor U-value exports as an uninsulated floor and blank vent openings as 0.
+6. Changing the Type keeps the floor area, floor U-value and exposed perimeter and clears the rest. A Segment takes
+   up to three interfaces. Two cover different floors only when one is a Heated basement: it takes the floors in
+   Zones with a Ground Wall, and the other takes the rest. Otherwise enter the numbers yourself.
+7. **Save** writes the whole dialog as one Undo step.
+
+The Export tab warns when a Segment has Ground Faces and no foundation interface, when an interface has a value
+missing, and when a Segment has an interface and no Ground Face. **Locate** on the warning opens that Segment's
+settings. None of the warnings blocks the export.
+
 ## Author Spaces and iCFA
 
 1. Draw floor surfaces on loose Faces. Keep the floor inset from the envelope or slightly below

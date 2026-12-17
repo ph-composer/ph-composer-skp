@@ -2,7 +2,8 @@
 
 /* Cross-language parity between the panel's JavaScript constants/decoders and the Ruby and Python
    sources they mirror: Climate zones and Phius distance limit, project details fields, Building Segment
-   settings choices and defaults, and the outline map's encoded polyline rings. */
+   settings choices and defaults, the foundation interface types and values, and the outline map's encoded polyline
+   rings. */
 
 var assert = require("assert");
 var fs = require("fs");
@@ -94,6 +95,26 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
   assert.deepStrictEqual(plain(heatPump.DEFAULTS), mechChoices.heat_pump_defaults);
   assert.deepStrictEqual({ default_cop: heatPump.DEFAULT_COP, max_cop: heatPump.MAX_COP },
     mechChoices.dehumidification);
+});
+
+test("the Foundation section's types, values and defaults match Ruby's", function () {
+  var context = { document: dom.buildDocument("") };
+  context.window = context;
+  var section = panelSource.start(context, ["features/foundation_interface/segment_section"])[
+    "features/foundation_interface/segment_section"];
+  var choices = readJson("tests/fixtures/segments/foundation_choices.json");
+  assert.strictEqual(section.LIMIT, choices.limit);
+  var types = {};
+  section.TYPES.forEach(function (entry) { types[entry[0]] = { keys: entry[2], label: entry[1] }; });
+  assert.deepStrictEqual(plain(types), choices.types);
+  assert.deepStrictEqual(plain(section.TYPES.map(function (entry) { return entry[0]; })), Object.keys(choices.types));
+  var values = {};
+  Object.keys(section.VALUES).forEach(function (key) {
+    var value = section.VALUES[key];
+    values[key] = { above_zero: value.aboveZero, default: value.fallback, label: value.label,
+      quantity: value.quantity };
+  });
+  assert.deepStrictEqual(plain(values), choices.values);
 });
 
 test("outline map borders decode the Python generator's encoded polyline rings", function () {

@@ -1,0 +1,9 @@
+/* The Building Segment settings' Foundation section: one block per foundation interface, headed by its name with
+   its remove icon, then its Type and values as the dialog's rows, then the line saying where the numbers come from. */
+.phc-foundation-interface { padding: 4px 0 8px; }
+.phc-foundation-interface + .phc-foundation-interface { border-top: 1px solid var(--line); padding-top: 8px; }
+.phc-foundation-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.phc-foundation-heading h4 { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.phc-foundation-interface .phc-zone-option-help { margin: 4px 0 0; }
+.phc-foundation-interface .phc-zone-option-help:empty { display: none; }
+.phc-foundation-actions { display: flex; align-items: center; gap: 4px; padding-top: 4px; }

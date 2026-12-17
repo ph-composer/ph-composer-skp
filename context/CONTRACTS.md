@@ -2805,16 +2805,28 @@ values of a Suspended floor are never read from the Model.
 
 `ph_composer.foundation_interface.segment.suggest` takes a Segment `id` and up to three `types` in order (which
 floors each covers depends on the others) and answers one entry per type: `values`, `reasons` by key for each null,
-`zone_ids` and `floor_count` of the floors it covers, and a Heated basement's `wall_thicknesses_m`. Where the export
-would refuse what it reads of the Zones, `unreadable` holds why and every value is null with that reason; since API
-1.152 a refusal outside every Zone, which the export preflight names, no longer blanks the values. It refuses
-`target.not_found` and `record.unreadable` for the Segment. It reads every Zone, so the panel asks on opening the
-settings, not on every refresh.
+`zone_ids` and `floor_count` of the floors it covers, and a Heated basement's `wall_thicknesses_m`. Its `ground`,
+whatever the types, and with none, counts the Segment's Ground Faces, Ground floors and Ground Walls and gives the
+Ground floors' area at the outside (`face_count`, `floor_count`, `wall_count`, `floor_area_m2`). Where the export
+would refuse what it reads of the Zones, `unreadable` holds why, `ground` is null and every value is null with that
+reason; since API 1.152 a refusal outside every Zone, which the export preflight names, no longer blanks the values.
+It refuses `target.not_found` and `record.unreadable` for the Segment. It reads every Zone, so the panel asks when
+the settings dialog opens and when its list of types changes, not on every refresh.
+
+The Foundation section of the Segment's settings dialog (`html/features/foundation_interface/segment_section.js`)
+edits the payload: a block per interface with its Type and one field per value in the user's units. A blank field
+stays null in the payload and its placeholder is the number `segment.suggest` gives, "Enter" where the Model gives
+none (the reason is under the values), the default where there is one, or "Working out" while the read runs. With no
+interface it says how much Ground floor the Segment has, and the first one added is a Heated basement where a Wall
+is Ground, else a Slab on grade. A change of type keeps the floor area, floor U-value and exposed perimeter and
+clears the rest.
 
 `ph_composer.foundation_interface.export_preflight` reads each exported Segment's Ground Faces from a snapshot of
 the Zones, as `Zones::Faces::ExportProjection.segment_envelope` gives the Faces PHX keeps, and the Model's values
 from the same snapshot, and never blocks. When that snapshot is refused (the check that owns the refusal names it), the two Ground
-rows are left out and `value_missing` still shows, from the entered values and defaults alone:
+rows are left out and `value_missing` still shows, from the entered values and defaults alone. Each row's `locate`
+runs the view command `ph_composer.foundation_interface.locate` with its `building_segment_id`, which opens the
+Zones tab and that Segment's settings dialog, where the Foundation section is:
 
 | Code | When |
 | --- | --- |

@@ -5,7 +5,10 @@
    validated and sent once the user has changed it, so one left alone keeps its stored payload. Save stays
    disabled while a changed section reports a problem, and Cancel, the close icon and Escape write nothing. The
    dialog names no section and no other feature. A section may read another's draft, never write it
-   (`context.draft(namespace)`), and is told after every edit in the dialog (`refresh`). */
+   (`context.draft(namespace)`), and is told after every edit in the dialog (`refresh`). A section that reads the
+   Model while the dialog is open asks through a query channel the dialog keeps for it (`context.query(label)`) and
+   hears each snapshot (`receive`); the dialog forgets those requests when it closes. `row` and `number` are the
+   parts every section lays its fields out with. */
 PhComposerUI.define("features/zones/segment_settings", ["panel", "workspace", "request",
   "features/zones/zone_options"],
 function (panel, ui, requests, zoneOptions) {
@@ -17,10 +20,11 @@ function (panel, ui, requests, zoneOptions) {
 
   function SegmentSettings(session, send, notice) {
     var self = this;
-    this.notice = notice;
+    this.notice = notice; this.session = session; this.send = send;
     this.channel = requests.channel(session, function (type, payload) {
       send(type, Object.assign({}, payload, { expected_revision: self.revision }));
     }, "segment_settings");
+    this.queries = [];
   }
 
   SegmentSettings.prototype.active = function () { return Boolean(this.dialog); };
@@ -38,6 +42,10 @@ function (panel, ui, requests, zoneOptions) {
     }
     if (outcome) this.message = outcome.message || "The settings were not saved.";
     if (state.revision !== this.revision && !this.channel.busy()) this.stale = true;
+    // A section that asked the Model something hears every snapshot while the dialog is open.
+    this.sections.forEach(function (entry) {
+      if (entry.spec.receive) entry.spec.receive(state, entry.draft, entry.context);
+    });
     this.validate();
   };
 
@@ -69,7 +77,8 @@ function (panel, ui, requests, zoneOptions) {
       part.appendChild(ui.element("h3", "", entry.spec.title));
       var context = entry.context = { readOnly: Boolean(entry.spec.readOnly), state: self.snapshot,
         changed: function () { entry.changed = true; self.edited(); },
-        draft: function (namespace) { return self.draftOf(namespace); } };
+        draft: function (namespace) { return self.draftOf(namespace); },
+        query: function (label) { return self.query(label); } };
       var node = entry.spec.render(segment, entry.draft, context);
       if (node) part.appendChild(node);
       body.appendChild(part);
@@ -103,7 +112,7 @@ function (panel, ui, requests, zoneOptions) {
     name.type = "text"; name.setAttribute("type", "text"); name.value = this.general.name;
     name.setAttribute("aria-label", "Name");
     name.addEventListener("input", function () { self.general.name = name.value; self.edited(); });
-    part.appendChild(field("Name", name));
+    part.appendChild(row("Name", name));
 
     var colour = ui.element("div", "phc-segment-colour"), hex = ui.element("input");
     hex.type = "text"; hex.setAttribute("type", "text"); hex.maxLength = 7; hex.value = this.general.colour;
@@ -128,7 +137,7 @@ function (panel, ui, requests, zoneOptions) {
     hex.addEventListener("input", function () { self.general.colour = hex.value; paintSwatches(); self.edited(); });
     colour.appendChild(hex); colour.appendChild(swatches);
     paintSwatches();
-    part.appendChild(field("Colour", colour));
+    part.appendChild(row("Colour", colour));
 
     var joins = this.joinsInput = ui.element("input");
     joins.type = "checkbox"; joins.setAttribute("type", "checkbox"); joins.checked = this.general.joins;
@@ -139,17 +148,42 @@ function (panel, ui, requests, zoneOptions) {
     joinsCell.appendChild(joins);
     joinsCell.appendChild(ui.element("span", "", this.isDefault ? "To change it, make another Segment the default." :
       "Makes this the default Segment."));
-    part.appendChild(field("New Zones join this Segment", joinsCell));
-    part.appendChild(field("Zones", ui.element("span", "phc-segment-zone-count", String(zones))));
+    part.appendChild(row("New Zones join this Segment", joinsCell));
+    part.appendChild(row("Zones", ui.element("span", "phc-segment-zone-count", String(zones))));
     return part;
   };
 
-  function field(label, control) {
-    var row = ui.element("div", "phc-segment-settings-row");
-    row.appendChild(ui.element("span", "phc-segment-settings-label", label));
-    row.appendChild(control);
-    return row;
+  /* A label beside its control: one row of a section. */
+  function row(label, control) {
+    var part = ui.element("div", "phc-segment-settings-row");
+    part.appendChild(ui.element("span", "phc-segment-settings-label", label));
+    part.appendChild(control);
+    return part;
   }
+
+  /* A number field with its unit after it, on one line; `changed(text)` hears each keystroke. */
+  function number(label, text, unit, disabled, changed) {
+    var line = ui.element("span", "phc-segment-settings-value");
+    var input = ui.element("input");
+    input.type = "text"; input.setAttribute("type", "text"); input.setAttribute("inputmode", "decimal");
+    input.setAttribute("aria-label", label);
+    input.size = 6;
+    input.value = text;
+    input.disabled = disabled;
+    input.addEventListener("input", function () { changed(input.value); });
+    line.appendChild(input);
+    line.appendChild(ui.element("span", "phc-segment-settings-unit", unit));
+    return line;
+  }
+
+  /* A read-only query channel for one section while the dialog is open (`query.invoke`, never a write). The
+     dialog resets it when it closes, so an answer that comes later is ignored and no unanswered read outlives
+     the dialog. */
+  SegmentSettings.prototype.query = function (label) {
+    var channel = requests.channel(this.session, this.send, label, "query.invoke");
+    this.queries.push(channel);
+    return channel;
+  };
 
   /* What keeps Save disabled: the General values, then each section's own problems, named by its title. */
   SegmentSettings.prototype.problems = function () {
@@ -219,10 +253,14 @@ function (panel, ui, requests, zoneOptions) {
 
   SegmentSettings.prototype.close = function () {
     if (!this.dialog) return;
+    this.queries.forEach(function (channel) { channel.reset(); });
+    this.queries = [];
     this.dialog.closeModal(); this.dialog.remove(); this.dialog = null;
   };
 
   SegmentSettings.prototype.dispose = function () { this.channel.reset(); this.close(); };
 
+  SegmentSettings.row = row;
+  SegmentSettings.number = number;
   return SegmentSettings;
 });

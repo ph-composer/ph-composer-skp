@@ -136,7 +136,8 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   const settings = page.getByRole("dialog", { name: "Building Segment settings", exact: true });
   await settings.waitFor();
   assert.deepEqual(await settings.locator("h3").allTextContents(),
-    ["General", "Occupancy", "Phius certification", "Airtightness", "Comfort", "Mechanical", "Heat pump", "Note"]);
+    ["General", "Occupancy", "Phius certification", "Airtightness", "Comfort", "Mechanical", "Heat pump", "Foundation",
+      "Note"]);
   assert.equal(await settings.getByRole("checkbox", { name: "New Zones join this Segment", exact: true }).isDisabled(), true);
   const result = await settings.locator(".phc-airtightness-result > *").evaluateAll(parts =>
     parts.map(part => { const box = part.getBoundingClientRect(); return Math.round(box.top + box.height / 2); }));
@@ -296,7 +297,7 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
     assert(await settings.evaluate(node => [node].concat(Array.from(node.querySelectorAll(".phc-segment-settings-body")))
       .every(scroller => scroller.scrollWidth <= scroller.clientWidth)),
     `the Mechanical section fits at ${width} x ${height}, its scrolling body included`);
-    const lines = await mechanical.locator(".mech-segment-value").evaluateAll(rows => rows.map(row =>
+    const lines = await mechanical.locator(".phc-segment-settings-value").evaluateAll(rows => rows.map(row =>
       Array.from(row.children).map(part => { const box = part.getBoundingClientRect(); return box.top + box.height / 2; })));
     assert.equal(lines.length, 4, "the room temperature and three air change rates");
     lines.forEach(parts => assert(Math.max(...parts) - Math.min(...parts) <= 2,
