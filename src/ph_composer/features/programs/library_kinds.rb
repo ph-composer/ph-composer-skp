@@ -140,9 +140,17 @@ module PhComposer
       def replace
         callback(Shapes.update(kind), Shapes::RESULT, :refuses => Refuses::EDIT) do |request, proposal|
           params = request.params
-          Operations.update(request, proposal, kind.id, :id => params.fetch("id"), :values => params.fetch("values"),
+          Operations.update(request, proposal, kind.id, :id => params.fetch("id"),
+                                                        :values => supplied(params.fetch("values")),
                                                         :expected_values => params.fetch("expected_values"))
         end
+      end
+
+      # The values a library row gave, as its copied snapshot holds them, with that `source`: a default `map` fills
+      # in for a field the row leaves out never replaces the local value. Values without a source are written whole.
+      def supplied(values)
+        snapshot = values.dig("source", "snapshot")
+        snapshot.is_a?(Hash) ? values.slice(*snapshot.keys, "source") : values
       end
 
       private
@@ -281,7 +289,7 @@ module PhComposer
         callback(params, Shapes::RESULT, :refuses => Refuses::EDIT) do |request, proposal|
           id = request.params.fetch("id")
           before = Store.find(request, kind.id, id, :proposal => proposal)
-          values = request.params.fetch("values")
+          values = supplied(request.params.fetch("values"))
           values = values.merge("devices" => replaced(request, before, values.fetch("devices"))) if values["devices"]
           Operations.edit(request, proposal, kind.id, before, values, request.params.fetch("expected_values"))
           { "id" => id }

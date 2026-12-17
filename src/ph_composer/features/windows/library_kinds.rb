@@ -92,16 +92,26 @@ module PhComposer
           end
         end
 
+        # Only the fields the library row gave are written, with the copy's `source`: a default `map` fills in for a
+        # missing field never replaces the local value.
         def replace
           params = Shapes.update(kind)
           params.fetch("properties").fetch("values").fetch("properties")["source"] =
             kind.values_schema.fetch("properties").fetch("source")
           callback(params, Shapes::RESULT, :refuses => Refuses::EDIT) do |request, proposal|
+            values = request.params.fetch("values")
             Authoring.update_product(request, proposal, @collection,
                                      :id => request.params.fetch("id"),
-                                     :values => request.params.fetch("values"),
+                                     :values => supplied(values),
                                      :expected_values => request.params.fetch("expected_values"))
           end
+        end
+
+        # The values a library row gave, as its copied snapshot holds them, with that `source`; values without one
+        # are written whole.
+        def supplied(values)
+          snapshot = values.dig("source", "snapshot")
+          snapshot.is_a?(Hash) ? values.slice(*snapshot.keys, "source") : values
         end
 
         def declaration

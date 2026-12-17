@@ -265,7 +265,7 @@ Codes are stable `noun.condition` strings, one per outcome:
 | Registration | `registration.duplicate_id`, `registration.missing_dependency`, `registration.cycle`, `registration.contract_major`, `registration.schema_invalid` |
 | Translation | `payload.contract`, `section.missing_dependency`, `section.cycle`, `section.duplicate`, `section.version_unsupported`, `object.unavailable`, `dependency.unavailable` |
 | Export | `export.blocked`, `export.busy`, `export.cancelled`, `export.failed`, `export.refused`, `export.model_changed`, `export.destination_changed`, `export.replace_required`, `export.privacy_undeclared`, `export.relevance_unknown`, `export.metadata_omitted` (a finding), `export.user_data_passed` (a finding: how many HBJSON objects of each type carry a user's user_data), `export.revoked` (the access that started the task was revoked before it wrote anything), `task.expired`, `task.foreign` (another caller started that task), `task.running` (a part read of a task that has not ended), `artifact.none` (a file part of a task that wrote no file), `artifact.changed` (a file part whose file no longer hashes to its receipt) |
-| Library | `library.adapter_invalid`, `library.assignment_unavailable`, `library.callback_invalid`, `library.catalog_budget`, `library.catalog_stale`, `library.catalog_too_large`, `library.catalog_too_many_rows`, `library.connection_changed`, `library.connection_required`, `library.credential_store_failed`, `library.credential_store_unavailable`, `library.dependency_missing`, `library.destination_changed`, `library.destination_invalid`, `library.export_write_failed`, `library.file_malformed`, `library.file_too_large`, `library.file_unreadable`, `library.format_invalid`, `library.identity_conflict`, `library.kind_unavailable`, `library.lifecycle_unavailable`, `library.load_timeout`, `library.local_choice_required`, `library.model_changed`, `library.provider_ambiguous`, `library.provider_failed`, `library.provider_invalid`, `library.provider_unavailable`, `library.reauthorization_required`, `library.reload_required`, `library.review_required`, `library.row_semantic_invalid`, `library.row_unavailable`, `library.schema_unsupported`, `library.selection_changed`, `library.setup_invalid`, `library.setup_too_large`, `library.setup_unavailable`, `library.setup_unreadable`, `library.source_revision_invalid`, `library.update_destination_invalid`, `library.update_destination_required`, `library.use_expired`. Catalog notes are listed in "Library providers and catalogs" |
+| Library | `library.adapter_invalid`, `library.assignment_unavailable`, `library.callback_invalid`, `library.catalog_budget`, `library.catalog_stale`, `library.catalog_too_large`, `library.catalog_too_many_rows`, `library.comparison_changed`, `library.connection_changed`, `library.connection_required`, `library.credential_store_failed`, `library.credential_store_unavailable`, `library.dependency_missing`, `library.destination_changed`, `library.destination_invalid`, `library.export_write_failed`, `library.file_malformed`, `library.file_too_large`, `library.file_unreadable`, `library.format_invalid`, `library.identity_conflict`, `library.kind_unavailable`, `library.lifecycle_unavailable`, `library.load_timeout`, `library.local_choice_required`, `library.model_changed`, `library.provider_ambiguous`, `library.provider_failed`, `library.provider_invalid`, `library.provider_unavailable`, `library.reauthorization_required`, `library.reload_required`, `library.review_required`, `library.row_semantic_invalid`, `library.row_unavailable`, `library.schema_unsupported`, `library.selection_changed`, `library.setup_invalid`, `library.setup_too_large`, `library.setup_unavailable`, `library.setup_unreadable`, `library.source_revision_invalid`, `library.update_destination_invalid`, `library.update_destination_required`, `library.use_expired`. Catalog notes are listed in "Library providers and catalogs" |
 | Runtime | `runtime.asset_refused`, `runtime.boot_timeout`, `runtime.boot_failed`, `runtime.translation_failed`, `runtime.stopped`, `runtime.closed`, `runtime.unresponsive` (a ready runtime sent nothing within the export task's silence deadline), `runtime.conformance_failed` (the canonical HBJSON did not reconcile with the result) |
 
 Shared nouns (`request`, `session`, `revision`, `proposal`, `target`, `params`, `validation`,
@@ -2893,6 +2893,49 @@ leaves out, such as `notes`, `type` or `install_depth_m`, stays as it is, though
 Layer, Layer-Segment and element whose id stays keeps its `user_data`. An Assembly's colour and photos and a Window Type's product photos are
 not in the wire row. A `psi_install_types` row may carry `is_default`, whether it is its library's default
 installation: read beside the mapped values, never part of them or the fingerprint, and written false by an export.
+
+**Library import.** `ph_composer.library.compare` reads every row of the kinds `generations` names (each at the
+generation given, refused as `library.catalog_stale` otherwise) against the local records, and
+`ph_composer.library.import` imports the rows a caller chose, in one Undo step ("Import from Library"), all or
+nothing (`library/import_plan.rb`, `library/import.rb`). Both name the generation of every kind the named kinds
+depend on, or refuse as `params.invalid`, and read each kind's local records once. A row is compared on the fields
+it gives only (its snapshot's keys), here as in `in_file` and copy resolution: a field it leaves out is never
+compared, and no shipped kind's replacement writes it. A dependency is compared in library terms: each local record a referrer names is named by the
+library record it was copied from (its `source`), or the row it matched by name earlier in the same compare.
+
+| State | When | Choices, default first |
+| --- | --- | --- |
+| `new` | Nothing here matches (the resolver's `create`) | `create` |
+| `same` | Matched by source, nothing differs, the stored fingerprint current | none |
+| `link` | One match and nothing differs, by name or with a fingerprint out of date | `use_library`, which writes the local record's own values with the row's `source`, so only the source changes |
+| `library_changed` | Matched by source; the fingerprint differs and the values here equal the last import's | `use_library`, `keep_local` |
+| `local_changed` | Matched by source; the fingerprint is current and the values here differ from the last import's | `keep_local`, `use_library` |
+| `both_changed` | Matched by source; both differ, or the stored fingerprint version or snapshot cannot tell | `keep_local`, `use_library`; no default |
+| `same_name` | Matched by name only, with differences | `keep_local`, `use_library`; no default |
+| `ambiguous` | More than one local match | `keep_local`, `use_library` with a `local_id`; no default |
+| `gone` | A local record whose source names a library of this catalog and this kind, with no row; not for a library whose rows of the kind were withheld | none |
+| `blocked` | A row the catalog left out (`reason` its note's code), or one naming a record its library lacks (`library.dependency_missing`, each in `missing`) | none |
+
+A compare row gives `kind`, `library_id`, `record_id`, `display_label`, `state`, `candidates` (each local match's
+`id`, label, `differences`, `use_count` and `removed_user_data`, each part id there holding `user_data` the row no
+longer holds), `differences` and `removed_user_data` (its one candidate's), `choices`, `default_choice`, `needed_by`
+(the rows that name it), `expected_digest` and `use_count`, how many records name it in every Building Version by referring kind
+(`Records::Engine#reference_counts`, one pass per page). `states` counts every row by state. Pages are bound to
+the generations and the Model revision; `compact` gives `difference_fields` for `differences`.
+
+An import item names its row by `kind`, `library_id` and `record_id`, its `choice` (one the row offers),
+`expected_digest` (refused as `library.comparison_changed` when the row, its state or a candidate's authored values
+changed since) and, where needed, `local_id` and `assignment`, as for copy. Items run `keep_local` first, then kind
+by kind in dependency order, through `Coordinator.apply`, the copy's own review, use check and owner callbacks, so
+each hosted row has its own use check. One map of what the import has copied or kept serves every item: a dependency
+with its own item takes that item's record, and one named by several rows is copied once. A refusal is the whole
+import's, with the refused row as `detail.item` (`kind`, `library_id`, `record_id`) beside the refusal's own detail,
+a hosted use check that fails at commit included. Each hosted use check must still hold at commit, within
+`Connection::Use::WINDOW_SECONDS`, so a hosted import must commit within that window of its first row. `created`
+counts the dependencies items brought too.
+Until several placed Window Types can be redrawn in one operation, the Windows replacement refuses a second Type
+whose change redraws its placed Windows when either is resized (`validation.failed`, "Import one resized Window
+Type at a time").
 
 **Callback write ownership.** A create, replace or assign callback shares the caller's proposal.
 Its request's engine is `engine.projected(proposal, writable_kinds:, refusal_code:)`

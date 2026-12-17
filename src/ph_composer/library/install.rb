@@ -9,6 +9,7 @@ require_relative "copy_participant"
 require_relative "refuses"
 require_relative "connection/commands"
 require_relative "catalog_reads"
+require_relative "import"
 
 module PhComposer
   module Library
@@ -120,6 +121,7 @@ module PhComposer
         params["compact"] ? CatalogReads.compact_entry(summary) : summary
       end
       CatalogReads.install(feature)
+      Import.install(feature)
     end
 
     def install_commands(feature)
@@ -163,7 +165,9 @@ module PhComposer
     # Catalog rows, each with how it resolves against the local definitions of its kind.
     def resolved(request, rows)
       declaration = State.kind(request.params.fetch("kind"), request.registry)
-      locals = CallbackInvoker.call(request, declaration, declaration.adapter.local_read, {}, :readonly => true)
+      locals = Coordinator.labelled_rows(declaration.adapter, CallbackInvoker.call(
+        request, declaration, declaration.adapter.local_read, {}, :readonly => true
+      ))
       provider = State.for(request.session).provider(request.params.fetch("provider_id"), request.registry)
       adapter = declaration.adapter
       dependency_locals = {}
@@ -171,7 +175,8 @@ module PhComposer
         mapped = Coordinator.map(adapter, row.fetch("snapshot"))
         source = Coordinator.source_identity(provider, row, request.params.fetch("kind"))
         local_terms = Dependencies.in_local_terms(request, source, adapter, mapped, dependency_locals)
-        row.merge("resolution" => Coordinator.resolve(adapter, source, local_terms, locals, :fingerprint_of => mapped))
+        row.merge("resolution" => Coordinator.resolve(adapter, source, local_terms, locals,
+                                                      :fingerprint_of => mapped, :fields => row.fetch("snapshot").keys))
       end
     end
   end

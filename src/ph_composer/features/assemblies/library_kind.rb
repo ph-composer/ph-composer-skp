@@ -84,14 +84,23 @@ module PhComposer
         params = Shapes.update(Materials::Schema::KIND, FIELDS, :labelled => Materials::Schema::LABELLED_FIELDS)
         params.fetch("properties").fetch("values").fetch("properties")["source"] =
           Materials::Schema::KIND.values_schema.fetch("properties").fetch("source")
-        # The ordinary Material update, with the copy's provenance passed apart from the edited values.
+        # The ordinary Material update, with the copy's provenance passed apart from the edited values. Only the
+        # fields the library row gave are written, as its copied snapshot holds them: a default `map` fills in for
+        # a missing field never replaces the local value.
         callback(params, Shapes::RESULT, :refuses => Refuses::EDIT) do |request, proposal|
           values = request.params.fetch("values")
           Materials::Operations.update(request, proposal, :id => request.params.fetch("id"),
-                                                          :values => values.reject { |key, _value| key == "source" },
+                                                          :values => supplied(values).except("source"),
                                                           :expected_values => request.params.fetch("expected_values"),
                                                           :source => values["source"])
         end
+      end
+
+      # The values a library row gave, as its copied snapshot holds them, with that `source`; values without one
+      # are written whole.
+      def supplied(values)
+        snapshot = values.dig("source", "snapshot")
+        snapshot.is_a?(Hash) ? values.slice(*snapshot.keys, "source") : values
       end
 
       def install(feature)

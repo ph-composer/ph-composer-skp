@@ -158,10 +158,21 @@ module PhComposer
         params.fetch("properties").fetch("values").fetch("properties")["source"] =
           Types::KIND.values_schema.fetch("properties").fetch("source")
         callback(params, Shapes::TYPE_RESULT, :refuses => Refuses::TYPE_EDIT) do |request, proposal|
-          Authoring.update_type(request, proposal, :id => request.params.fetch("id"),
-                                                   :values => supplied(request.params.fetch("values")),
-                                                   :expected_values => request.params.fetch("expected_values"))
+          value = Authoring.update_type(request, proposal, :id => request.params.fetch("id"),
+                                                           :values => supplied(request.params.fetch("values")),
+                                                           :expected_values => request.params.fetch("expected_values"))
+          one_resized_type!(proposal)
+          value
         end
+      end
+
+      # One proposal cannot yet redraw the placed Windows of two Types when either is resized: each change guards
+      # every placed Window, so the first trips the second. An import with two such changes is refused here.
+      def one_resized_type!(proposal)
+        changes = proposal.steps.grep(Units::TypeChangeStep).select(&:needed?)
+        return unless changes.length > 1 && changes.any?(&:resizes?)
+
+        raise CodedError.new("validation.failed", "Import one resized Window Type at a time.")
       end
 
       # The mapped `values` the library row itself gave, as its copied snapshot holds them, with that `source`: a
