@@ -47,13 +47,13 @@ module PhComposer
 
         ids = {}
         targets.group_by { |target| target.fetch("kind") }.each do |kind, rows|
-          locals[kind] ||= begin
-            declaration = State.kind(kind, request.registry)
-            CallbackInvoker.call(request, declaration, declaration.adapter.local_read, {}, :readonly => true)
-          end
+          declaration = State.kind(kind, request.registry)
+          locals[kind] = Resolver::Locals.of(declaration.adapter, locals[kind] || CallbackInvoker.call(
+            request, declaration, declaration.adapter.local_read, {}, :readonly => true
+          ))
           rows.each do |target|
             identity = source.merge("record_kind" => kind, "record_id" => target.fetch("id"))
-            found = locals.fetch(kind).select { |row| Resolver.same_source?(row["source"], identity) }
+            found = locals.fetch(kind).from(identity)
             (ids[kind] ||= {})[target.fetch("id")] = found.first.fetch("id") if found.length == 1
           end
         end

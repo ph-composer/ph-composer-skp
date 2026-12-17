@@ -12,8 +12,10 @@ module PhComposer
 
       module_function
 
+      # Staged writes are frozen whole (Records::ChangeSet#put), so the snapshot keeps the writes themselves: a
+      # copy would cost the size of the proposal on every contribution.
       def snapshot(proposal)
-        Snapshot.new(:writes => DeepCopy.call(proposal.writes.map(&:descriptor)),
+        Snapshot.new(:writes => proposal.writes,
                      :steps => steps(proposal).dup, :descriptors => descriptors(steps(proposal)),
                      :findings => DeepCopy.call(findings(proposal)))
       end
@@ -22,9 +24,11 @@ module PhComposer
       # there, in order: writes and findings by value, steps by identity and by descriptor, so a step
       # whose payload was edited in place counts as changed.
       def preserved!(proposal, before)
-        writes = proposal.writes.first(before.writes.length).map(&:descriptor)
+        writes = proposal.writes.first(before.writes.length)
         steps = steps(proposal).first(before.steps.length)
-        kept = writes == before.writes && findings(proposal).first(before.findings.length) == before.findings &&
+        kept = writes.length == before.writes.length &&
+               writes.zip(before.writes).all? { |now, was| now.equal?(was) || now.descriptor == was.descriptor } &&
+               findings(proposal).first(before.findings.length) == before.findings &&
                steps.length == before.steps.length && steps.zip(before.steps).all? { |now, was| now.equal?(was) } &&
                descriptors(steps) == before.descriptors
         return if kept

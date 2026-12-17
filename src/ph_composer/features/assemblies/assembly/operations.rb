@@ -10,7 +10,7 @@ module PhComposer
         module_function
 
         def create(request, proposal, values:, user_data: nil)
-          Records::Names.unique!(values.fetch("name"), Definitions.records(request, ASSEMBLY_KIND))
+          Records::Names.unique!(values.fetch("name"), request.engine.named(ASSEMBLY_KIND, values.fetch("name")))
           defaults = Schema.defaults(values, :identity => Records::Identity.allocator(request, "values" => values))
           id = request.engine.propose_create(ASSEMBLY_KIND, proposal, :values => defaults, :user_data => user_data)
           { "id" => id }
@@ -19,7 +19,7 @@ module PhComposer
         def update(request, proposal, id:, values:, expected_values:)
           record = request.engine.find(ASSEMBLY_KIND, id)
           if values["name"]
-            Records::Names.unique!(values["name"], Definitions.records(request, ASSEMBLY_KIND), :except => id)
+            Records::Names.unique!(values["name"], request.engine.named(ASSEMBLY_KIND, values["name"]), :except => id)
           end
           result = Commands.update_assembly(record, :values => values, :materials => Definitions.materials(request))
           request.engine.propose_update(ASSEMBLY_KIND, id, proposal,
@@ -33,7 +33,7 @@ module PhComposer
         def replace(request, proposal, id:, values:, expected_values:)
           record = request.engine.find(ASSEMBLY_KIND, id)
           if values["name"]
-            Records::Names.unique!(values["name"], Definitions.records(request, ASSEMBLY_KIND), :except => id)
+            Records::Names.unique!(values["name"], request.engine.named(ASSEMBLY_KIND, values["name"]), :except => id)
           end
           result = Commands.mutate(record, Definitions.materials(request)) do |candidate|
             candidate.replace(Commands.patch(record, values))

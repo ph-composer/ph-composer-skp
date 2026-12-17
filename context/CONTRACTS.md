@@ -2923,7 +2923,7 @@ A compare row gives `kind`, `library_id`, `record_id`, `display_label`, `state`,
 `id`, label, `differences`, `use_count` and `removed_user_data`, each part id there holding `user_data` the row no
 longer holds), `differences` and `removed_user_data` (its one candidate's), `choices`, `default_choice`, `needed_by`
 (the rows that name it), `expected_digest` and `use_count`, how many records name it in every Building Version by referring kind
-(`Records::Engine#reference_counts`, one pass per page). `states` counts every row by state. Pages are bound to
+(`Records::Engine#reference_counts`, one pass for the whole compare, kept with its plan). `states` counts every row by state. Pages are bound to
 the generations and the Model revision; `compact` gives `difference_fields` for `differences`.
 
 An import item names its row by `kind`, `library_id` and `record_id`, its `choice` (one the row offers),
@@ -2935,17 +2935,23 @@ with its own item takes that item's record, and one named by several rows is cop
 import's, with the refused row as `detail.item` (`kind`, `library_id`, `record_id`) beside the refusal's own detail,
 a hosted use check that fails at commit included. Each hosted use check must still hold at commit, within
 `Connection::Use::WINDOW_SECONDS`, so a hosted import must commit within that window of its first row. `created`
-counts the dependencies items brought too.
+counts the dependencies items brought too. An import's work grows with its row count, not its square
+([#855](https://github.com/ph-composer/ph-composer-skp/issues/855)): each kind's local read is indexed once by id,
+source and label (`Library::Resolver::Locals`), and each shipped kind's owner checks a name through `named`, below,
+rather than reading its whole kind for each row.
 Until several placed Window Types can be redrawn in one operation, the Windows replacement refuses a second Type
 whose change redraws its placed Windows when either is resized (`validation.failed`, "Import one resized Window
 Type at a time").
 
 **Callback write ownership.** A create, replace or assign callback shares the caller's proposal.
 Its request's engine is `engine.projected(proposal, writable_kinds:, refusal_code:)`
-(`Records::ProjectedEngine`): every read (`find`, `ids`, `kind`, `view`, `resolve_reference`,
+(`Records::ProjectedEngine`): every read (`find`, `ids`, `named`, `kind`, `view`, `resolve_reference`,
 `incoming_references`, `check_identity_removal!`) answers as the proposal would leave the records,
 `find` refusing as the plain engine does (`target.not_found` for a record absent there, a staged
-delete included, `record.unreadable` for one that fails its kind), and a write into another change set or to a kind its owner did not register refuses at once with
+delete included, `record.unreadable` for one that fails its kind; `named(kind_id, name)` gives the records holding
+a name, for `Records::Names.unique!`, reading the stored records once per proposal, since only `apply` writes
+them (`Records::NameIndex`; `skip_unreadable` leaves an unreadable record out, as Programs names are unique among
+readable ones)), and a write into another change set or to a kind its owner did not register refuses at once with
 `proposal.foreign_write`, as does any record write the callback stages directly into the proposal
 while it runs. A local read's projection accepts no write. After the callback returns,
 every write, step and finding staged before it must be unchanged; otherwise

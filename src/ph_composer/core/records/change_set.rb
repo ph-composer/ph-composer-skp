@@ -25,6 +25,10 @@ module PhComposer
 
       def initialize
         @writes = []
+        # Each staged write's position in @writes, by [kind, id], so `find` is a lookup however many are staged.
+        @positions = {}
+        @kinds = Hash.new { |positions, kind| positions[kind] = [] }
+        @restages = Hash.new(0)
         @refusal = nil
       end
 
@@ -63,8 +67,11 @@ module PhComposer
         return if before == after
 
         # The admitted write keeps its own frozen values, so nothing the caller retains can change it.
-        @writes << Write.new(:kind => DeepCopy.frozen(kind), :id => DeepCopy.frozen(id),
-                             :before => DeepCopy.frozen(before), :after => DeepCopy.frozen(after)).freeze
+        write = Write.new(:kind => DeepCopy.frozen(kind), :id => DeepCopy.frozen(id),
+                          :before => DeepCopy.frozen(before), :after => DeepCopy.frozen(after)).freeze
+        @positions[[write.kind, write.id]] = @writes.length
+        @kinds[write.kind] << @writes.length
+        @writes << write
       end
 
       # Replaces what an already staged write leaves behind, keeping its `before`. The owner's second
@@ -72,11 +79,12 @@ module PhComposer
       # rather than editing the staged record, which is frozen; the write guard sees it like a `put`.
       def restage(kind, id, after:)
         guard!(kind)
-        index = @writes.index { |write| write.kind == kind && write.id == id }
+        index = @positions[[kind, id]]
         raise ArgumentError, "#{kind} #{id} is not in this change set." unless index
 
         @writes[index] = Write.new(:kind => @writes[index].kind, :id => @writes[index].id,
                                    :before => @writes[index].before, :after => DeepCopy.frozen(after)).freeze
+        @restages[@writes[index].kind] += 1
       end
 
       def delete(kind, before:)
@@ -84,7 +92,19 @@ module PhComposer
       end
 
       def find(kind, id)
-        @writes.find { |write| write.kind == kind && write.id == id }
+        index = @positions[[kind, id]]
+        index && @writes[index]
+      end
+
+      # The staged writes of `kind`, in order, from the `from`th on.
+      def writes_of(kind, from: 0)
+        @kinds.fetch(kind, []).drop(from).map { |index| @writes[index] }
+      end
+
+      # How many times `restage` has replaced a staged write of `kind`: a reader that keeps what it has seen of
+      # `writes_of` reads them all again when this moves.
+      def restages_of(kind)
+        @restages[kind]
       end
 
       def empty?

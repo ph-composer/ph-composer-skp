@@ -367,8 +367,11 @@ module PhComposer
         end
       end
 
+      # Unique among every readable record of `kind`, an unwritten default included (Store.names), read through the
+      # engine's name read so a check costs a lookup, not a read of the kind.
       def unique!(request, kind, name, except: nil)
-        Records::Names.unique!(name, Store.names(request, kind), :except => except)
+        rows = request.engine.named(kind, name, :skip_unreadable => true) + Store.unwritten(request, kind)
+        Records::Names.unique!(name, rows, :except => except)
       end
 
       def free_name(request, kind)

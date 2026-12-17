@@ -91,6 +91,33 @@ class LibraryHostedCopyTest < PhComposerTestCase
     assert_equal [3, 3], materials.map { |record| record.dig("values", "source", "source_revision") }
   end
 
+  # 300 hosted rows, created and then replaced in one import each, commit inside every row's use window on the
+  # real clock (#855): each row's window opens when it is checked and must still hold at the commit.
+  def test_three_hundred_hosted_rows_import_inside_the_use_window
+    Manager.clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+    [0.035, 0.04].each_with_index do |conductivity, round|
+      rows = (1..300).map do |index|
+        material("rec-#{index}", :name => "Hosted #{index}", :conductivity => conductivity)
+      end
+      @generation = load(hosted_response(:rows => rows, :snapshot => "snap-#{round}"))
+      compare = { "provider_id" => PROVIDER_ID, "generations" => { "materials" => @generation } }
+      page = { "next_cursor" => nil }
+      items = []
+      loop do
+        params = page.fetch("next_cursor") ? compare.merge("cursor" => page.fetch("next_cursor")) : compare
+        page = API.query(:context => @context, :name => "#{PREFIX}.compare", :params => params).fetch("value")
+        items += page.fetch("rows").map do |row|
+          row.slice("kind", "library_id", "record_id", "expected_digest").merge("choice" => row.fetch("choices").first)
+        end
+        break unless page.fetch("next_cursor")
+      end
+      imported = invoke("#{PREFIX}.import", compare.merge("items" => items))
+      assert_equal "committed", imported.fetch("effect"), imported.inspect
+    end
+    conductivities = materials.map { |record| record.dig("values", "conductivity_w_mk") }
+    assert_equal [300, [0.04]], [conductivities.length, conductivities.uniq]
+  end
+
   # A permission that has expired by the time the import commits refuses it whole, naming the row it was for.
   def test_an_import_whose_first_permission_expires_before_commit_names_that_row
     @generation = load(hosted_response(:rows => [material("rec-1"), material("rec-2").merge("name" => "Second")]))

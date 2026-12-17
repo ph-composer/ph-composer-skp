@@ -164,7 +164,11 @@ note, that the engine for another Building Version does not see the import's sta
 import that creates a Frame and resizes a Type naming it redraws its Windows in both versions. 300 Materials, offline,
 every page read: first compare 0.03 s and import 3.4 s; after 300 changes, compare 0.47 s and import 6.7 s. The import
 grows with the square of the row count ([#855](https://github.com/ph-composer/ph-composer-skp/issues/855)), which also
-bounds a hosted import by its 5 s use window. The Programs replacements write only the fields a row gives too
+bounds a hosted import by its 5 s use window. [PR #861](https://github.com/ph-composer/ph-composer-skp/pull/861) makes it linear: owners check a name
+through `Records::Engine#named`, which reads the stored records once per proposal; callback snapshots keep the frozen
+writes; a kind's local read is indexed once (`Resolver::Locals`); a compare counts uses once. 300 Materials: import
+0.16 s, replace 0.31 s; 1000 (cap lifted): 0.65 s and 1.18 s; 300 Assemblies: 0.73 s and 1.56 s; 300 Schedules:
+0.40 s and 0.69 s. The Programs replacements write only the fields a row gives too
 ([#854](https://github.com/ph-composer/ph-composer-skp/issues/854), closed by this PR).
 
 - New: `library/{import_plan,import}.rb` and schemas.

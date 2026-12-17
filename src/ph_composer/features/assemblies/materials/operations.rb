@@ -10,7 +10,7 @@ module PhComposer
         module_function
 
         def create(request, proposal, values:, user_data: nil)
-          Records::Names.unique!(values.fetch("name"), Definitions.records(request, MATERIAL_KIND))
+          Records::Names.unique!(values.fetch("name"), request.engine.named(MATERIAL_KIND, values.fetch("name")))
           id = request.engine.propose_create(MATERIAL_KIND, proposal, :values => Schema.defaults(values),
                                                                       :user_data => user_data)
           { "id" => id }
@@ -21,7 +21,7 @@ module PhComposer
         def update(request, proposal, id:, values:, expected_values:, source: nil)
           record = request.engine.find(MATERIAL_KIND, id)
           if values["name"]
-            Records::Names.unique!(values["name"], Definitions.records(request, MATERIAL_KIND), :except => id)
+            Records::Names.unique!(values["name"], request.engine.named(MATERIAL_KIND, values["name"]), :except => id)
           end
           result = Commands.update_material(record, :values => values)
           changes = Definitions.changed_values(Schema::KIND, record, result.record)

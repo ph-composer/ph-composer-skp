@@ -37,6 +37,13 @@ module PhComposer
         def wire_kind
           adapter.wire_kind
         end
+
+        # The one catalog row `params` names by `library_id` and `record_id`, as Coordinator.row_in finds it, through
+        # an index of the entry's rows built once.
+        def catalog_row(params)
+          @catalog_rows ||= entry.fetch("rows").group_by { |row| row.values_at("library_id", "record_id") }
+          Coordinator.only_row(@catalog_rows.fetch(params.values_at("library_id", "record_id"), []))
+        end
       end
 
       attr_reader :rows
@@ -45,7 +52,7 @@ module PhComposer
       def initialize(kinds, provider_kind:)
         @kinds = kinds
         @provider_kind = provider_kind
-        @catalog = kinds.to_h { |kind| [kind.wire_kind, kind.entry.fetch("rows")] }
+        @catalog = kinds.to_h { |kind| [kind.wire_kind, kind.entry.fetch("rows").to_set { |row| row_key(row) }] }
         @origins = Hash.new { |hash, key| hash[key] = Hash.new { |kinds, kind| kinds[kind] = {} } }
         @referrers = []
         seed_from_sources
@@ -112,9 +119,7 @@ module PhComposer
         library_id = row.fetch("library_id")
         mapped = Coordinator.map(adapter, row.fetch("snapshot"))
         missing = Dependencies.targets(adapter, mapped).reject do |target|
-          @catalog.fetch(target.fetch("kind"), []).any? do |other|
-            other.fetch("library_id") == library_id && other.fetch("record_id") == target.fetch("id")
-          end
+          @catalog.fetch(target.fetch("kind"), Set.new).include?([library_id, target.fetch("id")])
         end
         return blocked(kind, row, "library.dependency_missing", missing) unless missing.empty?
 
@@ -123,7 +128,7 @@ module PhComposer
         resolution = Coordinator.resolve(adapter, source, mapped, kind.locals)
         fields = (mapped.keys & row.fetch("snapshot").keys)
         candidates = resolution.fetch("candidates").map do |candidate|
-          local = kind.locals.find { |entry| entry.fetch("id") == candidate.fetch("id") }
+          local = kind.locals.id(candidate.fetch("id"))
           candidate_row(adapter, local, candidate, mapped, fields, library_id)
         end
         state = state_of(kind, resolution, candidates, source, fields)

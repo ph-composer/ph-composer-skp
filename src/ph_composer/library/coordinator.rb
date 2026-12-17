@@ -60,13 +60,13 @@ module PhComposer
       # row's own (`fingerprint_of`), as its attribution stores it, when `mapped` is in local terms.
       # The row's own fields (its snapshot's keys), when given, are the only ones compared (Resolver).
       def resolve(adapter, source, mapped, locals, fingerprint_of: mapped, fields: nil)
-        labelled = locals.map { |row| row.key?("display_label") ? row : labelled(adapter, row) }
+        locals = Resolver::Locals.of(adapter, locals)
         result = Resolver.resolve(:source => source, :mapped => mapped, :label => label(adapter, mapped),
-                                  :locals => labelled,
+                                  :locals => locals,
                                   :fields => fields && (mapped.keys & fields))
         fingerprint = semantic_fingerprint(adapter, fingerprint_of)
         result.fetch("candidates").each do |candidate|
-          attribution = locals.find { |row| row.fetch("id") == candidate.fetch("id") }["source"]
+          attribution = locals.id(candidate.fetch("id"))["source"]
           compatible = attribution.is_a?(Hash) && attribution["kind"] == "library" &&
                        attribution["fingerprint_version"] == adapter.fingerprint_version &&
                        attribution["fingerprint"].is_a?(String) && FINGERPRINT.match?(attribution["fingerprint"])
@@ -83,14 +83,12 @@ module PhComposer
           raise(Error.new("library.adapter_invalid", "The kind adapter returned no display label."))
       end
 
-      def labelled(adapter, row)
-        row.merge("display_label" => Admission.label_for(adapter, row.fetch("mapped")))
-      end
-      private_class_method :label, :labelled
+      private_class_method :label
 
-      # A kind's local read with each record's label, worked out once for every row resolved against it.
+      # A kind's local read with each record's label, worked out once for every row resolved against it, and indexed
+      # (Resolver::Locals).
       def labelled_rows(adapter, rows)
-        rows.map { |row| labelled(adapter, row) }
+        Resolver::Locals.new(adapter, rows)
       end
 
       def copy(request, proposal)
@@ -255,8 +253,7 @@ module PhComposer
 
       # The local record's own mapped values, as the call's local read of its kind gives them.
       def local_values(call, adapter, id)
-        rows = call.locals.fetch(adapter.wire_kind)
-        DeepCopy.call(rows.find { |row| row.fetch("id") == id }.fetch("mapped"))
+        DeepCopy.call(Resolver::Locals.of(adapter, call.locals.fetch(adapter.wire_kind)).id(id).fetch("mapped"))
       end
 
       def assign(request, declaration, id, target)
@@ -288,9 +285,13 @@ module PhComposer
 
       # The one catalog row `params` names by `library_id` and `record_id`; none or two refuse.
       def row_in(entry, params)
-        rows = entry.fetch("rows").select do |row|
+        only_row(entry.fetch("rows").select do |row|
           row.fetch("library_id") == params.fetch("library_id") && row.fetch("record_id") == params.fetch("record_id")
-        end
+        end)
+      end
+
+      # The one row of `rows`; none or two refuse.
+      def only_row(rows)
         unless rows.length == 1
           raise Error.new("library.row_unavailable", "The selected library record is unavailable or ambiguous.")
         end

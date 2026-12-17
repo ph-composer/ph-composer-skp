@@ -80,18 +80,21 @@ module PhComposer
         end
       end
 
-      # A compare's pages share one plan: it is kept for the session while the catalog generations and the Model
-      # revision it was read at stand, which are what every page's cursor is bound to.
+      # A compare's pages share one plan and its use counts: they are kept for the session while the catalog
+      # generations and the Model revision they were read at stand, which are what every page's cursor is bound to.
       def compare(request)
         provider, entries = catalogs(request)
         revision = [request.params.fetch("generations").sort, request.revision]
         kept = request.session.feature_state("ph_composer.library.compare_plan") { {} }
         key = [provider.id, provider.provider_kind, revision]
-        kept.replace(key => plan(request, provider, entries)) unless kept.key?(key)
-        plan, kinds = kept.fetch(key)
+        unless kept.key?(key)
+          plan, kinds = plan(request, provider, entries)
+          kept.replace(key => [plan, kinds, use_counts(request, kinds, plan.rows)])
+        end
+        plan, kinds, counts = kept.fetch(key)
         rows = plan.rows.each_with_index.to_a
         prepare = lambda do |sliced|
-          page = with_uses(request, kinds, sliced.map(&:first))
+          page = with_uses(kinds, sliced.map(&:first), counts)
           request.params["compact"] ? page.map { |row| compact(row) } : page
         end
         page, next_cursor = Pages.bounded(request, COMPARE, rows, :key => ->((_row, index)) { [index] },
@@ -149,14 +152,23 @@ module PhComposer
         order
       end
 
-      # The page's rows with `use_count` on each row and candidate: how many records here name it, by the kind
-      # naming it, in every Building Version, counted in one pass.
-      def with_uses(request, kinds, rows)
-        record_kinds = kinds.to_h { |kind| [kind.wire_kind, kind.declaration.record_kind] }
+      # How many records here name each row's candidates, by [record kind, id], by the kind naming it, in every
+      # Building Version, counted in one pass for the whole plan.
+      def use_counts(request, kinds, rows)
+        record_kinds = record_kinds(kinds)
         targets = rows.flat_map do |row|
           row.fetch("candidates").map { |candidate| [record_kinds.fetch(row.fetch("kind")), candidate.fetch("id")] }
         end
-        counts = targets.empty? ? {} : request.engine.reference_counts(targets.uniq)
+        targets.empty? ? {} : request.engine.reference_counts(targets.uniq)
+      end
+
+      def record_kinds(kinds)
+        kinds.to_h { |kind| [kind.wire_kind, kind.declaration.record_kind] }
+      end
+
+      # The page's rows with `use_count` on each row and candidate, from the plan's `counts` (use_counts).
+      def with_uses(kinds, rows, counts)
+        record_kinds = record_kinds(kinds)
         rows.map do |row|
           record_kind = record_kinds.fetch(row.fetch("kind"))
           candidates = row.fetch("candidates").map do |candidate|
@@ -231,7 +243,7 @@ module PhComposer
 
       def imported(request, proposal, kinds, item, row, copying, locals)
         kind = kinds.find { |each| each.wire_kind == item.fetch("kind") }
-        catalog_row = Coordinator.row_in(kind.entry, item)
+        catalog_row = kind.catalog_row(item)
         review = Coordinator.review(request, kind.declaration, kind.entry, catalog_row, :locals => locals)
         choice = item.fetch("choice")
         id = choice == "create" ? nil : local_id(item, row)
@@ -277,8 +289,8 @@ module PhComposer
         end
         counts.merge("items" => results)
       end
-      private_class_method :catalogs, :plan, :ordered, :with_uses, :compact, :reviewed_row, :local_id, :imported,
-                           :expected_values, :named, :summary
+      private_class_method :catalogs, :plan, :ordered, :use_counts, :record_kinds, :with_uses, :compact, :reviewed_row,
+                           :local_id, :imported, :expected_values, :named, :summary
     end
   end
 end
