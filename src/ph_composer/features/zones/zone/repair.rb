@@ -239,7 +239,7 @@ module PhComposer
         live = Occurrences.zones(scope).map { |zone| zone.record.fetch("id") }
         found = []
         scope.building_roots.each do |root|
-          walk_orphans(root.entities, root.path, live, found, :descend_versions => scope.file?)
+          walk_orphans(root.entities, root.path, live, found, scope)
         end
         found.group_by { |entry| entry.fetch(:zone_id) }.map { |zone_id, entries| orphan_group(zone_id, entries) }
       end
@@ -313,14 +313,14 @@ module PhComposer
 
       # A stamped Face is a member; a Group is walked for the Faces inside it, but a live Zone's Faces are
       # that Zone's, and offering them would build a Zone inside it.
-      def walk_orphans(entities, path, live, found, descend_versions: false)
+      def walk_orphans(entities, path, live, found, scope)
         entities.each do |entity|
           if entity.is_a?(Sketchup::Group)
-            next if !descend_versions && BuildingVersions.version_entity?(entity)
+            next if !scope.file? && BuildingVersions.version_entity?(entity)
             next unless entity.get_attribute(ZONE_STORE.dictionary, ZONE_STORE.key).nil?
+            next if scope.record_free?(entity)
 
-            walk_orphans(entity.entities, path + [entity.persistent_id], live, found,
-                         :descend_versions => descend_versions)
+            walk_orphans(entity.entities, path + [entity.persistent_id], live, found, scope)
             next
           end
           next unless entity.is_a?(Sketchup::Face)

@@ -785,7 +785,19 @@ and the rest still export.
 ### Windows
 
 Place Units with `ph_composer.windows.units.place` at explicit Faces and positions you have read;
-read `ph_composer.windows.units.list` back. `ph_composer.windows.units.host_extent` gives a Face's
+read `ph_composer.windows.units.list` back. `placements` lists up to 100 Windows, on one Face or
+several, and they are placed together in one Undo step or not at all. Each is checked against its
+Face, the Windows already there and the others in the list. When any is refused, none is placed, and
+`detail.refused` names each refused row by its `index` in the list, with its `code` and `message`;
+`overlaps` is the index of the row it overlaps. Fix those rows and send the whole list again.
+
+`ph_composer.windows.units.move` puts placed Windows somewhere else on the Faces they are glued to:
+`moves` lists up to 100 Units, each with `offsets` for its own anchor in the frame `host_extent` uses.
+Give `y_m` alone to change a sill and keep the Window where it is along the wall. The Window keeps its
+id, name, Type, anchor, metadata and every assignment, and the list is checked where every Window ends
+up, so two Windows may swap places. A Window stays on its own Face: to put it on another, remove it and
+place it there. A mirrored, scaled or locked Window, one whose geometry differs from its Type and one
+lying off the Face it is glued to, as after a cut, are refused; repair or re-host it first. `ph_composer.windows.units.host_extent` gives a Face's
 outline and its bounding width and height in the frame `offsets` use, with the holes and Window
 outlines on its plane as rectangles in that frame. Keep an opening inside the outline, not only the
 bounding box, and clear of those rectangles. A Face with many holes fits a reply only with `geometry`

@@ -316,6 +316,12 @@ module PhComposer
       true
     end
 
+    # Whether a walk that reads only records passes `container` by: it holds none at any depth
+    # (Records::RecordFree). A walk that reads geometry without a record must not ask.
+    def record_free?(container)
+      Records::RecordFree.for(@model).skip?(container)
+    end
+
     # Whether an export walk still outside the scoped Building Group should skip `entity` and its subtree.
     def skip_outside_version?(entity)
       return false if !@versioned || file?

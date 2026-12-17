@@ -29,7 +29,7 @@ module PhComposer
             if entity.is_a?(Sketchup::Edge)
               yield entity, current if spec.edge_store.marks?(entity)
             elsif (contents = LineGroups.contents(entity))
-              next if !scope.file? && BuildingVersions.version_entity?(entity)
+              next if (!scope.file? && BuildingVersions.version_entity?(entity)) || scope.record_free?(entity)
 
               pending << [contents, current]
             end

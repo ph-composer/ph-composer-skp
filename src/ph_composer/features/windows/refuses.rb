@@ -30,6 +30,9 @@ module PhComposer
                        %w[window.mirrored window.unknown_type]).freeze
       RESTORE = (UNIT_GEOMETRY + %w[window.definition_changed window.definition_missing
                                     window.restore_unavailable]).freeze
+      PLACE = (UNIT_GEOMETRY + %w[window.definition_changed window.definition_missing]).freeze
+      MOVE = (UNIT_GEOMETRY + %w[window.definition_changed window.mirrored window.off_host window.scaled
+                                 window.sheared window.unhosted window.unknown_type]).freeze
       RETURN_TO_HOST = %w[face.outside_envelope geometry.invalid record.unreadable target.ambiguous target.changed
                           target.locked target.not_found target.shared_definition target.wrong_hierarchy
                           target.wrong_kind target.wrong_zone validation.failed window.definition_changed

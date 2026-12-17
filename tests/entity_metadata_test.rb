@@ -57,9 +57,10 @@ class EntityMetadataTest < PhComposerTestCase
     assignment_classify(assignment_faces, "face_type" => { "mode" => "set", "value" => "Wall" },
                                           "boundary_condition" => { "mode" => "set", "value" => "Outdoors" })
     type_id = assignment_invoke("#{WINDOWS}.types.create", "values" => { "name" => "Metadata" }).dig("value", "id")
-    placed = assignment_invoke("#{WINDOWS}.units.place", "host" => face.fetch("reference"), "type_id" => type_id,
-                                                         "anchor" => "sill_center",
-                                                         "offsets" => { "x_m" => 0.8, "y_m" => 1.0 })
+    placed = assignment_invoke("#{WINDOWS}.units.place", "placements" => [
+      { "host" => face.fetch("reference"), "type_id" => type_id,
+        "anchor" => "sill_center", "offsets" => { "x_m" => 0.8, "y_m" => 1.0 } }
+    ])
     assert_equal "completed", placed.fetch("status"), placed.inspect
   end
 

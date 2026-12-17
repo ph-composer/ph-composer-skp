@@ -141,9 +141,10 @@ module ThermalBridgeReferenceModel
     end
     faces = query(client, "ph_composer.zones.faces.list", "zone_paths" => [[zone_a.persistent_id]]).fetch("faces")
     host = faces.find { |row| row.dig("reference", "entity_path") == [wall.persistent_id] }.fetch("reference")
-    checked(client, "ph_composer.windows.units.place", "host" => host, "type_id" => authored.fetch("type_id"),
-                                                       "anchor" => "sill_center",
-                                                       "offsets" => { "x_m" => 2.5, "y_m" => 0.9 })
+    checked(client, "ph_composer.windows.units.place", "placements" => [
+      { "host" => host, "type_id" => authored.fetch("type_id"), "anchor" => "sill_center",
+        "offsets" => { "x_m" => 2.5, "y_m" => 0.9 } }
+    ])
   end
 
   def query(client, name, params = {})

@@ -19,8 +19,10 @@ module PhComposer
         attr_reader :count
 
         def initialize(scope_or_model, run_id:, registry: Registry.current)
+          # Before the scope is worked out, which walks for the active Building Version.
+          @model = scope_or_model.is_a?(Scope) ? scope_or_model.model : scope_or_model
+          Sessions.for(@model).reread_containers
           @scope = Scope.coerce(scope_or_model)
-          @model = @scope.model
           @run_id = run_id
           @registry = registry
           @cursor = GeometrySnapshot::Cursor.new(@scope)

@@ -23,8 +23,8 @@ class WindowUnitRehostStepTest < PhComposerTestCase
     @record = { "id" => "wun_AAAAAAAAAAAA", "schema_version" => 1, "window_type_id" => @type.fetch("id"),
                 "anchor" => "sill_center", "user_data" => { "literal" => ["preserve"] } }
     slots = {}
-    U::PlaceStep.new(:model => @model, :host => @host, :type => @type, :record => @record,
-                     :point_m => [2, 0, 1]).apply(@model, slots)
+    placement = U::UnitPlacement.at(:host => @host, :type => @type, :record => @record, :point_m => [2, 0, 1])
+    U::PlaceStep.new(:model => @model, :placements => [placement]).apply(@model, slots)
     @reference = slots.fetch(@record.fetch("id"))
     @unit = U::Occurrences.resolve(@model, @reference).entity
     @unit.glued_to = nil

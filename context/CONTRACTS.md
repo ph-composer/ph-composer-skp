@@ -1771,6 +1771,19 @@ access and never fall back to selection, display name, proximity or the active M
 | Duct assignment | `ph_composer.ducting` | A `Sketchup::Edge` directly inside a Ducting group | `dce_` id; `duct_type_id` (a core reference to `ph_composer.ducting.duct_type`, null after a type delete with null), `direction` (`outdoor_air` or `exhaust_air`) and `quantity` (integer, at least 1). A split or copy carries the id, which reads mark `copied` |
 | Shading mark | `ph_composer.shading` | A Face, Group or ComponentInstance, inside a Zone or not | None; `{ "schema_version": 1 }` with optional `user_data` and `extension_data`. Claims nothing; excludes from the envelope (see "The shading mark") |
 
+**Groups that hold no record.** A walk that reads only records passes by a Group or component that carries no
+`ph_composer.*` dictionary and holds none at any depth, such as an imported drawing (`Scope#record_free?`,
+`Records::RecordFree`). The Building Versions index, Zone, Space, Window Unit, line group, stamp, Face record and
+shading reads all ask it. These never do: a Zone's own Faces, a resolver following a path, the claim and
+removal checks, identity repair and the export snapshot. What is kept is local to one collection: its length, its
+Groups and components, and whether a loose entity in it carries a record. The record on each Group and the definition
+it places are read live. A reading is dropped when something is added to the collection, when its length changes,
+when PH-Composer writes or deletes a record on anything in it, and, for the whole Model, on Undo, Redo, an aborted
+operation, opening or showing the Model, and before an export or its preflight. After an Undo, a Redo or an open,
+nothing is passed by until the container watch's next pass has found every collection again. A feature writes its records through a
+`Records::EntityStore`, which reports the write. A script that writes a `ph_composer.*` dictionary straight onto
+a loose Face or Edge is not heard, and that record is first read after one of those events.
+
 The Face values include an optional `assembly_id` reference to
 `ph_composer.assemblies.assembly`. An absent assignment and a dangling reference are distinct read
 states. Assembly-only assignment preserves Face type, boundary condition and reciprocal Surface
@@ -2336,7 +2349,11 @@ references; apply rebuilds the plan from the live entities with the same mapping
 
 The pre-image fingerprints the declared containers: kind, persistent id, parent path,
 transformation, loops and every `ph_composer.*` dictionary. Coordinates are rounded to six decimals
-in SketchUp's internal unit and transformations are compared exactly. An error before the
+in SketchUp's internal unit and transformations are compared exactly. Make Zone names the entities it groups
+(`Operations::EntityScope`, `members:`). Outside those, a Group or component that holds no record is compared by its
+own row and the number of entities directly in it, not entity by entity, and the check after an abort reads again
+that it still holds no record. Every other Group there is compared whole, since retiring a Surface pair can write in
+another Zone. Two steps that declare one path get the wider of their two scopes. An error before the
 operation is `effect: none`. After an abort, a matching fingerprint is `rolled_back`; any mismatch
 or unreadable target is `unknown` with `operation.rollback_unverified`. Dispatch never attempts a
 best-effort repair after an abort.

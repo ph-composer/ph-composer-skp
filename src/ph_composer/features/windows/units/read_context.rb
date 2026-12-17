@@ -23,6 +23,7 @@ module PhComposer
           @occurrences = Occurrences.all(request.respond_to?(:scope) ? request.scope : request.model)
           @types = request.engine.ids(TYPE_KIND).to_h { |id| [id, request.engine.find(TYPE_KIND, id)] }
           @hosts = {}
+          @explicit_hosts = {}
           @primary_definitions = {}
         end
 
@@ -118,8 +119,11 @@ module PhComposer
                                        end
         end
 
-        def host_reference(reference)
-          Placement::Hosts.writable(@request, reference)
+        # The writable host an explicit Face reference names, located once. A caller about to ask for several
+        # passes `batch`, and they share one walk of the Zones instead of making one each.
+        def host_reference(reference, batch: false)
+          @explicit_hosts[reference] ||= Placement::Hosts.writable(@request, reference,
+                                                                   :index => batch ? locate_index : nil)
         end
 
         # The Zone Faces beside a Unit in its own parent storage that could host it: writable, in a found

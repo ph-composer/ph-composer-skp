@@ -14,12 +14,12 @@ module PhComposer
           scope = Scope.coerce(scope_or_model)
           found = []
           scope.building_roots.each do |root|
-            walk(root.entities, root.path, found, :descend_versions => scope.file?)
+            walk(root.entities, root.path, found, scope)
           end
           found
         end
 
-        def walk(entities, path, found, descend_versions: false)
+        def walk(entities, path, found, scope)
           entities.each do |entity|
             current = path + [entity.persistent_id]
             if entity.is_a?(Sketchup::Face)
@@ -28,13 +28,13 @@ module PhComposer
                 found << Records::ReferenceEntry.new(:kind => REFERENCE_KIND, :key => current, :record => record)
               end
             elsif entity.is_a?(Sketchup::Group)
-              next if !descend_versions && BuildingVersions.version_entity?(entity)
+              next if (!scope.file? && BuildingVersions.version_entity?(entity)) || scope.record_free?(entity)
 
-              walk(entity.entities, current, found, :descend_versions => descend_versions)
+              walk(entity.entities, current, found, scope)
             elsif entity.is_a?(Sketchup::ComponentInstance)
-              next if !descend_versions && BuildingVersions.version_entity?(entity)
+              next if (!scope.file? && BuildingVersions.version_entity?(entity)) || scope.record_free?(entity)
 
-              walk(entity.definition.entities, current, found, :descend_versions => descend_versions)
+              walk(entity.definition.entities, current, found, scope)
             end
           end
           found

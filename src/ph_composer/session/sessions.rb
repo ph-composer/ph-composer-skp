@@ -9,11 +9,13 @@ module PhComposer
   module Sessions
     # What the host observers publish for a session.
     # `container_added` carries the added Group or ComponentInstance and `instance_modified` the changed
-    # ComponentInstance (ContainerWatch).
+    # ComponentInstance (ContainerWatch). `record_added` follows an addition that brought a record into a Group or
+    # component a read may have passed by inside the commit before it.
     HOST_EVENTS = %i[
       session_created session_detached model_opened model_activated transaction_committed transaction_undone
       transaction_redone active_path_changed selection_changed camera_changed tags_changed pre_save post_save
-      container_added instance_modified rendering_options_changed section_plane_changed model_exploded scene_changed
+      container_added record_added instance_modified rendering_options_changed section_plane_changed model_exploded
+      scene_changed
     ].freeze
 
     class << self
@@ -95,6 +97,18 @@ module PhComposer
       # The open session with this id, or nil when it was never issued or its Model has closed.
       def find(id)
         all.find { |session| session.id == id }
+      end
+
+      # What the open Model's walks may pass by (Records::RecordFree), or nil for a Model with no session.
+      def record_free(model)
+        session = sessions[model.object_id]
+        session && ContainerWatch.for(session).record_free
+      end
+
+      # A record changed in the collection with this key, or in one that could not be named (nil). Keys repeat
+      # between Models, and a collection read again needlessly is still read right.
+      def record_changed(collection_key)
+        sessions.each_value { |session| ContainerWatch.for(session).record_free.changed(collection_key) }
       end
 
       # Every open session, in the order the Models opened.
@@ -261,4 +275,6 @@ module PhComposer
       end
     end
   end
+
+  Records::RecordFree.registry = Sessions
 end

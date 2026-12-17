@@ -175,6 +175,8 @@ module PhComposer
       end
       feature.on_host_event(:tags_changed) { |session| self.for(session).invalidate!(:force => true) }
       feature.on_host_event(:section_plane_changed) { |session| self.for(session).invalidate!(:force => true) }
+      # The revision it was drawn at already counts the commit this record came with.
+      feature.on_host_event(:record_added) { |session| self.for(session).invalidate!(:force => true) }
       feature.on_host_event(:selection_changed) { |session| self.for(session).selection_changed }
       # The host can create a session before its file has loaded (Sessions), so an opened file draws again.
       %i[session_created model_opened].each do |kind|

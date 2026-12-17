@@ -55,7 +55,7 @@ module PhComposer
         scope.building_roots.each do |root|
           walk_zones(root.entities, root.path, root.transform, found,
                      :shared => root.shared, :inside_zone => false, :locked => root.locked,
-                     :descend_versions => scope.file?)
+                     :free => Records::RecordFree.for(scope.model), :descend_versions => scope.file?)
         end
         found
       end
@@ -63,7 +63,8 @@ module PhComposer
       def outside_zones(model)
         found = []
         walk_zones(OccurrencePath.root_entities(model), [], Geom::Transformation.new, found,
-                   :shared => false, :inside_zone => false, :locked => false, :descend_versions => false)
+                   :shared => false, :inside_zone => false, :locked => false,
+                   :free => Records::RecordFree.for(model), :descend_versions => false)
         found
       end
 
@@ -76,7 +77,7 @@ module PhComposer
         scope.building_roots.each do |root|
           walk_zones(root.entities, root.path, root.transform, [],
                      :shared => root.shared, :inside_zone => false, :locked => root.locked, :strays => strays,
-                     :descend_versions => scope.file?)
+                     :free => Records::RecordFree.for(scope.model), :descend_versions => scope.file?)
         end
         # One finding per Zone: the placements of a copied component share the one record.
         strays.map { |entity, path| [Names.read(entity), path] }.uniq { |record, _path| record.fetch("id") }
@@ -550,8 +551,8 @@ module PhComposer
 
       # `shared`, `inside_zone` and `locked` are what the containers above `entities` pass down: shared
       # storage, an enclosing Zone, and a lock. `strays`, when given, collects [entity, path] for each Zone
-      # record on a ComponentInstance (component_findings).
-      def walk_zones(entities, path, transform, found, shared:, inside_zone:, locked:, strays: nil,
+      # record on a ComponentInstance (component_findings). `free` (Records::RecordFree) passes a container by.
+      def walk_zones(entities, path, transform, found, shared:, inside_zone:, locked:, free:, strays: nil,
                      descend_versions: false)
         entities.each do |entity|
           next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
@@ -559,6 +560,7 @@ module PhComposer
 
           version_container = BuildingVersions.version_entity?(entity)
           next if version_container && !descend_versions
+          next if free.skip?(entity)
 
           child_path = path + [entity.persistent_id]
           child_transform = transform * entity.transformation
@@ -579,7 +581,8 @@ module PhComposer
           child_locked = locked || entity.locked?
           walk_zones(child_entities, child_path, child_transform, found,
                      :shared => child_shared, :inside_zone => inside_zone || zone,
-                     :locked => child_locked, :strays => strays, :descend_versions => descend_versions)
+                     :locked => child_locked, :free => free, :strays => strays,
+                     :descend_versions => descend_versions)
         end
       end
 
