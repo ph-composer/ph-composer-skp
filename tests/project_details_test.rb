@@ -147,6 +147,8 @@ class ProjectDetailsTest < PhComposerTestCase
     assert_includes written, "<td>Client</td><td>Name, postal code</td>"
     assert_includes written, "<td>Owner</td><td>Nothing entered</td>"
     assert_includes written, Export::ReportHtml.h(X::WRITTEN)
+    assert_includes report("fields_written" => %w[project_name]), "<td>Project</td><td>Name</td>"
+    assert_includes X::WRITTEN, "except the project name"
     assert_includes report("fields_written" => []), Export::ReportHtml.h(X::NONE_ENTERED)
     assert_empty report({})
     problem = assert_raises(PhComposer::CodedError) do

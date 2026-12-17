@@ -141,6 +141,11 @@ check({ name: "project-details", output }, async ({ newPage, step }) => {
   await field("Project name").fill("Example Project");
   await field("Building year of construction").fill("193");
   assert.equal(await save.isDisabled(), true, "a year that is not four digits cannot be saved");
+  await field("Building year of construction").fill("0999");
+  assert.equal(await save.isDisabled(), true, "a year before 1000 cannot be saved");
+  await field("Building year of construction").fill("");
+  await field("Building year of construction").pressSequentially("1e");
+  assert.equal(await save.isDisabled(), true, "text that is not a number cannot be saved");
   await field("Building year of construction").fill("1931");
   await field("Owner = Client").check();
   await page.screenshot({ path: path.join(output, "project-dialog-year-owner.png") });

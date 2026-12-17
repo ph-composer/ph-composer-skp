@@ -29,7 +29,7 @@ function (ui, RecordForm, snapshot, SourceCards) {
   // The two fields that are not text: a four-digit year, and a box that is true when ticked and null otherwise.
   var YEAR = "building_year_constructed", OWNER_IS_CLIENT = "owner_is_client";
   var LEAVES = "These are people's names and addresses. They are saved in this SketchUp file and leave with every " +
-    "export: the HBJSON and any METr or WUFI-Passive file made from it.";
+    "export: the HBJSON and any METr or WUFI-Passive file made from it, though WUFI-Passive has no project name.";
   var STAYS = "The Export report lists the fields written and shows no value, but its file embeds a copy of the " +
     "HBJSON. The log, support reports and feedback never hold them. An agent you connect through Agent Access can " +
     "read them.";
@@ -109,11 +109,14 @@ function (ui, RecordForm, snapshot, SourceCards) {
   DetailsForm.prototype.typed = function (name) {
     var input = this.inputs[name];
     if (name === OWNER_IS_CLIENT) return input.checked ? true : null;
+    // A number field reads empty while it holds text that is not a number, so that is checked first.
+    if (name === YEAR && input.validity.badInput) return undefined;
     var text = input.value, expected = this.expected[name];
     if (text === (expected === null || expected === undefined ? "" : String(expected))) return expected;
     if (name !== YEAR) return text.trim() || null;
-    if (text.trim() === "") return input.validity.badInput ? undefined : null;
-    return /^\d{4}$/.test(text.trim()) ? Number(text.trim()) : undefined;
+    var year = /^\d{4}$/.test(text.trim()) ? Number(text.trim()) : NaN;
+    if (text.trim() === "") return null;
+    return year >= 1000 && year <= 9999 ? year : undefined;
   };
   /* The fields that differ from the ones the form is guarded by, as `details.update` takes them. */
   DetailsForm.prototype.changes = function () {
