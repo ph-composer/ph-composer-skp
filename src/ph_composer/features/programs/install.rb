@@ -44,6 +44,18 @@
 #   program_report.rb    the export report's set points and Dwellings
 #   export_preflight.rb  the same findings read live, with a locate into the Zones / Programs view
 #
+# Multifamily lighting and plug loads: a residential Segment's five annual loads under Phius's multifamily rules
+# (2024 Certification Guidebook, N-7), from its Dwellings, a common-area type per Space and its settings:
+#
+#   multifamily/common_area_types.rb  the N-7 room types' hours, lighting power and plug loads
+#   multifamily/elevators.rb          the ENERGY STAR elevator energy by units and stories served
+#   multifamily/settings.rb           the Segment extension: method, fixtures, garage, elevators, areas, typed results
+#   multifamily/common_areas.rb       the Space extension and common_areas.assign
+#   multifamily/loads.rb              pure: the five loads with their parts and what is missing
+#   multifamily/workbook_list.rb      pure: the values to type into the Phius workbook
+#   multifamily/reads.rb              what the reads gather: the Segment's Dwellings, Spaces and settings
+#   multifamily/declarations.rb       what it registers
+#
 # The panel half is html/features/programs/airtightness.js, occupancy.js and zones_view.js (the Zones /
 # Programs view).
 module PhComposer
@@ -76,6 +88,14 @@ require_relative "missing_values"
 require_relative "room_geometry"
 require_relative "occupancy_reads"
 require_relative "occupancy_declarations"
+require_relative "multifamily/common_area_types"
+require_relative "multifamily/elevators"
+require_relative "multifamily/settings"
+require_relative "multifamily/loads"
+require_relative "multifamily/workbook_list"
+require_relative "multifamily/reads"
+require_relative "multifamily/common_areas"
+require_relative "multifamily/declarations"
 require_relative "ruleset_export"
 require_relative "export_plan"
 require_relative "export_preflight"
@@ -150,6 +170,7 @@ module PhComposer
       OccupancyDeclarations.install(feature)
       ProgramPreflight.install(feature)
       ProgramExport.install(feature)
+      Multifamily::Declarations.install(feature)
     end
   end
 end

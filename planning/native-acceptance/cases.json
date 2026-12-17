@@ -6396,6 +6396,19 @@
         "src/ph_composer/python/ph_composer_translation/foundation_sections.py",
         "src/ph_composer/python/ph_composer_translation/contract/foundation_records.py"
       ]
+    },
+    {
+      "id": "MF01",
+      "label": "Multifamily loads read: on a residential Building Segment with two Dwellings of one unit (one and two bedrooms), a corridor and a laundry given their common-area types through ph_composer.programs.common_areas.assign (one Undo step), ph_composer.programs.multifamily_loads.get gives the method multifamily and the five loads of the hand calculation from N-7; saved, quit and reopened, the types and settings read the same",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/multifamily-loads/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/programs/multifamily/*",
+        "src/ph_composer/features/programs/derive/occupancy.rb",
+        "src/ph_composer/features/programs/program_export.rb",
+        "src/ph_composer/features/spaces/extension_staging.rb"
+      ]
     }
   ]
 }

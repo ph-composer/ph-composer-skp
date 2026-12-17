@@ -1,7 +1,7 @@
 # Multifamily lighting and plug loads: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: In progress. MF-01 built (see README); MF-02 and MF-03 not started
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 
@@ -125,6 +125,10 @@ Each is one PR through `pr-loop`. Every stage bumps the API minor version in `sh
 runs `make fixtures`.
 
 ### MF-01: records, calculation and reads
+
+State: implemented on branch `feat/multifamily-loads-mf-01`, PR pending. Changes from this plan are MF-C1 to MF-C3 in
+DECISIONS.md: the rooms section already claims both extensions, and the gathering is `multifamily/reads.rb`. The
+private test ran one case, the v24.0.2 workbook's own saved sample, and matched every compared result to 0.001 kWh.
 
 - New: `features/programs/multifamily/{settings,common_areas,common_area_types,loads,elevators,workbook_list,
   declarations}.rb`.

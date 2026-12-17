@@ -386,6 +386,13 @@ types, with a reason for each value not found ([CONTRACTS.md](CONTRACTS.md), "Va
 Since API 1.151 a non-residential Building Segment's `ph_composer.programs.segment` payload takes `average_occupants`
 and `average_occupants_source`, both optional, and the export writes the average as METr's and WUFI-Passive's
 occupant quantity ([CONTRACTS.md](CONTRACTS.md), "Occupancy").
+Since API 1.152 a residential Building Segment's multifamily lighting and plug loads have their records and reads:
+the Segment extension `ph_composer.programs.multifamily_loads`, written by `ph_composer.zones.save_segment_settings`;
+each Space's common-area type, `ph_composer.programs.common_area`, written on many Spaces in one Undo step by
+`ph_composer.programs.common_areas.assign` through Spaces' new participant `ph_composer.spaces.stage_extension`; and
+the reads `ph_composer.programs.multifamily_loads.get` (one Segment's method, five loads with their parts and what is
+missing, and the values to type into the Phius workbook) and `ph_composer.programs.common_areas.list`. The export does
+not write the loads yet ([CONTRACTS.md](CONTRACTS.md), "Multifamily loads").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

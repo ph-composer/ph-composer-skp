@@ -37955,6 +37955,246 @@ Example params:
 }
 ```
 
+### `ph_composer.programs.common_areas.list`
+
+Every Space in a Zone of a Building Segment, with its common-area type and values, whether it counts, and its lighting and plug loads. Owner: `ph_composer.programs`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.spaces.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spaces"
+  ],
+  "properties": {
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "space_id",
+          "reference",
+          "number",
+          "name",
+          "zone_id",
+          "zone_name",
+          "building_segment_id",
+          "method",
+          "in_dwelling",
+          "icfa_m2",
+          "values",
+          "stored",
+          "extension_status",
+          "counted",
+          "lighting_kwh",
+          "plug_loads_kwh",
+          "missing"
+        ],
+        "properties": {
+          "space_id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "space_id",
+              "entity_path"
+            ],
+            "properties": {
+              "space_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "description": "The root-to-entity persistent-id path."
+              }
+            }
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "building_segment_id": {
+            "type": "string"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its Segment's method; null if not residential."
+          },
+          "in_dwelling": {
+            "type": "boolean",
+            "description": "Its Zone is in a Dwelling, which a common area never counts in."
+          },
+          "icfa_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m2"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "occupancy_sensor",
+              "hours_per_day",
+              "days_per_year",
+              "lighting_w_m2",
+              "plug_loads_kwh_m2"
+            ],
+            "properties": {
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "central_restroom",
+                  "common_laundry",
+                  "common_mail",
+                  "common_office",
+                  "elevator",
+                  "equipment_room",
+                  "indoor_corridor",
+                  "multi_purpose",
+                  "workout_room",
+                  "other",
+                  null
+                ],
+                "description": "The N-7 room type, other, or null for none."
+              },
+              "occupancy_sensor": {
+                "type": "boolean",
+                "description": "Occupancy sensors are documented: 10% less lighting power."
+              },
+              "hours_per_day": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 24,
+                "description": "Lighting hours a day; null follows N-7."
+              },
+              "days_per_year": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 366,
+                "description": "Days a year; null is 365."
+              },
+              "lighting_w_m2": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "x-unit": "W/m2",
+                "description": "Lighting power density; null follows N-7."
+              },
+              "plug_loads_kwh_m2": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "x-unit": "kWh/m2",
+                "description": "Plug loads a year per m²; null follows N-7, 0 where it has none."
+              }
+            }
+          },
+          "stored": {
+            "type": "boolean"
+          },
+          "extension_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counted": {
+            "type": "boolean",
+            "description": "It has a type, its Zone is in no Dwelling and its Segment is on Multifamily."
+          },
+          "lighting_kwh": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "kWh"
+          },
+          "plug_loads_kwh": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "kWh"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.programs.dwellings`
 
 Every Dwelling with its Zones and counts, the single-dwelling houses among them. Owner: `ph_composer.programs`.
@@ -39970,6 +40210,936 @@ Example params:
 
 ```json
 {}
+```
+
+### `ph_composer.programs.multifamily_loads.get`
+
+One Building Segment's multifamily lighting and plug load settings, the method that applies, and on Multifamily its five loads with their parts and what is missing, and the values to type into the Phius workbook. Owner: `ph_composer.programs`.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.not_found`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "category",
+    "settings",
+    "stored",
+    "extension_status",
+    "applies",
+    "method",
+    "method_reason",
+    "units",
+    "dwellings",
+    "results",
+    "workbook"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "interior_high_efficacy",
+        "exterior_high_efficacy",
+        "garage_lighting",
+        "garage_high_efficacy",
+        "elevators",
+        "areas",
+        "other_loads",
+        "typed_kwh",
+        "typed_source",
+        "workbook_version"
+      ],
+      "properties": {
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "multifamily",
+            "single_family",
+            null
+          ],
+          "description": "null for Automatic: Multifamily when the Segment's Dwellings hold more than one unit."
+        },
+        "interior_high_efficacy": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction",
+          "description": "The share of high-efficacy interior fixtures for every Dwelling; null follows each Dwelling's Programs."
+        },
+        "exterior_high_efficacy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction"
+        },
+        "garage_lighting": {
+          "type": "boolean",
+          "description": "Whether garage lighting by dwelling unit is included."
+        },
+        "garage_high_efficacy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-unit": "fraction"
+        },
+        "elevators": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "stories_served",
+            "annual_kwh"
+          ],
+          "properties": {
+            "stories_served": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "description": "Stories the elevators serve; null reads the Segment's number of floors."
+            },
+            "annual_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "x-unit": "kWh",
+              "description": "kWh a year for all of them together; null for the ENERGY STAR value."
+            }
+          },
+          "description": "null for none."
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "name",
+              "area_m2"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "elevator_cab",
+                  "outdoor_stairs",
+                  "outdoor_walkway",
+                  "open_parking"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "area_m2": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "x-unit": "m2"
+              }
+            }
+          },
+          "description": "Elevator cabs and outdoor areas with no Space."
+        },
+        "other_loads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "annual_kwh",
+              "in_conditioned_space",
+              "source"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "annual_kwh": {
+                "type": "number",
+                "minimum": 0,
+                "x-unit": "kWh"
+              },
+              "in_conditioned_space": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Where the number comes from."
+              }
+            }
+          },
+          "description": "Loads typed as kWh a year, such as a pool pump."
+        },
+        "typed_kwh": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "interior_lighting",
+            "exterior_lighting",
+            "garage_lighting",
+            "plug_loads",
+            "plug_loads_outside"
+          ],
+          "properties": {
+            "interior_lighting": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "x-unit": "kWh",
+              "description": "Typed over the calculation; null follows it."
+            },
+            "exterior_lighting": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "x-unit": "kWh",
+              "description": "Typed over the calculation; null follows it."
+            },
+            "garage_lighting": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "x-unit": "kWh",
+              "description": "Typed over the calculation; null follows it."
+            },
+            "plug_loads": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "x-unit": "kWh",
+              "description": "Typed over the calculation; null follows it."
+            },
+            "plug_loads_outside": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "x-unit": "kWh",
+              "description": "Typed over the calculation; null follows it."
+            }
+          }
+        },
+        "typed_source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the typed results come from."
+        },
+        "workbook_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The Phius workbook version submitted."
+        }
+      },
+      "description": "The stored settings when understood, else the defaults."
+    },
+    "stored": {
+      "type": "boolean"
+    },
+    "extension_status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "applies": {
+      "type": "boolean",
+      "description": "Whether the Segment is residential."
+    },
+    "method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "multifamily",
+        "single_family",
+        null
+      ],
+      "description": "The method that applies."
+    },
+    "method_reason": {
+      "type": "string"
+    },
+    "units": {
+      "type": "integer",
+      "description": "Its Dwellings' units."
+    },
+    "dwellings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "units",
+          "bedrooms",
+          "icfa_m2",
+          "high_efficacy"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "units": {
+            "type": "integer"
+          },
+          "bedrooms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Over all its units; null for none."
+          },
+          "icfa_m2": {
+            "type": "number",
+            "x-unit": "m2",
+            "description": "Over all its units."
+          },
+          "high_efficacy": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "fraction",
+            "description": "Its Programs' share of high-efficacy interior fixtures, weighted by iCFA."
+          }
+        }
+      }
+    },
+    "results": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "interior_lighting",
+        "exterior_lighting",
+        "garage_lighting",
+        "plug_loads",
+        "plug_loads_outside"
+      ],
+      "properties": {
+        "interior_lighting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kwh",
+            "calculated_kwh",
+            "typed_kwh",
+            "source",
+            "parts",
+            "missing"
+          ],
+          "properties": {
+            "kwh": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "What exports, whole kWh a year: the typed number, else the calculation; null while neither is known."
+            },
+            "calculated_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "The calculation, unrounded; null with missing."
+            },
+            "typed_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh"
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "typed",
+                "calculated",
+                null
+              ]
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "part",
+                  "kwh"
+                ],
+                "properties": {
+                  "part": {
+                    "type": "string",
+                    "enum": [
+                      "dwellings",
+                      "common_areas",
+                      "elevator_cabs",
+                      "outdoor_areas",
+                      "garage",
+                      "elevators",
+                      "other_loads"
+                    ]
+                  },
+                  "kwh": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "kWh",
+                    "description": "Unrounded; null while it cannot be worked out."
+                  }
+                }
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Why the calculation cannot be worked out."
+            }
+          }
+        },
+        "exterior_lighting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kwh",
+            "calculated_kwh",
+            "typed_kwh",
+            "source",
+            "parts",
+            "missing"
+          ],
+          "properties": {
+            "kwh": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "What exports, whole kWh a year: the typed number, else the calculation; null while neither is known."
+            },
+            "calculated_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "The calculation, unrounded; null with missing."
+            },
+            "typed_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh"
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "typed",
+                "calculated",
+                null
+              ]
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "part",
+                  "kwh"
+                ],
+                "properties": {
+                  "part": {
+                    "type": "string",
+                    "enum": [
+                      "dwellings",
+                      "common_areas",
+                      "elevator_cabs",
+                      "outdoor_areas",
+                      "garage",
+                      "elevators",
+                      "other_loads"
+                    ]
+                  },
+                  "kwh": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "kWh",
+                    "description": "Unrounded; null while it cannot be worked out."
+                  }
+                }
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Why the calculation cannot be worked out."
+            }
+          }
+        },
+        "garage_lighting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kwh",
+            "calculated_kwh",
+            "typed_kwh",
+            "source",
+            "parts",
+            "missing"
+          ],
+          "properties": {
+            "kwh": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "What exports, whole kWh a year: the typed number, else the calculation; null while neither is known."
+            },
+            "calculated_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "The calculation, unrounded; null with missing."
+            },
+            "typed_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh"
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "typed",
+                "calculated",
+                null
+              ]
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "part",
+                  "kwh"
+                ],
+                "properties": {
+                  "part": {
+                    "type": "string",
+                    "enum": [
+                      "dwellings",
+                      "common_areas",
+                      "elevator_cabs",
+                      "outdoor_areas",
+                      "garage",
+                      "elevators",
+                      "other_loads"
+                    ]
+                  },
+                  "kwh": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "kWh",
+                    "description": "Unrounded; null while it cannot be worked out."
+                  }
+                }
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Why the calculation cannot be worked out."
+            }
+          }
+        },
+        "plug_loads": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kwh",
+            "calculated_kwh",
+            "typed_kwh",
+            "source",
+            "parts",
+            "missing"
+          ],
+          "properties": {
+            "kwh": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "What exports, whole kWh a year: the typed number, else the calculation; null while neither is known."
+            },
+            "calculated_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "The calculation, unrounded; null with missing."
+            },
+            "typed_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh"
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "typed",
+                "calculated",
+                null
+              ]
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "part",
+                  "kwh"
+                ],
+                "properties": {
+                  "part": {
+                    "type": "string",
+                    "enum": [
+                      "dwellings",
+                      "common_areas",
+                      "elevator_cabs",
+                      "outdoor_areas",
+                      "garage",
+                      "elevators",
+                      "other_loads"
+                    ]
+                  },
+                  "kwh": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "kWh",
+                    "description": "Unrounded; null while it cannot be worked out."
+                  }
+                }
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Why the calculation cannot be worked out."
+            }
+          }
+        },
+        "plug_loads_outside": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kwh",
+            "calculated_kwh",
+            "typed_kwh",
+            "source",
+            "parts",
+            "missing"
+          ],
+          "properties": {
+            "kwh": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "What exports, whole kWh a year: the typed number, else the calculation; null while neither is known."
+            },
+            "calculated_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh",
+              "description": "The calculation, unrounded; null with missing."
+            },
+            "typed_kwh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "x-unit": "kWh"
+            },
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "typed",
+                "calculated",
+                null
+              ]
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "part",
+                  "kwh"
+                ],
+                "properties": {
+                  "part": {
+                    "type": "string",
+                    "enum": [
+                      "dwellings",
+                      "common_areas",
+                      "elevator_cabs",
+                      "outdoor_areas",
+                      "garage",
+                      "elevators",
+                      "other_loads"
+                    ]
+                  },
+                  "kwh": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "kWh",
+                    "description": "Unrounded; null while it cannot be worked out."
+                  }
+                }
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Why the calculation cannot be worked out."
+            }
+          }
+        }
+      },
+      "description": "The five loads on the Multifamily method; null on any other."
+    },
+    "interior_high_efficacy": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "fraction",
+      "description": "The one share the workbook takes for every unit."
+    },
+    "elevator_kwh": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "kWh",
+      "description": "The elevators' energy, typed or ENERGY STAR's."
+    },
+    "workbook": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "tabs",
+        "results",
+        "differences",
+        "text"
+      ],
+      "properties": {
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tab",
+              "lines"
+            ],
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "result",
+              "label",
+              "kwh",
+              "source"
+            ],
+            "properties": {
+              "result": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "kwh": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "differences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": "string",
+          "description": "Every line, tab-separated, ready to paste."
+        }
+      },
+      "description": "Null off Multifamily."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "bsg_Ab12Cd34Ef56"
+}
 ```
 
 ### `ph_composer.programs.programs.all`
@@ -98516,6 +99686,172 @@ Example params:
 }
 ```
 
+### `ph_composer.programs.common_areas.assign`
+
+Set the common-area type and values of Spaces, in one Undo step. A type of null clears every value. Owner: `ph_composer.programs`.
+
+Undo step: Assign Common Area. Writes each Space's common-area payload.
+
+Calls: `ph_composer.spaces.stage_extension`.
+
+Refuses: `extension.invalid`, `extension.migration_required`, `extension.schema_unsupported`, `extension.unavailable`, `geometry.invalid`, `operation.participant_cycle`, `operation.proposal_required`, `proposal.contribution_replaced`, `proposal.foreign_write`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spaces",
+    "values"
+  ],
+  "properties": {
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "space_id",
+          "entity_path"
+        ],
+        "properties": {
+          "space_id": {
+            "type": "string"
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "description": "The root-to-entity persistent-id path."
+          }
+        }
+      },
+      "description": "Each Space, as a list returns its reference.",
+      "minItems": 1
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "central_restroom",
+            "common_laundry",
+            "common_mail",
+            "common_office",
+            "elevator",
+            "equipment_room",
+            "indoor_corridor",
+            "multi_purpose",
+            "workout_room",
+            "other",
+            null
+          ],
+          "description": "The N-7 room type, other, or null for none."
+        },
+        "occupancy_sensor": {
+          "type": "boolean",
+          "description": "Occupancy sensors are documented: 10% less lighting power."
+        },
+        "hours_per_day": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 24,
+          "description": "Lighting hours a day; null follows N-7."
+        },
+        "days_per_year": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 366,
+          "description": "Days a year; null is 365."
+        },
+        "lighting_w_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "W/m2",
+          "description": "Lighting power density; null follows N-7."
+        },
+        "plug_loads_kwh_m2": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "x-unit": "kWh/m2",
+          "description": "Plug loads a year per m²; null follows N-7, 0 where it has none."
+        }
+      },
+      "description": "The values to write over each Space's; a type of null clears them all."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space_ids",
+    "changed_space_ids"
+  ],
+  "properties": {
+    "space_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "changed_space_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "spaces": [
+    {
+      "space_id": "spc_Ab12Cd34Ef56",
+      "entity_path": [
+        1201,
+        1300
+      ]
+    }
+  ],
+  "values": {
+    "type": "indoor_corridor",
+    "occupancy_sensor": true
+  }
+}
+```
+
 ### `ph_composer.programs.dwellings.create`
 
 Create one Dwelling with default values. Owner: `ph_composer.programs`.
@@ -134872,6 +136208,113 @@ Example params:
 }
 ```
 
+### `ph_composer.spaces.stage_extension`
+
+Stage the calling feature's extension payload on named Space records in its own proposal, checked by the namespace's installed validator. Owner: `ph_composer.spaces`.
+
+Refuses: `extension.invalid`, `extension.migration_required`, `extension.schema_unsupported`, `extension.unavailable`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `validation.failed`, and the `participant` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "namespace",
+    "spaces"
+  ],
+  "properties": {
+    "namespace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The calling feature's own extension namespace."
+    },
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "payload"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "space_id",
+              "entity_path"
+            ],
+            "properties": {
+              "space_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "description": "The root-to-entity persistent-id path."
+              }
+            }
+          },
+          "payload": {
+            "type": "object"
+          }
+        }
+      },
+      "description": "Each Space occurrence and its whole new payload."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space_ids"
+  ],
+  "properties": {
+    "space_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The Spaces whose payload changed."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "namespace": "example.space.note",
+  "spaces": [
+    {
+      "reference": {
+        "space_id": "spc_Ab12Cd34Ef56",
+        "entity_path": [
+          1201,
+          1300
+        ]
+      },
+      "payload": {
+        "text": "Note"
+      }
+    }
+  ]
+}
+```
+
 ### `ph_composer.zones.stage_extension`
 
 Stage the calling feature's extension payload on named Zone and Building Segment records in its own proposal, checked by the namespace's installed validator. Owner: `ph_composer.zones`.
@@ -137138,3 +138581,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.149 | 2026-12-16 | ph_composer.project.details gains project_name, building_year_constructed (a whole number from 1000 to 9999), owner_is_client (true or null) and designer_license_number, each null until entered. The export writes them to METr's pN, bYCon, oIsC and rLic through the pinned PHX 1.61.25 and honeybee-ph 1.33.88, and the last three to WUFI-Passive, which has no project name. |
 | 1.150 | 2026-12-16 | A blank foundation interface value follows the Model at every export: floor area, floor U-value and exposed perimeter for every type, and a heated_basement's depth and wall U-value, with its area and perimeter measured inside its walls. ph_composer.foundation_interface.segment.suggest answers those values for a Segment and a list of types, with a reason for each one not found. An export record's sources may be model, and value_missing gives the reasons. |
 | 1.151 | 2026-12-17 | ph_composer.programs.segment takes average_occupants and average_occupants_source, optional, for a non-residential Building Segment's average occupants over 24 hours (Phius Occupant Quantity) and where they come from. programs.export.set_points (version 2) writes the average to honeybee-ph 1.33.89's BldgSegment.average_occupants, which PHX 1.61.26 writes, rounded, as METr's nOcc and WUFI-Passive's OccupantQuantityUserDef; the source stays in the Model. A non-residential Segment with Zones and no average warns programs.average_occupants_missing. |
+| 1.152 | 2026-12-17 | Multifamily lighting and plug loads, records and reads: the Building Segment extension ph_composer.programs.multifamily_loads and the Space extension ph_composer.programs.common_area (both required, claimed by programs.export.rooms, which reads them and exports nothing new); ph_composer.programs.common_areas.assign, through Spaces' new proposal participant ph_composer.spaces.stage_extension; and the reads ph_composer.programs.multifamily_loads.get and ph_composer.programs.common_areas.list. |

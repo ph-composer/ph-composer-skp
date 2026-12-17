@@ -7,6 +7,7 @@
 #   scan/           the walk, pure metrics (projected area, the Zone airflow mode, Zone sums) and findings
 #   reads.rb        the list and panel reads
 #   authoring.rb    the operations' handlers; steps.rb their native steps; scan/resolve.rb strict targets
+#   extension_staging.rb  the participant through which another feature writes its payload on Spaces
 #   create_faces.rb which Faces Create Space takes, from the open edit context
 #   context/        Volume protection, the reconciler and the edit-context commands
 #   identity/       Make independent: the pure plan and its step
@@ -48,6 +49,7 @@ require_relative "zone_copy"
 require_relative "create_faces"
 require_relative "authoring"
 require_relative "declarations/shapes"
+require_relative "extension_staging"
 require_relative "settings"
 require_relative "declarations/spaces"
 require_relative "declarations/operations"
@@ -80,6 +82,7 @@ module PhComposer
       feature = registry.feature(FEATURE_ID, :contract_version => 1, :requires => ["ph_composer.zones"])
       Registration.install(feature)
       OperationRegistration.install(feature)
+      ExtensionStaging.install(feature)
       ContextRegistration.install(feature)
       CopyWatch.install(feature)
       ZoneCopy.install(feature)

@@ -395,6 +395,18 @@ ships the published formulas and typed limits, and takes location values from th
      Zone's people.
   3. Ed loads that METr file by hand (do not store it): the occupant quantity reads 7, and the rooms' people are as on
      screen.
+- #785 MF01 (MF-01), bridge only, on a synthetic model: one residential Building Segment with four Zones, each with one
+  Space on its floor: Apt 1 (5 × 8 m) and Apt 2 (6 × 8 m), each its own Dwelling of one unit with 1 and 2 bedrooms on
+  the residential default, Corridor (2 × 20 m) and Laundry (3 × 4 m) in no Dwelling.
+  1. `ph_composer.programs.common_areas.list`, then `ph_composer.programs.common_areas.assign` with the Corridor's
+     reference and `{"type": "indoor_corridor", "occupancy_sensor": true}`, then the Laundry's with
+     `{"type": "common_laundry"}`. Each is one Undo step named "Assign Common Area"; Undo and Redo the first.
+  2. `ph_composer.programs.multifamily_loads.get` with the Segment's id: `method` multifamily, interior lighting
+     `calculated_kwh` 3044.63 (`kwh` 3045), exterior lighting 49.47 (49), plug loads 1515.98 (1516), garage and plug
+     loads outside 0. The interior parts are Dwellings 555.33 and common areas 2489.30.
+  3. Save with `ph_composer.zones.save_segment_settings` the payload with `elevators` `{"stories_served": 3,
+     "annual_kwh": null}`: plug loads 3425.98, elevator 1910. Save, quit, reopen: the types and settings read the same,
+     and `export_preflight` has no `extension.` or `export.blocked` row.
 
 ## Host results, 2026-12-16
 
