@@ -264,10 +264,15 @@ class RecordFreeTest < PhComposerTestCase
     site = @model.entities.to_a.find { |entity| entity.persistent_id == 9001 }
     drawing = site.entities.to_a.first
     values = drawing.entities.instance_variable_get(:@values)
+    record = JSON.generate(managed_zone_record(:id => "zon_PPPPPPPPPPPP"))
     warm
     assert skipped?(site)
-    values[0] = zone("P").tap { |group| group.parent_entities = drawing.entities }
-    drawing.entities.instance_variable_get(:@observers).each { |item| item.onElementAdded(drawing.entities, values[0]) }
+    # An Edge out and a Zone in, reported only to the observers the collection has.
+    arrived = Sketchup::Group.new(9370, Sketchup::Entities.new([]))
+    arrived.parent_entities = drawing.entities
+    values[0] = arrived
+    arrived.set_attribute("ph_composer.zone", "record", record)
+    drawing.entities.instance_variable_get(:@observers).each { |item| item.onElementAdded(drawing.entities, arrived) }
     assert_includes zone_ids, "zon_PPPPPPPPPPPP"
   end
 
