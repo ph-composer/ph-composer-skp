@@ -2853,6 +2853,23 @@ record. The Programs kinds are the shipped example: a Program names its Schedule
   without a label) refuses the export as `library.dependency_missing`. A declared part's map
   that a row leaves out is listed among the omissions as `<path>.user_data`, such as `devices[].user_data`.
 
+**Assemblies and Window Types.** `assemblies` (`features/assemblies/assembly_library.rb`) and `window_types`
+(`features/windows/type_library.rb`) name their products as dependencies: an Assembly's Layer-Segments their
+`materials`, a Window Type's elements their `glazings`, `frames` and `psi_install_types`. Neither assigns. A row's
+Layers, Layer-Segments and elements carry the library's own ids, and mapping gives each a local id: one already in
+the local form (prefix and 12 letters or digits) is kept, any other becomes the prefix and the first 12 hex digits of
+its SHA-256, so a library part maps to the same local part on every copy and replacement, and an air barrier's
+`layer_id` follows its Layer. The copied source snapshot keeps the row's own ids, so the Assembly's snapshot schema
+takes any nonblank Layer, Layer-Segment and Material id. Mapping checks a Window Type's layout (`Types.layout_problems`)
+but not its edge installations, since it also reads and exports local Types and a stored Type may hold a partly
+shared edge. A replacement goes through `Assembly::Operations.replace`, which takes whole Layers, or through
+`Windows::Authoring.update_type`, so placed Windows follow as they do after a Builder edit, and a refusal there
+refuses the whole copy. It writes only the fields the row gave (the keys of its copied snapshot): a field the row
+leaves out, such as `notes`, `type` or `install_depth_m`, stays as it is, though a copy takes its default, and each
+Layer, Layer-Segment and element whose id stays keeps its `user_data`. An Assembly's colour and photos and a Window Type's product photos are
+not in the wire row. A `psi_install_types` row may carry `is_default`, whether it is its library's default
+installation: read beside the mapped values, never part of them or the fingerprint, and written false by an export.
+
 **Callback write ownership.** A create, replace or assign callback shares the caller's proposal.
 Its request's engine is `engine.projected(proposal, writable_kinds:, refusal_code:)`
 (`Records::ProjectedEngine`): every read (`find`, `ids`, `kind`, `view`, `resolve_reference`,

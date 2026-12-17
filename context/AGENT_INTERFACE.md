@@ -448,6 +448,12 @@ Ground below and Outdoors above, with the Face id on the piece left on the origi
 other, every glued component glued to its piece above, the walls wholly Ground or Outdoors, the exemptions and the
 saved grade. A locked active Building Version refuses it. It answers the `summary` and the first 50 walls `left`
 whole with `left_total`. A Face that becomes one side of a Surface pair loses `grade`.
+Since API 1.164 `assemblies` and `window_types` are library kinds. An Assembly names its `materials` and a Window
+Type its `glazings`, `frames` and `psi_install_types` as dependencies; neither assigns. A row's Layers, Layer-Segments
+and elements carry the library's own ids, which a copy keeps when already in the local form and otherwise works out,
+and a `use_library` replacement writes only the fields the row gives, keeping each part's `user_data` where its id
+stays; a Window Type's placed Windows follow. A `psi_install_types` row may carry `is_default`
+([CONTRACTS.md](CONTRACTS.md), "Library providers and catalogs").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

@@ -1914,6 +1914,13 @@ changed since you read it refuses both. A kind whose `assignment` says it is not
 without one. A kind whose `describe` names `dependencies` refers to records of those kinds: load them too,
 and the copy brings each one with it (see "Programs, Schedules and Equipment Sets").
 
+Assemblies and Window Types are library kinds too, `assemblies` and `window_types`. An Assembly brings
+the Materials its Layer-Segments name, and a Window Type the Glazings, Frames and Psi-Install Types its
+elements name. Neither takes an `assignment`. A `use_library` copy of a Window Type updates its placed
+Windows as `ph_composer.windows.types.update` does, and refuses the same way. A field the library row
+leaves out, such as a Window Type's `install_depth_m`, keeps its local value, and each Layer,
+Layer-Segment and element still in the row keeps its `user_data`.
+
 A catalog can be larger than a reply. Pass `compact` true to `ph_composer.library.load`,
 `ph_composer.library.catalog` and `ph_composer.library.in_file`:
 

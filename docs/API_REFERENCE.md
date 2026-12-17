@@ -172,8 +172,7 @@ Values:
                 "properties": {
                   "id": {
                     "type": "string",
-                    "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                    "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                    "pattern": "^\\s*\\S[\\s\\S]*$"
                   },
                   "thickness_mm": {
                     "type": "number",
@@ -196,8 +195,7 @@ Values:
                       "properties": {
                         "id": {
                           "type": "string",
-                          "pattern": "^seg_[A-Za-z0-9]{12}$",
-                          "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                          "pattern": "^\\s*\\S[\\s\\S]*$"
                         },
                         "width_mm": {
                           "type": "number",
@@ -209,8 +207,7 @@ Values:
                             "string",
                             "null"
                           ],
-                          "pattern": "^mat_[A-Za-z0-9]{12}$",
-                          "description": "The Material's id, or null while none is assigned."
+                          "pattern": "^\\s*\\S[\\s\\S]*$"
                         },
                         "is_continuous_insulation": {
                           "type": "boolean"
@@ -222,17 +219,9 @@ Values:
                           ],
                           "exclusiveMinimum": 0,
                           "x-unit": "mm"
-                        },
-                        "user_data": {
-                          "type": "object",
-                          "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                         }
                       }
                     }
-                  },
-                  "user_data": {
-                    "type": "object",
-                    "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                   }
                 }
               }
@@ -250,8 +239,7 @@ Values:
               "properties": {
                 "layer_id": {
                   "type": "string",
-                  "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                  "description": "The Layer that carries the air barrier."
+                  "pattern": "^\\s*\\S[\\s\\S]*$"
                 },
                 "face": {
                   "type": "string",
@@ -9056,6 +9044,12 @@ Occurrence reference:
 
 What `ph_composer.library.copy` can copy, by the wire kind its `kind` param names. Its `assignment` param takes the kind's assignment target, and the copy and the assignment are one Undo step.
 
+### `ph_composer.assemblies.library_assemblies`
+
+Wire kind `assemblies`, version 1, copied as `ph_composer.assemblies.assembly`. Owner: `ph_composer.assemblies`.
+
+No assignment: `ph_composer.library.copy` refuses one with `library.assignment_unavailable`.
+
 ### `ph_composer.assemblies.library_materials`
 
 Wire kind `materials`, version 1, copied as `ph_composer.assemblies.material`. Owner: `ph_composer.assemblies`.
@@ -9216,8 +9210,7 @@ Assignment target:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -9240,8 +9233,7 @@ Assignment target:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -9253,8 +9245,7 @@ Assignment target:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -9266,17 +9257,9 @@ Assignment target:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -9294,8 +9277,7 @@ Assignment target:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -11376,6 +11358,12 @@ Example assignment:
 }
 ```
 
+### `ph_composer.windows.library_window_types`
+
+Wire kind `window_types`, version 1, copied as `ph_composer.windows.window_type`. Owner: `ph_composer.windows`.
+
+No assignment: `ph_composer.library.copy` refuses one with `library.assignment_unavailable`.
+
 ## Common refusals
 
 Every operation answers the codes of its kind's set besides its own, and an operation that needs the user to choose a location also answers the `approval` set. Each operation below lists only its own codes. `PhComposer::API.discover` returns these sets as `common_refusals`, and `describe` returns an operation's own codes as `refuses` and the sets it answers as `common_refusal_sets`. Every refusal has `code`, `owner` and `description`; the foundation's description is null. Discovery's `refusal_documentation` points to [Outcomes and codes](https://github.com/ph-composer/ph-composer-skp/blob/main/context/CONTRACTS.md#outcomes-and-codes).
@@ -11614,8 +11602,7 @@ Result:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                              "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "thickness_mm": {
                               "type": "number",
@@ -11638,8 +11625,7 @@ Result:
                                 "properties": {
                                   "id": {
                                     "type": "string",
-                                    "pattern": "^seg_[A-Za-z0-9]{12}$",
-                                    "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "width_mm": {
                                     "type": "number",
@@ -11651,8 +11637,7 @@ Result:
                                       "string",
                                       "null"
                                     ],
-                                    "pattern": "^mat_[A-Za-z0-9]{12}$",
-                                    "description": "The Material's id, or null while none is assigned."
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "is_continuous_insulation": {
                                     "type": "boolean"
@@ -11664,17 +11649,9 @@ Result:
                                     ],
                                     "exclusiveMinimum": 0,
                                     "x-unit": "mm"
-                                  },
-                                  "user_data": {
-                                    "type": "object",
-                                    "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                                   }
                                 }
                               }
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
@@ -11692,8 +11669,7 @@ Result:
                         "properties": {
                           "layer_id": {
                             "type": "string",
-                            "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                            "description": "The Layer that carries the air barrier."
+                            "pattern": "^\\s*\\S[\\s\\S]*$"
                           },
                           "face": {
                             "type": "string",
@@ -12444,8 +12420,7 @@ Result:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                              "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "thickness_mm": {
                               "type": "number",
@@ -12468,8 +12443,7 @@ Result:
                                 "properties": {
                                   "id": {
                                     "type": "string",
-                                    "pattern": "^seg_[A-Za-z0-9]{12}$",
-                                    "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "width_mm": {
                                     "type": "number",
@@ -12481,8 +12455,7 @@ Result:
                                       "string",
                                       "null"
                                     ],
-                                    "pattern": "^mat_[A-Za-z0-9]{12}$",
-                                    "description": "The Material's id, or null while none is assigned."
+                                    "pattern": "^\\s*\\S[\\s\\S]*$"
                                   },
                                   "is_continuous_insulation": {
                                     "type": "boolean"
@@ -12494,17 +12467,9 @@ Result:
                                     ],
                                     "exclusiveMinimum": 0,
                                     "x-unit": "mm"
-                                  },
-                                  "user_data": {
-                                    "type": "object",
-                                    "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                                   }
                                 }
                               }
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
@@ -12522,8 +12487,7 @@ Result:
                         "properties": {
                           "layer_id": {
                             "type": "string",
-                            "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                            "description": "The Layer that carries the air barrier."
+                            "pattern": "^\\s*\\S[\\s\\S]*$"
                           },
                           "face": {
                             "type": "string",
@@ -70768,8 +70732,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -70792,8 +70755,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -70805,8 +70767,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -70818,17 +70779,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -70846,8 +70799,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -71213,8 +71165,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -71237,8 +71188,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -71250,8 +71200,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -71263,17 +71212,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -71291,8 +71232,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -71785,8 +71725,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -71809,8 +71748,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -71822,8 +71760,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -71835,17 +71772,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -71863,8 +71792,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -72275,8 +72203,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -72299,8 +72226,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -72312,8 +72238,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -72325,17 +72250,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -72353,8 +72270,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -72740,8 +72656,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -72764,8 +72679,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -72777,8 +72691,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -72790,17 +72703,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -72818,8 +72723,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -73207,8 +73111,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -73231,8 +73134,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -73244,8 +73146,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -73257,17 +73158,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -73285,8 +73178,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -73688,8 +73580,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -73712,8 +73603,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -73725,8 +73615,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -73738,17 +73627,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -73766,8 +73647,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -74161,8 +74041,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -74185,8 +74064,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -74198,8 +74076,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -74211,17 +74088,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -74239,8 +74108,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -74639,8 +74507,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -74663,8 +74530,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -74676,8 +74542,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -74689,17 +74554,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -74717,8 +74574,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -75124,8 +74980,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -75148,8 +75003,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -75161,8 +75015,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -75174,17 +75027,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -75202,8 +75047,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -75603,8 +75447,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -75627,8 +75470,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -75640,8 +75482,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -75653,17 +75494,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -75681,8 +75514,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -76085,8 +75917,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -76109,8 +75940,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -76122,8 +75952,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -76135,17 +75964,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -76163,8 +75984,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -76552,8 +76372,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -76576,8 +76395,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -76589,8 +76407,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -76602,17 +76419,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -76630,8 +76439,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -77032,8 +76840,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -77056,8 +76863,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -77069,8 +76875,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -77082,17 +76887,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -77110,8 +76907,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -77521,8 +77317,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -77545,8 +77340,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -77558,8 +77352,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -77571,17 +77364,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -77599,8 +77384,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -78130,8 +77914,7 @@ Params:
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                        "description": "This Layer's id, unique within its Assembly. For a new one, choose any id of this form; reads return it from then on."
+                        "pattern": "^\\s*\\S[\\s\\S]*$"
                       },
                       "thickness_mm": {
                         "type": "number",
@@ -78154,8 +77937,7 @@ Params:
                           "properties": {
                             "id": {
                               "type": "string",
-                              "pattern": "^seg_[A-Za-z0-9]{12}$",
-                              "description": "This Layer-Segment's id, unique within its Layer. For a new one, choose any id of this form; reads return it from then on."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "width_mm": {
                               "type": "number",
@@ -78167,8 +77949,7 @@ Params:
                                 "string",
                                 "null"
                               ],
-                              "pattern": "^mat_[A-Za-z0-9]{12}$",
-                              "description": "The Material's id, or null while none is assigned."
+                              "pattern": "^\\s*\\S[\\s\\S]*$"
                             },
                             "is_continuous_insulation": {
                               "type": "boolean"
@@ -78180,17 +77961,9 @@ Params:
                               ],
                               "exclusiveMinimum": 0,
                               "x-unit": "mm"
-                            },
-                            "user_data": {
-                              "type": "object",
-                              "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                             }
                           }
                         }
-                      },
-                      "user_data": {
-                        "type": "object",
-                        "description": "Local JSON metadata of this part, written with ph_composer.records.update_metadata by part_ids. A new part has none."
                       }
                     }
                   }
@@ -78208,8 +77981,7 @@ Params:
                   "properties": {
                     "layer_id": {
                       "type": "string",
-                      "pattern": "^lyr_[A-Za-z0-9]{12}$",
-                      "description": "The Layer that carries the air barrier."
+                      "pattern": "^\\s*\\S[\\s\\S]*$"
                     },
                     "face": {
                       "type": "string",
@@ -142700,3 +142472,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.161 | 2026-12-17 | Photovoltaic Arrays take location (on_site, off_site), onsite_method (entered, calculator) and offsite_kind (owned, community, virtual_ppa, recs); credited_kwh is null where METr works the credit out. The export section moves to version 2 with the three choices and their METr option numbers, and the preflight adds mechanical.pv_offsite_core and mechanical.pv_utilization_method. |
 | 1.162 | 2026-12-17 | ph_composer.windows.export_preflight warns window_type.install_depth_zero once, without blocking, counting the exported Window Types whose install depth in use is 0. |
 | 1.163 | 2026-12-17 | ph_composer.zones.grade.split cuts every Outdoors and Ground wall a grade crosses, Ground below and Outdoors above, in one Undo step; a Face paired by Solve loses grade. |
+| 1.164 | 2026-12-17 | assemblies and window_types are library kinds, naming their products as dependencies; psi_install_types rows take an optional is_default. |
