@@ -121124,6 +121124,123 @@ Example params:
 }
 ```
 
+### `ph_composer.windows.units.move`
+
+Move placed Windows on the Faces that host them, all of them or none. A Window keeps its id, name, Type, anchor and metadata. To put one on another Face, remove it and place it there. A refusal's detail.refused names every row refused, as index, code and message; overlaps is the index of the row it overlaps. Owner: `ph_composer.windows`.
+
+Undo step: Move Windows. Changes only the instances' positions. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `face.outside_envelope`, `geometry.invalid`, `identity.conflict`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, `window.definition_changed`, `window.mirrored`, `window.off_host`, `window.overhang`, `window.overlap`, `window.scaled`, `window.sheared`, `window.surface_host`, `window.type_geometry_unknown`, `window.unhosted`, `window.unknown_type`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "moves"
+  ],
+  "properties": {
+    "moves": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "offsets"
+        ],
+        "properties": {
+          "unit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unit_id",
+              "entity_path"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "entity_path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "The Window occurrence to move."
+          },
+          "offsets": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "x_m": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "y_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            },
+            "description": "Where the Window's own anchor goes on its host Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside. Give x_m, y_m or both; one left out stays as it is."
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The Windows to move, on one Face or several; each is checked where the others end up."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "unit_ids"
+  ],
+  "properties": {
+    "unit_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each Window's id, in the order of moves."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "moves": [
+    {
+      "unit": {
+        "unit_id": "wun_Ab12Cd34Ef56",
+        "entity_path": [
+          1201,
+          1203
+        ]
+      },
+      "offsets": {
+        "y_m": 0.9
+      }
+    }
+  ]
+}
+```
+
 ### `ph_composer.windows.units.new_flipped_type`
 
 Create a horizontally flipped Type for one mirrored Window. Owner: `ph_composer.windows`.
@@ -121209,9 +121326,9 @@ Example params:
 
 ### `ph_composer.windows.units.place`
 
-Place an anchored Window on an explicit writable Zone Face. Owner: `ph_composer.windows`.
+Place Windows on explicit writable Zone Faces, all of them or none. A refusal's detail.refused names every row refused, as index, code and message; overlaps is the index of the row it overlaps. Owner: `ph_composer.windows`.
 
-Undo step: Place Window. Creates or reuses the Type definition, glues an instance and stores its Unit record. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
+Undo step: Place Windows. Creates or reuses each Type's definition, glues an instance per Window and stores its Unit record. It first gives every copied Window Unit that still shares an identity a new one, in the same Undo step; ph_composer.windows.units.repair_copied_identities does only that.
 
 Refuses: `copy.rule_missing`, `extension.invalid`, `face.outside_envelope`, `geometry.invalid`, `identity.conflict`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, `window.definition_changed`, `window.definition_missing`, `window.overhang`, `window.overlap`, `window.surface_host`, `window.type_geometry_unknown`, and the `action` common set.
 
@@ -121222,88 +121339,103 @@ Params:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "host",
-    "type_id",
-    "anchor",
-    "offsets"
+    "placements"
   ],
   "properties": {
-    "host": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "zone_id",
-        "zone_path",
-        "entity_path",
-        "entity_id"
-      ],
-      "properties": {
-        "zone_id": {
-          "type": "string"
-        },
-        "zone_path": {
-          "type": "array",
-          "items": {
-            "type": "integer"
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "host",
+          "type_id",
+          "anchor",
+          "offsets"
+        ],
+        "properties": {
+          "host": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "description": "The writable Zone Face to place on."
+          },
+          "type_id": {
+            "type": "string",
+            "pattern": "^wnt_[A-Za-z0-9]{12}$",
+            "description": "The Window Type to place."
+          },
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "sill_left",
+              "sill_center",
+              "sill_right",
+              "center_left",
+              "center",
+              "center_right",
+              "head_left",
+              "head_center",
+              "head_right"
+            ],
+            "description": "Which point of the opening sits at the placement point: sill, center or head, by left, center or right as seen from outside."
+          },
+          "offsets": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x_m",
+              "y_m"
+            ],
+            "properties": {
+              "x_m": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "y_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            },
+            "description": "Where the anchor goes on the Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside."
+          },
+          "user_data": {
+            "type": "object",
+            "description": "Local JSON metadata kept with the record in the Model. Export needs an explicit mapping; arbitrary metadata is left out with a finding."
           }
-        },
-        "entity_path": {
-          "type": "array",
-          "items": {
-            "type": "integer"
-          }
-        },
-        "entity_id": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
-      "description": "The writable Zone Face to place on."
-    },
-    "type_id": {
-      "type": "string",
-      "pattern": "^wnt_[A-Za-z0-9]{12}$",
-      "description": "The Window Type to place."
-    },
-    "anchor": {
-      "type": "string",
-      "enum": [
-        "sill_left",
-        "sill_center",
-        "sill_right",
-        "center_left",
-        "center",
-        "center_right",
-        "head_left",
-        "head_center",
-        "head_right"
-      ],
-      "description": "Which point of the opening sits at the placement point: sill, center or head, by left, center or right as seen from outside."
-    },
-    "offsets": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "x_m",
-        "y_m"
-      ],
-      "properties": {
-        "x_m": {
-          "type": "number",
-          "x-unit": "m"
-        },
-        "y_m": {
-          "type": "number",
-          "x-unit": "m"
-        }
-      },
-      "description": "Where the anchor goes on the Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside."
-    },
-    "user_data": {
-      "type": "object",
-      "description": "Local JSON metadata kept with the record in the Model. Export needs an explicit mapping; arbitrary metadata is left out with a finding."
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The Windows to place, on one Face or several."
     }
   }
 }
@@ -121316,11 +121448,15 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "unit_id"
+    "unit_ids"
   ],
   "properties": {
-    "unit_id": {
-      "type": "string"
+    "unit_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each Window's id, in the order of placements."
     }
   }
 }
@@ -121330,22 +121466,44 @@ Example params:
 
 ```json
 {
-  "host": {
-    "zone_id": "zon_Ab12Cd34Ef56",
-    "zone_path": [
-      1201
-    ],
-    "entity_path": [
-      1202
-    ],
-    "entity_id": null
-  },
-  "type_id": "wnt_Ab12Cd34Ef56",
-  "anchor": "sill_center",
-  "offsets": {
-    "x_m": 1.0,
-    "y_m": 0.8
-  }
+  "placements": [
+    {
+      "host": {
+        "zone_id": "zon_Ab12Cd34Ef56",
+        "zone_path": [
+          1201
+        ],
+        "entity_path": [
+          1202
+        ],
+        "entity_id": null
+      },
+      "type_id": "wnt_Ab12Cd34Ef56",
+      "anchor": "sill_center",
+      "offsets": {
+        "x_m": 1.0,
+        "y_m": 0.8
+      }
+    },
+    {
+      "host": {
+        "zone_id": "zon_Ab12Cd34Ef56",
+        "zone_path": [
+          1201
+        ],
+        "entity_path": [
+          1202
+        ],
+        "entity_id": null
+      },
+      "type_id": "wnt_Ab12Cd34Ef56",
+      "anchor": "sill_center",
+      "offsets": {
+        "x_m": 3.0,
+        "y_m": 0.8
+      }
+    }
+  ]
 }
 ```
 

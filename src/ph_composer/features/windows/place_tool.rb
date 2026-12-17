@@ -121,11 +121,10 @@ module PhComposer
         chosen = hover(Pick.face_point(view, x, y), view, x, y)
         return unless chosen
 
-        @gesture = { "params" => { "host" => chosen.fetch(:host).reference, "type_id" => @type_id,
-                                   "anchor" => @anchor,
-                                   "offsets" => Placement::Offsets.from_point(chosen.fetch(:host).geometry,
-                                                                              chosen.fetch(:point)) },
-                     "revision" => @session.revision, "edit_path" => edit_path }
+        placement = { "host" => chosen.fetch(:host).reference, "type_id" => @type_id, "anchor" => @anchor,
+                      "offsets" => Placement::Offsets.from_point(chosen.fetch(:host).geometry, chosen.fetch(:point)) }
+        @gesture = { "params" => { "placements" => [placement] }, "revision" => @session.revision,
+                     "edit_path" => edit_path }
         @gesture = DeepCopy.call(@gesture)
         view.invalidate
       rescue StandardError => error

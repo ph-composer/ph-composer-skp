@@ -310,9 +310,10 @@ class WindowConvertReviewTest < PhComposerTestCase
   def test_an_existing_window_on_the_plane_is_left_out_as_overlap
     face = zone_with([ring(2, 1, 1.2, 1.5)]).first
     type = assignment_invoke("ph_composer.windows.types.create", "values" => { "name" => "Placed" })
-    placed = assignment_invoke("ph_composer.windows.units.place",
-                               "host" => host_reference, "type_id" => type.dig("value", "id"),
-                               "anchor" => "sill_center", "offsets" => { "x_m" => 6.0, "y_m" => 1.0 })
+    placed = assignment_invoke("ph_composer.windows.units.place", "placements" => [
+      { "host" => host_reference, "type_id" => type.dig("value", "id"),
+        "anchor" => "sill_center", "offsets" => { "x_m" => 6.0, "y_m" => 1.0 } }
+    ])
     assert_equal "completed", placed.fetch("status"), placed.inspect
     assert_empty review(path(face)).fetch("left_out")
     assert_equal ["window.overlap"], left_out_codes(review(loose_rectangle(5.5, 1.5, 1, 0.5)))

@@ -2,6 +2,7 @@
 
 require_relative "../units/actions"
 require_relative "../units/host_extent"
+require_relative "../units/move"
 require_relative "../units/outlines"
 require_relative "../units/repairs"
 require_relative "../units/update_step"
@@ -25,6 +26,9 @@ module PhComposer
                                     "#{Units::HostExtent::POINTS} and #{Units::HostExtent::HOLES}." }.freeze
       ANCHOR_TEXT = "Which point of the opening sits at the placement point: sill, center or head, by left, " \
                     "center or right as seen from outside."
+      OFFSETS_FROM = "right and up from the Face's lowest, leftmost extent as seen from outside"
+      REFUSED_ROWS = "A refusal's detail.refused names every row refused, as index, code and message; overlaps is " \
+                     "the index of the row it overlaps."
 
       module_function
 
@@ -56,6 +60,7 @@ module PhComposer
         restore_candidates(feature, face)
         return_to_host(feature, reference)
         place(feature, face)
+        move(feature, reference)
         host_extent(feature, face, reference)
         outlines(feature, face, reference)
       end
@@ -456,36 +461,66 @@ module PhComposer
       end
 
       def place(feature, face)
-        prefix = "#{FEATURE_ID}.units"
-        feature.action("#{prefix}.place",
-                       :description => "Place an anchored Window on an explicit writable Zone Face.",
-                       :refuses => Refuses::UNIT_GEOMETRY + %w[window.definition_changed window.definition_missing],
-                       :params => Shapes.object({ "host" => host(face, "The writable Zone Face to place on."),
-                                                  "type_id" => Shapes.id("wnt", "The Window Type to place."),
-                                                  "anchor" => ANCHOR.merge("description" => ANCHOR_TEXT),
-                                                  "offsets" => Shapes.described(
-                                                    Shapes.object({ "x_m" => { "type" => "number", "x-unit" => "m" },
-                                                                    "y_m" => { "type" => "number", "x-unit" => "m" } }),
-                                                    "Where the anchor goes on the Face, in metres right and up from " \
-                                                    "the Face's lowest, leftmost extent as seen from outside."
-                                                  ),
-                                                  "user_data" => Shapes::USER_DATA },
-                                                :optional => ["user_data"]),
-                       :result => Shapes.object({ "unit_id" => Shapes::TEXT }),
-                       :undo_name => "Place Window",
+        offset = { "type" => "number", "x-unit" => "m" }
+        placement = Shapes.object({ "host" => host(face, "The writable Zone Face to place on."),
+                                    "type_id" => Shapes.id("wnt", "The Window Type to place."),
+                                    "anchor" => ANCHOR.merge("description" => ANCHOR_TEXT),
+                                    "offsets" => Shapes.described(Shapes.object({ "x_m" => offset, "y_m" => offset }),
+                                                                  "Where the anchor goes on the Face, in metres " \
+                                                                  "#{OFFSETS_FROM}."),
+                                    "user_data" => Shapes::USER_DATA }, :optional => ["user_data"])
+        feature.action("#{FEATURE_ID}.units.place",
+                       :description => "Place Windows on explicit writable Zone Faces, all of them or none. " \
+                                       "#{REFUSED_ROWS}",
+                       :refuses => Refuses::PLACE,
+                       :params => Shapes.object({ "placements" => batch(placement, "The Windows to place, on one " \
+                                                                                   "Face or several.") }),
+                       :result => Shapes.object({ "unit_ids" => unit_ids("placements") }),
+                       :undo_name => "Place Windows",
                        :side_effects => Shapes.side_effects(
-                         "Creates or reuses the Type definition, glues an instance and stores its Unit record."
+                         "Creates or reuses each Type's definition, glues an instance per Window and stores its Unit " \
+                         "record."
                        ),
-                       :examples => [{ "host" => { "zone_id" => "zon_Ab12Cd34Ef56", "zone_path" => [1201],
-                                                   "entity_path" => [1202], "entity_id" => nil },
-                                       "type_id" => "wnt_Ab12Cd34Ef56", "anchor" => "sill_center",
-                                       "offsets" => { "x_m" => 1.0, "y_m" => 0.8 } }]) do |request, proposal|
-          params = request.params
-          Units::Actions.place(request, proposal,
-                               :host => params.fetch("host"), :type_id => params.fetch("type_id"),
-                               :offsets => params.fetch("offsets"), :anchor => params.fetch("anchor"),
-                               :user_data => params.fetch("user_data", {}))
+                       :examples => [{ "placements" => [
+                         { "host" => EXAMPLE_HOST, "type_id" => "wnt_Ab12Cd34Ef56", "anchor" => "sill_center",
+                           "offsets" => { "x_m" => 1.0, "y_m" => 0.8 } },
+                         { "host" => EXAMPLE_HOST, "type_id" => "wnt_Ab12Cd34Ef56", "anchor" => "sill_center",
+                           "offsets" => { "x_m" => 3.0, "y_m" => 0.8 } }
+                       ] }]) do |request, proposal|
+          Units::Actions.place(request, proposal, :placements => request.params.fetch("placements"))
         end
+      end
+
+      def move(feature, reference)
+        offset = { "type" => "number", "x-unit" => "m" }
+        offsets = Shapes.object({ "x_m" => offset, "y_m" => offset }, :optional => %w[x_m y_m])
+        row = Shapes.object({ "unit" => unit(reference, "The Window occurrence to move."),
+                              "offsets" => Shapes.described(offsets, "Where the Window's own anchor goes on its host " \
+                                                                     "Face, in metres #{OFFSETS_FROM}. Give x_m, " \
+                                                                     "y_m or both; one left out stays as it is.") })
+        feature.action(Units::Move::ACTION,
+                       :description => "Move placed Windows on the Faces that host them, all of them or none. A " \
+                                       "Window keeps its id, name, Type, anchor and metadata. To put one on another " \
+                                       "Face, remove it and place it there. #{REFUSED_ROWS}",
+                       :refuses => Refuses::MOVE,
+                       :params => Shapes.object({ "moves" => batch(row, "The Windows to move, on one Face or " \
+                                                                        "several; each is checked where the others " \
+                                                                        "end up.") }),
+                       :result => Shapes.object({ "unit_ids" => unit_ids("moves") }),
+                       :undo_name => "Move Windows",
+                       :side_effects => Shapes.side_effects("Changes only the instances' positions."),
+                       :examples => [{ "moves" => [{ "unit" => EXAMPLE_UNIT,
+                                                     "offsets" => { "y_m" => 0.9 } }] }]) do |request, proposal|
+          Units::Move.run(request, proposal, :moves => request.params.fetch("moves"))
+        end
+      end
+
+      def batch(row, description)
+        Shapes.list(row).merge("minItems" => 1, "maxItems" => Units::Batch::LIMIT, "description" => description)
+      end
+
+      def unit_ids(list)
+        Shapes.list(Shapes::TEXT, :description => "Each Window's id, in the order of #{list}.")
       end
     end
   end

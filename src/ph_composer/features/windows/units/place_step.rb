@@ -1,142 +1,106 @@
 # frozen_string_literal: true
 
-require_relative "definition_writer"
-require_relative "definition_index"
-require_relative "definition_geometry"
 require_relative "occurrences"
 require_relative "native_unit"
-require_relative "world_geometry"
-require_relative "../placement/host"
-require_relative "../placement/fit"
-require_relative "../placement/offsets"
+require_relative "primary_definitions"
+require_relative "unit_placement"
+require_relative "../../../core/face_capture"
 
 module PhComposer
   module Windows
     module Units
-      # One caller-owned proposal step. Paths and authored values survive preview; live entities are resolved at apply.
+      # Places every Unit of a proposal, on one host Face or many. The caller has checked each outline against
+      # its host and against the others (Batch). Paths and authored values survive preview; live entities are
+      # resolved at apply, all of them before the first write.
       class PlaceStep
-        attr_reader :affected, :definition_ids
+        attr_reader :affected
 
-        # `point_m` is where the record's anchor lands on the host. A caller that already knows the whole
-        # world placement, as Restore does from the panes it adopts, passes `world_matrix` as well.
-        def initialize(model:, host:, type:, record:, point_m:, existing_polygons_m: [],
-                       expected_scope: nil, expected_state: nil, world_matrix: nil)
-          @type = DeepCopy.call(type)
-          @record = DeepCopy.call(Units.validate!(record))
-          unless @record.fetch("window_type_id") == @type.fetch("id") && Types::KIND.problems(@type).empty?
-            raise CodedError.new("validation.failed", "Choose the authored Window Type referenced by this unit.")
+        # What a host was at preview, and the Zones resolver that finds its live Face again.
+        HostState = Struct.new(:reference, :parent_path, :geometry, :transform, :locator, :keyword_init => true)
+
+        # `placements` are UnitPlacements, all in one Building Version.
+        def initialize(model:, placements:)
+          raise ArgumentError, "Choose at least one Window to place." if placements.empty?
+
+          @rows = placements.map do |item|
+            DeepCopy.call("record" => item.record, "type_id" => item.type.fetch("id"), "matrix" => item.matrix,
+                          "host" => item.host.reference)
           end
+          @types = placements.to_h { |item| [item.type.fetch("id"), [DeepCopy.call(item.type), item.plan]] }
+          @hosts = placements.map(&:host).uniq(&:reference).to_h { |host| [host.reference, host_state(host)] }
+          @definitions = PrimaryDefinitions.new(model, @types.values.map(&:first))
+          verify_identities!(model)
+          @affected = temporary_ids.map { |id| { "kind" => REFERENCE_KIND, "id" => id, "change" => change } }
+        end
 
-          @plan = DefinitionPlan.build(@type)
-          @locator = host.locator or raise ArgumentError, "A placement host must be located."
-          @parent_path = host.parent_path.dup
-          @face_id = host.entity.persistent_id
-          @host_reference = DeepCopy.call(host.reference)
-          @host_values = DeepCopy.call(host.values)
-          @host_geometry = DeepCopy.call(host.geometry.to_h)
-          @host_transform = host.transform.to_a
-          @point_m = DeepCopy.call(point_m)
-          @existing_polygons = DeepCopy.call(existing_polygons_m)
-          @expected_scope, @expected_state = expected_scope, DeepCopy.call(expected_state)
-          if expected_scope.nil? != expected_state.nil?
-            raise ArgumentError, "A placement scope and its expected state must be supplied together."
-          end
+        def definition_ids
+          @definitions.ids
+        end
 
-          @expected_index = DeepCopy.call(DefinitionIndex.read(model))
-          @expected_index.each_key { |id| DefinitionIndex.resolve(model, id) }
-          definition = DefinitionIndex.resolve(model, @type.fetch("id"))
-          check_definition!(definition)
-          @definition_before = definition && DefinitionGeometry.capture(definition)
-          @definition_ids = definition ? [definition.persistent_id].freeze : [].freeze
-          @world_matrix = world_matrix ? fitted(world_matrix, host.geometry) : placement_matrix(host.geometry)
-          verify_type_and_identity!(model)
-          @affected = [{ "kind" => REFERENCE_KIND, "id" => @record.fetch("id"), "change" => "placed" }]
+        # Each container a Window is placed in, once.
+        def parent_paths
+          @hosts.values.map(&:parent_path).uniq
         end
 
         def descriptor
-          DeepCopy.call("name" => "place_window_unit", "record" => @record, "type" => @type,
-                        "host" => @host_reference, "host_values" => @host_values, "parent_path" => @parent_path,
-                        "face_id" => @face_id, "host_geometry" => @host_geometry, "host_transform" => @host_transform,
-                        "point_m" => @point_m, "existing_polygons_m" => @existing_polygons,
-                        "index_before" => @expected_index, "definition_before" => @definition_before,
-                        "scope_path" => @expected_scope&.path, "scope_before" => @expected_state)
+          DeepCopy.call(@definitions.descriptor.merge(
+            "name" => "place_window_units", "placements" => @rows,
+            "hosts" => @hosts.values.map { |host| host.to_h.except(:locator).transform_keys(&:to_s) }
+          ))
         end
 
         def temporary_ids
-          [@record.fetch("id")]
+          @rows.map { |row| row.fetch("record").fetch("id") }
         end
 
         def apply(model, slots)
-          verify_type_and_identity!(model)
-          if @expected_scope && !@expected_scope.unchanged?(model, @expected_state)
-            NativeUnit.changed!("The placement scope changed after preview.")
+          @definitions.verify!(model)
+          verify_identities!(model)
+          located = @hosts.transform_values { |host| live_host(model, host) }
+          @affected = @rows.map do |row|
+            reference = place(model, row, located.fetch(row.fetch("host")))
+            slots[reference.fetch("unit_id")] = reference
+            { "kind" => REFERENCE_KIND, "id" => reference.fetch("unit_id"), "change" => change,
+              "reference" => reference }
           end
-          located = @locator.call(model, @host_reference, :mutable => true)
-          entities, face, transform = located.entities, located.entity, located.transform
-          geometry = FaceCapture.call(face, transform)
-          unless geometry.to_h == @host_geometry && transform.to_a == @host_transform
-            NativeUnit.changed!("The host Face changed after preview.")
-          end
-          unless DefinitionIndex.read(model) == @expected_index
-            NativeUnit.changed!("The Window definition index changed after preview.")
-          end
-          @expected_index.each_key { |id| DefinitionIndex.resolve(model, id) }
-          definition = DefinitionIndex.resolve(model, @type.fetch("id"))
-          current = definition && DefinitionGeometry.capture(definition)
-          unless current == @definition_before
-            NativeUnit.changed!("The canonical Window definition changed after preview.")
-          end
-          check_definition!(definition)
-          Placement::Fit.check!(geometry, WorldGeometry.map(@plan, @world_matrix).outer_polygon_m,
-                                :existing_polygons_m => @existing_polygons)
-          WorldGeometry.transform_state(transform.to_a)
-          local_transform = transform.inverse * Geom::Transformation.new(@world_matrix)
-          WorldGeometry.transform_state(local_transform.to_a)
-          definition ||= create_definition(model)
-          instance = NativeUnit.add_glued!(entities, definition, local_transform, face, @record)
-          reference = { "unit_id" => @record.fetch("id"), "entity_path" => @parent_path + [instance.persistent_id] }
-          slots[@record.fetch("id")] = reference
-          @affected = [{ "kind" => REFERENCE_KIND, "id" => @record.fetch("id"), "change" => "placed",
-                         "reference" => reference }]
         end
 
         private
 
-        def placement_matrix(geometry)
-          plane = Placement::Plane.new(geometry)
-          mapped = plane.map(@plan, :point_m => @point_m, :anchor => @record.fetch("anchor"))
-          Placement::Fit.check!(geometry, mapped.outer_polygon_m, :existing_polygons_m => @existing_polygons)
-          matrix = plane.instance_matrix(mapped)
-          WorldGeometry.transform_state(matrix)
-          matrix.freeze
+        def change
+          "placed"
         end
 
-        def fitted(world_matrix, geometry)
-          WorldGeometry.transform_state(world_matrix)
-          Placement::Fit.check!(geometry, WorldGeometry.map(@plan, world_matrix).outer_polygon_m,
-                                :existing_polygons_m => @existing_polygons)
-          world_matrix
+        def host_state(host)
+          HostState.new(:reference => DeepCopy.call(host.reference), :parent_path => host.parent_path.dup,
+                        :geometry => DeepCopy.call(host.geometry.to_h), :transform => host.transform.to_a,
+                        :locator => host.locator || raise(ArgumentError, "A placement host must be located."))
         end
 
-        def verify_type_and_identity!(model)
-          unless NativeUnit.type_engine(model).raw_read(Types::KIND.id, @type.fetch("id")) == @type
-            NativeUnit.changed!("The authored Window Type changed after preview.")
-          end
-          existing = Occurrences.all(Scope.for_path(model, @host_path))
-          if existing.any? { |item| item.record.fetch("id") == @record.fetch("id") }
-            NativeUnit.changed!("The new Window unit identity is already in use.")
-          end
+        # The live host, refused unless its Face is still exactly where the preview read it.
+        def live_host(model, host)
+          located = host.locator.call(model, host.reference, :mutable => true)
+          geometry = FaceCapture.call(located.entity, located.transform).to_h
+          return located if geometry == host.geometry && located.transform.to_a == host.transform
+
+          NativeUnit.changed!("The host Face changed after preview.")
         end
 
-        def check_definition!(definition)
-          NativeUnit.check_primary!(definition, :type_id => @type.fetch("id"), :plan => @plan) if definition
+        def place(model, row, located)
+          record = row.fetch("record")
+          definition = @definitions.resolve_or_create(model, *@types.fetch(row.fetch("type_id")))
+          local = located.transform.inverse * Geom::Transformation.new(row.fetch("matrix"))
+          WorldGeometry.transform_state(local.to_a)
+          instance = NativeUnit.add_glued!(located.entities, definition, local, located.entity, record)
+          { "unit_id" => record.fetch("id"), "entity_path" => located.parent_path + [instance.persistent_id] }
         end
 
-        def create_definition(model)
-          definition = DefinitionWriter.create(:model => model, :type => @type, :plan => @plan)
-          DefinitionIndex.write(model, @expected_index.merge(@type.fetch("id") => definition.persistent_id),
-                                :expected => @expected_index)
-          definition
+        def verify_identities!(model)
+          scope = Scope.for_path(model, @hosts.values.first.parent_path)
+          held = Occurrences.all(scope).map { |item| item.record.fetch("id") }
+          return if temporary_ids.uniq == temporary_ids && (temporary_ids & held).empty?
+
+          NativeUnit.changed!("The new Window unit identity is already in use.")
         end
       end
     end
