@@ -1,7 +1,7 @@
 # Opaque wall elements: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: On hold 2026-12-16 for research and a prototype (Ed). Nothing below is authorized to build; see [RESEARCH.md](RESEARCH.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#786](https://github.com/ph-composer/ph-composer-skp/issues/786)
 

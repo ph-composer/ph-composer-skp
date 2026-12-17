@@ -90,8 +90,10 @@ test("Building Segment settings choices and defaults match Ruby fixtures", funct
   var mechChoices = readJson("tests/fixtures/segments/mechanical_choices.json");
   assert.deepStrictEqual(plain(mech.BYPASS_MODES.map(function (p) { return p[0]; })), mechChoices.bypass_modes);
   assert.deepStrictEqual(plain(mech.DEFAULTS), mechChoices.defaults);
-  assert.deepStrictEqual(plain(modules["features/mechanical/segment_heat_pump"].DEFAULTS),
-    mechChoices.heat_pump_defaults);
+  var heatPump = modules["features/mechanical/segment_heat_pump"];
+  assert.deepStrictEqual(plain(heatPump.DEFAULTS), mechChoices.heat_pump_defaults);
+  assert.deepStrictEqual({ default_cop: heatPump.DEFAULT_COP, max_cop: heatPump.MAX_COP },
+    mechChoices.dehumidification);
 });
 
 test("outline map borders decode the Python generator's encoded polyline rings", function () {

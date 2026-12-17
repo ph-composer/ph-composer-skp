@@ -13,7 +13,13 @@
     "summer_bypass_mode": "always",
     "ventilation_system_ach": null
   },
+  "dehumidification": {
+    "default_cop": 1.2,
+    "max_cop": 20
+  },
   "heat_pump_defaults": {
+    "dehumidification": true,
+    "dehumidification_cop": null,
     "heating_coverage": null
   }
 }

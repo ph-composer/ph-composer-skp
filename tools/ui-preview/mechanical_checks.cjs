@@ -533,6 +533,9 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
       "Building Segment's settings on the Zones tab.",
     "Space heating: heat pump 50 % (entered), electric heaters 0 %, 50 % in all. Set the heat pump's share in the " +
       "Building Segment's settings on the Zones tab."]);
+  assert.deepEqual(await blocks.locator(".mech-blend-lede").filter({ hasText: "Dehumidification" }).allTextContents(), [
+    "Dehumidification: on, COP 1.2 (Phius default). Set it in the same settings.",
+    "Dehumidification: on, COP 1.5 (entered). Set it in the same settings."]);
   assert.deepEqual(await blocks.locator("tr").filter({ hasText: "Space Heating Coverage" }).locator("td.is-number")
     .allTextContents(), ["70 %", "50 %"]);
   await pane.locator(".mech-blend-note").filter({ hasText: "House has 50% of its space heating covered" }).waitFor();

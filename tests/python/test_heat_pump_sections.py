@@ -1,9 +1,9 @@
 """The heat pump section (context/CONTRACTS.md, "Mechanical equipment") over the reference model
 tests/mechanical_heat_pump_export_test.rb writes: Zones A and B in Building Segment Main, both served by the Segment's
 one blended heat pump. Each pair builds its own `PhHeatPumpRatedMonthly` under the Segment's identifier, with the
-blend's COPs and recirculation cooling and fixed identifiers on its four cooling parameter sets; the exact HBJSON
-reloads with both Rooms holding it, and the section's conformance compares each reloaded Room with its own row's
-digest, so two Rooms translated unequal under one identifier fail it."""
+blend's COPs, recirculation cooling and dehumidification and fixed identifiers on its four cooling parameter sets; the
+exact HBJSON reloads with both Rooms holding it, and the section's conformance compares each reloaded Room with its own
+row's digest, so two Rooms translated unequal under one identifier fail it."""
 
 from __future__ import annotations
 
@@ -100,6 +100,12 @@ def test_the_reference_reloads_with_both_rooms_holding_the_segments_blended_heat
             False,
             True,
         )
+        dehumidification = heat_pump.cooling_params.dehumidification
+        assert (dehumidification.used, dehumidification.annual_COP, dehumidification.useful_heat_loss) == (
+            True,
+            1.2,
+            False,
+        )
         assert heat_pump.cooling_params.percent_coverage == 1.0
         assert not heat_pump.cooling_params.ventilation.used and not heat_pump.cooling_params.panel.used
     rows = result[HEAT_PUMP_SECTION_ID]["heat_pumps"]
@@ -108,6 +114,7 @@ def test_the_reference_reloads_with_both_rooms_holding_the_segments_blended_heat
         (ZONE_B, "Zone B", "Main"),
     ]
     assert rows[0]["digest"] == rows[1]["digest"]
+    assert rows[0]["dehumidification_cop_entered"] is False
     assert set(rows[0]) == set(json.loads(RESULT_FIELDS.read_text())["heat_pumps"])
 
 
@@ -117,7 +124,13 @@ def test_conformance_reads_back_each_heat_pump_and_fails_on_a_tampered_row_or_an
     fields = result[HEAT_PUMP_SECTION_ID]
     section = HeatPumpSection()
     section.conformance(model, fields)
-    for key, bad in (("cop_1", 9.9), ("capacity_kw", 1.0), ("cooling_used", False), ("digest", "0" * 64)):
+    for key, bad in (
+        ("cop_1", 9.9),
+        ("capacity_kw", 1.0),
+        ("cooling_used", False),
+        ("dehumidification_cop", 4.0),
+        ("digest", "0" * 64),
+    ):
         tampered = copy.deepcopy(fields)
         tampered["heat_pumps"][1][key] = bad
         with pytest.raises(ValueError, match="heat pump is"):
@@ -140,14 +153,16 @@ def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_t
         HeatPumpSection().conformance(reloaded(result), result[HEAT_PUMP_SECTION_ID])
 
 
-def test_a_blend_that_does_not_cool_writes_no_recirculation() -> None:
+def test_a_blend_that_does_not_cool_writes_no_recirculation_or_dehumidification() -> None:
     value = document()
     for record in records(value):
         record["cooling"].update(used=False, capacity_kw=0.0, flow_rate_m3_hr=0.0, annual_cop=0.0)
+        record["dehumidification"]["used"] = False
     result = run(value)
     assert result["summary"]["publishable"] is True, result["findings"]
     for systems in heat_pumps(result).values():
         assert systems[0].cooling_params.recirculation.used is False
+        assert systems[0].cooling_params.dehumidification.used is False
 
 
 @pytest.mark.parametrize(
@@ -157,6 +172,10 @@ def test_a_blend_that_does_not_cool_writes_no_recirculation() -> None:
         (("percent_coverage",), 1.5, "percent_coverage"),
         (("cooling", "capacity_kw"), -1.0, "capacity_kw"),
         (("cooling", "used"), "yes", "used"),
+        (("cooling", "used"), False, "dehumidification is used, but the heat pump does not cool"),
+        (("dehumidification", "annual_cop"), 0.0, "dehumidification annual_cop"),
+        (("dehumidification", "annual_cop"), 20.5, "annual_cop must be at most 20"),
+        (("dehumidification", "useful_heat_loss"), True, "useful_heat_loss must be false"),
         (("segment",), "", "segment"),
     ],
 )
