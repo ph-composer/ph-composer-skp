@@ -55,6 +55,7 @@
 #   multifamily/workbook_list.rb      pure: the values to type into the Phius workbook
 #   multifamily/reads.rb              what the reads gather: the Segment's Dwellings, Spaces and settings
 #   multifamily/declarations.rb       what it registers
+#   multifamily/export_loads.rb       pure: what the Program export writes and finds for a Segment on Multifamily
 #
 # The panel half is html/features/programs/airtightness.js, occupancy.js and zones_view.js (the Zones /
 # Programs view).
@@ -96,6 +97,7 @@ require_relative "multifamily/workbook_list"
 require_relative "multifamily/reads"
 require_relative "multifamily/common_areas"
 require_relative "multifamily/declarations"
+require_relative "multifamily/export_loads"
 require_relative "ruleset_export"
 require_relative "export_plan"
 require_relative "export_preflight"

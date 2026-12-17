@@ -131,8 +131,11 @@ class ThermalBridgeExportTest < PhComposerTestCase
     extraction.document.dig("sections", X::SECTION, "records")
   end
 
+  # The Program export's notes on these bare houses, a single dwelling each with no counts, are left aside.
   def tb_notes(extraction)
-    extraction.findings.reject { |finding| finding.fetch("code") == "programs.counts_missing" }
+    extraction.findings.reject do |finding|
+      %w[programs.counts_missing programs.multifamily_one_unit_segments].include?(finding.fetch("code"))
+    end
   end
 
   def length(record)

@@ -452,7 +452,7 @@
           "volume_m3": 75.0
         }
       ],
-      "version": 3
+      "version": 4
     },
     "ph_composer.programs.export.schedules": {
       "records": [
@@ -952,7 +952,7 @@
           "winter_c": 20.0
         }
       ],
-      "version": 2
+      "version": 3
     },
     "ph_composer.project.export.details": {
       "records": [],

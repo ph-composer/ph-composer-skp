@@ -666,8 +666,8 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
 Phius asks a building with more than one dwelling unit for five annual loads worked out under its multifamily rules
 (2024 Certification Guidebook, N-7): interior lighting, exterior lighting, garage lighting, plug loads, and plug loads
 outside the envelope. PH-Composer works them out per residential Building Segment from its Dwellings, a common-area
-type on each Space in a Zone in no Dwelling, and the Segment's settings. This version reads and stores them; the
-export does not write them yet.
+type on each Space in a Zone in no Dwelling, and the Segment's settings. The export writes them in place of the Phius
+single-family lighting and plug load devices.
 
 1. Read `ph_composer.programs.multifamily_loads.get` with the Segment's `id`. `method` says which method applies and
    `method_reason` why: Automatic is `multifamily` when the Segment's Dwellings hold more than one unit. On
@@ -691,6 +691,14 @@ export does not write them yet.
    type the elevators' `annual_kwh`. An elevator two Segments share goes on one of them, with its energy typed.
 5. `workbook` in the read lists the values to type into the Phius Multifamily Lighting & Misc Load Calculator, in its
    tabs and order and in ft², with a tab-separated `text` to paste, then the five loads and the differences to expect.
+6. Before exporting, read `ph_composer.programs.export_preflight`. Its warnings name a common Space with no type
+   (`programs.multifamily_common_area_missing`), a load that cannot be worked out and is left out of the export
+   (`programs.multifamily_value_missing`), a type on a Space in a Dwelling's Zone, typed results with no source, an
+   Equipment Set with a custom lighting or plug load device that may count twice, and two or more Segments of one unit
+   each on Automatic, which need Multifamily if they are one building. The export leaves out every Phius single-family
+   lighting and plug load device in the Segment, keeps the appliances, and puts each load above 0 kWh once on the
+   Segment's first Zone. METr shows them as user-defined devices, and the export report lists them under Lighting and
+   plug loads.
 
 ### Spaces from loose Faces
 

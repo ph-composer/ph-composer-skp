@@ -1,16 +1,13 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
-require_relative "support/space_fixtures"
-require_relative "support/zone_options"
+require_relative "support/multifamily_fixtures"
 
-# Multifamily lighting and plug loads over a synthetic apartment block: Apartments holds Apt 1 (5 × 8 m, one bedroom),
-# Apt 2 (6 × 8 m, two bedrooms), each its own Dwelling of one unit, a Corridor (2 × 20 m) and a Laundry (3 × 4 m) in
-# no Dwelling. Every Zone has one Space on its floor. The Segment's settings and each Space's common-area type are
-# the programs feature's extensions; Zones' Save and Spaces' participant stage them.
+# Multifamily lighting and plug loads over the synthetic apartment block (support/multifamily_fixtures.rb). The
+# Segment's settings and each Space's common-area type are the programs feature's extensions; Zones' Save and Spaces'
+# participant stage them.
 class MultifamilyRecordsTest < PhComposerTestCase
-  include SpaceFixtures
-  include ZoneOptionsSupport
+  include MultifamilyFixtures
 
   API = PhComposer::API
   P = PhComposer::Programs
@@ -36,18 +33,7 @@ class MultifamilyRecordsTest < PhComposerTestCase
     @session = PhComposer::Sessions.for(@model)
     @context = API.connect(:session_id => @session.id)
     @sequence = 0
-    @model.entities << zone(1000, "A", "Apt 1", [0, 0, 5, 8]) << zone(2000, "B", "Apt 2", [5, 0, 6, 8]) <<
-      zone(3000, "C", "Corridor", [0, 8, 2, 20]) << zone(4000, "L", "Laundry", [2, 8, 3, 4])
-    adopt_zone_options
-    completed(save(SEGMENT_NAMESPACE => P::Occupancy::SEGMENT_DEFAULTS.merge("single_dwelling" => false)))
-    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => [reference("Corridor"), reference("Laundry")],
-                                                         "choice" => "none"))
-    completed(invoke("#{P::FEATURE_ID}.assign_dwelling", "zones" => [reference("Apt 1"), reference("Apt 2")],
-                                                         "choice" => "each"))
-    { "Apt 1" => 1, "Apt 2" => 2 }.each do |name, bedrooms|
-      completed(invoke("#{P::FEATURE_ID}.set_counts", "zone" => reference(name), "bedrooms" => bedrooms,
-                                                      "occupants" => nil))
-    end
+    apartment_block
   end
 
   # ---------------------------------------------------------------- the read
@@ -198,20 +184,7 @@ class MultifamilyRecordsTest < PhComposerTestCase
     refute(codes.any? { |code| code.start_with?("extension.") || code == "export.blocked" }, codes.inspect)
   end
 
-  # ---------------------------------------------------------------- fixture and helpers
-
-  def zone(base, letter, name, (x0, y0, width, depth))
-    space = space_group(base + 10, space_record(letter, :number => "1", :name => name),
-                        [volume_group(base + 20, volume_record(letter),
-                                      [floor_face(base + 30, rectangle(x0, y0, width, depth),
-                                                  segment_record(letter))])])
-    faces = zone_box_faces(base + 40, letter, [x0, y0, width, depth])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, *faces]), :name => name)
-    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
-                              :building_segment => "Apartments", :level => "L1")
-    host_children([space], "zon_#{letter * 12}")
-    group
-  end
+  # ---------------------------------------------------------------- helpers
 
   def copy_attributes(from, to)
     Array(from.attribute_dictionaries).each do |dictionary|
@@ -221,65 +194,5 @@ class MultifamilyRecordsTest < PhComposerTestCase
 
   def zone_group_named(name)
     @model.entities.to_a.find { |entity| entity.is_a?(Sketchup::Group) && entity.name == name }
-  end
-
-  def settings(values = {})
-    PhComposer::DeepCopy.call(M::Settings::DEFAULTS).merge(values)
-  end
-
-  def typed(values)
-    M::Settings::RESULTS.to_h { |key| [key, nil] }.merge(values)
-  end
-
-  def assign(names, values)
-    completed(invoke("#{P::FEATURE_ID}.common_areas.assign",
-                     "spaces" => names.map { |name| space_reference(name) }, "values" => values))
-  end
-
-  def save(payloads)
-    all = query("#{O::PREFIX}.all")
-    row = all.fetch("building_segments").find { |candidate| candidate.dig("values", "name") == "Apartments" }
-    default_id = all.fetch("default_segment_id")
-    values = row.fetch("values").slice("name", "colour")
-    invoke(O::SegmentSettings::SAVE, "id" => row.fetch("id"), "values" => values, "expected_values" => values,
-                                     "default" => default_id == row.fetch("id"),
-                                     "expected_default_segment_id" => default_id, "extension_payloads" => payloads,
-                                     "expected_extension_data" => row.fetch("extension_data", {}))
-  end
-
-  def get
-    id = query("#{P::FEATURE_ID}.zones").fetch("building_segments").first.fetch("id")
-    query("#{P::FEATURE_ID}.multifamily_loads.get", "id" => id)
-  end
-
-  def spaces
-    query("#{P::FEATURE_ID}.common_areas.list").fetch("spaces").to_h { |row| [row.fetch("name"), row] }
-  end
-
-  def space_reference(name)
-    spaces.fetch(name).fetch("reference")
-  end
-
-  def reference(name)
-    query("#{P::FEATURE_ID}.zones").fetch("zones").find { |row| row.fetch("name") == name }.fetch("reference")
-  end
-
-  def query(name, params = {})
-    completed(API.query(:context => @context, :name => name, :params => params))
-  end
-
-  def completed(outcome)
-    assert_equal "completed", outcome.fetch("status"), outcome.inspect
-    outcome.fetch("value")
-  end
-
-  def refused(outcome, code)
-    refute_equal "completed", outcome.fetch("status"), outcome.inspect
-    assert_equal code, outcome.dig("error", "code") || outcome["code"], outcome.inspect
-  end
-
-  def invoke(name, params)
-    API.invoke(:context => @context, :name => name, :params => params,
-               :request => { "sequence" => @sequence += 1, "expected_revision" => @session.revision })
   end
 end

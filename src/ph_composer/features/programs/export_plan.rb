@@ -44,8 +44,9 @@ module PhComposer
       # takes no Program ventilation.
       Area = Struct.new(:floor_area_m2, :icfa_m2, :room_floor_area_m2, :room_volume_m3, :airflow_mode,
                         keyword_init: true)
-      # `state` holds the exported Zones only (OccupancyState::State); `export_identifiers` each exported Segment's.
-      Input = Struct.new(:state, :catalog, :areas, :export_identifiers, keyword_init: true)
+      # `state` holds the exported Zones only (OccupancyState::State); `export_identifiers` each exported Segment's;
+      # `multifamily` each Segment's multifamily settings and floors and each Zone's Spaces (Multifamily::ExportLoads).
+      Input = Struct.new(:state, :catalog, :areas, :export_identifiers, :multifamily, keyword_init: true)
       # One row: `blocks` stops the export; `zone_ids` and `segment_id` are what a locate opens.
       Finding = Struct.new(:code, :record_id, :message, :blocks, :zone_ids, :segment_id, keyword_init: true)
       Plan = Struct.new(:schedules, :program_types, :rooms, :segments, keyword_init: true)
@@ -113,15 +114,18 @@ module PhComposer
       # Every row the export blocks or notes on, the same from the snapshot and live.
       def findings(input)
         rows = rows(input)
+        plans = Multifamily::ExportLoads.segments(rows, groups(rows), input)
         program_findings(rows, input.catalog) + floor_findings(rows) + volume_findings(rows) +
           dwelling_findings(input, rows) + segment_findings(input, rows) +
-          equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog)
+          equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog, plans) +
+          Multifamily::ExportLoads.findings(rows, plans, input.catalog, input.multifamily)
       end
 
       # Every name or device comment the export would write that reads as a local file path, which stays in the
       # Model (its id, its type or nothing takes its place): the export refuses a path in the HBJSON or its result.
-      def text_findings(rows, catalog)
-        texts = rows.flat_map { |row| row_texts(row, catalog) }
+      # A multifamily Segment's typed source and workbook version count too.
+      def text_findings(rows, catalog, plans = {})
+        texts = rows.flat_map { |row| row_texts(row, catalog) } + Multifamily::ExportLoads.texts(plans)
         texts.select { |_id, text| Diagnostics.absolute_path?(text.to_s.strip) }.uniq.map do |id, _text|
           warn("programs.text_left_out", id, "A name or device comment that reads as a local file path stays in " \
                                              "the Model; the export writes its id, its type or nothing in its place.",
@@ -423,32 +427,38 @@ module PhComposer
         rows = rows(input)
         groups = groups(rows)
         catalog = input.catalog
+        plans = Multifamily::ExportLoads.segments(rows, groups, input)
         types = {}
         rooms = rows.map do |row|
           group = group_of(row, groups)
-          type = program_type(row, group, input, text)
+          type = program_type(row, group, input, text, plans)
           types[type.fetch("id")] ||= type
-          room(row, group, type.fetch("id"), input, text)
+          room(row, group, type.fetch("id"), input, text, plans)
         end
         # In an order of names, not of the ids a Model mints, so a golden compares.
         types = types.values.sort_by { |type| [type.fetch("name"), type.fetch("id")] }
         Plan.new(:schedules => schedules(types, catalog, text), :program_types => types, :rooms => rooms,
-                 :segments => segments(input, rows, groups, text))
+                 :segments => segments(input, rows, groups, text, plans))
       end
 
       # The ProgramType a Zone's Room carries: its Program's, or its Program's over its Dwelling, or over the Zone
-      # alone in none, when a rule applies.
-      def program_type(row, group, input, text)
+      # alone in none, when a rule applies. In a Segment on the Multifamily method its Phius interior lighting rule
+      # carries no device: the Segment's interior lighting load stands for it.
+      def program_type(row, group, input, text, plans)
         program = row.program
         rule = rule?(program)
         over = row.dwelling ? dwelling_identifier(row) : row.zone.id
         id = rule ? "#{row.program_id}-#{over}" : row.program_id
+        # A Dwelling across a Multifamily and a Single-family Segment takes one ProgramType on each side, as their
+        # Lighting differs; every other ProgramType keeps its id.
+        id += "-multifamily" if rule && Multifamily::ExportLoads.split?(plans, row, group)
         name = text.call(program.fetch("name"), row.program_id)
         group_name = row.dwelling ? row.dwelling.fetch("name") : row.zone.name
         values = rule ? rule_values(program, row, group, input) : {}
         { "id" => id, "program_id" => row.program_id,
           "name" => rule ? "#{name} (#{text.call(group_name, over)})" : name,
-          "people" => people(program, values), "lighting" => lighting(program, values, id),
+          "people" => people(program, values),
+          "lighting" => lighting(program, values, id, :device => !Multifamily::ExportLoads.replaces?(plans, row)),
           "electric_equipment" => equipment(program, "electric_equipment"),
           "gas_equipment" => equipment(program, "gas_equipment"),
           "service_hot_water" => hot_water(program, values),
@@ -491,10 +501,10 @@ module PhComposer
       end
 
       # The Phius interior lighting rule carries its honeybee-ph device, as Set Residential Program does; PHX takes
-      # the Lighting of a Segment's first Room, so it reads one.
-      def lighting(program, values, type_id)
+      # the Lighting of a Segment's first Room, so it reads one. Its watts stay for EnergyPlus either way.
+      def lighting(program, values, type_id, device: true)
         load = program.fetch("lighting")
-        device = if load["rule"]
+        device = if load["rule"] && device
                    attributes = EquipmentTypes.hbph(EquipmentTypes.device("phius_lighting_interior", "dev_rule",
                                                                           "high_efficacy_fraction" =>
                                                                             load["high_efficacy_fraction"]), 1)
@@ -569,8 +579,9 @@ module PhComposer
       # ---------------------------------------------------------------- Rooms
 
       # One Room: its ProgramType, its People extension's counts and Dwelling, and its devices; its name and the
-      # Floor Face area its ProgramType's values per m² multiply, for the report.
-      def room(row, group, type_id, input, text)
+      # Floor Face area its ProgramType's values per m² multiply, for the report. In a Segment on the Multifamily
+      # method it says so, the Segment's carrier Room adds the five loads, and a Room may take a plain plug load.
+      def room(row, group, type_id, input, text, plans)
         counts = if row.dwelling
                    room_counts(row, group)
                  else
@@ -578,11 +589,22 @@ module PhComposer
                  end
         dwelling = row.dwelling && { "identifier" => dwelling_identifier(row), "num_dwellings" =>
           row.dwelling.fetch("units") }
-        { "id" => row.zone.id, "name" => text.call(row.zone.name, row.zone.id),
-          "floor_area_m2" => row.input.room_floor_area_m2, "volume_m3" => row.input.room_volume_m3,
-          "program_type_id" => type_id, "number_bedrooms" => counts.fetch("bedrooms"),
-          "number_people" => counts.fetch("occupants"), "dwelling" => dwelling,
-          "devices" => devices(row, group, input, text) }
+        loads = Multifamily::ExportLoads.devices(plans, row, input.export_identifiers[row.zone.segment_id])
+        record = { "id" => row.zone.id, "name" => text.call(row.zone.name, row.zone.id),
+                   "floor_area_m2" => row.input.room_floor_area_m2, "volume_m3" => row.input.room_volume_m3,
+                   "program_type_id" => type_id, "number_bedrooms" => counts.fetch("bedrooms"),
+                   "number_people" => counts.fetch("occupants"), "dwelling" => dwelling,
+                   "devices" => devices(row, group, input, text, plans) + loads }
+        multifamily_room(record, row, group, input, plans)
+      end
+
+      # A Room in a Segment on the Multifamily method is marked so, with its plain plug load where it has one.
+      def multifamily_room(record, row, group, input, plans)
+        return record unless Multifamily::ExportLoads.replaces?(plans, row)
+
+        largest = largest(group).zone.id == row.zone.id
+        watts = Multifamily::ExportLoads.plug_load_w(plans, row, group, largest, input.multifamily)
+        record.merge("multifamily" => true).merge(watts ? { "plug_load_w" => watts } : {})
       end
 
       # A Zone's share of its Dwelling's counts, so its Rooms sum to the Dwelling's: each Zone's own while the
@@ -611,8 +633,9 @@ module PhComposer
       # A Dwelling's Set, once on its largest Room, each device's quantity times the Dwelling's units: PHX merges
       # devices across a Segment's Rooms by identifier and sums their quantities. A Zone in no Dwelling carries its
       # own Set's devices as they are. Each device's annual inputs are its Dwelling's, for the Process watts
-      # honeybee-ph works out (EnergyPlus only; PHX reads the device).
-      def devices(row, group, input, text)
+      # honeybee-ph works out (EnergyPlus only; PHX reads the device). In a Segment on the Multifamily method the
+      # Phius single-family lighting and plug load devices are left out; the Set itself does not change.
+      def devices(row, group, input, text, plans)
         catalog = input.catalog
         set_id = equipment_set_id(row, catalog)
         return [] unless set_id
@@ -624,7 +647,10 @@ module PhComposer
         units = units_of(row)
         counts = counts_of(row, group)
         icfa = group.sum { |member| member.input.icfa_m2 }
-        catalog.equipment_sets.fetch(set_id).fetch("devices").map do |device|
+        replaced = Multifamily::ExportLoads.replaces?(plans, row) ? Multifamily::ExportLoads::SINGLE_FAMILY : []
+        catalog.equipment_sets.fetch(set_id).fetch("devices").reject do |device|
+          replaced.include?(device.fetch("type"))
+        end.map do |device|
           hbph = EquipmentTypes.hbph(device, device.fetch("quantity") * units)
           attributes = hbph.fetch("attributes")
           attributes["display_name"] = text.call(attributes.fetch("display_name"),
@@ -640,8 +666,9 @@ module PhComposer
       # ---------------------------------------------------------------- Segments
 
       # Each exported Segment's set points, a non-residential Segment's average occupants (null in a residential one,
-      # whose occupants come from its Dwellings) and, for the report, its Dwellings' counts.
-      def segments(input, rows, groups, text)
+      # whose occupants come from its Dwellings) and, for the report, its Dwellings' counts and, on the Multifamily
+      # method, its lighting and plug loads.
+      def segments(input, rows, groups, text, plans)
         rows.group_by { |row| row.zone.segment_id }.reject { |_id, members| members.first.segment.nil? }
             .sort_by { |segment_id, _members| input.export_identifiers.fetch(segment_id) }.map do |segment_id, members|
           points = segment_set_points(members, input.catalog)
@@ -654,10 +681,12 @@ module PhComposer
               "occupants" => counts["occupants"] }
           end
           segment = members.first.segment
-          { "id" => segment_id, "export_identifier" => input.export_identifiers.fetch(segment_id),
-            "name" => text.call(segment.name, segment_id), "winter_c" => points.fetch("heating_c"),
-            "summer_c" => points.fetch("cooling_c"), "agree" => points.fetch("agree"),
-            "average_occupants" => average_occupants(segment), "dwellings" => dwellings }
+          record = { "id" => segment_id, "export_identifier" => input.export_identifiers.fetch(segment_id),
+                     "name" => text.call(segment.name, segment_id), "winter_c" => points.fetch("heating_c"),
+                     "summer_c" => points.fetch("cooling_c"), "agree" => points.fetch("agree"),
+                     "average_occupants" => average_occupants(segment), "dwellings" => dwellings }
+          loads = Multifamily::ExportLoads.record(plans[segment_id], text)
+          loads ? record.merge("multifamily" => loads) : record
         end
       end
 
