@@ -50,7 +50,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Merged 2026-12-16, [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. The first host test found that regions which touch broke the cut and that a later cut made pairs `stale`; both are fixed by drawing each cut line once and by stamping a Face by its corners. The second host test passed |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): #787 fixed the cause, a finding for every two coplanar Faces where one is not convex, whether they meet or not. This adds the test the issue asks for: 27 Zones on three storeys, 42 pairs, no findings, where the code before #787 gives 210. Overlaps under 0.0254 mm still warn and are [#822](https://github.com/ph-composer/ph-composer-skp/issues/822), P4 |
-| A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
+| A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | [PR #826](https://github.com/ph-composer/ph-composer-skp/pull/826): reads pass by a Group that holds no record, and Make Zone's rollback check counts what is in one instead of reading it. Offline, 100,000 edges added 35 ms to an edit and 502 ms to Make Zone, and now add nothing measurable. Not merged: the host rows below come first |
 | A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #815](https://github.com/ph-composer/ph-composer-skp/pull/815): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
@@ -163,6 +163,9 @@ ships the published formulas and typed limits, and takes location values from th
 | #802 | Electricity, natural gas and LPG only; PHX keeps its defaults for the other thirteen fuels | Those are the fuels an Equipment Set's devices can use |
 | #802 | An entered factor that is not the program's exports as entered; the warning does not block | The number is the user's |
 | #788 | Zones that overlap by less than 0.0254 mm keep their warnings for now ([#822](https://github.com/ph-composer/ph-composer-skp/issues/822)) | A rule for them was written and withdrawn: three review rounds each found a hole in it. No real model has shown the case |
+| #789 | What a Group holds is kept between commits, not worked out on each one | Finding that a Group of 100,000 edges holds no record costs as much as one walk |
+| #789 | Make Zone's rollback check only counts what is in a Group that holds no record | It read every edge at the Model root, which was most of Make Zone's time. Make Zone writes nothing in such a Group |
+| #789 | Only Make Zone's check changes; other actions at the Model root still read everything there | The issue names Make Zone, and each action has to say what it changes |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -288,6 +291,19 @@ were read from the exported file; no file has been loaded in METr.
   the total area unchanged and all 27 Zones still solids. A second Solve has effect `none`, and one Undo returns every
   Face. The finished copy has no findings, where 0.2.0a5 gave 695. The six plate cases and both rectangle cases of
   `cut_walkthrough.rb` are as expected, each with a second Solve of `none`.
+
+- #789, before its PR merges. Load `tools/hostkit/underlay_fixture.rb` from the PR's branch for both builds, each in a new,
+  empty, unsaved document with the panel closed:
+  1. On `main` and on the branch, `PhComposerUnderlayFixture.build(100_000)`, then `measure(5)` in a later call. On `main`
+     an edit is about 54 ms over a `build(0)` file and Make Zone about 1.4 s over it; on the branch all three medians
+     are within 10% of `build(0)`.
+  2. On the branch, `test_cost(5)`: `passed_by` is four times true, and `kept_reading` and `length` are well under 1 ms.
+     `first_reading` is the cost after each Undo.
+  3. For each of `zone`, `grouped_edge`, `explode`, `swapped_component` and `face_at_the_same_length`: `plant(way)`, then
+     `compare`, then `AuthoringExample.undo`, `compare`, `AuthoringExample.redo`, `compare`, each in its own call. `agree` is
+     true every time, and the first `passed_by` is false, true, false.
+  4. By hand, with `compare` after each: unlock the first drawing, open it and paste a Zone Group into it; drag that Group out
+     to the root and back in the Outliner; draw a Face in the drawing and make it a Zone. `agree` stays true.
 
 ## Resume
 
