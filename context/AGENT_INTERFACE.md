@@ -395,6 +395,11 @@ each Space's common-area type, `ph_composer.programs.common_area`, written on ma
 the reads `ph_composer.programs.multifamily_loads.get` (one Segment's method, five loads with their parts and what is
 missing, and the values to type into the Phius workbook) and `ph_composer.programs.common_areas.list`. The export does
 not write the loads yet ([CONTRACTS.md](CONTRACTS.md), "Multifamily loads").
+Since API 1.154 `ph_composer.foundation_interface.segment.suggest` also answers `ground`, the Segment's Ground Face,
+floor and Wall counts and its Ground floor area, with no types too, and each foundation interface export check row
+carries a `locate`, the new view command `ph_composer.foundation_interface.locate`, which opens the Zones tab and
+that Segment's settings dialog, where the Foundation section sets the interfaces ([CONTRACTS.md](CONTRACTS.md),
+"Foundation interfaces").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
