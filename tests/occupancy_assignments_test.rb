@@ -9,8 +9,8 @@ require_relative "support/zone_options"
 # and Bath (2 × 2, its floor weighted 0.5, so the house has 36 m² of floor and 34 m² of iCFA); Apartments holds
 # Apt 1 (5 × 5), Apt 1 bed (5 × 5) and Corridor (2 × 10). Every Zone has one Space on its floor, 2.5 m high. The
 # assignment is the programs feature's extension on each Zone and the occupancy settings its extension on each
-# Segment; Zones stages both. Each Zone's Floor Face runs 0.125 m past its Space on every side, so the house has
-# 41.1875 m² of it (Living 22.3125, Bath 5.0625) and the Corridor 23.0625.
+# Segment; Zones stages both. Each Zone is a 3 m box that runs 0.125 m past its Space on every side, so the house has
+# 41.1875 m² of Floor Face (Living 22.3125, Bath 5.0625) and the Corridor 23.0625.
 class OccupancyAssignmentsTest < PhComposerTestCase
   include SpaceFixtures
   include ZoneOptionsSupport
@@ -509,7 +509,10 @@ class OccupancyAssignmentsTest < PhComposerTestCase
     assert_in_delta 4 / PRESENCE_MEAN * share, bath.fetch("people"), 1e-9, "no weighting in the share"
     assert_in_delta HOUSE_LIGHTING_KWH * 1000 / (LIGHTING_MEAN * 8760) * 2 / 34, bath.fetch("lighting_w"), 1e-6
     assert_in_delta 41.1875, house.dig("sums", "room_floor_area_m2"), 1e-9
-    assert_in_delta 0.4 * 50, living.fetch("ventilation_m3h"), 1e-9, "0.4 ACH over 50 m³"
+    assert_in_delta 66.9375, living.fetch("room_volume_m3"), 1e-9
+    assert_in_delta 0.4 * 66.9375, living.fetch("ventilation_m3h"), 1e-9,
+                    "air changes over the Zone's volume, not its Space's 50 m³"
+    assert_in_delta 3 * 41.1875, house.dig("sums", "room_volume_m3"), 1e-9
     assert_equal "by_program", living.fetch("ventilation_source")
     assert_equal({ "heating_c" => 20.0, "cooling_c" => 25.0, "agree" => true }, house.fetch("set_points"))
   end
@@ -595,9 +598,9 @@ class OccupancyAssignmentsTest < PhComposerTestCase
                         [volume_group(base + 20, volume_record(letter),
                                       [floor_face(base + 30, rectangle(x0, y0, width, depth),
                                                   segment_record(letter, :weighting_factor => weighting))])])
-    floor = zone_floor_face(base + 40, letter, [x0, y0, width, depth])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, floor]), :name => name)
-    write_managed_zone(group, :faces => [floor], :id => "zon_#{letter * 12}", :name => name,
+    faces = zone_box_faces(base + 40, letter, [x0, y0, width, depth])
+    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, *faces]), :name => name)
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
                               :building_segment => segment, :level => "L1")
     host_children([space], "zon_#{letter * 12}")
     group

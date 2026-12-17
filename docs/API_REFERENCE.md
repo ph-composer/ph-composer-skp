@@ -43344,6 +43344,7 @@ Result:
           "dwelling_units",
           "equipment_set_id",
           "room_floor_area_m2",
+          "room_volume_m3",
           "floor_area_m2",
           "icfa_m2",
           "people",
@@ -43438,6 +43439,14 @@ Result:
             "x-unit": "m2",
             "description": "Its Floor Faces' area the export writes, which a Program's people and ventilation per floor area multiply here and in the export."
           },
+          "room_volume_m3": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m3",
+            "description": "The volume its Faces the export writes enclose, which a Program's air changes multiply here and in the export; null where they do not close as one solid."
+          },
           "floor_area_m2": {
             "type": "number",
             "x-unit": "m2",
@@ -43486,7 +43495,7 @@ Result:
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Why each of people, lighting_w and ventilation_m3h that is null is unknown, keyed as the row keys it."
+            "description": "Why each of room_volume_m3, people, lighting_w and ventilation_m3h that is null is unknown, keyed as the row keys it."
           },
           "findings": {
             "type": "array",
@@ -43745,6 +43754,7 @@ Result:
               "bedrooms",
               "occupants",
               "room_floor_area_m2",
+              "room_volume_m3",
               "floor_area_m2",
               "icfa_m2",
               "people",
@@ -43770,6 +43780,13 @@ Result:
               "room_floor_area_m2": {
                 "type": "number",
                 "x-unit": "m2"
+              },
+              "room_volume_m3": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "x-unit": "m3"
               },
               "floor_area_m2": {
                 "type": "number",
@@ -43804,15 +43821,16 @@ Result:
                 "items": {
                   "type": "string",
                   "enum": [
+                    "room_volume_m3",
                     "people",
                     "lighting_w",
                     "ventilation_m3h"
                   ]
                 },
-                "description": "The loads some Zone lacks; their sums cover the others."
+                "description": "What some Zone lacks; the sum covers the others."
               }
             },
-            "description": "Its heading row: the counts of the Dwellings its Zones are in, their areas and loads."
+            "description": "Its heading row: the counts of the Dwellings its Zones are in, their areas, volume and loads."
           },
           "findings": {
             "type": "array",
@@ -62028,6 +62046,7 @@ Result:
   "required": [
     "faces",
     "units",
+    "zone_volumes",
     "assembly_usage"
   ],
   "properties": {
@@ -62269,6 +62288,33 @@ Result:
           ]
         }
       }
+    },
+    "zone_volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_path",
+          "volume_m3"
+        ],
+        "properties": {
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "volume_m3": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m3"
+          }
+        }
+      },
+      "description": "The volume each Zone's exported Faces enclose, as its honeybee Room has it; null where they do not close as one solid."
     },
     "assembly_usage": {
       "type": "array",
@@ -135936,6 +135982,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `programs.text_left_out` | A name or comment that reads as a local file path stayed in the Model. |
 | `programs.unassigned_zone` | A Zone in a non-residential Building Segment has no Program of its own or from its Segment. |
 | `programs.value_missing` | A Program, or an Equipment Set, an exported Zone uses lacks a value its honeybee ProgramType needs, or is not in the Model. |
+| `programs.zone_volume_open` | A Zone whose Program sets air changes has Faces that do not close as one solid, so its airflow can export wrong. |
 
 ### `ph_composer.shading`
 
@@ -136268,4 +136315,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.141 | 2026-12-16 | Hot Water Heater records of variant electric add optional efficiency_rating (ef, uef_tank or uef_tankless) and efficiency_rating_value, above 0 and up to 1, and Heater rows add rated, the EF and performance ratio they export. Such a heater exports as honeybee-ph's user-defined one, with its Building Segment's grid electricity factors; mechanical.hot_water_factors_differ blocks one that serves Segments with different factors. The export's hot_water rows add rated_heaters, and ph_composer.mechanical requires ph_composer.certification. |
 | 1.142 | 2026-12-16 | An Assembly's exterior_condition may be Surface, an interior Assembly with an indoor film on both sides. ph_composer.climate.folders.add needs the dataset name. space.offset_from_zone allows the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known. ph_composer.zones.faces.assembly_choices rows add total_thickness_mm, the Zones section's projection adds each Zone's wall_thickness_m, and the Assemblies section registers a projection of each Assembly's thickness. |
 | 1.143 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification (true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); a payload without them stays valid and reads the defaults. A blended heat pump that cools now exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives it as result.export.dehumidification, and the export's heat_pumps rows add dehumidification_used, dehumidification_cop and dehumidification_cop_entered. |
-| 1.144 | 2026-12-16 | ph_composer.project is new: ph_composer.project.details.get answers the building's name and address and the client's, owner's and designer's names and contact details, the only query that does, and details.update sets any of them, answering the names of the entered fields. Every export carries them on honeybee-ph's project team in the section ph_composer.project.export.details, whose result names the fields written. |
+| 1.144 | 2026-12-16 | ph_composer.programs.zones Zone rows add room_volume_m3, the volume the Zone's exported Faces enclose when they close as one solid within 1 cm (null otherwise, with its reason in missing), and ventilation_m3h works air changes over it rather than the Spaces' net volume; Segment sums add room_volume_m3. ph_composer.zones.faces.all adds zone_volumes. The preflight warning programs.zone_volume_open names Zones whose Program sets air changes and whose Faces do not close. The export's programs.export.rooms is section version 3: records add volume_m3, and result rows add volume_m3 (the Room as read back) and panel_volume_m3. Exported airflows do not change. |
+| 1.145 | 2026-12-16 | ph_composer.project is new: ph_composer.project.details.get answers the building's name and address and the client's, owner's and designer's names and contact details, the only query that does, and details.update sets any of them, answering the names of the entered fields. Every export carries them on honeybee-ph's project team in the section ph_composer.project.export.details, whose result names the fields written. |

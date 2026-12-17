@@ -568,13 +568,17 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    `programs`, `generation`, `library_id`, `record_id` and the `choice` its resolution allows (`create`, or
    `keep_local` with the local id once it is in the file). The copy and the assignment are one Undo step. A Zone row
    whose `people`, `lighting_w` or `ventilation_m3h` is null says why in `missing`. `room_floor_area_m2`, the area of
-   the Zone's Floor Faces, is what people and ventilation per floor area multiply in the read and in the export;
+   the Zone's Floor Faces, is what people and ventilation per floor area multiply in the read and in the export, and
+   `room_volume_m3`, the volume its Faces enclose, is what ventilation in air changes multiplies in both;
    `floor_area_m2`, which a lighting density multiplies in the read, and `icfa_m2` are its Spaces'.
 7. Before exporting, read `ph_composer.programs.export_preflight`, or the whole `export_preflight`. A
    `programs.value_missing` or `programs.set_points_inverted` row blocks the export until the Program it names is
    fixed. `programs.no_floor_area` means a Dwelling's rule loads export at 0 per m² until its Zones have a Floor
    Face. `programs.floor_area_short` names Zones whose Program sets a value per floor area that counts only their
-   Floor Faces: a Zone with none, or one of several storeys whose Spaces have more floor than they do. A
+   Floor Faces: a Zone with none, or one of several storeys whose Spaces have more floor than they do.
+   `programs.zone_volume_open` names Zones whose Faces do not close as one solid, so a rate in air changes can export a
+   wrong airflow there: give every Face a type and a boundary, close any gap, remove any step under 1 cm, and make each
+   separate solid its own Zone. A
    `programs.counts_missing` row
    means a Dwelling exports with no bedrooms or occupants, `programs.set_points_disagree` names the set points its
    Building Segment exports, `programs.rule_without_dwelling` names Zones in no Dwelling on the residential default,

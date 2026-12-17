@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 144
+    MINOR = 145
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -875,6 +875,15 @@ module PhComposer
                     "it as result.export.dehumidification, and the export's heat_pumps rows add " \
                     "dehumidification_used, dehumidification_cop and dehumidification_cop_entered." },
       { "minor" => 144, "date" => "2026-12-16",
+        "change" => "ph_composer.programs.zones Zone rows add room_volume_m3, the volume the Zone's exported Faces " \
+                    "enclose when they close as one solid within 1 cm (null otherwise, with its reason in missing), " \
+                    "and ventilation_m3h works air changes over it rather than the Spaces' net volume; Segment sums " \
+                    "add room_volume_m3. ph_composer.zones.faces.all adds zone_volumes. The preflight warning " \
+                    "programs.zone_volume_open names Zones whose Program sets air changes and whose Faces do not " \
+                    "close. The export's programs.export.rooms is section version 3: records add volume_m3, and " \
+                    "result rows add volume_m3 (the Room as read back) and panel_volume_m3. Exported airflows do " \
+                    "not change." },
+      { "minor" => 145, "date" => "2026-12-16",
         "change" => "ph_composer.project is new: ph_composer.project.details.get answers the building's name and " \
                     "address and the client's, owner's and designer's names and contact details, the only query " \
                     "that does, and details.update sets any of them, answering the names of the entered fields. " \

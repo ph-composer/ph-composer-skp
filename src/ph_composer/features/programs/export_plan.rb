@@ -39,9 +39,11 @@ module PhComposer
       # The records read: values by id (each with its "id") and the Model's two effective defaults.
       Catalog = Struct.new(:programs, :schedules, :equipment_sets, :default_program_id, :default_equipment_set_id,
                            keyword_init: true)
-      # One exported Zone's areas: its Spaces' floor area and iCFA, and its Room's Floor Face area, which honeybee
-      # multiplies a per-area load by. `airflow_mode` is its Spaces': a detailed Zone takes no Program ventilation.
-      Area = Struct.new(:floor_area_m2, :icfa_m2, :room_floor_area_m2, :airflow_mode, keyword_init: true)
+      # One exported Zone's measures: its Spaces' floor area and iCFA, and its Room's Floor Face area and volume, which
+      # honeybee multiplies a per-area load and the air changes by. `airflow_mode` is its Spaces': a detailed Zone
+      # takes no Program ventilation.
+      Area = Struct.new(:floor_area_m2, :icfa_m2, :room_floor_area_m2, :room_volume_m3, :airflow_mode,
+                        keyword_init: true)
       # `state` holds the exported Zones only (OccupancyState::State); `export_identifiers` each exported Segment's.
       Input = Struct.new(:state, :catalog, :areas, :export_identifiers, keyword_init: true)
       # One row: `blocks` stops the export; `zone_ids` and `segment_id` are what a locate opens.
@@ -72,6 +74,7 @@ module PhComposer
                   :input => Derive::Zone.new(:id => zone.id, :segment_id => zone.segment_id,
                                              :assignment => zone.assignment, :floor_area_m2 => area.floor_area_m2,
                                              :room_floor_area_m2 => area.room_floor_area_m2,
+                                             :room_volume_m3 => area.room_volume_m3,
                                              :icfa_m2 => area.icfa_m2, :airflow_mode => area.airflow_mode))
         end
       end
@@ -110,8 +113,9 @@ module PhComposer
       # Every row the export blocks or notes on, the same from the snapshot and live.
       def findings(input)
         rows = rows(input)
-        program_findings(rows, input.catalog) + floor_findings(rows) + dwelling_findings(input, rows) +
-          segment_findings(input, rows) + equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog)
+        program_findings(rows, input.catalog) + floor_findings(rows) + volume_findings(rows) +
+          dwelling_findings(input, rows) + segment_findings(input, rows) +
+          equipment_findings(rows, input.catalog) + text_findings(rows, input.catalog)
       end
 
       # Every name or device comment the export would write that reads as a local file path, which stays in the
@@ -212,6 +216,24 @@ module PhComposer
           next if load == "ventilation" && row.input.airflow_mode == Spaces::Metrics::DETAILED
 
           words
+        end
+      end
+
+      # The Zones whose Program sets air changes and whose written Faces do not close as one solid (EnclosedVolume).
+      # honeybee sums what is there all the same, so their airflow can export wrong, by as much as the gap and where
+      # the building stands. A detailed Zone and one with no Space take no Program ventilation.
+      def volume_findings(rows)
+        open = rows.select do |row|
+          row.program && row.program.dig("ventilation", "air_changes_per_hour").to_f.positive? &&
+            row.input.room_volume_m3.nil? && row.input.floor_area_m2.positive? &&
+            row.input.airflow_mode != Spaces::Metrics::DETAILED
+        end
+        open.group_by(&:program_id).map do |id, used|
+          warn("programs.zone_volume_open", id,
+               "The Faces the export writes for #{names(used)} do not close as one solid, so " \
+               "#{Words.possessive(used.first.program.fetch('name'))} air changes can export a wrong airflow there. " \
+               "#{MissingValues::ONE_SOLID}, or enter the airflows in Zones / Spaces.",
+               used.map { |row| row.zone.id })
         end
       end
 
@@ -557,7 +579,7 @@ module PhComposer
         dwelling = row.dwelling && { "identifier" => dwelling_identifier(row), "num_dwellings" =>
           row.dwelling.fetch("units") }
         { "id" => row.zone.id, "name" => text.call(row.zone.name, row.zone.id),
-          "floor_area_m2" => row.input.room_floor_area_m2,
+          "floor_area_m2" => row.input.room_floor_area_m2, "volume_m3" => row.input.room_volume_m3,
           "program_type_id" => type_id, "number_bedrooms" => counts.fetch("bedrooms"),
           "number_people" => counts.fetch("occupants"), "dwelling" => dwelling,
           "devices" => devices(row, group, input, text) }

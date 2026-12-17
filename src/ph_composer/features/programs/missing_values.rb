@@ -11,6 +11,10 @@ module PhComposer
       # Program's people and lighting Schedules by load.
       Facts = Struct.new(:program, :zone, :input, :dwelling, :counts, :means, :keyword_init => true)
 
+      # What makes a Zone's Faces close as one solid (EnclosedVolume), for its "?" and for the export check.
+      ONE_SOLID = "Give every Face a Face Type and a Face Boundary, close any gap, remove any step under 1 cm, and " \
+                  "make each separate solid its own Zone"
+
       module_function
 
       # `derived` holds the three values as the row keys them. With no Program, each is unknown for that reason.
@@ -65,7 +69,8 @@ module PhComposer
       end
 
       # Ventilation is unknown when the Program sets no term, when the Zone has no Space to take it, and when it
-      # sets a rate per person over people still unknown or per floor area over no floor.
+      # sets a rate per person over people still unknown, air changes over a volume that cannot be measured or a rate
+      # per floor area over no floor.
       def ventilation(facts, people_reason)
         load = facts.program.fetch("ventilation")
         name = facts.program.fetch("name")
@@ -77,8 +82,15 @@ module PhComposer
 
         per_person = load["flow_per_person"].to_f
         return "Ventilation per person waits for the people. #{people_reason}" if people_reason && per_person.positive?
+        return no_volume(facts.zone.name) if facts.input.room_volume_m3.nil? &&
+                                             load["air_changes_per_hour"].to_f.positive?
 
         no_floor(facts)
+      end
+
+      # Why a Zone has no one volume for its air changes to multiply.
+      def no_volume(name)
+        "The Faces the export writes for #{name} do not close as one solid. #{ONE_SOLID}."
       end
     end
   end

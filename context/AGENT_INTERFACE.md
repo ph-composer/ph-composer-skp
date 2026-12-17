@@ -369,7 +369,7 @@ A pair it makes stays `current` when a straight edge of either Face gains or los
 unless its Faces already had such a vertex when it was solved.
 Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as Interior; `ph_composer.climate.folders.add`
 needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
-Since API 1.144 `ph_composer.project.details.get` and `.update` read and set the project details, and no other query
+Since API 1.145 `ph_composer.project.details.get` and `.update` read and set the project details, and no other query
 answers them.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
@@ -1020,6 +1020,11 @@ API 1.143 adds `dehumidification` and `dehumidification_cop` to the `ph_composer
 blended heat pump that cools exports dehumidification unless the first is false, at a COP of 1.2 unless the second is
 entered, so existing Models whose heat pumps cool change. `heat_pumps.blended` gives it in each Segment's `result.export`.
 See [dehumidification](../docs/AGENT_GUIDE.md#dehumidification).
+
+API 1.144 adds `room_volume_m3` to `ph_composer.programs.zones` rows and Segment sums, and `zone_volumes` to
+`ph_composer.zones.faces.all`. A Program's air changes now multiply that gross volume on screen, as they do in the
+export; it is null, with its reason, where the Zone's Faces do not close as one solid within 1 cm, and
+`programs.zone_volume_open` warns. Exported airflows do not change.
 
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which

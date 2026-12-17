@@ -9,10 +9,11 @@ module PhComposer
       HOURS_PER_YEAR = 8760.0
       VENTILATION_TERMS = %w[flow_per_person flow_per_area flow_per_zone air_changes_per_hour].freeze
 
-      # One Zone's inputs: its id, Segment id, assignment, its Room's Floor Face area (`room_floor_area_m2`, what
-      # honeybee and PHX multiply a value per floor area by), and its Spaces' sums (unweighted floor area, iCFA, net
-      # volume, the airflow mode and its supply and extract sums, m³/h).
-      Zone = Struct.new(:id, :segment_id, :assignment, :room_floor_area_m2, :floor_area_m2, :icfa_m2, :net_volume_m3,
+      # One Zone's inputs: its id, Segment id, assignment, its Room's Floor Face area and volume (`room_floor_area_m2`
+      # and `room_volume_m3`, what honeybee and PHX multiply a value per floor area and the air changes by; the volume
+      # nil where the Faces do not close as one solid), and its Spaces' sums (unweighted floor area, iCFA, the airflow
+      # mode and its supply and extract sums, m³/h).
+      Zone = Struct.new(:id, :segment_id, :assignment, :room_floor_area_m2, :room_volume_m3, :floor_area_m2, :icfa_m2,
                         :airflow_mode, :supply_m3h, :extract_m3h, keyword_init: true)
 
       module_function
@@ -105,7 +106,7 @@ module PhComposer
 
       # A Zone's ventilation, m³/h, and its source. Detailed: the larger of its Spaces' supply and extract sums.
       # By Program: the Program's four terms summed, per person over the peak people, per m² of Floor Face, per Zone
-      # and air changes over the net volume. The total is nil when the Program sets none of them, and while the Zone
+      # and air changes over the Room's volume. The total is nil when the Program sets none of them, and while the Zone
       # has no Space: PHX shares a Room's flow over its Spaces, so a Room with none moves no air.
       def ventilation(program, zone, people:)
         if zone.airflow_mode == "detailed"
@@ -118,13 +119,15 @@ module PhComposer
         return unknown if terms.all?(&:nil?) || !zone.floor_area_m2.positive?
 
         per_person, area_rate, per_zone, ach = terms.map(&:to_f)
-        # A rate per person over people still unknown, or per area over no floor, is unknown, not zero.
+        # A rate per person over people still unknown, per area over no floor, or air changes over a volume that
+        # cannot be measured, is unknown, not zero.
         return unknown if people.nil? && per_person.positive?
+        return unknown if zone.room_volume_m3.nil? && ach.positive?
 
         by_area = per_area(area_rate, zone)
         return unknown if by_area.nil?
 
-        m3s = (per_person * people.to_f) + by_area + per_zone + (ach * zone.net_volume_m3.to_f / 3600.0)
+        m3s = (per_person * people.to_f) + by_area + per_zone + (ach * zone.room_volume_m3.to_f / 3600.0)
         { "m3h" => m3s * 3600.0, "source" => "by_program" }
       end
 
