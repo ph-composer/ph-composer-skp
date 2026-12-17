@@ -7,12 +7,13 @@ module PhComposer
     # foundation_sections.py). The interfaces are this feature's extension on Zones' Segment records, so the section
     # claims them on the Segment kind (`entity_projections`); Zones' section hands over those of the Segments an
     # exported Zone names. PHX collects a Segment's foundations from every Room in it, so each goes on one Room: the
-    # Segment's exported Zone with the lowest id. An interface with a value missing is left out whole; the preflight
-    # says so.
+    # Segment's exported Zone with the lowest id. A blank value follows the Model (Suggestion, read from the export's
+    # own snapshot), and an interface with a value still missing is left out whole; the preflight says so.
     module InterfaceExport
       SECTION = "#{FEATURE_ID}.export.interfaces"
       ZONES = Zones::ExportProjection::SECTION
       FACES = Zones::Faces::ExportProjection::SECTION
+      CONSTRUCTIONS = Assemblies::ExportProjection::SECTION
       CLAIM = { "namespace" => Segment::NAMESPACE, "target_kind" => Segment::SEGMENT_KIND,
                 "source_section" => ZONES, "fields" => Segment::FIELDS }.freeze
       VALUE_FIELDS = PhComposer::Export::Privacy.fields(Segment::VALUES.keys).freeze
@@ -21,13 +22,14 @@ module PhComposer
       RESULT = { "foundation_interfaces" => [PhComposer::Export::Privacy.fields(
         %w[id zone_id building_segment type name]
       ).merge("values" => VALUE_FIELDS, "sources" => VALUE_FIELDS)] }.freeze
-      SOURCE_WORDS = { Segment::ENTERED => "Entered", Segment::DEFAULT => "Default" }.freeze
+      SOURCE_WORDS = { Segment::ENTERED => "Entered", Segment::MODEL => "Model", Segment::DEFAULT => "Default" }.freeze
 
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 1, :requires => [ZONES, FACES], :result => RESULT,
-                                            :entity_projections => [CLAIM], :preflight => Preflight::NAME,
+        feature.export_contributor(SECTION, :section_version => 1, :requires => [ZONES, FACES, CONSTRUCTIONS],
+                                            :result => RESULT, :entity_projections => [CLAIM],
+                                            :preflight => Preflight::NAME,
                                             :report => method(:report)) { |reader| records(reader) }
       end
 
@@ -39,12 +41,21 @@ module PhComposer
         end
         exported_zones(reader).sort.flat_map do |id, zones|
           host = zones.min_by { |row| row.fetch("zone_id") }
-          Segment.interfaces(Segment.values(stored[id])).filter_map do |interface|
+          values = Segment.values(stored[id])
+          Segment.interfaces(values, found(reader, id, values)).filter_map do |interface|
             next unless interface.fetch("missing").empty?
 
             record(host, interface)
           end
         end
+      end
+
+      # The Model's values for each interface of `values`, by its place in the list.
+      def found(reader, id, values)
+        types = values.fetch(Segment::INTERFACES).map { |entry| entry.fetch("type") }
+        return [] if types.empty?
+
+        Live.suggest(reader, id, types).map(&:values)
       end
 
       # The exported Zone occurrences, by the id of their Building Segment. A Zone whose Segment the Model does not
@@ -61,7 +72,7 @@ module PhComposer
       end
 
       # The export report's Foundation section: one row per value of each interface the Python result reports, in
-      # the user's units, and whether it was entered or is a blank's default.
+      # the user's units, and whether it was entered, worked out from the Model or is a blank's default.
       def report(result, display_units)
         interfaces = result.fetch("foundation_interfaces", [])
         return [] if interfaces.empty?

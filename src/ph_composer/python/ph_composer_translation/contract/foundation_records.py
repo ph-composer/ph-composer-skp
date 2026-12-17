@@ -25,8 +25,8 @@ TYPES: dict[str, tuple[str, ...]] = {
 }
 #: The values that may be 0; every other must be above 0.
 MAY_BE_ZERO = frozenset({"depth_below_grade_m", "crawlspace_wall_height_m", "vent_opening_m2"})
-#: Where a value comes from, as Ruby's `Segment::ENTERED` and `Segment::DEFAULT` name it.
-SOURCES = frozenset({"entered", "default"})
+#: Where a value comes from, as Ruby's `Segment::ENTERED`, `Segment::MODEL` and `Segment::DEFAULT` name it.
+SOURCES = frozenset({"entered", "model", "default"})
 
 
 @dataclass(frozen=True)

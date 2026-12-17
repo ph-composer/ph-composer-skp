@@ -34,6 +34,9 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
                  "values" => { "floor_area_m2" => 20.0, "floor_u_w_m2k" => 0.15, "exposed_perimeter_m" => 18.0,
                                "crawlspace_wall_height_m" => 0.6, "crawlspace_wall_u_w_m2k" => 0.3,
                                "crawlspace_floor_u_w_m2k" => nil, "vent_opening_m2" => nil } }.freeze
+  # A slab on grade with every value blank: each follows the Model.
+  BLANK_SLAB = { "type" => "slab_on_grade",
+                 "values" => { "floor_area_m2" => nil, "floor_u_w_m2k" => nil, "exposed_perimeter_m" => nil } }.freeze
   # A slab on grade with no floor U-value or perimeter: it has no default for either.
   OPEN_SLAB = { "type" => "slab_on_grade",
                 "values" => { "floor_area_m2" => 12.0, "floor_u_w_m2k" => nil, "exposed_perimeter_m" => nil } }.freeze
@@ -151,7 +154,8 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
 
     assert_equal [[F::Codes::VALUE_MISSING, house]], rows.map { |row| row.values_at("code", "object_id") }
     assert_equal "The Slab on grade 2 foundation interface of Building Segment House has no floor U-value and " \
-                 "exposed perimeter entered, so it is left out of the export. Enter them in the Segment's settings.",
+                 "exposed perimeter entered or found in the Model, so it is left out of the export. Two interfaces " \
+                 "could cover these floors, so none is worked out. Enter them in the Segment's settings.",
                  rows.first.fetch("message")
     records = extract.document.dig("sections", SECTION, "records")
     assert_equal ["Slab on grade 1"], records.map { |row| row.fetch("name") }
@@ -213,7 +217,7 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     reference(:annex_ground => true)
     house, adu = %w[House ADU].map { |name| segment_id(name) }
     completed(save(house, { "interfaces" => [BASEMENT, OPEN_SLAB, CRAWLSPACE] }))
-    completed(save(adu, { "interfaces" => [SLAB] }))
+    completed(save(adu, { "interfaces" => [BLANK_SLAB] }))
     completed(save(segment_id("Spare"), { "interfaces" => [SLAB] }))
 
     assert_empty preflight.select { |row| row.fetch("blocks_export") }
@@ -230,8 +234,55 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     assert_equal(BASEMENT.fetch("values").transform_values { "entered" }, basement.fetch("sources"))
     crawlspace = records.find { |row| row.fetch("type") == "suspended_floor" }
     assert_equal [5.678, 0.0], crawlspace.fetch("values").values_at("crawlspace_floor_u_w_m2k", "vent_opening_m2")
+    slab = records.find { |row| row.fetch("type") == "slab_on_grade" }
+    assert_equal [{ "floor_area_m2" => 16.0, "floor_u_w_m2k" => 0.2551, "exposed_perimeter_m" => 16.0 }, ["model"]],
+                 [slab.fetch("values"), slab.fetch("sources").values.uniq]
     refute_includes JSON.generate(extraction.document), segment_id("Spare"), "Spare's interfaces stay in the Model"
     write_or_compare(FIXTURE, stable(extraction.document))
+  end
+
+  # ---------------------------------------------------------------- values from the Model
+
+  # Living and Kitchen are 5 m by 4 m with Outdoors Walls, so a blank Slab on grade follows the Model: 40 m², 36 m,
+  # and the one Assembly's 3.75 m²K/W with the floor's inside film. The query and the export read the same values.
+  def test_suggest_and_the_export_give_the_same_numbers
+    reference
+    house = segment_id("House")
+    completed(save(house, { "interfaces" => [BLANK_SLAB] }))
+
+    answer = query(F::SUGGEST, "id" => house, "types" => ["slab_on_grade"])
+    found = answer.fetch("interfaces").first
+    assert_equal({ "floor_area_m2" => 40.0, "floor_u_w_m2k" => 0.2551, "exposed_perimeter_m" => 36.0 },
+                 found.fetch("values"))
+    assert_equal [{}, %w[zon_KKKKKKKKKKKK zon_LLLLLLLLLLLL], 2, nil],
+                 [found.fetch("reasons"), found.fetch("zone_ids"), found.fetch("floor_count"), answer["unreadable"]]
+    record = extract.document.dig("sections", SECTION, "records").first
+    assert_equal found.fetch("values"), record.fetch("values")
+    assert_equal(found.fetch("values").transform_values { "model" }, record.fetch("sources"))
+    assert_empty rows
+  end
+
+  # The Assembly is a Wall's, with Outdoors as its exterior and a ventilated cladding, so its own U-value carries
+  # films both sides (1 / (3.75 + 0.13 + 0.13) = 0.2494). A Ground floor takes only the floor's inside film.
+  def test_a_ground_floor_takes_its_assemblys_resistance_with_the_floor_film_alone
+    reference
+    found = query(F::SUGGEST, "id" => segment_id("House"), "types" => ["slab_on_grade"]).fetch("interfaces").first
+    assert_equal (1 / (3.75 + 0.17)).round(4), found.dig("values", "floor_u_w_m2k")
+  end
+
+  def test_suggest_names_why_the_model_cannot_be_read_and_refuses_an_unknown_segment
+    reference
+    edge = Sketchup::Edge.new(90, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
+    @model.entities << Sketchup::Group.new(91, Sketchup::Entities.new([edge]),
+                                           :transformation => Geom::Transformation.scaling(0, 1, 1))
+    answer = query(F::SUGGEST, "id" => segment_id("House"), "types" => ["slab_on_grade"])
+    refute_nil answer.fetch("unreadable")
+    assert_equal "The Model cannot be read: #{answer.fetch('unreadable')}",
+                 answer.dig("interfaces", 0, "reasons", "floor_area_m2")
+
+    outcome = API.query(:context => @context, :name => F::SUGGEST,
+                        :params => { "id" => "bsg_Ab12Cd34Ef56", "types" => ["slab_on_grade"] })
+    assert_equal %w[refused target.not_found], outcome.values_at("status", "code")
   end
 
   REPORT_ROW = { "id" => "bseg_1_foundation_1", "zone_id" => "zon_KKKKKKKKKKKK", "building_segment" => "House <1>",

@@ -21146,18 +21146,18 @@ Result:
           },
           "sources": {
             "type": "object",
-            "description": "Where each value comes from: entered or default, null where it has none."
+            "description": "Where each value comes from: entered or default, null where it has neither."
           },
           "missing": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "The values with none, which leave the interface out of the export."
+            "description": "The values with neither an entry nor a default. The export takes each from the Model (segment.suggest), and leaves the interface out where the Model gives none."
           }
         }
       },
-      "description": "Each interface as it exports."
+      "description": "Each interface with its entered values and defaults; this read does not read the Model."
     }
   }
 }
@@ -21168,6 +21168,138 @@ Example params:
 ```json
 {
   "id": "bsg_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.foundation_interface.segment.suggest`
+
+The values a Building Segment's foundation interfaces of the given types take from the Model where none is entered, each with the reason where none is found, and the Zones read. Owner: `ph_composer.foundation_interface`.
+
+Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "types"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "heated_basement",
+          "slab_on_grade",
+          "suspended_floor"
+        ]
+      },
+      "maxItems": 3,
+      "description": "The interfaces' types, in order: which floors each covers depends on the others."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "interfaces",
+    "unreadable"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "values",
+          "reasons",
+          "zone_ids",
+          "floor_count",
+          "wall_thicknesses_m"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "heated_basement",
+              "slab_on_grade",
+              "suspended_floor"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "description": "Each of the type's values the Model gives, rounded to 4 decimal places, in SI units; null where it gives none."
+          },
+          "reasons": {
+            "type": "object",
+            "description": "Why each null value has none, by key."
+          },
+          "zone_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The Zones whose Ground floors the interface covers."
+          },
+          "floor_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many Ground floors it covers."
+          },
+          "wall_thicknesses_m": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "A Heated basement's exposed Wall thicknesses, which its area and perimeter are moved in by."
+          }
+        }
+      },
+      "description": "One per entry of types, in order."
+    },
+    "unreadable": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Why the Model could not be read, as the export would refuse it; null when it was read."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "bsg_Ab12Cd34Ef56",
+  "types": [
+    "heated_basement",
+    "slab_on_grade"
+  ]
 }
 ```
 
