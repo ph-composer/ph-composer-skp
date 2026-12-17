@@ -615,7 +615,8 @@ rates. `ph_composer.spaces.clear_zone_airflows` with the Zones' references (`zon
 them to By Program in one Undo step. The export preflight warns `space.zone_without_spaces` for a Zone with
 no Spaces; it does not block the HBJSON export, and its `blocks: ["metr"]` blocks the METr exporter. Its `locate`
 frames the Zone's Faces through `ph_composer.zones.faces.locate`, which takes `zones`, Zone references
-(`zone_id`, `zone_path`), in place of `faces`.
+(`zone_id`, `zone_path`), in place of `faces`. `space.offset_from_zone` names a Space drawn outside its Zone by more
+than the thickness of the Zone's thickest Wall Assembly, or 0.5 m where no Wall has one.
 
 For Height from solid, find the solid with `ph_composer.context.children`: a Group or component with `solid`
 true and no Spaces record. `ph_composer.spaces.volumes.height_from_solid_preview` with the Volume and the

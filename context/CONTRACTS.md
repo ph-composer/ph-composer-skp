@@ -2571,7 +2571,11 @@ By Program in one Undo step. Room ventilation is never written from Space rates.
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
 ["metr"]`) on those rows: the pinned PHX 1.61.22 fails the conversion with `ZeroDivisionError` while it builds the
-project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
+project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts.
+`space.offset_from_zone` and the record's flag mark a Space drawn outside the plan rectangle round its Zone's own
+Faces by more than a wall's thickness and 10 mm: the thickest Assembly on the Zone's Wall Faces
+(`wall_thickness_m` in the Zones section's `projection`, membranes left out), or 0.5 m where none is known. Its
+result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
 that reads each exported Zone's Spaces (Programs' areas and volumes), is one row per exported Zone

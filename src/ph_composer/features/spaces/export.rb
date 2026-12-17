@@ -99,8 +99,9 @@ module PhComposer
           names = offset.map { |row|
             "#{[row['number'], row['name']].reject(&:empty?).join(' ')} (#{row['zone_name']})"
           }
-          html += Export::ReportHtml.paragraph("Drawn outside its Zone's extents and exported as drawn, so a viewer " \
-                                               "shows it beside the building: #{names.join(', ')}.")
+          html += Export::ReportHtml.paragraph("Drawn outside its Zone by more than a wall's thickness and exported " \
+                                               "as drawn, so a viewer shows it beside the building: " \
+                                               "#{names.join(', ')}.")
         end
         [Export::ReportHtml.section("Spaces", html)]
       end
@@ -164,7 +165,7 @@ module PhComposer
           repair = repair_row(finding, reference)
           repairs << repair if repair
         end
-        findings.concat(offset_findings(request.scope, zones))
+        findings.concat(offset_findings(request.scope, zones, Zones::Faces::WallThickness.by_assembly(request)))
         findings.concat(metadata_findings(request))
         findings.concat(left_out_findings(gone.map { |space| owners.fetch(space) }, left_out))
         findings.concat(without_spaces_findings(read.fetch("zones"), left_out,
@@ -257,7 +258,8 @@ module PhComposer
 
       # A Space drawn off to the side of its Zone exports as drawn; the preflight says so, without blocking. A
       # Space that names or sits inside one of the left-out Zone occurrences `left_out_zones` does not export.
-      def offset_findings(scope_or_model, left_out_zones = [])
+      # `thicknesses` is each Assembly's, in metres by id, for the wall each Zone allows (Extents).
+      def offset_findings(scope_or_model, left_out_zones = [], thicknesses = {})
         scope = Scope.coerce(scope_or_model)
         left_out_ids = left_out_zones.to_set { |zone| zone.record.fetch("id") }
         zones = Zones::Occurrences.zones(scope).reject { |zone| left_out_ids.include?(zone.record.fetch("id")) }
@@ -265,33 +267,37 @@ module PhComposer
                            .transform_values { |candidates| candidates.min_by(&:path) }
         spaces = Occurrences.scan(scope, :strict => false).spaces
         space_paths = spaces.to_set(&:path)
-        zone_points_by_path = {}
+        faces_by_path = {}
         spaces.filter_map do |space|
           next if left_out_owner(space.record["zone_id"], space.path, left_out_zones)
 
           zone = zones_by_id[space.record["zone_id"]]
           next unless zone
 
-          zone_points = zone_points_by_path[zone.path] ||= zone_extents_points(zone, space_paths)
+          zone_points, wall_m = faces_by_path[zone.path] ||= begin
+            faces = own_faces(zone, space_paths)
+            [faces.flat_map { |face| FaceCapture.call(face.entity, face.transform).loops_m.first },
+             Zones::Faces::WallThickness.thickest(faces.map { |face| Zones::Faces::FACE_STORE.read(face.entity) },
+                                                  thicknesses)]
+          end
           space_points = space.volumes.flat_map(&:segments).flat_map do |segment|
             FaceCapture.call(segment.entity, segment.transform).loops_m.first
           end
-          next unless Extents.outside?(space_points, zone_points)
+          next unless Extents.outside?(space_points, zone_points, wall_m)
 
           finding_row({ "code" => "space.offset_from_zone", "blocks_export" => false,
-                        "message" => "#{label(space.record)} is drawn outside its Zone's extents. It exports as " \
-                                     "drawn; a viewer shows it beside the building." }, space.reference,
-                      space.record.fetch("id"))
+                        "message" => "#{label(space.record)} is drawn outside its Zone by more than a wall's " \
+                                     "thickness. It exports as drawn; a viewer shows it beside the building." },
+                      space.reference, space.record.fetch("id"))
         end
       end
 
       # The Zone's own Faces: none inside a Space, should one be put in a Zone Group natively.
-      def zone_extents_points(zone, space_paths)
-        own = Zones::Occurrences.faces(zone).reject do |face|
+      def own_faces(zone, space_paths)
+        Zones::Occurrences.faces(zone).reject do |face|
           full = zone.path + face.path
           (1..full.length).any? { |length| space_paths.include?(full[0, length]) }
         end
-        own.flat_map { |face| FaceCapture.call(face.entity, face.transform).loops_m.first }
       end
 
       def label(record)
@@ -329,6 +335,7 @@ module PhComposer
         segments_in = segments.group_by { |segment, _| segment.path[0...-1] }
         space_paths = spaces.to_h { |space, _| [space.path, true] }
         zone_bounds = {}
+        walls = reader.section(ZONES_SECTION).to_h { |row| [row.fetch("zone_path"), row["wall_thickness_m"]] }
         # Every Space record, left out or not, as the reads take the mode, so the table and the export agree.
         modes = Metrics.zone_modes(snapshot.records(SPACE_STORE.dictionary, :kind => "group").map(&:last))
         left_out = Hash.new { |hash, key| hash[key] = [] }
@@ -348,7 +355,8 @@ module PhComposer
             zone_bounds[zone.first.path] = Extents.bounds(own_face_points(reader, zone.first, space_paths))
           end
           exported.merge("zone_id" => zone.last.fetch("id"), "airflow_mode" => modes.fetch(record["zone_id"]),
-                         "offset_from_zone" => Extents.outside_bounds?(floor_points(own, segments_in), bounds),
+                         "offset_from_zone" => Extents.outside_bounds?(floor_points(own, segments_in), bounds,
+                                                                       walls[zone.first.path]),
                          "volumes" => own.map { |volume| volume_record(reader, volume, segments_in) }
                                          .sort_by { |row| row.fetch("id") })
         end

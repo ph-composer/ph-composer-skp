@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require_relative "support/space_fixtures"
+require_relative "support/assembly_record_fixtures"
 
 # The Spaces export section on the reference model: one record per Space with its Zone, stored airflows only,
 # Volumes with their prism and Floor Segments with their projected loops; the preflight's rows with whether
@@ -9,6 +10,7 @@ require_relative "support/space_fixtures"
 # artifacts").
 class SpacesExportTest < PhComposerTestCase
   include SpaceFixtures
+  include AssemblyRecordFixtures
 
   X = PhComposer::Spaces::ExportProjection
   API = PhComposer::API
@@ -252,6 +254,30 @@ class SpacesExportTest < PhComposerTestCase
     assert_equal [["spc_FFFFFFFFFFFF", false]], offset.map { |row| row.values_at("object_id", "blocks_export") }
     assert_equal({ "spc_FFFFFFFFFFFF" => true, "spc_LLLLLLLLLLLL" => false },
                  records.to_h { |row| [row["id"], row["offset_from_zone"]] })
+  end
+
+  # A Zone drawn to one side of its walls and a Space drawn to the other cross by a wall's thickness: 0.5 m where
+  # no Wall Assembly says, else the thickest one's, its membranes left out.
+  def test_a_space_may_cross_its_zone_by_the_thickness_of_a_wall
+    fixture_materials.each_value { |row| Assemblies::Materials::Schema::KIND.store.write(@model, row) }
+    layers = reference_layers + [[600.0, [[1000.0, "membrane"]]]]
+    Assemblies::Assembly::Schema::KIND.store.write(@model, fixture_assembly(layers))
+    wall = floor_face(1900, [[0, 0, 0], [5, 0, 0], [5, 0, 3], [0, 0, 3]])
+    crossing = { "F" => 0.45, "L" => 0.19 }.map.with_index do |(letter, by), index|
+      segment = floor_face(1111 + (index * 100), rectangle(5 - 1 + by, 0, 1, 1), segment_record(letter))
+      space_group(1100 + (index * 100), space_record(letter, :number => "10#{index}"),
+                  [volume_group(1110 + (index * 100), volume_record(letter), [segment])])
+    end
+    @model.entities << zone_group(1000, "A", [wall, floor_face(1901, rectangle(0, 0, 5, 5)), *crossing])
+
+    { nil => [], "asm_AAAAAAAAAAAA" => ["spc_FFFFFFFFFFFF"] }.each do |assembly_id, outside|
+      PhComposer::Zones::Faces::FACE_STORE.write(wall, { "id" => "fac_WWWWWWWWWWWW", "schema_version" => 1,
+                                                         "face_type" => "Wall", "boundary_condition" => "Outdoors",
+                                                         "assembly_id" => assembly_id }.compact)
+      rows = API.query(:context => @context, :name => X::PREFLIGHT).dig("value", "findings")
+      assert_equal outside, rows.select { |row| row["code"] == "space.offset_from_zone" }.map { |row| row["object_id"] }
+      assert_equal outside, records.select { |row| row["offset_from_zone"] }.map { |row| row["id"] }
+    end
   end
 
   # The Zone totals measure only Spaces in exported Zones: a Space beside its Zone naming one in no Building Segment

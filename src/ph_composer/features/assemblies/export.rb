@@ -22,7 +22,8 @@ module PhComposer
                                    :user_data_keys => %w[ph_composer.assembly_id ph_composer.membrane_layers],
                                    :result => { "construction_definitions" => [Export::Privacy.fields(
                                      %w[assembly_id name thermal_layer_count membrane_names defaulted_material_ids]
-                                   )] }, :report => method(:report)) { |reader| records(reader) }
+                                   )] }, :report => method(:report),
+                                   :projection => method(:thicknesses)) { |reader| records(reader) }
       end
 
       def records(reader)
@@ -42,6 +43,19 @@ module PhComposer
           row.slice("id", "name", "orientation", "user_data").merge(
             "layers" => layers, "materials" => used.compact.sort.filter_map { |id| materials[id] }
           )
+        end
+      end
+
+      # The section's registered projection: each readable Assembly's thickness in metres by id. It reads no
+      # metadata and refuses nothing; the section itself checks the records.
+      def thicknesses(reader)
+        stored = ->(kind) do
+          rows = reader.snapshot.dictionaries_for(kind).fetch(kind.store.dictionary, {})
+          rows.transform_values { |text| JSON.parse(text) }.select { |_id, row| kind.problems(row).empty? }
+        end
+        materials = stored.call(Materials::Schema::KIND)
+        stored.call(Assembly::Schema::KIND).transform_values do |row|
+          Materials::Schema.thickness_mm(row.fetch("layers"), materials) / 1000.0
         end
       end
 

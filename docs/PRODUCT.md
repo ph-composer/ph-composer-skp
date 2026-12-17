@@ -268,7 +268,8 @@ reported by preflight.
    its own Supply, Extract and Transfer, and a blank counts as 0. **From Program** on the Zone row
    clears them all. Transfer reaches PHPP only; WUFI-Passive and METr receive supply and extract.
    A Zone with no Spaces shows an amber No Spaces row and exports with no iCFA, net volume or
-   ventilation.
+   ventilation. The Export tab warns about a Space drawn outside its Zone by more than a wall's
+   thickness: that of the thickest Wall Assembly in the Zone, or 0.5 m (20 in) where none is assigned.
 
 A Space outside the building's Group is not listed or exported. The Export tab names it. Check **Move the
 Space into the building** there to move it when you export; the export must have no blocking finding.
