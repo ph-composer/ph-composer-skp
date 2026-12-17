@@ -22,10 +22,11 @@ Ventilation and hot water systems attach after geometry finalization. Honeybee's
 recompute their piping and ducting geometry; roundoff in pipe lengths can change the truncated recirculation hours.
 
 Heat pumps: one record per (Building Segment's blended heat pump, served Zone) pair. Each becomes its own
-`PhHeatPumpRatedMonthly` under the Segment's identifier, with recirculation cooling when the blend cools, so every
-Room of one Segment carries an equal object and PHX keys one device. Its four cooling parameter sets take
-identifiers derived from it, so two exports of one Model write equal dictionaries. honeybee-ph reloads heat pumps
-sharing an identifier by keeping the last, so each row records its heat pump's digest, as hot water does.
+`PhHeatPumpRatedMonthly` under the Segment's identifier, with recirculation cooling when the blend cools and
+dehumidification where the Segment's settings leave it on, so every Room of one Segment carries an equal object and
+PHX keys one device. Its four cooling parameter sets take identifiers derived from it, so two exports of one Model
+write equal dictionaries. honeybee-ph reloads heat pumps sharing an identifier by keeping the last, so each row records
+its heat pump's digest, as hot water does.
 
 Electric heating: one record per (Electric Heater, served Zone) pair. Each becomes its own `PhHeatingDirectElectric`
 under the heater's id, with its Tag, coverage and `user_data`, so every Room one heater serves carries an equal object
@@ -482,12 +483,16 @@ def heat_pump(record: HeatPumpRecord) -> Any:
     recirculation.min_coil_temp = cooling.min_coil_temp_c
     recirculation.single_speed = cooling.single_speed
     recirculation.flow_rate_variable = cooling.flow_rate_variable
+    dehumidification = params.dehumidification
+    dehumidification.used = record.dehumidification.used
+    dehumidification.annual_COP = record.dehumidification.annual_cop
+    dehumidification.useful_heat_loss = record.dehumidification.useful_heat_loss
     return heat_pump
 
 
 class HeatPumpSection(Section[HeatPumpRecord, TranslatedHeatPump]):
     id = HEAT_PUMP_SECTION_ID
-    versions = frozenset({1})
+    versions = frozenset({2})
     object_type = TranslatedHeatPump
     requires = (ZONES,)
     attaches = Attachment(ROOM, lambda item: item.zone_id)
@@ -538,8 +543,9 @@ class HeatPumpSection(Section[HeatPumpRecord, TranslatedHeatPump]):
 
 def heat_pump_fields(heat_pump: Any) -> dict[str, JSONValue]:
     """What a row reports of its heat pump and conformance reads back: its identifier, heating coverage, COPs,
-    recirculation cooling and the digest of the whole."""
+    recirculation cooling, dehumidification and the digest of the whole."""
     recirculation = heat_pump.cooling_params.recirculation
+    dehumidification = heat_pump.cooling_params.dehumidification
     return {
         "system_identifier": heat_pump.identifier,
         "percent_coverage": heat_pump.percent_coverage,
@@ -549,6 +555,8 @@ def heat_pump_fields(heat_pump: Any) -> dict[str, JSONValue]:
         "capacity_kw": recirculation.capacity,
         "flow_rate_m3_hr": recirculation.flow_rate_m3_hr,
         "annual_cop": recirculation.annual_COP,
+        "dehumidification_used": dehumidification.used,
+        "dehumidification_cop": dehumidification.annual_COP,
         "digest": digest(heat_pump),
     }
 
@@ -561,6 +569,7 @@ def heat_pump_row(item: TranslatedHeatPump) -> dict[str, JSONValue]:
         "zone_name": item.zone_name,
         "segment": record.segment,
         "display_name": record.display_name,
+        "dehumidification_cop_entered": record.dehumidification.cop_entered,
         **heat_pump_fields(item.heat_pump),
     }
 

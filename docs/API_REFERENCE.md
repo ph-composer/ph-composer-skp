@@ -31977,7 +31977,7 @@ Example params:
 
 ### `ph_composer.mechanical.segment_heat_pump.get`
 
-One Building Segment's heat pump settings: the share of its space heating its blended heat pump covers, null while it takes what the Electric Heaters leave. Owner: `ph_composer.mechanical`.
+One Building Segment's heat pump settings: the share of its space heating its blended heat pump covers, null while it takes what the Electric Heaters leave, and its dehumidification. Owner: `ph_composer.mechanical`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 
@@ -32022,7 +32022,9 @@ Result:
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "heating_coverage"
+        "heating_coverage",
+        "dehumidification",
+        "dehumidification_cop"
       ],
       "properties": {
         "heating_coverage": {
@@ -32034,9 +32036,22 @@ Result:
           "maximum": 1,
           "x-unit": "fraction",
           "description": "The share of the Segment's space heating its blended heat pump covers; null, the default, for what its Electric Heaters leave."
+        },
+        "dehumidification": {
+          "type": "boolean",
+          "description": "Whether its blended heat pump dehumidifies while it cools; true, the default. One that does not cool never does."
+        },
+        "dehumidification_cop": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "description": "Its COP for dehumidification; null, the default, for Phius's 1.2."
         }
       },
-      "description": "The stored payload when it is understood, else the default."
+      "description": "The stored payload when it is understood, with the default for each field it leaves out, else the defaults."
     },
     "stored": {
       "type": "boolean",

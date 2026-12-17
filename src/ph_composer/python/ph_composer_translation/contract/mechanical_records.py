@@ -376,10 +376,32 @@ class RecirculationValues:
 
 
 @dataclass(frozen=True)
+class DehumidificationValues:
+    """The blend's dehumidification: used only when the blend cools and its Segment's settings leave it on, and whether
+    its COP was entered or is the default."""
+
+    used: bool
+    annual_cop: float
+    cop_entered: bool
+    useful_heat_loss: bool
+
+    @classmethod
+    def read(cls, raw: object, label: str) -> DehumidificationValues:
+        if not isinstance(raw, dict):
+            raise RecordError(f"{label} must be an object")
+        return cls(
+            flag(raw.get("used"), f"{label} used"),
+            positive(raw.get("annual_cop"), f"{label} annual_cop"),
+            flag(raw.get("cop_entered"), f"{label} cop_entered"),
+            flag(raw.get("useful_heat_loss"), f"{label} useful_heat_loss"),
+        )
+
+
+@dataclass(frozen=True)
 class HeatPumpRecord:
     """One (Building Segment's blended heat pump, Zone) pair: the blend's identifier and name, which every pair of
-    one Segment shares, its COPs at its two rating temperatures and its recirculation cooling, as Ruby worked them
-    out (`HeatPumpPlan`)."""
+    one Segment shares, its COPs at its two rating temperatures, its recirculation cooling and its dehumidification,
+    as Ruby worked them out (`HeatPumpPlan`)."""
 
     id: str
     zone_id: str
@@ -392,6 +414,7 @@ class HeatPumpRecord:
     cop_2: float
     ambient_temp_2_c: float
     cooling: RecirculationValues
+    dehumidification: DehumidificationValues
 
     @classmethod
     def read(cls, raw: Mapping[str, object]) -> HeatPumpRecord:
@@ -409,6 +432,7 @@ class HeatPumpRecord:
             positive(raw.get("cop_2"), f"{label} cop_2"),
             as_number(raw.get("ambient_temp_2_c"), f"{label} ambient_temp_2_c"),
             RecirculationValues.read(raw.get("cooling"), f"{label} cooling"),
+            DehumidificationValues.read(raw.get("dehumidification"), f"{label} dehumidification"),
         )
 
 
