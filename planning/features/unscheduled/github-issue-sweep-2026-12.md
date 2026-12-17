@@ -18,6 +18,9 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 - **Display:** the Mac stays unlocked for this run through `caffeinate -d -i -t 86400`; no setting was changed.
 - **SketchUp:** this session has the only seat for the day. App access and full-screen control were approved at
   09:28 EST and are kept until the last host step. Background clicks in the viewport and the panel both land.
+- **Installed size (2026-12-17, [#858](https://github.com/ph-composer/ph-composer-skp/issues/858)):** "raising the limit is fine. Approved."
+  The ceiling goes from 30,000,000 to 32,000,000 bytes and the baseline resets to 29,999,694, the size on `main` at
+  `9a6545b5`; the 2,500,000 growth allowance is unchanged. Keeping one copy of the repeated licence text stays a follow-up.
 
 ## Rules for this run
 
