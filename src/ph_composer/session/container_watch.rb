@@ -15,8 +15,9 @@ module PhComposer
     # The host events after which the set of containers may have changed.
     REDISCOVER = %i[session_created model_opened model_activated transaction_committed transaction_undone
                     transaction_redone].freeze
-    # The host events after which a collection can hold anything with no addition reported for it. No reading is
-    # kept until the next pass has found every collection again.
+    # The host events after which a collection can hold anything with no addition reported for it, and can be one
+    # SketchUp deleted and made again without the observer. No reading is kept until the next pass has observed every
+    # collection again.
     UNCERTAIN = %i[session_created model_opened model_activated transaction_undone transaction_redone].freeze
     DefinitionInventory = Struct.new(:by_instance, :placements)
     # One observer on every collection, as before the readings: nothing more is attached for them.
@@ -122,7 +123,7 @@ module PhComposer
     def discover
       @timer.cancel
       @doubted.clear
-      @uncertain = false
+      observe_anew if @uncertain
       found = {}
       observe_within(Records::RecordFree::ROOT, @session.model.entities, found)
       (@observed.keys - found.keys).each do |container_key|
@@ -179,6 +180,14 @@ module PhComposer
         definitions.placements[definition_id] ||= container.definition.instances.length
         inventory(definition_id, contents(container), found, definitions, scope)
       end
+    end
+
+    # Takes the observer off every collection, so the pass that follows puts it on each one it finds.
+    def observe_anew
+      observed = @observed
+      @observed = {}
+      @uncertain = false
+      observed.each_value { |entities| unobserve(entities) }
     end
 
     # The wrapper the observer was added through is kept, so it is the one later removed.

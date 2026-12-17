@@ -254,6 +254,23 @@ class RecordFreeTest < PhComposerTestCase
 
   # SketchUp reports nothing when a Model closes (context/SKETCHUP_HOST_BEHAVIOR.md); the session goes at the next read
   # of the registry, and with it every observer and every kept reading.
+  # A collection deleted and restored by Undo before the next pass has lost its observer.
+  def test_a_collection_restored_by_undo_is_observed_again
+    @model.start_operation("Erase", true)
+    @model.entities.delete(@site)
+    @model.commit_operation
+    @model.undo
+    UI.run_timers
+    site = @model.entities.to_a.find { |entity| entity.persistent_id == 9001 }
+    drawing = site.entities.to_a.first
+    values = drawing.entities.instance_variable_get(:@values)
+    warm
+    assert skipped?(site)
+    values[0] = zone("P").tap { |group| group.parent_entities = drawing.entities }
+    drawing.entities.instance_variable_get(:@observers).each { |item| item.onElementAdded(drawing.entities, values[0]) }
+    assert_includes zone_ids, "zon_PPPPPPPPPPPP"
+  end
+
   def test_a_closed_model_keeps_no_observer_and_no_reading
     collections = [@model.entities, @site.entities, @drawing.entities]
     watch = PhComposer::ContainerWatch.for(@session)
@@ -489,11 +506,9 @@ class RecordFreeTest < PhComposerTestCase
     end
   end
 
-  # The stub's Undo rebuilds every collection without its observers. SketchUp keeps them on a collection that
-  # survives, so they are attached again here, as the host has them.
+  # The stub's Undo makes every collection again without its observers, as SketchUp does a definition it restores.
   def random_undo(_random)
     @model.undo
-    PhComposer::ContainerWatch.for(@session).instance_variable_set(:@observed, {})
     UI.run_timers
   end
 
