@@ -439,6 +439,9 @@ walls, which Outdoors and Ground walls would be cut, made wholly Ground or Outdo
 `grade.*` or `target.*` reason: a `summary` of every wall and a page of `walls`. `ph_composer.zones.grade.get` answers
 the saved grade and any saved surface path that no longer resolves. A Face record may carry `grade`
 ([CONTRACTS.md](CONTRACTS.md), "Grade"). Both read only; the split itself comes with the action.
+Since API 1.162 `ph_composer.windows.export_preflight` warns `window_type.install_depth_zero` once, without blocking,
+counting the exported Window Types whose install depth in use, their own or the Model default, is 0
+([CONTRACTS.md](CONTRACTS.md), "Model settings").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

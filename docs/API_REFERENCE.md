@@ -141925,6 +141925,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `window_type.g_value_missing` | An element's Glazing has no g-value. |
 | `window_type.geometry_unavailable` | The Type's opening area cannot be calculated. |
 | `window_type.glazing_area_nonpositive` | An element's Frame widths leave no glazing area. |
+| `window_type.install_depth_zero` | Window Types export with an install depth of 0, their own or the Model default's. |
 | `window_type.install_unresolved` | No Psi-Install Type resolves for an element side. |
 | `window_type.no_glazed_elements` | Every element of the Type is empty. |
 | `window_type.operation_incomplete` | An element has no operation or no opening direction. |
@@ -142159,3 +142160,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.159 | 2026-12-17 | ph_composer.mechanical.locate takes photovoltaic_ids, and a mechanical preflight row about a readable photovoltaic Array carries locate with it, opening the panel's Photovoltaics table. |
 | 1.160 | 2026-12-17 | Split walls at grade, the read: ph_composer.zones.grade.plan answers which Outdoors and Ground walls a height or a selected surface would cut, make wholly Ground or Outdoors, or leave whole and why, with a summary and a page of walls; ph_composer.zones.grade.get answers the saved grade. The Face value grade and the codes grade.*. |
 | 1.161 | 2026-12-17 | Photovoltaic Arrays take location (on_site, off_site), onsite_method (entered, calculator) and offsite_kind (owned, community, virtual_ppa, recs); credited_kwh is null where METr works the credit out. The export section moves to version 2 with the three choices and their METr option numbers, and the preflight adds mechanical.pv_offsite_core and mechanical.pv_utilization_method. |
+| 1.162 | 2026-12-17 | ph_composer.windows.export_preflight warns window_type.install_depth_zero once, without blocking, counting the exported Window Types whose install depth in use is 0. |

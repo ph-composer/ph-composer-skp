@@ -26,7 +26,9 @@ class WindowExportTest < PhComposerTestCase
                                                           "ug_w_m2k" => 0.6, "g_value" => 0.5 } },
                   "psi_install_types" => { "psi_AAAAAAAAAAAA" => { "id" => "psi_AAAAAAAAAAAA", "name" => "Standard",
                                                                    "psi_w_mk" => 0.04 } } }
-    @settings = W::Settings::DEFAULTS.merge("default_psi_install_id" => "psi_AAAAAAAAAAAA")
+    # A default install depth above 0, so only the install depth tests see window_type.install_depth_zero.
+    @settings = W::Settings::DEFAULTS.merge("default_psi_install_id" => "psi_AAAAAAAAAAAA",
+                                            "default_install_depth_m" => 0.1)
     @group = @model.entities.add_group
     @face = @group.entities.add_face([[0, 0, 0], [8, 0, 0], [8, 0, 6], [0, 0, 6]].map { |p|
       Geom::Point3d.new(*p.map { |v| v / 0.0254 })
@@ -283,6 +285,59 @@ class WindowExportTest < PhComposerTestCase
       PhComposer::Export::Collection.build(@model, :run_id => "blocked", :contributors => [X::APERTURES])
     end
     assert_empty @model.operation_starts
+  end
+
+  def preflight_findings
+    request = PhComposer::HandlerRequest.new(:model => @model, :session => PhComposer::Sessions.for(@model),
+                                             :registry => PhComposer::Registry.current,
+                                             :engine => PhComposer::Records::Engine.new(
+                                               @model, PhComposer::Registry.current.catalog
+                                             ))
+    X.preflight(request).fetch("findings")
+  end
+
+  def install_depth_codes
+    preflight_findings.map { |row| row.fetch("code") }.select { |code| code == "window_type.install_depth_zero" }
+  end
+
+  # Whichever depth is in use, the Type's own or the Model default, a 0 warns once.
+  def test_an_install_depth_of_0_in_use_warns_once_by_type_and_a_depth_above_0_does_not
+    seed_export_records
+    assert_empty install_depth_codes
+    W::Settings::SERVICE.store.write(@model, @settings.merge("default_install_depth_m" => 0.0))
+    assert_equal ["window_type.install_depth_zero"], install_depth_codes
+    W::Types::KIND.store.write(@model, @type.merge("install_depth_m" => 0.15))
+    assert_empty install_depth_codes
+    W::Settings::SERVICE.store.write(@model, @settings)
+    W::Types::KIND.store.write(@model, @type.merge("install_depth_m" => 0.0))
+    assert_equal ["window_type.install_depth_zero"], install_depth_codes
+    @model.entities.clear!
+    assert_empty install_depth_codes
+  end
+
+  def test_the_install_depth_row_counts_exported_types_and_blocks_nothing
+    rows = [["wty_A", 0.0], ["wty_A", 0.0], ["wty_B", 0.0], ["wty_C", 0.2]].map do |type_id, depth|
+      { "type_id" => type_id, "install_depth_m" => depth }
+    end
+    row = X.install_depth_rows(rows).fetch(0)
+    assert_equal "2 Window Types export with an install depth of 0. Enter the Model's default install depth, " \
+                 "or one on each Type.", row.fetch("message")
+    assert_equal [false, nil], row.values_at("blocks_export", "object_id")
+    refute row.key?("blocks")
+    assert_match(/\A1 Window Type exports /, X.install_depth_rows(rows.first(1)).fetch(0).fetch("message"))
+    assert_empty X.install_depth_rows([])
+  end
+
+  # The warning changes nothing that exports: the Aperture keeps its depth of 0 and no exporter is blocked.
+  def test_an_install_depth_of_0_exports_unchanged_for_hbjson_and_metr
+    seed_export_records
+    W::Settings::SERVICE.store.write(@model, @settings.merge("default_install_depth_m" => 0.0))
+    findings = preflight_findings
+    assert_equal ["window_type.install_depth_zero"], findings.map { |row| row.fetch("code") }
+    assert_empty PhComposer::Export.exporter_blockers(findings, "metr")
+    extracted = PhComposer::Export::Collection.build(@model, :run_id => "depth", :contributors => [X::APERTURES])
+    assert_equal [0.0], extracted.document.fetch("sections").fetch(X::APERTURES).fetch("records")
+                                 .map { |row| row.fetch("install_depth_m") }
   end
 
   def test_empty_model_has_empty_window_sections_and_no_window_findings

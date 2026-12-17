@@ -935,6 +935,11 @@ ids themselves; read them back with `ph_composer.windows.types.elements.list`. A
 whole in `values` keeps the ids you give, and one that leaves a cell uncovered or overlaps is refused
 as `validation.failed`.
 
+A Window Type with no install depth of its own takes the Model's default, which starts at 0.
+`ph_composer.windows.export_preflight` warns once with `window_type.install_depth_zero`, counting the
+exported Window Types whose depth in use is 0. It blocks no export, and the depth exports as it is. Set
+the Model's default install depth, or one on each Type, to clear it.
+
 ### Shading
 
 Shading marks Faces, Groups and components as surfaces that shade the building: neighbouring

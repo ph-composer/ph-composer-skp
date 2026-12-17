@@ -1,7 +1,7 @@
 # Repeat PH-Navigator imports: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: Building. Stage states are in [README.md](README.md)
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#791](https://github.com/ph-composer/ph-composer-skp/issues/791)
 
@@ -119,6 +119,8 @@ Each is one PR through `pr-loop`. Every stage bumps the API minor version in `sh
 runs `make fixtures`.
 
 ### RI-01: install depth warning
+
+State: implemented in [PR #847](https://github.com/ph-composer/ph-composer-skp/pull/847).
 
 - `window_type.install_depth_zero` in `windows/codes.rb`, raised once per export by the Apertures preflight, with the
   number of exported Types at 0. It does not block.
