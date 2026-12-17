@@ -182,8 +182,8 @@ writes; a kind's local read is indexed once (`Resolver::Locals`); a compare coun
 
 ### RI-05: several resized Types
 
-State: rewritten 2026-12-17 after a spike on `main` at `9a6545b5` (nothing committed). Waits on Ed for RI-D28,
-"Where the joint fit runs" below. RI-06 does not depend on it and may go first: until RI-05 lands, an import with
+State: rewritten 2026-12-17 after a spike on `main` at `9a6545b5` (nothing committed). Ed chose option A for RI-D28,
+"Where the joint fit runs" below, on 2026-12-17. Ready to build. RI-06 does not depend on it and may go first: until RI-05 lands, an import with
 two changed, placed Types where either is resized still refuses with "Import one resized Window Type at a time".
 
 What the spike found, with RI-04's refusal removed:
@@ -212,12 +212,12 @@ The change, in three parts:
    other `TypeChangeStep` in the proposal at its planned outlines and leaving their old outlines out. Each member
    checks its own rows, so a refusal belongs to one Type. A Builder edit, `together: false`, keeps the
    constructor's check as it is today.
-3. **Naming and preview, by RI-D28.** The commit check refuses with `blocked_units`, the record kind and the Type's
-   id in its detail. With the recommended option, `Library::Import` runs `proposal.run_commit_checks!` after its last
+3. **Naming and preview, by RI-D28 (option A).** The commit check refuses with `blocked_units`, the record kind and
+   the Type's id in its detail. `Library::Import` runs `proposal.run_commit_checks!` after its last
    item, inside its own rescue, and names the refusal through `named(error, item)` for the item whose record is that
    Type. Preview and invoke then refuse alike. Remove `TypeLibrary.one_resized_type!` only once RI01 passes.
 
-Where the joint fit runs (RI-D28, for Ed):
+Where the joint fit runs (RI-D28; Ed chose A on 2026-12-17):
 
 | Option | Preview | Contract | Cost |
 | --- | --- | --- | --- |
