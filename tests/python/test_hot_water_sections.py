@@ -37,6 +37,14 @@ ZONE_B = "zon_BBBBBBBBBBBB"
 HWS_1 = "hws_FIXED0000005"
 H_E = "hwh_FIXED0000003"
 H_HP = "hwh_FIXED0000004"
+#: H-E as Ruby sends it with a UEF: the values it changes. A CO2e factor may be 0.
+RATED_HEATER: dict[str, Any] = {
+    "variant": "user_defined",
+    "performance_ratio": 1.05,
+    "source_energy_factor": 2.014,
+    "co2e_factor": 0,
+    "rating": {"kind": "uef_tank", "value": 0.93, "energy_factor": 0.95},
+}
 T1, T2, T3 = "hwt_FIXED0000007", "hwt_FIXED0000008", "hwt_FIXED0000009"
 
 
@@ -259,6 +267,32 @@ def test_tank_and_heater_user_data_ride_on_their_objects() -> None:
     assert run(value)["summary"]["publishable"] is False, "the reserved key is refused"
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [{"rating": None}, {"performance_ratio": 0}, {"source_energy_factor": None}, {"co2e_factor": -1}, {"cop_1": 2.0}],
+)
+def test_a_user_defined_heater_missing_a_value_blocks_its_pair(changes: dict[str, Any]) -> None:
+    value = document()
+    records(value)[0]["heaters"][0].update(RATED_HEATER | changes)
+    result = run(value)
+    assert result["summary"]["publishable"] is False
+    assert [row["code"] for row in result["findings"]] == ["object.unavailable"]
+
+
+def test_a_rated_heater_is_reported_with_its_rating_and_what_it_carries() -> None:
+    value = document()
+    for record in records(value):
+        record["heaters"][0].update(RATED_HEATER)
+    result = run(value)
+    assert result["summary"]["publishable"] is True, result["findings"]
+    check(result["canonical_model"], result, SECTIONS)
+    rating = {"kind": "uef_tank", "value": 0.93, "energy_factor": 0.95}
+    numbers = {"performance_ratio": 1.05, "source_energy_factor": 2.014, "co2e_factor": 0.0}
+    [first, second] = result[HOT_WATER_SECTION_ID]["hot_water"]
+    assert first["rated_heaters"] == [{"identifier": H_E, "display_name": "H-E", **rating, **numbers}]
+    assert first["rated_heaters"] == second["rated_heaters"]
+
+
 def test_the_golden_names_every_tank_and_heater_value_this_section_reads() -> None:
     """Ruby writes every Tank value and every Heater efficiency value, null where the variant takes none, so a name
     changed on one side fails here."""
@@ -267,7 +301,7 @@ def test_the_golden_names_every_tank_and_heater_value_this_section_reads() -> No
     assert set(record["tank_1"]) == identity | set(TANK_FIELDS)
     efficiency = {key for fields in VARIANT_FIELDS.values() for key in fields}
     for heater in record["heaters"]:
-        assert set(heater) == identity | {"variant", "percent_coverage", "in_conditioned_space"} | efficiency
+        assert set(heater) == identity | {"variant", "percent_coverage", "in_conditioned_space", "rating"} | efficiency
     assert set(TANK_ATTRIBUTES) == set(TANK_FIELDS) and set(HEATER_ATTRIBUTES) == efficiency
     assert set(HEATER_CLASSES) == set(VARIANT_FIELDS)
 

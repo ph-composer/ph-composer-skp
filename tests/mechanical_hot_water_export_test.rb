@@ -144,6 +144,76 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
     assert_equal [@ids.fetch("HWS-1")], hot_water(extraction).map { |pair| pair.fetch("item_id") }
   end
 
+  RATED = %w[variant performance_ratio source_energy_factor co2e_factor].freeze
+
+  # The factors are the Building Segment's own: its certification program's, or the numbers entered in their place.
+  def test_an_electric_heater_with_a_uef_exports_as_user_defined_with_its_segments_electricity_factors
+    reference
+    heater = @ids.fetch("H-E")
+    assert_equal ["electric", nil, nil, nil], exported_heater(heater).values_at(*RATED)
+    rate(heater, "uef_tank", 0.93)
+    row = exported_heater(heater)
+    assert_equal ["user_defined", 1.832, 680.0], row.values_at("variant", "source_energy_factor", "co2e_factor")
+    assert_in_delta 1.0523, row.fetch("performance_ratio"), 0.0001
+    assert_equal ["uef_tank", 0.93], row.fetch("rating").values_at("kind", "value")
+    certify("Main", "program" => "phius_2024_core")
+    assert_equal 2.014, exported_heater(heater).fetch("source_energy_factor")
+    certify("Main", "electricity_source_energy" => 2.5, "electricity_co2e_g_kwh" => 0)
+    assert_equal [2.5, 0.0], exported_heater(heater).values_at("source_energy_factor", "co2e_factor")
+    assert_empty preflight_rows
+  end
+
+  # Every Room of one System carries one equal system, so a rated heater cannot have each Segment's own factors.
+  def test_a_rated_heater_serving_segments_with_different_factors_blocks_the_export_and_the_preflight
+    reference("Annex")
+    heater = @ids.fetch("H-E")
+    code = M::Codes::HOT_WATER_FACTORS_DIFFER
+    blocked = -> { preflight_rows.select { |row| row.fetch("code") == code } }
+    certify("Annex", "program" => "phius_2024_core")
+    extract
+    assert_empty blocked.call, "a heater with no rating carries no factors"
+    rate(heater, "ef", 0.95)
+    assert_equal [[heater, true]], blocked.call.map { |row| row.values_at("object_id", "blocks_export") }
+    assert_equal({ "hot_water_heater_ids" => [heater] }, blocked.call.first.dig("locate", "params"))
+    error = assert_raises(PhComposer::Export::Blocked) { extract }
+    assert_equal code, error.code
+    assert_includes error.message, "Annex (source energy 2.014, CO2e 680 g/kWh), " \
+                                   "Main (source energy 1.832, CO2e 680 g/kWh)"
+    certify("Main", "program" => "phius_2024_core")
+    assert_empty blocked.call
+    factors = hot_water(extract).map { |pair| pair.dig("heaters", 0, "source_energy_factor") }
+    assert_equal [2.014, 2.014], factors
+  end
+
+  # Zones reports the unreadable Segment; a Tank with no slot still has its hot water row.
+  def test_an_unreadable_segment_leaves_the_other_hot_water_preflight_rows
+    reference("Annex")
+    rate(@ids.fetch("H-E"), "ef", 0.95)
+    tank = create(TANKS, "name" => "T4", "hot_water_system_id" => @ids.fetch("HWS-1"))
+    engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
+    kind = PhComposer::Certification::Segment::SEGMENT_KIND
+    annex = engine.ids(kind).map { |id| engine.find(kind, id) }.find { |record| record.fetch("name") == "Annex" }
+    engine.kind(kind).store.write(@model, annex.merge("schema_version" => 99))
+    codes = preflight_rows.map { |row| row.values_at("code", "object_id") }
+    assert_includes codes, ["mechanical.tank_unslotted", tank]
+    assert_empty codes.map(&:first) & ["record.unreadable", M::Codes::HOT_WATER_FACTORS_DIFFER]
+  end
+
+  def test_the_report_lists_each_rated_heater_once_per_segment_with_what_it_exports
+    heater = { "identifier" => "hwh_A", "display_name" => "EWH-1", "kind" => "uef_tank", "value" => 0.93,
+               "energy_factor" => 0.950297, "performance_ratio" => 1.052303, "source_energy_factor" => 2.014,
+               "co2e_factor" => 680.0 }
+    row = { "item_id" => "hws_A", "segment" => "Main", "display_name" => "HWS-1", "piping_calc_method" => nil,
+            "fixture_effectiveness" => nil, "fixture_effectiveness_value" => nil, "fixture_choice" => nil,
+            "rated_heaters" => [heater] }
+    html = report([row, row])
+    cells = "<td>Main</td><td>EWH-1</td><td>UEF 0.93, tank</td><td>0.9503</td><td>1.0523</td><td>2.014</td><td>680</td>"
+    assert_equal 1, html.scan(cells).length, html
+    assert_includes html, "takes no more than 0.96"
+    refute_includes report([row.merge("rated_heaters" => [heater.merge("kind" => "ef")])]), "takes no more than"
+    refute_includes report([row.merge("rated_heaters" => [])]), "Rated electric water heaters"
+  end
+
   # The Ventilator export claims the Serves payload for the feature; with no Ventilator at all, it still hands the
   # hot water section every Zone's slots.
   def test_a_model_with_no_ventilators_still_exports_its_hot_water
@@ -262,7 +332,8 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
   # One row per Building Segment, over the rows the Python section reports, and whether the setting was chosen.
   def test_the_report_gives_each_building_segments_fixtures_and_says_when_they_are_the_default
     row = { "item_id" => "hws_A", "segment" => "Main", "display_name" => "HWS-1", "piping_calc_method" => nil,
-            "fixture_effectiveness" => nil, "fixture_effectiveness_value" => nil, "fixture_choice" => nil }
+            "fixture_effectiveness" => nil, "fixture_effectiveness_value" => nil, "fixture_choice" => nil,
+            "rated_heaters" => [] }
     assert_includes report([row, row]),
                     "<td>Main</td><td>HWS-1</td><td>Low flow (0.95), the default, not a choice</td>"
     unit = row.merge("piping_calc_method" => 3, "fixture_effectiveness" => "low_flow")
@@ -378,6 +449,7 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
 
   def test_the_privacy_allowlist_admits_only_the_declared_rows
     row = X::RESULT_FIELDS.fetch("hot_water").to_h { |key| [key, key == "heater_identifiers" ? %w[a b] : "x"] }
+    row["rated_heaters"] = [X::RATED_HEATER_FIELDS.to_h { |key| [key, "x"] }]
     result = { "schema_version" => 1, "run_id" => "r", "state" => "complete",
                "summary" => { "objects" => 1, "unavailable" => 0, "findings" => 0, "publishable" => true },
                "sections" => [], "findings" => [], X::SECTION => { "hot_water" => [row] } }
@@ -409,6 +481,31 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
 
   def create(prefix, values)
     @ids[values.fetch("name")] = completed(invoke("#{prefix}.create", "values" => values)).fetch("id")
+  end
+
+  def rate(heater, kind, value)
+    completed(invoke("#{HEATERS}.update", "id" => heater, "expected_values" => {},
+                                          "values" => { "efficiency_rating" => kind,
+                                                        "efficiency_rating_value" => value }))
+  end
+
+  # One Heater as the first pair carries it.
+  def exported_heater(id)
+    hot_water(extract).first.fetch("heaters").find { |row| row.fetch("identifier") == id }
+  end
+
+  # Saves the named Building Segment's certification settings, `values` over the defaults.
+  def certify(name, values)
+    all = query("ph_composer.zones.options.all")
+    segment = all.fetch("building_segments").find { |row| row.dig("values", "name") == name }
+    kept = segment.fetch("values").slice("name", "colour")
+    default = all.fetch("default_segment_id")
+    payload = PhComposer::Certification::Segment::DEFAULTS.merge(values)
+    completed(invoke("ph_composer.zones.save_segment_settings",
+                     "id" => segment.fetch("id"), "values" => kept, "expected_values" => kept,
+                     "default" => default == segment.fetch("id"), "expected_default_segment_id" => default,
+                     "extension_payloads" => { PhComposer::Certification::Segment::NAMESPACE => payload },
+                     "expected_extension_data" => segment.fetch("extension_data", {})))
   end
 
   # One guarded update of a System, its guard what it stores now.
