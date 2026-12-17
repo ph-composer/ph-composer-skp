@@ -220,6 +220,8 @@ ships the published formulas and typed limits, and takes location values from th
      Spaces' floor area; the Lighting header's tooltip says iCFA and names EnergyPlus.
   2. Export METr: the Export report's "Floor area and volume for Program values" says a lighting density multiplies iCFA
      in METr and the gross floor area in EnergyPlus.
+  3. Load that METr file by hand (do not store it). The Zone's lighting rows give 5 W/m² over the Space's iCFA, the
+     number on screen, not over its unweighted floor. The round trip test checks what PHX writes, not what METr computes.
 
 - #769, on a model with a heat pump and an electric heater in one Segment (a copy of any multifamily model works):
   1. Zones tab, the Segment's settings, **Heat pump**: enter 50, Save. The Blended result reads 50 % (entered), the
