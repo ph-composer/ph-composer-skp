@@ -4432,6 +4432,13 @@ Values:
               "x-unit": "C",
               "description": "The outdoor temperature below which defrost runs."
             },
+            "has_summer_bypass": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+            },
             "in_conditioned_space": {
               "type": "boolean",
               "description": "Whether the unit sits inside the thermal envelope."
@@ -4515,6 +4522,13 @@ Values:
       "type": "number",
       "x-unit": "C",
       "description": "The outdoor temperature below which defrost runs."
+    },
+    "has_summer_bypass": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
     },
     "in_conditioned_space": {
       "type": "boolean",
@@ -31737,7 +31751,7 @@ Result:
             "enthalpy_controlled",
             "always"
           ],
-          "description": "The ventilation heat exchanger's summer bypass."
+          "description": "The summer heat recovery mode: when the ventilation system's heat recovery runs in summer. always: whatever the weather, for units with no bypass. temperature_controlled and enthalpy_controlled: bypassed when outdoor air helps. none: never. Whether a unit has a bypass is the Ventilator's has_summer_bypass."
         },
         "ventilation_system_ach": {
           "type": [
@@ -32643,6 +32657,13 @@ Result:
                         "x-unit": "C",
                         "description": "The outdoor temperature below which defrost runs."
                       },
+                      "has_summer_bypass": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                      },
                       "in_conditioned_space": {
                         "type": "boolean",
                         "description": "Whether the unit sits inside the thermal envelope."
@@ -32726,6 +32747,13 @@ Result:
                 "type": "number",
                 "x-unit": "C",
                 "description": "The outdoor temperature below which defrost runs."
+              },
+              "has_summer_bypass": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
               },
               "in_conditioned_space": {
                 "type": "boolean",
@@ -33151,6 +33179,13 @@ Result:
                         "x-unit": "C",
                         "description": "The outdoor temperature below which defrost runs."
                       },
+                      "has_summer_bypass": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ],
+                        "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                      },
                       "in_conditioned_space": {
                         "type": "boolean",
                         "description": "Whether the unit sits inside the thermal envelope."
@@ -33234,6 +33269,13 @@ Result:
                 "type": "number",
                 "x-unit": "C",
                 "description": "The outdoor temperature below which defrost runs."
+              },
+              "has_summer_bypass": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
               },
               "in_conditioned_space": {
                 "type": "boolean",
@@ -93506,7 +93548,7 @@ Example params:
 
 ### `ph_composer.mechanical.ventilators.create`
 
-Create one Ventilator. Unless values give them, its unit values take honeybee-ph's defaults: quantity 1, no heat recovery, 0.55 Wh/m3, frost protection on below -5 C, in conditioned space, and the subsoil heat exchanger and preheated intake temperature absent. Owner: `ph_composer.mechanical`.
+Create one Ventilator. Unless values give them, its unit values take honeybee-ph's defaults: quantity 1, no heat recovery, 0.55 Wh/m3, frost protection on below -5 C, in conditioned space, and the summer bypass, the subsoil heat exchanger and the preheated intake temperature absent. A unit with no summer bypass entered exports as having one. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Ventilator. Creates one version-owned definition.
 
@@ -93655,6 +93697,13 @@ Params:
                   "x-unit": "C",
                   "description": "The outdoor temperature below which defrost runs."
                 },
+                "has_summer_bypass": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                },
                 "in_conditioned_space": {
                   "type": "boolean",
                   "description": "Whether the unit sits inside the thermal envelope."
@@ -93738,6 +93787,13 @@ Params:
           "type": "number",
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
+        },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": "boolean",
@@ -93969,6 +94025,13 @@ Params:
                   "x-unit": "C",
                   "description": "The outdoor temperature below which defrost runs."
                 },
+                "has_summer_bypass": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                },
                 "in_conditioned_space": {
                   "type": "boolean",
                   "description": "Whether the unit sits inside the thermal envelope."
@@ -94070,6 +94133,13 @@ Params:
           ],
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
+        },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": [
@@ -94371,6 +94441,13 @@ Params:
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
         },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+        },
         "in_conditioned_space": {
           "type": [
             "boolean",
@@ -94539,6 +94616,13 @@ Params:
                   "x-unit": "C",
                   "description": "The outdoor temperature below which defrost runs."
                 },
+                "has_summer_bypass": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
+                },
                 "in_conditioned_space": {
                   "type": "boolean",
                   "description": "Whether the unit sits inside the thermal envelope."
@@ -94640,6 +94724,13 @@ Params:
           ],
           "x-unit": "C",
           "description": "The outdoor temperature below which defrost runs."
+        },
+        "has_summer_bypass": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the unit has a summer bypass, a mode that takes outdoor air around its heat recovery core. While absent it exports as true. When heat recovery runs in summer is the Building Segment's summer_bypass_mode."
         },
         "in_conditioned_space": {
           "type": [
@@ -134892,4 +134983,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.136 | 2026-12-16 | A piping run's display_name starts with its Piping group's name, as Unit A Trunk 1, in ph_composer.piping.schedule, findings and the export. Numbers count per group name and role, not per Hot Water System. Identifiers are unchanged. |
 | 1.137 | 2026-12-16 | Each Building Segment exports the source energy and CO2e factors of its certification program, where PHX's defaults were written before: grid electricity is 2.014 for Phius 2024, 1.832 for Phius 2021 and 2.8 for Phius 2018. The extension ph_composer.certification.segment gains a number per fuel to enter in their place and energy_factor_source, each of which a payload may leave out; ph_composer.certification.segment.get adds energy_factors, what the Segment exports; and certification.energy_factor_mismatch and certification.energy_factor_not_published are new. |
 | 1.138 | 2026-12-16 | Hot Water System records add optional fixture_effectiveness (standard_flow, low_flow or user_defined) and fixture_effectiveness_value, above 0 and up to 1. ph_composer.mechanical.hot_water_systems.list and .all and ph_composer.mechanical.preflight add mechanical.hot_water_fixtures_not_exported for a choice WUFI-Passive and METr do not get; mechanical.hot_water_method_mixed also covers Systems of one method with different fixtures; and the export's hot_water rows add segment, piping_calc_method, the fixtures written and fixture_choice. |
-| 1.139 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. adjacency_state stays current when a straight edge of a paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already had one. |
+| 1.139 | 2026-12-16 | Ventilator records add optional has_summer_bypass, whether the unit has a summer bypass; one with no value exports as having one. The export's ventilation rows add has_summer_bypass as written and summer_bypass_entered. The Building Segment's summer_bypass_mode is unchanged, and is described as the summer heat recovery mode it is. |
+| 1.140 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. adjacency_state stays current when a straight edge of a paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already had one. |

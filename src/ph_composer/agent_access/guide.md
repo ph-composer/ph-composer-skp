@@ -432,12 +432,14 @@ values: `basis` (`n50`, air changes per hour at 50 Pa, or `q50`, m³/h per m² o
 
 Each Building Segment carries its mechanical settings as the `ph_composer.mechanical.segment` payload, six
 values: `mechanical_cooling` (true or false), `mech_room_temp_c` (the mechanical room temperature in °C),
-`summer_bypass_mode` (`none`, `temperature_controlled`, `enthalpy_controlled`, `always`), and the summer air
+`summer_bypass_mode` (`none`, `temperature_controlled`, `enthalpy_controlled`, `always`), which the panel calls
+Summer heat recovery and which says when heat recovery runs in summer, `always` for units with no bypass (whether
+a unit has one is its Ventilator's `has_summer_bypass`), and the summer air
 changes per hour `ventilation_system_ach` (0 or more, or null for none entered), `daytime_window_ach` and
 `nighttime_window_ach` (each 0 or more).
 
 1. Read one Segment's values with `ph_composer.mechanical.segment.get` and its `id`. A Segment with no payload
-   reads honeybee-ph's defaults (no mechanical cooling, 20 °C, bypass always, no ventilation system rate, both
+   reads honeybee-ph's defaults (no mechanical cooling, 20 °C, heat recovery always, no ventilation system rate, both
    window rates 0) with `stored` false; check `extension_status` as for Phius certification.
 2. Write them with `ph_composer.zones.save_segment_settings`, all six in
    `extension_payloads["ph_composer.mechanical.segment"]`. A missing or extra field, a value of the wrong type,
@@ -1016,7 +1018,13 @@ with `ph_composer.mechanical.ventilators.create`, giving at least `name` (shown 
 takes its default: `quantity` 1, `sensible_heat_recovery` and `latent_heat_recovery` 0 (fractions from 0
 to 1), `electric_efficiency_wh_m3` 0.55 Wh/m³, `frost_protection_reqd` true,
 `temperature_below_defrost_used_c` -5 °C and `in_conditioned_space` true. `manufacturer`, `model`,
-`subsoil_heat_exchange_efficiency` and `preheated_intake_temperature_c` stay absent until you give them.
+`has_summer_bypass`, `subsoil_heat_exchange_efficiency` and `preheated_intake_temperature_c` stay absent until you
+give them.
+Set `has_summer_bypass` from the unit's datasheet, where a bypass is often called an economizer mode or free
+cooling: true when the unit can take outdoor air around its heat recovery core, false when it cannot. Until you
+set it, the unit exports as having one. WUFI-Passive and METr store the opposite, as "No summer bypass feature".
+When heat recovery runs in summer is a separate value, the Building Segment's `summer_bypass_mode` (see
+"Mechanical settings"): leave it at `always` where no unit of the Segment has a bypass.
 A recovery fraction outside 0 to 1, a negative efficiency or a `quantity` below 1 is refused and nothing
 is written.
 
@@ -1093,8 +1101,10 @@ reloads one system for them and PHX makes one device.
    `system_identifier`, `unit_identifier` and the unit's values. In the HBJSON, each of those Rooms
    has `properties.ph_hvac.ventilation_system` with that `identifier` and `sys_type` 1, and its
    `ventilation_unit` with the unit identifier and the Ventilator's values. The report's
-   "Mechanical: Ventilators" section lists each Ventilator with the Zones it serves, its electric
-   efficiency in Wh/m³, or W/cfm when the report is in IP units.
+   "Mechanical: Ventilators" section lists each Ventilator with the Zones it serves, its summer bypass,
+   "(not entered)" when nobody has set it, and its electric
+   efficiency in Wh/m³, or W/cfm when the report is in IP units. In the result, `summer_bypass_entered` says the
+   same beside `has_summer_bypass`.
 
 ### Mechanical: hot water
 

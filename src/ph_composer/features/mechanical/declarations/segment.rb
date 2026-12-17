@@ -13,7 +13,12 @@ module PhComposer
         "mechanical_cooling" => { "type" => "boolean", "description" => "Whether the Segment has mechanical cooling." },
         "mech_room_temp_c" => { "type" => "number", "description" => "The mechanical room temperature, in C." },
         "summer_bypass_mode" => { "type" => "string", "enum" => SegmentSettings::BYPASS_MODES,
-                                  "description" => "The ventilation heat exchanger's summer bypass." },
+                                  "description" => "The summer heat recovery mode: when the ventilation " \
+                                                   "system's heat recovery runs in summer. always: whatever the " \
+                                                   "weather, for units with no bypass. temperature_controlled and " \
+                                                   "enthalpy_controlled: bypassed when outdoor air helps. none: " \
+                                                   "never. Whether a unit has a bypass is the Ventilator's " \
+                                                   "has_summer_bypass." },
         "ventilation_system_ach" => { "type" => %w[number null], "minimum" => 0,
                                       "description" => "The ventilation system's summer air changes per hour; null " \
                                                        "for none entered." },

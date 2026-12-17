@@ -68,7 +68,7 @@ moved them from PHX 1.61.9 and honeybee-ph 1.33.77 to 1.61.22 and 1.33.86, which
 | Order | Issue | Upstream part | Priority | State |
 | --- | --- | --- | --- | --- |
 | B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): the pins moved, and the distribution's value follows the trunks in METr and WUFI-Passive. Upstream [PHX#227](https://github.com/PH-Tools/PHX/pull/227), 1.61.16 |
-| B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Upstream merged: [honeybee_ph#159](https://github.com/PH-Tools/honeybee_ph/pull/159) (1.33.81) and [PHX#228](https://github.com/PH-Tools/PHX/pull/228) (1.61.17); pins moved. Open here until the panel has the field |
+| B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Upstream merged: [honeybee_ph#159](https://github.com/PH-Tools/honeybee_ph/pull/159) (1.33.81) and [PHX#228](https://github.com/PH-Tools/PHX/pull/228) (1.61.17); pins moved. Here, [PR #819](https://github.com/ph-composer/ph-composer-skp/pull/819): **Summer bypass** on a Ventilator, in the panel and through Agent Access, exported to METr and WUFI-Passive and listed in the Export report; the Building Segment's mode now reads **Summer heat recovery** |
 | B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18); pins moved. Here, [PR #811](https://github.com/ph-composer/ph-composer-skp/pull/811): Phius 2024 CORE and ZERO in the certification settings, in the panel and through Agent Access, exported to METr as 9 and 10 and named in the Export report. Each program's facts are in `features/certification/program.rb`, for B6 to read |
 | B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Upstream merged: [honeybee_ph#162](https://github.com/PH-Tools/honeybee_ph/pull/162) (1.33.83) and [PHX#231](https://github.com/PH-Tools/PHX/pull/231) (1.61.20), a user-defined heater with its own performance ratio and fuel factors; pins moved. Here: the entered UEF becomes EF first, for an electric tank |
 | B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): METr gets the climate's name for every Building Segment, and a climate the export does not write has none. Upstream [PHX#230](https://github.com/PH-Tools/PHX/pull/230), 1.61.19. Open until the name is seen in METr |
@@ -110,6 +110,11 @@ ships the published formulas and typed limits, and takes location values from th
 | #774 | The class default stays on | It is public API; only models read from HBJSON change |
 | #771 | A ventilator without the new value exports as having a bypass, as before | Old files must not change |
 | #771 | Units merged into one device have a bypass only if every unit does | The export must not claim a bypass some units lack |
+| #771 | A new Ventilator has no value, like an existing one: the table reads Yes (default), the Export report Yes (not entered), and it exports as having a bypass | A value written for the user would read as one somebody checked (as #783) |
+| #771 | No finding for a Ventilator with no value | It would add a row to every existing Model, and the table and the Export report already say it. The user guide and the agent guide say to set No for a unit without one |
+| #771 | The Building Segment's **Summer bypass** is now **Summer heat recovery**, its options Always, Temperature-controlled bypass, Enthalpy-controlled bypass and None | Under the old label Always read as always bypassing and means the opposite. The options read as they do in the 2024 Guidebook, 1.4.4.10 |
+| #771 | Its stored name stays `summer_bypass_mode` | It is the name in honeybee-ph, PHX and the HBJSON. Settings are stored whole, so a new name would make every saved Segment's settings invalid and stop its Model's export until they are entered again |
+| #771 | No finding where a Segment's mode and its units' bypass disagree | Not in the issue. The guides say to keep Always where no unit has a bypass |
 | #769 | The heat pump's share is its own Segment extension, shown as a **Heat pump** section under Mechanical in the Segment settings | The heat pump export has to read it, and the Mechanical settings export already reads the heat pump export |
 | #769 | A Segment whose heaters cover 100% or more exports its heat pump at 0% heating, with a warning | A new heater starts at 100%, so the heat pump would otherwise lose its heating unseen |
 | #769 | A Segment with no heating device gets no warning | Nothing there sets a coverage, and a new model would warn on every Segment |
@@ -250,6 +255,15 @@ ships the published formulas and typed limits, and takes location values from th
      3 and `hwfeW` 0.9. Clear the choice and export again: Low flow (0.95), the default, not a choice; 2 and 0.95.
   4. Load a METr file exported with Standard flow (do not store it). METr shows Standard flow, and the effectiveness it
      shows or calculates with is 1.0.
+- #771, on a synthetic model with two Ventilators, each serving a Zone:
+  1. Mechanical tab, **Ventilation**, **Ventilators**: **Summer bypass** reads Yes (default) on both. Set the first to No.
+     `ph_composer.mechanical.ventilators.list` gives it `has_summer_bypass` false and the second none. One Undo returns
+     Yes (default) and one Redo brings No back.
+  2. In the Segment's settings, **Mechanical**, the mode is labelled **Summer heat recovery** and reads Always.
+  3. Export HBJSON and METr. The report's Ventilators section reads No and Yes (not entered), and the METr file has
+     `noSByP` true on the first unit and false on the second.
+  4. Open a model saved before this change that has Ventilators and saved mechanical settings: both read as before, and
+     it exports.
 
 - #787, before its PR merges, in a new unsaved file with `tools/examples/authoring/cut_walkthrough.rb` loaded:
   1. For each key of `CutWalkthrough::PLATES`: `setup_plates(name)`, then in a later call `solve_plates(name)`. Each

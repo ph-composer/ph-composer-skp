@@ -175,7 +175,7 @@ to create the Groups and preserve the original Face identities.
    floors**: every full-height floor, a basement included), its **Airtightness**
    (the blower-door result as n50 or q50, and the wind exposure), read its **Comfort** set points,
    which come from its Zones' Programs, set its **Mechanical** settings (whether the building has
-   mechanical cooling, the mechanical room temperature, and the summer bypass and summer air changes), and
+   mechanical cooling, the mechanical room temperature, **Summer heat recovery** and the summer air changes), and
    set its **Heat pump** heating coverage when the share its electric heaters leave is not the one you want.
    Save writes every section in one Undo step. With no blower-door result, the Zones keep their
    Program's infiltration. The export checks warn when mechanical cooling is switched on and no heat
@@ -359,7 +359,11 @@ Hot water flow stays in L/h per m².
 2. **+ New Ventilator** asks for a Tag; every other value starts at its default (0.55 Wh/m³, frost
    protection on below -5 °C, in conditioned space). Edit any value in its cell: Enter or leaving the cell
    applies it as one Undo step. Recovery efficiencies are fractions from 0 to 1. Electric efficiency
-   reads in Wh/m³, or W/cfm in IP.
+   reads in Wh/m³, or W/cfm in IP. **Summer bypass** says whether the unit can take outdoor air around its
+   heat recovery core in summer, which datasheets also call an economizer mode or free cooling. Until you
+   choose, it reads Yes (default), and the unit exports as having one, so set it to No for a unit without
+   one. When heat recovery runs in summer is a separate choice, **Summer heat recovery** in the Building
+   Segment's settings: keep it at Always where no unit has a bypass.
 3. Click a row's **Serves** cell to choose its Zones. Zones are listed under their Building Segments, and a
    Segment's checkbox takes all of its Zones. A Zone another Ventilator serves says so; assigning it asks
    first and then **Replace and assign** moves it. Zones you uncheck are cleared. Each Zone has one

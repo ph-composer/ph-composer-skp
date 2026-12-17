@@ -99,6 +99,7 @@ def test_the_base_case_reloads_two_distinct_ventilators_with_the_records_values(
         )
         assert unit.subsoil_heat_exchange_efficiency == row["subsoil_heat_exchange_efficiency"]
         assert unit.preheated_intake_temperature_c is None
+        assert unit.has_summer_bypass is row["has_summer_bypass"]
     assert by_room[ZONE_B].ventilation_unit.subsoil_heat_exchange_efficiency == 0.2
 
 
@@ -158,6 +159,7 @@ def test_one_item_carrying_two_identifiers_across_its_rooms_fails_conformance() 
         ("sensible_heat_recovery", 1.2),
         ("quantity", 0),
         ("frost_protection_reqd", "yes"),
+        ("has_summer_bypass", None),
         ("electric_efficiency_wh_m3", -1),
     ],
 )

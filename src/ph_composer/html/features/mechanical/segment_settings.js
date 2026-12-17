@@ -1,6 +1,6 @@
 /* The Mechanical section of the Building Segment settings dialog (context/EXTENSIBILITY.md, "Building Segment
    settings"): whether the Segment has mechanical cooling, its mechanical room temperature, and its summer ventilation,
-   the heat recovery bypass and three air change rates. It edits a draft of its namespace's payload, which Zones' Save
+   when heat recovery runs and three air change rates. It edits a draft of its namespace's payload, which Zones' Save
    sends with the dialog's other sections in one Undo step; the mechanical feature's validator checks it there too. A
    Segment with no settings shows the defaults, and Save sends all six once the user changes one. The values and
    defaults are Ruby's (features/mechanical/segment/settings.rb); this file labels them, shows the room temperature in
@@ -12,8 +12,11 @@ PhComposerUI.define("features/mechanical/segment_settings", ["panel", "workspace
 function (panel, ui, units, preferences, numbers, fields) {
   "use strict";
   var NAMESPACE = "ph_composer.mechanical.segment";
-  var BYPASS_MODES = [["none", "None"], ["temperature_controlled", "Temperature controlled"],
-    ["enthalpy_controlled", "Enthalpy controlled"], ["always", "Always"]];
+  // When heat recovery runs in summer, named apart from a Ventilator's Summer bypass, which says whether a unit can
+  // bypass at all. "always" never bypasses.
+  var RECOVERY = "Summer heat recovery";
+  var BYPASS_MODES = [["none", "None"], ["temperature_controlled", "Temperature-controlled bypass"],
+    ["enthalpy_controlled", "Enthalpy-controlled bypass"], ["always", "Always"]];
   var DEFAULTS = { mechanical_cooling: false, mech_room_temp_c: 20.0, summer_bypass_mode: "always",
     ventilation_system_ach: null, daytime_window_ach: 0.0, nighttime_window_ach: 0.0 };
   // Each air change rate in the order shown, with its label and whether it may be left blank.
@@ -120,7 +123,7 @@ function (panel, ui, units, preferences, numbers, fields) {
 
       part.appendChild(ui.element("p", "phc-zone-option-help", SUMMER));
       var bypass = ui.element("select");
-      bypass.setAttribute("aria-label", "Summer bypass");
+      bypass.setAttribute("aria-label", RECOVERY);
       BYPASS_MODES.forEach(function (pair) {
         var option = ui.element("option", "", pair[1]);
         option.value = pair[0];
@@ -129,7 +132,7 @@ function (panel, ui, units, preferences, numbers, fields) {
       bypass.value = draft.summer_bypass_mode;
       bypass.disabled = disabled;
       bypass.addEventListener("change", function () { draft.summer_bypass_mode = bypass.value; context.changed(); });
-      part.appendChild(row("Summer bypass", bypass));
+      part.appendChild(row(RECOVERY, bypass));
 
       RATES.forEach(function (entry) {
         var key = entry[0], value = draft[key];
@@ -142,7 +145,7 @@ function (panel, ui, units, preferences, numbers, fields) {
       var problems = [];
       if (typeof draft.mechanical_cooling !== "boolean") problems.push("Switch mechanical cooling on or off.");
       if (temperature(draft.mech_room_temp_c) === undefined) problems.push("Enter the mechanical room temperature.");
-      if (!offered(draft.summer_bypass_mode)) problems.push("Choose a summer bypass.");
+      if (!offered(draft.summer_bypass_mode)) problems.push("Choose the summer heat recovery.");
       RATES.forEach(function (entry) {
         var value = rate(draft[entry[0]]);
         if (value === undefined || (value === null && !entry[2])) {

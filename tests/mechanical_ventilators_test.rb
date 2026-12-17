@@ -54,7 +54,7 @@ class MechanicalVentilatorsTest < PhComposerTestCase
     assert_equal record, engine.find(KIND, id)
   end
 
-  def test_a_new_ventilator_takes_the_defaults_and_leaves_both_optional_fields_absent
+  def test_a_new_ventilator_takes_the_defaults_and_leaves_the_optional_fields_absent
     values = row(create("name" => " ERV-1 ")).fetch("values")
     assert_equal({ "name" => "ERV-1", "notes" => "", "datasheet_links" => [], "source" => { "kind" => "manual" },
                    "quantity" => 1, "sensible_heat_recovery" => 0.0, "latent_heat_recovery" => 0.0,
@@ -74,6 +74,18 @@ class MechanicalVentilatorsTest < PhComposerTestCase
     outcome = invoke("update", "id" => id, "values" => { "quantity" => nil }, "expected_values" => {})
     assert_equal %w[refused validation.failed], outcome.values_at("status", "code"), outcome.inspect
     assert_equal revision, @session.revision
+  end
+
+  # A Ventilator stored before the field existed has no value, so the panel's and an agent's first edit is guarded by
+  # null.
+  def test_a_summer_bypass_is_entered_over_no_value_and_a_null_clears_it
+    id = create("name" => "ERV-1")
+    update!(id, { "has_summer_bypass" => false }, { "has_summer_bypass" => nil })
+    assert_equal false, row(id).dig("values", "has_summer_bypass")
+    update!(id, { "has_summer_bypass" => nil }, { "has_summer_bypass" => false })
+    refute row(id).fetch("values").key?("has_summer_bypass")
+    outcome = invoke("update", "id" => id, "values" => { "has_summer_bypass" => "yes" }, "expected_values" => {})
+    assert_equal %w[refused params.invalid], outcome.values_at("status", "code"), outcome.inspect
   end
 
   def test_out_of_range_values_refuse_and_write_nothing
