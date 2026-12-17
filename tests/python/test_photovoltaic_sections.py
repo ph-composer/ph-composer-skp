@@ -77,7 +77,9 @@ def test_each_record_builds_one_photovoltaic_device_under_its_arrays_id() -> Non
         roof.utilization_factor,
         roof.user_data,
     ) == (ROOF_SOUTH, "Roof south (8.4 kW, Sonnwerk)", 8.4, 10200.0, 0.75, {"maker_ref": "PV-ROOF"})
-    assert (roof.location_type, roof.onsite_utilization_type, roof.offsite_utilization_type) == (None, None, None)
+    assert (roof.location_type, roof.onsite_utilization_type, roof.offsite_utilization_type) == (1, 1, 1), (
+        "on site with an entered factor, the off-site kind that does not apply as its first option"
+    )
     assert (by_id[ANNEX_ROOF].array_size, by_id[ANNEX_ROOF].display_name) == (0.0, "Annex roof")
 
 
@@ -138,6 +140,11 @@ def test_another_renewable_device_on_a_room_is_not_this_sections_to_refuse() -> 
         ("capacity_kw", -1.0),
         ("display_name", ""),
         ("user_data", []),
+        ("location", "roof"),
+        ("location", None),
+        ("onsite_method", None),
+        ("onsite_method", "typed"),
+        ("offsite_kind", "owned"),
     ],
 )
 def test_a_bad_record_value_is_a_record_error_that_blocks_its_array(key: str, bad: object) -> None:
@@ -151,3 +158,16 @@ def test_a_bad_record_value_is_a_record_error_that_blocks_its_array(key: str, ba
         records(value)[0]["id"],
         True,
     )
+
+
+def test_an_off_site_record_takes_a_kind_and_no_on_site_method() -> None:
+    value = document()
+    records(value)[0].update(location="off_site", onsite_method=None, offsite_kind="recs", utilization_factor=1.0)
+    built = translate(value, SECTIONS).results[PHOTOVOLTAIC_SECTION_ID].objects
+    device = cast(TranslatedPhotovoltaic, built[records(value)[0]["id"]]).device
+    assert (device.location_type, device.onsite_utilization_type, device.offsite_utilization_type) == (2, 1, 4)
+    for key, bad in (("offsite_kind", None), ("onsite_method", "entered")):
+        tampered = document()
+        records(tampered)[0].update(location="off_site", onsite_method=None, offsite_kind="recs")
+        records(tampered)[0][key] = bad
+        assert run(tampered)["summary"]["publishable"] is False, key

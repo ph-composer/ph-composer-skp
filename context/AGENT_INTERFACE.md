@@ -427,6 +427,12 @@ warns `mechanical.pv_incomplete`, `mechanical.pv_capacity_missing` and `mechanic
 `mechanical.pv_across_segments` ([CONTRACTS.md](CONTRACTS.md), "Mechanical equipment").
 Since API 1.159 `ph_composer.mechanical.locate` takes `photovoltaic_ids`, and a preflight row about a readable Array
 carries `locate` with it, opening the panel's Photovoltaics table narrowed to the Array.
+Since API 1.161 an Array takes `location`, `onsite_method` and `offsite_kind`: an on-site Array's factor is entered or
+worked out by METr's PV utilization calculator, and an off-site Array's kind says how METr credits it. A calculator or
+off-site Array exports a factor of 1.0 and reads `credited_kwh` null; an off-site Array with no kind warns
+`mechanical.pv_incomplete`. The photovoltaic export section is version 2, and its rows carry the three choices and the
+device's METr option numbers. The preflight warns `mechanical.pv_offsite_core` and `mechanical.pv_utilization_method`
+from the Building Segment's certification program and category ([CONTRACTS.md](CONTRACTS.md), "Mechanical equipment").
 Since API 1.160 `ph_composer.zones.grade.plan` reads, for a grade (`{ "height_m": n }` or `{ "surface": [path, ...] }`,
 the selected Faces, Groups or components outside every Zone) and optional checked `zones`, `exempt` and `include`
 walls, which Outdoors and Ground walls would be cut, made wholly Ground or Outdoors, left out, or left whole with a

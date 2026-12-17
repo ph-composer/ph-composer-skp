@@ -30,8 +30,10 @@ module PhComposer
                                             "and cooling over 200 kW; and a Building Segment whose " \
                                             "mechanical cooling switch disagrees with its blended heat pump, or " \
                                             "whose heating coverage is not 100%; and a photovoltaic Array with " \
-                                            "no production or factor, no capacity, no Building Segment with an " \
-                                            "exported Zone, or in two Building Segments (blocking).",
+                                            "no production, no entered factor or no off-site kind, no capacity, " \
+                                            "no Building Segment with an exported Zone, in two Building Segments " \
+                                            "(blocking), off site on a CORE program, or with a utilization " \
+                                            "method its Segment's program does not ask for.",
                             :refuses => [], :params => Shapes::NONE,
                             :result => PhComposer::Export::PREFLIGHT_RESULT, :examples => [{}]) do |request|
           call(request)

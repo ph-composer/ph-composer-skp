@@ -54,8 +54,12 @@ class MechanicalPhotovoltaicExportTest < PhComposerTestCase
     assert_equal ["Annex roof", zone_id("C"), "Annex", 0.0],
                  rows.fetch(annex).values_at("display_name", "zone_id", "segment", "capacity_kw"),
                  "a blank capacity exports as 0 and adds nothing to the name"
-    assert_equal [["mechanical.pv_capacity_missing", annex]], notes(extraction)
-    assert_equal notes(extraction), preflight_rows.map { |row| row.values_at("code", "object_id") }
+    assert_equal [roof, "on_site", "entered", nil],
+                 rows.fetch(roof).values_at("identifier", "location", "onsite_method", "offsite_kind")
+    assert_equal [["mechanical.pv_capacity_missing", annex]] +
+                 [annex, carport, roof].sort.map { |id| ["mechanical.pv_utilization_method", id] },
+                 notes(extraction).sort, "both Segments are residential on Phius 2021 CORE: it asks for the calculator"
+    assert_equal notes(extraction).sort, preflight_rows.map { |row| row.values_at("code", "object_id") }.sort
     write_or_compare(GOLDEN, stable(extraction.document))
     write_or_compare(RESULT_FIELDS, X::RESULT_FIELDS)
   end
@@ -124,23 +128,37 @@ class MechanicalPhotovoltaicExportTest < PhComposerTestCase
                     ["mechanical.pv_across_segments", roof, true]
   end
 
-  def test_the_report_lists_each_array_with_its_credited_production_and_each_segments_total
+  def test_the_report_lists_each_array_with_its_location_utilization_and_credited_production_by_segment
+    entered = { "location" => "on_site", "onsite_method" => "entered", "offsite_kind" => nil }
     result = { X::SECTION => { "photovoltaics" => [
       { "building_segment_id" => "bsg_M", "segment" => "Main", "display_name" => "Roof south (8.4 kW, Sonnwerk)",
-        "id" => "a", "capacity_kw" => 8.4, "annual_production_kwh" => 10_200.0, "utilization_factor" => 0.75 },
+        "id" => "a", "capacity_kw" => 8.4, "annual_production_kwh" => 10_200.0, "utilization_factor" => 0.75 }
+        .merge(entered),
       { "building_segment_id" => "bsg_M", "segment" => "Main", "display_name" => "Carport 6 kW", "id" => "b",
-        "capacity_kw" => 6.0, "annual_production_kwh" => 7000.0, "utilization_factor" => 1.0 },
+        "capacity_kw" => 6.0, "annual_production_kwh" => 7000.0, "utilization_factor" => 1.0 }.merge(entered),
       { "building_segment_id" => "bsg_A", "segment" => "Annex", "display_name" => "Annex roof", "id" => "c",
-        "capacity_kw" => 0.0, "annual_production_kwh" => 3000.0, "utilization_factor" => 0.5 }
+        "capacity_kw" => 0.0, "annual_production_kwh" => 3000.0, "utilization_factor" => 0.5 }.merge(entered),
+      { "building_segment_id" => "bsg_A", "segment" => "Annex", "display_name" => "Annex garage", "id" => "d",
+        "capacity_kw" => 2.0, "annual_production_kwh" => 2000.0, "utilization_factor" => 1.0,
+        "location" => "on_site", "onsite_method" => "calculator", "offsite_kind" => nil },
+      { "building_segment_id" => "bsg_O", "segment" => "Off", "display_name" => "Solar farm", "id" => "e",
+        "capacity_kw" => 50.0, "annual_production_kwh" => 60_000.0, "utilization_factor" => 1.0,
+        "location" => "off_site", "onsite_method" => nil, "offsite_kind" => "community" }
     ] } }
     html, = M::PhotovoltaicReport.report(result.fetch(X::SECTION), "SI")
     assert_includes html, "<h2>Photovoltaics</h2>"
     cells = html.scan(%r{<tr>(.*?)</tr>}).flatten.drop(1).map { |row| row.scan(%r{<td>(.*?)</td>}).flatten }
-    assert_equal [["Annex", "Annex roof", "None", "3000 kWh/yr", "50%", "1500 kWh/yr"],
-                  ["Annex", "Total", "", "3000 kWh/yr", "", "1500 kWh/yr"],
-                  ["Main", "Carport 6 kW", "6 kW", "7000 kWh/yr", "100%", "7000 kWh/yr"],
-                  ["Main", "Roof south (8.4 kW, Sonnwerk)", "8.4 kW", "10,200 kWh/yr", "75%", "7650 kWh/yr"],
-                  ["Main", "Total", "", "17,200 kWh/yr", "", "14,650 kWh/yr"]], cells
+    on_site = ["On-site", "Entered factor"]
+    in_metr = M::PhotovoltaicReport::IN_METR
+    assert_equal [["Annex", "Annex garage", "2 kW", "2000 kWh/yr", "On-site", "PV utilization calculator", in_metr,
+                   in_metr],
+                  ["Annex", "Annex roof", "None", "3000 kWh/yr", *on_site, "50%", "1500 kWh/yr"],
+                  ["Annex", "Total", "", "5000 kWh/yr", "", "", "", ""],
+                  ["Main", "Carport 6 kW", "6 kW", "7000 kWh/yr", *on_site, "100%", "7000 kWh/yr"],
+                  ["Main", "Roof south (8.4 kW, Sonnwerk)", "8.4 kW", "10,200 kWh/yr", *on_site, "75%", "7650 kWh/yr"],
+                  ["Main", "Total", "", "17,200 kWh/yr", "", "", "", "14,650 kWh/yr"],
+                  ["Off", "Solar farm", "50 kW", "60,000 kWh/yr", "Off-site", "Community", in_metr, in_metr],
+                  ["Off", "Total", "", "60,000 kWh/yr", "", "", "", ""]], cells
   end
 
   def test_a_segment_list_naming_an_array_not_in_the_model_blocks_and_an_unreadable_array_blocks_as_unreadable
