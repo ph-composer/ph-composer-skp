@@ -42,7 +42,7 @@ module PhComposer
         def missing(scope, paths)
           paths.reject do |path|
             entities = OccurrencePath.along(scope, path)
-            entities && usable_refusal?(scope.site_path_refusal(entities))
+            entities && usable?(scope, entities)
           end
         end
 
@@ -54,8 +54,12 @@ module PhComposer
             raise CodedError.new("target.not_found", "The grade surface at #{path.inspect} no longer exists.")
           end
 
-          refusal = scope.site_path_refusal(entities)
-          raise CodedError.new(refusal.first, refusal.last) unless usable_refusal?(refusal)
+          unless usable?(scope, entities)
+            refusal = scope.site_path_refusal(entities)
+            code = refusal.first == "target.locked" ? "target.not_found" : refusal.first
+            message = code == refusal.first ? refusal.last : "That surface belongs to an inactive Building Version."
+            raise CodedError.new(code, message)
+          end
 
           invalid!("The grade surface is inside a Zone.") if entities.any? { |entity| Occurrences.zone_record?(entity) }
 
@@ -89,9 +93,16 @@ module PhComposer
           Occurrences.zone_record?(entity) || BuildingVersions.version_entity?(entity)
         end
 
-        # A lock on the active version stops a write, not this read.
-        def usable_refusal?(refusal)
-          refusal.nil? || refusal.first == "target.locked"
+        # Whether a surface path may serve the active Building Version. A lock stops a write, not this read, but
+        # a locked active version answers `target.locked` for a path into another version too, so the lock is
+        # accepted only on a path that passes through no version but the active one.
+        def usable?(scope, entities)
+          refusal = scope.site_path_refusal(entities)
+          return true if refusal.nil?
+          return false unless refusal.first == "target.locked"
+
+          active = scope.entry&.entity
+          entities.none? { |entity| BuildingVersions.version_entity?(entity) && !entity.equal?(active) }
         end
 
         def invalid!(message)

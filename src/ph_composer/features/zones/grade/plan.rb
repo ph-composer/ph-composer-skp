@@ -198,16 +198,19 @@ module PhComposer
           nil
         end
 
-        # Whether a corner of any glued component's bounds lies below the line, read in the wall's plane.
+        # Whether any glued component's bounds reach below the line, read in the wall's plane: the bottom of its
+        # box against the line's highest point across the box's width, so a crest between its sides counts.
         def component_below?(wall, line)
           occurrence = wall.occurrence
           occurrence.entity.get_glued_instances.any? do |instance|
             transform = occurrence.transform * instance.transformation
             bounds = instance.definition.bounds
-            (0..7).any? do |corner|
-              u_m, w_m = line.basis.project(FaceCapture.point_m(bounds.corner(corner).transform(transform)))
-              w_m < WallLine.height_at(line.points, u_m) - HEIGHT_TOLERANCE_M
+            corners = (0..7).map do |corner|
+              line.basis.project(FaceCapture.point_m(bounds.corner(corner).transform(transform)))
             end
+            u_min, u_max = corners.map(&:first).minmax
+            bottom_m = corners.map(&:last).min
+            bottom_m < WallLine.highest_between(line.points, u_min, u_max) - HEIGHT_TOLERANCE_M
           end
         end
 

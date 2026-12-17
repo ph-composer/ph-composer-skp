@@ -146,6 +146,17 @@ class ZoneGradeGeometryTest < PhComposerTestCase
     assert_equal :surface_ambiguous, split(loops, normal, surface).status
   end
 
+  # Two planes that cross under the middle of the wall agree there and nowhere else.
+  def test_two_planes_crossing_under_a_wall_are_ambiguous_in_either_order
+    level = [[[-1, -1, 1.0], [5, -1, 1.0], [5, 1, 1.0]], [[-1, -1, 1.0], [5, 1, 1.0], [-1, 1, 1.0]]]
+    sloped = level.map { |triangle| triangle.map { |x, y, _z| [x, y, x / 2.0] } }
+    loops, normal = wall(0, 0, 4, 0)
+
+    [level + sloped, sloped + level].each do |triangles|
+      assert_equal :surface_ambiguous, split(loops, normal, GRADE::Surface.from_triangles(triangles)).status
+    end
+  end
+
   def test_upright_faces_of_a_surface_are_left_out_as_risers
     riser = [[[3, -1, 0.5], [3, 1, 0.5], [3, 1, 1.5]], [[3, -1, 0.5], [3, 1, 1.5], [3, -1, 1.5]]]
     surface = GRADE::Surface.from_triangles(quad(-1, -1, 3, 1, 0.5) + riser + quad(3, -1, 7, 1, 1.5))
@@ -226,6 +237,21 @@ class ZoneGradeGeometryTest < PhComposerTestCase
 
     _line, crossed = split([outer, hole.call(0.5, 2.0)], normal, GRADE::Surface.flat(1.0))
     assert_equal :hole_crossed, crossed.kind
+  end
+
+  def test_a_step_rising_through_a_hole_crosses_it
+    outer = [[0, 0, 0], [4, 0, 0], [4, 0, 3], [0, 0, 3]]
+    hole = [[1, 0, 1], [1, 0, 2], [3, 0, 2], [3, 0, 1]]
+    pieces = GRADE::Pieces.call([outer, hole].map { |loop| loop.map { |x, _y, z| [x.to_f, z.to_f] } },
+                                [[0.0, 0.5], [2.0, 0.5], [2.0, 2.5], [4.0, 2.5]])
+
+    assert_equal :hole_crossed, pieces.kind
+  end
+
+  def test_a_piece_exactly_ten_millimetres_thick_is_cut_off
+    loops, normal = wall(0, 0, 4, 0)
+
+    assert_equal :cut, split(loops, normal, GRADE::Surface.flat(2.99)).last.kind
   end
 
   def test_a_sliver_at_the_top_or_bottom_stays_with_its_neighbour

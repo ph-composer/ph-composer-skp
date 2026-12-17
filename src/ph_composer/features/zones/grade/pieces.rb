@@ -46,6 +46,7 @@ module PhComposer
         def call(loops, line)
           edges = outline_edges(loops)
           cells, crossed = cells(edges, line, stops(loops, edges, line))
+          crossed ||= riser_through_hole?(edges, line)
           settle_small_pieces(cells)
           below_area = cells.select { |cell| cell.side == :below }.sum(&:area_m2)
           above_area = cells.select { |cell| cell.side == :above }.sum(&:area_m2)
@@ -135,6 +136,23 @@ module PhComposer
           line_middle > high.w_at(middle) + EPSILON_M && line_middle < next_low.w_at(middle) - EPSILON_M
         end
 
+        # Whether a step in the line rises through a hole: at the step's u, the riser overlaps a stretch of the
+        # hole's inside.
+        def riser_through_hole?(edges, line)
+          holes = edges.select(&:hole)
+          line.each_cons(2).any? do |from, to|
+            next false unless (to[0] - from[0]).abs <= ROUNDOFF_M
+
+            u_m = from[0]
+            low, high = [from[1], to[1]].minmax
+            crossing = holes.select { |edge| edge.start[0] < u_m - ROUNDOFF_M && edge.finish[0] > u_m + ROUNDOFF_M }
+                            .map { |edge| edge.w_at(u_m) }.sort
+            crossing.each_slice(2).any? do |hole_low, hole_high|
+              hole_high && [high, hole_high].min - [low, hole_low].max > EPSILON_M
+            end
+          end
+        end
+
         # The line's height just right of `a`, just left of `b` and at their middle. At a step the line has two
         # heights at one u, and the strip on each side takes its own.
         def line_heights(line, a, b)
@@ -185,10 +203,12 @@ module PhComposer
         end
 
         def too_small?(piece)
-          return true if piece.sum(&:area_m2) < Overlap::MINIMUM_AREA_M2
+          # A piece exactly at a limit passes: the subtraction that measures it is only good to roundoff.
+          return true if piece.sum(&:area_m2) < Overlap::MINIMUM_AREA_M2 - ROUNDOFF_M
 
           width_u = piece.map(&:b).max - piece.map(&:a).min
-          width_u < Overlap::MINIMUM_WIDTH_M || piece.map(&:thickness_m).max < Overlap::MINIMUM_WIDTH_M
+          thinnest = Overlap::MINIMUM_WIDTH_M - ROUNDOFF_M
+          width_u < thinnest || piece.map(&:thickness_m).max < thinnest
         end
 
         def bordered?(cells, piece)

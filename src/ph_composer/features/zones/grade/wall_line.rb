@@ -75,6 +75,12 @@ module PhComposer
           values.max
         end
 
+        # The line's highest point from `u_min` to `u_max`: at either end or at a point of the line between them.
+        def highest_between(points, u_min, u_max)
+          inside = points.select { |u_m, _w_m| u_m > u_min && u_m < u_max }.map(&:last)
+          (inside + [height_at(points, u_min), height_at(points, u_max)]).max
+        end
+
         # The surface's heights along the foot of an upright wall. The wall's plan line is cut at every triangle
         # edge it crosses; each length between takes its heights from the one triangle under its middle.
         def surface_line(basis, surface, u_min, u_max)
@@ -123,20 +129,19 @@ module PhComposer
         end
 
         # The surface's height at both ends of one length, read from the triangle under its middle, or the
-        # reason there is none.
+        # reason there is none. Triangles over one length are one surface only if they agree at both ends and the
+        # middle: two planes that cross under the middle are two heights.
         def lengths_heights(basis, surface, near, u0, u1)
           middle = basis.unproject([(u0 + u1) / 2.0, 0.0])
           under = covering(near, middle)
           return :surface_missing if under.empty?
 
-          heights = under.map { |triangle| triangle.z_at(middle[0], middle[1]) }
-          return :surface_ambiguous if heights.max - heights.min > HEIGHT_TOLERANCE_M
+          points = [u0, (u0 + u1) / 2.0, u1].map { |u_m| basis.unproject([u_m, 0.0]) }
+          heights = under.map { |triangle| points.map { |point| triangle.z_at(point[0], point[1]) } }
+          spread = heights.transpose.map { |values| values.max - values.min }.max
+          return :surface_ambiguous if spread > HEIGHT_TOLERANCE_M
 
-          triangle = under.first
-          [u0, u1].map do |u_m|
-            point = basis.unproject([u_m, 0.0])
-            triangle.z_at(point[0], point[1])
-          end
+          [heights.first.first, heights.first.last]
         end
 
         # The triangles a point reads, by the rule `Surface#heights_at` states.

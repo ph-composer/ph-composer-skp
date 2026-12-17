@@ -120,6 +120,17 @@ class ZoneGradePlanTest < PhComposerTestCase
     assert(rows.values.flatten.select { |row| row.fetch("result") == "left" }.none? { |row| row.fetch("changes") })
   end
 
+  # The grade rises between the window's sides: both lower corners are above it, the middle is not.
+  def test_a_window_over_a_crest_in_the_grade_reaches_below_it
+    group = box("G", 200, [10, 0, 14, 3])
+    glue_window(group, group.entities.to_a.grep(Sketchup::Face)[2], [11, 0, 1.0], [13, 0, 2.0])
+    terrain = terrain_group(900, [[8, -2, 11.5, 5, 0.5], [11.5, -2, 12.5, 5, 1.5], [12.5, -2, 16, 5, 0.5]])
+
+    row = plan("grade" => { "surface" => [[terrain.persistent_id]] }).fetch("walls").first
+
+    assert_equal %w[left grade.component_below], [row.fetch("result"), row.dig("reason", "code")]
+  end
+
   def test_a_window_above_the_line_leaves_its_wall_to_be_cut
     group = box("G", 200, [10, 0, 14, 3])
     glue_window(group, group.entities.to_a.grep(Sketchup::Face)[2], [11, 0, 1.2], [12, 0, 2.4])
@@ -161,6 +172,26 @@ class ZoneGradePlanTest < PhComposerTestCase
     end
     refused = query("grade" => { "surface" => [[v2.persistent_id, other.persistent_id]] })
     assert_equal %w[refused target.not_found], refused.values_at("status", "code")
+  end
+
+  # A locked active version answers target.locked for every site path, one into another version too.
+  def test_a_locked_active_version_reads_its_own_surface_and_not_another_versions
+    v1 = version_group(10_000, "bvr_111111111111", "V1", :locked => true)
+    v2 = version_group(20_000, "bvr_222222222222", "V2")
+    box("A", 100, [0, 0, 4, 3], :into => v1.entities)
+    inside = surface_group(910, [-2, -2, 6, 5], 1.0, :into => v1.entities)
+    other = surface_group(920, [-2, -2, 6, 5], 1.0, :into => v2.entities)
+    BV.write_state(@model, :active_id => "bvr_111111111111", :order => %w[bvr_111111111111 bvr_222222222222])
+    inside_path = [v1.persistent_id, inside.persistent_id]
+    other_path = [v2.persistent_id, other.persistent_id]
+
+    rows = plan("grade" => { "surface" => [inside_path] }).fetch("walls")
+    assert_equal ["target.locked"], rows.map { |row| row.dig("reason", "code") }.uniq
+    refused = query("grade" => { "surface" => [other_path] })
+    assert_equal %w[refused target.not_found], refused.values_at("status", "code")
+    Z::Grade::Settings::DEFINITION.store.write(@model, "kind" => "surface", "height_m" => nil,
+                                                       "surface_paths" => [inside_path, other_path])
+    assert_equal [other_path], get.fetch("missing")
   end
 
   def test_a_surface_inside_a_zone_empty_or_only_upright_is_invalid
@@ -317,8 +348,19 @@ class ZoneGradePlanTest < PhComposerTestCase
     group
   end
 
-  def version_group(persistent_id, id, name)
-    record = JSON.generate("id" => id, "schema_version" => 1, "name" => name, "existing" => false, "locked" => false,
+  # A Group holding level rectangles [x0, y0, x1, y1, z], as a stepped grade surface.
+  def terrain_group(persistent_id, rectangles)
+    faces = rectangles.each_with_index.map do |(x0, y0, x1, y1, z), index|
+      points = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map { |x, y| metres([x, y, z]) }
+      Sketchup::Face.new(persistent_id + 1 + index, {}, :points => points)
+    end
+    group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new(faces))
+    @model.entities << group
+    group
+  end
+
+  def version_group(persistent_id, id, name, locked: false)
+    record = JSON.generate("id" => id, "schema_version" => 1, "name" => name, "existing" => false, "locked" => locked,
                            "copied_from_id" => nil)
     dictionaries = { BV::VERSION_DICTIONARY => { "record" => record } }
     group = Sketchup::Group.new(persistent_id, Sketchup::Entities.new, dictionaries, :name => name)

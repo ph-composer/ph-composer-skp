@@ -114,7 +114,7 @@ runs `make fixtures`.
 
 ### GS-01: heights, lines and the plan
 
-State: built 2026-12-17 (see the README for the PR). Host row GS00 owed. The offline timing was 0.24 s for a height
+State: built 2026-12-17, [PR #845](https://github.com/ph-composer/ph-composer-skp/pull/845). Host row GS00 owed. The offline timing was 0.24 s for a height
 and 0.57 s for a 5,000-triangle terrain over 200 Zones, so no prefilter (GS-D25).
 
 - New: `features/zones/grade/{surface,wall_line,pieces,plan,settings,schema}.rb`,

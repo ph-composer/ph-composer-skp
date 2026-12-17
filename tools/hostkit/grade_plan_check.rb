@@ -46,10 +46,12 @@ module PhComposerGradePlanCheck
         "expected_below_area_m2" => expected&.round(4) }
     end
     cut = walls.select { |wall| wall["result"] == "cut" }
+    others = walls - cut
     { "surface_path" => path, "summary" => value.fetch("summary"), "walls" => walls,
-      "cut_walls_match_the_plane" => cut.all? do |wall|
+      "cut_walls_match_the_plane" => !cut.empty? && cut.all? do |wall|
         (wall["below_area_m2"] - wall["expected_below_area_m2"]).abs < 0.01
-      end }
+      end,
+      "only_windows_left_whole" => others.all? { |wall| wall["reason"] == "grade.component_below" } }
   end
 
   # Draws a terrain of `squares` by `squares` squares, two triangles each, over the large file's building and
