@@ -380,6 +380,9 @@ Since API 1.148 a Building Segment holds up to three foundation interfaces, the 
 interfaces").
 Since API 1.149 the project details add `project_name`, `building_year_constructed`, `owner_is_client` (true or null)
 and `designer_license_number`, which reach METr.
+Since API 1.150 a blank foundation interface value follows the Model at every export, and
+`ph_composer.foundation_interface.segment.suggest` answers what the Model gives a Segment's interfaces of the given
+types, with a reason for each value not found ([CONTRACTS.md](CONTRACTS.md), "Values from the Model").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

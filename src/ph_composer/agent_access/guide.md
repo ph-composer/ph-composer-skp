@@ -427,22 +427,28 @@ types' at the outside of the envelope. The exposed perimeter leaves out edges ag
 
 1. Read one Segment's interfaces with `ph_composer.foundation_interface.segment.get` and its `id`. A Segment with
    none reads `{"interfaces": []}` with `stored` false; check `extension_status` as for Phius certification.
-   `interfaces` in the same answer gives each one as it exports: its `name`, `values`, `sources` (`entered` or
-   `default`) and `missing`, the values that have neither.
-2. Write them with `ph_composer.zones.save_segment_settings`, the whole list in
+   `interfaces` in the same answer gives each one with its `name`, `values`, `sources` (`entered` or `default`) and
+   `missing`, the values that have neither. This read does not look at the geometry.
+2. See what the Model gives with `ph_composer.foundation_interface.segment.suggest`, the Segment's `id` and the
+   `types` of its interfaces in order, for example `["heated_basement", "slab_on_grade"]`. Each answer has the
+   `values` found and, for each value not found, its reason in `reasons`, with the Zones whose Ground floors it
+   covers. A heated basement is measured inside its walls, by each wall's Assembly thickness
+   (`wall_thicknesses_m`). It reads the whole Model, so call it when you need the numbers, not in a loop.
+3. Write them with `ph_composer.zones.save_segment_settings`, the whole list in
    `extension_payloads["ph_composer.foundation_interface.segment"]`, each entry with exactly its type's values.
    Four entries, an unknown type, a missing or extra value, or a number out of range refuses `validation.failed`
    and writes nothing. Send `{"interfaces": []}` to remove them all.
-3. A null crawlspace floor U-value exports 5.678 W/(m² K), an uninsulated floor, and null vent openings export 0.
-   Any other null value leaves its interface out of the export, and
-   `ph_composer.foundation_interface.export_preflight` warns `foundation_interface.value_missing`. Ask the user for
-   the numbers rather than guessing them.
-4. The same preflight warns `foundation_interface.missing` for a Segment with Ground Faces and no interface, and
+4. Leave a value null to follow the Model: each export works it out again, so it keeps up with the geometry. A
+   typed number stays as typed. A null value the Model does not give takes its default where it has one: a
+   crawlspace floor U-value of 5.678 W/(m² K), an uninsulated floor, and vent openings of 0. Any other null value
+   leaves its interface out of the export, and `ph_composer.foundation_interface.export_preflight` warns
+   `foundation_interface.value_missing` with the reason. Ask the user for the numbers rather than guessing them.
+5. The same preflight warns `foundation_interface.missing` for a Segment with Ground Faces and no interface, and
    `foundation_interface.no_ground` for one with an interface and no Ground Face. Neither blocks. Do not add an
    interface on your own: which type applies is the user's call.
-5. Export writes each complete interface to one honeybee-ph Room of the Segment, and PHX carries it to the METr and
+6. Export writes each complete interface to one honeybee-ph Room of the Segment, and PHX carries it to the METr and
    WUFI-Passive files, with the U-values as numbers and the slab edge insulation undefined; enter edge losses as
-   thermal bridges. The export report's Foundation table lists each value and whether it was entered.
+   thermal bridges. The export report's Foundation table lists each value and whether it was entered, from the Model or a default.
 
 ### Airtightness
 
@@ -455,7 +461,7 @@ values: `basis` (`n50`, air changes per hour at 50 Pa, or `q50`, m³/h per m² o
 1. Read one Segment's values with `ph_composer.programs.airtightness.get` and its `id`. A Segment with no
    payload reads the defaults (n50, no test result, several sides exposed with no screening) with `stored`
    false; check `extension_status` as for Phius certification.
-2. Write them with `ph_composer.zones.save_segment_settings`, all three in
+3. Write them with `ph_composer.zones.save_segment_settings`, all three in
    `extension_payloads["ph_composer.programs.airtightness"]`. A value of 0 or less, a missing or extra field
    or a value not listed refuses `validation.failed` and writes nothing.
 3. Export converts the test result into each of the Segment's Zones' Infiltration, so PHX reads back the
@@ -478,7 +484,7 @@ changes per hour `ventilation_system_ach` (0 or more, or null for none entered),
 1. Read one Segment's values with `ph_composer.mechanical.segment.get` and its `id`. A Segment with no payload
    reads honeybee-ph's defaults (no mechanical cooling, 20 °C, heat recovery always, no ventilation system rate, both
    window rates 0) with `stored` false; check `extension_status` as for Phius certification.
-2. Write them with `ph_composer.zones.save_segment_settings`, all six in
+3. Write them with `ph_composer.zones.save_segment_settings`, all six in
    `extension_payloads["ph_composer.mechanical.segment"]`. A missing or extra field, a value of the wrong type,
    a rate below 0 or a bypass mode not listed refuses `validation.failed` and writes nothing.
 3. Export writes each exported Segment's values, or the defaults, to its honeybee-ph `BldgSegment`, and PHX

@@ -1,7 +1,7 @@
 # Foundation interface: build plan
 
 DATE: 2026-12-16
-STATUS: FI-U1 released, FI-01 implemented
+STATUS: FI-U1 released, FI-01 merged, FI-02 implemented
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 
@@ -148,6 +148,16 @@ PHX stays at 1.61.22, which already holds FI-U1.
 - One test that the query and the export give the same numbers for one Model.
 - Time `segment.suggest` on the 200-Zone fixture and record it in the PR. Over 1 s on the host, read only the
   Segment's Zones and their neighbours.
+
+As built (2026-12-16, [PR #835](https://github.com/ph-composer/ph-composer-skp/pull/835)): as above, with the changes FI-C1 to FI-C3 in DECISIONS.md. The query answers
+`{id, interfaces, unreadable}`, one entry per type with `values`, `reasons`, `zone_ids`, `floor_count` and
+`wall_thicknesses_m`; values are rounded to 4 places. The export section now requires the constructions section.
+Timing, offline only (Ruby 3.2.2, Apple M1 Max), on a synthetic copy of the 200-Zone layout with every floor Ground
+in one Segment (1,200 Faces): `segment.suggest` 126 to 149 ms, `Suggestion.call` alone 63 ms. The host number is
+row FI01. The host's export walk of the 200-Zone file alone measured 1.7 to 1.9 s
+([building-versions MEASUREMENT.md](../building-versions/MEASUREMENT.md)), so the call may pass 1 s there; reading
+only the Segment's Zones and their neighbours needs a partial snapshot capture, which is new core API, and waits for
+that number.
 
 ### FI-03: the panel section
 

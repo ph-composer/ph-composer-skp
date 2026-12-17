@@ -71,6 +71,7 @@ def test_each_interface_reaches_its_room_once_with_its_values() -> None:
         ("House", "Suspended floor", "default"),
         ("ADU", "Slab on grade", None),
     ]
+    assert set(rows[2]["sources"].values()) == {"model"}
 
 
 def test_each_result_row_has_exactly_the_fields_the_ruby_contributor_declares() -> None:
@@ -91,7 +92,7 @@ def test_each_result_row_has_exactly_the_fields_the_ruby_contributor_declares() 
         {"values": {"floor_area_m2": 16.0, "floor_u_w_m2k": 0.25}},
         {"values": {"floor_area_m2": 0, "floor_u_w_m2k": 0.25, "exposed_perimeter_m": 16.0}},
         {"values": {"floor_area_m2": 16.0, "floor_u_w_m2k": None, "exposed_perimeter_m": 16.0}},
-        {"sources": {"floor_area_m2": "model", "floor_u_w_m2k": "entered", "exposed_perimeter_m": "entered"}},
+        {"sources": {"floor_area_m2": "guessed", "floor_u_w_m2k": "entered", "exposed_perimeter_m": "entered"}},
         {"sources": {"floor_area_m2": [], "floor_u_w_m2k": "entered", "exposed_perimeter_m": "entered"}},
         {"sources": {"floor_area_m2": {}, "floor_u_w_m2k": "entered", "exposed_perimeter_m": "entered"}},
     ],

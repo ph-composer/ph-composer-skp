@@ -209,15 +209,15 @@
           "id": "bseg_d6e6d36e20e0d1ed_foundation_1",
           "name": "Slab on grade",
           "sources": {
-            "exposed_perimeter_m": "entered",
-            "floor_area_m2": "entered",
-            "floor_u_w_m2k": "entered"
+            "exposed_perimeter_m": "model",
+            "floor_area_m2": "model",
+            "floor_u_w_m2k": "model"
           },
           "type": "slab_on_grade",
           "values": {
             "exposed_perimeter_m": 16.0,
             "floor_area_m2": 16.0,
-            "floor_u_w_m2k": 0.25
+            "floor_u_w_m2k": 0.2551
           },
           "zone_id": "zon_AAAAAAAAAAAA"
         }

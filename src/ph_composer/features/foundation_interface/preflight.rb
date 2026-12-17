@@ -6,8 +6,8 @@ module PhComposer
     # blocks.
     #
     # - Ground Faces and no foundation interface: the type is the consultant's call, so none is added for them.
-    # - An interface with a value that has neither an entry nor a default: it is left out of the export whole, so
-    #   no stand-in number reaches METr looking like a real one.
+    # - An interface with a value that has no entry, none found in the Model and no default: it is left out of the
+    #   export whole, so no stand-in number reaches METr looking like a real one.
     # - An interface and no Ground Face.
     module Preflight
       NAME = "#{FEATURE_ID}.export_preflight"
@@ -23,24 +23,32 @@ module PhComposer
                             :result => Export::PREFLIGHT_RESULT, :examples => [{}]) { |request| call(request) }
       end
 
+      # What the checks read from one snapshot of the Model: the ids of the exported Segments whose merged Room keeps
+      # a Ground Face, and each Segment's Suggestion::Found list by id.
+      Reading = Struct.new(:ground_ids, :found, keyword_init: true)
+
       # The exported Segments come from the live Zones, so an interface with a value missing is named whatever the
-      # geometry holds. Which Segments have Ground Faces is read from a snapshot, as the export would write them
-      # (`segment_envelope`), so Zones' Face storage stays its own.
+      # geometry holds. Which Segments have Ground Faces, and what the Model gives each interface, is read from a
+      # snapshot, as the export would write them (`segment_envelope`, Live), so Zones' Face storage stays its own.
       def call(request)
         records = Zones::Occurrences.zones(request.scope).map(&:record)
         ids = records.select { |record| Zones::Schema.exported?(record) }
                      .map { |record| record.fetch("building_segment_id") }.uniq.sort
-        ground = ids.all? { |id| readable?(request, id) } ? ground_segments(request) : nil
-        { "findings" => ids.flat_map { |id| segment_rows(request, id, ground) }, "repairs" => [] }
+        model = ids.all? { |id| readable?(request, id) } ? model_reading(request, ids) : nil
+        { "findings" => ids.flat_map { |id| segment_rows(request, id, model) }, "repairs" => [] }
       end
 
-      # The ids of the exported Segments whose merged Room keeps a Ground Face, or nil when the snapshot or a record
-      # it reads is refused. The export would stop on that refusal, and the check that owns it says why, so the two
-      # Ground rows are left out rather than guessed.
-      def ground_segments(request)
-        reader = snapshot_reader(request)
-        reader.within(InterfaceExport::SECTION) do
-          InterfaceExport.exported_zones(reader).filter_map { |id, zones| id if ground?(reader, id, zones) }
+      # The Reading, or nil when the snapshot or a record it reads is refused. The export would stop on that
+      # refusal, and the check that owns it says why, so the Ground rows and the Model's values are left out rather
+      # than guessed.
+      def model_reading(request, ids)
+        Live.reading(request) do |reader|
+          ground = InterfaceExport.exported_zones(reader).filter_map { |id, zones| id if ground?(reader, id, zones) }
+          found = ids.to_h do |id|
+            types = Segment.read(request, id).dig("values", Segment::INTERFACES).map { |entry| entry.fetch("type") }
+            [id, types.empty? ? [] : Live.suggest(reader, id, types)]
+          end
+          Reading.new(:ground_ids => ground, :found => found)
         end
       rescue CodedError
         nil
@@ -57,14 +65,6 @@ module PhComposer
         false
       end
 
-      def snapshot_reader(request)
-        snapshot = Export::GeometrySnapshot.capture(request.scope, :revision => request.session.revision)
-        records = Export::RecordReader.new(request.engine, request.registry.catalog,
-                                           :claims => Export::Collection.claims(request.registry),
-                                           :reserved => Export::Collection.reserved(request.registry))
-        Export::SnapshotReader.new(records, snapshot, :registry => request.registry)
-      end
-
       # Whether the Room PHX merges from the Segment's exported Zones `zones` keeps a Ground Face.
       def ground?(reader, id, zones)
         entries = zones.map { |row| row.fetch("zone_id") }.uniq
@@ -73,16 +73,19 @@ module PhComposer
                                       .any? { |face| face.boundary_condition == "Ground" }
       end
 
-      # One Segment's rows; `ground` is `ground_segments`. A Segment whose record or interfaces cannot be read gives
+      # One Segment's rows; `model` is `model_reading`. A Segment whose record or interfaces cannot be read gives
       # none: the record check blocks the export on it.
-      def segment_rows(request, id, ground)
+      def segment_rows(request, id, model)
         read = Segment.read(request, id)
         return [] unless [nil, "understood"].include?(read.fetch("extension_status"))
 
         name = request.engine.find(Segment::SEGMENT_KIND, id).fetch("name")
-        interfaces = Segment.interfaces(read.fetch("values"))
-        rows = interfaces.filter_map { |interface| value_missing(name, interface) }
-        rows.concat(ground_rows(name, interfaces, ground.include?(id))) if ground
+        found = model ? model.found.fetch(id, []) : []
+        interfaces = Segment.interfaces(read.fetch("values"), found.map(&:values))
+        rows = interfaces.each_with_index.filter_map do |interface, index|
+          value_missing(name, interface, model && found[index])
+        end
+        rows.concat(ground_rows(name, interfaces, model.ground_ids.include?(id))) if model
         rows.map do |code, message|
           { "code" => code, "section" => InterfaceExport::SECTION, "object_id" => id, "message" => message,
             "blocks_export" => false }
@@ -100,15 +103,18 @@ module PhComposer
         []
       end
 
-      def value_missing(name, interface)
+      # `found` is the interface's Suggestion::Found, or nil when the Model could not be read.
+      def value_missing(name, interface, found)
         missing = interface.fetch("missing")
         return if missing.empty?
 
         labels = missing.map { |key| Segment::VALUES.fetch(key).label }
+        where = found ? "entered or found in the Model" : "entered"
+        reasons = found ? missing.map { |key| found.reasons.fetch(key) }.uniq.join(" ") : ""
         [Codes::VALUE_MISSING,
          "The #{interface.fetch('name')} foundation interface of Building Segment #{name} has no " \
-         "#{words(labels)} entered, so it is left out of the export. Enter #{missing.length == 1 ? 'it' : 'them'} " \
-         "in the Segment's settings."]
+         "#{words(labels)} #{where}, so it is left out of the export. #{"#{reasons} " unless reasons.empty?}" \
+         "Enter #{missing.length == 1 ? 'it' : 'them'} in the Segment's settings."]
       end
 
       def missing_message(name)

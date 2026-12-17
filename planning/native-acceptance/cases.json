@@ -6381,6 +6381,21 @@
         "src/ph_composer/html/boot.js",
         "src/ph_composer/shell/panel_presentation.rb"
       ]
+    },
+    {
+      "id": "FI01",
+      "label": "Foundation interface values from the Model: ph_composer.foundation_interface.segment.suggest on a two-Zone basement box (10 m by 8 m, 2.5 m deep, 0.3 m Walls, a Surface party wall) gives 69.56 m2, 33.6 m, depth 2.5 m and the U-values from the Assembly's construction resistance with the inside film; a blank Heated basement exports those values to METr; timed three times on the 200-Zone building-versions file",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/foundation_interface/*",
+        "src/ph_composer/features/assemblies/export.rb",
+        "src/ph_composer/features/zones/export.rb",
+        "src/ph_composer/features/zones/faces/export.rb",
+        "src/ph_composer/python/ph_composer_translation/foundation_sections.py",
+        "src/ph_composer/python/ph_composer_translation/contract/foundation_records.py"
+      ]
     }
   ]
 }

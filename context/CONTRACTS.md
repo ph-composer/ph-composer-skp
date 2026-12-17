@@ -2645,30 +2645,78 @@ export relevance `required`. Zones' `save_segment_settings` writes it like every
 - `values` holds exactly its type's keys, each a number or null. Areas, the perimeter and U-values are above 0;
   the depth, the wall height and the vent openings are 0 or more. Four interfaces, another key or an unknown
   type refuse the save with `validation.failed`. Phius allows no unheated basement, so there is none.
-- A null value with a default exports it: a crawlspace floor U-value of 5.678 W/(m² K), an uninsulated floor,
-  and vent openings of 0 (1.4.4.4). Any other null value has none, so the interface is left out of the export
-  whole and honeybee-ph's own defaults (U 1.0, depth 2.5 m) never reach a file.
+- A null value follows the Model where the Model gives one (below), at every export, so it keeps up with the
+  geometry; a typed value stays as typed. A null value the Model does not give exports its default: a crawlspace
+  floor U-value of 5.678 W/(m² K), an uninsulated floor, and vent openings of 0 (1.4.4.4). A null value with
+  neither leaves the interface out of the export whole, and honeybee-ph's own defaults (U 1.0, depth 2.5 m) never
+  reach a file.
 - A Segment with no payload, or one this version does not understand, has no interface.
-  `ph_composer.foundation_interface.segment.get` answers the values as stored and `interfaces`, each as it
-  exports: its `number` in the list, `type`, `name`, `values`, `sources` (`entered` or `default`) and
-  `missing`. `FoundationInterface::Segment.resolve` is the one place that decides it; the read, the checks and
-  the export call it.
+  `ph_composer.foundation_interface.segment.get` answers the values as stored and `interfaces`, each with its
+  `number` in the list, `type`, `name`, `values`, `sources` (`entered` or `default`) and `missing`. It does not
+  read the Model, so a value `missing` there may still export from the Model; `segment.suggest` says.
+  `FoundationInterface::Segment.resolve` is the one place that decides what a value exports (entered, then the
+  Model, then the default); the read, the checks and the export call it.
 - An interface's name is its type's label, Heated basement, Slab on grade or Suspended floor, numbered where the
   type repeats in the list.
 
+### Values from the Model
+
+`FoundationInterface::Suggestion` works out an interface's floor area, floor U-value and exposed perimeter, and a
+Heated basement's depth and wall U-value, in pure Ruby over detached Face values (`Suggestion::Face`: Zone, Segment,
+Face type, boundary condition, world loops in metres, and the Assembly's construction resistance and thickness).
+`Live` reads those values from one captured snapshot through the Zones, Faces and Assemblies export projections
+(the Assemblies one is `{assembly_id, r_construction_m2k_w, thickness_m}` by id). The query, the checks and the
+export all call it, so the dialog and the file give the same numbers. Only exported Zones are read. The Model is
+taken as drawn to the outside of the envelope. Lengths compare with a 1 mm tolerance.
+
+1. **Floors.** The Segment's Faces that are Floor and Ground. One interface covers them all. A Heated basement
+   with one other interface covers each group of floors that join (share a length of edge at the same height) in
+   which any Zone has a Ground Wall, so an inner Zone with no outside wall goes with the basement around it; the
+   other interface covers the rest. Any other pair, or three interfaces, finds nothing.
+2. **Edges.** Each loop edge of those floors, directed with the floor on its left seen from above, less every
+   length another exported Ground floor, in any Segment, runs along in plan the other way: joints, party lines and
+   the edges of a pit.
+3. **Walls.** Each length left takes the Wall of the floor's Zone with an edge on it, split where two Walls meet
+   over one edge. Outdoors, Ground and AttachedZone keep it (an Attached zone is not conditioned); Surface,
+   Adiabatic and an air boundary drop it. No Wall, or an unclassified one, gives no perimeter.
+4. **Depth**, Heated basement: the Segment's Ground Wall area over the exposed perimeter at the outside. An open
+   side of a walk-out adds perimeter and no Ground Wall, so the mean comes out as Phius asks.
+5. **Inside the walls**, Heated basement only, as Phius measures it (1.4.4.4). Each exposed edge moves in by its
+   Wall's Assembly thickness; where exactly two exposed edges meet at turn φ (positive at an outside corner), each
+   is cut back by `(t_other − t_own·cos φ) / sin φ`, nothing when in line, and an end with no exposed neighbour is
+   not cut back. The perimeter is the sum of the inside lengths and the area loses `Σ t·(L + L_in)/2`. A 10 m by
+   8 m floor with 0.3 m Walls gives 69.56 m² and 33.6 m. A Wall with no Assembly gives no area or perimeter, and
+   so does a floor with no inside left: a run of in-line edges with no length once cut back, as across a bump-out
+   no wider than its two Walls, or a band as large as the floor.
+6. **U-values.** `1 / (R_construction + Rsi)`, area-weighted, with Rsi 0.17 for a floor, 0.13 for a Wall and no
+   outside film. The Assembly's own U-value is not used: its films follow its exterior condition, which may not be
+   Ground. An Assembly with no resistance gives no U-value.
+
+Values are rounded to 4 decimal places in SI units. Every value not found carries its reason. The crawlspace
+values of a Suspended floor are never read from the Model.
+
+`ph_composer.foundation_interface.segment.suggest` takes a Segment `id` and up to three `types` in order (which
+floors each covers depends on the others) and answers one entry per type: `values`, `reasons` by key for each null,
+`zone_ids` and `floor_count` of the floors it covers, and a Heated basement's `wall_thicknesses_m`. Where the export
+would refuse the snapshot, `unreadable` holds why and every value is null with that reason. It refuses
+`target.not_found` and `record.unreadable` for the Segment. It reads the whole Model, so the panel asks on opening
+the settings, not on every refresh.
+
 `ph_composer.foundation_interface.export_preflight` reads each exported Segment's Ground Faces from a snapshot, as
-`Zones::Faces::ExportProjection.segment_envelope` gives the Faces PHX keeps, and never blocks. When that snapshot is
-refused (the check that owns the refusal names it), the two Ground rows are left out and `value_missing` still shows:
+`Zones::Faces::ExportProjection.segment_envelope` gives the Faces PHX keeps, and the Model's values from the same
+snapshot, and never blocks. When that snapshot is refused (the check that owns the refusal names it), the two Ground
+rows are left out and `value_missing` still shows, from the entered values and defaults alone:
 
 | Code | When |
 | --- | --- |
 | `foundation_interface.missing` | The Segment has a Ground Face and no interface. None is added for it: the type is the consultant's call |
-| `foundation_interface.value_missing` | An interface has a null value with no default; it is left out of the export |
+| `foundation_interface.value_missing` | An interface has a null value the Model does not give and with no default; it is left out of the export. The message gives the reasons |
 | `foundation_interface.no_ground` | The Segment has an interface and no Ground Face |
 
-The export section `ph_composer.foundation_interface.export.interfaces`, version 1, requires the Zones and Faces
-sections and claims the extension on the Segment kind. It writes one record per complete interface of each exported
-Segment, `{id, zone_id, building_segment, type, name, values, sources}`, with the defaults applied. `id` is
+The export section `ph_composer.foundation_interface.export.interfaces`, version 1, requires the Zones, Faces and
+constructions sections and claims the extension on the Segment kind. It writes one record per complete interface of
+each exported Segment, `{id, zone_id, building_segment, type, name, values, sources}`, with the Model's values and
+the defaults applied (`sources` `entered`, `model` or `default`). `id` is
 `<Segment export identifier>_foundation_<n>`, `n` the interface's place in the stored list, so leaving one out
 renumbers none. `zone_id` is the Segment's exported Zone with the lowest id: PHX collects a Segment's
 foundations from every Room in it and merges them by identifier, so one Room carries them all. The Python section
@@ -2676,14 +2724,13 @@ foundations from every Room in it and merges them by identifier, so one Room car
 honeybee-ph attribute (`vent_opening_m2` is `crawlspace_vent_opening_are_m2`), and writes a slab on grade's
 perimeter insulation as `1-UNDEFINED` with zeros: edge losses go in as thermal bridges. Its result lists each
 interface with its values and sources; the export report's Foundation table gives each value in the user's units
-and whether it was entered or a default.
+and whether it was entered, from the Model or a default.
 
 PHX 1.61.22 writes each interface to METr's `lFoundPH` on the Variant's heated zone only, with `flSlabTs` 6
 (user defined), `posPerIns` 1 (undefined) and every U-value as a number, never "detect automatically"; an attached
 zone gets none. The keys, for example `flSArea`, `bmentFlU`, `slabFlU`, `flPer`, `bmentDepth`, `bmentWU`,
 `ceToUCU`, `hcsWAG`, `wallUcsAG`, `crawlFlU` and `crowlSVentO`, are checked in
-`tests/python/test_foundation_phx_round_trip.py`. The WUFI XML carries the same interfaces. Until the values are
-worked out from the Model, every value without a default is entered.
+`tests/python/test_foundation_phx_round_trip.py`. The WUFI XML carries the same interfaces.
 
 ## Translation sections and artifacts
 

@@ -20935,7 +20935,7 @@ Example params:
 
 ### `ph_composer.foundation_interface.segment.get`
 
-One Building Segment's foundation interfaces, none where it has none, and what each exports. Owner: `ph_composer.foundation_interface`.
+One Building Segment's foundation interfaces, none where it has none, with their entered values and defaults; segment.suggest gives what the Model fills in. Owner: `ph_composer.foundation_interface`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 
@@ -21146,18 +21146,18 @@ Result:
           },
           "sources": {
             "type": "object",
-            "description": "Where each value comes from: entered or default, null where it has none."
+            "description": "Where each value comes from: entered or default, null where it has neither."
           },
           "missing": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "The values with none, which leave the interface out of the export."
+            "description": "The values with neither an entry nor a default. The export takes each from the Model (segment.suggest), and leaves the interface out where the Model gives none."
           }
         }
       },
-      "description": "Each interface as it exports."
+      "description": "Each interface with its entered values and defaults; this read does not read the Model."
     }
   }
 }
@@ -21168,6 +21168,138 @@ Example params:
 ```json
 {
   "id": "bsg_Ab12Cd34Ef56"
+}
+```
+
+### `ph_composer.foundation_interface.segment.suggest`
+
+The values a Building Segment's foundation interfaces of the given types take from the Model where none is entered, each with the reason where none is found, and the Zones read. Owner: `ph_composer.foundation_interface`.
+
+Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "types"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "heated_basement",
+          "slab_on_grade",
+          "suspended_floor"
+        ]
+      },
+      "maxItems": 3,
+      "description": "The interfaces' types, in order: which floors each covers depends on the others."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "interfaces",
+    "unreadable"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "values",
+          "reasons",
+          "zone_ids",
+          "floor_count",
+          "wall_thicknesses_m"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "heated_basement",
+              "slab_on_grade",
+              "suspended_floor"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "description": "Each of the type's values the Model gives, rounded to 4 decimal places, in SI units; null where it gives none."
+          },
+          "reasons": {
+            "type": "object",
+            "description": "Why each null value has none, by key."
+          },
+          "zone_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The Zones whose Ground floors the interface covers."
+          },
+          "floor_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many Ground floors it covers."
+          },
+          "wall_thicknesses_m": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "A Heated basement's exposed Wall thicknesses, which its area and perimeter are moved in by."
+          }
+        }
+      },
+      "description": "One per entry of types, in order."
+    },
+    "unreadable": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Why the Model could not be read, as the export would refuse it; null when it was read."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "bsg_Ab12Cd34Ef56",
+  "types": [
+    "heated_basement",
+    "slab_on_grade"
+  ]
 }
 ```
 
@@ -136988,3 +137120,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.147 | 2026-12-16 | ph_composer.programs.zones works a Program's lighting density over each Zone's icfa_m2, the area Phius and METr apply it to, not its Spaces' floor_area_m2, so lighting_w and the Segment sums change where a Space is weighted. The export still writes the density as entered. |
 | 1.148 | 2026-12-16 | A Building Segment holds up to three foundation interfaces (heated_basement, slab_on_grade, suspended_floor), the extension ph_composer.foundation_interface.segment, written through ph_composer.zones.save_segment_settings. ph_composer.foundation_interface.segment.get reads them with what each exports; ph_composer.foundation_interface.export_preflight warns foundation_interface.missing, foundation_interface.value_missing and foundation_interface.no_ground. The export adds the section ph_composer.foundation_interface.export.interfaces. |
 | 1.149 | 2026-12-16 | ph_composer.project.details gains project_name, building_year_constructed (a whole number from 1000 to 9999), owner_is_client (true or null) and designer_license_number, each null until entered. The export writes them to METr's pN, bYCon, oIsC and rLic through the pinned PHX 1.61.25 and honeybee-ph 1.33.88, and the last three to WUFI-Passive, which has no project name. |
+| 1.150 | 2026-12-16 | A blank foundation interface value follows the Model at every export: floor area, floor U-value and exposed perimeter for every type, and a heated_basement's depth and wall U-value, with its area and perimeter measured inside its walls. ph_composer.foundation_interface.segment.suggest answers those values for a Segment and a list of types, with a reason for each one not found. An export record's sources may be model, and value_missing gives the reasons. |

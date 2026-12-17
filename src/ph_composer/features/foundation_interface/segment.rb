@@ -13,9 +13,10 @@ module PhComposer
     # (context/CONTRACTS.md, "Foundation interfaces"). Zones' Save stages it like every settings section, so this
     # feature writes no record. A Segment with no payload, or one this version does not understand, has none.
     #
-    # A value is a number as entered or null. A null value with a default exports the default; any other null value
-    # has none yet, so its interface is left out of the export with a warning. `resolve` is the one place that
-    # decides what an interface exports, and the read, the checks and the export all call it.
+    # A value is a number as entered or null. A null value follows the Model where the Model gives one
+    # (Suggestion), else exports its default; a null value with neither leaves its interface out of the export with a
+    # warning. `resolve` is the one place that decides what an interface exports, and the read, the checks and the
+    # export all call it.
     module Segment
       NAMESPACE = "#{FEATURE_ID}.segment"
       SEGMENT_KIND = Zones::Options::SEGMENT_KIND
@@ -56,8 +57,9 @@ module PhComposer
                                       :keys => (COMMON + %w[crawlspace_wall_height_m crawlspace_wall_u_w_m2k
                                                             crawlspace_floor_u_w_m2k vent_opening_m2]).freeze)
       }.transform_values(&:freeze).freeze
-      # Where an exported value comes from: typed by the user, or a blank's default.
+      # Where an exported value comes from: typed by the user, worked out from the Model, or a blank's default.
       ENTERED = "entered"
+      MODEL = "model"
       DEFAULT = "default"
 
       module_function
@@ -127,25 +129,35 @@ module PhComposer
       end
 
       # Each interface of `values` as it exports: its number in the list (from 1), its type, its name, and `resolve`.
-      def interfaces(values)
+      # `found` holds the Model's values for each interface by its place in the list (Suggestion::Found#values);
+      # without it a blank takes only its default.
+      def interfaces(values, found = [])
         list = values.fetch(INTERFACES)
         names = names(list.map { |entry| entry.fetch("type") })
         list.each_with_index.map do |entry, index|
-          { "number" => index + 1, "type" => entry.fetch("type"), "name" => names.fetch(index) }.merge(resolve(entry))
+          { "number" => index + 1, "type" => entry.fetch("type"), "name" => names.fetch(index) }
+            .merge(resolve(entry, found[index] || {}))
         end
       end
 
-      # What one interface exports: each of its type's values, from the entry or the default, else null; where each
-      # comes from (`ENTERED` or `DEFAULT`, null for none); and the keys with none, which leave it out of the export.
-      def resolve(entry)
+      # What one interface exports: each of its type's values, as entered, else from the Model (`model`, by key),
+      # else the default, else null; where each comes from (`ENTERED`, `MODEL` or `DEFAULT`, null for none); and the
+      # keys with none, which leave it out of the export.
+      def resolve(entry, model = {})
         entered = entry.fetch("values")
         found = TYPES.fetch(entry.fetch("type")).keys.to_h do |key|
-          value = entered[key]
-          default = VALUES.fetch(key).default
-          [key, value.nil? ? [default, default.nil? ? nil : DEFAULT] : [value, ENTERED]]
+          [key, source(entered[key], model[key], VALUES.fetch(key).default)]
         end
         { "values" => found.transform_values(&:first), "sources" => found.transform_values(&:last),
           "missing" => found.select { |_key, (value, _source)| value.nil? }.keys }
+      end
+
+      def source(entered, model, default)
+        return [entered, ENTERED] unless entered.nil?
+        return [model, MODEL] unless model.nil?
+        return [default, DEFAULT] unless default.nil?
+
+        [nil, nil]
       end
 
       # Each type's label, numbered where the type is in the list more than once: Slab on grade 1, Slab on grade 2.

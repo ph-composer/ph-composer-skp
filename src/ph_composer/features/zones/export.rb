@@ -270,7 +270,7 @@ module PhComposer
       # cannot export.
       def occurrences(reader)
         segments = option_choices(reader).fetch(Options::SEGMENTS.id)
-        thicknesses = reader.section(CONSTRUCTIONS)
+        thicknesses = reader.section(CONSTRUCTIONS).transform_values { |row| row.fetch("thickness_m") }
         zone_occurrences(reader).map do |entry, record|
           faces = zone_faces(reader, entry).map { |face| face.record(Faces::FACE_DICTIONARY) }
           record = Names.project(record, entry.native_name)
