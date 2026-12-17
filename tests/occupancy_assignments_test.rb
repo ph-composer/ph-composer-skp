@@ -526,7 +526,7 @@ class OccupancyAssignmentsTest < PhComposerTestCase
     completed(invoke("#{P::FEATURE_ID}.assign_program", "zones" => [reference("Corridor")], "program_id" => program))
     corridor = zone_row("Corridor")
     assert_in_delta 0.05 * 23.0625, corridor.fetch("people"), 1e-9
-    assert_in_delta 5.0 * 20, corridor.fetch("lighting_w"), 1e-9, "a density stays on the Spaces' floor"
+    assert_in_delta 5.0 * corridor.fetch("icfa_m2"), corridor.fetch("lighting_w"), 1e-9, "a density works over iCFA"
     assert_in_delta 0.0003 * 23.0625 * 3600, corridor.fetch("ventilation_m3h"), 1e-9
     assert_equal false, segments.fetch("Apartments").dig("set_points", "agree"), "the Zones' Programs disagree"
     assert_includes codes(segments.fetch("Apartments")), "programs.set_points_disagree"

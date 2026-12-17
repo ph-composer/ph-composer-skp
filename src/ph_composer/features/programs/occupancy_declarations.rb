@@ -57,8 +57,9 @@ module PhComposer
         "icfa_m2" => { "type" => "number", "x-unit" => "m2", "description" => "Its Spaces' weighted area." },
         "people" => Shapes.described({ "type" => %w[number null] }, "Peak people; null while a value is missing."),
         "lighting_w" => { "type" => %w[number null], "x-unit" => "W",
-                          "description" => "Peak interior lighting, over its Spaces' floor area or the Phius rule's " \
-                                           "iCFA." },
+                          "description" => "Peak interior lighting: a Program's W per area over its iCFA, as " \
+                                           "METr applies it, or the Phius rule's share by iCFA. EnergyPlus " \
+                                           "applies the same W per area to room_floor_area_m2." },
         "ventilation_m3h" => { "type" => %w[number null], "x-unit" => "m3/h" },
         "ventilation_source" => { "type" => %w[string null], "enum" => ["by_program", "detailed", nil] },
         "missing" => Shapes.described({ "type" => "object", "additionalProperties" => Shapes::TEXT },

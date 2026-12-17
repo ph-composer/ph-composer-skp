@@ -87,11 +87,12 @@ module PhComposer
 
       # Peak lighting in a Zone, W. The Phius interior rule (honeybee-ph `phius_residential.lighting_interior`)
       # gives each Dwelling's kWh a year over its iCFA and units, and the lighting Schedule's full-load hours turn it
-      # into watts, shared by iCFA; any other Lighting load is W per m² × the Spaces' floor area. WUFI-Passive and
-      # METr apply a density to iCFA, not to the Floor Faces the other values per floor area multiply.
+      # into watts, shared by iCFA; any other Lighting load is W per m² × the Zone's iCFA. Phius applies a lighting
+      # density to each space type's fraction of iCFA (2024 Guidebook, 1.4.4.9), and METr multiplies PHX's `instLP`
+      # by the Space's share of iCFA (`frFloorA`) and its zone's iCFA; honeybee multiplies the Floor Faces instead.
       def lighting(program, zone, units:, dwelling_icfa_m2:, schedule_mean:)
         load = program.fetch("lighting")
-        return load["watts_per_area"] && (load["watts_per_area"] * zone.floor_area_m2) unless load["rule"]
+        return load["watts_per_area"] && (load["watts_per_area"] * zone.icfa_m2) unless load["rule"]
         return nil if units.nil? || schedule_mean.nil? || !schedule_mean.positive? || !dwelling_icfa_m2&.positive?
 
         kwh = lighting_interior_kwh(dwelling_icfa_m2 * FT2_PER_M2, load.fetch("high_efficacy_fraction"), units)

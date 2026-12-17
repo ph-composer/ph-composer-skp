@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 146
+    MINOR = 148
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -896,7 +896,19 @@ module PhComposer
                     "address and the client's, owner's and designer's names and contact details, the only query " \
                     "that does, and details.update sets any of them, answering the names of the entered fields. " \
                     "Every export carries them on honeybee-ph's project team in the section " \
-                    "ph_composer.project.export.details, whose result names the fields written." }
+                    "ph_composer.project.export.details, whose result names the fields written." },
+      { "minor" => 147, "date" => "2026-12-16",
+        "change" => "ph_composer.programs.zones works a Program's lighting density over each Zone's icfa_m2, the " \
+                    "area Phius and METr apply it to, not its Spaces' floor_area_m2, so lighting_w and the Segment " \
+                    "sums change where a Space is weighted. The export still writes the density as entered." },
+      { "minor" => 148, "date" => "2026-12-16",
+        "change" => "A Building Segment holds up to three foundation interfaces (heated_basement, slab_on_grade, " \
+                    "suspended_floor), the extension ph_composer.foundation_interface.segment, written through " \
+                    "ph_composer.zones.save_segment_settings. ph_composer.foundation_interface.segment.get reads " \
+                    "them with what each exports; ph_composer.foundation_interface.export_preflight warns " \
+                    "foundation_interface.missing, foundation_interface.value_missing and " \
+                    "foundation_interface.no_ground. The export adds the section " \
+                    "ph_composer.foundation_interface.export.interfaces." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
