@@ -83,7 +83,7 @@ ships the published formulas and typed limits, and takes location values from th
 
 | Order | Issue | What has to be decided | Priority | State |
 | --- | --- | --- | --- | --- |
-| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Planned: [foundation-interface](foundation-interface/README.md). Upstream FI-U1 merged: [PHX#233](https://github.com/PH-Tools/PHX/pull/233) (1.61.22). FI-01, [PR #832](https://github.com/ph-composer/ph-composer-skp/pull/832): up to three interfaces on a Building Segment, entered through Agent Access, checked by the Export tab and exported to METr on the heated zone only. FI-02, [PR #835](https://github.com/ph-composer/ph-composer-skp/pull/835): a blank value follows the Model at every export (floor area, floor U-value and exposed perimeter, a Heated basement measured inside its walls with its depth and wall U-value), and `segment.suggest` gives the same numbers. FI-02b, [PR #837](https://github.com/ph-composer/ph-composer-skp/pull/837): `segment.suggest` and the foundation export preflight read only the Zones (a partial `GeometrySnapshot`), 306 to 37 ms offline on a 27-Zone model with an underlay; host re-time owed. FI-03 not started |
+| C1 | [#782](https://github.com/ph-composer/ph-composer-skp/issues/782) | Foundation interface: on the Segment or the Zone; which values are suggested | P1 | Planned: [foundation-interface](foundation-interface/README.md). Upstream FI-U1 merged: [PHX#233](https://github.com/PH-Tools/PHX/pull/233) (1.61.22). FI-01, [PR #832](https://github.com/ph-composer/ph-composer-skp/pull/832): up to three interfaces on a Building Segment, entered through Agent Access, checked by the Export tab and exported to METr on the heated zone only. FI-02, [PR #835](https://github.com/ph-composer/ph-composer-skp/pull/835): a blank value follows the Model at every export (floor area, floor U-value and exposed perimeter, a Heated basement measured inside its walls with its depth and wall U-value), and `segment.suggest` gives the same numbers. FI-02b, [PR #837](https://github.com/ph-composer/ph-composer-skp/pull/837): `segment.suggest` and the foundation export preflight read only the Zones (a partial `GeometrySnapshot`), 306 to 37 ms offline on a 27-Zone model with an underlay; host re-time owed. FI-03, PR pending: the **Foundation** section of the Segment's settings, its blanks showing the Model's numbers in the user's units, `segment.suggest` answering the Segment's Ground Faces, and each foundation warning's Locate opening those settings; host rows FI02 to FI05 owed |
 | C2 | [#781](https://github.com/ph-composer/ph-composer-skp/issues/781) | Phius limits: typed limits first; whether the location table can ship in a public repository | P1 | Not started here. Upstream merged: [honeybee_ph#163](https://github.com/PH-Tools/honeybee_ph/pull/163) (1.33.84) and [PHX#232](https://github.com/PH-Tools/PHX/pull/232) (1.61.21), so a Segment can ask METr to calculate its limits. Typed limits with source notes come first |
 | C3 | [#786](https://github.com/ph-composer/ph-composer-skp/issues/786) | Opaque doors and sleeves: a Window element or a new hosted type | P1 | Planned: [opaque-wall-elements](opaque-wall-elements/README.md). Upstream OE-U1 merged: [honeybee_ph#164](https://github.com/PH-Tools/honeybee_ph/pull/164) (1.33.85). OE-U2 is held for Ed, and the build needs PR #800 |
 | C4 | [#785](https://github.com/ph-composer/ph-composer-skp/issues/785) | Multifamily lighting and plug loads: inputs, common-area types, export form | P1 | Planned: [multifamily-loads](multifamily-loads/README.md), three stages, nothing upstream |
@@ -390,6 +390,19 @@ ships the published formulas and typed limits, and takes location values from th
   `["heated_basement"]`, then with all three types. Before, 1,017 to 1,076 ms median; the target is under 200 ms.
   The `values` match main's, and `unreadable` is null. Then time `ph_composer.foundation_interface.export_preflight`
   three times, and once `segment.suggest` on `large-v1`.
+- #782 FI-03 (the Foundation section), on a synthetic model with two Zones in one Building Segment, each with a
+  Ground floor and Ground Walls, and one Assembly on every Face. Cases FI02 to FI05 in
+  `planning/native-acceptance/cases.json`:
+  1. FI02. Zones tab, the Segment's settings, **Foundation**: the line gives the Ground floor area. **Add foundation
+     interface** starts a Heated basement whose blank values show the Model's numbers (bridge: they equal
+     `segment.suggest`). Type a depth, Save, reopen: the depth is there. One Undo removes the interface; one Redo
+     brings it back.
+  2. FI03. Change one Ground Wall to Outdoors and reopen the settings: a blank depth shows the new number and a typed
+     one stays as typed.
+  3. FI04. On a second Segment with Ground Faces and no interface, the Export tab warns `foundation_interface.missing`;
+     its **Locate** opens that Segment's settings. Add an interface there and Save: the warning goes.
+  4. FI05. Give one Wall an Attached zone and export METr. Ed loads the file by hand (do not store it): the types and
+     values arrive once, on the heated zone only, and METr calculates.
 
 - #765, on a synthetic model with a non-residential Building Segment of two Zones, each on a Program with people:
   1. Zones tab, the Segment's settings, **Occupancy**: **Average occupants** reads "?" and the Export tab warns

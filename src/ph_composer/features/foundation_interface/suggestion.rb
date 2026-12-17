@@ -60,6 +60,16 @@ module PhComposer
         end
       end
 
+      # What Building Segment `segment_id` has against the ground, whatever its interfaces: how many Ground Faces,
+      # Ground floors and Ground Walls, and the Ground floors' area at the outside, rounded. The panel shows it while
+      # the Segment has no interface, and starts the first one as a Heated basement where a Wall is Ground.
+      def ground(faces, segment_id)
+        mine = faces.select { |face| face.segment_id == segment_id && face.boundary_condition == "Ground" }
+        floors = mine.select(&:ground_floor?)
+        { "face_count" => mine.length, "floor_count" => floors.length,
+          "floor_area_m2" => floors.sum(&:area_m2).round(DIGITS), "wall_count" => mine.count(&:ground_wall?) }
+      end
+
       # Each interface's Ground floors, or the reason it has none (a String), by its place in `types`.
       def share_out(floors, mine, types)
         if floors.empty?

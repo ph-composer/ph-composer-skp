@@ -6396,6 +6396,57 @@
         "src/ph_composer/python/ph_composer_translation/foundation_sections.py",
         "src/ph_composer/python/ph_composer_translation/contract/foundation_records.py"
       ]
+    },
+    {
+      "id": "FI02",
+      "label": "Foundation section: on a Segment with Ground Faces, Add foundation interface starts a Heated basement where a Wall is Ground, its blank values show the Model's numbers; type a depth, Save, reopen shows it, one Undo removes the interface and Redo restores it",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/foundation_interface/*",
+        "src/ph_composer/html/features/foundation_interface/*",
+        "src/ph_composer/html/features/zones/segment_settings.js",
+        "src/ph_composer/features/zones/options/segment_settings.rb"
+      ]
+    },
+    {
+      "id": "FI03",
+      "label": "Foundation section follows the Model: change a Ground Wall to Outdoors, reopen the Segment's settings; a blank depth follows the Model and a typed one stays as typed",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/foundation_interface/*",
+        "src/ph_composer/html/features/foundation_interface/*",
+        "src/ph_composer/html/features/zones/segment_settings.js",
+        "src/ph_composer/features/zones/options/segment_settings.rb"
+      ]
+    },
+    {
+      "id": "FI04",
+      "label": "foundation_interface.missing shows on the Export tab for a Segment with Ground Faces and no interface; its Locate opens that Segment's settings dialog; after adding one in the Foundation section the warning is gone",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/foundation_interface/*",
+        "src/ph_composer/html/features/foundation_interface/*",
+        "src/ph_composer/html/features/zones/segment_settings.js",
+        "src/ph_composer/features/zones/options/segment_settings.rb",
+        "src/ph_composer/html/sections/export.js"
+      ]
+    },
+    {
+      "id": "FI05",
+      "label": "METr import of an export with an attached zone and foundation interfaces: the types and values arrive once, on the heated zone only, and METr calculates",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/foundation-interface/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/foundation_interface/*",
+        "src/ph_composer/python/ph_composer_translation/foundation_sections.py"
+      ]
     }
   ]
 }

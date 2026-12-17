@@ -207,6 +207,19 @@ class FoundationInterfaceSuggestionTest < PhComposerTestCase
                  crawlspace.reasons.fetch("vent_opening_m2")
   end
 
+  # What the Segment has against the ground, whatever its interfaces: a walk-out's three Ground Walls and its floor,
+  # and nothing for another Segment's Zone.
+  def test_ground_counts_the_segments_ground_faces_and_its_floor_area
+    faces = zone("zon_B", RECTANGLE, -2.5, 0, :walls => %w[Outdoors Ground Ground Ground])
+    other = zone("zon_C", [[20, 0], [24, 0], [24, 4], [20, 4]], 0, 3).map do |face|
+      face.dup.tap { |copy| copy.segment_id = "bsg_BBBBBBBBBBBB" }
+    end
+    assert_equal({ "face_count" => 4, "floor_count" => 1, "floor_area_m2" => 80.0, "wall_count" => 3 },
+                 S.ground(faces + other, SEGMENT))
+    assert_equal({ "face_count" => 0, "floor_count" => 0, "floor_area_m2" => 0.0, "wall_count" => 0 },
+                 S.ground(zone("zon_B", RECTANGLE, 0, 3, :floor => "Outdoors", :walls => "Outdoors"), SEGMENT))
+  end
+
   private
 
   def only(faces, type)

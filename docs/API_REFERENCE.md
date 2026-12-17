@@ -21173,7 +21173,7 @@ Example params:
 
 ### `ph_composer.foundation_interface.segment.suggest`
 
-The values a Building Segment's foundation interfaces of the given types take from the Model where none is entered, each with the reason where none is found, and the Zones read. Owner: `ph_composer.foundation_interface`.
+The values a Building Segment's foundation interfaces of the given types take from the Model where none is entered, each with the reason where none is found, and the Zones read; and the Segment's Ground Faces, with no types too. Owner: `ph_composer.foundation_interface`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 
@@ -21219,6 +21219,7 @@ Result:
   "required": [
     "id",
     "interfaces",
+    "ground",
     "unreadable"
   ],
   "properties": {
@@ -21279,6 +21280,43 @@ Result:
         }
       },
       "description": "One per entry of types, in order."
+    },
+    "ground": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "face_count",
+        "floor_count",
+        "floor_area_m2",
+        "wall_count"
+      ],
+      "properties": {
+        "face_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many of its Faces are Ground."
+        },
+        "floor_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many are Ground floors."
+        },
+        "floor_area_m2": {
+          "type": "number",
+          "minimum": 0,
+          "x-unit": "m2",
+          "description": "The Ground floors' area at the outside, rounded to 4 decimal places."
+        },
+        "wall_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many are Ground Walls."
+        }
+      },
+      "description": "What the Segment's exported Zones have against the ground, whatever its interfaces; null when the Zones could not be read."
     },
     "unreadable": {
       "type": [
@@ -128749,6 +128787,58 @@ Example params:
       1306
     ]
   ]
+}
+```
+
+### `ph_composer.foundation_interface.locate`
+
+Open the Zones tab and a Building Segment's settings dialog, where its foundation interfaces are set. Owner: `ph_composer.foundation_interface`.
+
+Side effects: Opens or raises the panel on the Zones tab.
+
+Refuses: `session.inactive`, and the `view_command` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "building_segment_id"
+  ],
+  "properties": {
+    "building_segment_id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment whose settings dialog opens."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "opened"
+  ],
+  "properties": {
+    "opened": {
+      "type": "boolean"
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "building_segment_id": "bsg_Ab12Cd34Ef56"
 }
 ```
 

@@ -1,7 +1,7 @@
 # Foundation interface: build plan
 
 DATE: 2026-12-16
-STATUS: FI-U1 released, FI-01 merged, FI-02 merged, FI-02b implemented
+STATUS: FI-U1 released, FI-01, FI-02 and FI-02b merged, FI-03 implemented
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 
@@ -178,6 +178,15 @@ basement with Ground Walls. Row FI01 re-times it on the host.
 - JS tests: the five screen states, blank and typed values, unit conversion, type change, the limit of three, an
   answer that arrives after a later request, dispose while pending, and an unreadable payload kept as stored.
 - UI preview checks in light and dark, imperial and SI. `docs/PRODUCT.md` gets "Set the foundation".
+
+As built (2026-12-17): as above, with the changes FI-C5 to FI-C8 in DECISIONS.md. `row` and `number` are
+`SegmentSettings.row` and `SegmentSettings.number`, and their classes moved from `mech-segment-*` in mechanical.css
+to `phc-segment-settings-value` and `phc-segment-settings-unit` in zones.css, which the Design System bundles. A blank
+field's placeholder is the Model's number, the default, "Working out" or "Enter"; an entered one shows at the unit's
+edit rounding. The section asks again, after resetting its channel, on open, on Add, Remove and a change of type.
+Tests: `tests/foundation_interface_section_test.js` (eleven cases through Zones' dialog), the parity check against
+`foundation_choices.json`, and `tools/ui-preview/foundation_interface_checks.cjs` with captures in SI and IP, light
+and dark, at the three panel sizes; the preview host answers `segment.suggest` with synthetic numbers.
 
 ## SketchUp rows
 

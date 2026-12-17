@@ -9,8 +9,15 @@ module PhComposer
     # - An interface with a value that has no entry, none found in the Model and no default: it is left out of the
     #   export whole, so no stand-in number reaches METr looking like a real one.
     # - An interface and no Ground Face.
+    #
+    # Each row's `locate` runs `foundation_interface.locate`, which opens the Segment's settings dialog, where its
+    # Foundation section is.
     module Preflight
       NAME = "#{FEATURE_ID}.export_preflight"
+      LOCATE = "#{FEATURE_ID}.locate"
+      LOCATE_PARAMS = SchemaShapes.object({
+        "building_segment_id" => SchemaShapes.id("bsg", "The Building Segment whose settings dialog opens.")
+      }).freeze
 
       module_function
 
@@ -21,6 +28,16 @@ module PhComposer
                                             "no Ground Face. Never blocks.",
                             :refuses => [], :params => SchemaShapes.object({}),
                             :result => Export::PREFLIGHT_RESULT, :examples => [{}]) { |request| call(request) }
+        feature.view_command(LOCATE, :description => "Open the Zones tab and a Building Segment's settings dialog, " \
+                                                     "where its foundation interfaces are set.",
+                                     :refuses => %w[session.inactive], :params => LOCATE_PARAMS,
+                                     :side_effects => "Opens or raises the panel on the Zones tab.",
+                                     :result => SchemaShapes.object({ "opened" => { "type" => "boolean" } }),
+                                     :examples => [{ "building_segment_id" => "bsg_Ab12Cd34Ef56" }]) do |request|
+          request.session.open_in_panel("ph_composer.zones",
+                                        { "segmentSettings" => request.params.fetch("building_segment_id") })
+          { "opened" => true }
+        end
       end
 
       # What the checks read from one snapshot of the Model: the ids of the exported Segments whose merged Room keeps
@@ -86,9 +103,10 @@ module PhComposer
           value_missing(name, interface, model && found[index])
         end
         rows.concat(ground_rows(name, interfaces, model.ground_ids.include?(id))) if model
+        locate = { "name" => LOCATE, "params" => { "building_segment_id" => id } }
         rows.map do |code, message|
           { "code" => code, "section" => InterfaceExport::SECTION, "object_id" => id, "message" => message,
-            "blocks_export" => false }
+            "blocks_export" => false, "locate" => DeepCopy.call(locate) }
         end
       rescue CodedError => error
         raise unless %w[target.not_found record.unreadable].include?(error.code)
@@ -114,18 +132,18 @@ module PhComposer
         [Codes::VALUE_MISSING,
          "The #{interface.fetch('name')} foundation interface of Building Segment #{name} has no " \
          "#{words(labels)} #{where}, so it is left out of the export. #{"#{reasons} " unless reasons.empty?}" \
-         "Enter #{missing.length == 1 ? 'it' : 'them'} in the Segment's settings."]
+         "Enter #{missing.length == 1 ? 'it' : 'them'} under Foundation in the Segment's settings."]
       end
 
       def missing_message(name)
         "Building Segment #{name} has Ground Faces and no foundation interface, so METr gets none for it. Add one " \
-          "in the Segment's settings."
+          "under Foundation in the Segment's settings."
       end
 
       def no_ground_message(name, count)
         "Building Segment #{name} has #{count == 1 ? 'a foundation interface' : "#{count} foundation interfaces"} " \
-          "and no Ground Face. Remove #{count == 1 ? 'it' : 'them'} in the Segment's settings, or classify its " \
-          "Faces against the ground as Ground."
+          "and no Ground Face. Remove #{count == 1 ? 'it' : 'them'} under Foundation in the Segment's settings, or " \
+          "classify its Faces against the ground as Ground."
       end
 
       # `a`, `a and b`, `a, b and c`.

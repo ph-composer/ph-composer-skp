@@ -14,7 +14,8 @@
 #   preflight.rb   the warnings: Ground Faces with no interface, a value missing, an interface with no Ground Face
 #   export.rb      the export section, one record per complete interface, and its part of the report
 #
-# The panel half is html/features/foundation_interface/section.js.
+# The panel half is html/features/foundation_interface/: section.js (where findings send the user) and
+# segment_section.js (the Foundation section of the Segment settings dialog).
 module PhComposer
   module FoundationInterface
     FEATURE_ID = "ph_composer.foundation_interface"
@@ -104,9 +105,19 @@ module PhComposer
                                                 :description => "A Heated basement's exposed Wall thicknesses, " \
                                                                 "which its area and perimeter are moved in by.")
     }).freeze
+    GROUND = SchemaShapes.object({
+      "face_count" => { "type" => "integer", "minimum" => 0, "description" => "How many of its Faces are Ground." },
+      "floor_count" => { "type" => "integer", "minimum" => 0, "description" => "How many are Ground floors." },
+      "floor_area_m2" => { "type" => "number", "minimum" => 0, "x-unit" => "m2",
+                           "description" => "The Ground floors' area at the outside, rounded to 4 decimal places." },
+      "wall_count" => { "type" => "integer", "minimum" => 0, "description" => "How many are Ground Walls." }
+    }).freeze
     SUGGEST_RESULT = SchemaShapes.object({
       "id" => SEGMENT_ID,
       "interfaces" => SchemaShapes.list(FOUND, :description => "One per entry of types, in order."),
+      "ground" => SchemaShapes.described(GROUND.merge("type" => %w[object null]),
+                                         "What the Segment's exported Zones have against the ground, whatever its " \
+                                         "interfaces; null when the Zones could not be read."),
       "unreadable" => { "type" => %w[string null],
                         "description" => "Why the Zones could not be read, as the export would refuse them; null " \
                                          "when they were read. Nothing outside the Zones is read." }
@@ -129,7 +140,8 @@ module PhComposer
       end
       feature.query(SUGGEST, :description => "The values a Building Segment's foundation interfaces of the given " \
                                              "types take from the Model where none is entered, each with the " \
-                                             "reason where none is found, and the Zones read.",
+                                             "reason where none is found, and the Zones read; and the Segment's " \
+                                             "Ground Faces, with no types too.",
                              :params => SUGGEST_PARAMS, :result => SUGGEST_RESULT,
                              :refuses => %w[target.not_found record.unreadable],
                              :examples => [{ "id" => "bsg_Ab12Cd34Ef56",

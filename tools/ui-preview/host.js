@@ -19,6 +19,7 @@
   var ASSEMBLIES = "ph_composer.assemblies.assemblies";
   var TB = "ph_composer.thermal_bridges.";
   var CLIMATE = "ph_composer.climate.";
+  var FOUNDATION_SUGGEST = "ph_composer.foundation_interface.segment.suggest";
   var PROJECT = "ph_composer.project.details";
   var MECHANICAL = "ph_composer.mechanical.";
   var PIPING = "ph_composer.piping.";
@@ -379,6 +380,7 @@
       else if (message.payload.name === "ph_composer.programs.equipment_sets.device_types") {
         this.deviceTypesQuery(message.payload);
       } else if (message.payload.name.indexOf(CLIMATE) === 0) this.climateQuery(message.payload);
+      else if (message.payload.name === FOUNDATION_SUGGEST) this.foundationQuery(message.payload);
       else this.libraryQuery(message.payload);
     }
     if (message.type === "file_export.invoke") this.publish("file_export.result", {
@@ -542,6 +544,50 @@
       host.publish("query.result", { request_id: payload.request_id, session: payload.session,
         outcome: { status: "completed", code: "ok", revision: host.revision, value: { types: types } } });
     });
+  };
+
+  /* The foundation suggestion, answered on the next turn as the host does: House's Living Zone stands on a 40 m²
+     Ground floor, 8 m by 5 m, in a 2.5 m basement of 0.3 m Walls, and Annex has nothing against the ground. A check
+     holds the answer (`foundationHold`, to see the read running) or refuses it (`foundationRefusal`). Synthetic;
+     Ruby works the numbers out from the Model (features/foundation_interface/suggestion.rb). */
+  Host.prototype.foundationQuery = function (payload) {
+    var host = this, id = payload.params.id, types = payload.params.types, house = id === "bsg_house";
+    var none = "No Face in this Segment is a Ground floor.";
+    var outside = { floor_area_m2: 40, floor_u_w_m2k: 0.2551, exposed_perimeter_m: 26 };
+    var basement = { floor_area_m2: 32.56, floor_u_w_m2k: 0.2551, exposed_perimeter_m: 23.6, depth_below_grade_m: 2.5,
+      wall_u_w_m2k: 0.2421 };
+    var unread = { crawlspace_wall_height_m: "crawlspace wall height above grade",
+      crawlspace_wall_u_w_m2k: "crawlspace wall U-value", crawlspace_floor_u_w_m2k: "crawlspace floor U-value",
+      vent_opening_m2: "crawlspace vent openings" };
+    var keys = { heated_basement: Object.keys(basement), slab_on_grade: Object.keys(outside),
+      suspended_floor: Object.keys(outside).concat(["crawlspace_wall_height_m", "crawlspace_wall_u_w_m2k",
+        "crawlspace_floor_u_w_m2k", "vent_opening_m2"]) };
+    var shared = types.length === 1 || (types.length === 2 && types.indexOf("heated_basement") >= 0);
+    var interfaces = types.map(function (type) {
+      var covers = house && shared && (types.length === 1 || type === "heated_basement");
+      var given = type === "heated_basement" ? basement : outside, values = {}, reasons = {};
+      keys[type].forEach(function (key) {
+        values[key] = covers && given[key] !== undefined ? given[key] : null;
+        if (values[key] !== null) return;
+        if (given[key] === undefined) {
+          reasons[key] = "PH-Composer does not read the " + unread[key] + " from the Model.";
+        }
+        else if (!house) reasons[key] = none;
+        else if (!shared) reasons[key] = "Two interfaces could cover these floors, so none is worked out.";
+        else reasons[key] = "The Heated basement covers every Ground floor in this Segment.";
+      });
+      return { type: type, values: values, reasons: reasons, zone_ids: covers ? ["zon_Aa11Bb22Cc33"] : [],
+        floor_count: covers ? 1 : 0, wall_thicknesses_m: covers && type === "heated_basement" ? [0.3] : [] };
+    });
+    var value = { id: id, interfaces: interfaces, unreadable: null, ground: house ?
+      { face_count: 5, floor_count: 1, floor_area_m2: 40, wall_count: 4 } :
+      { face_count: 0, floor_count: 0, floor_area_m2: 0, wall_count: 0 } };
+    if (host.foundationHold) return;
+    this.window.setTimeout(function () {
+      host.publish("query.result", { request_id: payload.request_id, session: payload.session,
+        outcome: host.foundationRefusal ||
+          { status: "completed", code: "ok", revision: host.revision, value: value } });
+    }, 0);
   };
 
   /* Height from solid's two reads, as SketchUp would answer them with a 36 m3 solid selected over a 12 m2 floor. */

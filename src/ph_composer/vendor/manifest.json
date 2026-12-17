@@ -230,10 +230,20 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "4389413c5575dc47e503fbcb1a86cc8cc18780f3c86e980b55bd7f34c76f4f43"
     },
+    "html/features/foundation_interface/foundation_interface.css": {
+      "bytes": 836,
+      "mime": "text/css; charset=utf-8",
+      "sha256": "5b2b44c2932333c0f9be931065e38a3e19402d29208dc5618ab48f6c49fcff68"
+    },
     "html/features/foundation_interface/section.js": {
       "bytes": 516,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "bb9b4f859a8be386c04d6be32eb4b035115ca34a763544fe8ebf4f8f0cd0c920"
+    },
+    "html/features/foundation_interface/segment_section.js": {
+      "bytes": 18154,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "6ce7df0be9055c0f0a22b2eaa4e61b94c72fe5ef409cf22e7f2e4ccde854cd34"
     },
     "html/features/mechanical/electric_heaters.js": {
       "bytes": 5446,
@@ -281,9 +291,9 @@
       "sha256": "24318afc58eb927c63add9a3c1dc82d7df8fc63ca58cd571c740583d9b1c20e9"
     },
     "html/features/mechanical/mechanical.css": {
-      "bytes": 7850,
+      "bytes": 7358,
       "mime": "text/css; charset=utf-8",
-      "sha256": "62287740fcf75176dd6bd255fc0fc1d10c5b2013f20026fed7df5f6ce6ec8472"
+      "sha256": "7639e05b9d91cd1a4037536495146c341b68ea5e039962ca37601f8371150b42"
     },
     "html/features/mechanical/optional_values.js": {
       "bytes": 14523,
@@ -301,14 +311,14 @@
       "sha256": "682e789c9c0dd4f3c16d0685ff77d04b1b14f153701f64876b5416225e96159d"
     },
     "html/features/mechanical/segment_heat_pump.js": {
-      "bytes": 7335,
+      "bytes": 7330,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "215aa9943741eab002d9905c07e8e24178a3e28908ff18e05b6c7f7fe61d91d3"
+      "sha256": "f2330e16b8781f5dd77a299b51245248cab6d70d8665ca0893fb428e90218253"
     },
     "html/features/mechanical/segment_settings.js": {
-      "bytes": 9105,
+      "bytes": 8333,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "18b90cc9b85bd8e5bc5745bcc387287574414532b6fef74a991ea25555af95f3"
+      "sha256": "5b82807306fdb0cb30ae4e2fedb8fd6a628daf21a61e95a79846ebe53e398a27"
     },
     "html/features/mechanical/serves.js": {
       "bytes": 17190,
@@ -641,9 +651,9 @@
       "sha256": "399fda2c9089914ad3fa808a11eba45c3149920f0a4c83ecec7dc9f05faf4a49"
     },
     "html/features/zones/segment_settings.js": {
-      "bytes": 11911,
+      "bytes": 13905,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "1aeb580afd07246dd6558461aee34dfc7c12e291717622bf3cb77171310be1ce"
+      "sha256": "f47b89a2412cc2cf21dec68257a41ac64867de1692ab8c0074c5ccdb32c0a5e0"
     },
     "html/features/zones/selection_assignment.js": {
       "bytes": 3325,
@@ -666,9 +676,9 @@
       "sha256": "260284f4f31732e0639dda8579367b93bd13eaf7caa32dc984215663542b9f83"
     },
     "html/features/zones/zones.css": {
-      "bytes": 13711,
+      "bytes": 14178,
       "mime": "text/css; charset=utf-8",
-      "sha256": "2eb71b0cf19d76cee01753e0c0c2136792710abf8f1b966047880a1323227071"
+      "sha256": "cad7be06ee4a2f4f1fd15146536f2fa2fe68c0d608cb853b312d4f9dc8dd6f6a"
     },
     "html/feedback.css": {
       "bytes": 2829,
@@ -691,9 +701,9 @@
       "sha256": "806792ff5c81f447effddb3f3200f1bfa3ff66d41e65450c1d65120d7e4e1c2e"
     },
     "html/index.html": {
-      "bytes": 13419,
+      "bytes": 13586,
       "mime": "text/html; charset=utf-8",
-      "sha256": "df2e26b5e23a2cdac09103a81cd3d0d591c7d69b0f47723c5e8c0406cab80cbb"
+      "sha256": "9e648e2325ec0ed87289cba3071da8bbdf373ee89071183ef0634e0b6be09a58"
     },
     "html/inventory.js": {
       "bytes": 15568,
