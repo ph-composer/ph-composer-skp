@@ -43470,7 +43470,7 @@ Result:
               "null"
             ],
             "x-unit": "W",
-            "description": "Peak interior lighting, over its Spaces' floor area or the Phius rule's iCFA."
+            "description": "Peak interior lighting: a Program's W per area over its iCFA, as METr applies it, or the Phius rule's share by iCFA. EnergyPlus applies the same W per area to room_floor_area_m2."
           },
           "ventilation_m3h": {
             "type": [
@@ -136476,3 +136476,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.144 | 2026-12-16 | ph_composer.programs.zones Zone rows add room_volume_m3, the volume the Zone's exported Faces enclose when they close as one solid within 1 cm (null otherwise, with its reason in missing), and ventilation_m3h works air changes over it rather than the Spaces' net volume; Segment sums add room_volume_m3. ph_composer.zones.faces.all adds zone_volumes. The preflight warning programs.zone_volume_open names Zones whose Program sets air changes and whose Faces do not close. The export's programs.export.rooms is section version 3: records add volume_m3, and result rows add volume_m3 (the Room as read back) and panel_volume_m3. Exported airflows do not change. |
 | 1.145 | 2026-12-16 | ph_composer.windows.units.place takes placements, a list of 1 to 100 Windows each with host, type_id, anchor, offsets and optional user_data, in place of one Window's params, and answers unit_ids in list order. ph_composer.windows.units.move is new: moves lists 1 to 100 placed Windows, each with offsets (x_m, y_m or both) for its own anchor on the Face it is glued to, and writes only their transforms. Each writes all of its rows in one Undo step or none; a refusal's detail.refused lists every refused row as index, code and message, with overlaps naming the other row of an overlapping pair, and its code is the first refused row's. |
 | 1.146 | 2026-12-16 | ph_composer.project is new: ph_composer.project.details.get answers the building's name and address and the client's, owner's and designer's names and contact details, the only query that does, and details.update sets any of them, answering the names of the entered fields. Every export carries them on honeybee-ph's project team in the section ph_composer.project.export.details, whose result names the fields written. |
+| 1.147 | 2026-12-16 | ph_composer.programs.zones works a Program's lighting density over each Zone's icfa_m2, the area Phius and METr apply it to, not its Spaces' floor_area_m2, so lighting_w and the Segment sums change where a Space is weighted. The export still writes the density as entered. |

@@ -27,7 +27,7 @@ module PhComposer
       RULES = { "people" => "phius_residential", "lighting" => "phius_interior",
                 "service_hot_water" => "building_america" }.freeze
       # Each load's value per m² of Floor Face, and the words a finding names it by. Lighting is left out: PHX passes
-      # its density on, and WUFI-Passive and METr apply it to iCFA.
+      # its density on, and METr applies it to iCFA.
       PER_FLOOR_AREA = { "people" => %w[people_per_area people],
                          "electric_equipment" => %w[watts_per_area equipment],
                          "gas_equipment" => %w[watts_per_area gas\ equipment],

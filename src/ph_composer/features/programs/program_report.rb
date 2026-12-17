@@ -43,7 +43,8 @@ module PhComposer
       end
 
       # The one area a Program's people, ventilation and equipment per floor area multiply and the one volume its air
-      # changes do, in the Programs view and downstream, by Zone name. The volume is the Room's as PHX reads it back.
+      # changes do, in the Programs view and downstream, by Zone name, and the area its lighting density multiplies.
+      # The volume is the Room's as PHX reads it back.
       def zone_measures(rooms, display_units)
         return "" if rooms.empty?
 
@@ -62,7 +63,9 @@ module PhComposer
           Export::ReportHtml.paragraph("People, ventilation and equipment per floor area multiply each Zone's gross " \
                                        "floor area, the area of its Floor Faces, not its Spaces' floor area or iCFA. " \
                                        "Air changes multiply its gross volume, the volume its Faces enclose, not its " \
-                                       "Spaces' net volume.") +
+                                       "Spaces' net volume. A lighting density multiplies its iCFA in the Programs " \
+                                       "view and in METr, as Phius counts it, and its gross floor area in " \
+                                       "EnergyPlus.") +
           Export::ReportHtml.table(["Zone", "Gross floor area (#{area})", "Gross volume (#{volume})"], rows) +
           rooms.select { |row| volume_apart?(row) }
                .map { |row| Export::ReportHtml.paragraph(volume_note(row, display_units)) }.join

@@ -789,7 +789,7 @@ ventilation summed over the Zones that have one, with `incomplete` naming each o
 pure functions in `features/programs/derive/occupancy.rb`: people from the Dwelling's occupants over the presence Schedule's
 mean (its daily full-load hours over 24, as honeybee-ph's `annual_average_operating_fraction`), shared by Floor
 Face area; lighting from honeybee-ph `phius_residential.lighting_interior` over the Dwelling's iCFA and units, as
-peak watts over the lighting Schedule's mean × 8,760 h, shared by iCFA, or a density over the Spaces' floor area;
+peak watts over the lighting Schedule's mean × 8,760 h, shared by iCFA, or a density over the Zone's iCFA;
 ventilation from the Program's four terms, or the larger of a detailed Zone's Spaces' supply and
 extract.
 
@@ -799,8 +799,15 @@ the reads, the export and its report: the Zone's Floor Faces that the Faces sect
 `Room.floor_area`, which sums those Faces, and PHX multiplies a ventilation rate by it and shares the flow over
 the Room's Spaces by their unweighted floor (`PHX/from_HBJSON/create_rooms.py`), so the Zone's total follows
 neither its Spaces' floor area nor iCFA. A value per floor area over no Floor Face is null with its reason, and so
-is the ventilation of a Zone with no Space, which PHX gives none. One value still differs. A lighting density works over the Spaces' floor
-area here, iCFA in WUFI-Passive and METr and the Floor Faces in honeybee
+is the ventilation of a Zone with no Space, which PHX gives none.
+
+**Lighting over iCFA.** Since API 1.147 a Program's lighting density multiplies the Zone's iCFA in the reads, the area
+Phius applies it to (2024 Guidebook, 1.4.4.9: each space type's density over its fraction of iCFA). The export writes
+the density as entered; PHX passes it to METr as each Space's `instLP` with the Space's share of its Segment's iCFA
+(`frFloorA`), and METr multiplies the two by that iCFA, so each Space's watts are its density over its own iCFA
+(`tests/python/test_program_phx_round_trip.py`). honeybee multiplies the same density by `Room.floor_area`, so an
+EnergyPlus run of the HBJSON gives the Zone's Floor Faces' worth: writing a density scaled to make the two agree
+would put a value Phius does not review into METr. The Export report says which area each tool uses
 ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)).
 
 **One volume per air change.** Since API 1.144 a Program's `air_changes_per_hour` multiplies the Zone's gross volume in the reads, the
