@@ -111,6 +111,20 @@ class ProgramExportTest < PhComposerTestCase
     write_or_compare(RESULT_FIELDS, E::RESULT_FIELDS)
   end
 
+  # The multifamily loads' Segment settings and a Space's common-area type are claimed and read, so storing them
+  # neither blocks the export nor, until the loads export, changes it.
+  def test_multifamily_settings_and_a_common_area_type_leave_the_export_as_it_was
+    journeys
+    before = extract.document.fetch("sections")
+    space = completed(API.query(:context => @context, :name => "#{P::FEATURE_ID}.common_areas.list", :params => {}))
+            .fetch("spaces").find { |row| row.fetch("name") == "Corridor" }
+    completed(invoke("#{P::FEATURE_ID}.common_areas.assign", "spaces" => [space.fetch("reference")],
+                                                             "values" => { "type" => "indoor_corridor" }))
+    completed(save("Apartments", P::Multifamily::Settings::NAMESPACE => P::Multifamily::Settings::DEFAULTS
+                                                                        .merge("garage_lighting" => true)))
+    assert_equal before.slice(*E::SECTIONS), extract.document.fetch("sections").slice(*E::SECTIONS)
+  end
+
   # Journey 1: one ProgramType for the house, its counts and devices on its largest Room.
   def test_the_house_is_one_program_type_with_its_counts_and_devices_on_its_largest_room
     journeys

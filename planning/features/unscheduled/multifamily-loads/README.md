@@ -1,7 +1,7 @@
 # Multifamily lighting and plug loads
 
 DATE: 2026-12-16
-STATUS: Scoped. Ready to build in three stages; none started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: In progress. MF-01 built; MF-02 and MF-03 not started. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 
@@ -20,7 +20,7 @@ list of values to type into the Phius workbook, which is still what they submit.
 
 | Stage | Where | Scope | State |
 | --- | --- | --- | --- |
-| MF-01 | here | Records, the calculation, common-area types, reads, the private workbook test | Not started |
+| MF-01 | here | Records, the calculation, common-area types, reads, the private workbook test | [PR #838](https://github.com/ph-composer/ph-composer-skp/pull/838); host row MF01 owed |
 | MF-02 | here | The export switch, the checks and the report | Not started; needs MF-01 |
 | MF-03 | here | The settings section, the Common areas view and the user guide | Not started; needs MF-02 |
 

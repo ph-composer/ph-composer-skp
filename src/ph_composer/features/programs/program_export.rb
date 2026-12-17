@@ -7,8 +7,9 @@ module PhComposer
     # (python/ph_composer_translation/program_sections.py).
     #
     #   export.rooms           one record per exported Zone: its ProgramType, its People extension's counts and
-    #                          Dwelling, and its Equipment Set devices. It claims the two occupancy extensions and
-    #                          registers the plan as its projection, which the other three read.
+    #                          Dwelling, and its Equipment Set devices. It claims the two occupancy extensions and the
+    #                          two multifamily ones, and registers the plan as its projection, which the other three
+    #                          read.
     #   export.schedules       every Schedule the ProgramTypes use, as RulesetExport writes it
     #   export.program_types   one per Program, or per Program and Dwelling where a Phius rule applies
     #   export.set_points      one per exported Building Segment: its set points, a non-residential Segment's average
@@ -30,8 +31,15 @@ module PhComposer
         { "namespace" => Occupancy::ZONE_NAMESPACE, "target_kind" => Zones::REFERENCE_KIND,
           "source_section" => ZONES, "fields" => Occupancy::ZONE_FIELDS },
         { "namespace" => Occupancy::SEGMENT_NAMESPACE, "target_kind" => Occupancy::SEGMENT_KIND,
-          "source_section" => ZONES, "fields" => Occupancy::SEGMENT_FIELDS + [Occupancy::AVERAGE_OCCUPANTS] }
+          "source_section" => ZONES, "fields" => Occupancy::SEGMENT_FIELDS + [Occupancy::AVERAGE_OCCUPANTS] },
+        { "namespace" => Multifamily::Settings::NAMESPACE, "target_kind" => Occupancy::SEGMENT_KIND,
+          "source_section" => ZONES, "fields" => Multifamily::Settings::DEFAULTS.keys },
+        { "namespace" => Multifamily::CommonAreas::NAMESPACE, "target_kind" => Spaces::SPACE_KIND,
+          "source_section" => SPACES, "fields" => Multifamily::CommonAreas::FIELDS.keys }
       ].freeze
+      # The multifamily loads' two extensions, claimed so a stored payload is checked like the others rather than
+      # blocking every export as unclaimed; their rows are read and, until the loads export, change nothing.
+      MULTIFAMILY = CLAIMS.last(2).map { |claim| claim.values_at("namespace", "target_kind") }.freeze
       # The rows each section's Python half adds to the result, by section and field: what conformance reads back
       # and, for the set points, what the report shows. The Python tests hold their rows to these keys.
       RESULT_FIELDS = {
@@ -106,6 +114,7 @@ module PhComposer
       # their occupancy settings and Phius category, every Dwelling, the Programs, Schedules and Equipment Sets
       # with PH-Composer's unwritten defaults, and each Zone's areas.
       def input(reader)
+        MULTIFAMILY.each { |namespace, kind| reader.entity_projection(namespace, kind) }
         zones = reader.section(ZONES).select { |row| row.fetch("exported") }.uniq { |row| row.fetch("zone_id") }
         state = OccupancyState::State.new(:zones => zones(reader, zones), :segments => segments(reader, zones),
                                           :dwellings => values(reader, DWELLING_KIND))

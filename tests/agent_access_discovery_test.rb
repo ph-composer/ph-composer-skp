@@ -80,6 +80,7 @@ class AgentAccessDiscoveryTest < PhComposerTestCase
     assert_equal ["ph_composer.certification.segment", "ph_composer.foundation_interface.segment",
                   "ph_composer.programs.airtightness",
                   "ph_composer.programs.zone_assignment", "ph_composer.programs.segment",
+                  "ph_composer.programs.multifamily_loads", "ph_composer.programs.common_area",
                   "ph_composer.mechanical.zone_serves", "ph_composer.mechanical.segment",
                   "ph_composer.mechanical.segment_heat_pump", "test.fixture.review"],
                  all_rows("extensions").map { |row| row.fetch("namespace") }
