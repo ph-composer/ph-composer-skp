@@ -2647,7 +2647,8 @@ export relevance `required`. Zones' `save_segment_settings` writes it like every
   type repeats in the list.
 
 `ph_composer.foundation_interface.export_preflight` reads each exported Segment's Ground Faces from a snapshot, as
-`Zones::Faces::ExportProjection.segment_envelope` gives the Faces PHX keeps, and never blocks:
+`Zones::Faces::ExportProjection.segment_envelope` gives the Faces PHX keeps, and never blocks. When that snapshot is
+refused (the check that owns the refusal names it), the two Ground rows are left out and `value_missing` still shows:
 
 | Code | When |
 | --- | --- |

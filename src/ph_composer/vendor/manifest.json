@@ -1046,9 +1046,9 @@
       "sha256": "d3c8ea8fd9885f3a10cc572a4829e4425b2d73e4a9e53b6013b9c25da2991845"
     },
     "python/ph_composer_translation/contract/foundation_records.py": {
-      "bytes": 3639,
+      "bytes": 3676,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "462706df54a09f4043416d3ffde80059df4ab89b165347009c7212ce4b5443b9"
+      "sha256": "993dcc8ec9b6ff46747d71857b4abb0a9cc3c53c7fe6bb34630a25f4cd3ab3c3"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
       "bytes": 25702,

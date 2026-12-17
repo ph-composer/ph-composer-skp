@@ -61,7 +61,7 @@ class FoundationRecord:
             if number < 0 or (number == 0 and key not in MAY_BE_ZERO):
                 raise RecordError(f"{label} {key} must be {'0 or more' if key in MAY_BE_ZERO else 'above 0'}")
             numbers.append((key, number))
-            if sources[key] not in SOURCES:
+            if not isinstance(sources[key], str) or sources[key] not in SOURCES:
                 raise RecordError(f"{label} {key} source must be one of {', '.join(sorted(SOURCES))}")
         return cls(
             identifier,

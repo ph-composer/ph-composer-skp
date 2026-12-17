@@ -1,5 +1,38 @@
 {
   "limit": 3,
+  "result_fields": {
+    "foundation_interfaces": [
+      {
+        "building_segment": null,
+        "id": null,
+        "name": null,
+        "sources": {
+          "crawlspace_floor_u_w_m2k": null,
+          "crawlspace_wall_height_m": null,
+          "crawlspace_wall_u_w_m2k": null,
+          "depth_below_grade_m": null,
+          "exposed_perimeter_m": null,
+          "floor_area_m2": null,
+          "floor_u_w_m2k": null,
+          "vent_opening_m2": null,
+          "wall_u_w_m2k": null
+        },
+        "type": null,
+        "values": {
+          "crawlspace_floor_u_w_m2k": null,
+          "crawlspace_wall_height_m": null,
+          "crawlspace_wall_u_w_m2k": null,
+          "depth_below_grade_m": null,
+          "exposed_perimeter_m": null,
+          "floor_area_m2": null,
+          "floor_u_w_m2k": null,
+          "vent_opening_m2": null,
+          "wall_u_w_m2k": null
+        },
+        "zone_id": null
+      }
+    ]
+  },
   "types": {
     "heated_basement": {
       "keys": [

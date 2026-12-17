@@ -49,13 +49,15 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
 
   # ---------------------------------------------------------------- the extension
 
+  # The golden also holds the result fields the export contributor declares, which the Python result must match.
   def test_the_types_their_values_and_the_defaults_are_these
     types = S::TYPES.transform_values { |type| { "label" => type.label, "keys" => type.keys } }
     values = S::VALUES.transform_values do |value|
       { "label" => value.label, "quantity" => value.quantity, "above_zero" => value.above_zero,
         "default" => value.default }
     end
-    write_or_compare(CHOICES, { "types" => types, "values" => values, "limit" => S::LIMIT })
+    write_or_compare(CHOICES, { "types" => types, "values" => values, "limit" => S::LIMIT,
+                                "result_fields" => F::InterfaceExport::RESULT })
     assert_equal S::VALUES.keys, S::TYPES.values.flat_map(&:keys).uniq.sort_by { |key| S::VALUES.keys.index(key) }
   end
 
@@ -153,6 +155,19 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
                  rows.first.fetch("message")
     records = extract.document.dig("sections", SECTION, "records")
     assert_equal ["Slab on grade 1"], records.map { |row| row.fetch("name") }
+  end
+
+  # A snapshot the export refuses (here an Edge under a singular transform) is named by the check that owns it; this
+  # one still names the missing value, which needs no geometry, and guesses nothing about Ground Faces.
+  def test_a_refused_snapshot_still_names_a_missing_value_and_nothing_about_ground
+    reference
+    house = segment_id("House")
+    completed(save(house, { "interfaces" => [OPEN_SLAB] }))
+    edge = Sketchup::Edge.new(90, Geom::Point3d.new(0, 0, 0), Geom::Point3d.new(1, 0, 0))
+    @model.entities << Sketchup::Group.new(91, Sketchup::Entities.new([edge]),
+                                           :transformation => Geom::Transformation.scaling(0, 1, 1))
+
+    assert_equal [[F::Codes::VALUE_MISSING, house]], rows.map { |row| row.values_at("code", "object_id") }
   end
 
   def test_an_interface_on_a_segment_with_no_ground_face_warns

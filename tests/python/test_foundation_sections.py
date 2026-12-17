@@ -73,6 +73,15 @@ def test_each_interface_reaches_its_room_once_with_its_values() -> None:
     ]
 
 
+def test_each_result_row_has_exactly_the_fields_the_ruby_contributor_declares() -> None:
+    """The export's privacy check refuses a result field the Ruby contributor does not declare."""
+    (declared,) = json.loads(CHOICES.read_text())["result_fields"]["foundation_interfaces"]
+    rows = run(json.loads(EXTRACTION.read_text()))[FOUNDATION_SECTION_ID]["foundation_interfaces"]
+    assert rows and all(sorted(row) == sorted(declared) for row in rows)
+    for row in rows:
+        assert set(row["values"]) == set(row["sources"]) <= set(declared["values"]) == set(declared["sources"])
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -83,6 +92,8 @@ def test_each_interface_reaches_its_room_once_with_its_values() -> None:
         {"values": {"floor_area_m2": 0, "floor_u_w_m2k": 0.25, "exposed_perimeter_m": 16.0}},
         {"values": {"floor_area_m2": 16.0, "floor_u_w_m2k": None, "exposed_perimeter_m": 16.0}},
         {"sources": {"floor_area_m2": "model", "floor_u_w_m2k": "entered", "exposed_perimeter_m": "entered"}},
+        {"sources": {"floor_area_m2": [], "floor_u_w_m2k": "entered", "exposed_perimeter_m": "entered"}},
+        {"sources": {"floor_area_m2": {}, "floor_u_w_m2k": "entered", "exposed_perimeter_m": "entered"}},
     ],
 )
 def test_a_record_ruby_would_never_write_withholds_the_model(change: dict[str, Any]) -> None:

@@ -20,7 +20,7 @@ any of them. They export to HBJSON, and through PHX to METr and WUFI-Passive.
 | Stage | Where | Scope | State |
 | --- | --- | --- | --- |
 | FI-U1 | PHX | Write foundations on the heated zone only | Merged 2026-12-16, [PHX#233](https://github.com/PH-Tools/PHX/pull/233), 1.61.22 |
-| FI-01 | here | Feature, settings record, export and checks, with entered values | Implemented; PR (this stage), merging on the offline gate; host rows owed in the sweep packet |
+| FI-01 | here | Feature, settings record, export and checks, with entered values | Implemented, [PR #832](https://github.com/ph-composer/ph-composer-skp/pull/832), merging on the offline gate; host rows owed in the sweep packet |
 | FI-02 | here | Values worked out from the Model | Not started |
 | FI-03 | here | The Foundation section of the Segment settings, and the user guide | Not started |
 
