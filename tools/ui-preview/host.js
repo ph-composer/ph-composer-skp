@@ -913,6 +913,9 @@
         row.findings = [{ code: code, severity: "warning", blocks_export: false,
           message: "Enter the performance ratio for annual Hot Water Heater “" + row.values.name + "”." }];
       }
+      var kind = row.values.efficiency_rating, factor = row.values.efficiency_rating_value;
+      if (kind === "uef_tank") factor = Math.min(2.4029 * factor - 1.2844, 0.96);
+      row.rated = kind ? { energy_factor: factor, performance_ratio: 1 / factor } : null;
       return row;
     });
   };
@@ -1134,23 +1137,29 @@
   var HEAT_PUMP_REFERRERS = { outdoor_equipment: [["outdoor_units", "outdoor_equipment_id"]],
     indoor_equipment: [["outdoor_equipment", "paired_indoor_equipment_id"], ["indoor_units", "indoor_equipment_id"]],
     outdoor_units: [["indoor_units", "outdoor_unit_id"]], indoor_units: [] };
-  var HEATER_FIELDS = { electric: [], heat_pump_annual: ["total_system_perf_ratio"],
+  var HEATER_FIELDS = { electric: ["efficiency_rating", "efficiency_rating_value"],
+    heat_pump_annual: ["total_system_perf_ratio"],
     heat_pump_monthly: ["cop_1", "ambient_temp_1_c", "cop_2", "ambient_temp_2_c"],
     heat_pump_inside: ["annual_energy_factor"] };
-  /* The annual performance ratio can be omitted while drafting. Every efficiency value belongs to one Type. */
+  var OPTIONAL_HEATER_FIELDS = ["total_system_perf_ratio", "efficiency_rating", "efficiency_rating_value"];
+  /* The annual performance ratio can be omitted while drafting, and an electric heater's rating always. Every
+     efficiency value belongs to one Type. */
   function heaterProblem(values) {
     var own = HEATER_FIELDS[values.variant] || [], problem = "";
     Object.keys(HEATER_FIELDS).forEach(function (variant) {
       HEATER_FIELDS[variant].forEach(function (field) {
         var mine = own.indexOf(field) >= 0;
-        var draftRatio = field === "total_system_perf_ratio" && values[field] === undefined;
-        if (mine && !draftRatio && typeof values[field] !== "number") {
+        var optional = OPTIONAL_HEATER_FIELDS.indexOf(field) >= 0;
+        if (mine && !optional && typeof values[field] !== "number") {
           problem = problem || "A " + values.variant + " heater needs " + field + ".";
         }
         if (!mine && values[field] !== undefined) problem = problem || "A " + values.variant + " heater takes no " +
           field + ".";
       });
     });
+    if (Boolean(values.efficiency_rating) !== (values.efficiency_rating_value !== undefined)) {
+      problem = problem || "An efficiency_rating and its efficiency_rating_value go together.";
+    }
     return problem;
   }
   Host.prototype.mechanicalAction = function (payload) {

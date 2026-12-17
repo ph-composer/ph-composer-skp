@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 140
+    MINOR = 141
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -851,7 +851,14 @@ module PhComposer
                     "geometry.split_failed names the Zones and Faces in its message and carries their references " \
                     "as zones and faces in its detail. adjacency_state stays current when a straight edge of a " \
                     "paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already " \
-                    "had one." }
+                    "had one." },
+      { "minor" => 141, "date" => "2026-12-16",
+        "change" => "Hot Water Heater records of variant electric add optional efficiency_rating (ef, uef_tank or " \
+                    "uef_tankless) and efficiency_rating_value, above 0 and up to 1, and Heater rows add rated, the " \
+                    "EF and performance ratio they export. Such a heater exports as honeybee-ph's user-defined one, " \
+                    "with its Building Segment's grid electricity factors; mechanical.hot_water_factors_differ " \
+                    "blocks one that serves Segments with different factors. The export's hot_water rows add " \
+                    "rated_heaters, and ph_composer.mechanical requires ph_composer.certification." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

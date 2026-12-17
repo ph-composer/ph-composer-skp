@@ -19,6 +19,7 @@ module PhComposer
       HOT_WATER_POOLED = "mechanical.hot_water_pooled"
       HOT_WATER_METHOD_MIXED = "mechanical.hot_water_method_mixed"
       HOT_WATER_FIXTURES_NOT_EXPORTED = "mechanical.hot_water_fixtures_not_exported"
+      HOT_WATER_FACTORS_DIFFER = "mechanical.hot_water_factors_differ"
       HP_CLIMATE_MISSING = "mechanical.hp_climate_missing"
       HP_UNIT_UNPAIRED = "mechanical.hp_unit_unpaired"
       HP_EQUIPMENT_INCOMPLETE = "mechanical.hp_equipment_incomplete"
@@ -51,6 +52,9 @@ module PhComposer
         HOT_WATER_FIXTURES_NOT_EXPORTED => "A Hot Water System's fixture choice does not reach WUFI-Passive and " \
                                            "METr, because its calculation method carries none or another System of " \
                                            "its Building Segment differs; the finding gives what they get.",
+        HOT_WATER_FACTORS_DIFFER => "A Hot Water Heater with an EF or UEF serves Building Segments that export " \
+                                    "different grid electricity factors. It carries one pair of them, so export " \
+                                    "blocks; give each Building Segment its own Hot Water System or the same factors.",
         HP_CLIMATE_MISSING => "Heat pumps serve Zones, and the Model's climate lacks its monthly mean air " \
                               "temperatures or its two design temperatures, so the blended heat pump is left out.",
         HP_UNIT_UNPAIRED => "A heat pump indoor unit serves no Zone, or an outdoor unit has no indoor unit serving " \

@@ -48,8 +48,8 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Merged 2026-12-16, [PR #808](https://github.com/ph-composer/ph-composer-skp/pull/808): the Programs view works people and ventilation per floor area over the Zone's Floor Faces, the area honeybee and PHX use; the column, its tooltips and the Export report state it, and a preflight warning names a Zone whose Spaces have more floor |
 | A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | Not started; found while doing A5 |
 | A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
-| A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. The first host test found that regions which touch broke the cut and that a later cut made pairs `stale`; both are fixed by drawing each cut line once and by stamping a Face by its corners. Not merged: the host test has to be run again |
-| A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | Not started |
+| A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Merged 2026-12-16, [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. The first host test found that regions which touch broke the cut and that a later cut made pairs `stale`; both are fixed by drawing each cut line once and by stamping a Face by its corners. The second host test passed |
+| A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): #787 fixed the cause, a finding for every two coplanar Faces where one is not convex, whether they meet or not. This adds the test the issue asks for: 27 Zones on three storeys, 42 pairs, no findings, where the code before #787 gives 210. Overlaps under 0.0254 mm still warn and are [#822](https://github.com/ph-composer/ph-composer-skp/issues/822), P4 |
 | A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
 | A10 | [#783](https://github.com/ph-composer/ph-composer-skp/issues/783) | Hot water fixture flow | P2 | [PR #815](https://github.com/ph-composer/ph-composer-skp/pull/815): **Fixtures** on a Hot Water System, Standard flow, Low flow or User defined with its number, in the panel and through Agent Access, exported to METr and WUFI-Passive; the Export report lists each Segment's and says when it is the default |
 | A11 | [#784](https://github.com/ph-composer/ph-composer-skp/issues/784) | Project and team details | P2 | Not started |
@@ -70,7 +70,7 @@ moved them from PHX 1.61.9 and honeybee-ph 1.33.77 to 1.61.22 and 1.33.86, which
 | B1 | [#774](https://github.com/ph-composer/ph-composer-skp/issues/774) | PHX: distribution follows the trunks | P1 (was P2) | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): the pins moved, and the distribution's value follows the trunks in METr and WUFI-Passive. Upstream [PHX#227](https://github.com/PH-Tools/PHX/pull/227), 1.61.16 |
 | B2 | [#771](https://github.com/ph-composer/ph-composer-skp/issues/771) | honeybee-ph field, PHX writers | P2 | Upstream merged: [honeybee_ph#159](https://github.com/PH-Tools/honeybee_ph/pull/159) (1.33.81) and [PHX#228](https://github.com/PH-Tools/PHX/pull/228) (1.61.17); pins moved. Here, [PR #819](https://github.com/ph-composer/ph-composer-skp/pull/819): **Summer bypass** on a Ventilator, in the panel and through Agent Access, exported to METr and WUFI-Passive and listed in the Export report; the Building Segment's mode now reads **Summer heat recovery** |
 | B3 | [#773](https://github.com/ph-composer/ph-composer-skp/issues/773) | Both program lists; METr's saved value must be read first | P2 | Upstream merged: [honeybee_ph#160](https://github.com/PH-Tools/honeybee_ph/pull/160) (1.33.82) and [PHX#229](https://github.com/PH-Tools/PHX/pull/229) (1.61.18); pins moved. Here, [PR #811](https://github.com/ph-composer/ph-composer-skp/pull/811): Phius 2024 CORE and ZERO in the certification settings, in the panel and through Agent Access, exported to METr as 9 and 10 and named in the Export report. Each program's facts are in `features/certification/program.rb`, for B6 to read |
-| B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Upstream merged: [honeybee_ph#162](https://github.com/PH-Tools/honeybee_ph/pull/162) (1.33.83) and [PHX#231](https://github.com/PH-Tools/PHX/pull/231) (1.61.20), a user-defined heater with its own performance ratio and fuel factors; pins moved. Here: the entered UEF becomes EF first, for an electric tank |
+| B4 | [#772](https://github.com/ph-composer/ph-composer-skp/issues/772) | Heater type that carries a UEF, if none exists | P2 | Upstream merged: [honeybee_ph#162](https://github.com/PH-Tools/honeybee_ph/pull/162) (1.33.83) and [PHX#231](https://github.com/PH-Tools/PHX/pull/231) (1.61.20), a user-defined heater with its own performance ratio and fuel factors; pins moved. Here, [PR #820](https://github.com/ph-composer/ph-composer-skp/pull/820): an electric Hot Water Heater takes an EF or a UEF, in the panel and through Agent Access, and exports as user defined with its performance ratio and its Building Segment's electricity factors; the Export report lists them |
 | B5 | [#674](https://github.com/ph-composer/ph-composer-skp/issues/674) | PHX: station name in METr (older issue, same file) | P3 | [PR #809](https://github.com/ph-composer/ph-composer-skp/pull/809): METr gets the climate's name for every Building Segment, and a climate the export does not write has none. Upstream [PHX#230](https://github.com/PH-Tools/PHX/pull/230), 1.61.19. Open until the name is seen in METr |
 | B6 | [#802](https://github.com/ph-composer/ph-composer-skp/issues/802) | None: honeybee-ph holds the factors on the Building Segment, not the Site, and PHX reads them there | P1 | [PR #814](https://github.com/ph-composer/ph-composer-skp/pull/814): each Segment exports its program's source energy and CO2e factors, 2.014 for grid electricity under Phius 2024 and 1.832 under Phius 2021 in place of PHX's 1.8. They can be entered with a source, in the settings and by an agent, are listed in the Export report, and an entered one that is not the program's gets a warning. Found on the way: [honeybee_ph#166](https://github.com/PH-Tools/honeybee_ph/issues/166), four numbers in honeybee-ph's own factor sets |
 
@@ -138,6 +138,11 @@ ships the published formulas and typed limits, and takes location values from th
 | #783 | A typed effectiveness is above 0 and up to 1 | honeybee-ph's bound, without a 0 that would mean no hot water. The Guidebook gives no range and no numbers: 1.0 and 0.95 are what WUFI-Passive saves, and what METr expects beside the two fixed choices is not checked |
 | #783 | A choice on a System whose method carries none, or that differs from another System of its Segment, is kept, not refused; it is noted where WUFI-Passive and METr get something else, so a choice of Low flow that they get anyway is not; no method is set for the user | Only Piping per unit and Piping per floor carry fixtures, and a method nobody chose could change which one PHX uses for the Segment |
 | #772 | The source energy and CO2e factors sit on the heater | METr and WUFI-Passive store them on the user-defined device, not on the Site |
+| #772 | The user says what the number is: EF; UEF, tank; or UEF, tankless | Only a tank's UEF is converted to an EF, and whether a Hot Water Tank is in the Model does not tell, because a rated heater should have none |
+| #772 | PH-Composer converts a tank's UEF and lets the EF be no more than 0.96, for every Phius edition | The 2024 Guidebook publishes the formula (1.4.4.14, p. 103); its footnote 37 reads "Minimum of 0.96 or calculated energy factor", taken as the lesser. The 2021 Guidebook (v3.2, 6.10.7) has the same formula and no limit, which differs only above a UEF of 0.934. A user who wants that number can enter it as the EF |
+| #772 | A rated heater whose System serves Building Segments with different electricity factors blocks the export | honeybee-ph keeps one system per identifier, so one Segment would get the other's factors. One building certifies under one program, so different factors are usually a setting missed in one Segment |
+| #772 | A rating is at most 1, and a tank's UEF that converts to an EF of 0 or less is refused | An electric resistance heater cannot be above 1, and a heat pump water heater's UEF typed here would read as one |
+| #772 | No finding for a Hot Water Tank on the System of a rated heater | The Tank may be another one. The guides say not to add a Tank for the heater's own, whose losses the EF already counts |
 | #674 | In PHX a blank climate name keeps METr's old text, User defined and Not defined, and the name PHPP uses is untouched | PHPP picks its own climate block by that name, so changing it would change PHPP files |
 | #674 | A climate the export does not write has no name in the HBJSON, in place of honeybee-ph's default, New York | PHX now passes the name to METr, where New York would read as a real station. The other default values stay honeybee-ph's |
 | #674 | The issue stays open until a station name is seen in METr | Its "Done when" asks for what METr shows after import, and no METr file has been loaded since the fix |
@@ -157,6 +162,7 @@ ships the published formulas and typed limits, and takes location values from th
 | #802 | A site outside the United States gets the United States factor unless one is entered, and the Canada and Japan factors Phius publishes raise no warning | A Model holds no country, and latitude and longitude do not give one safely |
 | #802 | Electricity, natural gas and LPG only; PHX keeps its defaults for the other thirteen fuels | Those are the fuels an Equipment Set's devices can use |
 | #802 | An entered factor that is not the program's exports as entered; the warning does not block | The number is the user's |
+| #788 | Zones that overlap by less than 0.0254 mm keep their warnings for now ([#822](https://github.com/ph-composer/ph-composer-skp/issues/822)) | A rule for them was written and withdrawn: three review rounds each found a hole in it. No real model has shown the case |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -172,19 +178,16 @@ ships the published formulas and typed limits, and takes location values from th
 
 ## Host rows owed
 
-- #777: preflight and a HBJSON and METr export of a model with doors on the floor line. Tried 2026-12-16; SketchUp
-  could not load the extension on a locked screen.
 - #769, on a model with a heat pump and an electric heater in one Segment (a copy of any multifamily model works):
-  1. `ph_composer.mechanical.heat_pumps.blended` gives the Segment's `heating_coverage` with a total of 1, and
-     `ph_composer.mechanical.preflight` has no `mechanical.segment_heating_coverage` row.
-  2. Zones tab, the Segment's settings, **Heat pump**: enter 50, Save. The Blended result reads 50 % (entered), the
+  1. Zones tab, the Segment's settings, **Heat pump**: enter 50, Save. The Blended result reads 50 % (entered), the
      Export tab warns, and one Undo returns it to automatic.
-  3. Set two heaters in that Segment to 10% and 20%, share automatic. Export METr, import the file and calculate: no
+  2. Set two heaters in that Segment to 10% and 20%, share automatic. Export METr, import the file and calculate: no
      "Space heating, sum of coverage not equal 1". Repeat with 30% and 35%: those sum to 0.9999999999999999 in the
      order PHX writes them, which shows whether METr has a tolerance.
 
 - #790, in a file with a Building Version whose Building Group is moved or rotated:
-  1. At the model root, draw a floor Face beside the building and choose **Create Space** from its context menu. The
+  1. Passed through the API with the Building Group unmoved; not run with it moved or rotated, or from the menu. At the
+     model root, draw a floor Face beside the building and choose **Create Space** from its context menu. The
      Space is in the Spaces table, its Group is inside the Building Group, the floor has not moved, and its Volume has
      no `space.volume_moved`. One Undo returns the loose Face.
   2. Repeat with the Face drawn in an open plain Group beside the building. No earlier measurement covers placing a
@@ -192,21 +195,13 @@ ships the published formulas and typed limits, and takes location values from th
   3. Draw a Space inside the building, then cut it and paste it in place at the root. The Export tab names it; its
      Locate frames it; `ph_composer.spaces.adopt_outside` returns it to the table where it stood, and one Undo
      takes it back out. Repeat once with the Building Group open: the floor must not move.
-- #779, on a model with a Building Segment whose Zones are on two or more Levels:
-  1. `ph_composer.certification.export_preflight` has one `certification.floors_not_set` row for that Segment, and
-     `ph_composer.zones.options.all` gives its `usage.levels`.
-  2. Zones tab, the Segment's settings, **Phius certification**: the line under **Number of floors** names that many
-     Levels and the field is blank. Enter 3, Save. The warning goes; one Undo brings it back.
-  3. Enter 3 again and export HBJSON and METr. The report's Building Segments section says 3, and the METr file has
-     `nFloor` 3 for that Segment.
-- #795, on a model with a Zone whose Spaces cover less floor than its Floor Faces, its Program set to a ventilation
-  rate per floor area only, and its Spaces with no airflows of their own:
-  1. `ph_composer.programs.zones` gives that Zone `room_floor_area_m2` equal to the summed `area_m2` of its Floor rows
-     in `ph_composer.zones.faces.all`, larger than `floor_area_m2`, and `ventilation_m3h` equal to the rate times it.
-  2. Zones tab, **Programs**: **Gross floor area** shows that area, and the tooltip on **Ventilation** names it.
-  3. Export HBJSON and METr. The report's **Floor area for Program values** lists the same area, and the `dVFrSup`
-     values of that Zone's rooms in the METr file sum to the airflow on screen.
-  4. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
+- #779, on a model with a Building Segment whose Zones are on two or more Levels: in the Segment's settings, **Phius
+  certification**, the line under **Number of floors** names that many Levels, and the Export report's Building Segments
+  section gives the number entered.
+- #795, on a model with a Zone whose Spaces cover less floor than its Floor Faces:
+  1. Zones tab, **Programs**: the tooltip on **Ventilation** names the gross floor area, which is the sum of the Zone's
+     Floor rows in `ph_composer.zones.faces.all`. The report's **Floor area for Program values** lists the same area.
+  2. With the panel open on the Programs view of the largest model at hand, reclassify one Floor Face as Wall and
      undo it. The area follows both times, and the panel refreshes about as fast as it does on the Geometry view.
      Repeat with the Mechanical tab open.
 - #774 and #674, the new PHX and honeybee-ph. Headless Chromium 137 already converts a synthetic model with the shipped
@@ -219,41 +214,32 @@ ships the published formulas and typed limits, and takes location values from th
      method, and note whether the results differ: that tells what earlier exports got wrong.
   4. Turn Demand recirculation on for the trunk, export and load again. It is on for the distribution and the trunk.
 - #773, on a synthetic model with two Building Segments that have no certification settings:
-  1. `ph_composer.certification.segment.get` gives `program` `phius_2021_core` and `stored` false for both.
-  2. Zones tab, the first Segment's settings, **Phius certification**: **Certification program** lists Phius 2024 CORE and
-     Phius 2024 ZERO first. Choose Phius 2024 CORE, Save. The read gives `phius_2024_core`; one Undo returns the default
-     and one Redo brings it back. Set the second Segment to `phius_2024_zero` through
-     `ph_composer.zones.save_segment_settings`.
-  3. Export HBJSON and METr. The report's Building Segments section names both programs and says that WUFI-Passive gets the
-     Phius 2021 ones. In the METr file each case's `certCri` is 9 and 10.
-  4. Load that METr file by hand (do not store it). Each case shows PHIUS CORE 2024 and PHIUS ZERO 2024 as its program.
-- #775, on a synthetic model with one Hot Water System serving a Zone:
-  1. Make two Piping groups, each with a trunk, a branch and a twig, and rename them "Unit A" and "Unit B" in Entity Info.
-     After **Refresh**, the Schedule's runs are "Unit A Trunk 1" to "Unit B Twig 1", and
-     `ph_composer.piping.schedule` gives the same `display_name` values.
-  2. Note the `identifier` values, rename "Unit B" to "Unit A" and Refresh. Its trunk is "Unit A Trunk 2" and no identifier
-     changed. One Undo returns the name.
-  3. Export HBJSON and METr with the groups named "Unit A" and "Unit B". In the METr file the trunks' `n` values are
-     "Unit A Trunk 1" and "Unit B Trunk 1". Load the file by hand (do not store it): the hot water distribution lists
-     those names. Repeat with a group name of about 100 characters and note whether METr shortens it.
-- #802, on a model with a Site climate and two Building Segments, A and B, each with an exported Zone:
-  1. Zones tab, A's settings, **Phius certification**: choose Phius 2024 CORE. **Grid electricity** shows 2.014 in its blank
-     field and 1.832 when the program is set back to Phius 2021 CORE. Save A as Phius 2024 CORE and leave B alone.
-  2. `ph_composer.certification.segment.get` gives A an `energy_factors` electricity row of 2.014 and B one of 1.832,
-     neither entered.
-  3. Export HBJSON and METr. In the METr file A's `cliLoc.pEud[5]` is 2.014 and B's is 1.832, `pECO2` is 6 in both, and
-     the report lists both factors with their sources.
-  4. In B's settings enter 2.1 for Grid electricity with a source and Save. The Export tab warns
-     `certification.energy_factor_mismatch` and names 1.832; one Undo clears the warning.
-  5. Load the METr file by hand. Each case's source energy factors are at User defined with those numbers.
+  1. `ph_composer.certification.segment.get` gives `program` `phius_2021_core` and `stored` false for both. The settings
+     list Phius 2024 CORE and Phius 2024 ZERO first. Set one Segment to each and export METr. The report names both
+     programs and says that WUFI-Passive gets the Phius 2021 ones. The second case's `certCri` is 10; 9 for the first has
+     been seen.
+  2. Load that METr file by hand (do not store it). Each case shows PHIUS CORE 2024 and PHIUS ZERO 2024 as its program.
+- #775, on a synthetic model with one Hot Water System and two Piping groups renamed "Unit A" and "Unit B", each with a
+  trunk, a branch and a twig:
+  1. The Schedule names the branches and twigs as it does the trunks, down to "Unit B Twig 1". Note the `identifier` values
+     in `ph_composer.piping.schedule`, rename "Unit B" to "Unit A" and Refresh. Its trunk is
+     "Unit A Trunk 2" and no identifier changed. One Undo returns the name.
+  2. Export METr and load the file by hand (do not store it): the hot water distribution lists "Unit A Trunk 1" and "Unit B
+     Trunk 1". Repeat with a group name of about 100 characters and note whether METr shortens it.
+- #802, on a synthetic model with two Building Segments, A on Phius 2024 CORE and B with no certification settings:
+  1. In the settings, the blank **Grid electricity** field shows 2.014 under Phius 2024 CORE and 1.832 under Phius 2021
+     CORE. `ph_composer.certification.segment.get` gives B an electricity row of 1.832, not entered, and B's
+     `cliLoc.pEud[5]` in the METr file is 1.832.
+  2. Enter 2.1 for B. One Undo clears the mismatch warning.
+  3. Load the METr file by hand (do not store it). Each case's source energy factors are at User defined with those
+     numbers.
 - #783, on a synthetic model with one Hot Water System serving a Building Segment, no calculation method set:
-  1. Mechanical tab, **Hot Water**, **Systems**: **Fixtures** reads Low flow (default). Choose Standard flow: the info mark
-     says METr gets low flow. Set **Calculation method** to Piping per unit: the mark goes. Each is one Undo step.
+  1. In the panel, which has not been tried: Mechanical tab, **Hot Water**, **Systems**: **Fixtures** reads Low flow
+     (default). Choose Standard flow: the info mark says METr gets low flow. Set **Calculation method** to Piping per
+     unit: the mark goes. Each is one Undo step.
   2. Choose User defined: the form asks for the number; 1.2 is refused and 0.9 is saved. One Undo returns Standard flow
      with no number, and one Redo brings 0.9 back.
-  3. Export HBJSON and METr. The report's Hot water fixtures section reads User defined (0.9), and the METr file has `sfeW`
-     3 and `hwfeW` 0.9. Clear the choice and export again: Low flow (0.95), the default, not a choice; 2 and 0.95.
-  4. Load a METr file exported with Standard flow (do not store it). METr shows Standard flow, and the effectiveness it
+  3. Load a METr file exported with Standard flow (do not store it). METr shows Standard flow, and the effectiveness it
      shows or calculates with is 1.0.
 - #771, on a synthetic model with two Ventilators, each serving a Zone:
   1. Mechanical tab, **Ventilation**, **Ventilators**: **Summer bypass** reads Yes (default) on both. Set the first to No.
@@ -264,17 +250,44 @@ ships the published formulas and typed limits, and takes location values from th
      `noSByP` true on the first unit and false on the second.
   4. Open a model saved before this change that has Ventilators and saved mechanical settings: both read as before, and
      it exports.
+- #772, on a synthetic model with one Hot Water System serving a Zone and one electric Hot Water Heater on it:
+  1. Mechanical tab, **Hot Water**, **Heaters**: **Rating** reads None. Choose UEF, tank: the form asks for the number. 3.5
+     is refused; 0.93 is saved, and the cell's tooltip gives a performance ratio of 1.052 from an EF of 0.95. One Undo
+     returns None with no number, and one Redo brings both back.
+  2. Export HBJSON and METr. The report's Rated electric water heaters section lists it. In the METr file the heater has
+     `selES` 6, `perfHG` about 1.0523, and `pEF` and `eCO2` equal to that case's `cliLoc.pEud[5]` and `CO2ud[5]`.
+  3. Set the Segment's program to Phius 2024 CORE and export again: `pEF` is 2.014. Clear the Rating and export again: the
+     heater is electric resistance, as before.
+  4. Serve a Zone of a second Segment, left at Phius 2021 CORE, with the same System and set the Rating again. The Export
+     tab stops on `mechanical.hot_water_factors_differ` and its Locate opens the heater.
+  5. Load the file from step 2 by hand (do not store it). METr shows the heater as User defined with those numbers.
 
-- #787, before its PR merges, in a new unsaved file with `tools/examples/authoring/cut_walkthrough.rb` loaded:
-  1. For each key of `CutWalkthrough::PLATES`: `setup_plates(name)`, then in a later call `solve_plates(name)`. Each
-     answers `as_expected` true, `states` all `current`, no findings, and a second `solve_plates` has effect `none`.
-  2. After `courtyard_under_solid` and `courtyard_both`, the courtyard is still open in the Zone that has it.
-  3. After one case, `CutWalkthrough.undo`, then `plate_areas` in a later call: each plate is one Face again.
-  4. Run `setup`, then `solve`, and `setup_contained`, then `solve`: the rectangle cuts give the same Faces as before.
-     `setup_contained` and `courtyard_under_solid` are cut with `find_faces`: a second Solve with effect `none` shows
-     that the new Face faces the right way.
-  5. On the 27-Zone model before any cut, Solve makes 102 pairs with no finding, every pair reads `current`, all 27
-     Zones are still solids, and a second Solve has effect `none`.
+## Host results, 2026-12-16
+
+SketchUp 26.1.188, on unsaved copies of a 27-Zone multifamily model, API 1.138 unless a row says otherwise. METr values
+were read from the exported file; no file has been loaded in METr.
+
+- #777, on [PR #800](https://github.com/ph-composer/ph-composer-skp/pull/800) at d559e4ce: preflight is ready with nothing
+  blocking and no overhang or overlap row, and the HBJSON and METr export completes with every Aperture in the HBJSON.
+- #769: the Segment's heating coverage sums to exactly 1 in the METr file, with no coverage finding.
+- #790: a Face at the model root became a Space inside the Building Group with its corners where they were, through the
+  API. One Undo restores the Face.
+- #779: the checks warn while the number of floors is blank. The entered number takes one Undo and one Redo and is
+  `nFloor`.
+- #773: Phius 2024 CORE is saved, with Undo and Redo, and exports as `certCri` 9; Phius 2021 ZERO beside it is 8.
+- #802: 2.014 under Phius 2024 CORE. 2.1 entered on the other Segment exports as 2.1 with the mismatch warning, `pECO2`
+  is 6, and the report lists both.
+- #795: the Programs view has the gross floor area column, and its airflow matches the sum of METr's `dVFrSup` values.
+- #774: demand recirculation is off on every distribution in the METr file.
+- #674: the climate carries the station's name in both of its name fields in the METr file.
+- #775: trunks read as their group's name and "Trunk 1" in the Schedule and in the METr file.
+- #783, through the API: 1.2 is refused and 0.9 saved, with `sfeW` 3, `hwfeW` 0.9 and User defined (0.9) in the report.
+  Unset gives 2 and 0.95.
+- The Programs columns and the Building Segment settings dialog draw as intended in SketchUp.
+- #787, on PR #810 at f155e953, API 1.140: the uncut copy makes 102 pairs in one Solve, all `current`, with no findings,
+  the total area unchanged and all 27 Zones still solids. A second Solve has effect `none`, and one Undo returns every
+  Face. The finished copy has no findings, where 0.2.0a5 gave 695. The six plate cases and both rectangle cases of
+  `cut_walkthrough.rb` are as expected, each with a second Solve of `none`.
 
 ## Resume
 

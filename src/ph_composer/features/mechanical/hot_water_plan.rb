@@ -16,7 +16,18 @@ module PhComposer
       TANK_FIELDS = %w[tank_type quantity in_conditioned_space solar_connection solar_losses_w storage_loss_rate_w_k
                        storage_capacity_l standby_losses_w_k standby_fraction room_temp_c water_temp_c].freeze
       # A Heater's values each pair carries; the efficiency values its variant does not take are null.
-      HEATER_FIELDS = (%w[variant percent_coverage in_conditioned_space] + HotWater::Heaters::EFFICIENCY_FIELDS).freeze
+      HEATER_FIELDS = (%w[variant percent_coverage in_conditioned_space] +
+                       HotWater::Heaters::EFFICIENCY_FIELDS - HotWater::EfficiencyRating::FIELDS).freeze
+      # An electric Heater with an EF or UEF is written as honeybee-ph's user-defined heater, with these; null on any
+      # other. Its `rating` is what they come from, for the report.
+      RATED_VARIANT = "user_defined"
+      RATED_FIELDS = %w[performance_ratio source_energy_factor co2e_factor].freeze
+      # The factors of grid electricity a Building Segment exports.
+      Electricity = Struct.new(:source_energy, :co2e_g_kwh, keyword_init: true) do
+        def to_s
+          "source energy #{Units.format_number(source_energy, 4)}, CO2e #{Units.format_number(co2e_g_kwh, 4)} g/kWh"
+        end
+      end
       # A pooling note names this many Systems, and counts the rest.
       NAMES_SHOWN = 5
       Finding = ExportZones::Finding
@@ -27,15 +38,17 @@ module PhComposer
       # `zones` are ExportZones::Zone values, one per Zone id. `systems` maps each stored System's id to its values
       # with its name; `heaters` and `tanks` are the stored Heaters and Tanks, each with its `user_data` where the
       # caller passes it through. `unreadable` are the ids of stored Systems that cannot be read, which the caller
-      # reports itself: a Zone naming one is not missing one.
-      def call(zones:, systems:, heaters:, tanks:, unreadable: [])
+      # reports itself: a Zone naming one is not missing one. `electricity` is each exported Building Segment's
+      # Electricity by its record id.
+      def call(zones:, systems:, heaters:, tanks:, electricity:, unreadable: [])
         exported, left_out = zones.sort_by(&:id).partition(&:exported)
         by_system = members(systems, heaters, tanks)
         served = exported.map { |zone| zone.slot(SLOT) }.compact.uniq.select { |id| systems.key?(id) }
-        Plan.new(:pairs => pairs(exported, systems, by_system),
+        Plan.new(:pairs => pairs(exported, systems, by_system, electricity),
                  :findings => zone_findings(exported, systems, unreadable) +
                               ExportZones.item_findings(exported, left_out, systems, SLOT, "Hot Water System") +
-                              incomplete_heaters(by_system, served) + unslotted(served.sort, by_system) +
+                              incomplete_heaters(by_system, served) +
+                              factors_differ(exported, by_system, electricity) + unslotted(served.sort, by_system) +
                               pooled(exported, systems) + mixed_methods(exported, systems) +
                               fixtures_not_exported(exported, systems) +
                               route_allowances(systems))
@@ -52,14 +65,14 @@ module PhComposer
         end
       end
 
-      def pairs(zones, systems, members)
+      def pairs(zones, systems, members, electricity)
         zones.filter_map do |zone|
           id = zone.slot(SLOT)
-          systems.key?(id) && pair(id, systems.fetch(id), members.fetch(id), zone)
+          systems.key?(id) && pair(id, systems.fetch(id), members.fetch(id), zone, electricity)
         end.sort_by { |row| row.fetch("id") }
       end
 
-      def pair(item_id, system, members, zone)
+      def pair(item_id, system, members, zone, electricity)
         row = { "id" => "#{item_id}_#{zone.id}", "item_id" => item_id, "zone_id" => zone.id,
                 "system_identifier" => item_id, "display_name" => system.fetch("name"),
                 "number_tap_points" => system.fetch("number_tap_points", nil),
@@ -67,7 +80,21 @@ module PhComposer
                 "fixture_effectiveness" => system.fetch("fixture_effectiveness", nil),
                 "fixture_effectiveness_value" => system.fetch("fixture_effectiveness_value", nil) }
         members.fetch(:slots).slots.each { |slot, tank| row[slot] = tank && member(tank, TANK_FIELDS) }
-        row.merge("heaters" => members.fetch(:heaters).map { |heater| member(heater, HEATER_FIELDS) })
+        row.merge("heaters" => members.fetch(:heaters).map { |heater| heater(heater, electricity[zone.segment_id]) })
+      end
+
+      # A Heater as its honeybee-ph object carries it. One with an EF or UEF takes its Building Segment's grid
+      # electricity factors, since WUFI-Passive and METr hold a user-defined heater's own. Only the preflight, which
+      # writes no pair, can have none to give.
+      def heater(record, electricity)
+        row = member(record, HEATER_FIELDS).merge(RATED_FIELDS.to_h { |key| [key, nil] }).merge("rating" => nil)
+        rated = HotWater::EfficiencyRating.result(record)
+        return row unless rated
+
+        kind, value = record.values_at(*HotWater::EfficiencyRating::FIELDS)
+        row.merge("variant" => RATED_VARIANT, "performance_ratio" => rated.performance_ratio,
+                  "source_energy_factor" => electricity&.source_energy, "co2e_factor" => electricity&.co2e_g_kwh,
+                  "rating" => { "kind" => kind, "value" => value, "energy_factor" => rated.energy_factor })
       end
 
       # A Tank or Heater as its honeybee-ph object carries it: the record's id as its identifier, its name, its
@@ -103,6 +130,28 @@ module PhComposer
 
             Finding.new(:code => Codes::HOT_WATER_HEATER_INCOMPLETE, :record_id => heater.fetch("id"),
                         :blocks => exported_systems.key?(id), :message => message)
+          end
+        end
+      end
+
+      # Each Heater with an EF or UEF whose System serves Building Segments with different grid electricity factors.
+      # Every Room of one System has to carry one equal system, so the Heater cannot have each Segment's own. A
+      # Segment whose factors the caller could not read is not compared.
+      def factors_differ(zones, members, electricity)
+        zones.group_by { |zone| zone.slot(SLOT) }.sort_by { |id, _zones| id.to_s }.flat_map do |id, served|
+          rated = members.fetch(id, { :heaters => [] }).fetch(:heaters).reject do |heater|
+            heater[HotWater::EfficiencyRating::KIND].nil?
+          end
+          factors = served.to_h { |zone| [zone.segment, electricity[zone.segment_id]] }.compact
+          next [] if rated.empty? || factors.values.uniq.length < 2
+
+          named = factors.sort.map { |segment, values| "#{segment} (#{values})" }.join(", ")
+          rated.map do |heater|
+            Finding.new(:code => Codes::HOT_WATER_FACTORS_DIFFER, :record_id => heater.fetch("id"), :blocks => true,
+                        :message => "Hot Water Heater #{Records::Names.quoted(heater.fetch('name'))} has an EF or " \
+                                    "UEF, so it exports with its Building Segment's grid electricity factors, and it " \
+                                    "serves Building Segments with different ones: #{named}. Give each its own Hot " \
+                                    "Water System, or the same factors in their settings.")
           end
         end
       end

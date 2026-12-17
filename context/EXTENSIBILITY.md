@@ -100,7 +100,7 @@ requires `windows`. The Assemblies inventory shows Face usage through a table co
 Zones' panel module, so the inventory names no Face.
 
 Phase 7 added three more on the same contracts. `mechanical` holds the equipment records and requires Zones,
-Spaces, Programs and Climate. What serves a Zone is its structured extension `ph_composer.mechanical.zone_serves` on
+Spaces, Programs, Climate and Certification. What serves a Zone is its structured extension `ph_composer.mechanical.zone_serves` on
 the Zone record, the second feature payload there after Programs' assignment, written through Zones' participant
 `ph_composer.zones.stage_extension` so that Zones names no family ([CONTRACTS.md](CONTRACTS.md), "Mechanical
 equipment"). `piping` and `ducting` each require `mechanical` and `zones`; `mechanical` names neither, and neither
