@@ -23,8 +23,8 @@ the chosen records in one Undo step, as often as needed. The one-time Ruby Conso
 | RI-02 | Assemblies and Window Types as library kinds | No | Merged, [PR #849](https://github.com/ph-composer/ph-composer-skp/pull/849): `assemblies` and `window_types` with their products as dependencies, local part ids worked out from the library's, replace through the owners' operations; plan changes RI-D18 to RI-D20 |
 | RI-03 | Read a PH-Navigator project as a library file | No | Merged, [PR #851](https://github.com/ph-composer/ph-composer-skp/pull/851): `feature.library_file_format`, the `ph_composer.navigator_project` reader (library id from the hashed project number, untranslatable rows left out with notes) and `providers.replace_file`; plan changes RI-D21 to RI-D23. No SketchUp row owed |
 | RI-04 | Compare a library with the Model, and import many records in one Undo step | No | Implemented, [PR #853](https://github.com/ph-composer/ph-composer-skp/pull/853): `ph_composer.library.compare` (ten states, choices, uses, dependencies in library terms) and `ph_composer.library.import` (one Undo step, all or nothing, the refused row named); product replacements write only the fields a row gives; plan changes RI-D24 to RI-D27. No SketchUp row owed |
-| RI-05 | Several placed Window Types resized in one import | Yes: RI01, RI02 | Not started; needs RI-04 |
-| RI-06 | The review dialog, the install depth mark and the user guide | Yes: RI03 to RI06 | Not started; needs RI-03 to RI-05 |
+| RI-05 | Several placed Window Types resized in one import | Yes: RI01, RI02 | Plan rewritten 2026-12-17; waits on Ed for RI-D28 |
+| RI-06 | The review dialog, the install depth mark and the user guide | Yes: RI03 to RI06 | Not started; needs RI-03 and RI-04, not RI-05 |
 
 ## Related
 

@@ -182,12 +182,65 @@ writes; a kind's local read is indexed once (`Resolver::Locals`); a compare coun
 
 ### RI-05: several resized Types
 
-- `TypeChangeStep` takes a list of changes. It captures one guard, checks every planned outline against the others and
-  against Windows of other Types, then rewrites each definition. `Units::Changes.type` adds to the step already in the
-  proposal. One change behaves as today.
-- Remove RI-04's refusal.
-- Tests: the failing case above; two Types on one wall that fit only with both new sizes; one that does not fit, named;
-  a rename and a resize; two Building Versions, one Locked; Undo and Redo.
+State: rewritten 2026-12-17 after a spike on `main` at `9a6545b5` (nothing committed). Waits on Ed for RI-D28,
+"Where the joint fit runs" below. RI-06 does not depend on it and may go first: until RI-05 lands, an import with
+two changed, placed Types where either is resized still refuses with "Import one resized Window Type at a time".
+
+What the spike found, with RI-04's refusal removed:
+
+| Case | Result | Why |
+| --- | --- | --- |
+| Two resized, placed Types in one import, as two `TypeChangeStep`s | `target.changed`, rolled back | A resize's guard covers every placed Window's definition, so the first rewrite trips the second step's guard |
+| Every member's guard checked once, before the first rewrite | Both resize and commit | The guards were all captured against the same native state while the handler staged |
+| The earlier step grown from the second library callback, as this section first said | `proposal.contribution_replaced` | `Contributions.preserved!` compares every earlier step by identity and descriptor. The first plan cannot work |
+| Type A at 15.0 m going from 1.0 to 1.6 m wide, Type B at 16.2 m going from 1.0 to 0.6 m: they fit only with both new sizes | `window.overlap` from A's constructor | A's fit is checked against B's old outline before B's change exists. No guard change fixes this: fit must be decided after the last Type change |
+
+The change, in three parts:
+
+1. **Guards.** Each Type change stays its own step, and an earlier step is never changed. A step built while
+   earlier `TypeChangeStep`s are in the proposal leaves out of its guard the definitions and Window paths those
+   earlier steps will rewrite: their own guards, checked when they apply, first in proposal order, already cover that
+   state. The first commit is a probe that `MutationScope` can express the exclusion. If it cannot, the fallback is
+   a batch object shared by the steps, outside every descriptor; the first member to apply checks every member's
+   guard through `slots`. That would change how an earlier step applies without changing its descriptor, so it
+   needs its own decision row, saying why `preserved!` is not bypassed. After an earlier rewrite, a later step still
+   runs its own `NativeUnit.unchanged!`, `verify_users!` and `HostGuard.verify!`. An earlier rewrite does not touch a
+   later Type's records, users or host Faces: the offline stub shows this, and RI01 checks it in SketchUp.
+2. **Fit, in a library replace only.** `TypeLibrary.replace` passes `together: true` through
+   `Authoring.update_type` and `follow_type` to `Units::Changes.type`. A step built with it skips the fit check in its
+   constructor. Instead it registers a commit check that fits its own glued rows against the outsiders, taking every
+   other `TypeChangeStep` in the proposal at its planned outlines and leaving their old outlines out. Each member
+   checks its own rows, so a refusal belongs to one Type. A Builder edit, `together: false`, keeps the
+   constructor's check as it is today.
+3. **Naming and preview, by RI-D28.** The commit check refuses with `blocked_units`, the record kind and the Type's
+   id in its detail. With the recommended option, `Library::Import` runs `proposal.run_commit_checks!` after its last
+   item, inside its own rescue, and names the refusal through `named(error, item)` for the item whose record is that
+   Type. Preview and invoke then refuse alike. Remove `TypeLibrary.one_resized_type!` only once RI01 passes.
+
+Where the joint fit runs (RI-D28, for Ed):
+
+| Option | Preview | Contract | Cost |
+| --- | --- | --- | --- |
+| **A, recommended.** Import runs the proposal's commit checks after its last item | Refuses as invoke does, naming the row | None. Library-level only | The one other commit check, the hosted library's `use.confirm!` (`Coordinator.hold_until_commit`), also runs in preview and runs twice in invoke. It is cheap and gives the same answer either way; a use expired by preview time refuses the preview, which is right |
+| B. A closing hook on `Proposal`, run by dispatch after the handler in preview and invoke alike | Same as A, for every action, not only imports | A change to the core operation contract (`core/operations/proposal.rb`, `shell/dispatch.rb`, `context/CONTRACTS.md`). Write the case; do not build it in this stage | One hook any feature can use for a check that needs the whole proposal |
+| C. A commit check only | Preview says the import fits, invoke refuses | None | Preview and invoke disagree on a batch that does not fit. Not acceptable for a review dialog |
+
+- Tests:
+  - the two-resize case above, now committing
+  - A and B on one wall that fit only with both new sizes
+  - a batch where one Type does not fit: preview and invoke both refuse it with the same `detail.item`, and nothing
+    changes
+  - a rename-only Type applied before a resize, and after one
+  - three resized Types
+  - two Building Versions, one Locked
+  - a fake hosted library, its use check run in preview and in invoke
+  - a single Builder edit, still refused in the constructor as today
+  - the guard of a later Type going stale, refused as `target.changed` with nothing written
+  - Undo and Redo
+  - `preserved!` passing across every library callback
+- SketchUp, before the refusal is removed: RI01 is two glued Types on one wall, so the host shows whether a later
+  step's `HostGuard.verify!` holds after an earlier rewrite. If it does not, every member's checks move before the
+  first rewrite (the fallback in part 1), and RI01 runs again.
 
 ### RI-06: the dialog
 
@@ -209,8 +262,8 @@ Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. Al
 
 | Id | Stage | Check | Needs |
 | --- | --- | --- | --- |
-| RI01 | RI-05 | Bridge: import two resized Types with placed Windows. Both resize, stay glued, one Undo, Redo, save and reopen | SketchUp, bridge only |
-| RI02 | RI-05 | Bridge: the same where one no longer fits. Nothing changes and the refusal names it | SketchUp, bridge only |
+| RI01 | RI-05 | Bridge: import two resized Types whose Windows are glued to one wall. Both resize, stay glued, one Undo, Redo, save and reopen | SketchUp, bridge only |
+| RI02 | RI-05 | Bridge: the same where one no longer fits. Preview and invoke both refuse, naming that Type's row, and nothing changes | SketchUp, bridge only |
 | RI03 | RI-06 | Add a synthetic project with the native picker, import only the Window group into a Model with Assemblies | SketchUp, panel |
 | RI04 | RI-06 | Edit a Material here, pick a newer file, choose per record, import, one Undo | SketchUp, panel |
 | RI05 | RI-06 | A Model made with the old script: equal records are linked, and the next import finds them by source | SketchUp, panel |

@@ -571,15 +571,11 @@ Ed asked the run to finish the phase in hand and stop at the next good break poi
   (window comfort), C9 [#798](https://github.com/ph-composer/ph-composer-skp/issues/798) (CAD underlays), the marker half of
   [#797](https://github.com/ph-composer/ph-composer-skp/issues/797). Group D (#766, #767, #768) still waits on outside answers;
   C3 (#786) is research and a prototype only.
-- **C7 [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), RI-05 needs a plan rewrite before it is built.** A
-  spike on `9a6545b5` found PLAN.md's single growing step impossible: growing the earlier Type change from a second
-  library callback is refused as `proposal.contribution_replaced`. Two Types that fit on one wall only with both new
-  sizes refuse in the first Type's constructor, before the second change exists, so fit must be decided after the
-  last Type change, at commit, which preview does not run. Nearest working option, for the plan owner: each Type
-  change stays its own step and the changes share a batch; the first to apply checks every member's guard; in a
-  library replace each member's fit becomes a commit check against the others' planned outlines, and Import runs the
-  commit checks at the end of its handler so preview and invoke agree. A closing hook on Proposal would be a contract
-  change: write the case, do not build it. RI-06 (the dialog) follows RI-05.
+- **C7 [#791](https://github.com/ph-composer/ph-composer-skp/issues/791), RI-05's plan is rewritten (2026-12-17) and waits
+  on Ed for RI-D28,** where the joint fit of several resized Window Types runs: Import running the proposal's commit
+  checks after its last item (recommended), a closing hook on `Proposal` (a core contract change), or invoke alone.
+  See [PLAN.md](ph-navigator-reimport/PLAN.md#ri-05-several-resized-types). RI-06 (the dialog) no longer waits on
+  RI-05 and can be built first.
 - **Follow-ups filed on the way:** [#829](https://github.com/ph-composer/ph-composer-skp/issues/829),
   [#831](https://github.com/ph-composer/ph-composer-skp/issues/831), [#857](https://github.com/ph-composer/ph-composer-skp/issues/857),
   [#860](https://github.com/ph-composer/ph-composer-skp/issues/860); PH-Tools/PHX#240, #241, #245 (METr's own limit
@@ -592,5 +588,5 @@ Ed asked the run to finish the phase in hand and stop at the next good break poi
 
 ## Resume
 
-Read "Stopped 2026-12-17" first: the next step is the RI-05 plan rewrite, then the rows it lists as not started.
+Read "Stopped 2026-12-17" first: RI-06, or RI-05 once Ed answers RI-D28, then the rows it lists as not started.
 Then `gh pr list` and `git log origin/main`.
