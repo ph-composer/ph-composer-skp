@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 139
+    MINOR = 140
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -843,7 +843,15 @@ module PhComposer
         "change" => "Ventilator records add optional has_summer_bypass, whether the unit has a summer bypass; one " \
                     "with no value exports as having one. The export's ventilation rows add has_summer_bypass as " \
                     "written and summer_bypass_entered. The Building Segment's summer_bypass_mode is unchanged, and " \
-                    "is described as the summer heat recovery mode it is." }
+                    "is described as the summer heat recovery mode it is." },
+      { "minor" => 140, "date" => "2026-12-16",
+        "change" => "ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair " \
+                    "per separate region two Faces share, so pair_ids can hold several for two Faces. " \
+                    "adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. " \
+                    "geometry.split_failed names the Zones and Faces in its message and carries their references " \
+                    "as zones and faces in its detail. adjacency_state stays current when a straight edge of a " \
+                    "paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already " \
+                    "had one." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
