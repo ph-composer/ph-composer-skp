@@ -26,25 +26,51 @@ module PhComposer
           "grade.surface_ambiguous" => "The surface has two heights at this wall. Remove the overlap.",
           "grade.wall_leans" => "This wall leans, and the grade is a drawn surface. Use a height, or draw the line " \
                                 "by hand.",
-          "grade.wall_hole" => "The grade crosses a hole in this wall. Draw the line by hand."
+          "grade.wall_hole" => "The grade crosses a hole in this wall. Draw the line by hand.",
+          "grade.line_assigned" => "An Edge of the old grade line carries a record. Clear it from the old grade " \
+                                   "line first."
         }.freeze
         LINE_REASONS = { :surface_missing => "grade.surface_missing", :surface_ambiguous => "grade.surface_ambiguous",
                          :wall_leans => "grade.wall_leans" }.freeze
         # What copying a wall's extension data to a new piece can refuse with (Records::Extension.copy_data).
         COPY_REFUSALS = (%w[copy.rule_missing] + Refuses::METADATA).freeze
+        # What removing a Face id can refuse with (Records::Engine#check_identity_removal!): a record names it, or
+        # data whose references cannot be read may.
+        REMOVAL_REFUSALS = (%w[reference.in_use] + COPY_REFUSALS).freeze
         PIECE_RESULTS = { :below => "ground", :above => "outdoors", :cut => "cut" }.freeze
+        # The result a piece of an earlier cut has while it is still wholly on its own side of the line.
+        SIDE_RESULTS = { "below" => "ground", "above" => "outdoors" }.freeze
+        # How near a piece's corner must lie to the planned one for the piece to stand: the host's coincidence
+        # tolerance, so a grade that moved by any drawn amount cuts again.
+        TRACE_TOLERANCE_M = Adjacency::POINT_TOLERANCE_M
         TOUCH_TOLERANCES = { :plane_tolerance_m => Adjacency::PLANE_TOLERANCE_M,
                              :angle_tolerance_degrees => Adjacency::NORMAL_ANGLE_TOLERANCE_DEGREES,
                              :point_tolerance_m => Adjacency::POINT_TOLERANCE_M }.freeze
 
-        # One wall read from the Model: its occurrence, record and world geometry (FaceGeometry::Snapshot).
-        Wall = Struct.new(:occurrence, :record, :geometry, keyword_init: true) do
+        # One wall read from the Model: its occurrence, record and world geometry (FaceGeometry::Snapshot). A wall
+        # joined from the pieces of an earlier cut (JoinedWalls) has the joined geometry, its first piece's
+        # occurrence and record, the pieces as `members` and the Edges of the old line between them as
+        # `line_edges`.
+        Wall = Struct.new(:occurrence, :record, :geometry, :members, :line_edges, keyword_init: true) do
           def key
             occurrence.zone.path + occurrence.path
           end
 
           def boundary
             record.fetch("boundary_condition")
+          end
+
+          def joined?
+            !members.nil?
+          end
+
+          # The Faces the wall is now: itself, or each piece joined into it.
+          def faces
+            members || [self]
+          end
+
+          def reference
+            occurrence.reference(record.fetch("id"))
           end
         end
 
@@ -56,19 +82,20 @@ module PhComposer
         Component = Struct.new(:instance, :corners_uw, keyword_init: true)
 
         # What a split would do to one wall. `reason` is { code, message } for a wall left whole, else nil; `line`
-        # the WallLine::Result it was cut by and `pieces` the Pieces::Result of the cut, when there are.
+        # the WallLine::Result it was cut by and `pieces` the Pieces::Result of the cut, when there are. A joined
+        # wall that changes has `sources` too: whose record each new piece takes (Rejoin::Source).
         Outcome = Struct.new(:wall, :result, :changes, :reason, :below_area_m2, :above_area_m2, :line_m, :line,
-                             :pieces, keyword_init: true) do
+                             :pieces, :sources, keyword_init: true) do
           def left(code, message)
             Outcome.new(**to_h, :result => "left", :changes => false,
                                 :reason => { "code" => code, "message" => message })
           end
 
           def row
-            { "reference" => wall.occurrence.reference(wall.record.fetch("id")),
-              "zone_name" => wall.occurrence.zone.record.fetch("name"), "result" => result, "changes" => changes,
-              "reason" => reason, "below_area_m2" => below_area_m2, "above_area_m2" => above_area_m2,
-              "line_m" => line_m }
+            { "reference" => wall.reference, "zone_name" => wall.occurrence.zone.record.fetch("name"),
+              "result" => result, "changes" => changes, "reason" => reason, "below_area_m2" => below_area_m2,
+              "above_area_m2" => above_area_m2, "line_m" => line_m,
+              "joins" => wall.joined? ? wall.faces.map(&:reference) : nil }
           end
         end
 
@@ -92,12 +119,13 @@ module PhComposer
           index = Zones::Index.new(scope)
           zones = selected_zones(scope, params["zones"], index)
           walls, floors, unclassified = read_faces(zones, index)
+          walls = JoinedWalls.call(walls)
           exempt = face_keys(scope, params.fetch("exempt", []), index)
           included = face_keys(scope, params.fetch("include", []), index)
           check_references!(walls, exempt, included)
           lookups = Lookups.new(:neighbours => Neighbours.new(index), :children => ChildLookup.new,
                                 :catalog => request.registry.catalog, :engine => request.engine)
-          outcomes = walls.map { |wall| outcome(wall, surface, exempt, included, lookups) }
+          outcomes = walls.flat_map { |wall| outcomes(wall, surface, exempt, included, lookups) }
           Reading.new(:outcomes => outcomes, :floors_below => floors_below(floors, surface),
                       :unclassified => unclassified)
         end
@@ -151,7 +179,7 @@ module PhComposer
         end
 
         def check_references!(walls, exempt, included)
-          keys = walls.map(&:key)
+          keys = walls.flat_map(&:faces).map(&:key)
           unless (exempt + included - keys).empty?
             raise CodedError.new("validation.failed", "A wall to leave out or take back is not an Outdoors or " \
                                                       "Ground wall of these Zones.")
@@ -161,16 +189,85 @@ module PhComposer
           raise CodedError.new("validation.failed", "A wall cannot be both left out and taken back.")
         end
 
-        def outcome(wall, surface, exempt, included, lookups)
+        # The wall's Outcome, or for a joined wall whose pieces stand as the grade cuts them, each piece's.
+        def outcomes(wall, surface, exempt, included, lookups)
+          return joined_outcomes(wall, surface, exempt, lookups) if wall.joined?
+
           planned = if exempt.include?(wall.key) || (wall.record.dig("grade", "exempt") && !included.include?(wall.key))
                       exempt_outcome(wall)
                     else
                       cut_outcome(wall, surface)
                     end
-          return planned unless planned.changes
+          return [planned] unless planned.changes
 
           reason = blocker(wall, planned, lookups)
-          reason ? planned.left(*reason) : planned
+          [reason ? planned.left(*reason) : planned]
+        end
+
+        # The pieces of an earlier cut. When the joined wall's cut at the new line gives exactly these pieces, each
+        # with its side's boundary, they are reported as they stand and nothing changes, so a run at the same grade
+        # changes nothing. Otherwise they are joined: one wall cut at the new line, made wholly Ground or Outdoors,
+        # or left out when any piece is.
+        def joined_outcomes(wall, surface, exempt, lookups)
+          if wall.faces.any? { |piece| exempt.include?(piece.key) }
+            planned = exempt_outcome(wall)
+          else
+            planned = cut_outcome(wall, surface)
+            return wall.faces.map { |piece| standing_outcome(piece) } if stands?(wall, planned)
+            return [planned] unless planned.changes
+          end
+          planned = with_sources(wall, planned)
+          reason = blocker(wall, planned, lookups)
+          [reason ? planned.left(*reason) : planned]
+        end
+
+        # The Face's loops in the wall's [u, w].
+        def projected(geometry, basis)
+          geometry.loops_m.map { |loop| loop.map { |point| basis.project(point) } }
+        end
+
+        # Whether the joined wall's planned cut traces its pieces as they are: on each side, every planned shape
+        # is exactly one piece on that side by its corners, every piece is one shape, and each has its side's
+        # boundary.
+        def stands?(wall, planned)
+          return false unless planned.result == "cut"
+
+          basis = planned.line.basis
+          { "below" => planned.pieces.below, "above" => planned.pieces.above }.all? do |side, shapes|
+            pieces = wall.faces.select { |piece| piece.record.dig("grade", "side") == side }
+            pieces.length == shapes.length &&
+              pieces.all? { |piece| piece.boundary == RESULT_BOUNDARY.fetch(SIDE_RESULTS.fetch(side)) } &&
+              shapes.all? do |loops_uw|
+                loops_m = loops_uw.map { |loop| loop.map { |point| basis.unproject(point) } }
+                pieces.count { |piece| FaceGeometry.traces_loops?(piece.geometry, loops_m, TRACE_TOLERANCE_M) } == 1
+              end
+          end
+        end
+
+        # A piece of an earlier cut that stands: wholly on its side, changing nothing.
+        def standing_outcome(piece)
+          below = piece.record.dig("grade", "side") == "below"
+          area_m2 = piece.geometry.area_m2
+          Outcome.new(:wall => piece, :result => below ? "ground" : "outdoors", :changes => false,
+                      :below_area_m2 => below ? area_m2 : 0.0, :above_area_m2 => below ? 0.0 : area_m2,
+                      :line_m => 0.0)
+        end
+
+        # A joined wall's outcome with the record each new piece takes. A wall left out is one piece above, in a
+        # line with no points.
+        def with_sources(wall, planned)
+          if planned.result == "exempt"
+            basis = WallLine.basis(wall.geometry.normal, wall.geometry.outer_loop.first)
+            line = WallLine::Result.new(:status => :ok, :basis => basis, :points => [])
+            whole = Pieces::Result.new(:kind => :above, :below => [], :above => [projected(wall.geometry, basis)])
+            planned = Outcome.new(**planned.to_h, :line => line, :pieces => whole)
+          end
+          basis = planned.line.basis
+          members = wall.faces.map do |piece|
+            side = piece.record.dig("grade", "side")
+            Rejoin::Member.new(:side => side, :loops_uw => projected(piece.geometry, basis))
+          end
+          Outcome.new(**planned.to_h, :sources => Rejoin.sources(planned.pieces.below, planned.pieces.above, members))
         end
 
         # A wall left out stays whole and Outdoors; it changes when it is not Outdoors or not yet marked.
@@ -200,8 +297,8 @@ module PhComposer
           end
 
           result = PIECE_RESULTS.fetch(pieces.kind)
-          # A wall taken back from being left out changes too: its mark is removed.
-          changes = result == "cut" || wall.boundary != RESULT_BOUNDARY.fetch(result) ||
+          # A wall taken back from being left out changes too: its mark is removed. Joining pieces is a change.
+          changes = wall.joined? || result == "cut" || wall.boundary != RESULT_BOUNDARY.fetch(result) ||
                     wall.record.dig("grade", "exempt") == true
           Outcome.new(:wall => wall, :result => result, :changes => changes, :line => line, :pieces => pieces, **areas)
         end
@@ -211,12 +308,34 @@ module PhComposer
           refusal = Occurrences.write_refusal(wall.occurrence, :children => lookups.children)
           return [refusal.fetch("code"), refusal.fetch("message")] if refusal
           if (%w[cut ground].include?(planned.result) && component_below?(wall, planned.line)) ||
-             (planned.result == "cut" && component_unplaced?(wall, planned))
+             ((planned.result == "cut" || wall.joined?) && component_unplaced?(wall, planned))
             return ["grade.component_below", REASONS.fetch("grade.component_below")]
           end
           return ["grade.touches_zone", REASONS.fetch("grade.touches_zone")] if lookups.neighbours.touch?(wall)
+          return ["grade.line_assigned", REASONS.fetch("grade.line_assigned")] if wall.joined? &&
+                                                                                  JoinedWalls.line_assigned?(wall)
 
-          planned.result == "cut" ? copy_refusal(wall, lookups) : nil
+          if planned.result == "cut"
+            refusal = wall.faces.lazy.filter_map { |piece| copy_refusal(piece, lookups) }.first
+            return refusal if refusal
+          end
+          wall.joined? ? removal_refusal(wall, planned, lookups) : nil
+        end
+
+        # Joining gives each old piece's Face id to at most one new piece. An id no new piece keeps goes, as Solve
+        # removes one, and a record that names it, or may, leaves the wall in its pieces, as [code, message].
+        def removal_refusal(wall, planned, lookups)
+          kept = planned.sources.select(&:keeps_id).map(&:member)
+          wall.faces.each_with_index do |piece, index|
+            next if kept.include?(index)
+
+            lookups.engine.check_identity_removal!(Faces::REFERENCE_KIND, piece.record.fetch("id"))
+          end
+          nil
+        rescue CodedError => error
+          raise unless REMOVAL_REFUSALS.include?(error.code)
+
+          [error.code, "#{error.message} Its pieces are kept as they are until that reference is removed."]
         end
 
         # A cut gives every piece but one a new Face id and a copy of the wall's extension data. Data that cannot
@@ -244,11 +363,13 @@ module PhComposer
           end
         end
 
-        # Whether a component glued to the wall itself lies on no piece above the line, so the split could not say
-        # which piece it belongs to. The host would leave it on the original Face, which may become Ground.
+        # Whether a component glued to the wall itself, or to a piece joined into it, lies on no piece above the
+        # line, so the split could not say which piece it belongs to. The host would leave it on the original Face,
+        # which may become Ground.
         def component_unplaced?(wall, planned)
+          faces = wall.faces.map { |piece| piece.occurrence.entity }
           components_on(wall, planned.line.basis).any? do |component|
-            component.instance.glued_to == wall.occurrence.entity && holding_shape(planned.pieces.above, component).nil?
+            faces.include?(component.instance.glued_to) && holding_shape(planned.pieces.above, component).nil?
           end
         end
 
@@ -342,7 +463,7 @@ module PhComposer
           end
           boundary_changes = outcomes.count do |outcome|
             boundary = RESULT_BOUNDARY[outcome.result]
-            boundary && outcome.wall.boundary != boundary
+            boundary && outcome.wall.faces.any? { |piece| piece.boundary != boundary }
           end
           counts.merge("boundary_changes" => boundary_changes, "ground_wall_area_m2" => ground_area_m2(outcomes),
                        "unclassified" => unclassified, "floors_below" => floors.first(FLOORS_LISTED),
@@ -355,7 +476,8 @@ module PhComposer
           outcomes.sum do |outcome|
             case outcome.result
             when "cut", "ground" then outcome.below_area_m2
-            when "left" then outcome.wall.boundary == "Ground" ? outcome.wall.geometry.area_m2 : 0.0
+            when "left"
+              outcome.wall.faces.select { |piece| piece.boundary == "Ground" }.sum { |piece| piece.geometry.area_m2 }
             else 0.0
             end
           end

@@ -738,6 +738,13 @@ module Sketchup
       self
     end
 
+    # Used by `Entities#erase_entities` when it merges Faces: the survivor takes the joined outline and holes.
+    def replace_loops!(outer, holes)
+      @outer_loop = Loop.new(outer, :outer => true)
+      @loops = [@outer_loop] + holes.map { |hole| Loop.new(hole) }
+      self
+    end
+
     # Used by `Entities#erase_entities`: the Edges of a hole are gone, so the hole is.
     def remove_hole!(loop)
       @loops.delete(loop)
@@ -794,6 +801,12 @@ module Sketchup
       @end = Vertex.new(point)
     end
 
+    # Used by `Entities#erase_entities` when it heals two collinear halves: the Edge now runs `from` to `to`.
+    def span!(from, to)
+      @start = Vertex.new(from)
+      @end = Vertex.new(to)
+    end
+
     # Erasing a Face keeps its Edges, which then bound it no longer.
     def detach_face(face)
       @faces.delete(face)
@@ -830,6 +843,13 @@ module Sketchup
 
     class << self
       attr_accessor :next_persistent_id
+      attr_writer :merge_survivor
+
+      # Which Face survives when erasing the Edges between Faces in one plane merges them: :first (the default)
+      # or :last of them in collection order, or :new, a Face none of them was. The host's choice is not measured.
+      def merge_survivor
+        @merge_survivor || :first
+      end
 
       def allocate_persistent_id
         self.next_persistent_id ||= 100_000
@@ -1088,11 +1108,80 @@ module Sketchup
       end
 
       erased = entities.flatten
+      merging = faces_to_merge(erased.grep(Edge))
       erased.each { |entity| delete(entity) }
       erased.grep(Face).each { |face| face.edges.each { |edge| edge.detach_face(face) } }
       heal_holes(erased.grep(Edge))
+      lines.reject! { |edge| erased.include?(edge) }
+      merging.each { |faces| merge_faces(faces) }
+      heal_split_edges(erased.grep(Edge))
       true
     end
+
+    # A model of erasing the line between Faces in one plane: SketchUp merges them into one Face
+    # (context/SKETCHUP_HOST_BEHAVIOR.md, "Cutting one Face into regions that touch"). Each group is the Faces
+    # the erased Edges joined, each Edge bounding exactly two of this collection's Faces facing one way.
+    def faces_to_merge(erased_edges)
+      groups = []
+      erased_edges.each do |edge|
+        pair = edge.faces.select { |face| include?(face) }
+        next unless pair.length == 2 && edge.faces.length == 2 &&
+                    (pair[0].normal.x * pair[1].normal.x) + (pair[0].normal.y * pair[1].normal.y) +
+                    (pair[0].normal.z * pair[1].normal.z) > 1.0 - 1.0e-9
+
+        touching = groups.select { |group| group.intersect?(pair) }
+        groups -= touching
+        groups << (touching.flatten + pair).uniq
+      end
+      groups
+    end
+    private :faces_to_merge
+
+    # The joined outline is worked out with the production join (Zones::Grade::Rejoin), as the split model leans
+    # on the production overlay: this models the host's answer so the records can be tested, and is not evidence
+    # about the geometry. A component glued to a Face that goes loses its glue.
+    def merge_faces(faces)
+      snapshots = faces.map { |face| PhComposer::FaceCapture.call(face, Geom::Transformation.new) }
+      loops_m = PhComposer::Zones::Grade::Rejoin.outline(snapshots, PhComposer::Zones::Adjacency::POINT_TOLERANCE_M)
+      return unless loops_m
+
+      outer, *holes = loops_m.map { |loop| loop.map { |point| Geom::Point3d.new(*point.map { |m| m / 0.0254 }) } }
+      survivor = case self.class.merge_survivor
+                 when :last then faces.last
+                 when :new
+                   Face.new(self.class.allocate_persistent_id, {}, :points => outer, :normal => faces.first.normal)
+                       .tap { |face| self << face }
+                 else faces.first
+                 end
+      survivor.replace_loops!(outer, holes)
+      gone = faces - [survivor]
+      gone.each { |face| delete(face) }
+      to_a.grep(ComponentInstance).each { |instance| instance.glued_to = nil if gone.include?(instance.glued_to) }
+    end
+    private :merge_faces
+
+    # Erasing a line that split an Edge heals the two collinear halves into one: the half that kept the original
+    # persistent id stays, with its own dictionary (context/SKETCHUP_HOST_BEHAVIOR.md, "Components, glue and edge
+    # attributes"). Only the Edges a fixture plants are split, so only they heal.
+    def heal_split_edges(erased_edges)
+      erased_edges.flat_map { |edge| [edge.start.position, edge.end.position] }.each do |point|
+        meeting = grep(Edge).select do |edge|
+          same_point?(edge.start.position, point) || same_point?(edge.end.position, point)
+        end
+        halves = meeting - lines
+        next unless halves.length == 2 && meeting.length == 2
+
+        keeper, other = halves.sort_by(&:persistent_id)
+        ends = [keeper, other].map do |edge|
+          same_point?(edge.start.position, point) ? edge.end.position : edge.start.position
+        end
+        next unless PhComposerStub.between?(point, *ends)
+
+        keeper.span!(*ends)
+        delete(other)
+      end
+    end
+    private :heal_split_edges
 
     # Erasing the Edges of a rectangle drawn inside a Face leaves that Face whole: a hole goes once as
     # many of its Edges as it has sides are erased and every corner is on one, the Face keeping its

@@ -67762,7 +67762,8 @@ Result:
           "reason",
           "below_area_m2",
           "above_area_m2",
-          "line_m"
+          "line_m",
+          "joins"
         ],
         "properties": {
           "reference": {
@@ -67859,6 +67860,46 @@ Result:
             ],
             "x-unit": "m",
             "description": "The length of the cut; null where there is no line."
+          },
+          "joins": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "zone_id",
+                "zone_path",
+                "entity_path",
+                "entity_id"
+              ],
+              "properties": {
+                "zone_id": {
+                  "type": "string"
+                },
+                "zone_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "The pieces of an earlier cut this wall is joined from, the first being `reference`; null for a wall that is one Face."
           }
         }
       },
@@ -130526,7 +130567,8 @@ Result:
           "reason",
           "below_area_m2",
           "above_area_m2",
-          "line_m"
+          "line_m",
+          "joins"
         ],
         "properties": {
           "reference": {
@@ -130623,6 +130665,46 @@ Result:
             ],
             "x-unit": "m",
             "description": "The length of the cut; null where there is no line."
+          },
+          "joins": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "zone_id",
+                "zone_path",
+                "entity_path",
+                "entity_id"
+              ],
+              "properties": {
+                "zone_id": {
+                  "type": "string"
+                },
+                "zone_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "The pieces of an earlier cut this wall is joined from, the first being `reference`; null for a wall that is one Face."
           }
         }
       },
@@ -142277,6 +142359,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `gesture.retirement_conflict` | One gesture would retire the same Face's pair two different ways. |
 | `gesture.too_large` | The gesture selects more Faces than one edit may change. |
 | `grade.component_below` | A glued component, such as a Window, reaches below grade, so the wall is left whole. |
+| `grade.line_assigned` | An Edge of the line an earlier cut drew carries a record, so the wall is left in its pieces. |
 | `grade.surface_ambiguous` | The grade surface has two heights at a wall, so the wall is left whole. |
 | `grade.surface_invalid` | The grade surface is empty, inside or holding a Zone, or has only upright Faces. |
 | `grade.surface_missing` | The grade surface does not reach a wall, so the wall is left whole. |
@@ -142468,3 +142551,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.162 | 2026-12-17 | ph_composer.windows.export_preflight warns window_type.install_depth_zero once, without blocking, counting the exported Window Types whose install depth in use is 0. |
 | 1.163 | 2026-12-17 | ph_composer.zones.grade.split cuts every Outdoors and Ground wall a grade crosses, Ground below and Outdoors above, in one Undo step; a Face paired by Solve loses grade. |
 | 1.164 | 2026-12-17 | assemblies and window_types are library kinds, naming their products as dependencies; psi_install_types rows take an optional is_default. |
+| 1.165 | 2026-12-17 | ph_composer.zones.grade.plan and .split join the pieces of an earlier cut and cut them at the new grade; a row's joins lists a joined wall's pieces; reason grade.line_assigned. |
