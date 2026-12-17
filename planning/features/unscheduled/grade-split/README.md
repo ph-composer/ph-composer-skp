@@ -1,7 +1,7 @@
 # Split walls at grade
 
 DATE: 2026-12-16
-STATUS: GS-01 to GS-04 built; host rows owed. Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
+STATUS: GS-01 to GS-04 merged; host rows GS00, GS01's Undo label and GS04 to GS07 owed. Follow-up [#856](https://github.com/ph-composer/ph-composer-skp/issues/856). Ed gave the go for the build on 2026-12-16 ("Build them all"); every choice is in DECISIONS.md for him to veto.
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
 
