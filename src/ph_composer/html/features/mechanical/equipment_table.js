@@ -180,17 +180,16 @@ function (panel, snapshot, ui, request, RecordForm, inventories, forms, choiceCe
     var entry = this.options.choices.filter(function (choice) { return choice.value === value; })[0];
     return entry ? entry.label : value;
   };
-  /* The one update a change sends: the new variant and its values, a null for each value of the old one, each
-     guarded by what the row showed. */
+  /* The one update a change sends: the new variant and its values, a null for each value of the old one. The variant
+     and every value it replaces are guarded by what the row showed when the form opened. */
   VariantForm.prototype.change = function (record, variant, entered) {
     var key = this.options.key, values = {}, expected = {}, wanted = this.options.fields[variant];
     values[key] = variant; expected[key] = stored(record, key);
     Object.keys(this.options.values).forEach(function (field) {
-      if (wanted.indexOf(field) >= 0) values[field] = entered[field];
-      else if (present(record.values[field])) {
-        values[field] = null;
-        expected[field] = record.values[field];
-      }
+      var held = present(record.values[field]), kept = wanted.indexOf(field) >= 0;
+      if (kept) values[field] = entered[field];
+      else if (held) values[field] = null;
+      if (held) expected[field] = record.values[field];
     });
     return { id: record.id, values: values, expected_values: expected };
   };

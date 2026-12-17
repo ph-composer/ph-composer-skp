@@ -10,12 +10,13 @@ since honeybee-ph refuses to reload two systems that share an identifier and dif
 
 Hot water: one record per (Hot Water System, served Zone) pair. Each becomes its own `PhHotWaterSystem` under the
 System's id, holding the Tanks in the slots Ruby worked out and the Heaters, each a fresh honeybee-ph object under its
-own record's id, so every Room one System serves carries equal objects and PHX keys each tank and heater once. A
-System's piping calculation method, when it sets one, becomes honeybee-ph's piping method object for that number. The
-recirculation temperature and hours are honeybee-ph's, read from piping this section does not write. honeybee-ph
-reloads two hot water systems sharing an identifier by keeping the last, so a difference between them would vanish
-before `conformance`: each row records the digest of its system as translated, and `conformance` compares every
-reloaded Room's system with its own row's digest.
+own record's id, so every Room one System serves carries equal objects and PHX keys each tank and heater once. An
+electric Heater with an EF or UEF arrives as `user_defined`, with the performance ratio and grid electricity factors
+Ruby worked out. A System's piping calculation method, when it sets one, becomes honeybee-ph's piping method object
+for that number. The recirculation temperature and hours are honeybee-ph's, read from piping this section does not
+write. honeybee-ph reloads two hot water systems sharing an identifier by keeping the last, so a difference between
+them would vanish before `conformance`: each row records the digest of its system as translated, and `conformance`
+compares every reloaded Room's system with its own row's digest.
 
 Ventilation and hot water systems attach after geometry finalization. Honeybee's Room transform would copy and
 recompute their piping and ducting geometry; roundoff in pipe lengths can change the truncated recirculation hours.
@@ -252,6 +253,7 @@ HEATER_CLASSES = {
     "heat_pump_annual": "PhHvacHotWaterHeaterHeatPump_Annual",
     "heat_pump_monthly": "PhHvacHotWaterHeaterHeatPump_Monthly",
     "heat_pump_inside": "PhHvacHotWaterHeaterHeatPump_Inside",
+    "user_defined": "PhHvacHotWaterHeaterUserDefined",
 }
 #: Each efficiency value and the heater attribute it sets.
 HEATER_ATTRIBUTES = {
@@ -261,6 +263,9 @@ HEATER_ATTRIBUTES = {
     "cop_2": "COP_2",
     "ambient_temp_2_c": "ambient_temp_2",
     "annual_energy_factor": "annual_energy_factor",
+    "performance_ratio": "performance_ratio",
+    "source_energy_factor": "source_energy_factor",
+    "co2e_factor": "co2e_factor",
 }
 
 
@@ -422,6 +427,18 @@ def hot_water_row(item: TranslatedHotWater) -> dict[str, JSONValue]:
         "segment": item.segment,
         "display_name": record.display_name,
         "fixture_choice": record.fixture_effectiveness,
+        "rated_heaters": [
+            {
+                "identifier": heater.identifier,
+                "display_name": heater.display_name,
+                "kind": heater.rating.kind,
+                "value": heater.rating.value,
+                "energy_factor": heater.rating.energy_factor,
+                **heater.efficiency,
+            }
+            for heater in record.heaters
+            if heater.rating is not None
+        ],
         **system_fields(item.system),
     }
 

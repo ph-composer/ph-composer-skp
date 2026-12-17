@@ -441,7 +441,13 @@ Hot water flow stays in L/h per m².
    included in the export. Choose another System in a row's **System** cell.
 6. A Heater's **Type** decides which efficiency values it takes: a performance ratio for an annual heat
    pump, two COPs at two rating temperatures for a monthly one, an energy factor for one inside the
-   envelope, and none for an electric heater. The others read as a dash and cannot be typed or pasted
+   envelope. An electric heater exports as electric resistance at 100% unless you choose its **Rating** and
+   enter its **EF or UEF**: EF, UEF of a heater with a tank, or UEF of a tankless one. It then exports as Phius
+   asks, as a user-defined heater with a performance ratio and its Building Segment's electricity factors. For a
+   tank, PH-Composer works out the EF from the UEF first; point at the cell to see both numbers, which the
+   export report lists too. The rating counts the tank's losses, so do not add a Tank for it. A rated Heater
+   cannot serve Building Segments with different electricity factors, and the export stops until each has its own
+   Hot Water System or the same factors. The others read as a dash and cannot be typed or pasted
    into. Changing the Type opens a form for the new Type's values and names the values that go.
    **Coverage** is the share of the System's hot water the Heater makes, in percent.
 7. A Tank's **Role** (Storage, Buffer or Solar) and Tag decide its **Export slot**: storage Tanks fill

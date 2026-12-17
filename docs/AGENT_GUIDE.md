@@ -1143,7 +1143,7 @@ fraction of 0.3, 20 °C room and 60 °C water.
 A Heater's `variant` is `electric`, `heat_pump_annual`, `heat_pump_monthly` or `heat_pump_inside`,
 and picks its efficiency values: `total_system_perf_ratio` for an annual heat pump, `cop_1`,
 `ambient_temp_1_c`, `cop_2` and `ambient_temp_2_c` for a monthly one, `annual_energy_factor` for one
-inside the envelope, none for electric. Each efficiency value belongs to one variant. To change the
+inside the envelope, and for electric an optional EF or UEF. Each efficiency value belongs to one variant. To change the
 variant, null the old efficiency values in the same update. A new Heater defaults to electric,
 covers all the hot water (`percent_coverage` 1.0), and is in conditioned space. A monthly heat pump
 takes COP 2.5 at -8.333 °C and at 8.333 °C unless you give them.
@@ -1153,6 +1153,19 @@ linked Heater before its performance ratio is known. The Heater's row shows
 `mechanical.hot_water_heater_incomplete` until you enter a positive Performance ratio. Use the
 same record and update `total_system_perf_ratio` when you have it. Set
 `expected_values.total_system_perf_ratio` to null when filling a blank ratio.
+
+Give an electric Heater its EF or UEF with `efficiency_rating` and `efficiency_rating_value`, together in one
+update. `efficiency_rating` is `ef`, `uef_tank` for the UEF of a heater with a tank, or `uef_tankless`. The value
+is above 0 and up to 1; a heat pump water heater has its own variants. Enter the number as rated:
+for a tank, the export converts the UEF to an EF as Phius does (Phius 2024 Certification Guidebook, 1.4.4.14)
+and takes no more than 0.96. The row's `rated` gives the EF and the performance ratio it exports. Without a
+rating, the Heater exports as electric resistance at 100%. To clear one, set both to null. An EF or UEF already
+counts the tank's standby losses, so do not add a Hot Water Tank for that same tank.
+
+A Heater with an EF or UEF exports with its Building Segment's source energy and CO2e factors for grid
+electricity, which `ph_composer.certification.segment.get` lists under `energy_factors`. When its System serves
+Building Segments with different factors, export is blocked as `mechanical.hot_water_factors_differ`: give each
+Building Segment its own System, or the same factors.
 
 Edit any of them with its `update`, copying `expected_values` from what you read; duplicate and
 delete work as for Ventilators. Assign a System to Zones with `ph_composer.mechanical.serves.assign`,
@@ -1198,11 +1211,13 @@ once.
 2. Export, then read back. The result gives `hot_water`, one row per (System, Zone) pair:
    `system_identifier`, `number_tap_points`, `piping_calc_method`, `fixture_effectiveness` and
    `fixture_effectiveness_value` as the HBJSON carries them, `fixture_choice` (the System's own choice,
-   null for none), `heater_identifiers`, each slot's tank identifier and
+   null for none), `heater_identifiers`, `rated_heaters` (each electric Heater with an EF or UEF: its rating,
+   EF, `performance_ratio`, `source_energy_factor` and `co2e_factor`, which the report lists too), each slot's tank identifier and
    capacity in litres, and `digest`. The export report lists the fixtures WUFI-Passive and METr get for
    each Building Segment, and says when they are the default. In the HBJSON each of those Rooms has
    `properties.ph_hvac.hot_water_system` with that identifier, the Tanks in `tank_1`, `tank_2`,
-   `tank_buffer` and `tank_solar`, and the Heaters under `heaters`. A System that sets a
+   `tank_buffer` and `tank_solar`, and the Heaters under `heaters`, one with an EF or UEF as
+   `PhHvacHotWaterHeaterUserDefined`. A System that sets a
    `piping_calc_method` carries `piping_method`, whose `type` names the method; one that sets none
    carries no `piping_method`.
 
