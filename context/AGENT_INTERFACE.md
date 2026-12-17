@@ -1019,6 +1019,11 @@ blended heat pump that cools exports dehumidification unless the first is false,
 entered, so existing Models whose heat pumps cool change. `heat_pumps.blended` gives it in each Segment's `result.export`.
 See [dehumidification](../docs/AGENT_GUIDE.md#dehumidification).
 
+API 1.144 adds `room_volume_m3` to `ph_composer.programs.zones` rows and Segment sums, and `zone_volumes` to
+`ph_composer.zones.faces.all`. A Program's air changes now multiply that gross volume on screen, as they do in the
+export; it is null, with its reason, where the Zone's Faces do not close as one solid within 1 cm, and
+`programs.zone_volume_open` warns. Exported airflows do not change.
+
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which
 requires Mechanical and Zones. Its Pipe Types

@@ -779,7 +779,7 @@ is the ventilation of a Zone with no Space, which PHX gives none. One value stil
 area here, iCFA in WUFI-Passive and METr and the Floor Faces in honeybee
 ([#807](https://github.com/ph-composer/ph-composer-skp/issues/807)).
 
-**One volume per air change.** A Program's `air_changes_per_hour` multiplies the Zone's gross volume in the reads, the
+**One volume per air change.** Since API 1.144 a Program's `air_changes_per_hour` multiplies the Zone's gross volume in the reads, the
 export and its report: what the Faces the Faces section writes enclose (`RoomGeometry` live,
 `Zones::Faces::ExportProjection.volume_m3` from the snapshot, both through `EnclosedVolume`). honeybee defines the value
 for the entire zone and works it over `Room.volume` (`honeybee_energy/load/ventilation.py`), honeybee-ph does the same
