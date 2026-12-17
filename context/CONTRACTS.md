@@ -563,6 +563,9 @@ reference to `ph_composer.windows.psi_install_type`, or null), `default_psi_inst
 `default_install_depth_m`. An edge with no assignment takes the default Type when one is chosen and
 otherwise `default_psi_install_w_mk`; a default Type no longer in the Model resolves to nothing, never
 to that value. A field the stored dictionary does not hold reads its default, without a write.
+`default_install_depth_m` starts at 0, and a saved settings record may hold a 0 nobody typed, so the
+Windows export preflight warns `window_type.install_depth_zero` once, without blocking, counting the
+exported Window Types whose depth in use, their own or the default, is 0.
 
 Climate keeps three dictionaries so each update guards its own fields. `ph_composer.climate_site` holds `latitude_deg`, `longitude_deg`,
 `elevation_m`, `climate_zone` (the WUFI-Passive code) and `hours_from_utc`; latitude, longitude and

@@ -141925,6 +141925,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `window_type.g_value_missing` | An element's Glazing has no g-value. |
 | `window_type.geometry_unavailable` | The Type's opening area cannot be calculated. |
 | `window_type.glazing_area_nonpositive` | An element's Frame widths leave no glazing area. |
+| `window_type.install_depth_zero` | Window Types export with an install depth of 0, their own or the Model default's. |
 | `window_type.install_unresolved` | No Psi-Install Type resolves for an element side. |
 | `window_type.no_glazed_elements` | Every element of the Type is empty. |
 | `window_type.operation_incomplete` | An element has no operation or no opening direction. |

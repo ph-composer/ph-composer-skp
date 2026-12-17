@@ -116,14 +116,27 @@ module PhComposer
         left_out = left_out_rows(result.left_out).map { |row|
           row.merge("section" => APERTURES, "blocks_export" => false)
         }
-        { "findings" => result.findings + metadata + left_out, "repairs" => result.repairs.uniq { |row|
-          row.fetch("id")
-        } }
+        findings = result.findings + metadata + left_out + install_depth_rows(result.apertures)
+        { "findings" => findings, "repairs" => result.repairs.uniq { |row| row.fetch("id") } }
       rescue CodedError => error
         named = Array(metadata).any? { |row| row.values_at("code", "message") == [error.code, error.message] }
         refused = { "code" => error.code, "section" => APERTURES, "object_id" => nil,
                     "message" => error.message, "blocks_export" => true }
         { "findings" => (named ? [] : [refused]) + Array(metadata), "repairs" => [] }
+      end
+
+      # One row, which blocks nothing, counting the Window Types whose Apertures export with an install depth of 0,
+      # their own or the Model default's (context/CONTRACTS.md, "Model settings"). None when every exported Type has a
+      # depth above 0.
+      def install_depth_rows(apertures)
+        count = apertures.select { |row| row.fetch("install_depth_m").zero? }.map { |row| row.fetch("type_id") }
+                         .uniq.length
+        return [] if count.zero?
+
+        [{ "code" => "window_type.install_depth_zero", "section" => APERTURES, "object_id" => nil,
+           "message" => "#{count} Window #{count == 1 ? 'Type exports' : 'Types export'} with an install depth of " \
+                        "0. Enter the Model's default install depth, or one on each Type.",
+           "blocks_export" => false }]
       end
 
       # Per Zone, by id, a row counting the Units hosted on its Faces that export leaves out with it, as
