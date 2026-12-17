@@ -142552,3 +142552,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.163 | 2026-12-17 | ph_composer.zones.grade.split cuts every Outdoors and Ground wall a grade crosses, Ground below and Outdoors above, in one Undo step; a Face paired by Solve loses grade. |
 | 1.164 | 2026-12-17 | assemblies and window_types are library kinds, naming their products as dependencies; psi_install_types rows take an optional is_default. |
 | 1.165 | 2026-12-17 | ph_composer.zones.grade.plan and .split join the pieces of an earlier cut and cut them at the new grade; a row's joins lists a joined wall's pieces; reason grade.line_assigned. |
+| 1.166 | 2026-12-17 | A file library reads the registered file format ph_composer.navigator_project.project_file; ph_composer.library.providers.replace_file points one at a newer file of the same library. |

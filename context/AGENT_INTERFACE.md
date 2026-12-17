@@ -460,6 +460,12 @@ taking the record and Face id of the old piece on its side it overlaps most; a w
 Face again. A joined wall is one row whose `joins` lists its pieces. Pieces the new cut traces stand, so the same grade
 writes nothing. A record on the old line leaves the pieces as they are with `grade.line_assigned`, and an old id
 another record names with that check's code ([CONTRACTS.md](CONTRACTS.md), "Grade").
+Since API 1.166 a file library reads a saved PH-Navigator project as a library file, through the registered file
+format `ph_composer.navigator_project.project_file`; a row it cannot translate is a `library.row_semantic_invalid`
+warning naming its `record_id`. `ph_composer.library.providers.replace_file` (setup, a location the user chooses)
+points a library added from one file at a newer file holding the same library id, keeping its id and label, and
+refuses another library as `library.identity_conflict` ([CONTRACTS.md](CONTRACTS.md), "Library providers and
+catalogs").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
