@@ -206,6 +206,28 @@ def test_air_changes_reach_metr_over_the_room_volume_the_run_reports_beside_ever
         assert flows[name] == pytest.approx(0.4 * room_volume + other, abs=0.01), name
 
 
+def test_a_lighting_density_reaches_metr_over_each_spaces_icfa() -> None:
+    """METr applies each lighting row's `instLP` to `frFloorA` × the zone's floor area. PHX writes the Room's density
+    as it is and a Space's share of the Segment's iCFA, so a Space's watts are its density over its own iCFA, the area
+    the Programs view's lighting uses: neither its unweighted floor nor its Room's Floor Faces."""
+    result = run(extraction())
+    model = json.loads(result["canonical_model"]["hbjson"])
+    spaces = {room["display_name"]: room["properties"]["ph"]["spaces"] for room in model["rooms"]}
+    segment = spaces["Classroom"][0]["volumes"][0]["floor"]["floor_segments"][0]
+    segment["weighting_factor"] = 0.6
+    # The Classroom is 6 m deep in x over 30 m² of Floor Faces: its Space now covers 15 m², weighted to 9.
+    segment["geometry"]["boundary"] = [[min(x, 3.0), y, z] for x, y, z in segment["geometry"]["boundary"]]
+
+    hbjson = json.dumps(model)
+    _xml, metr = convert(dict(result, canonical_model=dict(result["canonical_model"], hbjson=hbjson)))
+    school = next(variant for variant in metr["lVariant"] if variant["n"] == "School")
+    (zone,) = school["building"]["lZone"]
+    zone_area = zone["flAreaZ"]["val"][zone["flAreaZ"]["iV"]]
+    watts = {row["n"].split("-", 1)[1]: row["instLP"] * row["frFloorA"] * zone_area for row in zone["loadsZ"]["lLight"]}
+    assert zone_area == pytest.approx(9.0 + 20.0), "the Classroom's 9 m² of iCFA and the Lab's 20"
+    assert watts == {"Classroom": pytest.approx(8.0 * 9.0), "Lab": pytest.approx(10.0 * 20.0)}
+
+
 def test_one_air_change_reaches_metr_as_the_volume_ruby_gives_however_the_zone_is_drawn() -> None:
     """Each Zone of tests/enclosed_volume_test.rb as a copy of the Classroom with that Zone's Faces, at one air change
     per hour and no other rate, so its `dVFrSup` is its volume."""

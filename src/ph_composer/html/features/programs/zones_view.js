@@ -26,12 +26,13 @@ function (panel, ui, units, preferences, fields, tableViews, occupancy, ZoneCell
       "multiply it, here and in the export. Zones / Spaces shows the Spaces' floor area.",
     room_volume_m3: "The volume the Zone's Faces enclose. A Program's air changes multiply it, here and in the " +
       "export. Zones / Spaces shows the Spaces' net volume.",
-    icfa_m2: "Weighted Space floor area (iCFA): the basis of the Phius residential rules.",
+    icfa_m2: "Weighted Space floor area (iCFA): the basis of the Phius residential rules and of a Program's " +
+      "lighting per area.",
     people: "Peak people. The residential default shares its Dwelling's occupants over the presence schedule's " +
       "mean by gross floor area; any other Program multiplies its people per area by gross floor area.",
     lighting_w: "Peak interior lighting, W. The residential default works out the Phius interior lighting from its " +
-      "Dwelling's iCFA and units, shared by iCFA; any other Program multiplies its W per area by its Spaces' " +
-      "floor area.",
+      "Dwelling's iCFA and units, shared by iCFA; any other Program multiplies its W per area by iCFA, as Phius " +
+      "and METr do. EnergyPlus multiplies it by gross floor area.",
     ventilation_m3h: "From the Program (per person, per gross floor area, per Zone and air changes over the gross " +
       "volume) for a Zone By Program, or from its Spaces' detailed airflows, the larger of supply and extract. The " +
       "Program's schedule applies either way."

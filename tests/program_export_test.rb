@@ -291,7 +291,7 @@ class ProgramExportTest < PhComposerTestCase
       end
       assert_in_delta floor, rooms.fetch(name).fetch("floor_area_m2"), 1e-9, "#{name} exports the area shown"
       assert_in_delta 0.1 * floor, row.fetch("people"), 1e-9
-      assert_in_delta 5.0 * spaces, row.fetch("lighting_w"), 1e-9, "lighting is no part of this"
+      assert_in_delta 5.0 * icfa, row.fetch("lighting_w"), 1e-9, "a lighting density works over iCFA, as METr's does"
     end
     assert_in_delta ((0.001 * 20) + (0.01 * 2)) * 3600, zone_row("Part").fetch("ventilation_m3h"), 1e-9
     assert_nil zone_row("None").fetch("ventilation_m3h"), "PHX gives a Room with no Space no ventilation"

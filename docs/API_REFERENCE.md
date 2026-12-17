@@ -43470,7 +43470,7 @@ Result:
               "null"
             ],
             "x-unit": "W",
-            "description": "Peak interior lighting, over its Spaces' floor area or the Phius rule's iCFA."
+            "description": "Peak interior lighting: a Program's W per area over its iCFA, as METr applies it, or the Phius rule's share by iCFA."
           },
           "ventilation_m3h": {
             "type": [

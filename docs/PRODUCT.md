@@ -308,7 +308,7 @@ to plain geometry. **Delete** erases those Faces.
    compare the airflow with that recommendation, not the rate. The volume needs the
    Faces to close as one solid, with no gap and no step under 1 cm (about 3/8 in) and no second solid in the Zone. Otherwise
    it is unknown and the export checks warn. It does not matter which way a Face is drawn. The export
-   report also names a Zone whose volume in the exported file differs from the one shown here. Lighting uses the Spaces' floor area. The Spaces' own floor area is under **Zones > Spaces**. A Zone of several storeys counts only
+   report also names a Zone whose volume in the exported file differs from the one shown here. A Program's lighting per area multiplies the Zone's iCFA, as Phius counts it (2024 Certification Guidebook, 1.4.4.9) and METr works it; an EnergyPlus run of the HBJSON multiplies the gross floor area instead. The Spaces' own floor area is under **Zones > Spaces**. A Zone of several storeys counts only
    its Floor Faces, so the export checks warn when its Spaces have more floor: make each storey a Zone,
    or enter the Spaces' airflows.
 2. A residential Building Segment starts as a single dwelling. Its Zones are one house with the
