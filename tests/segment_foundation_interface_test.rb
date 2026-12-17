@@ -170,6 +170,21 @@ class SegmentFoundationInterfaceTest < PhComposerTestCase
     assert_equal [[F::Codes::VALUE_MISSING, house]], rows.map { |row| row.values_at("code", "object_id") }
   end
 
+  # A Segment record that is missing or cannot be read gives no foundation rows (the record check blocks the export
+  # on it), and the other Segments keep theirs.
+  def test_a_missing_or_unreadable_segment_gives_no_rows_and_the_others_keep_theirs
+    reference(:annex_ground => true)
+    house, adu = %w[House ADU].map { |name| segment_id(name) }
+    completed(save(house, { "interfaces" => [OPEN_SLAB] }))
+    stored = O::SEGMENTS.store.read(@model, adu)
+    [-> { O::SEGMENTS.store.write(@model, stored.reject { |field, _| field == "name" }) },
+     -> { O::SEGMENTS.store.delete(@model, adu) }].each do |change|
+      change.call
+      assert_equal [[F::Codes::VALUE_MISSING, house]], rows.map { |row| row.values_at("code", "object_id") }
+      O::SEGMENTS.store.write(@model, stored)
+    end
+  end
+
   def test_an_interface_on_a_segment_with_no_ground_face_warns
     reference
     adu = segment_id("ADU")

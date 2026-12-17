@@ -30,7 +30,7 @@ module PhComposer
         records = Zones::Occurrences.zones(request.scope).map(&:record)
         ids = records.select { |record| Zones::Schema.exported?(record) }
                      .map { |record| record.fetch("building_segment_id") }.uniq.sort
-        ground = ground_segments(request)
+        ground = ids.all? { |id| readable?(request, id) } ? ground_segments(request) : nil
         { "findings" => ids.flat_map { |id| segment_rows(request, id, ground) }, "repairs" => [] }
       end
 
@@ -44,6 +44,17 @@ module PhComposer
         end
       rescue CodedError
         nil
+      end
+
+      # Whether the Segment record can be read. Zones' export projection reads every Segment an exported Zone names,
+      # so the snapshot is read only when all of them can be; the record check blocks the export on one that cannot.
+      def readable?(request, id)
+        request.engine.find(Segment::SEGMENT_KIND, id)
+        true
+      rescue CodedError => error
+        raise unless %w[target.not_found record.unreadable].include?(error.code)
+
+        false
       end
 
       def snapshot_reader(request)
