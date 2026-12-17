@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 151
+    MINOR = 152
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -926,7 +926,11 @@ module PhComposer
                     "Quantity) and where they come from. programs.export.set_points (version 2) writes the average " \
                     "to honeybee-ph 1.33.89's BldgSegment.average_occupants, which PHX 1.61.26 writes, rounded, as " \
                     "METr's nOcc and WUFI-Passive's OccupantQuantityUserDef; the source stays in the Model. A " \
-                    "non-residential Segment with Zones and no average warns programs.average_occupants_missing." }
+                    "non-residential Segment with Zones and no average warns programs.average_occupants_missing." },
+      { "minor" => 152, "date" => "2026-12-17",
+        "change" => "ph_composer.foundation_interface.segment.suggest and the foundation export preflight read the " \
+                    "Zones alone: unreadable names a refusal inside a Zone, and one elsewhere in the Model leaves " \
+                    "the values as they are." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

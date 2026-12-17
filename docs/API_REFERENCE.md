@@ -21285,7 +21285,7 @@ Result:
         "string",
         "null"
       ],
-      "description": "Why the Model could not be read, as the export would refuse it; null when it was read."
+      "description": "Why the Zones could not be read, as the export would refuse them; null when they were read. Nothing outside the Zones is read."
     }
   }
 }
@@ -137138,3 +137138,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.149 | 2026-12-16 | ph_composer.project.details gains project_name, building_year_constructed (a whole number from 1000 to 9999), owner_is_client (true or null) and designer_license_number, each null until entered. The export writes them to METr's pN, bYCon, oIsC and rLic through the pinned PHX 1.61.25 and honeybee-ph 1.33.88, and the last three to WUFI-Passive, which has no project name. |
 | 1.150 | 2026-12-16 | A blank foundation interface value follows the Model at every export: floor area, floor U-value and exposed perimeter for every type, and a heated_basement's depth and wall U-value, with its area and perimeter measured inside its walls. ph_composer.foundation_interface.segment.suggest answers those values for a Segment and a list of types, with a reason for each one not found. An export record's sources may be model, and value_missing gives the reasons. |
 | 1.151 | 2026-12-17 | ph_composer.programs.segment takes average_occupants and average_occupants_source, optional, for a non-residential Building Segment's average occupants over 24 hours (Phius Occupant Quantity) and where they come from. programs.export.set_points (version 2) writes the average to honeybee-ph 1.33.89's BldgSegment.average_occupants, which PHX 1.61.26 writes, rounded, as METr's nOcc and WUFI-Passive's OccupantQuantityUserDef; the source stays in the Model. A non-residential Segment with Zones and no average warns programs.average_occupants_missing. |
+| 1.152 | 2026-12-17 | ph_composer.foundation_interface.segment.suggest and the foundation export preflight read the Zones alone: unreadable names a refusal inside a Zone, and one elsewhere in the Model leaves the values as they are. |

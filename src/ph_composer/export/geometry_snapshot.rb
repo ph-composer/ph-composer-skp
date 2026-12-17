@@ -59,10 +59,11 @@ module PhComposer
 
       # A traversal resumed by UI timers. One slice bounds both entity count and elapsed host work;
       # a single native Face capture cannot be interrupted, so it remains the smallest work unit.
+      # `keep`, when given, narrows it to the containers it keeps (see `walk`).
       class Cursor
         attr_reader :entries, :count, :model_dictionaries, :version_dictionaries
 
-        def initialize(scope_or_model)
+        def initialize(scope_or_model, keep: nil)
           scope = Scope.coerce(scope_or_model)
           model = scope.model
           @model_dictionaries = GeometrySnapshot.read_dictionaries(model)
@@ -74,7 +75,8 @@ module PhComposer
                                   end
           root = scope.site_root.first
           @walk = GeometrySnapshot.enum_for(:walk, root.entities, root.path, root.transform, {},
-                                            :scope => scope, :in_version => !scope.versioned? || scope.file?)
+                                            :scope => scope, :in_version => !scope.versioned? || scope.file?,
+                                            :keep => keep)
           @entries = []
           @count = 0
           @done = false
@@ -98,8 +100,9 @@ module PhComposer
         end
       end
 
-      def self.capture(scope_or_model, revision:)
-        cursor = Cursor.new(scope_or_model)
+      # The whole Model's snapshot, or with `keep` a partial one (`walk`).
+      def self.capture(scope_or_model, revision:, keep: nil)
+        cursor = Cursor.new(scope_or_model, :keep => keep)
         cursor.advance until cursor.done?
         new(cursor.entries, revision, :model_dictionaries => cursor.model_dictionaries,
                                       :version_dictionaries => cursor.version_dictionaries)
@@ -110,50 +113,63 @@ module PhComposer
       # (native_facts). Cursor#count therefore measures traversal work, not entities. Faces and Edges inside
       # a cutting component are walked but not captured (`capture_geometry` false): the component's own
       # definition facts describe them.
+      #
+      # `keep`, when given, takes a Group's or ComponentInstance's detached dictionaries and says whether the
+      # snapshot holds it. The walk then still descends every container, but captures only each container
+      # `keep` holds and everything inside it, exactly as a whole walk would; it reads no Face or Edge outside
+      # them, and no other container's definition facts. Entry paths and transforms are the whole walk's.
       def self.walk(entities, path, transform, definitions = {}, capture_geometry: true, scope: nil,
-                    in_version: true, &block)
+                    in_version: true, keep: nil, &block)
         entities.each do |entity|
-          child_path = path + [entity.persistent_id]
           container = entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-          if container && scope
-            if in_version
-              next if scope.versioned? && !scope.file? && BuildingVersions.version_entity?(entity)
-            elsif scope.skip_outside_version?(entity)
-              next
-            end
+          next if container && outside_scope?(entity, scope, in_version)
+
+          face = !container && capture_geometry && !keep && entity.is_a?(Sketchup::Face)
+          # Anything else the walk does not capture is a tick, read no further: a Face or Edge inside a cutting
+          # component or outside what `keep` holds, and any other entity.
+          unless container || face || (capture_geometry && !keep && entity.is_a?(Sketchup::Edge))
+            block.call(nil)
+            next
           end
 
+          child_path = path + [entity.persistent_id]
           dictionaries = read_dictionaries(entity)
-          if entity.is_a?(Sketchup::Face)
-            entry = if capture_geometry
-                      Entry.new(:kind => "face", :path => child_path.freeze, :transform => transform.to_a.freeze,
-                                :dictionaries => dictionaries, :geometry => FaceCapture.call(entity, transform))
-                    end
-            block.call(entry)
-          elsif entity.is_a?(Sketchup::Edge)
-            entry = if capture_geometry
-                      Entry.new(:kind => "edge", :path => child_path.freeze, :transform => transform.to_a.freeze,
-                                :dictionaries => dictionaries, :geometry => EdgeGeometry.capture(entity, transform))
-                    end
-            block.call(entry)
-          elsif container
+          if face
+            block.call(Entry.new(:kind => "face", :path => child_path.freeze, :transform => transform.to_a.freeze,
+                                 :dictionaries => dictionaries, :geometry => FaceCapture.call(entity, transform)))
+          elsif !container
+            block.call(Entry.new(:kind => "edge", :path => child_path.freeze, :transform => transform.to_a.freeze,
+                                 :dictionaries => dictionaries, :geometry => EdgeGeometry.capture(entity, transform)))
+          else
             child_transform = transform * entity.transformation
-            kind = entity.is_a?(Sketchup::Group) ? "group" : "component_instance"
-            block.call(Entry.new(:kind => kind, :path => child_path.freeze, :transform => child_transform.to_a.freeze,
-                                 :dictionaries => dictionaries, :geometry => nil,
-                                 :native_name => entity.name.to_s.dup.freeze,
-                                 :native => native_facts(entity, definitions, &block)))
+            kept = keep.nil? || keep.call(dictionaries)
+            if kept
+              kind = entity.is_a?(Sketchup::Group) ? "group" : "component_instance"
+              block.call(Entry.new(:kind => kind, :path => child_path.freeze,
+                                   :transform => child_transform.to_a.freeze, :dictionaries => dictionaries,
+                                   :geometry => nil, :native_name => entity.name.to_s.dup.freeze,
+                                   :native => native_facts(entity, definitions, &block)))
+            else
+              block.call(nil)
+            end
             cuts = entity.is_a?(Sketchup::ComponentInstance) && entity.definition.behavior.cuts_opening?
             inside_version = in_version || (!scope&.entry.nil? && entity.equal?(scope.entry.entity))
 
             child_entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
             walk(child_entities, child_path, child_transform, definitions,
                  :capture_geometry => capture_geometry && !cuts, :scope => scope,
-                 :in_version => inside_version, &block)
-          else
-            block.call(nil)
+                 :in_version => inside_version, :keep => kept ? nil : keep, &block)
           end
         end
+      end
+
+      # Whether `scope` leaves out the container `entity`: an inactive Building Version, or anything outside the
+      # one a version scope reads.
+      def self.outside_scope?(entity, scope, in_version)
+        return false unless scope
+        return scope.skip_outside_version?(entity) unless in_version
+
+        scope.versioned? && !scope.file? && BuildingVersions.version_entity?(entity)
       end
 
       def self.native_facts(entity, definitions, &block)
@@ -193,7 +209,7 @@ module PhComposer
           result.merge("kind" => "other")
         end.freeze
       end
-      private_class_method :native_facts, :definition_entity
+      private_class_method :outside_scope?, :native_facts, :definition_entity
 
       # Every PH-Composer dictionary on one entity or Model, detached. Public for Cursor, which reads
       # the Model's own dictionaries before it walks.
