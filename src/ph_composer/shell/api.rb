@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 163
+    MINOR = 164
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -988,7 +988,10 @@ module PhComposer
                     "blocking, counting the exported Window Types whose install depth in use is 0." },
       { "minor" => 163, "date" => "2026-12-17",
         "change" => "ph_composer.zones.grade.split cuts every Outdoors and Ground wall a grade crosses, Ground below " \
-                    "and Outdoors above, in one Undo step; a Face paired by Solve loses grade." }
+                    "and Outdoors above, in one Undo step; a Face paired by Solve loses grade." },
+      { "minor" => 164, "date" => "2026-12-17",
+        "change" => "assemblies and window_types are library kinds, naming their products as dependencies; " \
+                    "psi_install_types rows take an optional is_default." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {
