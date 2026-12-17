@@ -117,12 +117,20 @@ class FoundationInterfaceSuggestionTest < PhComposerTestCase
     assert_equal [[[5.0, 0.0, 0.5], [10.0, 0.0, 1.0]]], left.map { |part| [part.from, part.to] }
   end
 
-  # A 0.5 m wide floor inside 0.3 m Walls has no floor left once moved in, so nothing is exported for it.
+  # A 0.5 m wide floor inside 0.3 m Walls has no floor left once moved in, and a bump-out 0.4 m or 0.6 m wide off
+  # the north side has no inside, so nothing is exported for any of them. At 1 m wide the bump-out's inside is 0.4 m
+  # by 3 m: the rectangle's 33.6 m, less the 0.4 m opening, plus 6.4 m round the bump-out.
   def test_walls_thicker_than_the_floor_leave_its_inside_unknown
-    basement = only(zone("zon_B", [[0, 0], [0.5, 0], [0.5, 8], [0, 8]], -2.5, 0), BASEMENT)
-    assert_equal [nil, nil], basement.values.values_at("floor_area_m2", "exposed_perimeter_m")
-    assert_equal "Moved in by its Walls' thickness, the floor has no area left, so its inside area and perimeter " \
-                 "are unknown.", basement.reasons.fetch("floor_area_m2")
+    narrow = [[0, 0], [0.5, 0], [0.5, 8], [0, 8]]
+    bump = ->(width) { [[0, 0], [10, 0], [10, 8], [5 + width, 8], [5 + width, 11], [5, 11], [5, 8], [0, 8]] }
+    [narrow, bump.call(0.4), bump.call(0.6)].each do |outline|
+      basement = only(zone("zon_B", outline, -2.5, 0), BASEMENT)
+      assert_equal [nil, nil], basement.values.values_at("floor_area_m2", "exposed_perimeter_m"), outline.inspect
+      assert_equal "Moved in by its Walls' thickness, part of the floor is narrower than its Walls, so its inside " \
+                   "area and perimeter are unknown.", basement.reasons.fetch("floor_area_m2")
+    end
+    assert_values({ "floor_area_m2" => 70.76, "exposed_perimeter_m" => 39.6 },
+                  only(zone("zon_B", bump.call(1.0), -2.5, 0), BASEMENT))
   end
 
   # The south Wall is two Faces, Ground to x = 4 m and Outdoors beyond: each part of the floor edge is exposed, and

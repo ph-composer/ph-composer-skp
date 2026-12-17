@@ -2685,7 +2685,9 @@ taken as drawn to the outside of the envelope. Lengths compare with a 1 mm toler
    Wall's Assembly thickness; where exactly two exposed edges meet at turn φ (positive at an outside corner), each
    is cut back by `(t_other − t_own·cos φ) / sin φ`, nothing when in line, and an end with no exposed neighbour is
    not cut back. The perimeter is the sum of the inside lengths and the area loses `Σ t·(L + L_in)/2`. A 10 m by
-   8 m floor with 0.3 m Walls gives 69.56 m² and 33.6 m. A Wall with no Assembly gives no area or perimeter.
+   8 m floor with 0.3 m Walls gives 69.56 m² and 33.6 m. A Wall with no Assembly gives no area or perimeter, and
+   so does a floor with no inside left: a run of in-line edges with no length once cut back, as across a bump-out
+   no wider than its two Walls, or a band as large as the floor.
 6. **U-values.** `1 / (R_construction + Rsi)`, area-weighted, with Rsi 0.17 for a floor, 0.13 for a Wall and no
    outside film. The Assembly's own U-value is not used: its films follow its exterior condition, which may not be
    Ground. An Assembly with no resistance gives no U-value.

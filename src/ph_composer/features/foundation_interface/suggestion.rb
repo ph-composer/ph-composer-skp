@@ -231,6 +231,10 @@ module PhComposer
       # two inside lines cross: a by (t_b - t_a cos φ) / sin φ, and b the same with a and b swapped; nothing when
       # they are in line. An end with no exposed neighbour is not cut back. Then L_in = L less both cuts, and the
       # band is the sum of t (L + L_in) / 2. A 10 m by 8 m floor with 0.3 m Walls gives 33.6 m and 69.56 m².
+      #
+      # A piece of a split Wall can come out below 0 near a corner; the pieces in line with it make up the
+      # difference. A run of pieces in line with no length left as a whole, as across a bump-out no wider than its
+      # two Walls, or a band as large as the floor, has no inside to measure.
       def inside(edges, area)
         bare = edges.find { |_edge, wall| wall.thickness_m.nil? }
         if bare
@@ -242,9 +246,14 @@ module PhComposer
           found[edge] = wall.thickness_m
         end
         cuts = Hash.new(0.0).compare_by_identity
+        run = {}.compare_by_identity
+        edges.each { |edge, _wall| run[edge] = edge }
         corners(edges.map(&:first)).each do |before, after|
           angle = PlanEdges.turn(before, after)
-          next if Math.sin(angle).abs < 1e-9
+          if Math.sin(angle).abs < 1e-9
+            run[root(run, before)] = root(run, after) if Math.cos(angle).positive?
+            next
+          end
 
           cuts[before] += (thickness[after] - (thickness[before] * Math.cos(angle))) / Math.sin(angle)
           cuts[after] += (thickness[before] - (thickness[after] * Math.cos(angle))) / Math.sin(angle)
@@ -253,15 +262,20 @@ module PhComposer
         band = edges.each_with_index.sum do |(edge, wall), index|
           wall.thickness_m * (edge.length_m + inner[index]) / 2.0
         end
-        # One piece of a split Wall can come out below 0 near a corner; the pieces in line with it make up the
-        # difference, so only the whole band is checked.
-        if band >= area
-          return [nil, "Moved in by its Walls' thickness, the floor has no area left, so its inside area and " \
-                       "perimeter are unknown."]
+        by_run = Hash.new(0.0).compare_by_identity
+        edges.each_with_index { |(edge, _wall), index| by_run[root(run, edge)] += inner[index] }
+        if band >= area || by_run.values.any? { |length| length <= PlanEdges::TOLERANCE_M }
+          return [nil, "Moved in by its Walls' thickness, part of the floor is narrower than its Walls, so its " \
+                       "inside area and perimeter are unknown."]
         end
 
         [Inside.new(:perimeter_m => inner.sum, :band_m2 => band,
                     :thicknesses_m => edges.map { |_edge, wall| wall.thickness_m.round(DIGITS) }.uniq.sort), nil]
+      end
+
+      # The first piece of the run of pieces in line that `piece` belongs to, in `run` (piece to the next one).
+      def root(run, piece)
+        run[piece].equal?(piece) ? piece : (run[piece] = root(run, run[piece]))
       end
 
       # Each place exactly two exposed edges meet, one ending and the next starting, as `[before, after]`.

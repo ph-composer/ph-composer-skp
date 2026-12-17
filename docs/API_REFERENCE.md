@@ -20935,7 +20935,7 @@ Example params:
 
 ### `ph_composer.foundation_interface.segment.get`
 
-One Building Segment's foundation interfaces, none where it has none, and what each exports. Owner: `ph_composer.foundation_interface`.
+One Building Segment's foundation interfaces, none where it has none, with their entered values and defaults; segment.suggest gives what the Model fills in. Owner: `ph_composer.foundation_interface`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 

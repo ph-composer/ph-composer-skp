@@ -119,7 +119,8 @@ module PhComposer
                                              :requires => ["ph_composer.zones", "ph_composer.assemblies"])
       feature.extension(Segment::EXTENSION)
       feature.query(READ, :description => "One Building Segment's foundation interfaces, none where it has none, " \
-                                          "and what each exports.",
+                                          "with their entered values and defaults; segment.suggest gives what " \
+                                          "the Model fills in.",
                           :params => SchemaShapes.object({ "id" => SEGMENT_ID }), :result => READ_RESULT,
                           :refuses => %w[target.not_found record.unreadable],
                           :examples => [{ "id" => "bsg_Ab12Cd34Ef56" }]) do |request|
