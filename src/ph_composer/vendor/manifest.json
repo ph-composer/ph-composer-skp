@@ -1031,9 +1031,9 @@
       "sha256": "d3c8ea8fd9885f3a10cc572a4829e4425b2d73e4a9e53b6013b9c25da2991845"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
-      "bytes": 25242,
+      "bytes": 25702,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "d74738dbe26b44f6c90e6a82e381462d99f59a9aa951e2a04cc5b827e9d18899"
+      "sha256": "7e5cc4d1bab0eea604185190c9a4cb0fd8f7b9354573b0720f1037d112123e58"
     },
     "python/ph_composer_translation/contract/piping_records.py": {
       "bytes": 7613,

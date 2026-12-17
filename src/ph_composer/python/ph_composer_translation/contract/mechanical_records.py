@@ -375,10 +375,14 @@ class RecirculationValues:
         )
 
 
+#: The most METr accepts for a dehumidification COP, as Ruby's settings do.
+MAX_DEHUMIDIFICATION_COP = 20
+
+
 @dataclass(frozen=True)
 class DehumidificationValues:
     """The blend's dehumidification: used only when the blend cools and its Segment's settings leave it on, and whether
-    its COP was entered or is the default."""
+    its COP was entered or is the default. Its heat loss is never useful: the heat pump rejects it outdoors."""
 
     used: bool
     annual_cop: float
@@ -389,11 +393,16 @@ class DehumidificationValues:
     def read(cls, raw: object, label: str) -> DehumidificationValues:
         if not isinstance(raw, dict):
             raise RecordError(f"{label} must be an object")
+        annual_cop = positive(raw.get("annual_cop"), f"{label} annual_cop")
+        if annual_cop > MAX_DEHUMIDIFICATION_COP:
+            raise RecordError(f"{label} annual_cop must be at most {MAX_DEHUMIDIFICATION_COP}")
+        if flag(raw.get("useful_heat_loss"), f"{label} useful_heat_loss"):
+            raise RecordError(f"{label} useful_heat_loss must be false")
         return cls(
             flag(raw.get("used"), f"{label} used"),
-            positive(raw.get("annual_cop"), f"{label} annual_cop"),
+            annual_cop,
             flag(raw.get("cop_entered"), f"{label} cop_entered"),
-            flag(raw.get("useful_heat_loss"), f"{label} useful_heat_loss"),
+            useful_heat_loss=False,
         )
 
 

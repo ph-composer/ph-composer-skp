@@ -174,6 +174,8 @@ def test_a_blend_that_does_not_cool_writes_no_recirculation_or_dehumidification(
         (("cooling", "used"), "yes", "used"),
         (("cooling", "used"), False, "dehumidification is used, but the heat pump does not cool"),
         (("dehumidification", "annual_cop"), 0.0, "dehumidification annual_cop"),
+        (("dehumidification", "annual_cop"), 20.5, "annual_cop must be at most 20"),
+        (("dehumidification", "useful_heat_loss"), True, "useful_heat_loss must be false"),
         (("segment",), "", "segment"),
     ],
 )
