@@ -170,8 +170,11 @@ module GradeWalkthrough
     model = Sketchup.active_model
     definition = model.definitions.add("#{PREFIX}window")
     definition.entities.add_face([0, 0, 0], [(x1 - x0).m, 0, 0], [(x1 - x0).m, (z1 - z0).m, 0], [0, (z1 - z0).m, 0])
-    definition.behavior.is2d = true
-    definition.behavior.cuts_opening = true
+    # The behaviour a Window Unit's definition has (Windows::Units::DefinitionWriter).
+    behavior = definition.behavior
+    behavior.is2d = true
+    behavior.cuts_opening = true
+    behavior.snapto = SnapTo_Arbitrary
     y, axis, origin_x = wall == :south ? [0.0, [1, 0, 0], x0] : [4.0, [-1, 0, 0], x1]
     normal = wall == :south ? [0, -1, 0] : [0, 1, 0]
     local = placed.inverse * Geom::Transformation.axes(point(origin_x, y, z0), axis, [0, 0, 1], normal)
@@ -182,6 +185,7 @@ module GradeWalkthrough
       end
     end
     instance.glued_to = host
+    raise "SketchUp did not glue the walkthrough Window to the #{wall} wall." unless instance.glued_to == host
   end
 
   # The box's upright Edge at x = 6 m, y = 0, crossed by the grade.

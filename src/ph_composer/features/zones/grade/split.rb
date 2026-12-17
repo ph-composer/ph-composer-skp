@@ -106,22 +106,17 @@ module PhComposer
                                        :reference_plan => Records::ReferencePlan.new(:entries => [entry]))
         end
 
-        # Each glued component on the wall, with the piece above that holds the middle of its box. A component
-        # that reaches below the line has already left the wall whole (`grade.component_below`), so the piece
-        # above holds it; one whose middle is off the wall keeps its glue.
+        # Each glued component on the wall, with the piece above that holds the middle of its box. A component that
+        # reaches below the line, or that is glued to this wall and lies on no piece above, has already left the
+        # wall whole (`grade.component_below`); one glued to another Face and lying off every piece keeps its glue.
         def glued_components(wall, basis, above_shapes)
           Plan.components_on(wall, basis).filter_map do |component|
-            middle = component.corners_uw.transpose.map { |values| (values.min + values.max) / 2.0 }
-            index = above_shapes.index { |loops| inside_shape?(loops, middle) }
+            index = Plan.holding_shape(above_shapes, component)
             next unless index
 
             instance = component.instance
             { "persistent_id" => instance.persistent_id, "matrix" => instance.transformation.to_a, "above" => index }
           end
-        end
-
-        def inside_shape?((outer, *holes), point)
-          Plan.inside?(outer, point) && holes.none? { |hole| Plan.inside?(hole, point) }
         end
       end
     end

@@ -11,6 +11,9 @@ class ZoneGradeSplitTest < PhComposerTestCase
   Z = PhComposer::Zones
   STORE = Z::Faces::FACE_STORE
   ACTION = "ph_composer.zones.grade.split"
+  # A quarter turn about the blue axis with the red axis mirrored, moved 100 m along red.
+  TURNED_AND_MIRRORED = [0.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+                         100.0 * INCHES, 0.0, 0.0, 1.0].freeze
 
   def setup
     super
@@ -121,6 +124,19 @@ class ZoneGradeSplitTest < PhComposerTestCase
     assert_equal ["grade.component_below"], result.dig("value", "left").map { |row| row.dig("reason", "code") }
     assert_same south, window.glued_to
     assert_equal "Outdoors", STORE.read(south).fetch("boundary_condition")
+  end
+
+  # The host would leave it glued to the original Face, which may become the piece below.
+  def test_a_window_glued_to_a_wall_with_its_middle_off_every_piece_above_leaves_the_wall_whole
+    group = box("G", 200, [10, 0, 14, 3])
+    south = faces(group)[2]
+    glue_window(group, south, [13.5, 0, 1.5], [14.8, 0, 2.5])
+
+    result = split("grade" => { "height_m" => 1.0 })
+
+    row = result.dig("value", "left").first
+    assert_equal [[south.persistent_id], "grade.component_below"],
+                 [row.dig("reference", "entity_path"), row.dig("reason", "code")]
   end
 
   def test_walls_wholly_below_or_above_change_boundary_and_are_not_cut
@@ -326,6 +342,111 @@ class ZoneGradeSplitTest < PhComposerTestCase
     assert_equal ["current"], paired.map { |face| face.fetch("adjacency_state") }.uniq
   end
 
+  def test_extension_data_that_is_invalid_or_outdated_leaves_its_wall_whole
+    outdated = PhComposer::Records::Extension.new(:namespace => "test.fixture.old_copy", :schema_version => 2,
+                                                  :migrations => { 1 => ->(payload) { payload } })
+    invalid = COPY_EXTENSION.envelope("marker" => "x")
+    invalid["references"] = [{ "path" => "$.marker", "target_kind" => "nothing.here", "cardinality" => "one" }]
+    old = { "schema_version" => 1, "payload" => {}, "references" => [], "export_relevance" => "unknown" }
+    register_extension(COPY_EXTENSION, outdated)
+    [[COPY_EXTENSION, invalid], [outdated, old]].each do |extension, envelope|
+      group = box("A", 100, [0, 0, 4, 3])
+      rewrite(faces(group)[2], "extension_data" => { extension.namespace => envelope })
+
+      result = split("grade" => { "height_m" => 1.0 })
+
+      assert_equal "committed", result.fetch("effect"), result.inspect
+      assert_equal 1, result.dig("value", "left_total"), result.inspect
+      assert_includes Z::Grade::Plan::COPY_REFUSALS, result.dig("value", "left", 0, "reason", "code")
+      assert_equal 9, faces(live(group)).length
+      @model.entities.erase_entities(live(group))
+    end
+  end
+
+  # The grade rises over the middle of the wall above its top, so the wall's top is cut in two pieces above it.
+  def test_a_wall_giving_two_pieces_above_glues_its_window_to_the_piece_that_holds_it
+    group = box("A", 100, [0, 0, 4, 3])
+    south = faces(group)[2]
+    window = glue_window(group, south, [3.2, 0, 1.5], [3.8, 0, 2.5])
+    terrain = terrain_group(900, [[-2, -2, 1, 5, 0.5], [1, -2, 3, 5, 3.5], [3, -2, 6, 5, 0.5]])
+
+    result = split("grade" => { "surface" => [[terrain.persistent_id]] })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    cut_id = STORE.read(faces(group)[2]).dig("grade", "cut_id")
+    pieces = faces(group).select { |face| STORE.read(face).dig("grade", "cut_id") == cut_id }
+    assert_equal({ "above" => 2, "below" => 1 }, pieces.map { |face| STORE.read(face).dig("grade", "side") }.tally)
+    host = window.glued_to
+    assert_equal "above", STORE.read(host).dig("grade", "side")
+    assert(host.outer_loop.vertices.all? { |vertex| vertex.position.x * 0.0254 >= 3.0 - 1.0e-6 })
+  end
+
+  def test_a_hole_wholly_above_the_line_stays_in_the_piece_above
+    group = box("H", 500, [0, 0, 4, 3])
+    group.entities.erase_entities(faces(group)[2])
+    group.entities << face(599, [[0, 0, 0], [4, 0, 0], [4, 0, 3], [0, 0, 3]], "H", 3, "Wall", "Outdoors",
+                           :holes => [[[1, 0, 1.5], [1, 0, 2.5], [3, 0, 2.5], [3, 0, 1.5]]])
+
+    result = split("grade" => { "height_m" => 1.0 })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    holed = faces(group).find { |candidate| candidate.persistent_id == 599 }
+    assert_equal 2, holed.loops.length
+    assert_equal "above", STORE.read(holed).dig("grade", "side")
+    assert_in_delta 6.0, PhComposer::FaceCapture.call(holed, Geom::Transformation.new).area_m2, 1.0e-6
+  end
+
+  def test_when_no_piece_keeps_the_original_face_every_piece_takes_a_fresh_id
+    group = box("A", 100, [0, 0, 4, 3])
+    old_ids = walls(group).map { |record| record.fetch("id") }
+
+    result = without_native_survivor { split("grade" => { "height_m" => 1.0 }) }
+
+    assert_equal %w[completed committed], result.values_at("status", "effect")
+    assert_empty walls(group).map { |record| record.fetch("id") } & old_ids
+    assert_equal 8, walls(group).length
+  end
+
+  def test_when_no_piece_keeps_the_original_face_a_record_that_may_name_it_rolls_the_split_back
+    group = box("A", 100, [0, 0, 4, 3])
+    store = Z::ZONE_STORE
+    store.write(group, store.read(group).merge("extension_data" => { "opaque.fixture" => { "payload" => {} } }))
+
+    result = without_native_survivor { split("grade" => { "height_m" => 1.0 }) }
+
+    assert_equal %w[failed operation.failed rolled_back], result.values_at("status", "code", "effect")
+    assert_equal 6, faces(live(group)).length
+  end
+
+  def test_a_zone_in_a_turned_and_mirrored_group_is_cut_at_world_height
+    turn = Geom::Transformation.new(TURNED_AND_MIRRORED)
+    wrapper = Sketchup::Group.new(50, Sketchup::Entities.new, :transformation => turn)
+    group = box("A", 100, [0, 0, 4, 3], :into => wrapper.entities)
+    @model.entities << wrapper
+
+    result = split("grade" => { "height_m" => 1.0 })
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    below = walls(group).select { |record| record.dig("grade", "side") == "below" }
+    assert_equal 4, below.length
+    assert_in_delta 14.0, area(group, below, turn), 1.0e-6
+  end
+
+  def test_a_cut_made_by_solve_on_a_split_piece_drops_its_grade
+    box("A", 100, [0, 0, 4, 3])
+    split("grade" => { "height_m" => 1.0 })
+    box("B", 200, [4, 1, 8, 4], :bottom => 1.0, :top => 3.0)
+
+    result = invoke("ph_composer.zones.solve_adjacency",
+                    "zones" => [zone_reference("A", 100), zone_reference("B", 200)])
+
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    paired = all_faces.select { |face| face.dig("values", "boundary_condition") == "Surface" }
+    assert_equal 2, paired.length
+    assert(paired.none? { |face| face.dig("values", "grade") })
+    assert_equal ["current"], paired.map { |face| face.fetch("adjacency_state") }.uniq
+  end
+
   private
 
   COPY_EXTENSION = PhComposer::Records::Extension.new(:namespace => "test.fixture.face_copy", :schema_version => 1)
@@ -342,10 +463,11 @@ class ZoneGradeSplitTest < PhComposerTestCase
                            :request => { "sequence" => @sequence, "expected_revision" => @session.revision })
   end
 
-  def register_extension(extension)
+  def register_extension(*extensions)
     fixture = Module.new do
       define_singleton_method(:install) do |registry|
-        registry.feature("test.fixture", :contract_version => 1).extension(extension)
+        feature = registry.feature("test.fixture", :contract_version => 1)
+        extensions.each { |extension| feature.extension(extension) }
       end
     end
     PhComposer::Registry.install([fixture])
@@ -401,9 +523,25 @@ class ZoneGradeSplitTest < PhComposerTestCase
     faces(group).map { |face| STORE.read(face) }
   end
 
-  def area(group, records)
+  def area(group, records, transform = Geom::Transformation.new)
     ids = records.map { |record| record.fetch("id") }
     faces(group).select { |face| ids.include?(STORE.read(face).fetch("id")) }
-                .sum { |face| PhComposer::FaceCapture.call(face, Geom::Transformation.new).area_m2 }
+                .sum { |face| PhComposer::FaceCapture.call(face, transform).area_m2 }
+  end
+
+  # The native answer where every piece of a cut has a new persistent id, as Solve's tests simulate it.
+  def without_native_survivor
+    splitter = Z::FaceSplit
+    original = splitter.method(:apply_many)
+    splitter.define_singleton_method(:apply_many) do |occurrence, polygons, **options|
+      original.call(occurrence, polygons, **options).each do |piece|
+        id = piece.persistent_id + 1_000_000
+        piece.entity.instance_variable_set(:@persistent_id, id)
+        piece.persistent_id = id
+      end
+    end
+    yield
+  ensure
+    splitter.define_singleton_method(:apply_many, original)
   end
 end

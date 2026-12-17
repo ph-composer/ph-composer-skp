@@ -2378,7 +2378,7 @@ pairing share one transaction. Geometry never selects an identity.
 - Non-Surface core fields and `user_data` copy to the pieces; installed extension data follows its
   copy rules. Unsafe or unavailable extension data refuses the operation before any write.
 - Split walls at grade follows the same id rule for each wall it cuts, but extension data it cannot copy leaves
-  that wall whole (`copy.rule_missing`, as a wall's reason) rather than refusing the run (see "Grade").
+  that wall whole, with the copy's refusal code as the wall's reason, rather than refusing the run (see "Grade").
 - Every copied adjacency is removed before new pairs are proposed. A surviving counterpart must be
   in the declared mutation scope or the operation refuses. Geometric similarity never keeps a pair.
 - Split identity repair keeps one identity, using the stored original endpoint path or an explicit
@@ -2453,8 +2453,9 @@ counted and skipped. The geometry is pure (`zones/grade/`), in each wall's own p
 - **What only the Model knows**, for a wall the split would change: the `target.*` refusal a write to it meets
   (`Occurrences.write_refusal`), a glued component whose definition bounds reach below the line
   (`grade.component_below`), and another Zone's Face that `Overlap.between` finds touching it
-  (`grade.touches_zone`). A cut wall carrying extension data the installed extension cannot copy
-  (`copy.rule_missing`). Each leaves the wall whole, with its reason.
+  (`grade.touches_zone`). A cut wall whose extension data cannot be copied to a new piece, tried with its own id
+  (`copy.rule_missing`, `extension.*` or `reference.invalid`). A component glued to a cut wall whose box middle lies
+  on no piece above (`grade.component_below`). Each leaves the wall whole, with its reason.
 
 `ph_composer.zones.grade.plan` answers, for a grade and optional `zones`, `exempt` and `include` Face
 references, a `summary` of every wall (counts by result, `boundary_changes`, `ground_wall_area_m2`, `unclassified`,

@@ -30,6 +30,8 @@ module PhComposer
         }.freeze
         LINE_REASONS = { :surface_missing => "grade.surface_missing", :surface_ambiguous => "grade.surface_ambiguous",
                          :wall_leans => "grade.wall_leans" }.freeze
+        # What copying a wall's extension data to a new piece can refuse with (Records::Extension.copy_data).
+        COPY_REFUSALS = (%w[copy.rule_missing] + Refuses::METADATA).freeze
         PIECE_RESULTS = { :below => "ground", :above => "outdoors", :cut => "cut" }.freeze
         TOUCH_TOLERANCES = { :plane_tolerance_m => Adjacency::PLANE_TOLERANCE_M,
                              :angle_tolerance_degrees => Adjacency::NORMAL_ANGLE_TOLERANCE_DEGREES,
@@ -46,9 +48,9 @@ module PhComposer
           end
         end
 
-        # What every wall's checks share, read once per query: the other Zones' Faces, the Groups' children and
-        # the extension catalog.
-        Lookups = Struct.new(:neighbours, :children, :catalog, keyword_init: true)
+        # What every wall's checks share, read once per query: the other Zones' Faces, the Groups' children, and
+        # the extension catalog and record engine a copy of extension data is checked against.
+        Lookups = Struct.new(:neighbours, :children, :catalog, :engine, keyword_init: true)
 
         # A glued component beside a wall, with its box's eight corners in the wall's [u, w] metres.
         Component = Struct.new(:instance, :corners_uw, keyword_init: true)
@@ -94,7 +96,7 @@ module PhComposer
           included = face_keys(scope, params.fetch("include", []), index)
           check_references!(walls, exempt, included)
           lookups = Lookups.new(:neighbours => Neighbours.new(index), :children => ChildLookup.new,
-                                :catalog => request.registry.catalog)
+                                :catalog => request.registry.catalog, :engine => request.engine)
           outcomes = walls.map { |wall| outcome(wall, surface, exempt, included, lookups) }
           Reading.new(:outcomes => outcomes, :floors_below => floors_below(floors, surface),
                       :unclassified => unclassified)
@@ -208,24 +210,28 @@ module PhComposer
         def blocker(wall, planned, lookups)
           refusal = Occurrences.write_refusal(wall.occurrence, :children => lookups.children)
           return [refusal.fetch("code"), refusal.fetch("message")] if refusal
-          if %w[cut ground].include?(planned.result) && component_below?(wall, planned.line)
+          if (%w[cut ground].include?(planned.result) && component_below?(wall, planned.line)) ||
+             (planned.result == "cut" && component_unplaced?(wall, planned))
             return ["grade.component_below", REASONS.fetch("grade.component_below")]
           end
           return ["grade.touches_zone", REASONS.fetch("grade.touches_zone")] if lookups.neighbours.touch?(wall)
 
-          planned.result == "cut" ? copy_refusal(wall, lookups.catalog) : nil
+          planned.result == "cut" ? copy_refusal(wall, lookups) : nil
         end
 
-        # A cut gives every piece but one a new Face id and a copy of the wall's extension data. Data an
-        # installed extension cannot copy safely (`copy.rule_missing`) leaves the wall whole, as [code, message].
-        def copy_refusal(wall, catalog)
-          Records::Extension.check_copy_rules!(wall.record.fetch("extension_data", {}), catalog, "Face",
-                                               wall.record.fetch("id"))
+        # A cut gives every piece but one a new Face id and a copy of the wall's extension data. Data that cannot
+        # be copied safely, or names a record that cannot be found, leaves the wall whole, as [code, message]: one
+        # wall's data does not stop the run. The copy is tried with the wall's own id, as the split makes it.
+        def copy_refusal(wall, lookups)
+          record = wall.record
+          id = record.fetch("id")
+          Records::Extension.copy_data(record.fetch("extension_data", {}), lookups.catalog, "Face", id, { id => id },
+                                       :engine => lookups.engine)
           nil
         rescue CodedError => error
-          raise unless error.code == "copy.rule_missing"
+          raise unless COPY_REFUSALS.include?(error.code)
 
-          [error.code, "#{error.message} Leave the wall out, or install the extension that owns the data."]
+          [error.code, "#{error.message} Leave the wall out, or correct or install the extension that owns the data."]
         end
 
         # Whether a glued component on the wall reaches below the line, read in the wall's plane: the bottom of
@@ -235,6 +241,23 @@ module PhComposer
             u_min, u_max = component.corners_uw.map(&:first).minmax
             component.corners_uw.map(&:last).min < WallLine.highest_between(line.points, u_min, u_max) -
                                                    HEIGHT_TOLERANCE_M
+          end
+        end
+
+        # Whether a component glued to the wall itself lies on no piece above the line, so the split could not say
+        # which piece it belongs to. The host would leave it on the original Face, which may become Ground.
+        def component_unplaced?(wall, planned)
+          components_on(wall, planned.line.basis).any? do |component|
+            component.instance.glued_to == wall.occurrence.entity && holding_shape(planned.pieces.above, component).nil?
+          end
+        end
+
+        # The index of the shape (its loops in [u, w], outer first) that holds the middle of the component's box, or
+        # nil.
+        def holding_shape(shapes, component)
+          middle = component.corners_uw.transpose.map { |values| (values.min + values.max) / 2.0 }
+          shapes.index do |(outer, *holes)|
+            inside?(outer, middle) && holes.none? { |hole| inside?(hole, middle) }
           end
         end
 
@@ -271,12 +294,14 @@ module PhComposer
         def overlap?(corners, outline)
           u_min, u_max = corners.map(&:first).minmax
           w_min, w_max = corners.map(&:last).minmax
+          # A box no wider than the tolerance in the wall's plane, such as a flat component seen edge on from a wall
+          # it stands across, meets nothing.
+          return false if [u_max - u_min, w_max - w_min].min <= 2 * HEIGHT_TOLERANCE_M
+
           box = [[u_min, w_min], [u_max, w_min], [u_max, w_max], [u_min, w_max]].map do |u_m, w_m|
             [u_m.clamp(u_min + HEIGHT_TOLERANCE_M, u_max - HEIGHT_TOLERANCE_M),
              w_m.clamp(w_min + HEIGHT_TOLERANCE_M, w_max - HEIGHT_TOLERANCE_M)]
           end
-          return false if box.uniq.length < 4
-
           box.any? { |point| inside?(outline, point) } || outline.any? { |point| inside?(box, point) } ||
             sides(box).any? { |side| sides(outline).any? { |other| cross?(side, other) } }
         end
