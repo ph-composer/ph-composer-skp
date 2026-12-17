@@ -9,11 +9,13 @@ module PhComposer
   module Sessions
     # What the host observers publish for a session.
     # `container_added` carries the added Group or ComponentInstance and `instance_modified` the changed
-    # ComponentInstance (ContainerWatch).
+    # ComponentInstance (ContainerWatch). `record_added` follows an addition that brought a record into a Group or
+    # component a read may have passed by inside the commit before it.
     HOST_EVENTS = %i[
       session_created session_detached model_opened model_activated transaction_committed transaction_undone
       transaction_redone active_path_changed selection_changed camera_changed tags_changed pre_save post_save
-      container_added instance_modified rendering_options_changed section_plane_changed model_exploded scene_changed
+      container_added record_added instance_modified rendering_options_changed section_plane_changed model_exploded
+      scene_changed
     ].freeze
 
     class << self

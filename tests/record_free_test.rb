@@ -102,6 +102,33 @@ class RecordFreeTest < PhComposerTestCase
     assert_includes zone_ids, "zon_PPPPPPPPPPPP"
   end
 
+  # A native copy is reported after its commit. With one Edge gone as a Space came, a read inside the commit cannot
+  # tell; the totals drawn then are drawn again when the addition arrives.
+  def test_space_totals_drawn_before_a_late_addition_are_drawn_again_with_it
+    readout = -> { PhComposer::ColourBy.for(@session).instance_variable_get(:@readout_drawings).to_s.length }
+    observer = @drawing.entities.instance_variable_get(:@observers).first
+    values = @drawing.entities.instance_variable_get(:@values)
+    space = space_group(9360, space_record("P", :number => "9").merge("zone_id" => "zon_AAAAAAAAAAAA"),
+                        [volume_group(9361, volume_record("P"),
+                                      [floor_face(9362, rectangle(0, 9, 2, 2), segment_record("P"))])])
+    warm
+    values[0] = space
+    assert skipped?(@site), "nothing has told of it yet"
+    @session.host_event(:transaction_committed)
+    before = readout.call
+    observer.onElementAdded(@drawing.entities, space)
+    assert_operator readout.call, :>, before
+    assert_includes space_ids, "spc_PPPPPPPPPPPP"
+
+    events = []
+    unsubscribe = PhComposer::Sessions.on_host_event(:record_added) { |_session| events << :record_added }
+    @drawing.entities << edge(9363)
+    @drawing.entities << Sketchup::Group.new(9364, Sketchup::Entities.new([edge(9365)]))
+    assert_empty events, "an addition without a record draws nothing again"
+  ensure
+    unsubscribe&.call
+  end
+
   def test_a_group_moved_in_and_out_is_found_once_each_time
     moved = zone("P")
     @model.entities << moved

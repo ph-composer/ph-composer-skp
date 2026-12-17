@@ -32,8 +32,7 @@ module PhComposer
       end
 
       def onElementAdded(_entities, entity)
-        @watch.record_free.changed(@container_key)
-        @watch.added(entity)
+        @watch.element_added(@container_key, entity)
       end
 
       def onElementModified(_entities, entity)
@@ -80,6 +79,19 @@ module PhComposer
 
     def section_changed
       @session.host_event(:section_plane_changed)
+    end
+
+    # SketchUp reports a native copy after its commit (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit
+    # contexts"). A read made inside that commit's callbacks may have passed this collection by, when something left
+    # as the copy came, so a record in what was added is published for whoever read then.
+    def element_added(container_key, entity)
+      kept = @record_free.changed(container_key)
+      added(entity)
+      return if kept.nil? || container_key == Records::RecordFree::ROOT || @session.mutating?
+
+      @session.host_event(:record_added) if carries_record?(entity)
+    rescue StandardError => error
+      Diagnostics.exception("record_added", error) unless self.class.deleted_reference?(error)
     end
 
     def added(entity)
@@ -133,6 +145,12 @@ module PhComposer
     end
 
     private
+
+    def carries_record?(entity)
+      return !@record_free.skip?(entity) if Records::RecordFree.container?(entity)
+
+      Records::RecordFree.recorded?(entity)
+    end
 
     # Observed before it is read: a reading is kept only for a collection whose additions are heard.
     def observe_within(container_key, entities, found)

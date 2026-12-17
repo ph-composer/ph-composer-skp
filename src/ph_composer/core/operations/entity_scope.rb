@@ -67,12 +67,12 @@ module PhComposer
 
       # The block answers whether a container outside `members` is only counted.
       def digest(model, &counted)
-        CanonicalJson.digest(fingerprint(resolve(model), members && counted, members || []))
+        CanonicalJson.digest(fingerprint(resolve(model), members && counted, (members || []).to_h { |id| [id, true] }))
       end
 
-      # `counted` is nil where everything is read whole, as it is inside `whole`, the ids of the members.
-      def fingerprint(entities, counted, whole = [])
-        entities.to_a.map { |entity| fingerprint_entity(entity, whole.include?(entity.persistent_id) ? nil : counted) }
+      # `counted` is nil where everything is read whole, as it is inside `whole`, the members by id.
+      def fingerprint(entities, counted, whole = {})
+        entities.to_a.map { |entity| fingerprint_entity(entity, whole.key?(entity.persistent_id) ? nil : counted) }
                 .sort_by { |row| row.fetch("persistent_id") }
       end
 
