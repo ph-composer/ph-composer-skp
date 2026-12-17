@@ -11,6 +11,8 @@ PhComposerUI.define("features/foundation_interface/segment_section", ["panel", "
 function (panel, ui, units, preferences, fields, snapshot, SegmentSettings) {
   "use strict";
   var NAMESPACE = "ph_composer.foundation_interface.segment";
+  // The extension's schema version (Segment::EXTENSION); an envelope of another version is kept as stored.
+  var SCHEMA_VERSION = 1;
   var SUGGEST = "ph_composer.foundation_interface.segment.suggest";
   // METr takes up to three for each case, and PHX makes one case per Building Segment.
   var LIMIT = 3;
@@ -54,16 +56,29 @@ function (panel, ui, units, preferences, fields, snapshot, SegmentSettings) {
     return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
   }
 
-  /* Whether the stored payload is one this section can edit: a list of known types, each with a values object. A
-     payload it cannot read is kept as stored, and the dialog's other sections still save. */
+  /* Whether the stored payload is one this section can edit, as the validator reads it (Segment.problems):
+     `interfaces` alone, a list of up to three, each a known type and exactly that type's values. A payload it cannot
+     read is kept as stored, and the dialog's other sections still save. */
   function readable(draft) {
     if (!draft || typeof draft !== "object" || Array.isArray(draft)) return false;
+    if (Object.keys(draft).some(function (key) { return key !== "interfaces"; })) return false;
     if (draft.interfaces === undefined) return true;
     return Array.isArray(draft.interfaces) && draft.interfaces.length <= LIMIT &&
       draft.interfaces.every(function (entry) {
-        return entry && typeof entry === "object" && type(entry.type) && entry.values &&
-          typeof entry.values === "object" && !Array.isArray(entry.values);
+        var known = entry && typeof entry === "object" && type(entry.type), values = known && entry.values;
+        if (!values || typeof values !== "object" || Array.isArray(values)) return false;
+        var keys = type(entry.type)[2];
+        return Object.keys(entry).every(function (key) { return key === "type" || key === "values"; }) &&
+          Object.keys(values).length === keys.length && keys.every(function (key) {
+            return Object.prototype.hasOwnProperty.call(values, key);
+          });
       });
+  }
+
+  /* Whether the Segment's stored envelope, if any, is this version's. */
+  function current(segment) {
+    var stored = (segment.extension_data || {})[NAMESPACE];
+    return !stored || stored.schema_version === SCHEMA_VERSION;
   }
 
   /* A draft value: null for blank, the number when it has the value's sign, else undefined (text that holds Save). */
@@ -310,7 +325,7 @@ function (panel, ui, units, preferences, fields, snapshot, SegmentSettings) {
     title: "Foundation", order: 70,
     // `draft` is the stored payload, or {} for a Segment with none, which has no interface.
     render: function (segment, draft, context) {
-      if (!readable(draft)) {
+      if (!current(segment) || !readable(draft)) {
         var kept = ui.element("div");
         kept.appendChild(SegmentSettings.row("Settings", ui.element("span", "", UNREADABLE)));
         return kept;

@@ -13,8 +13,11 @@ var panelSource = require("./support/panel_source");
 var NAMESPACE = "ph_composer.foundation_interface.segment";
 var SUGGEST = "ph_composer.foundation_interface.segment.suggest";
 var SESSION = "session-a";
+// Every dialog a test opens, disposed after it, so no unanswered read keeps its recovery timer running.
+var opened = [];
+test.afterEach(function () { opened.splice(0).forEach(function (api) { api.settings.dispose(); }); });
 
-function dialog(payload, unitSystem) {
+function dialog(payload, unitSystem, schemaVersion) {
   var context = {
     document: dom.buildDocument(panelSource.markup("index.html")), Intl: Intl,
     innerWidth: 1280, innerHeight: 800, setTimeout: setTimeout, clearTimeout: clearTimeout
@@ -30,7 +33,8 @@ function dialog(payload, unitSystem) {
     sent.push({ type: type, payload: message });
   }, function () {});
   var segment = { id: "bsg_AAAAAAAAAAAA", values: { name: "House", colour: "#AABBCC" },
-    extension_data: payload === undefined ? {} : { [NAMESPACE]: { status: "understood", payload: payload } } };
+    extension_data: payload === undefined ? {} : { [NAMESPACE]: { schema_version: schemaVersion || 1,
+      payload: payload, references: [], export_relevance: "required" } } };
   var options = { building_segments: [segment], default_segment_id: segment.id };
   function state() { return { revision: 4, ui: { queryResults: Object.assign({}, results) } }; }
   settings.consume(state(), options);
@@ -67,6 +71,7 @@ function dialog(payload, unitSystem) {
     status: function () { return context.document.querySelector(".phc-form-status").textContent; },
     save: function () { return context.document.querySelector(".phc-dialog-actions").querySelectorAll("button")[1]; }
   };
+  opened.push(api);
   return api;
 }
 
@@ -260,9 +265,17 @@ test("closing the dialog with a question open forgets it, and a late answer chan
 });
 
 test("a stored payload the section cannot read is kept as stored and asks nothing", function () {
-  var d = dialog({ interfaces: [{ type: "unheated_basement", values: {} }] });
-  assert.match(text(d.root), /These settings cannot be read, so they are kept as stored/);
-  assert.strictEqual(d.asked().length, 0);
-  assert.strictEqual(d.save().disabled, false, "the other sections still save");
-  assert.strictEqual(d.settings.sections[0].changed, false);
+  var slab = { floor_area_m2: null, floor_u_w_m2k: null, exposed_perimeter_m: null };
+  [[{ interfaces: [{ type: "unheated_basement", values: {} }] }, 1, "an unknown type"],
+    [{ interfaces: [{ type: "slab_on_grade", values: Object.assign({ depth_below_grade_m: 2 }, slab) }] }, 1,
+      "a value the type does not take"],
+    [{ interfaces: [{ type: "slab_on_grade", values: { floor_area_m2: 40 } }] }, 1, "a missing value"],
+    [{ interfaces: [], note: "x" }, 1, "an unknown field"],
+    [{ interfaces: [{ type: "slab_on_grade", values: slab }] }, 2, "a newer schema version"]].forEach(function (row) {
+    var d = dialog(row[0], "SI", row[1]);
+    assert.match(text(d.root), /These settings cannot be read, so they are kept as stored/, row[2]);
+    assert.strictEqual(d.asked().length, 0, row[2]);
+    assert.strictEqual(d.save().disabled, false, "the other sections still save: " + row[2]);
+    assert.strictEqual(d.settings.sections[0].changed, false, row[2]);
+  });
 });

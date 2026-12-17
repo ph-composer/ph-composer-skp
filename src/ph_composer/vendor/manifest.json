@@ -241,9 +241,9 @@
       "sha256": "bb9b4f859a8be386c04d6be32eb4b035115ca34a763544fe8ebf4f8f0cd0c920"
     },
     "html/features/foundation_interface/segment_section.js": {
-      "bytes": 18154,
+      "bytes": 19079,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6ce7df0be9055c0f0a22b2eaa4e61b94c72fe5ef409cf22e7f2e4ccde854cd34"
+      "sha256": "c53cae068b59938bb5fd9d6f66bc240e8ad76c4df2e2418954683dff738a781a"
     },
     "html/features/mechanical/electric_heaters.js": {
       "bytes": 5446,
