@@ -363,6 +363,10 @@ Since API 1.137 each Building Segment exports its program's source energy and CO
 hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
 `energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
 `certification.energy_factor_not_published`.
+Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces with holes, can return several
+`pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
+A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,
+unless its Faces already had such a vertex when it was solved.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

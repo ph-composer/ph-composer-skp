@@ -17,7 +17,7 @@ module PhComposer
       unchanged = []
       pair_updates = []
       pair_ids = Adjacency.components(plan.matches).flat_map do |group|
-        if group.length > 1
+        if Adjacency.partitioned?(group)
           partition_matches(request, proposal, group, plan.partitions)
         elsif group.first.fetch(:overlap).kind == :full
           [pair_match(group.first, unchanged, pair_updates)]
@@ -42,10 +42,11 @@ module PhComposer
           occurrence = side.fetch(:occurrence)
           key = Occurrences.key(occurrence.reference)
           sides[key] ||= { :side => side, :regions => [] }
-          sides.fetch(key).fetch(:regions) << { "match_index" => index, "polygon_m" => match.fetch(:overlap).polygon_m }
+          sides.fetch(key).fetch(:regions) << { "match_index" => index, "loops_m" => match.fetch(:region_m) }
           key
         end
-        { "keys" => positions, "pair_id" => Adjacency.pair_id_for(match.fetch(:left), match.fetch(:right)) }
+        { "keys" => positions, "pair_id" => Adjacency.pair_id_for(match.fetch(:left), match.fetch(:right),
+                                                                  match.fetch(:region_number)) }
       end
       face_keys = sides.keys
       faces = face_keys.map do |key|
@@ -66,8 +67,8 @@ module PhComposer
     def partition_side_plan(request, side, regions, partition)
       occurrence = side.fetch(:occurrence)
       record = side.fetch(:record)
-      complete = partition.fetch(:remainder_area_m2) <= 1.0e-7
-      needs_cut = regions.length > 1 || !complete
+      outlines = partition.fetch(:outlines_m)
+      needs_cut = outlines.any?
       fresh = if needs_cut
                 (regions.length + partition.fetch(:remainder_count)).times.map do |index|
                   Records::Identity.derived("fac", "model" => request.model.guid,
@@ -94,7 +95,8 @@ module PhComposer
         "persistent_id" => occurrence.entity.persistent_id, "fresh_ids" => fresh,
         "has_glued_instances" => side.fetch(:geometry).has_glued_instances,
         "extension_copies" => copies, "regions" => regions,
-        "complete" => complete, "area_m2" => side.fetch(:geometry).area_m2,
+        "outlines_m" => outlines, "zone_name" => occurrence.zone.record.fetch("name"),
+        "area_m2" => side.fetch(:geometry).area_m2,
         "remainder_area_m2" => partition.fetch(:remainder_area_m2) }
     end
 
@@ -160,6 +162,7 @@ module PhComposer
       { "reference" => occurrence.reference(record.fetch("id")), "before" => record,
         "persistent_id" => occurrence.entity.persistent_id, "fresh_ids" => fresh,
         "has_glued_instances" => side.fetch(:geometry).has_glued_instances,
+        "zone_name" => occurrence.zone.record.fetch("name"),
         "remainder_count" => remainders.length, "extension_copies" => copies }
     end
 

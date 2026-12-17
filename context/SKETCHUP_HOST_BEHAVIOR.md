@@ -271,6 +271,18 @@ Measured in PH-Composer on 26.1.188, 2026-09-20
 | Endpoints created in one Entities collection merged through 0.0254 mm (0.001 in) separation and remained distinct at 0.0255 mm. | Phase 1 freezes 0.0254 mm as its coincidence tolerance pending Windows evidence. Do not infer a wider tolerance from drawing inference. |
 | A nested Zone under a wrapper rotated 30 degrees and scaled -1.0, 1.5, 0.75 retained manifold geometry and produced the expected world points and negative handedness through one accumulated transform. | Geometry reads keep the complete occurrence path, accumulate transforms once and preserve mirror handedness. |
 
+## Cutting one Face into regions that touch
+
+Measured in PH-Composer on 26.1.188, 2026-12-16, on a 27-Zone multifamily model before any of its Faces
+was cut, with Solve drawing each shared region. Regions touch when they share a side or part of one.
+
+| Fact | Consequence | Pinned by |
+| --- | --- | --- |
+| `Entities#add_face` with an outline that shares an edge with an earlier cut splits the Face and also leaves a second Face on top of one part. The Faces' total area grew by about half. One of the two can be malformed: its loop runs out along the drawn edge and back, a spike of no width. Erasing either one only moved the failure to a later cut. | Cut with lines, never with `add_face`, when one Face is cut more than once. | `Zones::FaceSplit`; stub `Entities#add_face`; `test_an_outline_beside_an_earlier_cut_leaves_a_second_face_on_top_of_it` |
+| `Entities#add_line` along a side that covers part of an edge already there leaves the same spike, so no Face has the planned outline. | Break every outline at each corner that lies on it, and draw each stretch once. Draw nothing along the Face's own boundary. | `Zones::CutLines`; stub `Entities#add_line`; `test_a_line_over_part_of_an_edge_leaves_a_spike` |
+| With each stretch drawn once, every Face split as planned: 102 pairs, total area unchanged to 0.001 m2, all 27 Zones still `manifold?`, one Undo step, 3.4 s. A line that closes a part of the Face cuts it. A closed loop that touches no boundary cuts nothing until `Edge#find_faces` runs on one of its Edges, which until then bound fewer than two Faces. Which way the Face that `find_faces` makes faces was not recorded. | Call `find_faces` only on a drawn Edge with fewer than two Faces, and turn a piece that faces against the original. | `Zones::FaceSplit`; stub `Edge#find_faces`; `test_a_loop_of_lines_inside_a_face_is_cut_out_by_find_faces` |
+| A cut that ends on an edge adds a vertex to every Face that has the edge, in the same Zone and collinear with the edge's ends. 60 Faces paired earlier in the same Solve got one. | Compare a Face with its stored pair by its corners, not by every vertex. | `FaceGeometry.outline_digest`; `test_a_storey_across_another_reads_current_after_one_solve` |
+
 ## Making a line group
 
 Measured in PH-Composer on 26.1.188: the crash and its isolation in the MS3 sitting, 2026-11-25, and the probe of
