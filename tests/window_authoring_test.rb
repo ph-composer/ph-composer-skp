@@ -32,9 +32,10 @@ class WindowAuthoringTest < PhComposerTestCase
   end
 
   def place(x_m)
-    result = assignment_invoke("#{PREFIX}.units.place", "host" => @host, "type_id" => @type_id,
-                                                        "anchor" => "sill_center",
-                                                        "offsets" => { "x_m" => x_m, "y_m" => 1.0 })
+    result = assignment_invoke("#{PREFIX}.units.place", "placements" => [
+      { "host" => @host, "type_id" => @type_id, "anchor" => "sill_center",
+        "offsets" => { "x_m" => x_m, "y_m" => 1.0 } }
+    ])
     assert_equal "completed", result.fetch("status"), result.inspect
   end
 

@@ -31,9 +31,12 @@ class WindowUnitPlaceStepTest < PhComposerTestCase
       "extension_data" => { "outside.example" => { "version" => 1, "payload" => [2] } } }
   end
 
-  def step(id: "wun_AAAAAAAAAAAA", point_m: [2, 0, 1], **options)
-    U::PlaceStep.new(:model => @model, :host => host, :type => @type, :record => record(id),
-                     :point_m => point_m, **options)
+  def placement_at(id, point_m)
+    U::UnitPlacement.at(:host => host, :type => @type, :record => record(id), :point_m => point_m)
+  end
+
+  def step(id: "wun_AAAAAAAAAAAA", point_m: [2, 0, 1])
+    U::PlaceStep.new(:model => @model, :placements => [placement_at(id, point_m)])
   end
 
   def apply(placement)
@@ -110,13 +113,23 @@ class WindowUnitPlaceStepTest < PhComposerTestCase
     assert_empty @model.operation_starts
   end
 
-  def test_overhang_overlap_and_incomplete_type_refuse_before_native_writes
+  def test_two_units_in_one_step_share_the_definition_it_creates_and_undo_together
     before = capture
-    assert_raises(PhComposer::CodedError) { step(:point_m => [0, 0, 1]) }
-    plan = U::DefinitionPlan.build(@type)
-    occupied = P::Plane.new(host.geometry).map(plan, :point_m => [2, 0, 1]).outer_polygon_m
-    error = assert_raises(PhComposer::CodedError) { step(:existing_polygons_m => [occupied]) }
-    assert_equal "window.overlap", error.code
+    placement = U::PlaceStep.new(:model => @model, :placements => [placement_at("wun_AAAAAAAAAAAA", [2, 0, 1]),
+                                                                   placement_at("wun_BBBBBBBBBBBB", [4, 0, 1])])
+    @model.start_operation("Place Windows", true)
+    slots = {}
+    placement.apply(@model, slots)
+    @model.commit_operation
+    first, second = placement.temporary_ids.map { |id| unit(slots.fetch(id)) }
+    assert_same first.definition, second.definition
+    assert_equal 1, @model.definitions.length
+    assert @model.undo
+    assert_equal before, capture
+  end
+
+  def test_an_incomplete_type_refuses_before_native_writes
+    before = capture
     @type["rows_m"] = [nil]
     assert_raises(PhComposer::CodedError) { step }
     assert_equal before, capture
@@ -173,14 +186,9 @@ class WindowUnitPlaceStepTest < PhComposerTestCase
     assert_empty U::Occurrences.all(@model)
   end
 
-  def test_authored_type_changes_and_caller_scope_changes_refuse_before_native_writes
+  def test_an_authored_type_change_refuses_before_native_writes
     placement = step
     W::Types::KIND.store.write(@model, @type.merge("notes" => "Changed elsewhere"))
-    assert_raises(PhComposer::CodedError) { apply(placement) }
-    W::Types::KIND.store.write(@model, @type)
-    scope = PhComposer::Operations::EntityScope.new([@group.persistent_id])
-    placement = step(:expected_scope => scope, :expected_state => scope.capture(@model))
-    @face.set_attribute("ph_composer.synthetic", "state", "changed")
     assert_raises(PhComposer::CodedError) { apply(placement) }
     assert_empty @model.definitions.to_a
   end
@@ -190,7 +198,7 @@ class WindowUnitPlaceStepTest < PhComposerTestCase
     assert_raises(PhComposer::CodedError) { step(:point_m => [4, 0, 1]) }
     wrong = record("wun_BBBBBBBBBBBB").merge("window_type_id" => "wnt_BBBBBBBBBBBB")
     assert_raises(PhComposer::CodedError) do
-      U::PlaceStep.new(:model => @model, :host => host, :type => @type, :record => wrong, :point_m => [4, 0, 1])
+      U::UnitPlacement.at(:host => host, :type => @type, :record => wrong, :point_m => [4, 0, 1])
     end
     assert_equal 1, U::Occurrences.all(@model).length
   end
@@ -229,8 +237,8 @@ class WindowUnitPlaceStepTest < PhComposerTestCase
   def test_descriptor_detaches_values_and_proposal_digest_normalizes_allocated_unit_identity
     placement = step
     description = placement.descriptor
-    description.fetch("record").fetch("user_data").fetch("note") << "mutated"
-    assert_equal ["literal"], placement.descriptor.dig("record", "user_data", "note")
+    description.dig("placements", 0, "record", "user_data", "note") << "mutated"
+    assert_equal ["literal"], placement.descriptor.dig("placements", 0, "record", "user_data", "note")
     proposal = PhComposer::Operations::Proposal.new
     proposal.add_step(placement, :scopes => [U::MutationScope.new])
     alternate = PhComposer::Operations::Proposal.new

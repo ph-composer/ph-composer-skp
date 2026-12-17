@@ -30,8 +30,8 @@ class WindowUnitActionsTest < PhComposerTestCase
   end
 
   def params(x = 2.0, anchor = "sill_center")
-    { "host" => @face_reference, "type_id" => @type_id, "anchor" => anchor,
-      "offsets" => { "x_m" => x, "y_m" => 3.0 }, "user_data" => { "note" => ["retain"] } }
+    { "placements" => [{ "host" => @face_reference, "type_id" => @type_id, "anchor" => anchor,
+                         "offsets" => { "x_m" => x, "y_m" => 3.0 }, "user_data" => { "note" => ["retain"] } }] }
   end
 
   def place(x = 2.0, anchor = "sill_center")
@@ -108,7 +108,7 @@ class WindowUnitActionsTest < PhComposerTestCase
     result = place
     assert_equal operation_count + 1, @model.operations.length
     row = units.first
-    assert_equal result.dig("value", "unit_id"), row.fetch("id")
+    assert_equal result.dig("value", "unit_ids", 0), row.fetch("id")
     assert_empty row.fetch("findings")
     assert_equal @face_reference, row.fetch("host")
     assert_equal({ "note" => ["retain"] }, row.fetch("user_data"))

@@ -14,8 +14,8 @@ module WindowPlacementWalkthrough
       :context => PhComposer::API.connect(:session_id => authored.fetch("session")), :sequence => 0, :steps => []
     )
     type_id = authored.fetch("type_id")
-    invoke(client, "units.place", "host" => host, "type_id" => type_id,
-                                  "anchor" => "sill_center", "offsets" => offsets)
+    invoke(client, "units.place", "placements" => [{ "host" => host, "type_id" => type_id,
+                                                     "anchor" => "sill_center", "offsets" => offsets }])
     original = query(client, "units.list", {}).fetch("units").find do |row|
       row.dig("values", "window_type_id") == type_id
     end

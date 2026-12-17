@@ -62,8 +62,9 @@ module ZoneChildSpike
       invoke("#{WP}.types.create", "values" => { "name" => "ZC-01 #{name}" }).dig("value", "id")
     end
     placed = walls.first(2).zip(types).map do |host, type|
-      invoke("#{WP}.units.place", "host" => host, "type_id" => type, "anchor" => "sill_center",
-                                  "offsets" => { "x_m" => 1.5, "y_m" => 0.9 }).values_at("status", "code")
+      placement = { "host" => host, "type_id" => type, "anchor" => "sill_center",
+                    "offsets" => { "x_m" => 1.5, "y_m" => 0.9 } }
+      invoke("#{WP}.units.place", "placements" => [placement]).values_at("status", "code")
     end
     { "placed" => placed, "types" => types, "zones" => zones, "units" => units }
   end

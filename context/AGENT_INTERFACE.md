@@ -1122,10 +1122,16 @@ The following public operations have panel-closed walkthroughs.
 - **Windows** (`ph_composer.windows.*`). Reads: product, Type and Unit lists, `settings.get`,
   `units.glazed_area_by_face` and `export_preflight`. Writes: product and Type create, update,
   duplicate and delete; Type grid gestures under `types.grid.*`; per-edge installs through the
-  batch `types.installs.save`; `settings.update`; and Unit `place`, `remove`, `rehost`,
-  `swap_type`, `reset_to_type`, `restore` and `new_flipped_type`. `units.place` takes an explicit
-  host Face reference, anchor and offsets in metres, so the Place tool's picking has an
-  explicit-reference equivalent. A native copy of a Unit shares its identity until repaired:
+  batch `types.installs.save`; `settings.update`; and Unit `place`, `move`, `remove`, `rehost`,
+  `swap_type`, `reset_to_type`, `restore` and `new_flipped_type`. `units.place` takes a list of
+  placements, each an explicit host Face reference, Type, anchor and offsets in metres, so the Place
+  tool's picking (a list of one) has an explicit-reference equivalent. `units.move` takes a list of
+  Unit references with new offsets for each Unit's own anchor on the Face it is glued to; it writes
+  only the instance's transform, so the Unit keeps its id, record, name and definition. Both take at
+  most 100 rows, the most whose references or refusals fit one agent reply, and write all of them in
+  one Undo step or none: a refusal's `detail.refused` lists every refused row by `index` with its
+  `code` and `message`, and `overlaps` names the other row of an overlapping pair. The outcome's code
+  is the first refused row's, and one row alone refuses with its own message (API 1.145). A native copy of a Unit shares its identity until repaired:
   `units.repair_copied_identities` takes explicit Unit references and gives the copies sharing
   their identities new ones, with a preview listing each old and new id, and the
   `window.copy_id_pending` finding names it as its repair. Each Unit finding's `repair` is that

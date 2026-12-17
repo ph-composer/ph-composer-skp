@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "definition_index"
 require_relative "definition_plan"
-require_relative "definition_writer"
 require_relative "mutation_scope"
 require_relative "native_unit"
+require_relative "primary_definitions"
 require_relative "world_geometry"
 require_relative "convert_sources"
 require_relative "convert_rectangles"
@@ -26,7 +25,7 @@ module PhComposer
       # Zones' `host_context` already judged writable at preview, and the plan is read from the geometry
       # the host will have once its rectangles are gone.
       class ConvertStep
-        attr_reader :affected, :definition_ids, :scopes
+        attr_reader :affected, :scopes
 
         # One Unit to place: its record, the Type it uses and the host it lands on.
         UnitPlan = Struct.new(:record, :type, :plan, :host_key, :matrix, :outline_m, :keyword_init => true)
@@ -36,8 +35,6 @@ module PhComposer
         # `new_type_ids` are the Types the caller is writing in this proposal.
         def initialize(model:, groups:, new_type_ids:, existing_polygons_m:)
           @new_type_ids = new_type_ids.dup.freeze
-          @index = DeepCopy.call(DefinitionIndex.read(model))
-          @index.each_key { |id| DefinitionIndex.resolve(model, id) }
           @hosts = hosts_of(groups)
           @rectangles = groups.flat_map { |group| group.fetch(:sources).map { |source| rectangle(source) } }
           # Rectangles in separate Groups share no Edge and may overlap, so each outline is checked against
@@ -49,20 +46,23 @@ module PhComposer
             outlines.add([:planned, planned.length - 1], planned.last.outline_m)
           end
           @types = @placements.map(&:type).uniq { |type| type.fetch("id") }
-          @definitions_before = existing_definitions(model)
-          @definition_ids = @definitions_before.values.map { |row| row.fetch("id") }.freeze
+          @definitions = PrimaryDefinitions.new(model, @types, :new_type_ids => @new_type_ids)
           @affected = @placements.map do |item|
             { "kind" => REFERENCE_KIND, "id" => item.record.fetch("id"), "change" => "placed" }
           end
           @scopes = scopes_for.freeze
         end
 
+        def definition_ids
+          @definitions.ids
+        end
+
         def descriptor
-          DeepCopy.call("name" => "convert_to_window_type", "new_type_ids" => @new_type_ids, "types" => @types,
-                        "index_before" => @index, "definitions_before" => @definitions_before,
-                        "hosts" => @hosts.values.map { |host| host_descriptor(host) },
-                        "rectangles" => @rectangles,
-                        "placements" => @placements.map { |item| placement_descriptor(item) })
+          DeepCopy.call(@definitions.descriptor.merge(
+            "name" => "convert_to_window_type",
+            "hosts" => @hosts.values.map { |host| host_descriptor(host) }, "rectangles" => @rectangles,
+            "placements" => @placements.map { |item| placement_descriptor(item) }
+          ))
         end
 
         def temporary_ids
@@ -72,13 +72,12 @@ module PhComposer
         end
 
         def apply(model, slots)
-          verify_definitions!(model)
+          @definitions.verify!(model)
           verify_and_erase_rectangles!(model)
           located = @hosts.to_h { |key, host| [key, healed_host(model, host)] }
-          index = @index.dup
           @affected = @placements.map do |item|
             target = located.fetch(item.host_key)
-            definition = definition_for(model, item, index)
+            definition = @definitions.resolve_or_create(model, item.type, item.plan)
             local = target.transform.inverse * Geom::Transformation.new(item.matrix)
             WorldGeometry.transform_state(local.to_a)
             instance = NativeUnit.add_glued!(target.entities, definition, local, target.entity, item.record)
@@ -163,18 +162,6 @@ module PhComposer
           plane.world((extents.map(&:left).min + extents.map(&:right).max) / 2.0, extents.map(&:bottom).min)
         end
 
-        # The existing Types' primary definitions, by Type id, as a preview's pre-image.
-        def existing_definitions(model)
-          @types.reject { |type| @new_type_ids.include?(type.fetch("id")) }.each_with_object({}) do |type, found|
-            definition = DefinitionIndex.resolve(model, type.fetch("id"))
-            next unless definition
-
-            NativeUnit.check_primary!(definition, :type_id => type.fetch("id"), :plan => DefinitionPlan.build(type))
-            found[type.fetch("id")] = { "id" => definition.persistent_id,
-                                        "before" => DefinitionGeometry.capture(definition) }
-          end
-        end
-
         def scopes_for
           parents = (@hosts.values.map { |host| host.fetch(:parent_path) } +
                      @rectangles.map { |rectangle| rectangle.fetch("path")[0...-1] }).uniq
@@ -191,27 +178,6 @@ module PhComposer
         def placement_descriptor(item)
           { "record" => item.record, "type_id" => item.type.fetch("id"), "host" => item.host_key,
             "matrix" => item.matrix }
-        end
-
-        def verify_definitions!(model)
-          @new_type_ids.each do |id|
-            next unless Types::KIND.store.ids(model).include?(id) || DefinitionIndex.read(model).key?(id)
-
-            NativeUnit.changed!("The new Window Type's identity is already in use.")
-          end
-          @types.reject { |type| @new_type_ids.include?(type.fetch("id")) }.each do |type|
-            unless Types::KIND.store.read(model, type.fetch("id")) == type
-              NativeUnit.changed!("The authored Window Type changed after preview.")
-            end
-          end
-          NativeUnit.changed!("The Window definition index changed after preview.") unless
-            DefinitionIndex.read(model) == @index
-          @definitions_before.each do |type_id, row|
-            definition = DefinitionIndex.resolve(model, type_id)
-            unless definition && DefinitionGeometry.capture(definition) == row.fetch("before")
-              NativeUnit.changed!("The canonical Window definition changed after preview.")
-            end
-          end
         end
 
         # Each rectangle again from the Model, then erased with every Edge only rectangles and hosts use.
@@ -256,18 +222,6 @@ module PhComposer
           end
 
           HealedHost.new(:entities => entities, :entity => face, :transform => transform)
-        end
-
-        def definition_for(model, item, index)
-          id = item.type.fetch("id")
-          definition = DefinitionIndex.resolve(model, id) if index.key?(id)
-          return definition if definition
-
-          created = DefinitionWriter.create(:model => model, :type => item.type, :plan => item.plan)
-          fresh = index.merge(id => created.persistent_id)
-          DefinitionIndex.write(model, fresh, :expected => index)
-          index.replace(fresh)
-          created
         end
       end
     end

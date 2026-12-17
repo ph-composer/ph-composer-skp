@@ -5,6 +5,7 @@ require_relative "mutation_scope"
 require_relative "restore_geometry"
 require_relative "restore_panes"
 require_relative "restore_pane_scope"
+require_relative "../placement/fit"
 
 module PhComposer
   module Windows
@@ -22,16 +23,16 @@ module PhComposer
           end
           @pane_paths = DeepCopy.call(pane_paths)
           @face_id = host.entity.persistent_id
+          @type_id, @plan = type.fetch("id"), DefinitionPlan.build(type)
           validate_paths!(host.parent_path)
-          faces = resolve_panes(host.entities)
-          panes = RestorePanes.new(host.entities, faces, host.transform, type.fetch("id"),
-                                   DefinitionPlan.build(type))
+          panes = RestorePanes.new(host.entities, resolve_panes(host.entities), host.transform, @type_id, @plan)
           @panes_before = DeepCopy.call(panes.snapshot)
-          @restore_matrix = RestoreGeometry.infer(DefinitionPlan.build(type), panes.polygons, host.geometry)
-          point = WorldGeometry.anchor(DefinitionPlan.build(type), Anchors::DEFAULT, @restore_matrix)
-          super(:model => model, :host => host, :type => type, :record => record, :point_m => point,
-                :existing_polygons_m => existing_polygons_m, :world_matrix => @restore_matrix)
-          @affected.first["change"] = "restored"
+          placement = UnitPlacement.with_matrix(
+            :host => host, :type => type, :record => record,
+            :matrix => RestoreGeometry.infer(@plan, panes.polygons, host.geometry)
+          )
+          Placement::Fit.check!(host.geometry, placement.outline_m, :existing_polygons_m => existing_polygons_m)
+          super(:model => model, :placements => [placement])
           @scopes = [PhComposer::Operations::EntityScope.new(host.parent_path),
                      MutationScope.new(:definition_ids => definition_ids),
                      RestorePaneScope.new(host.parent_path, @pane_paths.map(&:last), type)].freeze
@@ -39,22 +40,25 @@ module PhComposer
 
         def descriptor
           super.merge("name" => "restore_window_unit", "pane_paths" => DeepCopy.call(@pane_paths),
-                      "panes_before" => DeepCopy.call(@panes_before), "world_matrix" => @restore_matrix.dup)
+                      "panes_before" => DeepCopy.call(@panes_before))
         end
 
         def apply(model, slots)
-          located = @locator.call(model, @host_reference, :mutable => true)
-          entities, transform = located.entities, located.transform
-          panes = RestorePanes.new(entities, resolve_panes(entities), transform, @type.fetch("id"), @plan)
+          located = live_host(model, @hosts.values.first)
+          entities = located.entities
+          panes = RestorePanes.new(entities, resolve_panes(entities), located.transform, @type_id, @plan)
           unless panes.snapshot == @panes_before
             NativeUnit.changed!("The loose stamped panes changed after preview.")
           end
           super
           panes.erase(entities)
-          @affected.first["change"] = "restored"
         end
 
         private
+
+        def change
+          "restored"
+        end
 
         def validate_paths!(parent_path)
           valid = @pane_paths.is_a?(Array) && !@pane_paths.empty? && @pane_paths.uniq.length == @pane_paths.length &&

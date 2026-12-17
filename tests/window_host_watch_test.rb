@@ -27,9 +27,10 @@ class WindowHostWatchTest < PhComposerTestCase
     @type_id = assignment_invoke("ph_composer.windows.types.create",
                                  "values" => { "name" => "Watched", "rows_m" => [1.5],
                                                "columns_m" => [0.7] }).fetch("value").fetch("id")
-    placed = assignment_invoke("ph_composer.windows.units.place",
-                               "host" => @host, "type_id" => @type_id, "anchor" => "sill_center",
-                               "offsets" => { "x_m" => 2.0, "y_m" => 1.0 })
+    placed = assignment_invoke("ph_composer.windows.units.place", "placements" => [
+      { "host" => @host, "type_id" => @type_id, "anchor" => "sill_center",
+        "offsets" => { "x_m" => 2.0, "y_m" => 1.0 } }
+    ])
     assert_equal "completed", placed.fetch("status"), placed.inspect
     @notices = []
     PhComposer::Sessions.on_notice { |session, message, tone| @notices << [message, tone] if session == @session }
@@ -269,7 +270,7 @@ class WindowHostWatchTest < PhComposerTestCase
     before = entity.glued_to
     move(entity, matrix_at(1, 3, 3))
     moved = entity.transformation.to_a
-    step = W::Units::ReturnStep
+    step = W::Units::MoveStep
     original = step.instance_method(:apply)
     step.send(:define_method, :apply) do |model, slots|
       original.bind(self).call(model, slots)

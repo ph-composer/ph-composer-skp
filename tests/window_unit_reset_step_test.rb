@@ -29,8 +29,8 @@ class WindowUnitResetStepTest < PhComposerTestCase
     record = { "id" => id, "schema_version" => 1, "window_type_id" => @type.fetch("id"),
                "anchor" => "sill_center", "user_data" => { "literal" => ["preserve"] } }
     slots = {}
-    U::PlaceStep.new(:model => @model, :host => @host, :type => @type, :record => record,
-                     :point_m => point).apply(@model, slots)
+    placement = U::UnitPlacement.at(:host => @host, :type => @type, :record => record, :point_m => point)
+    U::PlaceStep.new(:model => @model, :placements => [placement]).apply(@model, slots)
     U::Occurrences.resolve(@model, slots.fetch(id)).entity
   end
 

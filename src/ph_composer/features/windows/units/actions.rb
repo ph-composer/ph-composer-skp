@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "batch"
 require_relative "identity_step"
 require_relative "place_step"
 require_relative "read_context"
@@ -10,23 +11,50 @@ module PhComposer
       module Actions
         module_function
 
-        # `offsets` place the anchor on the host Face, in metres along its plane axes.
-        def place(request, proposal, host:, type_id:, offsets:, anchor:, user_data: {})
-          identity = Records::Identity.allocator(request, "host" => host, "type_id" => type_id,
-                                                          "offsets" => offsets, "anchor" => anchor)
+        # Places every Window of `placements` or none. Each names its `host` Face, `type_id` and `anchor`, and
+        # the `offsets` that place the anchor on the Face, in metres along its plane axes.
+        def place(request, proposal, placements:)
+          identity = Records::Identity.allocator(request, "placements" => placements)
           Mutation.prepare(request, proposal, :identity => identity)
           reads = ReadContext.new(request)
-          host = reads.host_reference(host)
-          type = request.engine.find(TYPE_KIND, type_id)
+          several_hosts = placements.map { |row| row.fetch("host") }.uniq.length > 1
+          primaries = {}
+          batch = Batch.new(placements)
+          batch.plan do |row|
+            host = reads.host_reference(row.fetch("host"), :batch => several_hosts)
+            placement(request, row, host, identity).tap { |item| primary!(request, item.type, primaries) }
+          end
+          batch.check_fit(reads.outsider_outlines)
+          step = PlaceStep.new(:model => request.model, :placements => batch.planned!)
+          parents = step.parent_paths.map { |path| PhComposer::Operations::EntityScope.new(path) }
+          proposal.add_step(step, :scopes => [MutationScope.new(:definition_ids => step.definition_ids), *parents])
+          { "unit_ids" => step.temporary_ids }
+        end
+
+        def placement(request, row, host, identity)
+          type = request.engine.find(TYPE_KIND, row.fetch("type_id"))
+          offsets = row.fetch("offsets")
           point = Placement::Offsets.point(host.geometry, :x_m => offsets.fetch("x_m"), :y_m => offsets.fetch("y_m"))
           record = { "id" => identity.call("wun"), "schema_version" => 1,
-                     "window_type_id" => type.fetch("id"), "anchor" => anchor,
-                     "user_data" => DeepCopy.call(user_data), "extension_data" => {} }
-          step = PlaceStep.new(:model => request.model, :host => host, :type => type, :record => record,
-                               :point_m => point, :existing_polygons_m => reads.other_polygons)
-          proposal.add_step(step, :scopes => [MutationScope.new(:definition_ids => step.definition_ids),
-                                              PhComposer::Operations::EntityScope.new(host.parent_path)])
-          { "unit_id" => record.fetch("id") }
+                     "window_type_id" => type.fetch("id"), "anchor" => row.fetch("anchor"),
+                     "user_data" => DeepCopy.call(row.fetch("user_data", {})), "extension_data" => {} }
+          UnitPlacement.at(:host => host, :type => type, :record => record, :point_m => point)
+        end
+
+        # A Type's primary definition must still be drawn as its Type, checked once per Type; each row of the
+        # Type is refused for it.
+        def primary!(request, type, checked)
+          id = type.fetch("id")
+          unless checked.key?(id)
+            checked[id] = begin
+              definition = DefinitionIndex.resolve(request.model, id)
+              NativeUnit.check_primary!(definition, :type_id => id, :plan => DefinitionPlan.build(type)) if definition
+              nil
+            rescue CodedError => error
+              error
+            end
+          end
+          raise checked.fetch(id) if checked.fetch(id)
         end
 
         LIST = "#{FEATURE_ID}.units.list"
@@ -102,7 +130,7 @@ module PhComposer
             "findings" => findings }
         end
 
-        private_class_method :unit_row, :check_fields!, :project
+        private_class_method :placement, :primary!, :unit_row, :check_fields!, :project
       end
     end
   end
