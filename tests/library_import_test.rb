@@ -593,20 +593,47 @@ class LibraryImportTest < PhComposerTestCase
     assert_equal 5, result.dig("value", "created")
   end
 
-  # The Programs kinds compare and import the same way: the example library imports, then compares the same.
-  def test_the_programs_example_imports_and_then_compares_the_same
-    path = File.expand_path("../tools/examples/library/programs.json", __dir__)
-    PhComposer::Library::Setup.add_file(:id => "programs", :label => "Programs", :path => path)
-    generations = %w[schedules programs equipment_sets].to_h do |kind|
+  PROGRAM_KINDS = %w[schedules programs equipment_sets].freeze
+
+  def program_generations
+    PROGRAM_KINDS.to_h do |kind|
       loaded = API.setup(:context => @context, :name => "#{L}.load", :params => { "provider_id" => "programs",
                                                                                   "kind" => kind })
       [kind, loaded.dig("value", "generation")]
     end
-    params = { "provider_id" => "programs", "generations" => generations }
+  end
+
+  # The Programs kinds compare and import the same way: the example library imports, then compares the same, and a
+  # replacement from a row that stopped giving a Schedule's notes keeps the notes typed here.
+  def test_the_programs_example_imports_and_then_compares_the_same
+    example = JSON.parse(File.read(File.expand_path("../tools/examples/library/programs.json", __dir__)))
+    path = File.join(@directory, "programs.json")
+    File.write(path, JSON.generate(example))
+    PhComposer::Library::Setup.add_file(:id => "programs", :label => "Programs", :path => path)
+    params = { "provider_id" => "programs", "generations" => program_generations }
     rows = assignment_query("#{L}.compare", params).fetch("rows")
     assert_equal ["new"], rows.map { |row| row.fetch("state") }.uniq
     result = assignment_invoke("#{L}.import", params.merge("items" => rows.map { |row| item(row) }))
     assert_equal "committed", result.fetch("effect"), result.inspect
     assert_equal ["same"], assignment_query("#{L}.compare", params).fetch("rows").map { |row| row.fetch("state") }.uniq
+
+    kind = PhComposer::Programs::SCHEDULE_KIND
+    schedule = records(kind).find { |record| record.dig("source", "record_id") == "example-office-hours" }
+    edit = assignment_invoke("ph_composer.programs.schedules.update",
+                             "id" => schedule.fetch("id"), "values" => { "notes" => "Typed here" },
+                             "expected_values" => { "notes" => schedule.fetch("notes") })
+    assert_equal "committed", edit["effect"], edit.inspect
+    row = example.dig("kinds", "schedules").find { |each| each.fetch("id") == "example-office-hours" }
+    row.delete("notes")
+    row["start_h"] = row.fetch("start_h") + 1
+    File.write(path, JSON.generate(example))
+    params = params.merge("generations" => program_generations)
+    changed = assignment_query("#{L}.compare", params).fetch("rows").find do |each|
+      each.fetch("record_id") == "example-office-hours"
+    end
+    assert_equal "library_changed", changed.fetch("state")
+    result = assignment_invoke("#{L}.import", params.merge("items" => [item(changed)]))
+    assert_equal "committed", result.fetch("effect"), result.inspect
+    assert_equal "Typed here", engine.find(kind, schedule.fetch("id")).fetch("notes")
   end
 end

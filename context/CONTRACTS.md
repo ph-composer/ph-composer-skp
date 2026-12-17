@@ -2887,8 +2887,7 @@ generation given, refused as `library.catalog_stale` otherwise) against the loca
 nothing (`library/import_plan.rb`, `library/import.rb`). Both name the generation of every kind the named kinds
 depend on, or refuse as `params.invalid`, and read each kind's local records once. A row is compared on the fields
 it gives only (its snapshot's keys), here as in `in_file` and copy resolution: a field it leaves out is never
-compared, and the Material, Window product, Assembly and Window Type replacements never write it. The Programs
-kinds' replacements still write a row's mapped values whole. A dependency is compared in library terms: each local record a referrer names is named by the
+compared, and no shipped kind's replacement writes it. A dependency is compared in library terms: each local record a referrer names is named by the
 library record it was copied from (its `source`), or the row it matched by name earlier in the same compare.
 
 | State | When | Choices, default first |
