@@ -20,7 +20,7 @@ list of values to type into the Phius workbook, which is still what they submit.
 
 | Stage | Where | Scope | State |
 | --- | --- | --- | --- |
-| MF-01 | here | Records, the calculation, common-area types, reads, the private workbook test | Implemented on branch `feat/multifamily-loads-mf-01`; PR pending. Host row MF01 owed |
+| MF-01 | here | Records, the calculation, common-area types, reads, the private workbook test | [PR #838](https://github.com/ph-composer/ph-composer-skp/pull/838); host row MF01 owed |
 | MF-02 | here | The export switch, the checks and the report | Not started; needs MF-01 |
 | MF-03 | here | The settings section, the Common areas view and the user guide | Not started; needs MF-02 |
 

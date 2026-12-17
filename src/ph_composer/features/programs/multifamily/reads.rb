@@ -144,8 +144,9 @@ module PhComposer
 
         # ---------------------------------------------------------------- every Space
 
-        # `common_areas.list`: every Space in a Zone of a Building Segment, with its type and values, whether it
-        # counts (a Zone in no Dwelling, in a Segment on the Multifamily method), and what it works out to.
+        # `common_areas.list`: every Space occurrence in a Zone of a Building Segment, with its type and values,
+        # whether it counts (a Zone in no Dwelling, in a Segment on the Multifamily method), and what it works out to.
+        # Loads are kept by occurrence, so a copy still sharing its original's id reads its own.
         def list(request)
           gathered = gather(request)
           zones = gathered.zones.to_h { |row| [row.fetch("zone_id"), row] }
@@ -157,13 +158,15 @@ module PhComposer
             next unless summary.fetch("method") == "multifamily"
 
             members = zones.values.select { |row| row.fetch("building_segment_id") == segment.id }
-            common_spaces(gathered, members).each { |_row, space| counted[space.id] = Loads.space_loads(space) }
+            common_spaces(gathered, members).each do |row, space|
+              counted[row.dig("reference", "entity_path")] = Loads.space_loads(space)
+            end
           end
           rows = gathered.spaces.filter_map do |row|
             zone = zones[row.dig("zone", "zone_id")]
             next unless zone && zone.fetch("building_segment_id")
 
-            space_row(gathered, row, zone, methods, counted[row.fetch("id")])
+            space_row(gathered, row, zone, methods, counted[row.dig("reference", "entity_path")])
           end
           { "spaces" => rows }
         end

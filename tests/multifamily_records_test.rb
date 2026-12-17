@@ -177,6 +177,10 @@ class MultifamilyRecordsTest < PhComposerTestCase
     copy_attributes(space, copy)
     zone.entities << copy
     treat_duplicates_as_existing(@model)
+    shared = query("#{P::FEATURE_ID}.common_areas.list").fetch("spaces").select do |row|
+      row.fetch("zone_name") == "Corridor"
+    end
+    assert_equal [true, true], shared.map { |row| row.fetch("counted") }, "each occurrence reads its own loads"
     completed(invoke("ph_composer.spaces.make_independent",
                      "reference" => { "space_id" => "spc_CCCCCCCCCCCC", "entity_path" => [3000, 3500] }))
     rows = query("#{P::FEATURE_ID}.common_areas.list").fetch("spaces").select { |row|

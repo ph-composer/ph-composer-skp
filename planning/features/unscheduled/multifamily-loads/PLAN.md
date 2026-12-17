@@ -126,7 +126,7 @@ runs `make fixtures`.
 
 ### MF-01: records, calculation and reads
 
-State: implemented on branch `feat/multifamily-loads-mf-01`, PR pending. Changes from this plan are MF-C1 to MF-C3 in
+State: [PR #838](https://github.com/ph-composer/ph-composer-skp/pull/838). Changes from this plan are MF-C1 to MF-C3 in
 DECISIONS.md: the rooms section already claims both extensions, and the gathering is `multifamily/reads.rb`. The
 private test ran one case, the v24.0.2 workbook's own saved sample, and matched every compared result to 0.001 kWh.
 

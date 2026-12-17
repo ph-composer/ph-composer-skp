@@ -191,6 +191,26 @@ class MultifamilyLoadsTest < PhComposerTestCase
     refute_includes custom, "Default Common Areas"
   end
 
+  def test_two_spaces_of_one_type_with_different_values_are_two_numbered_space_types
+    spaces = [space("indoor_corridor", 50.0, "hours_per_day" => 10),
+              space("indoor_corridor", 50.0, "hours_per_day" => 20)]
+    spaces.last.number = "102"
+    lines = list([], :spaces => spaces).fetch("tabs").find { |tab| tab.fetch("tab") == "Custom Common Areas" }
+                                       .fetch("lines")
+    types = lines.select { |line| line.first == "Space type" }
+    assert_equal [["Indoor corridor 1", 10], ["Indoor corridor 2", 20]], types.map { |line| line.values_at(1, 3) }
+    assert_equal ["Indoor corridor 1", "Indoor corridor 2"],
+                 lines.select { |line| line.first == "Room" }.map { |line| line[1] }
+  end
+
+  def test_a_cab_area_is_listed_with_no_elevators
+    cab = { "type" => "elevator_cab", "name" => "Cab\tA", "area_m2" => 4.0 }
+    workbook = list([], { "areas" => [cab] })
+    tab = workbook.fetch("tabs").find { |row| row.fetch("tab") == "Default Common Areas" }
+    assert_equal ["Room", "Elevator", nil, "Cab\tA", "N", 1, (4.0 * FT2).round(1)], tab.fetch("lines").last
+    assert_includes workbook.fetch("text"), "Room\tElevator\t\tCab A\tN", "a tab in a name never moves a column"
+  end
+
   def test_elevators_add_an_elevator_room_with_no_cab_area
     tab = list([dwelling("All", 10, 10, 500.0, 1.0)], { "elevators" => { "stories_served" => 4, "annual_kwh" => nil } },
                :floors => 4).fetch("tabs").find { |row| row.fetch("tab") == "Default Common Areas" }

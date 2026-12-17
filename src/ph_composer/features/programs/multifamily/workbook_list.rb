@@ -74,29 +74,43 @@ module PhComposer
 
         # ---------------------------------------------------------------- common areas
 
-        # The Default tab, or the Custom tab when any Space is Other or holds a typed number.
+        # The Default tab, or the Custom tab when any Space is Other or holds a typed number. On the Custom tab each
+        # distinct set of values is its own space type, numbered where two share a room type's name, and each room
+        # names its own. Every elevator cab entered is an Elevator room; elevators with none add one of no area.
         def common_areas(input, settings, floors, custom)
           elevators = settings["elevators"]
           lines = [["Stories above grade", floors],
                    ["Stories served by elevator", elevators && (elevators["stories_served"] || floors)]]
-          rooms = input.spaces.sort_by { |space| [space.number.to_s, space.name.to_s] }.map do |space|
+          spaces = input.spaces.sort_by { |space| [space.number.to_s, space.name.to_s] }
+          types = custom ? space_types(spaces) : {}
+          rooms = spaces.map do |space|
             values = space.values
-            type = CommonAreaTypes::INTERIOR.fetch(values.fetch("type")).label
+            type = custom ? types.fetch(space_type(space)) : CommonAreaTypes::INTERIOR.fetch(values.fetch("type")).label
             ["Room", type, space.number, space.name, values.fetch("occupancy_sensor") ? "Y" : "N", 1,
              ft2(space.icfa_m2)]
           end
-          if elevators
-            cabs = settings.fetch("areas").select { |area| area.fetch("type") == CommonAreaTypes::INTERIOR_AREA }
-            cabs = [{ "name" => "Elevator", "area_m2" => 0.0 }] if cabs.empty?
-            rooms.concat(cabs.map { |cab|
-              ["Room", "Elevator", nil, cab.fetch("name"), "N", 1, ft2(cab.fetch("area_m2"))]
-            })
-          end
+          cabs = settings.fetch("areas").select { |area| area.fetch("type") == CommonAreaTypes::INTERIOR_AREA }
+          cabs = [{ "name" => "Elevator", "area_m2" => 0.0 }] if cabs.empty? && elevators
+          rooms.concat(cabs.map { |cab|
+            ["Room", "Elevator", nil, cab.fetch("name"), "N", 1, ft2(cab.fetch("area_m2"))]
+          })
           return nil if rooms.empty? && elevators.nil?
           return { "tab" => DEFAULT_COMMON, "lines" => lines + rooms } unless custom
 
-          types = input.spaces.map { |space| space_type(space) }.uniq
-          { "tab" => CUSTOM_COMMON, "lines" => lines + types + rooms }
+          definitions = types.map { |row, label| ["Space type", label] + row.drop(2) }
+          { "tab" => CUSTOM_COMMON, "lines" => lines + definitions + rooms }
+        end
+
+        # Each distinct Custom tab space type row, in the order its first Space comes, with its name: the room type's,
+        # numbered when more than one type row takes it.
+        def space_types(spaces)
+          rows = spaces.map { |space| space_type(space) }.uniq
+          counts = rows.map { |row| row[1] }.tally
+          seen = Hash.new(0)
+          rows.to_h do |row|
+            label = row[1]
+            [row, counts.fetch(label) > 1 ? "#{label} #{seen[label] += 1}" : label]
+          end
         end
 
         def custom?(values)
@@ -160,9 +174,7 @@ module PhComposer
         def text(list)
           blocks = list.fetch("tabs").map do |tab|
             ([tab.fetch("tab")] + tab.fetch("lines").map { |line|
-              line.map { |cell|
-                cell.nil? ? "" : cell.to_s
-              }.join("\t")
+              line.map { |cell| cell.to_s.gsub(/[\t\r\n]+/, " ") }.join("\t")
             })
               .join("\n")
           end
