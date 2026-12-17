@@ -425,6 +425,8 @@ Array to one Segment or none in one Undo step. The export section `ph_composer.m
 each complete Array on its Segment's first exported Zone for METr and WUFI-Passive, and the mechanical preflight
 warns `mechanical.pv_incomplete`, `mechanical.pv_capacity_missing` and `mechanical.pv_unassigned` and blocks on
 `mechanical.pv_across_segments` ([CONTRACTS.md](CONTRACTS.md), "Mechanical equipment").
+Since API 1.159 `ph_composer.mechanical.locate` takes `photovoltaic_ids`, and a preflight row about a readable Array
+carries `locate` with it, opening the panel's Photovoltaics table narrowed to the Array.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
