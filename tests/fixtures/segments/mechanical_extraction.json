@@ -194,6 +194,12 @@
           },
           "cop_1": 2.4,
           "cop_2": 3.9,
+          "dehumidification": {
+            "annual_cop": 1.2,
+            "cop_entered": false,
+            "used": true,
+            "useful_heat_loss": false
+          },
           "display_name": "Heat pumps: Main",
           "id": "ph_composer_heat_pump_eb814be3ca3b_zon_AAAAAAAAAAAA",
           "percent_coverage": 1.0,
@@ -202,7 +208,7 @@
           "zone_id": "zon_AAAAAAAAAAAA"
         }
       ],
-      "version": 1
+      "version": 2
     },
     "ph_composer.mechanical.export.hot_water": {
       "records": [],

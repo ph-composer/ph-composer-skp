@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 142
+    MINOR = 143
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -865,7 +865,15 @@ module PhComposer
                     "allows the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known. " \
                     "ph_composer.zones.faces.assembly_choices rows add total_thickness_mm, the Zones section's " \
                     "projection adds each Zone's wall_thickness_m, and the Assemblies section registers a projection " \
-                    "of each Assembly's thickness." }
+                    "of each Assembly's thickness." },
+      { "minor" => 143, "date" => "2026-12-16",
+        "change" => "The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification " \
+                    "(true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); " \
+                    "a payload without them stays valid and reads the defaults. A blended heat pump that cools now " \
+                    "exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: " \
+                    "existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives " \
+                    "it as result.export.dehumidification, and the export's heat_pumps rows add " \
+                    "dehumidification_used, dehumidification_cop and dehumidification_cop_entered." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

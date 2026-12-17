@@ -465,13 +465,31 @@ what the heaters leave, and 0 when they cover it all.
 2. To set the heat pump's share, write `heating_coverage` (0 to 1) in
    `extension_payloads["ph_composer.mechanical.segment_heat_pump"]` with
    `ph_composer.zones.save_segment_settings`; null returns it to automatic. A value outside 0 to 1 or an extra
-   field refuses `validation.failed` and writes nothing. `ph_composer.mechanical.segment_heat_pump.get` reads one
+   field refuses `validation.failed` and writes nothing. The same payload holds the heat pump's dehumidification
+   (below), so send those fields too. `ph_composer.mechanical.segment_heat_pump.get` reads one
    Segment's payload by `id`. An entered share exports as entered, whatever the heaters cover.
 3. Read `ph_composer.mechanical.preflight` before exporting. `mechanical.segment_heating_coverage` names each
    Segment whose coverage is not 100%, with what covers it, and each whose heaters leave its heat pump nothing
    with no share entered. It never blocks. A Segment whose heat pump is left out of the export, because the
    climate is incomplete for instance, is checked over its heaters alone; one with no heating device is not
    checked. Heaters never reduce the heat pump's cooling coverage.
+
+### Dehumidification
+
+A blended heat pump that cools also dehumidifies, unless its Building Segment turns that off. Its COP for it is
+1.2, the value Phius gives latent cooling that comes with sensible cooling, until another is entered.
+
+1. Read what each Segment exports with `ph_composer.mechanical.heat_pumps.blended`: `result.export.dehumidification`
+   holds `used`, `annual_cop`, `cop_entered` (false for the Phius default) and `useful_heat_loss`, always false.
+   `used` is false for a blend with no cooling ratings, whatever is set.
+2. To change it, write `dehumidification` (true or false) and `dehumidification_cop` (above 0 and at most 20, or
+   null for the default) in `extension_payloads["ph_composer.mechanical.segment_heat_pump"]` with
+   `ph_composer.zones.save_segment_settings`. The payload replaces the stored one: read it first with
+   `ph_composer.mechanical.segment_heat_pump.get` and send all three fields, since `heating_coverage` is required
+   and a dehumidification field left out returns to its default.
+3. METr and WUFI-Passive take one switch and one COP for each Building Segment, with no capacity or coverage.
+   PH-Composer has no separate dehumidifier. A WUFI-Passive file PHX makes from a Segment with 200 kW of cooling or
+   more has dehumidification on even where it is turned off here.
 
 ### Programs, Schedules and Equipment Sets
 
@@ -1272,7 +1290,8 @@ exported: the blend is one object built from several records.
 
 The export writes each served Zone's Room one rated monthly heat pump per Building Segment, the blend:
 its COPs at -8.333 °C and 8.333 °C, its heating coverage (see "Heating coverage"), and recirculation cooling with the whole
-blended capacity in kW, its airflow at 300 cfm per ton in m³/h, its weighted COP and a 12.0 °C coil.
+blended capacity in kW, its airflow at 300 cfm per ton in m³/h, its weighted COP and a 12.0 °C coil, with
+dehumidification beside it (see "Dehumidification").
 Every Room of one Segment carries the same identifier, so PHX makes one device per Segment.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its heat pump rows name the heat pump
@@ -1289,7 +1308,8 @@ Every Room of one Segment carries the same identifier, so PHX makes one device p
    `hp_outdoor_unit_ids` or `hp_indoor_unit_ids`.
 2. Export, then read back. The result gives `heat_pumps`, one row per (Segment, Zone) pair:
    `segment`, `system_identifier`, `percent_coverage`, `cop_1`, `cop_2`, `cooling_used`, `capacity_kw`, `flow_rate_m3_hr`,
-   `annual_cop` and `digest`. In the HBJSON each of those Rooms has one entry in
+   `annual_cop`, `dehumidification_used`, `dehumidification_cop`, `dehumidification_cop_entered` and `digest`.
+   In the HBJSON each of those Rooms has one entry in
    `properties.ph_hvac.heat_pump_systems` with that identifier.
 
 ### Mechanical: electric heaters

@@ -31993,7 +31993,7 @@ Example params:
 
 ### `ph_composer.mechanical.segment_heat_pump.get`
 
-One Building Segment's heat pump settings: the share of its space heating its blended heat pump covers, null while it takes what the Electric Heaters leave. Owner: `ph_composer.mechanical`.
+One Building Segment's heat pump settings: the share of its space heating its blended heat pump covers, null while it takes what the Electric Heaters leave, and its dehumidification. Owner: `ph_composer.mechanical`.
 
 Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
 
@@ -32038,7 +32038,9 @@ Result:
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "heating_coverage"
+        "heating_coverage",
+        "dehumidification",
+        "dehumidification_cop"
       ],
       "properties": {
         "heating_coverage": {
@@ -32050,9 +32052,22 @@ Result:
           "maximum": 1,
           "x-unit": "fraction",
           "description": "The share of the Segment's space heating its blended heat pump covers; null, the default, for what its Electric Heaters leave."
+        },
+        "dehumidification": {
+          "type": "boolean",
+          "description": "Whether its blended heat pump dehumidifies while it cools; true, the default. One that does not cool never does."
+        },
+        "dehumidification_cop": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "description": "Its COP for dehumidification; null, the default, for Phius's 1.2."
         }
       },
-      "description": "The stored payload when it is understood, else the default."
+      "description": "The stored payload when it is understood, with the default for each field it leaves out, else the defaults."
     },
     "stored": {
       "type": "boolean",
@@ -135418,3 +135433,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.140 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. adjacency_state stays current when a straight edge of a paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already had one. |
 | 1.141 | 2026-12-16 | Hot Water Heater records of variant electric add optional efficiency_rating (ef, uef_tank or uef_tankless) and efficiency_rating_value, above 0 and up to 1, and Heater rows add rated, the EF and performance ratio they export. Such a heater exports as honeybee-ph's user-defined one, with its Building Segment's grid electricity factors; mechanical.hot_water_factors_differ blocks one that serves Segments with different factors. The export's hot_water rows add rated_heaters, and ph_composer.mechanical requires ph_composer.certification. |
 | 1.142 | 2026-12-16 | An Assembly's exterior_condition may be Surface, an interior Assembly with an indoor film on both sides. ph_composer.climate.folders.add needs the dataset name. space.offset_from_zone allows the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known. ph_composer.zones.faces.assembly_choices rows add total_thickness_mm, the Zones section's projection adds each Zone's wall_thickness_m, and the Assemblies section registers a projection of each Assembly's thickness. |
+| 1.143 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification (true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); a payload without them stays valid and reads the defaults. A blended heat pump that cools now exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives it as result.export.dehumidification, and the export's heat_pumps rows add dehumidification_used, dehumidification_cop and dehumidification_cop_entered. |

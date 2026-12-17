@@ -47,7 +47,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A4 | [#779](https://github.com/ph-composer/ph-composer-skp/issues/779) | Number of floors on a Building Segment | P1 (was P2) | Merged 2026-12-16, [PR #805](https://github.com/ph-composer/ph-composer-skp/pull/805): a **Number of floors** under Phius certification in the Segment's settings, exported to HBJSON, METr and WUFI-Passive and listed in the Export report; a preflight warning where it is blank and the Zones are on several Levels. honeybee-ph's description of the field is corrected (1.33.86); PHX's still says above-grade stories |
 | A5 | [#795](https://github.com/ph-composer/ph-composer-skp/issues/795) | One floor area for per-area ventilation | P1 (was P2) | Merged 2026-12-16, [PR #808](https://github.com/ph-composer/ph-composer-skp/pull/808): the Programs view works people and ventilation per floor area over the Zone's Floor Faces, the area honeybee and PHX use; the column, its tooltips and the Export report state it, and a preflight warning names a Zone whose Spaces have more floor |
 | A5b | [#806](https://github.com/ph-composer/ph-composer-skp/issues/806) | Air changes per hour: net volume on screen, gross volume in the export | P1 | Not started; found while doing A5 |
-| A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | Not started |
+| A6 | [#770](https://github.com/ph-composer/ph-composer-skp/issues/770) | Dehumidification on the blended heat pump | P2 | [PR #823](https://github.com/ph-composer/ph-composer-skp/pull/823): **Dehumidification** and its COP under **Heat pump** in the Segment's settings, in the panel and through Agent Access, on at Phius's 1.2 where the heat pump cools, exported to METr and WUFI-Passive, shown in the Blended result and listed in the Export report. Found on the way: [PHX#235](https://github.com/PH-Tools/PHX/issues/235), PHX turns it on where it splits 200 kW of cooling for WUFI-Passive |
 | A7 | [#787](https://github.com/ph-composer/ph-composer-skp/issues/787) | Solve cuts Faces that are not convex | P1 | Merged 2026-12-16, [PR #810](https://github.com/ph-composer/ph-composer-skp/pull/810): Solve cuts concave Faces and Faces with holes, one pair per separate region; a subdivided edge no longer stops it with "0 Faces matching"; a failed cut names the Zones and Faces. The first host test found that regions which touch broke the cut and that a later cut made pairs `stale`; both are fixed by drawing each cut line once and by stamping a Face by its corners. The second host test passed |
 | A8 | [#788](https://github.com/ph-composer/ph-composer-skp/issues/788) | Solve warns only about real contacts | P2 | [PR #821](https://github.com/ph-composer/ph-composer-skp/pull/821): #787 fixed the cause, a finding for every two coplanar Faces where one is not convex, whether they meet or not. This adds the test the issue asks for: 27 Zones on three storeys, 42 pairs, no findings, where the code before #787 gives 210. Overlaps under 0.0254 mm still warn and are [#822](https://github.com/ph-composer/ph-composer-skp/issues/822), P4 |
 | A9 | [#789](https://github.com/ph-composer/ph-composer-skp/issues/789) | Scans skip Groups with no PH-Composer records | P2 | Not started |
@@ -162,6 +162,13 @@ ships the published formulas and typed limits, and takes location values from th
 | #802 | A site outside the United States gets the United States factor unless one is entered, and the Canada and Japan factors Phius publishes raise no warning | A Model holds no country, and latitude and longitude do not give one safely |
 | #802 | Electricity, natural gas and LPG only; PHX keeps its defaults for the other thirteen fuels | Those are the fuels an Equipment Set's devices can use |
 | #802 | An entered factor that is not the program's exports as entered; the warning does not block | The number is the user's |
+| #770 | The switch and the COP sit on the Building Segment, beside the heat pump's heating share | The export blends one heat pump per Segment, and METr and WUFI-Passive hold one switch and one COP per system |
+| #770 | Dehumidification is on by default, so every existing Model whose heat pumps cool exports it from now on, at a COP of 1.2 | The 2024 Guidebook (1.4.4.13) has it checked for a heat pump, and a Segment with no settings stores nothing that tells a new one from an old one. The API note, the user guide and the Export report say so |
+| #770 | A typed COP is above 0 and at most 20; left blank it is 1.2, marked as the Phius default, for every Phius edition | 20 is the most METr takes. The Guidebook gives no range, and the 2021 edition (v3.2, 6.10.3) has the same 1.2 |
+| #770 | A heat pump with no cooling ratings exports no dehumidification, whatever is set, and gets no finding | PHX would read it as a device that covers all of the cooling. The Blended result and the Export report say why |
+| #770 | Useful dehumidification heat loss is always off, with no setting | An air-source heat pump rejects that heat outdoors |
+| #770 | No coverage is divided with another device | Neither format has one, and PH-Composer has no other device that dehumidifies. A stand-alone dehumidifier is not modelled; the user guide says to check the entry in METr |
+| #770 | No finding where dehumidification is turned off | Turning it off is the user's choice, and the Export report lists it |
 | #788 | Zones that overlap by less than 0.0254 mm keep their warnings for now ([#822](https://github.com/ph-composer/ph-composer-skp/issues/822)) | A rule for them was written and withdrawn: three review rounds each found a hole in it. No real model has shown the case |
 | #799 | Interior is honeybee's `Surface` as an Assembly's exterior condition, not a new flag | It is the word the Face has, so the film check from #630 agrees on a Surface pair with no rule of its own |
 | #799 | An interior Assembly never sets a Face's boundary | Only Solve makes a Surface, with its pair |
@@ -267,6 +274,17 @@ ships the published formulas and typed limits, and takes location values from th
      tab stops on `mechanical.hot_water_factors_differ` and its Locate opens the heater.
   5. Load the file from step 2 by hand (do not store it). METr shows the heater as User defined with those numbers.
 
+- #770, on a synthetic model with a heat pump that cools in a Building Segment:
+  1. `ph_composer.mechanical.heat_pumps.blended` gives the Segment `result.export.dehumidification` with `used` true,
+     `annual_cop` 1.2 and `cop_entered` false, and the Blended result reads "Dehumidification: on, COP 1.2 (Phius default)".
+  2. Zones tab, the Segment's settings, **Heat pump**: enter a **Dehumidification COP** of 1.5, Save. The Blended result reads
+     1.5 (entered); one Undo returns the default and one Redo brings 1.5 back. Clear the checkbox: the COP field turns off.
+  3. Export HBJSON and METr with it on. The report's Dehumidification section lists the Segment, and the METr file has
+     `dehumC` true, `dcopC` 1.2 and `udhlC` false.
+  4. Load that METr file by hand (do not store it) and calculate. Under the cooling distribution, Dehumidification is
+     checked with a COP of 1.2, and METr raises no coverage error for it.
+  5. Open a model saved before this change that has a heating coverage entered: the share reads as before, dehumidification
+     is on at the default, and it exports.
 - #799, on a synthetic model with two Zones that share a wall:
   1. Assemblies tab, the Builder: set an Assembly's exterior choice to **Interior**. The far side reads Interior with the
      same film as the near side, and one Undo returns the old choice and U-value. Assign it to one side of the solved pair:

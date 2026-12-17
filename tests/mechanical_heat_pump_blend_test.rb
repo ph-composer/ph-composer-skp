@@ -36,6 +36,8 @@ class MechanicalHeatPumpBlendTest < Minitest::Test
     assert_equal [-8.333, 8.333], export.values_at("ambient_temp_1_c", "ambient_temp_2_c")
     assert_in_delta 1.0, export.fetch("percent_coverage")
     refute export.fetch("cooling").fetch("used"), "a heating-only blend writes no cooling"
+    assert_equal({ "used" => false, "annual_cop" => 1.2, "cop_entered" => false, "useful_heat_loss" => false },
+                 export.fetch("dehumidification"), "nor dehumidification, though it is on by default")
   end
 
   def test_hspf2_converts_and_derates_for_the_heating_design_temperature

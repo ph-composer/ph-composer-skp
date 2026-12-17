@@ -14,7 +14,8 @@
 #   catalog_operations.rb  create, update, duplicate and delete, which every flat catalog shares
 #   hot_water/      the Hot Water System, Heater and Tank kinds, their operations and reads, the pure tank slotting and
 #                   the fixture setting a Building Segment's Systems give, and what an electric heater's EF or UEF gives
-#   heat_pumps/     the outdoor and indoor models and units, their operations and reads, and the pure blend
+#   heat_pumps/     the outdoor and indoor models and units, their operations and reads, the pure blend and its
+#                   dehumidification
 #   electric_heaters/  the Electric Heater kind and its reads (its operations are the shared catalog's)
 #   pumps/          the Pump kind, the usage profile its type gives, and its reads (its operations are the shared
 #                   catalog's)
@@ -41,6 +42,7 @@
 #   fan_export.rb        the Fan export section
 #   heating_coverage.rb  who covers each Building Segment's space heating, its heat pump or its Electric Heaters
 #   heating_report.rb    the export report's Space heating section
+#   dehumidification_report.rb  the export report's Dehumidification section
 #   segment/             a Building Segment's mechanical settings and heat pump settings: each an extension on the
 #                        Segment record with its defaults and read, and whether the cooling switch agrees with the
 #                        blended heat pump
@@ -62,6 +64,7 @@ require_relative "hot_water/operations"
 require_relative "hot_water/reads"
 require_relative "heat_pumps/outdoor_equipment"
 require_relative "heat_pumps/units"
+require_relative "heat_pumps/dehumidification"
 require_relative "heat_pumps/blend"
 require_relative "heat_pumps/operations"
 require_relative "electric_heaters/schema"
@@ -97,6 +100,7 @@ require_relative "heat_pumps/reads"
 require_relative "heat_pump_reads"
 require_relative "declarations/heat_pumps"
 require_relative "heating_report"
+require_relative "dehumidification_report"
 require_relative "heat_pump_export"
 require_relative "declarations/pumps"
 require_relative "pump_plan"
