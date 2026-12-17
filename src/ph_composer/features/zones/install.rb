@@ -7,6 +7,7 @@
 #   faces/         Face and Attached-zone schema, Classify and Reverse steps, suggestions, the Classify
 #                  tool and menu, Locate, the Face reference inventory
 #   adjacency/     pure overlap and pair rules, Face splitting, the native split and pair steps
+#   grade/         Split walls at grade: the grade line on each wall and the plan of the cut
 #   declarations/  what each part registers: descriptors, schemas, queries, actions, participants
 #   export.rb      the Zone projection; faces/export.rb is the Face projection
 #
@@ -42,6 +43,9 @@ require_relative "adjacency/cut_lines"
 require_relative "adjacency/face_split"
 require_relative "adjacency/adjacency_steps"
 require_relative "adjacency/operations"
+require_relative "grade/surface"
+require_relative "grade/wall_line"
+require_relative "grade/pieces"
 require_relative "zone/repair"
 require_relative "zone/split_identity_repair"
 require_relative "zone/split_identity_menu"
@@ -62,6 +66,11 @@ require_relative "declarations/assembly_assignment"
 require_relative "declarations/faces"
 require_relative "declarations/adjacency"
 require_relative "declarations/repair"
+require_relative "grade/settings"
+require_relative "grade/selected_surface"
+require_relative "grade/plan"
+require_relative "grade/schema"
+require_relative "declarations/grade"
 require_relative "declarations/selection"
 require_relative "options/inventory"
 require_relative "options/adoption"
@@ -95,6 +104,7 @@ module PhComposer
       AdjacencyRegistration.install(feature)
       ExportProjection.install(feature)
       RepairRegistration.install(feature)
+      GradeRegistration.install(feature)
       Codes.install(feature)
     end
   end

@@ -1,7 +1,7 @@
 # Split walls at grade: build plan
 
 DATE: 2026-12-16
-STATUS: Scoped. No stage started
+STATUS: GS-01 built; GS-02 to GS-04 not started. GS-01's changes are GS-D18 to GS-D27 in DECISIONS.md
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
 
@@ -114,6 +114,9 @@ runs `make fixtures`.
 
 ### GS-01: heights, lines and the plan
 
+State: built 2026-12-17, [PR #845](https://github.com/ph-composer/ph-composer-skp/pull/845). Host row GS00 owed. The offline timing was 0.24 s for a height
+and 0.57 s for a 5,000-triangle terrain over 200 Zones, so no prefilter (GS-D25).
+
 - New: `features/zones/grade/{surface,wall_line,pieces,plan,settings,schema}.rb`,
   `features/zones/declarations/grade.rb` with `get` and `plan`. The `grade` Face value and the setting.
 - Tests, pure: a height; one sloped Face; a terrain of many triangles; a step; a pit at part of a wall; a surface with
@@ -157,6 +160,8 @@ runs `make fixtures`.
 - JS tests: both grade kinds, unit conversion, a missing surface, each summary line, left whole and left out, nothing
   to change, a refused split, dispose while pending.
 - UI preview checks in light and dark, imperial and SI. `docs/PRODUCT.md` gets "Split walls at grade".
+- Follow-up from GS-01's review: `floors_below` tests a Floor's corners only, so a pit or a gap in the surface under
+  the middle of a Floor is not seen. Sample the inside too before the dialog offers **Locate** on that list.
 
 ## SketchUp rows
 
@@ -164,6 +169,7 @@ Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. Al
 
 | Id | Stage | Check | Needs |
 | --- | --- | --- | --- |
+| GS00 | GS-01 | Bridge (`tools/hostkit/grade_plan_check.rb`): a holed terrain Face round the small building-versions building; cut walls match the plane. The 200-Zone file with a 5,000-triangle terrain; each plan under 1 s. In `cases.json` | SketchUp, bridge only |
 | GS01 | GS-02 | Bridge: a box on a sloped Face, and an L-shaped wall on a stepped one. Pieces, areas, ids; Undo, Redo, save and reopen | SketchUp, bridge only |
 | GS02 | GS-02 | Bridge: a wall with two Windows above the line. Both are glued to the piece above, open it, and have not moved | SketchUp, bridge only |
 | GS03 | GS-02 | Bridge: an Edge with a Thermal Bridge crossing the line; total length unchanged | SketchUp, bridge only |

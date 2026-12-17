@@ -1184,6 +1184,26 @@ module Sketchup
       result
     end
 
+    # The box round every vertex the definition draws, nested Groups and instances at their transforms.
+    def bounds
+      box = Geom::BoundingBox.new
+      ComponentDefinition.add_vertices(box, @entities, Geom::Transformation.new)
+      box
+    end
+
+    def self.add_vertices(box, entities, transform)
+      entities.to_a.each do |entity|
+        if entity.is_a?(Face)
+          box.add(entity.vertices.map { |vertex| vertex.position.transform(transform) })
+        elsif entity.is_a?(Edge)
+          box.add([entity.start.position, entity.end.position].map { |point| point.transform(transform) })
+        elsif entity.is_a?(Group) || entity.is_a?(ComponentInstance)
+          contents = entity.is_a?(Group) ? entity.entities : entity.definition.entities
+          add_vertices(box, contents, transform * entity.transformation)
+        end
+      end
+    end
+
     def attribute_dictionaries
       @dictionaries.values unless @dictionaries.empty?
     end

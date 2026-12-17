@@ -1959,7 +1959,7 @@ access and never fall back to selection, display name, proximity or the active M
 | --- | --- | --- | --- |
 | Zone | `ph_composer.zone` | Zone Group | `zon_` id |
 | Zone membership stamp | `ph_composer.zone_stamp` | Classified Face | Zone id plus Building-Segment and Level, as recovery data. Only Zones writes it; it is never read as Space membership |
-| Face assignment | `ph_composer.face_assignment` | Face | `fac_` id |
+| Face assignment | `ph_composer.face_assignment` | Face | `fac_` id; optional `grade` (see "Grade") |
 | Attached zone | `ph_composer.records.ph_composer.face_assignment.attached_zone` (a legacy name, kept so saved Models still read) | Model | `atz_` id through the record engine |
 | Thermal bridge assignment | `ph_composer.thermal_bridge` | The `Sketchup::Edge`, inside a Zone | `tbe_` id; values `thermal_bridge_type_id` (a required core reference to `ph_composer.thermal_bridges.type`) and `quantity` (above 0, default 1). A split or copy carries the id, which reads mark `copied` and nothing re-issues |
 | Window unit | `ph_composer.window_unit` | The Unit's ComponentInstance | `wun_` id; values `window_type_id` (a core reference to `ph_composer.windows.window_type`) and `anchor` |
@@ -2447,6 +2447,48 @@ aborts: on a failure the applied steps restore in reverse and the operation comm
 internal result (`completed`, `refused` with the code and message, or `failed` with whether every
 step restored) for the caller's notice, not a public outcome, because storage isolation done before
 the failure remains.
+
+### Grade
+
+Split walls at grade cuts every exterior wall a grade crosses: the part below becomes Ground and the part above
+Outdoors. The grade is a height on the SketchUp blue axis, or a surface the user drew and selected: Faces, Groups or
+components outside every Zone, at the Model root or in the active Building Version (`Scope#site_path_refusal`, as
+Shading's site paths). Both are a height at each point in plan (`Zones::Grade::Surface`). A surface is read as
+the triangles of `Face#mesh`, at most 50,000, less those within 1° of upright, which are the risers of steps.
+
+A wall is a Face of type Wall whose boundary is Outdoors or Ground, in the checked Zones or in every Zone of the
+active Building Version. Surface, Adiabatic and AttachedZone walls are not read; Faces with no type or boundary are
+counted and skipped. The geometry is pure (`zones/grade/`), in each wall's own plane:
+
+- **The line.** A wall is upright within 0.1°. Its foot is cut at every triangle edge it crosses, and each length
+  takes its heights from the one triangle under its middle. A point in no triangle reads any within 1 mm in plan,
+  so a surface drawn with a hole exactly at the walls reaches them. A length the surface does not reach leaves
+  the wall whole (`grade.surface_missing`), as does one with two heights over 1 mm apart
+  (`grade.surface_ambiguous`). Where two lengths meet more than 1 mm apart the line steps straight up or down.
+  The line is simplified to 10 mm, keeping both ends and every step, so neighbouring walls meet at their corner.
+  A wall leaning more than 0.1° is cut by a height only (`grade.wall_leans`).
+- **The pieces.** The outline is split into upright strips at every corner, every point of the line and every
+  crossing, and each strip into trapezoids below or above the line; trapezoids on one side that share an upright
+  edge are one piece. A piece under `Overlap::MINIMUM_AREA_M2` or `MINIMUM_WIDTH_M` thick or wide changes side,
+  the smallest first, so it stays with its neighbour. A hole the line crosses leaves the wall whole
+  (`grade.wall_hole`); one wholly on one side stays with that piece.
+- **What only the Model knows**, for a wall the split would change: the `target.*` refusal a write to it meets
+  (`Occurrences.write_refusal`), a glued component whose definition bounds reach below the line
+  (`grade.component_below`), and another Zone's Face that `Overlap.between` finds touching it
+  (`grade.touches_zone`). Each leaves the wall whole, with its reason.
+
+`ph_composer.zones.grade.plan` answers, for a grade and optional `zones`, `exempt` and `include` Face
+references, a `summary` of every wall (counts by result, `boundary_changes`, `ground_wall_area_m2`, `unclassified`,
+and the first 50 Outdoors Floors wholly below grade with their total) and a page of `walls`: each its reference,
+`result` (`cut`, `ground`, `outdoors`, `exempt`, `left`), `changes`, `reason` (`{ code, message }` or null), the
+areas below and above the line and `line_m`. A wall that already matches the grade is reported as it stands, with
+`changes` false. It reads only. `ph_composer.zones.grade.get` answers the saved grade and any saved surface path that
+no longer resolves, or now lies in another Building Version.
+
+**Records.** The Face value `grade` is `{ "exempt": true }` for a wall the user left out, or
+`{ "cut_id": "grc_...", "side": "above" | "below" }` for one piece of a cut wall. It is not exported. The grade last
+used is the Model setting `ph_composer.zones_grade` (`ModelSettings`): `kind` (null, `height` or `surface`),
+`height_m` and `surface_paths`, root-to-entity persistent-id paths. One setting serves every Building Version.
 
 ## Handler-side dependency reads
 
