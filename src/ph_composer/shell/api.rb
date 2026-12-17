@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 149
+    MINOR = 150
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -913,7 +913,13 @@ module PhComposer
         "change" => "ph_composer.project.details gains project_name, building_year_constructed (a whole number from " \
                     "1000 to 9999), owner_is_client (true or null) and designer_license_number, each null until " \
                     "entered. The export writes them to METr's pN, bYCon, oIsC and rLic through the pinned PHX " \
-                    "1.61.25 and honeybee-ph 1.33.88, and the last three to WUFI-Passive, which has no project name." }
+                    "1.61.25 and honeybee-ph 1.33.88, and the last three to WUFI-Passive, which has no project name." },
+      { "minor" => 150, "date" => "2026-12-16",
+        "change" => "A blank foundation interface value follows the Model at every export: floor area, floor U-value " \
+                    "and exposed perimeter for every type, and a heated_basement's depth and wall U-value, with its " \
+                    "area and perimeter measured inside its walls. ph_composer.foundation_interface.segment.suggest " \
+                    "answers those values for a Segment and a list of types, with a reason for each one not found. " \
+                    "An export record's sources may be model, and value_missing gives the reasons." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

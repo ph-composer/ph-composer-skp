@@ -69,8 +69,8 @@ def test_each_variants_heated_zone_carries_its_interfaces_under_their_metr_keys(
     }
     assert {key: value(slab[key]) for key in ("flSArea", "slabFlU", "bmentFlU", "flPer")} == {
         "flSArea": 16.0,
-        "slabFlU": 0.25,
-        "bmentFlU": 0.25,
+        "slabFlU": 0.2551,
+        "bmentFlU": 0.2551,
         "flPer": 16.0,
     }
     assert slab["slabFlU"]["sel"] == USER_DEFINED, "a number, never detected automatically"

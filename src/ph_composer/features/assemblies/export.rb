@@ -23,7 +23,7 @@ module PhComposer
                                    :result => { "construction_definitions" => [Export::Privacy.fields(
                                      %w[assembly_id name thermal_layer_count membrane_names defaulted_material_ids]
                                    )] }, :report => method(:report),
-                                   :projection => method(:thicknesses)) { |reader| records(reader) }
+                                   :projection => method(:constructions)) { |reader| records(reader) }
       end
 
       def records(reader)
@@ -46,16 +46,20 @@ module PhComposer
         end
       end
 
-      # The section's registered projection: each readable Assembly's thickness in metres by id. It reads no
-      # metadata and refuses nothing; the section itself checks the records.
-      def thicknesses(reader)
+      # The section's registered projection: each readable Assembly's construction resistance (no films) and
+      # thickness, by id, as `{assembly_id, r_construction_m2k_w, thickness_m}`; the resistance is nil where it
+      # cannot be worked out. It reads no metadata and refuses nothing; the section itself checks the records. A
+      # feature that requires Assemblies reads it as `reader.section(SECTION)`.
+      def constructions(reader)
         stored = ->(kind) do
           rows = reader.snapshot.dictionaries_for(kind).fetch(kind.store.dictionary, {})
           rows.transform_values { |text| parsed(text) }.select { |_id, row| row && kind.problems(row).empty? }
         end
         materials = stored.call(Materials::Schema::KIND)
-        stored.call(Assembly::Schema::KIND).transform_values do |row|
-          Materials::Schema.thickness_mm(row.fetch("layers"), materials) / 1000.0
+        stored.call(Assembly::Schema::KIND).to_h do |id, row|
+          [id, { "assembly_id" => id,
+                 "r_construction_m2k_w" => Thermal.effective(row, materials)&.fetch("r_construction_m2k_w"),
+                 "thickness_m" => Materials::Schema.thickness_mm(row.fetch("layers"), materials) / 1000.0 }]
         end
       end
 

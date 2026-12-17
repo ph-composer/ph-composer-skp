@@ -7,9 +7,12 @@
 # (context/EXTENSIBILITY.md, "Building Segment settings").
 #
 #   codes.rb      the finding codes
-#   segment.rb    the extension: the types, their values and defaults, the validator, the read and what one exports
-#   preflight.rb  the warnings: Ground Faces with no interface, a value missing, an interface with no Ground Face
-#   export.rb     the export section, one record per complete interface, and its part of the report
+#   segment.rb     the extension: the types, their values and defaults, the validator, the read and what one exports
+#   plan_edges.rb  the edge arithmetic of the suggestion, in plan
+#   suggestion.rb  the values the Model gives a blank, pure Ruby over detached Faces
+#   live.rb        reads those Faces from a snapshot for the suggest query, the checks and the export
+#   preflight.rb   the warnings: Ground Faces with no interface, a value missing, an interface with no Ground Face
+#   export.rb      the export section, one record per complete interface, and its part of the report
 #
 # The panel half is html/features/foundation_interface/section.js.
 module PhComposer
@@ -20,6 +23,9 @@ end
 
 require_relative "codes"
 require_relative "segment"
+require_relative "plan_edges"
+require_relative "suggestion"
+require_relative "live"
 require_relative "preflight"
 require_relative "export"
 
@@ -27,6 +33,7 @@ module PhComposer
   module FoundationInterface
     # The namespace takes `ph_composer.foundation_interface.segment`, so the read is `.segment.get`.
     READ = "#{FEATURE_ID}.segment.get"
+    SUGGEST = "#{FEATURE_ID}.segment.suggest"
     SEGMENT_ID = SchemaShapes.id("bsg", "The Building Segment.").freeze
     VALUE_SCHEMAS = Segment::VALUES.values.to_h do |value|
       unit = { "area" => "m2", "length" => "m", "u_value" => "W/m2K" }.fetch(value.quantity)
@@ -61,10 +68,11 @@ module PhComposer
                     "description" => "Each of its type's values as it exports: entered, else the default, else null." },
       "sources" => { "type" => "object",
                      "description" => "Where each value comes from: #{Segment::ENTERED} or #{Segment::DEFAULT}, null " \
-                                      "where it has none." },
+                                      "where it has neither." },
       "missing" => SchemaShapes.list({ "type" => "string" },
-                                     :description => "The values with none, which leave the interface out of " \
-                                                     "the export.")
+                                     :description => "The values with neither an entry nor a default. The export " \
+                                                     "takes each from the Model (segment.suggest), and leaves the " \
+                                                     "interface out where the Model gives none.")
     }).freeze
     READ_RESULT = SchemaShapes.object({
       "id" => SEGMENT_ID,
@@ -73,7 +81,35 @@ module PhComposer
       "extension_status" => { "type" => %w[string null],
                               "description" => "The stored envelope's status, as a record read reports it; null " \
                                                "when the Segment has none." },
-      "interfaces" => SchemaShapes.list(EXPORTED, :description => "Each interface as it exports.")
+      "interfaces" => SchemaShapes.list(EXPORTED, :description => "Each interface with its entered values and " \
+                                                                  "defaults; this read does not read the Model.")
+    }).freeze
+    SUGGEST_PARAMS = SchemaShapes.object({
+      "id" => SEGMENT_ID,
+      "types" => SchemaShapes.described(
+        SchemaShapes.list({ "type" => "string", "enum" => Segment::TYPES.keys }).merge("maxItems" => Segment::LIMIT),
+        "The interfaces' types, in order: which floors each covers depends on the others."
+      )
+    }).freeze
+    FOUND = SchemaShapes.object({
+      "type" => { "type" => "string", "enum" => Segment::TYPES.keys },
+      "values" => { "type" => "object",
+                    "description" => "Each of the type's values the Model gives, rounded to 4 decimal places, in " \
+                                     "SI units; null where it gives none." },
+      "reasons" => { "type" => "object", "description" => "Why each null value has none, by key." },
+      "zone_ids" => SchemaShapes.list({ "type" => "string" },
+                                      :description => "The Zones whose Ground floors the interface covers."),
+      "floor_count" => { "type" => "integer", "minimum" => 0, "description" => "How many Ground floors it covers." },
+      "wall_thicknesses_m" => SchemaShapes.list({ "type" => "number" },
+                                                :description => "A Heated basement's exposed Wall thicknesses, " \
+                                                                "which its area and perimeter are moved in by.")
+    }).freeze
+    SUGGEST_RESULT = SchemaShapes.object({
+      "id" => SEGMENT_ID,
+      "interfaces" => SchemaShapes.list(FOUND, :description => "One per entry of types, in order."),
+      "unreadable" => { "type" => %w[string null],
+                        "description" => "Why the Model could not be read, as the export would refuse it; null " \
+                                         "when it was read." }
     }).freeze
 
     module_function
@@ -83,12 +119,24 @@ module PhComposer
                                              :requires => ["ph_composer.zones", "ph_composer.assemblies"])
       feature.extension(Segment::EXTENSION)
       feature.query(READ, :description => "One Building Segment's foundation interfaces, none where it has none, " \
-                                          "and what each exports.",
+                                          "with their entered values and defaults; segment.suggest gives what " \
+                                          "the Model fills in.",
                           :params => SchemaShapes.object({ "id" => SEGMENT_ID }), :result => READ_RESULT,
                           :refuses => %w[target.not_found record.unreadable],
                           :examples => [{ "id" => "bsg_Ab12Cd34Ef56" }]) do |request|
         read = Segment.read(request, request.params.fetch("id"))
         read.merge("interfaces" => Segment.interfaces(read.fetch("values")))
+      end
+      feature.query(SUGGEST, :description => "The values a Building Segment's foundation interfaces of the given " \
+                                             "types take from the Model where none is entered, each with the " \
+                                             "reason where none is found, and the Zones read.",
+                             :params => SUGGEST_PARAMS, :result => SUGGEST_RESULT,
+                             :refuses => %w[target.not_found record.unreadable],
+                             :examples => [{ "id" => "bsg_Ab12Cd34Ef56",
+                                             "types" => %w[heated_basement slab_on_grade] }]) do |request|
+        id = request.params.fetch("id")
+        request.engine.find(Segment::SEGMENT_KIND, id)
+        Live.answer(request, id, request.params.fetch("types"))
       end
       Codes.install(feature)
       Preflight.install(feature)
