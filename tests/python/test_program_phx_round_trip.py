@@ -8,6 +8,7 @@ without the group: `uv run --group phx pytest tests/python/test_program_phx_roun
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any
 
@@ -41,7 +42,8 @@ def metr_values(block: str, key: str) -> list[str]:
 
 
 def segment_expectations(value: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Per Building Segment, what Ruby wrote: units, occupants and bedrooms over its Rooms, and its set points."""
+    """Per Building Segment, what Ruby wrote: units, occupants and bedrooms over its Rooms, and its set points. A
+    non-residential Segment's average occupants, rounded half up, stand for its Rooms' occupants."""
     zones = {row["id"]: row for row in value["sections"]["ph_composer.zones.export.zones"]["records"]}
     rooms = records(value, "rooms")
     found: dict[str, dict[str, Any]] = {}
@@ -52,7 +54,11 @@ def segment_expectations(value: dict[str, Any]) -> dict[str, dict[str, Any]]:
         }
         found[point["name"]] = {
             "units": max(sum(dwellings.values()), 1),
-            "occupants": sum(room["number_people"] for room in members),
+            "occupants": (
+                sum(room["number_people"] for room in members)
+                if point["average_occupants"] is None
+                else math.floor(point["average_occupants"] + 0.5)
+            ),
             "bedrooms": sum(room["number_bedrooms"] for room in members),
             "set_points": (point["winter_c"], point["summer_c"]),
             "devices": {
@@ -103,6 +109,14 @@ def test_the_five_journeys_read_back_occupancy_devices_ventilation_and_set_point
     assert int(tags(wufi["House"], "OccupantQuantityUserDef")[0]) == 4
     assert int(tags(wufi["Apartments"], "OccupantQuantityUserDef")[0]) == 6
     assert int(tags(wufi["Apartments"], "NumberUnits")[0]) == 3, "Apt 1 and Apt 2's two units"
+
+    # The School's average occupants, 6.7, are its occupant quantity, rounded half up. Its Rooms keep their design
+    # occupancy, which carries the people's heat gains: the Classroom's 0.25 people/m² over 30 m², the Lab's 0.1
+    # over 20 m².
+    school = next(variant for variant in metr["lVariant"] if variant["n"] == "School")
+    loads = school["building"]["lZone"][0]["loadsZ"]
+    assert (loads["nOcc"], int(tags(wufi["School"], "OccupantQuantityUserDef")[0])) == (7, 7)
+    assert sorted(person["nOcc"] for person in loads["lPersZ"]) == pytest.approx([2.0, 7.5])
 
     # Appliances: the default Set merged across the Apartments' Rooms by identifier, 1 + 2 of each; the interior
     # lighting device once; none in the non-residential School.

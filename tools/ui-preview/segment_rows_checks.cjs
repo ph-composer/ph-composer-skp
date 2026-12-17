@@ -195,16 +195,26 @@ check({ name: "segment_rows", output }, async ({ newPage, step }) => {
   assert.equal(await single.isDisabled(), true);
   assert.match(await settings.locator("[data-namespace='ph_composer.programs.segment']").innerText(),
     /Residential Building Segments only/);
+  const average = settings.getByRole("textbox", { name: "Average occupants", exact: true });
+  assert.equal(await average.getAttribute("placeholder"), "?", "no average is entered for it");
+  await average.fill("many");
+  assert.equal(await settings.getByRole("button", { name: "Save", exact: true }).isDisabled(), true,
+    "an average that is not a number holds Save");
+  await average.fill("6.7");
+  await settings.getByRole("textbox", { name: "Source of the average occupants", exact: true })
+    .fill("Synthetic timetable");
   await settings.locator("[data-namespace='ph_composer.programs.segment']").screenshot({
     path: path.join(output, "occupancy-non-residential.png") });
   await category.selectOption("residential");
+  assert.equal(await average.count(), 0, "a residential Segment's occupants come from its Dwellings");
   await bedrooms.fill("3");
   await settings.getByRole("button", { name: "Save", exact: true }).click();
   await settings.waitFor({ state: "detached" });
   const occupancy = await page.evaluate(() => window.previewHost.zoneOptions.building_segments
     .filter(entry => entry.id === "bsg_house")[0].extension_data["ph_composer.programs.segment"].payload);
   assert.deepEqual(occupancy, { single_dwelling: true, default_program_id: null, bedrooms: 3, occupants: null,
-    equipment_set_id: null });
+    equipment_set_id: null, average_occupants: 6.7, average_occupants_source: "Synthetic timetable" },
+  "the average stays as entered while the Segment is residential, and exports only when it is not");
 
   step("Phius certification: the number of floors under the Levels its Zones are on, whole or blank, never filled in");
   await main.hover();

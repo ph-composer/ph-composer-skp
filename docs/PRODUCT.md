@@ -327,6 +327,12 @@ to plain geometry. **Delete** erases those Faces.
    occupants follow the Phius rule, bedrooms + 1 per unit.
 5. Choose an Equipment Set for a Dwelling on any of its Zones, or for a Zone in no Dwelling. A Zone in
    a non-residential Building Segment shows a dash: PHX reads its Program's equipment watts there.
+   A non-residential Building Segment also needs its **Average occupants**, the average number of people
+   in the building over 24 hours, which Phius asks for (2024 Certification Guidebook, 1.4.4.9). Enter it,
+   and where the number comes from, in the Segment's settings under **Occupancy**. It sets hot water use
+   and the supply air for people. It is not the design occupancy of the Programs, which sets their heat
+   gains, and each Zone keeps that. The export writes it to WUFI-Passive and METr as a whole number,
+   rounded; left empty, they get 0 and the export checks warn.
 6. To assign several Zones at once, check them and choose a Building Segment, Program, Dwelling (one
    shared, one each, none, or an existing one) or Equipment Set in the selection bar. Each choice is
    one Undo step for every checked Zone. Zones of a single dwelling cannot be checked.
