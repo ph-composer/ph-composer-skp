@@ -868,7 +868,7 @@ Segment's set points and its Dwellings' units and counts from the Python result.
 
 ## Mechanical equipment
 
-`ph_composer.mechanical` (`features/mechanical/`) requires Zones, Spaces, Programs and Climate, and no other feature
+`ph_composer.mechanical` (`features/mechanical/`) requires Zones, Spaces, Programs, Climate and Certification, and no other feature
 names it but Piping and Ducting, which require it (`tests/mechanical_dependency_test.rb` reads that from the registry). Each
 equipment family is a folder of catalog kinds that name nothing they are used by; a test holds that no family folder
 names Zones, Spaces, Programs, the Zone record or `serves/` (`tests/mechanical_dependency_test.rb`). Serves
@@ -906,7 +906,9 @@ the source `derived` and a copy of the `user_data`; `delete` is the engine's gua
   values. The annual variant can store a draft with `total_system_perf_ratio` absent and requires a
   positive ratio for export. The monthly variant requires `cop_1`, `ambient_temp_1_c`, `cop_2`, and
   `ambient_temp_2_c` (a new monthly heat pump takes honeybee-ph's 2.5 at -8.333 °C and 8.333 °C).
-  The inside variant requires `annual_energy_factor`. Variant-specific fields belong to their owning
+  The inside variant requires `annual_energy_factor`. The electric variant takes an optional `efficiency_rating` (`ef`,
+  `uef_tank` or `uef_tankless`) with its `efficiency_rating_value` (above 0 and up to 1), each refused without the other;
+  a Heater row gives what they export in `rated` (`energy_factor`, `performance_ratio`), null with none. Variant-specific fields belong to their owning
   variant. A Tank adds `role` (`storage` by default, `buffer`, `solar`) and honeybee-ph's
   tank values under their units and defaults: `tank_type` (`2-DHW ONLY`), `quantity` 1, `in_conditioned_space`
   true, `solar_connection` false, `solar_losses_w` 0, `storage_loss_rate_w_k` 0, `storage_capacity_l` 300,
@@ -1216,9 +1218,20 @@ blocking, naming what is written. A System with no choice exports as low flow, a
 existed, and gets no finding; the report's "Mechanical: Hot water fixtures" section (`HotWaterReport`) lists each
 Segment's setting from the Python result and says when it is the default, not a choice.
 
+An electric Heater with an EF or UEF (`HotWater::EfficiencyRating`, `features/mechanical/hot_water/efficiency_rating.rb`)
+is written as variant `user_defined`, honeybee-ph's `PhHvacHotWaterHeaterUserDefined`, as Phius asks (Certification
+Guidebook v25.1.0, section 1.4.4.14): its `performance_ratio` is 1 over the EF, a tankless heater's UEF stands for its EF,
+and an electric tank's EF is `2.4029 * UEF - 1.2844`, at most 0.96. Its `source_energy_factor` and `co2e_factor` are its
+Building Segment's for grid electricity, as the certification export gives them (`ph_composer.certification.export.segments`,
+which this section requires), since WUFI-Passive and METr store a user-defined heater's own. `rating` carries what was
+entered. With no rating the Heater is written as `electric`, as before. Every Room of one System carries an equal system,
+so a rated Heater whose System serves Segments with different electricity factors blocks,
+`mechanical.hot_water_factors_differ`. The report's "Mechanical: Rated electric water heaters" section lists each one's
+rating, EF, ratio and factors from the result's `rated_heaters`.
+
 METr offers methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's
 ids, the Zone's name and Segment, the identifier, tap points as stored, the piping method and fixtures the system
-carries, the System's own `fixture_choice`, the heater identifiers, each slot's tank identifier
+carries, the System's own `fixture_choice`, the heater identifiers, its `rated_heaters`, each slot's tank identifier
 and capacity, and `digest`, the SHA-256 of the system's `to_dict()` as translated, keys sorted. `conformance`
 compares each reloaded Room's system with its own row, digest included, since honeybee-ph reloads two systems
 sharing an identifier as the last one and would hide a difference; and no Room may hold a hot water system the run
@@ -1230,7 +1243,7 @@ this version does not understand, then each family's rows from its own plan, und
 water, a blocking row per unreadable System, Heater or Tank and per metadata problem extraction refuses (Heaters' and
 Tanks' `user_data` passed through), then `mechanical.item_missing` (blocks), `mechanical.zone_no_hot_water`
 (preflight only), `mechanical.item_unserved`, `mechanical.zone_left_out`, `mechanical.item_across_segments`,
-`mechanical.tank_unslotted` and `mechanical.hot_water_pooled`. The pooling message names at most five Systems.
+`mechanical.tank_unslotted`, `mechanical.hot_water_factors_differ` (blocks) and `mechanical.hot_water_pooled`. The pooling message names at most five Systems.
 An annual Heater with no performance ratio adds one `mechanical.hot_water_heater_incomplete` finding with a
 Heater Locate target. The finding blocks preflight and extraction when its System serves an exported Zone.
 The Heaters table reports the same incomplete equipment even while the System is unserved. The Python section

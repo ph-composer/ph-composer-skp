@@ -6,7 +6,7 @@ module PhComposer
       # Detached rows for the reads and the panel snapshot: each record as stored, with its metadata, its extension
       # payloads' status and whether it can export. `extra` adds what a caller composes beside a row, built from the
       # record. What a kind adds of its own comes from the hot water records alone: a System its Heater and Tank
-      # counts, a Heater its missing performance finding, a Tank the slot it fills.
+      # counts, a Heater its missing performance finding and what its EF or UEF exports, a Tank the slot it fills.
       module Reads
         LISTS = { Systems::KIND_ID => "#{FEATURE_ID}.hot_water_systems.list",
                   Heaters::KIND_ID => "#{FEATURE_ID}.hot_water_heaters.list",
@@ -28,6 +28,7 @@ module PhComposer
           if kind == Heaters::KIND_ID
             problem = Heaters.performance_problem(record)
             view["findings"] = problem ? [Codes.finding(code, "warning", problem)] : []
+            view["rated"] = EfficiencyRating.result(record)&.to_h&.transform_keys(&:to_s)
           end
 
           view.merge("export_ready" => problem.nil?, "export_blockers" => problem ? [code] : [])

@@ -266,9 +266,9 @@
       "sha256": "5a327d3e2b5f69b35809c6d2452478a446e0702aa493de80936bf29019dbf1d9"
     },
     "html/features/mechanical/hot_water_heaters.js": {
-      "bytes": 9195,
+      "bytes": 12918,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "19ed09b388319def6b958ea4d4db242109a45703d7b28a1c9d4692e18f8bbe89"
+      "sha256": "2bfe0641526fd16f588f1807c3994fc11d1529978e6a42f2dbaf00b10812241d"
     },
     "html/features/mechanical/hot_water_tanks.js": {
       "bytes": 7005,
@@ -1031,9 +1031,9 @@
       "sha256": "d3c8ea8fd9885f3a10cc572a4829e4425b2d73e4a9e53b6013b9c25da2991845"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
-      "bytes": 22266,
+      "bytes": 23966,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "736df7164676963f16d24295a85b3c474435bc27b9c278623672998ba49b69d8"
+      "sha256": "edfe3dfb30e68949d78d1515321f180571ac0c05c41604c8cffff970bb12055d"
     },
     "python/ph_composer_translation/contract/piping_records.py": {
       "bytes": 7613,
@@ -1086,9 +1086,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 44001,
+      "bytes": 44764,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "4c4a2b489a96227f2c2fe9d8eaa22988d362ad072f5d0f45a412dd6a5fc33adf"
+      "sha256": "7d3fb3f745a53a9864461ee21b29279f963a470a00b5f9a60cbda21e4227126c"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,

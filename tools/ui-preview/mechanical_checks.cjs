@@ -343,6 +343,45 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.equal(changed.annual_energy_factor, undefined, "the old Type's value went with it");
   assert.match(await heaterRow(HPWH1).locator(".col-annual_energy_factor").getAttribute("class"), /mech-inactive/);
 
+  step("Hot Water › Heaters: an electric heater's Rating asks for its EF or UEF, and other Types take none");
+  const EWH1 = "hwh_Dd44Ee55Ff66";
+  const rating = id => heaterRow(id).locator("td.col-efficiency_rating");
+  const ratedCell = heaterRow(EWH1).locator("td.col-efficiency_rating_value");
+  const ratedInput = ratedCell.locator("[data-record-field='efficiency_rating_value']");
+  const heaterUpdate = async () => (await sent(PREFIX + "hot_water_heaters.update")).pop().payload.params;
+  assert.deepEqual([await rating(HPWH1).textContent(), await rating(HPWH1).getAttribute("data-tooltip")],
+    ["—", "Heat pump · annual takes no Rating."]);
+  assert.equal(await rating(EWH1).locator("select option:checked").textContent(), "None");
+  assert.equal(await ratedInput.evaluate(node => node.readOnly), true);
+  await rating(EWH1).locator("select").selectOption("uef_tank");
+  const ratingDialog = page.getByRole("dialog", { name: "Change EWH-1 to UEF, tank" });
+  const typedRating = ratingDialog.getByRole("textbox", { name: "EF or UEF" });
+  await typedRating.fill("3.5");
+  await ratingDialog.getByRole("button", { name: "Change Rating", exact: true }).click();
+  await ratingDialog.getByText(/between 0 and 1/).waitFor();
+  await typedRating.fill("0.93");
+  await page.screenshot({ path: path.join(output, "hot-water-heater-rating-form.png") });
+  await typedRating.press("Enter");
+  await ratingDialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await heaterUpdate(), { id: EWH1,
+    values: { efficiency_rating: "uef_tank", efficiency_rating_value: 0.93 },
+    expected_values: { efficiency_rating: null } });
+  assert.equal(await ratedInput.inputValue(), "0.93");
+  assert.match(await ratedCell.getAttribute("data-tooltip"), /^Exports a performance ratio of 1\.052, from an EF of 0\.95\.$/);
+  await ratedCell.hover();
+  await page.screenshot({ path: path.join(output, "hot-water-heater-rating.png") });
+  await heaterRow(EWH1).locator(".col-variant select").selectOption("heat_pump_inside");
+  const toHeatPump = page.getByRole("dialog", { name: "Change EWH-1 to Heat pump · inside" });
+  await toHeatPump.getByText("Removes its Rating, EF or UEF.").waitFor();
+  await page.keyboard.press("Escape");
+  await toHeatPump.waitFor({ state: "hidden" });
+  await rating(EWH1).locator("select").selectOption("");
+  await page.waitForFunction(id => window.previewHost.mechanical.hotWater.heaters
+    .find(row => row.id === id).values.efficiency_rating === undefined, EWH1);
+  assert.deepEqual(await heaterUpdate(), { id: EWH1,
+    values: { efficiency_rating: null, efficiency_rating_value: null },
+    expected_values: { efficiency_rating: "uef_tank", efficiency_rating_value: 0.93 } });
+
   step("Hot Water › Heaters: create a linked annual draft and complete its performance ratio");
   await pane.getByRole("button", { name: "+ New Hot Water Heater", exact: true }).click();
   const newAnnualHeater = page.getByRole("dialog", { name: "New Hot Water Heater" });
