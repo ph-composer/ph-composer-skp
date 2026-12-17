@@ -1041,9 +1041,9 @@
       "sha256": "16f7218e2adecda7e1049bcc0b574dc4f90854c14e83c67f650009ba8f2f2e86"
     },
     "python/ph_composer_translation/composition.py": {
-      "bytes": 2322,
+      "bytes": 2374,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "5f6e92c8d8a6ce9c5128b81c56c39d41428af156498c65357e6024c2b6c3de43"
+      "sha256": "0a3ede284e12052e413bbebc00623cca7b03dc1a47cc0e811a3db34ab32d7b1f"
     },
     "python/ph_composer_translation/conformance.py": {
       "bytes": 3346,
@@ -1076,9 +1076,9 @@
       "sha256": "54c8c05e2cede4d1d8cd80dd80b1316a4799c12bbb6bc47c6247305dbe919115"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
-      "bytes": 25702,
+      "bytes": 27358,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "7e5cc4d1bab0eea604185190c9a4cb0fd8f7b9354573b0720f1037d112123e58"
+      "sha256": "8f87b02ed59f67eb2921c72ef9ba7bc6e4cfdf95009008ce0f1cc31a49338914"
     },
     "python/ph_composer_translation/contract/piping_records.py": {
       "bytes": 7613,
@@ -1136,9 +1136,9 @@
       "sha256": "81afd69d32d75db8e3e2b9f305fd568c4c000be8a8d0d37128bbf637ccfd734f"
     },
     "python/ph_composer_translation/mechanical_sections.py": {
-      "bytes": 45357,
+      "bytes": 51293,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "26d1e0f817b8cbfa519a059ace9081a9f18385b305993a5f9f23defe8fe2ccaa"
+      "sha256": "c02219acd4a621c322c75d8a2e56a3b0442bbd101daa7e01e6497346df4ab9da"
     },
     "python/ph_composer_translation/mechanical_segment_sections.py": {
       "bytes": 6882,

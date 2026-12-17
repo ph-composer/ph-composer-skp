@@ -21,6 +21,7 @@
 #                   catalog's)
 #   fans/           the Fan kind, the operation its runtime gives, and its reads (its operations are the shared
 #                   catalog's)
+#   photovoltaics/  the photovoltaic Array kind, the name it exports under, what it still needs, and its reads
 #   serves/         what serves each Zone: a payload on the Zone record that Zones stages, Assign and Clear, the
 #                   Zone half of an item's delete, the reads with their findings and the airflow balance
 #   codes.rb        the `mechanical` noun's codes
@@ -40,12 +41,15 @@
 #   pump_export.rb       the Pump export section
 #   fan_plan.rb          the Fan export worked out in pure Ruby: its pairs and findings
 #   fan_export.rb        the Fan export section
+#   photovoltaic_plan.rb    the photovoltaic export worked out in pure Ruby: its records and findings
+#   photovoltaic_export.rb  the photovoltaic export section, which claims the Segments' Arrays
+#   photovoltaic_report.rb  the export report's Photovoltaics section
 #   heating_coverage.rb  who covers each Building Segment's space heating, its heat pump or its Electric Heaters
 #   heating_report.rb    the export report's Space heating section
 #   dehumidification_report.rb  the export report's Dehumidification section
-#   segment/             a Building Segment's mechanical settings and heat pump settings: each an extension on the
-#                        Segment record with its defaults and read, and whether the cooling switch agrees with the
-#                        blended heat pump
+#   segment/             a Building Segment's mechanical settings, heat pump settings and photovoltaic Arrays: each an
+#                        extension on the Segment record with its defaults and read, whether the cooling switch
+#                        agrees with the blended heat pump, and the one place an Array moves between Segments
 #   segment_export.rb    the Segment settings export section, and the cooling and heating coverage findings
 #   locate.rb            the Locate view command, which opens the Mechanical tab on an item's table or the Zones tab
 #   preflight.rb         the one preflight query, each family's rows from its own plan
@@ -73,6 +77,8 @@ require_relative "pumps/schema"
 require_relative "pumps/reads"
 require_relative "fans/schema"
 require_relative "fans/reads"
+require_relative "photovoltaics/schema"
+require_relative "photovoltaics/reads"
 require_relative "codes"
 require_relative "serves/payload"
 require_relative "serves/state"
@@ -111,6 +117,11 @@ require_relative "fan_export"
 require_relative "segment/cooling"
 require_relative "declarations/segment"
 require_relative "segment_export"
+require_relative "segment/photovoltaics"
+require_relative "photovoltaic_plan"
+require_relative "photovoltaic_report"
+require_relative "photovoltaic_export"
+require_relative "declarations/photovoltaics"
 require_relative "locate"
 require_relative "preflight"
 require_relative "colour_modes"
@@ -139,6 +150,8 @@ module PhComposer
       FanExport.install(feature)
       SegmentRegistration.install(feature)
       SegmentExport.install(feature)
+      PhotovoltaicRegistration.install(feature)
+      PhotovoltaicExport.install(feature)
       Locate.install(feature)
       Preflight.install(feature)
       ColourModes.install(feature)

@@ -61,7 +61,7 @@ class AgentAccessDiscoveryTest < PhComposerTestCase
       [section, document.fetch(section).reject { |row| row.fetch("owner") == TestFeature::ID }.length]
     end
 
-    assert_equal({ "record_kinds" => 29, "reference_targets" => 16 }, shipped)
+    assert_equal({ "record_kinds" => 30, "reference_targets" => 16 }, shipped)
     DESCRIBED_BY.each do |section, key|
       rows = all_rows(section)
       unless section == "operations"
@@ -82,7 +82,8 @@ class AgentAccessDiscoveryTest < PhComposerTestCase
                   "ph_composer.programs.zone_assignment", "ph_composer.programs.segment",
                   "ph_composer.programs.multifamily_loads", "ph_composer.programs.common_area",
                   "ph_composer.mechanical.zone_serves", "ph_composer.mechanical.segment",
-                  "ph_composer.mechanical.segment_heat_pump", "test.fixture.review"],
+                  "ph_composer.mechanical.segment_heat_pump", "ph_composer.mechanical.segment_photovoltaics",
+                  "test.fixture.review"],
                  all_rows("extensions").map { |row| row.fetch("namespace") }
   end
 

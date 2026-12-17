@@ -20,6 +20,7 @@ from .mechanical_sections import (
     FanSection,
     HeatPumpSection,
     HotWaterSection,
+    PhotovoltaicSection,
     PumpSection,
     VentilationSection,
 )
@@ -66,5 +67,6 @@ SECTIONS: tuple[Section[Any, Any], ...] = (
     ElectricHeaterSection(),
     PumpSection(),
     FanSection(),
+    PhotovoltaicSection(),
 )
 EXPORTERS: tuple[Exporter, ...] = (METR,)

@@ -6525,6 +6525,21 @@
       ]
     },
     {
+      "id": "PV01",
+      "label": "Photovoltaics bridge: on a Model with Building Segments Main and Annex, each with an exported Zone, ph_composer.mechanical.photovoltaics.create makes two Arrays with production and factor (both in Main, the default), assign moves one to Annex in one Undo step, and the export's photovoltaics rows carry each Array once on its own Segment's Room; the METr file has one Photovoltaic / RES device per Array in its Segment's case with sitePV 1, suPV 1 and the typed aSizePV, renEnPV and sUtilPV",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/photovoltaics/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/mechanical/photovoltaics/*",
+        "src/ph_composer/features/mechanical/segment/photovoltaics.rb",
+        "src/ph_composer/features/mechanical/declarations/photovoltaics.rb",
+        "src/ph_composer/features/mechanical/photovoltaic_plan.rb",
+        "src/ph_composer/features/mechanical/photovoltaic_export.rb",
+        "src/ph_composer/python/ph_composer_translation/mechanical_sections.py"
+      ]
+    },
+    {
       "id": "GS00",
       "label": "Grade plan read on the host: on the small building-versions file, a sloped Face with a hole exactly round the building (triangulated by Face#mesh, which the offline stub fans) gives every exterior wall cut at the plane, or left with grade.component_below where a Window reaches below it, each cut wall's area below the line within 0.01 m2 of the plane's (PhComposerGradePlanCheck.holed_plane); on the 200-Zone file with a 5,000-triangle terrain, three grade.plan reads of a height and of the terrain each under 1 s (offline stub: 0.24 s and 0.57 s)",
       "mode": "bridge",
