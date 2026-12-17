@@ -44,6 +44,12 @@ module PhComposer
         @engine.model
       end
 
+      # The root engine's id source, which HandlerRequest#with gives the engine it makes for another scope, as a
+      # Window Type replaced from a library reads its placed Windows in each Building Version.
+      def identity
+        @engine.identity
+      end
+
       def kind(kind_id)
         @engine.kind(kind_id)
       end

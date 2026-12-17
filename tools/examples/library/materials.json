@@ -5,7 +5,9 @@
     "materials": 1,
     "frames": 1,
     "glazings": 1,
-    "psi_install_types": 1
+    "psi_install_types": 1,
+    "assemblies": 1,
+    "window_types": 1
   },
   "library": {
     "id": "example.synthetic",
@@ -63,6 +65,85 @@
         "id": "example-psi",
         "name": "Synthetic install junction",
         "psi_w_mk": 0.04,
+        "notes": "Synthetic example, not a product specification.",
+        "datasheet_links": [],
+        "is_default": true
+      }
+    ],
+    "assemblies": [
+      {
+        "id": "example-wall",
+        "name": "Synthetic insulated wall",
+        "type": "Wall",
+        "orientation": "first_layer_outside",
+        "exterior_condition": "Outdoors",
+        "ventilated_cladding": false,
+        "layers": [
+          {
+            "id": "example-wall-insulation",
+            "thickness_mm": 150.0,
+            "segments": [
+              {
+                "id": "example-wall-insulation-segment",
+                "width_mm": 1000.0,
+                "material_id": "example-insulation",
+                "is_continuous_insulation": true,
+                "steel_stud_spacing_mm": null
+              }
+            ]
+          }
+        ],
+        "air_barrier": {
+          "layer_id": "example-wall-insulation",
+          "face": "interior"
+        },
+        "notes": "Synthetic example, not a product specification.",
+        "datasheet_links": []
+      }
+    ],
+    "window_types": [
+      {
+        "id": "example-window",
+        "name": "Synthetic fixed window",
+        "rows_m": [
+          1.5
+        ],
+        "columns_m": [
+          1.0
+        ],
+        "elements": [
+          {
+            "id": "example-window-pane",
+            "name": "Pane",
+            "kind": "glazed",
+            "row_span": [
+              0,
+              0
+            ],
+            "column_span": [
+              0,
+              0
+            ],
+            "glazing_id": "example-glazing",
+            "frames": {
+              "top": "example-frame",
+              "right": "example-frame",
+              "bottom": "example-frame",
+              "left": "example-frame"
+            },
+            "installs": {
+              "top": "example-psi",
+              "right": "example-psi",
+              "bottom": "example-psi",
+              "left": "example-psi"
+            },
+            "operation": {
+              "type": "fixed",
+              "directions": []
+            }
+          }
+        ],
+        "install_depth_m": 0.1,
         "notes": "Synthetic example, not a product specification.",
         "datasheet_links": []
       }

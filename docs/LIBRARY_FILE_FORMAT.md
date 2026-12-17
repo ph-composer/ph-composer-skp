@@ -2,7 +2,8 @@
 
 Use a UTF-8 JSON file or a folder of immediate JSON files to publish a library. PH-Composer
 copies definitions into the SKP as editable records. The built-in wire kinds are `materials`,
-`frames`, `glazings`, `psi_install_types`, `programs`, `schedules` and `equipment_sets`.
+`frames`, `glazings`, `psi_install_types`, `assemblies`, `window_types`, `programs`, `schedules` and
+`equipment_sets`.
 
 For complete Assembly and Window Type definitions from a saved PH-Navigator project, use the
 [PH-Navigator catalog handoff](PH_NAVIGATOR_CATALOG_HANDOFF.md).
@@ -108,20 +109,71 @@ values refuse copying. Frame and Glazing colors use six-digit hexadecimal string
 | --- | --- | --- |
 | `frames` | `width_m`: nonnegative m; `uf_w_m2k`: nonnegative W/m²K; `psi_g_w_mk`: signed W/mK | `manufacturer`, `brand`, `product_code`, `position`, `operation`: empty strings; `color`: `#ffffff` |
 | `glazings` | `ug_w_m2k`: nonnegative W/m²K; `g_value`: 0 through 1 | `manufacturer`, `product_code`, `description`: empty strings; `color`: `#ffffff` |
-| `psi_install_types` | `psi_w_mk`: signed W/mK | No manufacturer or color field |
+| `psi_install_types` | `psi_w_mk`: signed W/mK | `is_default`: optional boolean; no manufacturer or color field |
 
 All three kinds also accept `notes` (empty string by default) and `datasheet_links` (empty array
 by default). As for Materials, their wire rows carry no `user_data` or extension payloads: a copy
 starts with an empty map, a replacement keeps the local map, and an export lists the maps it
 leaves out. Their semantic fingerprints exclude local identity, source attribution and
 extension payloads. Export uses the same mapped values and retains local ids as wire row ids.
-The synthetic file at `tools/examples/library/materials.json` includes all four kinds.
+`is_default` on a Psi-Install Type row says it is the library's default installation. It is not
+part of the copied values or the fingerprint, and an export writes it as `false`.
+The synthetic file at `tools/examples/library/materials.json` includes all four kinds, and an
+Assembly and a Window Type that use them.
 
 A copied Frame can assign to one element side, and a Glazing to one element, in the copy's
 single Undo step. Psi-Install Types can assign to a perimeter edge or the Model default.
 The Installs editor stages selected library identities and review choices; Save resolves the
 catalog generation again and copies products with all assignments in one Undo step. Cancelling
 that session makes no Model change.
+
+## Assemblies and Window Types version 1
+
+These two kinds use the same envelope and identity rules. A row carries no `source`, `user_data`
+or extension payloads, and neither do its Layers, Layer-Segments and elements. Lengths are in the
+units their keys name. A missing optional field takes the value below on a copy; replacing a local
+record from the library keeps the local value of every field the row leaves out.
+
+**Assemblies.** Supply `id`, `name` and `layers`. The other fields are optional:
+
+| Field | Type | Missing value |
+| --- | --- | --- |
+| `type` | `Wall`, `RoofCeiling` or `Floor` | None |
+| `orientation` | `first_layer_outside` or `last_layer_outside` | `first_layer_outside` |
+| `exterior_condition` | `Outdoors`, `Ground`, `AttachedZone`, `Adiabatic` or `Surface` | None |
+| `ventilated_cladding` | Boolean | `false` |
+| `air_barrier` | `layer_id` and `face` (`interior` or `exterior`), or null | null |
+| `notes`, `datasheet_links` | String, array of strings | `""`, `[]` |
+
+`layers` is an array of at least one Layer, each with `id`, `thickness_mm` and `segments`. A
+Layer-Segment has `id`, `width_mm`, `material_id`, `is_continuous_insulation` and
+`steel_stud_spacing_mm`, all required; `material_id` and `steel_stud_spacing_mm` may be null. A
+Layer carries at most one steel stud spacing. `material_id` names a Material by its `id` in the
+`materials` kind of the same library, and `air_barrier.layer_id` names a Layer of the row. An
+Assembly's color and photos are not in the row.
+
+**Window Types.** Supply `id`, `name`, `rows_m`, `columns_m` and `elements`. `install_depth_m`,
+`notes` and `datasheet_links` are optional. A row without `install_depth_m` copies without one, so
+the Window Type takes the Model's default install depth, and a replacement keeps the local depth.
+`rows_m` and `columns_m` are the band sizes in metres, top to bottom and left to right. Each element
+has `id`, `name`, `kind` (`glazed` or `empty`), `row_span` and `column_span` (inclusive band
+indexes from 0), `glazing_id`, `frames` and `installs` (each with `top`, `right`, `bottom` and
+`left`), and `operation`, all required; a product id or the operation may be null, and a product
+id that is not null is nonblank. The elements
+must cover every cell of the grid exactly once, or the row is skipped with
+`library.row_semantic_invalid`. A product id names a Glazing, Frame or Psi-Install Type by its `id`
+in its kind of the same library. A Window Type's product photos are not in the row.
+
+**Part ids.** Layers, Layer-Segments and elements carry the library's own ids, unique within their
+list. A copy keeps an id that is already in PH-Composer's form, such as `lyr_Ab12Cd34Ef56`, and
+works any other out from it, so the same library part becomes the same local part each time. A
+replacement then keeps the `user_data` of each Layer, Layer-Segment and element that is still there.
+
+**Copying.** Load the product kinds as well. Copying an Assembly copies each Material it names in
+the same Undo step, or reuses the local copy from the same library, and copying a Window Type does
+the same with its Glazings, Frames and Psi-Install Types, as copying a Program does with its
+Schedules (below). Replacing a local Window Type from the library updates its placed Windows as an
+edit in the Builder does. Exporting an Assembly or a Window Type also exports the products it names.
 
 ## Programs, Schedules and Equipment Sets version 1
 
@@ -177,7 +229,7 @@ two Schedules and an Equipment Set.
 
 ## Versions, identity and limits
 
-Envelope version 1 and all seven wire kinds at version 1 are implemented. An unsupported envelope version
+Envelope version 1 and all nine wire kinds at version 1 are implemented. An unsupported envelope version
 rejects that file. An unknown kind or unsupported kind version marks that library and kind
 unavailable while other supported kinds can load. In folder mode, a malformed file produces a
 code-only warning; valid neighboring files can load.
