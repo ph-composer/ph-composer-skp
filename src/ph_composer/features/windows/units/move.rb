@@ -73,8 +73,12 @@ module PhComposer
             raise CodedError.new("window.off_host", "The Window is off its host Face's plane; re-host it first.")
           end
 
-          boundary = geometry.outer_loop.map { |point| plane.project(point) }
-          return if Placement::Polygons.overlap?(outline_m.map { |point| plane.project(point) }, boundary)
+          projected = outline_m.map { |point| plane.project(point) }
+          holes = geometry.holes.map { |loop| loop.map { |point| plane.project(point) } }
+          if Placement::Polygons.overlap?(projected, geometry.outer_loop.map { |point| plane.project(point) }) &&
+             holes.none? { |hole| Placement::Polygons.contained?(projected, hole) }
+            return
+          end
 
           raise CodedError.new("window.overhang", "The Window lies outside the Face it is glued to, which may have " \
                                                   "been cut since; re-host it first.")

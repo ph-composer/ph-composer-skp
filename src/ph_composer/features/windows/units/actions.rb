@@ -18,10 +18,11 @@ module PhComposer
           Mutation.prepare(request, proposal, :identity => identity)
           reads = ReadContext.new(request)
           several_hosts = placements.map { |row| row.fetch("host") }.uniq.length > 1
+          primaries = {}
           batch = Batch.new(placements)
           batch.plan do |row|
             host = reads.host_reference(row.fetch("host"), :batch => several_hosts)
-            placement(request, row, host, identity)
+            placement(request, row, host, identity).tap { |item| primary!(request, item.type, primaries) }
           end
           batch.check_fit(reads.outsider_outlines)
           step = PlaceStep.new(:model => request.model, :placements => batch.planned!)
@@ -38,6 +39,22 @@ module PhComposer
                      "window_type_id" => type.fetch("id"), "anchor" => row.fetch("anchor"),
                      "user_data" => DeepCopy.call(row.fetch("user_data", {})), "extension_data" => {} }
           UnitPlacement.at(:host => host, :type => type, :record => record, :point_m => point)
+        end
+
+        # A Type's primary definition must still be drawn as its Type, checked once per Type; each row of the
+        # Type is refused for it.
+        def primary!(request, type, checked)
+          id = type.fetch("id")
+          unless checked.key?(id)
+            checked[id] = begin
+              definition = DefinitionIndex.resolve(request.model, id)
+              NativeUnit.check_primary!(definition, :type_id => id, :plan => DefinitionPlan.build(type)) if definition
+              nil
+            rescue CodedError => error
+              error
+            end
+          end
+          raise checked.fetch(id) if checked.fetch(id)
         end
 
         LIST = "#{FEATURE_ID}.units.list"
@@ -113,7 +130,7 @@ module PhComposer
             "findings" => findings }
         end
 
-        private_class_method :placement, :unit_row, :check_fields!, :project
+        private_class_method :placement, :primary!, :unit_row, :check_fields!, :project
       end
     end
   end

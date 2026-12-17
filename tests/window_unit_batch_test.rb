@@ -112,7 +112,7 @@ class WindowUnitBatchTest < PhComposerTestCase
     placed(row(8))
     before = state
     unknown = row(4).merge("type_id" => "wnt_ZZZZZZZZZZZZ")
-    result = place(row(1), row(0.2), row(8.4), unknown, row(5))
+    result = place(row(1), row(9.8), row(8.4), unknown, row(5))
     assert_equal [[1, "window.overhang"], [2, "window.overlap"], [3, "target.not_found"]], codes(result)
     assert_equal "window.overhang", result.fetch("code"), "the first refused row's"
     assert_includes result.fetch("message"), "3 of 5 Windows were refused"
@@ -126,6 +126,19 @@ class WindowUnitBatchTest < PhComposerTestCase
     assert_equal [[0, "window.overlap", 2], [2, "window.overlap", 0]],
                  refused(result).map { |item| item.values_at("index", "code", "overlaps") }
     placed(row(1), row(2))
+  end
+
+  def test_a_type_whose_definition_was_edited_refuses_each_of_its_rows
+    first = placed(row(1)).first
+    other = type("Untouched")
+    first.entity.definition.behavior.no_scale_mask = 4
+    result = place(row(3), row(5, :type_id => other), row(7))
+    assert_equal [[0, "window.definition_changed"], [2, "window.definition_changed"]], codes(result)
+  end
+
+  def test_a_row_refused_for_its_fit_still_names_the_row_it_overlaps
+    assert_equal [[0, "window.overhang", nil], [1, "window.overlap", 0]],
+                 refused(place(row(0.2), row(0.8))).map { |item| item.values_at("index", "code", "overlaps") }
   end
 
   def test_one_row_alone_refuses_with_its_own_message
@@ -232,6 +245,20 @@ class WindowUnitBatchTest < PhComposerTestCase
                  codes(result)
   end
 
+  def test_a_sheared_edited_or_lifted_window_is_named_and_its_siblings_stay
+    sheared, edited, lifted, fine = placed(row(1), row(3, :type_id => type("Edited")), row(5), row(7))
+    skew = sheared.entity.transformation.to_a
+    leaning = skew[4, 3].zip(skew[0, 3]).map { |up, right| up + (0.5 * right) }
+    skew[4], skew[5], skew[6] = leaning.map { |value| value / Math.sqrt(leaning.sum { |part| part * part }) }
+    sheared.entity.transformation = Geom::Transformation.new(skew)
+    edited.entity.definition.entities.grep(Sketchup::Face).first.reverse!
+    lifted.entity.transformation = Geom::Transformation.translation([0, 0.5 * M, 0]) * lifted.entity.transformation
+    before = state
+    result = move(*[sheared, edited, lifted, fine].map { |item| [item, { "y_m" => 2.0 }] })
+    assert_equal [[0, "window.sheared"], [1, "window.definition_changed"], [2, "window.off_host"]], codes(result)
+    assert_equal before, state
+  end
+
   # SketchUp leaves the glue on the original Face when a Face is cut (context/SKETCHUP_HOST_BEHAVIOR.md).
   def test_a_window_left_outside_its_face_by_a_cut_is_refused_and_one_still_on_it_moves
     inside, outside = placed(row(1), row(8))
@@ -242,6 +269,16 @@ class WindowUnitBatchTest < PhComposerTestCase
     assert_includes result.fetch("message"), "re-host it first"
     assert_equal "completed", move([inside, { "y_m" => 2.0 }]).fetch("status")
     assert_equal [1.0, 2.0], offsets(inside)
+  end
+
+  def test_a_window_wholly_inside_a_hole_of_its_face_is_refused
+    item = placed(row(2)).first
+    face = item.entity.glued_to
+    hole = [[1, 0.5], [1, 2.5], [3, 2.5], [3, 0.5]].map { |x, z| Geom::Point3d.new(x * M, 0, z * M) }
+    outer = face.loops.first.vertices.map(&:position)
+    face.instance_variable_set(:@loops, Sketchup::Face.new(9001, {}, :points => outer, :holes => [hole])
+                                                       .instance_variable_get(:@loops))
+    assert_equal [[0, "window.overhang"]], codes(move([item, { "x_m" => 6.0 }]))
   end
 
   def recut(face, points)

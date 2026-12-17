@@ -23,11 +23,13 @@ module PhComposer
         def initialize(rows)
           @rows = rows
           @planned = {}
+          @outlined = {}
           @refused = {}
         end
 
         def plan
           @rows.each_with_index { |row, index| refusing(index) { @planned[index] = yield(row) } }
+          @outlined = @planned.dup
         end
 
         # `outsiders_m` are the outlines of the Windows outside the list, keyed by occurrence path.
@@ -57,12 +59,13 @@ module PhComposer
           @refused[index] = error
         end
 
-        # Both rows of an overlapping pair are refused, since either may be the one to change.
+        # Both rows of an overlapping pair are refused, since either may be the one to change. A row already
+        # refused for its fit still counts, so the row it overlaps is named too.
         def refuse_overlapping_rows
-          outlines = Placement::OutlineIndex.new(@planned.transform_values(&:outline_m))
+          outlines = Placement::OutlineIndex.new(@outlined.transform_values(&:outline_m))
           clashes = @planned.filter_map do |index, item|
             other = outlines.keys_near(item.outline_m, :except => index).find do |key|
-              Placement::Fit.overlap?(item.geometry, item.outline_m, @planned.fetch(key).outline_m)
+              Placement::Fit.overlap?(item.geometry, item.outline_m, @outlined.fetch(key).outline_m)
             end
             [index, other] if other
           end
