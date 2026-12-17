@@ -120,7 +120,7 @@ runs `make fixtures`.
 
 ### RI-01: install depth warning
 
-State: implemented in [PR #847](https://github.com/ph-composer/ph-composer-skp/pull/847).
+State: merged, [PR #847](https://github.com/ph-composer/ph-composer-skp/pull/847).
 
 - `window_type.install_depth_zero` in `windows/codes.rb`, raised once per export by the Apertures preflight, with the
   number of exported Types at 0. It does not block.
@@ -128,6 +128,10 @@ State: implemented in [PR #847](https://github.com/ph-composer/ph-composer-skp/p
   METr unchanged.
 
 ### RI-02: the two kinds
+
+State: implemented in [PR #849](https://github.com/ph-composer/ph-composer-skp/pull/849). `map` checks a Window Type's
+layout but not its edge installations (RI-D18), so RI-03's reader leaves out a row with a partly shared edge. A
+library callback's projected engine now answers `identity`, which a Window Type replacement with placed Windows needs.
 
 - New: `features/assemblies/assembly_library.rb`, `features/windows/type_library.rb`. Follow `ProgramLibrary`.
 - Add both kinds to `tools/examples/library/materials.json` and to the file format page.
