@@ -53,7 +53,8 @@ module PhComposer
       library.connection_required library.credential_store_failed library.credential_store_unavailable
       library.dependency_missing library.destination_changed library.destination_invalid library.export_write_failed
       library.file_malformed library.file_too_large library.file_unreadable library.format_invalid
-      library.kind_unavailable library.lifecycle_unavailable library.load_timeout library.local_choice_required
+      library.identity_conflict library.kind_unavailable library.lifecycle_unavailable library.load_timeout
+      library.local_choice_required
       library.model_changed library.provider_ambiguous library.provider_failed library.provider_invalid
       library.provider_unavailable library.reauthorization_required library.reload_required library.review_required
       library.row_semantic_invalid library.row_unavailable library.schema_unsupported library.selection_changed
@@ -290,6 +291,13 @@ module PhComposer
                                 :map, :reverse, :fingerprint, :display_label, :local_read, :create, :replace, :assign,
                                 :dependencies, keyword_init: true)
     LibraryKind = Struct.new(:name, :owner, :contract_version, :record_kind, :adapter, keyword_init: true)
+    # A file format the file provider reads besides the library envelope (Library::LibraryFile.read), such as
+    # another tool's project file. `detect` is `->(document) { true or false }`, given the parsed JSON;
+    # `read` is `->(document, modified_at:) { { "envelope" => library_envelope, "notes" => [note] } }`, where
+    # `modified_at` is the file's modification time in ISO 8601 and each note is a catalog note (`code`, `kind`,
+    # `library_id`, `record_id`). The envelope then passes the same checks as a library file. A refusal raises a
+    # Library::Error whose code is a `library.` code.
+    LibraryFileFormat = Struct.new(:name, :owner, :contract_version, :label, :detect, :read, keyword_init: true)
 
     # One registration problem. `subject` is the declaration it concerns; `dependency` names what it
     # needed, when that is the problem.

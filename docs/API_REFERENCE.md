@@ -138917,6 +138917,84 @@ Example params:
 }
 ```
 
+### `ph_composer.library.providers.replace_file`
+
+Point a library added from one file at a newer file of the same library the user chooses in a native picker, keeping its id and label. Owner: `ph_composer.library`.
+
+Needs the user: the panel or menu asks for a file first. Any other caller passes `location`, the id of a location the user approved, or is refused with `access.user_required`.
+
+Refuses: `library.file_malformed`, `library.file_too_large`, `library.file_unreadable`, `library.format_invalid`, `library.identity_conflict`, `library.provider_unavailable`, `library.schema_unsupported`, `library.setup_too_large`, `library.setup_unavailable`, `library.setup_unreadable`, and the `setup_command` and `approval` and `location` common sets.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "provider_id"
+  ],
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The configured library, added from one file, whose newer file the user chooses."
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The id of a location the user approved, from ph_composer.locations.list."
+        }
+      },
+      "description": "An approved location to use instead of asking the user. A native client asks instead."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "label",
+      "provider_kind"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "provider_kind": {
+        "type": "string"
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "provider_id": "example"
+}
+```
+
 ### `ph_composer.library.providers.reset`
 
 Clear this machine's library setup when setup_state reports it unreadable. A readable setup is left unchanged. Owner: `ph_composer.library`.
@@ -142474,3 +142552,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.163 | 2026-12-17 | ph_composer.zones.grade.split cuts every Outdoors and Ground wall a grade crosses, Ground below and Outdoors above, in one Undo step; a Face paired by Solve loses grade. |
 | 1.164 | 2026-12-17 | assemblies and window_types are library kinds, naming their products as dependencies; psi_install_types rows take an optional is_default. |
 | 1.165 | 2026-12-17 | ph_composer.zones.grade.plan and .split join the pieces of an earlier cut and cut them at the new grade; a row's joins lists a joined wall's pieces; reason grade.line_assigned. |
+| 1.166 | 2026-12-17 | A file library reads the registered file format ph_composer.navigator_project.project_file; ph_composer.library.providers.replace_file points one at a newer file of the same library. |

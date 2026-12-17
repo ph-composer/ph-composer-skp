@@ -28,6 +28,13 @@ module PhComposer
                            library.file_unreadable library.setup_too_large library.setup_unavailable
                            library.setup_unreadable]
       }.freeze
+      REPLACE = Declarations::Approval.new(:kind => "open_file", :title => "Use a newer file",
+                                           :filter => "*.json").freeze
+      # The configured file is read again to check the newer one holds the same library.
+      REPLACE_REFUSES = %w[library.file_malformed library.file_too_large library.file_unreadable
+                           library.format_invalid library.identity_conflict library.provider_unavailable
+                           library.schema_unsupported library.setup_too_large library.setup_unavailable
+                           library.setup_unreadable].freeze
 
       module_function
 
@@ -39,8 +46,8 @@ module PhComposer
                                 :description => DESCRIPTIONS.fetch(verb), :refuses => REFUSES.fetch(verb),
                                 :params => Library.object({}), :result => result, :examples => [{}],
                                 :approval => approval) do |request|
-            kinds, adapters = kind_adapters(request.registry)
-            value = add_path(request.approval.path, :kinds => kinds, :adapters => adapters,
+            kinds, adapters, formats = kind_adapters(request.registry)
+            value = add_path(request.approval.path, :kinds => kinds, :adapters => adapters, :formats => formats,
                                                     :fallback => request.approval.label)
             refresh_sessions
             value
@@ -61,6 +68,7 @@ module PhComposer
           end
         end
         install_reset(feature, result)
+        install_replace(feature, result)
         feature.setup_command("#{PREFIX}.remove",
                               :description => "Remove a configured library from this machine.",
                               :refuses => %w[library.setup_unavailable library.setup_unreadable],
@@ -98,6 +106,49 @@ module PhComposer
         end
       end
 
+      # A newer file of a library added from one file, such as a later download of the same project: the
+      # library keeps its id and label, and the newer file must hold the same library id.
+      def install_replace(feature, result)
+        params = Library.object({ "provider_id" => Library.described(
+          Library::TEXT, "The configured library, added from one file, whose newer file the user chooses."
+        ) })
+        feature.setup_command("#{PREFIX}.replace_file",
+                              :description => "Point a library added from one file at a newer file of the same " \
+                                              "library the user chooses in a native picker, keeping its id and label.",
+                              :refuses => REPLACE_REFUSES, :params => params, :result => result,
+                              :examples => [{ "provider_id" => "example" }], :approval => REPLACE,
+                              :precondition => ->(request) { configured_file(request.params.fetch("provider_id")) }) \
+                              do |request|
+          kinds, adapters, formats = kind_adapters(request.registry)
+          id = request.params.fetch("provider_id")
+          value = replace_path(id, request.approval.path, :adapters => adapters, :formats => formats)
+          refresh_sessions
+          value
+        end
+      end
+
+      # The stored setup of a library added from one file; a folder, or an id not configured, refuses.
+      def configured_file(id)
+        configuration = Setup.load.find { |row| row.fetch("id") == id }
+        unless configuration && !File.directory?(configuration.fetch("path"))
+          raise Error.new("library.provider_unavailable", "Choose a library added from one file.")
+        end
+
+        configuration
+      end
+
+      def replace_path(id, path, adapters:, formats:)
+        current = file_library(configured_file(id).fetch("path"), adapters, formats)
+        newer = file_library(path, adapters, formats)
+        unless current.fetch("id") == newer.fetch("id")
+          raise Error.new("library.identity_conflict", "The newer file holds a different library.")
+        end
+
+        Setup.replace_path(id, path)
+      rescue SystemCallError, IOError, EncodingError
+        raise Error.new("library.file_unreadable", "The library file could not be read."), :cause => nil
+      end
+
       def setup_state
         Library.object({ "state" => Library.described({ "type" => "string", "enum" => %w[readable unreadable] },
                                                       "unreadable when the stored setup fails to parse or " \
@@ -119,15 +170,17 @@ module PhComposer
         end
       end
 
+      # [wire kinds, adapter lookup, file formats] of the published registry.
       def kind_adapters(registry)
         adapters = registry.library_kinds.values.map(&:adapter)
-        [adapters.map(&:wire_kind), ->(kind) { adapters.find { |adapter| adapter.wire_kind == kind } }]
+        [adapters.map(&:wire_kind), ->(kind) { adapters.find { |adapter| adapter.wire_kind == kind } },
+         registry.library_file_formats.values]
       end
 
       # `fallback` is the label of the approved location the path came from, if any.
-      def add_path(path, kinds:, adapters:, fallback: nil)
+      def add_path(path, kinds:, adapters:, formats: [], fallback: nil)
         fallback ||= "Library folder #{Setup.load.length + 1}"
-        label = public_label(path, :kinds => kinds, :adapters => adapters, :fallback => fallback)
+        label = public_label(path, :kinds => kinds, :adapters => adapters, :formats => formats, :fallback => fallback)
         Setup.add_file(:id => Records::Identity.mint("library"), :label => label, :path => path)
       rescue SystemCallError, IOError, EncodingError
         raise Error.new("library.file_unreadable",
@@ -136,11 +189,11 @@ module PhComposer
 
       # A library file's own name, or for a folder that does not hold exactly one library, `fallback`:
       # never the folder's name, which a public result must not carry.
-      def public_label(path, kinds:, adapters:, fallback:)
+      def public_label(path, kinds:, adapters:, fallback:, formats: [])
         if File.directory?(path)
           # FileProvider owns aggregate bounds and skips unrelated malformed candidate files.
           provider = FileProvider.new(:id => "validation", :label => "Library", :path => path,
-                                      :kinds => kinds, :adapters => adapters)
+                                      :kinds => kinds, :adapters => adapters, :formats => formats)
           provider.list(kinds.first) unless kinds.empty?
           files = Dir.children(path).select { |name|
             File.extname(name).downcase == ".json" &&
@@ -149,17 +202,23 @@ module PhComposer
           return fallback unless files.length == 1
 
           begin
-            return file_label(File.join(path, files.first), adapters)
+            return file_label(File.join(path, files.first), adapters, formats)
           rescue Error
             return fallback
           end
         end
-        file_label(path, adapters)
+        file_label(path, adapters, formats)
       end
 
-      def file_label(path, adapters)
+      def file_label(path, adapters, formats)
+        file_library(path, adapters, formats).fetch("name")
+      end
+
+      # The `id` and `name` of the library one file holds, in the library format or a registered one.
+      def file_library(path, adapters, formats)
         text = File.open(path, "rb") { |file| file.read(LibraryFile::MAX_BYTES + 1) }
-        LibraryFile.parse(text, :adapters => adapters).fetch("library").fetch("name")
+        LibraryFile.read(text, :adapters => adapters, :formats => formats,
+                               :modified_at => File.mtime(path).utc.iso8601).fetch("library")
       end
 
       def refresh_sessions

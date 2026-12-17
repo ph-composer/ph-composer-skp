@@ -246,6 +246,28 @@ library id must also agree on its name.
 
 The provider refuses catalogs that exceed a limit.
 
+## Other file formats
+
+A feature can teach the file provider another file format, which it reads into this envelope in memory. A
+file or folder library then holds files of that format beside library files, and every read, comparison and
+copy treats their rows as it treats any other.
+
+PH-Composer reads a saved PH-Navigator project this way: the download of a saved version (Project JSON),
+schema 11, either the version itself or a full result that holds it. Its library id is `ph-navigator.`
+followed by the first 16 hex digits of the SHA-256 of the project number, so every download of one
+project is the same library, and the number itself is not readable in an exported library file. Its name is
+the project name. It holds every Material, Frame, Glazing and installation product of the project, used or
+not, and every Assembly and Window Type. An installation product is the project's default installation when
+its id is `apit_default` (`is_default`), and a Window Type element's perimeter edge with no installation of
+its own names that product. A Window Type has no `install_depth_m`, which PH-Navigator does not hold.
+
+A row the reader cannot translate is left out with a `library.row_semantic_invalid` note naming its kind and
+record id, and the rest load. Such rows include an Assembly or Window Type with no name, Layers whose
+order does not run 0, 1, 2 and so on, a Window Type element edge partly shared with another element, an
+installation product with no psi-value, and a Window Type whose edge names that product. A draft refuses the
+file as `library.format_invalid`, and so does a project with no project number. A schema other than 11
+refuses it as `library.schema_unsupported`.
+
 ## Copy and read back
 
 The configured file or folder path stays in per-machine setup. Public catalog results and copied

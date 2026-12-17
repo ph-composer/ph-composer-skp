@@ -141,6 +141,12 @@ library callback's projected engine now answers `identity`, which a Window Type 
 
 ### RI-03: the reader
 
+State: implemented in [PR #851](https://github.com/ph-composer/ph-composer-skp/pull/851). The reader keeps a row
+that names a product the file lacks, for RI-04 to show as `blocked` (RI-D22). `replace_file` reads the configured file
+again for its library id, so a configured file that is gone, or a folder library, refuses (RI-D21). The feature is
+`ph_composer.navigator_project` in `features/navigator_project/` (RI-D23). No runtime manifest change: the manifest pins
+panel and Python assets only.
+
 - New: the registration, its validation in `Declarations`, the feature, and `replace_file`.
 - Edit: `extension.rb` and the runtime manifest.
 - Tests: the script's synthetic project gives the same Assembly and Window Type values as the script; a full result and

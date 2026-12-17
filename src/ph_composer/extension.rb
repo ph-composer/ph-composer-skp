@@ -75,9 +75,11 @@ module PhComposer
     require_relative "features/mechanical/install"
     require_relative "features/piping/install"
     require_relative "features/ducting/install"
+    require_relative "features/navigator_project/install"
     unless const_defined?(:FEATURES)
       FEATURES = [Assemblies, BuildingVersions, Zones, Windows, Spaces, ThermalBridges, Shading, Climate, Project,
-                  Certification, FoundationInterface, Programs, Mechanical, Piping, Ducting].freeze
+                  Certification, FoundationInterface, Programs, Mechanical, Piping, NavigatorProject,
+                  Ducting].freeze
     end
 
     # Capabilities the foundation itself provides, registered through the same interface as a feature.

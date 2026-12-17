@@ -409,6 +409,8 @@ one base64 JSON value in SketchUp defaults, and inside the provider that reads t
 exceptions become code-only public failures; their text and causes do not enter results.
 
 The file provider reads the neutral envelope in [LIBRARY_FILE_FORMAT.md](../docs/LIBRARY_FILE_FORMAT.md).
+A registered file format (`feature.library_file_format`) reads another kind of file, such as a saved
+PH-Navigator project, into that envelope in memory before the same checks.
 It loads a single file or the immediate JSON files of a folder, with implemented bounds of 32 MiB
 per file, 64 MiB aggregate and 20,000 rows. Offline tests cover each limit and one above it. Admission validates wire schemas and omits
 undeclared fields before publishing a generation. Duplicate record ids withhold the affected

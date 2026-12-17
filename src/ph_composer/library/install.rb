@@ -70,7 +70,7 @@ module PhComposer
       feature.library_provider(FileProvider::PROVIDER_KIND, :contract_version => 1, :kinds => ["*"]) do |published|
         kinds = published.library_kinds.values.map { |row| row.adapter.wire_kind }
         adapters = ->(kind) { published.library_kinds.values.find { |row| row.adapter.wire_kind == kind }&.adapter }
-        Setup.file_providers(:kinds => kinds, :adapters => adapters)
+        Setup.file_providers(:kinds => kinds, :adapters => adapters, :formats => published.library_file_formats.values)
       end
       feature.query("#{FEATURE_ID}.providers", :description => "Configured libraries without transport addresses.",
                                                :refuses => Refuses::PROVIDERS,

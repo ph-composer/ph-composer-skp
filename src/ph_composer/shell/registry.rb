@@ -28,8 +28,8 @@ module PhComposer
     HASH_TABLES = %i[
       @features @queries @actions @view_commands @setup_commands @file_exports @record_kinds @reference_targets
       @extensions @snapshot_sections @export_contributors @reference_retargeters @transition_contributors
-      @proposal_participants @library_providers @library_kinds @colour_modes @colour_readouts @menu_items
-      @toolbar_items @codes @owners
+      @proposal_participants @library_providers @library_kinds @library_file_formats @colour_modes @colour_readouts
+      @menu_items @toolbar_items @codes @owners
     ].freeze
     ARRAY_TABLES = %i[@subscriptions @installed_batches @dictionaries].freeze
     Snapshot = Struct.new(:hashes, :arrays, :toolbar_items, keyword_init: true)
@@ -38,8 +38,8 @@ module PhComposer
                 :reference_targets, :extensions,
                 :snapshot_sections,
                 :export_contributors, :reference_retargeters, :transition_contributors, :proposal_participants,
-                :library_providers, :library_kinds, :colour_modes, :colour_readouts, :menu_items, :toolbar_items,
-                :codes, :subscriptions
+                :library_providers, :library_kinds, :library_file_formats, :colour_modes, :colour_readouts, :menu_items,
+                :toolbar_items, :codes, :subscriptions
     # Each batch `Registry.install` published, in order, so a new composition can install again what
     # another extension added (extension.rb, `compose`).
     attr_reader :installed_batches
@@ -208,6 +208,7 @@ module PhComposer
       publish_each(staging.declared_proposal_participants, @proposal_participants, :name)
       publish_each(staging.declared_library_providers, @library_providers, :name)
       publish_each(staging.declared_library_kinds, @library_kinds, :name)
+      publish_each(staging.declared_library_file_formats, @library_file_formats, :name)
       publish_each(staging.declared_colour_modes, @colour_modes, :name)
       publish_each(staging.declared_colour_readouts, @colour_readouts, :name)
       publish_each(staging.declared_menu_items, @menu_items, :name)
@@ -255,6 +256,7 @@ module PhComposer
       Declarations::ProposalParticipant => %i[name owner description params result examples refuses participants],
       Declarations::LibraryProvider => %i[name owner contract_version kinds lifecycle refuses],
       Declarations::LibraryKind => %i[name owner contract_version record_kind],
+      Declarations::LibraryFileFormat => %i[name owner contract_version label],
       Declarations::HostEventSubscription => %i[owner kind],
       Declarations::Code => %i[code owner description]
     }.freeze
@@ -310,7 +312,7 @@ module PhComposer
                   :declared_snapshot_sections,
                   :declared_export_contributors, :declared_reference_retargeters,
                   :declared_transition_contributors, :declared_proposal_participants,
-                  :declared_library_providers, :declared_library_kinds,
+                  :declared_library_providers, :declared_library_kinds, :declared_library_file_formats,
                   :declared_colour_modes, :declared_colour_readouts,
                   :declared_menu_items, :declared_toolbar_items, :declared_codes,
                   :declared_subscriptions, :owners, :named, :admitted_dictionaries
@@ -333,6 +335,7 @@ module PhComposer
         @declared_proposal_participants = []
         @declared_library_providers = []
         @declared_library_kinds = []
+        @declared_library_file_formats = []
         @declared_colour_modes = []
         @declared_colour_readouts = []
         @declared_menu_items = []
@@ -385,8 +388,9 @@ module PhComposer
       def declared_structs
         declared_features + declared_operations + declared_snapshot_sections + declared_export_contributors +
           declared_reference_retargeters + declared_transition_contributors + declared_proposal_participants +
-          declared_library_providers + declared_library_kinds + declared_colour_modes + declared_colour_readouts +
-          declared_menu_items + declared_toolbar_items + declared_codes + declared_subscriptions
+          declared_library_providers + declared_library_kinds + declared_library_file_formats +
+          declared_colour_modes + declared_colour_readouts + declared_menu_items +
+          declared_toolbar_items + declared_codes + declared_subscriptions
       end
 
       # Every operation the batch declared, of every kind a client can call.
@@ -593,6 +597,14 @@ module PhComposer
                                                     :contract_version => contract_version, :record_kind => record_kind,
                                                     :adapter => adapter)
         @staging.add(:declared_library_kinds, id, name, declaration)
+      end
+
+      # A file format the file provider reads besides the library envelope (Declarations::LibraryFileFormat).
+      def library_file_format(name, contract_version:, label:, detect:, read:)
+        declaration = Declarations::LibraryFileFormat.new(:name => name, :owner => id,
+                                                          :contract_version => contract_version, :label => label,
+                                                          :detect => detect, :read => read)
+        @staging.add(:declared_library_file_formats, id, name, declaration)
       end
 
       # Declares one code this feature raises under its own noun, such as `window.unhosted`. Codes are not
