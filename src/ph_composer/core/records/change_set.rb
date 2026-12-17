@@ -28,6 +28,7 @@ module PhComposer
         # Each staged write's position in @writes, by [kind, id], so `find` is a lookup however many are staged.
         @positions = {}
         @kinds = Hash.new { |positions, kind| positions[kind] = [] }
+        @restages = Hash.new(0)
         @refusal = nil
       end
 
@@ -83,6 +84,7 @@ module PhComposer
 
         @writes[index] = Write.new(:kind => @writes[index].kind, :id => @writes[index].id,
                                    :before => @writes[index].before, :after => DeepCopy.frozen(after)).freeze
+        @restages[@writes[index].kind] += 1
       end
 
       def delete(kind, before:)
@@ -94,9 +96,15 @@ module PhComposer
         index && @writes[index]
       end
 
-      # The staged writes of `kind`, in order.
-      def writes_of(kind)
-        @kinds.fetch(kind, []).map { |index| @writes[index] }
+      # The staged writes of `kind`, in order, from the `from`th on.
+      def writes_of(kind, from: 0)
+        @kinds.fetch(kind, []).drop(from).map { |index| @writes[index] }
+      end
+
+      # How many times `restage` has replaced a staged write of `kind`: a reader that keeps what it has seen of
+      # `writes_of` reads them all again when this moves.
+      def restages_of(kind)
+        @restages[kind]
       end
 
       def empty?

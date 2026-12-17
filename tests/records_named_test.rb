@@ -68,6 +68,41 @@ class RecordsNamedTest < PhComposerTestCase
     assert_equal [renamed], named("First"), "with no change set, the stored records alone"
   end
 
+  def test_a_restaged_write_moves_its_name
+    changes = R::ChangeSet.new
+    created = @engine.propose_create(NAMED.id, changes, :values => { "name" => "Draft" })
+    assert_equal [created], named("draft", changes)
+
+    changes.restage(NAMED.id, created, :after => changes.find(NAMED.id, created).after.merge("name" => "Final"))
+
+    assert_empty named("draft", changes)
+    assert_equal [created], named("final", changes)
+  end
+
+  def test_a_projection_reads_names_through_its_change_set
+    stored("tni_AAAAAAAAAAAA", "First")
+    changes = R::ChangeSet.new
+    projected = @engine.projected(changes, :writable_kinds => [NAMED.id], :refusal_code => "proposal.foreign_write")
+    created = projected.propose_create(NAMED.id, changes, :values => { "name" => "Second" })
+
+    assert_equal [created], projected.named(NAMED.id, "second").map { |row| row.fetch("id") }
+    assert_equal 1, projected.named(NAMED.id, "first").length
+    assert_raises(PhComposer::InternalError) { projected.named(NAMED.id, "first", :change_set => R::ChangeSet.new) }
+  end
+
+  def test_skip_unreadable_leaves_an_unreadable_record_out
+    NAMED.store.write(@model, { "id" => "tni_AAAAAAAAAAAA", "schema_version" => 1, "name" => "" })
+    stored("tni_BBBBBBBBBBBB", "Kept")
+    changes = R::ChangeSet.new
+    changes.put(NAMED.id, :before => nil, :after => { "id" => "tni_CCCCCCCCCCCC", "schema_version" => 1 })
+
+    assert_equal ["tni_BBBBBBBBBBBB"],
+                 @engine.named(NAMED.id, "kept", :change_set => changes, :skip_unreadable => true).map { |row|
+                   row.fetch("id")
+                 }
+    assert_equal "record.unreadable", assert_raises(PhComposer::CodedError) { named("kept", changes) }.code
+  end
+
   def test_an_unreadable_record_refuses_unless_the_change_set_stages_it_again
     broken = "tni_AAAAAAAAAAAA"
     NAMED.store.write(@model, { "id" => broken, "schema_version" => 1, "name" => "" })

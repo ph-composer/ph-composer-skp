@@ -102,8 +102,12 @@ module PhComposer
         record_changes.writes
       end
 
-      def writes_of(kind)
-        record_changes.writes_of(kind)
+      def writes_of(kind, from: 0)
+        record_changes.writes_of(kind, :from => from)
+      end
+
+      def restages_of(kind)
+        record_changes.restages_of(kind)
       end
 
       private

@@ -2934,8 +2934,8 @@ a hosted use check that fails at commit included. Each hosted use check must sti
 `Connection::Use::WINDOW_SECONDS`, so a hosted import must commit within that window of its first row. `created`
 counts the dependencies items brought too. An import's work grows with its row count, not its square
 ([#855](https://github.com/ph-composer/ph-composer-skp/issues/855)): each kind's local read is indexed once by id,
-source and label (`Library::Resolver::Locals`), and an owner checks a name through `named`, below, never a read of
-its whole kind.
+source and label (`Library::Resolver::Locals`), and each shipped kind's owner checks a name through `named`, below,
+rather than reading its whole kind for each row.
 Until several placed Window Types can be redrawn in one operation, the Windows replacement refuses a second Type
 whose change redraws its placed Windows when either is resized (`validation.failed`, "Import one resized Window
 Type at a time").
@@ -2947,7 +2947,8 @@ Its request's engine is `engine.projected(proposal, writable_kinds:, refusal_cod
 `find` refusing as the plain engine does (`target.not_found` for a record absent there, a staged
 delete included, `record.unreadable` for one that fails its kind; `named(kind_id, name)` gives the records holding
 a name, for `Records::Names.unique!`, reading the stored records once per proposal, since only `apply` writes
-them (`Records::NameIndex`)), and a write into another change set or to a kind its owner did not register refuses at once with
+them (`Records::NameIndex`; `skip_unreadable` leaves an unreadable record out, as Programs names are unique among
+readable ones)), and a write into another change set or to a kind its owner did not register refuses at once with
 `proposal.foreign_write`, as does any record write the callback stages directly into the proposal
 while it runs. A local read's projection accepts no write. After the callback returns,
 every write, step and finding staged before it must be unchanged; otherwise

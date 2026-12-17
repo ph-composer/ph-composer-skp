@@ -43,12 +43,14 @@ module PhComposer
       # `change_set` leaves them, as frozen rows of `id` and `name` for Names.unique!. Every record of the kind is
       # checked as `find` checks it, so an unreadable one refuses as a read of the whole kind does. Through one
       # change set the stored records are read once (NameIndex): an owner that checks a name for each record a
-      # proposal stages costs a lookup each time, not a read of the kind.
-      def named(kind_id, name, change_set: nil)
+      # proposal stages costs a lookup each time, not a read of the kind. `skip_unreadable` leaves an unreadable
+      # record out instead, for an owner whose names are unique among its readable records.
+      def named(kind_id, name, change_set: nil, skip_unreadable: false)
         kind = @catalog.kind(kind_id)
         index = change_set ? name_index(change_set) : NameIndex.new(nil)
         index.named(kind, name, :ids => -> { ids(kind_id) }, :read => ->(id) { read(kind, id) },
-                                :check => ->(id, record) { checked(kind, id, record) })
+                                :check => ->(id, record) { checked(kind, id, record) },
+                                :skip_unreadable => skip_unreadable)
       end
 
       # The part of a stored record that `part_ids` names (Records::Part), as a detached object, or a
@@ -244,6 +246,7 @@ module PhComposer
       # ---------------------------------------------------------------- writes
 
       def apply(change_set)
+        @name_index = nil
         live_scope = @scope.kind == :active && @scope.state == :root ? Scope.active(@model) : @scope
         change_set.writes.each do |write|
           kind = @catalog.kind(write.kind)

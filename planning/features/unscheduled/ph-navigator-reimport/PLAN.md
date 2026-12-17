@@ -167,7 +167,8 @@ grows with the square of the row count ([#855](https://github.com/ph-composer/ph
 bounds a hosted import by its 5 s use window. [PR #861](https://github.com/ph-composer/ph-composer-skp/pull/861) makes it linear: owners check a name
 through `Records::Engine#named`, which reads the stored records once per proposal; callback snapshots keep the frozen
 writes; a kind's local read is indexed once (`Resolver::Locals`); a compare counts uses once. 300 Materials: import
-0.19 s, replace 0.34 s; 1000 (cap lifted): 0.95 s and 1.60 s; 300 Assemblies: 0.74 s and 1.66 s. The Programs replacements write only the fields a row gives too
+0.16 s, replace 0.31 s; 1000 (cap lifted): 0.65 s and 1.18 s; 300 Assemblies: 0.73 s and 1.56 s; 300 Schedules:
+0.40 s and 0.69 s. The Programs replacements write only the fields a row gives too
 ([#854](https://github.com/ph-composer/ph-composer-skp/issues/854), closed by this PR).
 
 - New: `library/{import_plan,import}.rb` and schemas.
