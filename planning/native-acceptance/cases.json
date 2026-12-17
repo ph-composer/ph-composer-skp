@@ -6409,6 +6409,22 @@
         "src/ph_composer/features/programs/program_export.rb",
         "src/ph_composer/features/spaces/extension_staging.rb"
       ]
+    },
+    {
+      "id": "MF06",
+      "label": "Multifamily loads export: on MF01's model, ph_composer.programs.export_preflight has no programs.multifamily_ row, and the METr export's Segment case holds no lHomeDev row of tHdev 13 to 16 and the three loads once each as tHdev 17 and 18 of quantity 1 with their kWh in enDrU1; clearing the corridor's type gives programs.multifamily_common_area_missing and lowers interior lighting by the corridor's share",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/multifamily-loads/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/programs/multifamily/export_loads.rb",
+        "src/ph_composer/features/programs/export_plan.rb",
+        "src/ph_composer/features/programs/program_export.rb",
+        "src/ph_composer/features/programs/export_preflight.rb",
+        "src/ph_composer/features/programs/program_report.rb",
+        "src/ph_composer/features/spaces/export.rb",
+        "src/ph_composer/python/ph_composer_translation/program_sections.py"
+      ]
     }
   ]
 }

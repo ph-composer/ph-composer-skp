@@ -1,7 +1,7 @@
 # Multifamily lighting and plug loads: build plan
 
 DATE: 2026-12-16
-STATUS: In progress. MF-01 built (see README); MF-02 and MF-03 not started
+STATUS: In progress. MF-01 and MF-02 built (see README); MF-03 not started
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 
@@ -152,6 +152,10 @@ private test ran one case, the v24.0.2 workbook's own saved sample, and matched 
 
 ### MF-02: the export
 
+State: [PR #840](https://github.com/ph-composer/ph-composer-skp/pull/840). Changes from this plan are MF-C4 to MF-C7 in DECISIONS.md: the rooms section goes to 4 and the set
+points section, which carries the report's rows, to 3. The pure part is `multifamily/export_loads.rb`. The six cases
+ran on PHX 1.61.26 and honeybee-ph 1.33.89, the current pins, with the plan's results; nothing upstream changed.
+
 - Edit: `export_plan.rb`, `program_export.rb`, `export_preflight.rb`, `program_report.rb`, `program_sections.py`,
   `features/spaces/export.rb` (the projection), the runtime manifest.
 - Ruby tests: each check in the PRD; the four device types gone and the appliances kept; the Set unchanged; a
@@ -188,6 +192,7 @@ Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. Al
 | MF03 | MF-03 | Change a Dwelling's bedrooms and a corridor's floor: blank results follow, a typed one stays | SketchUp, panel |
 | MF04 | MF-03 | Copy for the workbook, paste into a private copy, and the results agree | SketchUp, Excel, private workbook |
 | MF05 | MF-03 | Import the METr file: the loads show once with their kWh, and the case total includes them | SketchUp, METr |
+| MF06 | MF-02 | Bridge: on MF01's model, the preflight has no multifamily warning, and the METr export holds the three loads once on the Segment's first Zone and no single-family row | SketchUp, bridge only |
 
 ## Done when
 
