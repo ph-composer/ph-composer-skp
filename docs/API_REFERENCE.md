@@ -8787,6 +8787,30 @@ Values:
     "adjacency": {
       "type": "object",
       "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+    },
+    "grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+      "properties": {
+        "exempt": {
+          "type": "boolean",
+          "enum": [
+            true
+          ]
+        },
+        "cut_id": {
+          "type": "string",
+          "pattern": "^grc_[A-Za-z0-9]{12}$"
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "above",
+            "below"
+          ]
+        }
+      }
     }
   }
 }
@@ -65243,6 +65267,30 @@ Result:
               "adjacency": {
                 "type": "object",
                 "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+              },
+              "grade": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+                "properties": {
+                  "exempt": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^grc_[A-Za-z0-9]{12}$"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "above",
+                      "below"
+                    ]
+                  }
+                }
               }
             },
             "description": "Empty for a Face with no record."
@@ -66430,6 +66478,30 @@ Result:
               "adjacency": {
                 "type": "object",
                 "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+              },
+              "grade": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+                "properties": {
+                  "exempt": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^grc_[A-Za-z0-9]{12}$"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "above",
+                      "below"
+                    ]
+                  }
+                }
               }
             },
             "description": "Empty for a Face with no record."
@@ -66526,7 +66598,8 @@ Params:
           "attached_zone_id",
           "assembly_id",
           "assembly_reversed",
-          "adjacency"
+          "adjacency",
+          "grade"
         ]
       },
       "description": "Project each row to these values; the whole row when absent."
@@ -66650,6 +66723,30 @@ Result:
               "adjacency": {
                 "type": "object",
                 "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+              },
+              "grade": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+                "properties": {
+                  "exempt": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^grc_[A-Za-z0-9]{12}$"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "above",
+                      "below"
+                    ]
+                  }
+                }
               }
             },
             "description": "Empty for a Face with no record."
@@ -66971,6 +67068,30 @@ Result:
               "adjacency": {
                 "type": "object",
                 "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+              },
+              "grade": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+                "properties": {
+                  "exempt": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^grc_[A-Za-z0-9]{12}$"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "above",
+                      "below"
+                    ]
+                  }
+                }
               }
             }
           }
@@ -67131,6 +67252,520 @@ Example params:
 
 ```json
 {}
+```
+
+### `ph_composer.zones.grade.get`
+
+The grade last used to split walls, and any saved surface path that no longer names what it did. Owner: `ph_composer.zones`.
+
+Refuses: `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grade",
+    "missing"
+  ],
+  "properties": {
+    "grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "height_m",
+        "surface_paths"
+      ],
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "height",
+            "surface"
+          ],
+          "description": "Which grade was last used; null before the first split."
+        },
+        "height_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "m",
+          "description": "The height on the SketchUp blue axis; only with height."
+        },
+        "surface_paths": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1
+          },
+          "description": "The selected surface's root-to-entity persistent-id paths; only with surface."
+        }
+      },
+      "description": "The grade last used."
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "minItems": 1
+      },
+      "description": "Saved surface paths that no longer name what they did: select the surface again."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.zones.grade.plan`
+
+For a grade, which Outdoors and Ground walls would be cut, made wholly Ground or Outdoors, or left whole and why: a summary of every wall and a page of them. Reads only. Owner: `ph_composer.zones`.
+
+Refuses: `face.outside_envelope`, `geometry.invalid`, `grade.surface_invalid`, `grade.surface_too_large`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grade"
+  ],
+  "properties": {
+    "grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "height_m": {
+          "type": "number",
+          "x-unit": "m",
+          "description": "A flat grade: its height on the SketchUp blue axis."
+        },
+        "surface": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1
+          },
+          "description": "A drawn grade: the root-to-entity persistent-id paths of the Faces, Groups or components the user selected, outside every Zone."
+        }
+      },
+      "description": "The grade: exactly one of height_m or surface."
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "description": "The checked Zones; every Zone when absent or empty."
+    },
+    "exempt": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls to leave out, whole and Outdoors, beside those left out before."
+    },
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls left out before to take back."
+    },
+    "limit": {
+      "type": "number",
+      "description": "Page size, 1 to 500; 100 when absent."
+    },
+    "cursor": {
+      "type": "string",
+      "description": "next_cursor from the previous page of the same query and filter."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "walls",
+    "next_cursor",
+    "total"
+  ],
+  "properties": {
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cut",
+        "ground",
+        "outdoors",
+        "exempt",
+        "left",
+        "boundary_changes",
+        "ground_wall_area_m2",
+        "unclassified",
+        "floors_below",
+        "floors_below_total"
+      ],
+      "properties": {
+        "cut": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ground": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outdoors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exempt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "left": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "boundary_changes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Walls wholly Ground, wholly Outdoors or left out whose boundary changes."
+        },
+        "ground_wall_area_m2": {
+          "type": "number",
+          "x-unit": "m2",
+          "description": "Ground wall area after the split, in these Zones."
+        },
+        "unclassified": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Faces in these Zones with no type or boundary, skipped."
+        },
+        "floors_below": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "description": "Outdoors Floors wholly below grade, which the split does not change; the first 50."
+        },
+        "floors_below_total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "Every wall, not only this page."
+    },
+    "walls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "zone_name",
+          "result",
+          "changes",
+          "reason",
+          "below_area_m2",
+          "above_area_m2",
+          "line_m"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "zone_name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "cut",
+              "ground",
+              "outdoors",
+              "exempt",
+              "left"
+            ],
+            "description": "cut: Ground below the line and Outdoors above it. ground, outdoors: the whole wall. exempt: left out, whole and Outdoors. left: left whole, with the reason."
+          },
+          "changes": {
+            "type": "boolean",
+            "description": "Whether a split would change this wall."
+          },
+          "reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why the wall is left whole; null otherwise."
+          },
+          "below_area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m2",
+            "description": "The area below the line; null where there is no line."
+          },
+          "above_area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m2",
+            "description": "The area above the line; null where there is no line."
+          },
+          "line_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m",
+            "description": "The length of the cut; null where there is no line."
+          }
+        }
+      },
+      "description": "One page of walls in path order."
+    },
+    "next_cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pass back as cursor for the next page; null on the last page."
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Rows matching the filter, on every page."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "grade": {
+    "height_m": 0.9
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "grade": {
+    "surface": [
+      [
+        1500
+      ]
+    ]
+  },
+  "zones": [
+    {
+      "zone_id": "zon_Ab12Cd34Ef56",
+      "zone_path": [
+        1201
+      ]
+    }
+  ]
+}
 ```
 
 ### `ph_composer.zones.inventory`
@@ -127921,6 +128556,30 @@ Params:
               "adjacency": {
                 "type": "object",
                 "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+              },
+              "grade": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+                "properties": {
+                  "exempt": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^grc_[A-Za-z0-9]{12}$"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "above",
+                      "below"
+                    ]
+                  }
+                }
               }
             }
           }
@@ -128172,6 +128831,30 @@ Params:
         "adjacency": {
           "type": "object",
           "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+        },
+        "grade": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+          "properties": {
+            "exempt": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "cut_id": {
+              "type": "string",
+              "pattern": "^grc_[A-Za-z0-9]{12}$"
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "above",
+                "below"
+              ]
+            }
+          }
         }
       },
       "description": "The values last read for every target; a change refuses."
@@ -128875,6 +129558,30 @@ Params:
         "adjacency": {
           "type": "object",
           "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+        },
+        "grade": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+          "properties": {
+            "exempt": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "cut_id": {
+              "type": "string",
+              "pattern": "^grc_[A-Za-z0-9]{12}$"
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "above",
+                "below"
+              ]
+            }
+          }
         }
       },
       "description": "The values last read for every target; a change refuses."
@@ -140837,6 +141544,14 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `face.wrong_zone` | A Face is contained by more than one Zone. |
 | `gesture.retirement_conflict` | One gesture would retire the same Face's pair two different ways. |
 | `gesture.too_large` | The gesture selects more Faces than one edit may change. |
+| `grade.component_below` | A glued component, such as a Window, reaches below grade, so the wall is left whole. |
+| `grade.surface_ambiguous` | The grade surface has two heights at a wall, so the wall is left whole. |
+| `grade.surface_invalid` | The grade surface is empty, inside or holding a Zone, or has only upright Faces. |
+| `grade.surface_missing` | The grade surface does not reach a wall, so the wall is left whole. |
+| `grade.surface_too_large` | The grade surface has more triangles than one run reads. |
+| `grade.touches_zone` | A wall touches another Zone, so it is left whole until Solve has run. |
+| `grade.wall_hole` | The grade crosses a hole in a wall, so the wall is left whole. |
+| `grade.wall_leans` | A wall leans and the grade is a drawn surface, so the wall is left whole. |
 | `zone.component` | A Zone record sits on a component, as Make Component leaves it, so it is not read as a Zone; Undo, or explode the component and restore the Zone. |
 | `zone.identity_in_use` | The Zone being restored is already in the Model. |
 | `zone.identity_unique` | The Zone's identity is already unique; there is nothing to repair. |
@@ -141015,3 +141730,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.156 | 2026-12-17 | The certification payload may hold the Phius performance limits: limits_from (entered or climate_data), four space conditioning limits in SI, a source energy limit per person or per floor area, and a note for each; ph_composer.certification.segment.get answers limits; certification.export.segments (version 4) carries them to METr and WUFI-Passive; the export preflight warns certification.limits_not_entered and certification.limits_calculated. |
 | 1.157 | 2026-12-17 | ph_composer.programs.common_areas.list also answers each Space's zone_path and defaults, each Zone occurrence's status and sums and each Building Segment's sums, and is the snapshot section ph_composer.programs.common_areas; ph_composer.programs.multifamily_loads.get answers automatic_method. |
 | 1.158 | 2026-12-17 | Photovoltaic Arrays: the kind ph_composer.mechanical.photovoltaic (pva_) with capacity_kw, annual_production_kwh and utilization_factor, each blank until typed; the Building Segment extension ph_composer.mechanical.segment_photovoltaics; ph_composer.mechanical.photovoltaics.list, all (also the snapshot section), create, update, duplicate, delete and assign; the export section mechanical.export.photovoltaics; and the mechanical preflight warnings mechanical.pv_incomplete, pv_capacity_missing and pv_unassigned and the blocking mechanical.pv_across_segments. |
+| 1.159 | 2026-12-17 | Split walls at grade, the read: ph_composer.zones.grade.plan answers which Outdoors and Ground walls a height or a selected surface would cut, make wholly Ground or Outdoors, or leave whole and why, with a summary and a page of walls; ph_composer.zones.grade.get answers the saved grade. The Face value grade and the codes grade.*. |
