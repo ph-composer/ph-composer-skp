@@ -235,6 +235,22 @@ class LibraryRegistrationTest < PhComposerTestCase
     end).map(&:code), "registration.schema_invalid"
   end
 
+  def test_a_file_format_needs_version_one_a_label_and_callable_detect_and_read
+    format = ->(**values) do
+      feature do |scope|
+        scope.library_file_format("test.library.format", **{ :contract_version => 1, :label => "Synthetic format",
+                                                             :detect => ->(_document) { false },
+                                                             :read => ->(_document, **) { {} } }.merge(values))
+      end
+    end
+    [{ :contract_version => 2 }, { :label => " " }, { :detect => nil }, { :read => "read" }].each do |values|
+      assert(refused(format.call(**values)).any? { |item| item.subject == "test.library.format" }, values.inspect)
+    end
+    Registry.install([format.call])
+    assert_equal "Synthetic format", Registry.current.library_file_formats.fetch("test.library.format").label
+    assert Registry.current.library_file_formats.fetch("test.library.format").frozen?
+  end
+
   def test_adapter_schemas_pure_methods_and_callbacks_are_validated
     mutations = [->(a) { a.wire_schema = nil }, ->(a) { a.mapped_schema = { "type" => "array" } },
                  ->(a) { a.map = nil }, ->(a) { a.reverse = false }, ->(a) { a.fingerprint = "digest" },

@@ -48,6 +48,12 @@ module PhComposer
         save(rows + [{ "id" => id, "label" => label, "path" => path }])
       end
 
+      # Points the configured library `id` at `path`, keeping its id and label.
+      def replace_path(id, path)
+        rows = load.map { |row| row.fetch("id") == id ? row.merge("path" => path) : row }
+        save(rows)
+      end
+
       def remove(id)
         save(load.reject { |row| row.fetch("id") == id })
       end
@@ -58,21 +64,23 @@ module PhComposer
                            })
       end
 
-      def file_providers(kinds:, adapters:)
+      def file_providers(kinds:, adapters:, formats: [])
         load.map do |configuration|
           FileProvider.new(:id => configuration.fetch("id"), :label => configuration.fetch("label"),
-                           :path => configuration.fetch("path"), :kinds => kinds, :adapters => adapters)
+                           :path => configuration.fetch("path"), :kinds => kinds, :adapters => adapters,
+                           :formats => formats)
         end
       end
 
-      def provider(id, kinds:, adapters:)
+      def provider(id, kinds:, adapters:, formats: [])
         configuration = load.find { |row| row.fetch("id") == id }
         unless configuration
           raise Error.new("library.provider_unavailable", "The configured library provider is unavailable.")
         end
 
         FileProvider.new(:id => configuration.fetch("id"), :label => configuration.fetch("label"),
-                         :path => configuration.fetch("path"), :kinds => kinds, :adapters => adapters)
+                         :path => configuration.fetch("path"), :kinds => kinds, :adapters => adapters,
+                         :formats => formats)
       end
 
       def stored

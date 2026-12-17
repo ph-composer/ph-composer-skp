@@ -615,8 +615,8 @@ is given against the file as it is when the user answers. A library export's res
 afterwards while the file is unchanged. No receipt is kept for a lost reply: the caller compares the
 destination's state with the one it reviewed.
 
-Five operations take a location today: `ph_composer.library.export_file`,
-`ph_composer.library.providers.add_file` and `.providers.add_folder`, and
+Six operations take a location today: `ph_composer.library.export_file`,
+`ph_composer.library.providers.add_file`, `.providers.add_folder` and `.providers.replace_file`, and
 `ph_composer.climate.folders.add` and `.folders.locate`, which keep the folder in this computer's
 settings file and answer only its display location; the HBJSON export task takes one too. The path
 never appears in params or a log, nor in a result or outcome but one: once an HBJSON
@@ -1246,7 +1246,8 @@ The following public operations have panel-closed walkthroughs.
   `load` reads a configured provider into the session catalog and `providers.remove` removes one,
   both under the `setup` grant. When `providers.setup_state` reports this machine's stored setup
   `unreadable`, adding or removing a provider refuses with `library.setup_unreadable` until
-  `providers.reset` clears it. Adding a provider (`providers.add_file`, `providers.add_folder`) and `export_file`
+  `providers.reset` clears it. Adding a provider (`providers.add_file`, `providers.add_folder`), pointing one at
+  a newer file of the same library (`providers.replace_file`, which keeps its id and label) and `export_file`
   need a location only the user can choose: the panel and the Libraries menu ask for it, and any
   other caller passes the id of a location the user approved (see "Locations only the user can
   choose"). `export_preview` with `location` reports what that destination holds.

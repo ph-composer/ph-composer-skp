@@ -886,6 +886,7 @@ module PhComposer
       def diagnostics
         check_library_kinds
         check_library_providers
+        check_library_file_formats
         @diagnostics
       end
 
@@ -1052,6 +1053,17 @@ module PhComposer
           (kinds - known).each do |kind|
             add("registration.missing_dependency", item.owner, item.name,
                 "#{item.name} serves #{kind}, which has no registered adapter.", kind)
+          end
+        end
+      end
+
+      # Contract version 1, a nonblank label, and callable `detect` and `read`.
+      def check_library_file_formats
+        @staging.declared_library_file_formats.each do |item|
+          check_library_version(item, "contract", item.contract_version)
+          problem(item, "needs a nonblank label") unless text?(item.label)
+          %i[detect read].each do |part|
+            problem(item, "needs callable #{part}") unless item[part].respond_to?(:call)
           end
         end
       end
