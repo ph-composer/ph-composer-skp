@@ -420,6 +420,11 @@ class HeatPumpRecord:
     def read(cls, raw: Mapping[str, object]) -> HeatPumpRecord:
         identifier = as_text(raw.get("id"), "heat pump id")
         label = f"heat pump {identifier}"
+        cooling = RecirculationValues.read(raw.get("cooling"), f"{label} cooling")
+        dehumidification = DehumidificationValues.read(raw.get("dehumidification"), f"{label} dehumidification")
+        # PHX reads a heat pump with any cooling part used as one that covers all of the cooling.
+        if dehumidification.used and not cooling.used:
+            raise RecordError(f"{label} dehumidification is used, but the heat pump does not cool")
         return cls(
             identifier,
             as_text(raw.get("zone_id"), f"{label} zone_id"),
@@ -431,8 +436,8 @@ class HeatPumpRecord:
             as_number(raw.get("ambient_temp_1_c"), f"{label} ambient_temp_1_c"),
             positive(raw.get("cop_2"), f"{label} cop_2"),
             as_number(raw.get("ambient_temp_2_c"), f"{label} ambient_temp_2_c"),
-            RecirculationValues.read(raw.get("cooling"), f"{label} cooling"),
-            DehumidificationValues.read(raw.get("dehumidification"), f"{label} dehumidification"),
+            cooling,
+            dehumidification,
         )
 
 

@@ -153,14 +153,16 @@ def test_two_rooms_translated_unequal_under_one_identifier_fail_conformance_on_t
         HeatPumpSection().conformance(reloaded(result), result[HEAT_PUMP_SECTION_ID])
 
 
-def test_a_blend_that_does_not_cool_writes_no_recirculation() -> None:
+def test_a_blend_that_does_not_cool_writes_no_recirculation_or_dehumidification() -> None:
     value = document()
     for record in records(value):
         record["cooling"].update(used=False, capacity_kw=0.0, flow_rate_m3_hr=0.0, annual_cop=0.0)
+        record["dehumidification"]["used"] = False
     result = run(value)
     assert result["summary"]["publishable"] is True, result["findings"]
     for systems in heat_pumps(result).values():
         assert systems[0].cooling_params.recirculation.used is False
+        assert systems[0].cooling_params.dehumidification.used is False
 
 
 @pytest.mark.parametrize(
@@ -170,6 +172,7 @@ def test_a_blend_that_does_not_cool_writes_no_recirculation() -> None:
         (("percent_coverage",), 1.5, "percent_coverage"),
         (("cooling", "capacity_kw"), -1.0, "capacity_kw"),
         (("cooling", "used"), "yes", "used"),
+        (("cooling", "used"), False, "dehumidification is used, but the heat pump does not cool"),
         (("dehumidification", "annual_cop"), 0.0, "dehumidification annual_cop"),
         (("segment",), "", "segment"),
     ],
