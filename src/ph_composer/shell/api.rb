@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 158
+    MINOR = 159
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -968,7 +968,10 @@ module PhComposer
                     "list, all (also the snapshot section), create, update, duplicate, delete and assign; the export " \
                     "section mechanical.export.photovoltaics; and the mechanical preflight warnings " \
                     "mechanical.pv_incomplete, pv_capacity_missing and pv_unassigned and the blocking " \
-                    "mechanical.pv_across_segments." }
+                    "mechanical.pv_across_segments." },
+      { "minor" => 159, "date" => "2026-12-17",
+        "change" => "ph_composer.mechanical.locate takes photovoltaic_ids, and a mechanical preflight row about a " \
+                    "readable photovoltaic Array carries locate with it, opening the panel's Photovoltaics table." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

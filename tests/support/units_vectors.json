@@ -39,5 +39,6 @@
   { "quantity": "load_per_area", "canonical_unit": "w_m2", "canonical_value": 10.0, "expected_ip_value": 3.169983306281505, "tolerance": 1e-9 },
   { "quantity": "energy_per_person", "canonical_unit": "kwh_person_yr", "canonical_value": 4200.0, "expected_ip_value": 4200.0, "tolerance": 1e-12 },
   { "quantity": "electricity_per_area", "canonical_unit": "kwh_m2", "canonical_value": 105.48, "expected_ip_value": 9.7994126592, "tolerance": 1e-9 },
-  { "quantity": "annual_energy", "canonical_unit": "kwh", "canonical_value": 18400.0, "expected_ip_value": 18400.0, "tolerance": 1e-12 }
+  { "quantity": "annual_energy", "canonical_unit": "kwh", "canonical_value": 18400.0, "expected_ip_value": 18400.0, "tolerance": 1e-12 },
+  { "quantity": "electric_capacity", "canonical_unit": "kw", "canonical_value": 8.4, "expected_ip_value": 8.4, "tolerance": 1e-12 }
 ]

@@ -26,8 +26,9 @@
   color: var(--warning-ink); }
 .mech-zone-chip.is-more { background: transparent; box-shadow: none; color: var(--muted); }
 
-/* Supply and extract: a number under the header's unit; amber across both cells while out of balance. */
-.phc-workspace .phc-table td.mech-balance { text-align: right; }
+/* Supply and extract, and an Array's credited production: a number under the header's unit; amber across supply
+   and extract while out of balance. */
+.phc-workspace .phc-table td.mech-balance, .phc-workspace .phc-table td.mech-credited { text-align: right; }
 .phc-workspace .phc-table td.mech-balance.is-imbalanced { background: var(--warning-surface);
   color: var(--warning-ink); }
 .mech-muted { color: var(--muted); }

@@ -482,7 +482,7 @@ Hot water flow stays in L/h per m².
 ## Add Ventilators and choose the Zones they serve
 
 1. Use the **Mechanical** tab. Its subtabs are the systems a model carries, **Ventilation**, **Heat Pumps**,
-   **Hot Water**, **Pumps**, **Fans** and **Electric Heating**, and the pills beneath them pick one table of that system. The
+   **Hot Water**, **Pumps**, **Fans**, **Electric Heating** and **Photovoltaics**, and the pills beneath them pick one table of that system. The
    tab remembers the subtab and table you last used on this computer.
 2. **+ New Ventilator** asks for a Tag; every other value starts at its default (0.55 Wh/m³, frost
    protection on below -5 °C, in conditioned space). Edit any value in its cell: Enter or leaving the cell
@@ -638,6 +638,25 @@ Hot water flow stays in L/h per m².
 3. Click a row's **Serves** cell to choose its Zones, as for a Ventilator. A Zone may have several
    heaters, so assigning one never replaces another; unchecking a Zone takes only this heater off it.
 4. Deleting a heater that serves Zones asks which heater takes its place on them, or clears it from them.
+
+## Add photovoltaics
+
+1. Use **Mechanical > Photovoltaics**. Its pill is **Arrays**.
+2. **+ New Array** asks for a Tag. A new array goes to the Model's default Building Segment, or to none while
+   the Model has no Zone yet. Its other values start blank.
+3. Choose its **Building Segment**, the Segment that gets its production, in the row. An array belongs to one
+   Segment: choosing another moves it, and **None** takes it out. When one array serves two Segments, enter
+   two arrays and divide the production between them.
+4. Enter its **Capacity** in kW, its **Annual production** in kWh a year (the yearly total from PVWatts,
+   before any factor; keep the PVWatts report, as Phius asks for it) and its **Utilization factor** in percent.
+   For Phius CORE non-residential use 75%, or the factor Phius gave you, and for ZERO on-site 100%. For CORE
+   residential, enter the result of Phius's PV utilization calculator, then choose that option for the device
+   in METr. **Credited** shows the production times the factor.
+5. A value the export needs is amber until you enter it: an array with no production above 0 or no factor,
+   or in no Building Segment with an exported Zone, is left out of the export. A blank capacity is noted, and
+   the array still exports.
+6. Duplicating an array puts the copy in the same Segment. Deleting one takes it out of its Segment in the
+   same Undo step.
 
 ## Draw hot water piping
 

@@ -81,7 +81,17 @@ class MechanicalPhotovoltaicExportTest < PhComposerTestCase
     rows = preflight_rows
     assert_equal notes(extraction).sort, rows.map { |row| row.values_at("code", "object_id") }.sort
     assert(rows.none? { |row| row.fetch("blocks_export") })
-    refute rows.find { |row| row.fetch("object_id") == loose }.key?("locate"), "no table shows Arrays yet"
+    assert_equal({ "name" => M::Locate::NAME, "params" => { "photovoltaic_ids" => [loose] } },
+                 rows.find { |row| row.fetch("object_id") == loose }.fetch("locate"))
+  end
+
+  def test_the_locate_command_opens_the_arrays_table_narrowed_to_the_named_array
+    reference
+    opened = []
+    @session.define_singleton_method(:open_in_panel) { |owner, intent| opened << [owner, intent] }
+    roof = @ids.fetch("Roof south")
+    completed(API.view(:context => @context, :name => M::Locate::NAME, :params => { "photovoltaic_ids" => [roof] }))
+    assert_equal [["ph_composer.mechanical", { "photovoltaic_ids" => [roof] }]], opened
   end
 
   def test_a_segment_whose_zones_are_all_left_out_leaves_its_arrays_unassigned

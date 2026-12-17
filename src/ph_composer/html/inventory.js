@@ -8,7 +8,8 @@
  * `config.defaultWidths` ({ field: px }) adds or replaces a column's starting width; `config.stickyWidths`
  * ({ field: px }) keeps those identity columns pinned beside Actions while the table scrolls sideways.
  * `config.search(record)` is the text the search field matches, and `config.placeholder` says what it is; both
- * default to the record's name and notes.
+ * default to the record's name and notes. `config.header(th, field)`, when given, finishes a column's header cell
+ * (table.js), as for a column's help tooltip.
  * `config.optionalColumns` ([[field, label]]) are columns the user may hide from a Columns menu in the control
  * row; `config.hiddenColumns` ({ field: true }) is the session state that holds which are hidden, owned by the
  * feature so a rebuilt view keeps it. A held cell draft keeps every column where it is, and hiding a column clears
@@ -236,7 +237,7 @@ function (request, snapshot, ui, tables, viewControls, RecordEdits, Grid, units,
         var reason = self.guard();
         if (reason) config.notice(reason);
         else self.controls.toggleGroup(key);
-      }, actions: config.actions, action: config.actionFor, actionsCell: config.actionsCell,
+      }, actions: config.actions, action: config.actionFor, actionsCell: config.actionsCell, header: config.header,
       cell: function (td, row, field, value) {
         if (config.cell && config.cell(td, row, field, value)) return true;
         if (!self.edits.render(td, row, field)) return false;

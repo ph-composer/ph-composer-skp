@@ -6538,6 +6538,41 @@
         "src/ph_composer/features/mechanical/photovoltaic_export.rb",
         "src/ph_composer/python/ph_composer_translation/mechanical_sections.py"
       ]
+    },
+    {
+      "id": "PV02",
+      "label": "Photovoltaics panel: Mechanical > Photovoltaics > Arrays, + New Array goes to the default Building Segment; type its capacity, production and factor, see Credited; one Undo removes the last value and Redo restores it; delete the Array's Building Segment and see its Segment cell amber with mechanical.pv_unassigned and the Export tab's row, whose Locate opens the table narrowed to it",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/photovoltaics/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/mechanical/photovoltaics.js",
+        "src/ph_composer/features/mechanical/declarations/photovoltaics.rb",
+        "src/ph_composer/features/mechanical/segment/photovoltaics.rb"
+      ]
+    },
+    {
+      "id": "PV03",
+      "label": "Photovoltaics panel: Duplicate an Array (the copy joins its Segment's list) and Delete another (it leaves the list), each one Undo step; choose another Building Segment in place; save, close and reopen the model and the table and the Segments' lists read the same",
+      "mode": "mixed",
+      "authority": "planning/features/unscheduled/photovoltaics/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/html/features/mechanical/photovoltaics.js",
+        "src/ph_composer/features/mechanical/declarations/photovoltaics.rb",
+        "src/ph_composer/features/mechanical/segment/photovoltaics.rb"
+      ]
+    },
+    {
+      "id": "PV04",
+      "label": "METr import of a photovoltaics export: one Photovoltaic / RES device per Array in its Segment's case with the typed kW, production and factor; it calculates and the source energy drops. Include an Array with no capacity; if METr refuses it, a blank capacity leaves the Array out",
+      "mode": "native",
+      "authority": "planning/features/unscheduled/photovoltaics/PLAN.md",
+      "native_control_required": true,
+      "paths": [
+        "src/ph_composer/features/mechanical/photovoltaic_export.rb",
+        "src/ph_composer/python/ph_composer_translation/mechanical_sections.py"
+      ]
     }
   ]
 }

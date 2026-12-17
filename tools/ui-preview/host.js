@@ -99,6 +99,10 @@
     this.mechanical.pumps = this.mechanical.pumps || { pumps: [], serves: {} };
     // The Fans and each Zone's list of them.
     this.mechanical.fans = this.mechanical.fans || { fans: [], serves: {} };
+    // The photovoltaic Arrays and each Building Segment's list of them; a check sets `refuseAssign` to a message to
+    // see an assign refused.
+    this.mechanical.photovoltaics = this.mechanical.photovoltaics || { arrays: [], segments: {},
+      refuseAssign: null };
     // Hot water piping: the Pipe Types, the selected lines, the Piping groups and the schedule's runs and Systems.
     this.piping = JSON.parse(JSON.stringify(settings.piping || { types: [], selected: [], groups: [], runs: [],
       systems: [] }));
@@ -294,6 +298,8 @@
           unreadable: [] } },
         [MECHANICAL + "pumps"]: { status: "completed", value: { records: this.pumpRows(), unreadable: [] } },
         [MECHANICAL + "fans"]: { status: "completed", value: { records: this.fanRows(), unreadable: [] } },
+        [MECHANICAL + "photovoltaics"]: { status: "completed", value: { records: this.photovoltaicRows(),
+          unreadable: [] } },
         [MECHANICAL + "heat_pumps_blended"]: { status: "completed", value: JSON.parse(JSON.stringify(
           this.mechanical.heatPumps.blended || { climate: { state: "missing", reason: "No climate." },
             segments: [], findings: [] })) },
@@ -1200,6 +1206,45 @@
       }) });
     });
   };
+  /* Each Array with its Building Segment, its export name, its credited production and the findings the host's plan
+     gives it (photovoltaic_plan.rb): in no Segment, in two, a blank or 0 production or a blank factor, and else a
+     blank capacity. Every fixture Segment has an exported Zone. */
+  Host.prototype.photovoltaicRows = function () {
+    var data = this.mechanical.photovoltaics, names = {};
+    this.zoneOptions.building_segments.forEach(function (segment) { names[segment.id] = segment.values.name; });
+    function present(value) { return value !== null && value !== undefined; }
+    return data.arrays.map(function (record) {
+      var values = record.values, titled = "Array \u201C" + values.name + "\u201D";
+      var holders = Object.keys(data.segments).filter(function (id) {
+        return data.segments[id].indexOf(record.id) >= 0;
+      }).sort();
+      var production = values.annual_production_kwh, factor = values.utilization_factor, found = null;
+      var wanted = [!present(production) || production <= 0 ? "its annual production, above 0" : null,
+        present(factor) ? null : "its utilization factor"].filter(Boolean);
+      if (!holders.length) found = { code: "mechanical.pv_unassigned", severity: "warning", blocks_export: false,
+        message: titled + " is in no Building Segment with an exported Zone, so the export leaves it out. Choose " +
+          "its Building Segment." };
+      else if (holders.length > 1) found = { code: "mechanical.pv_across_segments", severity: "error",
+        blocks_export: true, message: titled + " is in " + holders.length + " Building Segments (" +
+          holders.map(function (id) { return names[id]; }).sort().join(", ") + "), so its production would count " +
+          "twice. Choose one." };
+      else if (wanted.length) found = { code: "mechanical.pv_incomplete", severity: "warning", blocks_export: false,
+        message: titled + " needs " + wanted.join(" and ") + ", so the export leaves it out." };
+      else if (!present(values.capacity_kw)) found = { code: "mechanical.pv_capacity_missing", severity: "info",
+        blocks_export: false, message: titled + " has no capacity. Phius asks for it in the device's name; the " +
+          "array still exports." };
+      var parts = [present(values.capacity_kw) ? values.capacity_kw + " kW" : null, values.manufacturer]
+        .filter(Boolean);
+      var segment = holders[0] || null;
+      return Object.assign(JSON.parse(JSON.stringify(record)), { building_segment_id: segment,
+        building_segment: segment ? names[segment] || null : null,
+        export_name: /(^|[^a-z])kwp?([^a-z]|$)/i.test(values.name) || !parts.length ? values.name :
+          values.name + " (" + parts.join(", ") + ")",
+        credited_kwh: present(production) && present(factor) ? production * factor : null,
+        findings: found ? [found] : [], export_ready: !found || found.code === "mechanical.pv_capacity_missing",
+        export_blockers: found && found.code !== "mechanical.pv_capacity_missing" ? [found.code] : [] });
+    });
+  };
   Host.prototype.ventilatorRows = function () {
     var data = this.mechanical, zones = this.zones;
     return data.ventilators.map(function (record) {
@@ -1256,7 +1301,8 @@
       in_conditioned_space: true, norm_energy_demand_w: 0, annual_period_operation_khrs: 8.76,
       ihg_utilization_factor: 1 } },
     fans: { label: "Fan", prefix: "fan", kind: "fan", defaults: { exhaust_type: "user_defined", quantity: 1,
-      exhaust_flow_rate_m3h: 0, annual_runtime_minutes: 0, in_conditioned_space: true } }
+      exhaust_flow_rate_m3h: 0, annual_runtime_minutes: 0, in_conditioned_space: true } },
+    photovoltaics: { label: "Array", prefix: "pva", kind: "photovoltaic", defaults: {} }
   };
   /* What names each heat pump collection's records, by collection and key. */
   var HEAT_PUMP_REFERRERS = { outdoor_equipment: [["outdoor_units", "outdoor_equipment_id"]],
@@ -1295,7 +1341,8 @@
       collection.slice("heat_pumps.".length) : null;
     var records = pumpCollection ? heatPumps[pumpCollection] : { ventilators: data.ventilators,
       hot_water_systems: hotWater.systems, hot_water_heaters: hotWater.heaters, hot_water_tanks: hotWater.tanks,
-      electric_heaters: data.electricHeaters.heaters, pumps: data.pumps.pumps, fans: data.fans.fans }[collection];
+      electric_heaters: data.electricHeaters.heaters, pumps: data.pumps.pumps, fans: data.fans.fans,
+      photovoltaics: data.photovoltaics.arrays }[collection];
     // Each list slot's Zone lists: a Zone may hold several of its items.
     var listSlots = { hp_indoor_unit_ids: heatPumps.serves, heater_ids: data.electricHeaters.serves,
       pump_ids: data.pumps.serves, fan_ids: data.fans.serves };
@@ -1329,7 +1376,37 @@
       var current = target.values[field];
       return JSON.stringify(current === undefined ? null : current) !== JSON.stringify(params.expected_values[field]);
     })) return refused("target.changed", "The " + spec.label + " changed. " + NOTHING_WRITTEN, this.revision);
-    if (spec && (verb === "create" || verb === "duplicate")) {
+    // An Array is in one Building Segment: create puts it in the one named, or the default; a duplicate goes to its
+    // original's; assign moves it out of every other; delete takes it out, as SegmentPhotovoltaics.place does.
+    var arrays = data.photovoltaics, segments = this.zoneOptions.building_segments;
+    function place(arrayId, segmentId) {
+      Object.keys(arrays.segments).forEach(function (segment) {
+        arrays.segments[segment] = arrays.segments[segment].filter(function (other) { return other !== arrayId; });
+      });
+      if (segmentId) (arrays.segments[segmentId] = arrays.segments[segmentId] || []).push(arrayId);
+    }
+    function holder(arrayId) {
+      return Object.keys(arrays.segments).sort().filter(function (segment) {
+        return arrays.segments[segment].indexOf(arrayId) >= 0;
+      })[0] || null;
+    }
+    if (collection === "photovoltaics" && (verb === "create" || verb === "assign")) {
+      var wanted = verb === "assign" ? params.building_segment_id : "building_segment_id" in params ?
+        params.building_segment_id : this.zoneOptions.default_segment_id;
+      if (wanted && !segments.some(function (segment) { return segment.id === wanted; })) {
+        return refused("target.not_found", "Building Segment " + wanted + " does not exist. " + NOTHING_WRITTEN,
+          this.revision);
+      }
+      if (verb === "assign" && arrays.refuseAssign) {
+        return refused("extension.invalid", arrays.refuseAssign + " " + NOTHING_WRITTEN, this.revision);
+      }
+    }
+    if (collection === "photovoltaics" && verb === "assign") {
+      place(target.id, params.building_segment_id);
+    } else if (collection === "photovoltaics" && verb === "delete") {
+      place(target.id, null);
+      records.splice(records.indexOf(target), 1);
+    } else if (spec && (verb === "create" || verb === "duplicate")) {
       var values = verb === "create" ? copy(params.values) :
         Object.assign(copy(target.values), { name: params.name || target.values.name + " (copy)" });
       if (spec.parent && !hotWater.systems.some(function (system) {
@@ -1343,6 +1420,7 @@
         extension_status: {}, export_ready: true, export_blockers: [], findings: [], zones: [], balance: null,
         values: Object.assign({ notes: "", datasheet_links: [], source: { kind: "manual" } }, spec.defaults, values) };
       records.push(made);
+      if (collection === "photovoltaics") place(id, verb === "create" ? wanted : holder(target.id));
     } else if (spec && verb === "update") {
       var next = copy(target.values);
       Object.keys(params.values).forEach(function (field) {
