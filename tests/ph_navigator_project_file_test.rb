@@ -44,10 +44,10 @@ class PhNavigatorProjectFileTest < PhComposerTestCase
     PhComposer::Library::State.kind(kind, registry).adapter
   end
 
-  def read(document)
-    PhComposer::Library::LibraryFile.read(JSON.generate(document), :adapters => ->(kind) { adapter(kind) },
-                                                                   :formats => registry.library_file_formats.values,
-                                                                   :modified_at => "2026-12-17T10:00:00Z")
+  def read(document, text: JSON.generate(document), max_rows: nil)
+    PhComposer::Library::LibraryFile.read(text, :adapters => ->(kind) { adapter(kind) },
+                                                :formats => registry.library_file_formats.values,
+                                                :modified_at => "2026-12-17T10:00:00Z", :max_rows => max_rows)
   end
 
   def mapped(parsed, kind)
@@ -82,10 +82,12 @@ class PhNavigatorProjectFileTest < PhComposerTestCase
     end
   end
 
+  # A project id already in a local id's form is worked out like any other, as the script did.
   def test_reads_the_scripts_project_as_the_values_the_script_wrote
-    path = write("project.json", project)
+    document = JSON.parse(JSON.generate(project).gsub("lyr_stud", "lyr_Ab12Cd34Ef56"))
+    path = write("project.json", document)
     script = PhComposerPhNavigatorCatalogHandoff::Plan.new(JSON.parse(File.read(path)), "project.json").records
-    parsed = read(project)
+    parsed = read(document)
     assert_equal ["library.row_optional_absent"], parsed.fetch("warnings").map { |note| note.fetch("code") }.uniq
     KINDS.each do |kind|
       ours = mapped(parsed, kind)
@@ -123,14 +125,23 @@ class PhNavigatorProjectFileTest < PhComposerTestCase
     partial.fetch("elements") << { "id" => "aptel_void", "name" => "Empty", "kind" => "void",
                                    "row_span" => [1, 1], "column_span" => [1, 1] }
     tables.fetch("apertures") << partial
-    parsed = read(document)
-    assert_equal [%w[psi_install_types apit_blank], %w[assemblies asm_unnamed], %w[window_types apt_blank],
-                  %w[window_types apt_partial]], left_out(parsed)
-    assert_equal({ "materials" => %w[pmat_timber pmat_unused pmat_wool], "assemblies" => ["asm_wall"],
+    missing = assembly.merge("id" => "asm_missing", "name" => "Missing")
+    missing.dig("layers", 0, "segments", 0)["project_material_id"] = "pmat_missing"
+    tables.fetch("assemblies") << missing
+    tables.fetch("project_materials") << { "id" => "pmat_huge", "name" => "Huge", "conductivity_w_mk" => 0.5 }
+    text = JSON.generate(document).sub('"conductivity_w_mk":0.5', '"conductivity_w_mk":1e400')
+    parsed = read(document, :text => text)
+    assert_equal [%w[materials pmat_huge], %w[psi_install_types apit_blank], %w[assemblies asm_unnamed],
+                  %w[window_types apt_blank], %w[window_types apt_partial]], left_out(parsed)
+    assert_equal({ "materials" => %w[pmat_timber pmat_unused pmat_wool], "assemblies" => %w[asm_missing asm_wall],
                    "window_types" => ["apt_window"] },
                  %w[materials assemblies window_types].to_h { |kind|
                    [kind, parsed.dig("rows", kind).map { |row| row.fetch("record_id") }]
                  })
+    # Left-out rows count toward the row limit: 11 written and 5 left out.
+    assert_equal 16, parsed.fetch("raw_row_count")
+    error = assert_raises(PhComposer::Library::Error) { read(document, :text => text, :max_rows => 15) }
+    assert_equal "library.catalog_too_many_rows", error.code
   end
 
   def test_a_draft_an_older_schema_and_no_project_number_refuse_the_file
@@ -174,6 +185,9 @@ class PhNavigatorProjectFileTest < PhComposerTestCase
     assert_equal [[id, "Synthetic project", newer]], PhComposer::Library::Setup.load.map { |row|
       row.values_at("id", "label", "path")
     }
+    File.delete(newer)
+    assert_equal "library.file_unreadable", choose_newer(id, write("again.json", project)).fetch("code")
+    assert_equal newer, PhComposer::Library::Setup.load.first.fetch("path")
     folder = PhComposer::Library::Setup.add_file(:id => "folder", :label => "Folder", :path => @directory)
     refute_nil folder
     UI.stub(:openpanel, ->(*) { flunk "A folder library must not open the picker." }) do

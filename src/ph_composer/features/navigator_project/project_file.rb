@@ -6,11 +6,11 @@ module PhComposer
   module NavigatorProject
     # A saved project of the web app, schema 11, read as a library envelope (docs/LIBRARY_FILE_FORMAT.md, "Other
     # file formats"). The download is either the version itself or a full result whose `body` is the version. Every
-    # product row is written, used or not; Assemblies and Window Types name products by the project's own ids, and
-    # their Layers, Layer-Segments and elements keep the project's ids, which each kind's mapping turns into local
-    # ids. A row this cannot translate is left out with a `library.row_semantic_invalid` note, and the rest
-    # load. The values a row gives are the ones the one-time handoff script wrote; what it cannot carry is listed
-    # in the user guide.
+    # product row is written, used or not; Assemblies and Window Types name products by the project's own ids. Each
+    # Layer, Layer-Segment and element id is worked out from the project's as the one-time handoff script did: the
+    # local prefix and the first 12 hex digits of its SHA-256, so a record the script wrote compares as equal. A
+    # row this cannot translate is left out with a `library.row_semantic_invalid` note, and the rest load. The values
+    # a row gives are the ones the script wrote; what it cannot carry is listed in the user guide.
     module ProjectFile
       LABEL = "PH-Navigator project"
       SCHEMA_VERSION = 11
@@ -38,6 +38,8 @@ module PhComposer
       GLAZING_FIELDS = { "manufacturer" => "manufacturer", "u_value_w_m2k" => "ug_w_m2k", "g_value" => "g_value",
                          "color" => "color" }.freeze
       ELEMENT_KINDS = { "glazed" => "glazed", "void" => "empty" }.freeze
+      # The local id prefix of each part a row holds.
+      PART_PREFIXES = { "layer" => "lyr", "segment" => "seg", "element" => "wel" }.freeze
 
       # A row that cannot be translated; it is left out, and the rest load.
       class RowInvalid < StandardError; end
@@ -120,12 +122,21 @@ module PhComposer
         table.is_a?(Array) ? table : nil
       end
 
+      # A part's local id, worked out from the project's own: the prefix and the first 12 hex digits of its SHA-256.
+      def part_id(part, id)
+        "#{PART_PREFIXES.fetch(part)}_#{Digest::SHA256.hexdigest(id)[0, 12]}"
+      end
+
       # Wire rows of one kind. A row left out adds its note; an installation product left out is remembered, so a
-      # Window Type using it is left out too.
+      # Window Type using it is left out too. A row holding a number JSON cannot carry, such as one too large for a
+      # float, is left out with the rest.
       def translate(rows, kind, library_id, notes, unusable)
         products = Products.new(unusable)
         rows.each_with_index.filter_map do |row, index|
-          products.public_send(kind, row)
+          values = products.public_send(kind, row)
+          raise RowInvalid unless Library::Provider.json_value?(values)
+
+          values
         rescue RowInvalid, KeyError, TypeError, NoMethodError, ArgumentError, ZeroDivisionError
           note = { "code" => "library.row_semantic_invalid", "kind" => kind, "library_id" => library_id }
           id = row.is_a?(Hash) ? row["id"] : nil
@@ -200,7 +211,7 @@ module PhComposer
           Edges.new(elements).each do |element, side, edge|
             raise RowInvalid if edge == :partial
 
-            source = sources.find { |candidate| candidate["id"] == element.fetch("id") }
+            source = sources.fetch(elements.index(element))
             own = source.fetch("installs", {}).fetch(side, nil)
             install = edge == :perimeter ? own || DEFAULT_INSTALL : nil
             raise RowInvalid if install && @unusable_installs.include?(install)
@@ -240,17 +251,18 @@ module PhComposer
         end
 
         def air_barrier(row)
-          row && { "layer_id" => row.fetch("layer_id"), "face" => row.fetch("face") }
+          row && { "layer_id" => ProjectFile.part_id("layer", identity({ "id" => row.fetch("layer_id") })),
+                   "face" => row.fetch("face") }
         end
 
         def layer(row)
-          { "id" => identity(row), "thickness_mm" => positive(row.fetch("thickness_mm")),
+          { "id" => ProjectFile.part_id("layer", identity(row)), "thickness_mm" => positive(row.fetch("thickness_mm")),
             "segments" => ordered(row.fetch("segments")).map { |segment| segment(segment) } }
         end
 
         def segment(row)
           spacing = row["steel_stud_spacing_mm"]
-          { "id" => identity(row), "width_mm" => positive(row.fetch("width_mm")),
+          { "id" => ProjectFile.part_id("segment", identity(row)), "width_mm" => positive(row.fetch("width_mm")),
             "material_id" => row["project_material_id"],
             "is_continuous_insulation" => row.fetch("is_continuous_insulation", false),
             "steel_stud_spacing_mm" => spacing && positive(spacing) }
@@ -284,7 +296,7 @@ module PhComposer
           raise RowInvalid unless frames.is_a?(Hash)
 
           operation = kind == "glazed" ? row["operation"] || { "type" => "fixed", "directions" => [] } : nil
-          { "id" => identity(row), "name" => name(row), "kind" => kind,
+          { "id" => ProjectFile.part_id("element", identity(row)), "name" => name(row), "kind" => kind,
             "row_span" => span(row.fetch("row_span"), row_count),
             "column_span" => span(row.fetch("column_span"), column_count),
             "frames" => SIDES.to_h { |side| [side, frames[side]] }, "installs" => SIDES.to_h { |side| [side, nil] },

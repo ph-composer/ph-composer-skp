@@ -27,8 +27,16 @@ module PhComposer
         return admit(parsed, :adapters => adapters, :max_rows => max_rows) unless format
 
         envelope, notes = translated(format, parsed, modified_at)
-        result = admit(envelope, :adapters => adapters, :max_rows => max_rows)
-        Provider.immutable(result.merge("warnings" => notes + result.fetch("warnings")))
+        # A row the format left out still counts toward the row limit, as a skipped row of a library file does.
+        skipped = notes.count { |note| note.key?("record_id") || note.key?("index") }
+        budget = max_rows && max_rows - skipped
+        if budget&.negative?
+          raise Error.new("library.catalog_too_many_rows", "The catalog exceeds the 20,000 row aggregate limit.")
+        end
+
+        result = admit(envelope, :adapters => adapters, :max_rows => budget)
+        Provider.immutable(result.merge("warnings" => notes + result.fetch("warnings"),
+                                        "raw_row_count" => result.fetch("raw_row_count") + skipped))
       end
 
       def document(text)
