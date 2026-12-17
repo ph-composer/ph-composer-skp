@@ -25,7 +25,8 @@ class EnclosedVolumeTest < PhComposerTestCase
       "corners 5 mm apart on a straight Edge" => [corner_on_one_side(13.995), 60.0],
       "L-shaped in plan" => [l_shape, 42.0],
       "a courtyard" => [courtyard, 48.0],
-      "a courtyard turned inside out" => [inside_out(courtyard), 48.0]
+      "a courtyard turned inside out" => [inside_out(courtyard), 48.0],
+      "a ring 2 cm wide around a 30 m courtyard" => [ring, (30**2 - 29.96**2) * 3.0]
     }
     rows = cases.map do |name, (faces, volume)|
       found = PhComposer::EnclosedVolume.m3(faces)
@@ -155,6 +156,14 @@ class EnclosedVolumeTest < PhComposerTestCase
         end
       end
     end
+  end
+
+  # Floor and roof each a 30 m square less a hole 2 cm in from it, 3 m apart: thin, but far thicker than 1 cm over its
+  # Faces less their holes.
+  def ring
+    outer = prism([[0, 0], [30, 0], [30, 30], [0, 30]])
+    inner = prism([[0.02, 0.02], [29.98, 0.02], [29.98, 29.98], [0.02, 29.98]])
+    [outer[0] + inner[0], outer[1] + inner[1], *outer.drop(2), *inside_out(inner.drop(2))]
   end
 
   def inside_out(faces)

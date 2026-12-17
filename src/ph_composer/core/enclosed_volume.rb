@@ -35,7 +35,7 @@ module PhComposer
         sign * cone_m3(faces[face].map { |loop| corners.values_at(*loop) }, corners[0])
       end.abs
       # A solid thinner than the tolerance, such as two Faces laid on each other, closes around nothing.
-      widest = faces.map { |loops| Vector3.length(vector_area(corners.values_at(*loops[0]))) }.max
+      widest = faces.map { |loops| Vector3.length(area(loops.map { |loop| corners.values_at(*loop) })) }.max
       volume if volume > widest * TOLERANCE_M
     end
 
@@ -138,8 +138,12 @@ module PhComposer
 
     # The signed volume between a Face and `apex`, positive where the Face is drawn away from it.
     def cone_m3(loops, apex)
-      area = loops.map { |loop| vector_area(loop) }.transpose.map(&:sum)
-      Vector3.dot(Vector3.subtract(loops[0][0], apex), area) / 3.0
+      Vector3.dot(Vector3.subtract(loops[0][0], apex), area(loops)) / 3.0
+    end
+
+    # A Face's area along its normal, its holes taken out.
+    def area(loops)
+      loops.map { |loop| vector_area(loop) }.transpose.map(&:sum)
     end
 
     # A loop's area along its normal: half the cross products of its corners about the first.
@@ -149,6 +153,6 @@ module PhComposer
             .reduce([0.0, 0.0, 0.0]) { |sum, row| sum.zip(row).map { |a, b| a + (b / 2.0) } }
     end
     private_class_method :holes_against_outline, :stretches, :name_corners, :edges, :corner, :cut, :between, :signs,
-                         :cone_m3, :vector_area
+                         :cone_m3, :area, :vector_area
   end
 end
