@@ -2061,6 +2061,10 @@ least 0.01 m2 and nowhere narrower than 0.01 m, or the whole pair is skipped as
 its own and is judged as one. Solve reports `adjacency.unsupported_shape` where a region touches itself
 at a point, and where the cut would be drawn round a hole the Face already has.
 
+Solve reports two coplanar Faces only where they share a region wider than its point tolerance, 0.0254 mm,
+which is also the distance at which SketchUp makes two points one. Faces that are apart, touch along an edge
+or overlap by no more than that get no pair and no finding, whichever way they point.
+
 A Face is cut with lines, whether into one region or several. Every outline is broken at each corner
 that lies on it, each stretch is drawn once, and nothing is drawn along the Face's own boundary
 ([why](SKETCHUP_HOST_BEHAVIOR.md#cutting-one-face-into-regions-that-touch)).

@@ -911,6 +911,43 @@ class ZoneSolveScopeTest < PhComposerTestCase
     assert_stop_names_both_faces
   end
 
+  # Coplanar Faces all over the building: concave, with a hole, apart, edge to edge, 0.01 mm over the
+  # edge, and paired already. None of it is a problem, so none of it is reported.
+  def test_many_zones_with_every_contact_paired_report_nothing
+    many_zones
+    author
+
+    result = solve(all_references)
+
+    assert_equal 27, @zones.length
+    assert_equal %w[completed committed], result.values_at("status", "effect")
+    assert_empty result.fetch("findings")
+    assert_equal 42, result.dig("value", "pair_ids").length
+
+    repeat = solve(all_references)
+
+    assert_equal %w[completed none], repeat.values_at("status", "effect")
+    assert_empty repeat.fetch("findings")
+    assert_equal [42, 0], repeat.fetch("value").values_at("already_paired", "reported")
+  end
+
+  # A floor 5 mm short of the ceiling under it: the one contact of many that Solve cannot pair.
+  def test_one_unpaired_contact_among_many_zones_is_the_only_finding
+    many_zones
+    prism_zone(5_900, rectangle(60, 0, 67.995, 8), 9, 12)
+    author
+
+    result = solve(all_references)
+
+    assert_equal 42, result.dig("value", "pair_ids").length
+    assert_equal 1, result.fetch("findings").length
+    finding = result.fetch("findings").first
+
+    assert_equal "adjacency.sliver_skipped", finding.fetch("code")
+    assert_equal [5_206, 5_900].map { |id| zone_path(id) },
+                 finding.fetch("zones").map { |zone| zone.fetch("zone_path") }.sort
+  end
+
   def test_a_finding_names_the_zones_it_is_about
     wall(800, 0, 0, 4, 0, 3, :east)
     wall(810, 0, 2, 6, 0, 3, :east)
@@ -1754,6 +1791,39 @@ class ZoneSolveScopeTest < PhComposerTestCase
       face_of(turns_outward ? loop : loop.reverse, outward)
     end
     zone_with(persistent_id, sides)
+  end
+
+  # 27 Zones on three storeys, every shared surface drawn alike on both sides. The second L and its
+  # neighbour overlap by 0.01 mm, less than SketchUp's own point tolerance.
+  def many_zones
+    courtyard = rectangle(44, 3, 46, 7)
+    plans = [[L_SHAPE], [rectangle(3, 4, 8, 8)],
+             [L_SHAPE.map { |x, y| [x + 20, y] }], [rectangle(22.99999, 3.99999, 28, 8)],
+             [rectangle(40, 0, 50, 10), courtyard], [courtyard],
+             [rectangle(60, 0, 68, 8)], [rectangle(80, 0, 88, 8)], [rectangle(100, 0, 108, 8)]]
+    3.times do |storey|
+      plans.each_with_index do |(plan, hole), index|
+        prism_zone(5_000 + (storey * 100) + index, plan, storey * 3, (storey + 1) * 3, :hole => hole)
+      end
+    end
+  end
+
+  # One Zone that is a whole storey-high solid, from a counter-clockwise plan and a counter-clockwise hole.
+  def prism_zone(persistent_id, plan, bottom, top, hole: nil)
+    at = ->(loop, z) { loop.map { |x, y| [x, y, z] } }
+    loops = [plan, hole&.reverse].compact
+    level = [[bottom, -1], [top, 1]].map do |z, up|
+      outer, *holes = loops.map { |loop| at.call(up == 1 ? loop : loop.reverse, z) }
+      face_of(outer, [0, 0, up], holes)
+    end
+    walls = loops.flat_map do |loop|
+      loop.zip(loop.rotate).map do |(x, y), (next_x, next_y)|
+        length = Math.hypot(next_x - x, next_y - y)
+        face_of(at.call([[x, y], [next_x, next_y]], bottom) + at.call([[next_x, next_y], [x, y]], top),
+                [(next_y - y) / length, (x - next_x) / length, 0])
+      end
+    end
+    zone_with(persistent_id, level + walls)
   end
 
   def face_of(outer, normal, holes = [])

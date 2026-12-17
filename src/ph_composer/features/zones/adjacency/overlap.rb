@@ -8,7 +8,8 @@ module PhComposer
     #
     # Outcomes, all reported before a single write:
     #
-    #   :none          the Faces do not share a plane, or their outlines do not meet
+    #   :none          the Faces do not share a plane, or their outlines do not meet, or they meet by no
+    #                  more than the distance at which SketchUp itself makes two points one
     #   :full          each Face is entirely the other's counterpart; no split needed
     #   :partial       the shared region is a proper subset of at least one Face
     #   :same_normal   coplanar and overlapping but pointing the same way: overlapping Zones
@@ -64,7 +65,7 @@ module PhComposer
           return Result.new(:kind => :full, :regions_m => [left.loops_m], :area_m2 => left.area_m2)
         end
 
-        shared = shared_region(left, right)
+        shared = shared_region(left, right, point_tolerance_m)
         # Two coplanar Faces pointing the same way are overlapping Zones whatever the size of the
         # region they share. Judging the size first would report a real modelling error as an ordinary
         # skip, and "skipped" implies the solver would otherwise have paired them. A result with no
@@ -86,10 +87,12 @@ module PhComposer
       # The two outlines clipped against each other in their shared plane, with what each Face would
       # be left holding. The clip needs two convex polygons to run at all; every other shape is laid
       # over instead.
-      def shared_region(left, right)
+      def shared_region(left, right, point_tolerance_m)
         basis = plane_basis(left.normal, left.outer_loop.first)
         subject, clip = [left, right].map { |face| face.loops_m.map { |loop| project(loop, basis) } }
-        return laid_over(subject, clip, basis) unless convex_shape?(subject) && convex_shape?(clip)
+        unless convex_shape?(subject) && convex_shape?(clip)
+          return laid_over(subject, clip, basis, point_tolerance_m)
+        end
 
         subject = subject.first
         clip = clip.first
@@ -100,7 +103,7 @@ module PhComposer
         return none if polygon.length < 3
 
         area = polygon_area(polygon)
-        return none if area <= 0.0
+        return none if area <= 0.0 || within_tolerance?([polygon], area, point_tolerance_m)
 
         cut(basis, subject, clip, polygon, area)
       end
@@ -127,11 +130,16 @@ module PhComposer
       # The same decision for concave outlines and holes, where the two Faces may share several
       # separate regions. Each part the overlay gives is one Face the host will make, so both
       # thresholds are judged on it directly. One part under a threshold skips the whole pair.
-      def laid_over(subject, clip, basis)
+      def laid_over(subject, clip, basis, point_tolerance_m)
         subject, clip = [subject, clip].map { |loops| loops.map { |loop| PolygonOverlay.corners(loop) } }
         parts = PolygonOverlay.call(subject, clip, ROUNDOFF_M)
+        # Corners that differ by about the roundoff itself can leave the overlay without an answer. Whether the
+        # Faces meet at all is then read at the point tolerance, so two that only touch are never reported.
+        meeting = parts || PolygonOverlay.call(subject, clip, point_tolerance_m)
+        if meeting&.shared&.all? { |part| within_tolerance?(part, PolygonOverlay.area(part), point_tolerance_m) }
+          return none
+        end
         return unsupported("the two outlines could not be compared") unless parts
-        return none if parts.shared.empty?
 
         area = parts.shared.sum { |part| PolygonOverlay.area(part) }
         return sliver(area) if parts.to_a.flatten(1).any? { |part| part_too_small?(part) }
@@ -149,6 +157,14 @@ module PhComposer
         Result.new(:kind => left_rest.empty? && right_rest.empty? ? :full : :partial, :partition => true,
                    :regions_m => parts.shared.map { |part| part.map { |loop| unproject(loop, basis) } },
                    :area_m2 => area, :left_remainders_m => left_rest, :right_remainders_m => right_rest)
+      end
+
+      # Whether a shared region is only as wide as the point tolerance, judged by its mean width: twice its
+      # area over the length of its outline. Zones drawn edge to edge overlap by that much, and so do
+      # Faces this solver has already paired, so it is no contact and no overlap.
+      def within_tolerance?(loops, area, tolerance_m)
+        outline = loops.sum { |loop| loop.zip(loop.rotate).sum { |from, to| distance(from, to) } }
+        2.0 * area <= outline * tolerance_m
       end
 
       def part_too_small?(part)
@@ -490,9 +506,9 @@ module PhComposer
         Result.new(:kind => :unsupported, :area_m2 => area, :reason => reason)
       end
 
-      private_class_method :shared_region, :laid_over, :part_too_small?, :outlines_to_draw, :outline_partition,
-                           :without, :convex_partition, :convex_shape?, :cut, :remainder_too_small?, :connected,
-                           :adjacent?, :too_small?,
+      private_class_method :shared_region, :laid_over, :within_tolerance?, :part_too_small?, :outlines_to_draw,
+                           :outline_partition, :without, :convex_partition, :convex_shape?, :cut, :remainder_too_small?,
+                           :connected, :adjacent?, :too_small?,
                            :counter_clockwise, :clip_against_edge, :inside?, :intersection, :cross,
                            :polygon_area, :minimum_width, :distance_to_segment, :distance,
                            :same_point?, :dedupe, :plane_basis, :project, :unproject, :coplanar?,

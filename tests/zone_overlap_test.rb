@@ -72,6 +72,32 @@ class ZoneOverlapTest < PhComposerTestCase
     assert_equal :sliver, result.kind
   end
 
+  # The distance at which SketchUp makes two points one, either way the Faces point.
+  def test_an_overlap_within_the_point_tolerance_is_no_contact_and_no_overlap
+    [[wall(0, 4, 0, 3), wall(3.99998, 8, 0, 3, :facing => :west)], [wall(0, 4, 0, 3), wall(3.99998, 8, 0, 3)],
+     [flat(L_SHAPE), flat(box(2.99998, 3.99998, 8, 8), :facing => :down)],
+     [flat(L_SHAPE), flat(box(2.99998, 3.99998, 8, 8))],
+     [flat(box(0, 0, 10, 10), :hole => COURTYARD), flat(box(3.99998, 2.99998, 6.00002, 7.00002), :facing => :down)]]
+      .each { |left, right| assert_equal :none, between(left, right).kind }
+  end
+
+  def test_an_overlap_just_over_the_point_tolerance_is_reported
+    assert_equal :sliver, between(wall(0, 4, 0, 3), wall(3.99994, 8, 0, 3, :facing => :west)).kind
+    assert_equal :same_normal, between(wall(0, 4, 0, 3), wall(3.99994, 8, 0, 3)).kind
+  end
+
+  # Corners about 1e-9 m apart leave the overlay without an answer. Zones that only touch there once read as
+  # a shape Solve cannot cut.
+  def test_a_concave_outline_touched_within_about_the_roundoff_is_no_contact
+    beside = [[2.9999999991, 3.9999999991], [7.9999999992, 3.9999999993], [8.0000000001, 7.9999999998],
+              [2.9999999991, 8.0]]
+
+    assert_nil PhComposer::Zones::PolygonOverlay.call([L_SHAPE], [beside], OVERLAP::ROUNDOFF_M)
+    [:up, :down].each do |facing|
+      assert_equal :none, between(flat(L_SHAPE), flat(beside, :facing => facing)).kind
+    end
+  end
+
   def test_coplanar_overlapping_faces_pointing_the_same_way_are_overlapping_zones
     result = between(wall(0, 4, 0, 3), wall(2, 6, 0, 3))
 
