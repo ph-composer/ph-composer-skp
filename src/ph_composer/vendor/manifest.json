@@ -230,6 +230,11 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "4389413c5575dc47e503fbcb1a86cc8cc18780f3c86e980b55bd7f34c76f4f43"
     },
+    "html/features/foundation_interface/section.js": {
+      "bytes": 516,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "bb9b4f859a8be386c04d6be32eb4b035115ca34a763544fe8ebf4f8f0cd0c920"
+    },
     "html/features/mechanical/electric_heaters.js": {
       "bytes": 5446,
       "mime": "text/javascript; charset=utf-8",
@@ -686,9 +691,9 @@
       "sha256": "806792ff5c81f447effddb3f3200f1bfa3ff66d41e65450c1d65120d7e4e1c2e"
     },
     "html/index.html": {
-      "bytes": 13350,
+      "bytes": 13419,
       "mime": "text/html; charset=utf-8",
-      "sha256": "376a53f027d9df0b49c62f8e67a2d01e2e09d131b7de23dd9185ffd060c67a08"
+      "sha256": "df2e26b5e23a2cdac09103a81cd3d0d591c7d69b0f47723c5e8c0406cab80cbb"
     },
     "html/inventory.js": {
       "bytes": 15568,
@@ -1011,9 +1016,9 @@
       "sha256": "e2664a6e7cbd7a27de69b9b765140351a5a7346661f1fb0711b3208cd3ba0750"
     },
     "python/ph_composer_translation/composition.py": {
-      "bytes": 2246,
+      "bytes": 2322,
       "mime": "text/plain; charset=utf-8",
-      "sha256": "59b29d4f639410b3ce7f6ac76c1f29ed11b2a93d9bbee98fdedd9d6c0e334c9f"
+      "sha256": "5f6e92c8d8a6ce9c5128b81c56c39d41428af156498c65357e6024c2b6c3de43"
     },
     "python/ph_composer_translation/conformance.py": {
       "bytes": 3346,
@@ -1039,6 +1044,11 @@
       "bytes": 6258,
       "mime": "text/plain; charset=utf-8",
       "sha256": "d3c8ea8fd9885f3a10cc572a4829e4425b2d73e4a9e53b6013b9c25da2991845"
+    },
+    "python/ph_composer_translation/contract/foundation_records.py": {
+      "bytes": 3676,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "993dcc8ec9b6ff46747d71857b4abb0a9cc3c53c7fe6bb34630a25f4cd3ab3c3"
     },
     "python/ph_composer_translation/contract/mechanical_records.py": {
       "bytes": 25702,
@@ -1089,6 +1099,11 @@
       "bytes": 5103,
       "mime": "text/plain; charset=utf-8",
       "sha256": "794ab877bb1e65188ef76f5e76646bcd8ce6fb60ed20c66d3e1a81335a02862f"
+    },
+    "python/ph_composer_translation/foundation_sections.py": {
+      "bytes": 6068,
+      "mime": "text/plain; charset=utf-8",
+      "sha256": "9586f3fdd983a25184e615223108cf73b09b505c58ce1fbf968a5f9f81be1392"
     },
     "python/ph_composer_translation/material_sources.py": {
       "bytes": 1356,
@@ -1397,6 +1412,7 @@
     "python/ph_composer_translation/contract/__init__.py",
     "python/ph_composer_translation/contract/assembly_records.py",
     "python/ph_composer_translation/contract/ducting_records.py",
+    "python/ph_composer_translation/contract/foundation_records.py",
     "python/ph_composer_translation/contract/mechanical_records.py",
     "python/ph_composer_translation/contract/piping_records.py",
     "python/ph_composer_translation/contract/shade_records.py",
@@ -1407,6 +1423,7 @@
     "python/ph_composer_translation/ducting_sections.py",
     "python/ph_composer_translation/entry.py",
     "python/ph_composer_translation/exporters.py",
+    "python/ph_composer_translation/foundation_sections.py",
     "python/ph_composer_translation/material_sources.py",
     "python/ph_composer_translation/mechanical_sections.py",
     "python/ph_composer_translation/mechanical_segment_sections.py",

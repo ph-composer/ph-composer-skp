@@ -24,6 +24,18 @@ ISSUE: [#782](https://github.com/ph-composer/ph-composer-skp/issues/782)
 | FI-D15 | The feature is named `foundation_interface` in ids, codes and folders | `foundations` | "Foundation" already means the core layer in this repository's contracts, codes and loader |
 | FI-D16 | The settings row and the number field with its unit move from Mechanical's section file to Zones' dialog module | Copying them; requiring Mechanical | Every settings section needs them, and Zones owns the dialog |
 
+## Changes while building
+
+FI-01, 2026-12-16. None changes a decision above; each is the nearest working form of PLAN.md.
+
+- The export record also carries `building_segment` and `sources`, so the report can name the Segment and say where
+  each value came from.
+- The export section requires the Zones and Faces sections. FI-02 adds the constructions, which only it reads.
+- The preflight reads Ground Faces from a snapshot through `Zones::Faces::ExportProjection.segment_envelope`: Zones'
+  Face storage is private to Zones, and a test refuses any other feature naming it. If the snapshot is refused, the
+  missing-value warning still shows and the two Ground warnings are left out; the check that owns the refusal names it.
+- PHX stays at 1.61.22, which already writes foundations on the heated zone only.
+
 ## Not settled
 
 - What METr does today with the copy on an attached zone. SketchUp and METr were not available for this plan.

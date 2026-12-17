@@ -20792,6 +20792,385 @@ Example params:
 {}
 ```
 
+### `ph_composer.foundation_interface.export_preflight`
+
+Foundation interface export checks: a Building Segment with Ground Faces and no foundation interface, an interface with a value missing, which is left out of the export, and an interface on a Segment with no Ground Face. Never blocks. Owner: `ph_composer.foundation_interface`.
+
+Refuses: only the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "repairs"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "section",
+          "object_id",
+          "message",
+          "blocks_export"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The record the finding is about."
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocks_export": {
+            "type": "boolean",
+            "description": "Whether it blocks Export HBJSON."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The exporters it blocks, by name, whatever blocks_export says. Absent, it blocks none."
+          },
+          "exporters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "The only exporters it is about, by name. Absent, it is about the HBJSON as well; present, an HBJSON export leaves it out of its report."
+          },
+          "locate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "params"
+            ],
+            "description": "A view command that shows what the finding is about.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "checked",
+          "action",
+          "params"
+        ],
+        "description": "An action the export workflow offers to run before exporting.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "action": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
+### `ph_composer.foundation_interface.segment.get`
+
+One Building Segment's foundation interfaces, none where it has none, and what each exports. Owner: `ph_composer.foundation_interface`.
+
+Refuses: `record.unreadable`, `target.not_found`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "values",
+    "stored",
+    "extension_status",
+    "interfaces"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^bsg_[A-Za-z0-9]{12}$",
+      "description": "The Building Segment."
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interfaces"
+      ],
+      "properties": {
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "values"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "heated_basement",
+                  "slab_on_grade",
+                  "suspended_floor"
+                ]
+              },
+              "values": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "floor_area_m2": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "m2",
+                    "exclusiveMinimum": 0,
+                    "description": "The floor area as entered; null has none yet, which leaves the interface out of the export."
+                  },
+                  "floor_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "exclusiveMinimum": 0,
+                    "description": "The floor U-value as entered; null has none yet, which leaves the interface out of the export."
+                  },
+                  "exposed_perimeter_m": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "m",
+                    "exclusiveMinimum": 0,
+                    "description": "The exposed perimeter as entered; null has none yet, which leaves the interface out of the export."
+                  },
+                  "depth_below_grade_m": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "m",
+                    "minimum": 0,
+                    "description": "The mean depth below grade as entered; null has none yet, which leaves the interface out of the export."
+                  },
+                  "wall_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "exclusiveMinimum": 0,
+                    "description": "The basement wall U-value as entered; null has none yet, which leaves the interface out of the export."
+                  },
+                  "crawlspace_wall_height_m": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "m",
+                    "minimum": 0,
+                    "description": "The crawlspace wall height above grade as entered; null has none yet, which leaves the interface out of the export."
+                  },
+                  "crawlspace_wall_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "exclusiveMinimum": 0,
+                    "description": "The crawlspace wall U-value as entered; null has none yet, which leaves the interface out of the export."
+                  },
+                  "crawlspace_floor_u_w_m2k": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "W/m2K",
+                    "exclusiveMinimum": 0,
+                    "description": "The crawlspace floor U-value as entered; null exports 5.678."
+                  },
+                  "vent_opening_m2": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-unit": "m2",
+                    "minimum": 0,
+                    "description": "The crawlspace vent openings as entered; null exports 0.0."
+                  }
+                },
+                "description": "Exactly the type's values: heated_basement floor_area_m2, floor_u_w_m2k, exposed_perimeter_m, depth_below_grade_m, wall_u_w_m2k; slab_on_grade floor_area_m2, floor_u_w_m2k, exposed_perimeter_m; suspended_floor floor_area_m2, floor_u_w_m2k, exposed_perimeter_m, crawlspace_wall_height_m, crawlspace_wall_u_w_m2k, crawlspace_floor_u_w_m2k, vent_opening_m2."
+              }
+            }
+          },
+          "maxItems": 3,
+          "description": "Up to 3 foundation interfaces, in order."
+        }
+      },
+      "description": "The stored payload when it is understood, else no interface."
+    },
+    "stored": {
+      "type": "boolean",
+      "description": "Whether the values are a stored payload."
+    },
+    "extension_status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The stored envelope's status, as a record read reports it; null when the Segment has none."
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "type",
+          "name",
+          "values",
+          "sources",
+          "missing"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Its place in the list, from 1."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "heated_basement",
+              "slab_on_grade",
+              "suspended_floor"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name in the export: the type, numbered where the type is in the list more than once."
+          },
+          "values": {
+            "type": "object",
+            "description": "Each of its type's values as it exports: entered, else the default, else null."
+          },
+          "sources": {
+            "type": "object",
+            "description": "Where each value comes from: entered or default, null where it has none."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values with none, which leave the interface out of the export."
+          }
+        }
+      },
+      "description": "Each interface as it exports."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "id": "bsg_Ab12Cd34Ef56"
+}
+```
+
 ### `ph_composer.library.catalog`
 
 A bounded page of one immutable library catalog. Owner: `ph_composer.library`.
@@ -136072,6 +136451,14 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `ducting.type_missing` | A duct has no Duct Type, or names one that no longer exists, so it cannot export. |
 | `ducting.ventilator_unexported` | A Ventilator whose Ducting groups hold ducts serves no exported Zone, so its ducts are not exported. |
 
+### `ph_composer.foundation_interface`
+
+| Code | Meaning |
+| --- | --- |
+| `foundation_interface.missing` | A Building Segment has Ground Faces and no foundation interface, so METr gets none for it. |
+| `foundation_interface.no_ground` | A Building Segment has a foundation interface and no Ground Face. |
+| `foundation_interface.value_missing` | A foundation interface has a value with none entered and no default, so the interface is left out of the export. |
+
 ### `ph_composer.mechanical`
 
 | Code | Meaning |
@@ -136477,3 +136864,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.145 | 2026-12-16 | ph_composer.windows.units.place takes placements, a list of 1 to 100 Windows each with host, type_id, anchor, offsets and optional user_data, in place of one Window's params, and answers unit_ids in list order. ph_composer.windows.units.move is new: moves lists 1 to 100 placed Windows, each with offsets (x_m, y_m or both) for its own anchor on the Face it is glued to, and writes only their transforms. Each writes all of its rows in one Undo step or none; a refusal's detail.refused lists every refused row as index, code and message, with overlaps naming the other row of an overlapping pair, and its code is the first refused row's. |
 | 1.146 | 2026-12-16 | ph_composer.project is new: ph_composer.project.details.get answers the building's name and address and the client's, owner's and designer's names and contact details, the only query that does, and details.update sets any of them, answering the names of the entered fields. Every export carries them on honeybee-ph's project team in the section ph_composer.project.export.details, whose result names the fields written. |
 | 1.147 | 2026-12-16 | ph_composer.programs.zones works a Program's lighting density over each Zone's icfa_m2, the area Phius and METr apply it to, not its Spaces' floor_area_m2, so lighting_w and the Segment sums change where a Space is weighted. The export still writes the density as entered. |
+| 1.148 | 2026-12-16 | A Building Segment holds up to three foundation interfaces (heated_basement, slab_on_grade, suspended_floor), the extension ph_composer.foundation_interface.segment, written through ph_composer.zones.save_segment_settings. ph_composer.foundation_interface.segment.get reads them with what each exports; ph_composer.foundation_interface.export_preflight warns foundation_interface.missing, foundation_interface.value_missing and foundation_interface.no_ground. The export adds the section ph_composer.foundation_interface.export.interfaces. |
