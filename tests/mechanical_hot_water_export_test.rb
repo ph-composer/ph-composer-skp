@@ -185,6 +185,20 @@ class MechanicalHotWaterExportTest < PhComposerTestCase
     assert_equal [2.014, 2.014], factors
   end
 
+  # Zones reports the unreadable Segment; a Tank with no slot still has its hot water row.
+  def test_an_unreadable_segment_leaves_the_other_hot_water_preflight_rows
+    reference("Annex")
+    rate(@ids.fetch("H-E"), "ef", 0.95)
+    tank = create(TANKS, "name" => "T4", "hot_water_system_id" => @ids.fetch("HWS-1"))
+    engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
+    kind = PhComposer::Certification::Segment::SEGMENT_KIND
+    annex = engine.ids(kind).map { |id| engine.find(kind, id) }.find { |record| record.fetch("name") == "Annex" }
+    engine.kind(kind).store.write(@model, annex.merge("schema_version" => 99))
+    codes = preflight_rows.map { |row| row.values_at("code", "object_id") }
+    assert_includes codes, ["mechanical.tank_unslotted", tank]
+    assert_empty codes.map(&:first) & ["record.unreadable", M::Codes::HOT_WATER_FACTORS_DIFFER]
+  end
+
   def test_the_report_lists_each_rated_heater_once_per_segment_with_what_it_exports
     heater = { "identifier" => "hwh_A", "display_name" => "EWH-1", "kind" => "uef_tank", "value" => 0.93,
                "energy_factor" => 0.950297, "performance_ratio" => 1.052303, "source_energy_factor" => 2.014,

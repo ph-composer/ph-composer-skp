@@ -181,6 +181,7 @@ class MechanicalHotWaterTest < PhComposerTestCase
     [[{ "efficiency_rating" => "ef" }, "validation.failed"],
      [{ "efficiency_rating_value" => 0.9 }, "validation.failed"],
      [{ "efficiency_rating" => "uef_tank", "efficiency_rating_value" => 0.5 }, "validation.failed"],
+     [{ "efficiency_rating" => "ef", "efficiency_rating_value" => 1e-310 }, "validation.failed"],
      [{ "efficiency_rating" => "ef", "efficiency_rating_value" => 3.5 }, "params.invalid"],
      [{ "efficiency_rating" => "ef", "efficiency_rating_value" => 0 }, "params.invalid"],
      [{ "efficiency_rating" => "uef", "efficiency_rating_value" => 0.9 }, "params.invalid"],

@@ -84,7 +84,8 @@ module PhComposer
       end
 
       # A Heater as its honeybee-ph object carries it. One with an EF or UEF takes its Building Segment's grid
-      # electricity factors, since WUFI-Passive and METr hold a user-defined heater's own.
+      # electricity factors, since WUFI-Passive and METr hold a user-defined heater's own. Only the preflight, which
+      # writes no pair, can have none to give.
       def heater(record, electricity)
         row = member(record, HEATER_FIELDS).merge(RATED_FIELDS.to_h { |key| [key, nil] }).merge("rating" => nil)
         rated = HotWater::EfficiencyRating.result(record)
@@ -92,7 +93,7 @@ module PhComposer
 
         kind, value = record.values_at(*HotWater::EfficiencyRating::FIELDS)
         row.merge("variant" => RATED_VARIANT, "performance_ratio" => rated.performance_ratio,
-                  "source_energy_factor" => electricity.source_energy, "co2e_factor" => electricity.co2e_g_kwh,
+                  "source_energy_factor" => electricity&.source_energy, "co2e_factor" => electricity&.co2e_g_kwh,
                   "rating" => { "kind" => kind, "value" => value, "energy_factor" => rated.energy_factor })
       end
 
@@ -134,14 +135,15 @@ module PhComposer
       end
 
       # Each Heater with an EF or UEF whose System serves Building Segments with different grid electricity factors.
-      # Every Room of one System has to carry one equal system, so the Heater cannot have each Segment's own.
+      # Every Room of one System has to carry one equal system, so the Heater cannot have each Segment's own. A
+      # Segment whose factors the caller could not read is not compared.
       def factors_differ(zones, members, electricity)
         zones.group_by { |zone| zone.slot(SLOT) }.sort_by { |id, _zones| id.to_s }.flat_map do |id, served|
           rated = members.fetch(id, { :heaters => [] }).fetch(:heaters).reject do |heater|
             heater[HotWater::EfficiencyRating::KIND].nil?
           end
-          factors = served.to_h { |zone| [zone.segment, electricity[zone.segment_id]] }
-          next [] if rated.empty? || factors.values.uniq.one?
+          factors = served.to_h { |zone| [zone.segment, electricity[zone.segment_id]] }.compact
+          next [] if rated.empty? || factors.values.uniq.length < 2
 
           named = factors.sort.map { |segment, values| "#{segment} (#{values})" }.join(", ")
           rated.map do |heater|

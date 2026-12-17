@@ -1226,7 +1226,7 @@ Building Segment's for grid electricity, as the certification export gives them 
 which this section requires), since WUFI-Passive and METr store a user-defined heater's own. `rating` carries what was
 entered. With no rating the Heater is written as `electric`, as before. Every Room of one System carries an equal system,
 so a rated Heater whose System serves Segments with different electricity factors blocks,
-`mechanical.hot_water_factors_differ`. The report's "Mechanical: Rated electric water heaters" section lists each one's
+`mechanical.hot_water_factors_differ`; the preflight leaves out of that comparison a Segment it cannot read, which Zones reports. The report's "Mechanical: Rated electric water heaters" section lists each one's
 rating, EF, ratio and factors from the result's `rated_heaters`.
 
 METr offers methods 1 and 3 only, and PHX writes it 3 for 2 and 4. Its result rows (`hot_water`) carry the pair's

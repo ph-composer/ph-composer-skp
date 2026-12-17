@@ -66,11 +66,14 @@ module PhComposer
                                       :co2e_g_kwh => row.fetch("co2e_g_kwh"))
       end
 
-      # The same factors of each exported Zone's Building Segment, from its live settings.
+      # The same factors of each exported Zone's Building Segment, from its live settings. A Segment that cannot be read
+      # has none here: its owner's check reports it, and every other hot water row stands.
       def live_electricity(request, zones)
         zones.select(&:exported).map(&:segment_id).uniq.to_h do |id|
           values = Certification::Segment.read(request, id).fetch("values")
           [id, electricity(Certification::EnergyFactors.rows(values))]
+        rescue CodedError
+          [id, nil]
         end
       end
 

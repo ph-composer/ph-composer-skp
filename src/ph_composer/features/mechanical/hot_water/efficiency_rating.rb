@@ -22,14 +22,18 @@ module PhComposer
 
         module_function
 
-        # A kind and its number go together, and a tank's UEF has to convert to an EF above 0.
+        # A kind and its number go together, and the EF they give has to be above 0 and have a finite inverse.
         def problems(values)
           kind, value = values.values_at(*FIELDS)
           return [] if kind.nil? && value.nil?
           return ["An #{KIND} and its #{VALUE} go together."] if kind.nil? || value.nil?
-          return [] if energy_factor(values).positive?
 
-          ["A tank with a UEF of #{value} converts to an EF of 0 or less. Check the UEF, or enter the EF."]
+          factor = energy_factor(values)
+          if factor <= 0
+            return ["A tank with a UEF of #{value} converts to an EF of 0 or less. Check the UEF, or enter the EF."]
+          end
+
+          (1.0 / factor).finite? ? [] : ["An EF or UEF of #{value} is too small to export."]
         end
 
         def energy_factor(values)

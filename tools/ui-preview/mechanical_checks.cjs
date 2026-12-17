@@ -370,6 +370,18 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
   assert.match(await ratedCell.getAttribute("data-tooltip"), /^Exports a performance ratio of 1\.052, from an EF of 0\.95\.$/);
   await ratedCell.hover();
   await page.screenshot({ path: path.join(output, "hot-water-heater-rating.png") });
+  await rating(EWH1).locator("select").selectOption("ef");
+  const toEf = page.getByRole("dialog", { name: "Change EWH-1 to EF" });
+  await toEf.getByRole("textbox", { name: "EF or UEF" }).fill("0.9");
+  await page.evaluate(id => { window.previewHost.mechanical.hotWater.heaters
+    .find(row => row.id === id).values.efficiency_rating_value = 0.94; }, EWH1);
+  await toEf.getByRole("button", { name: "Change Rating", exact: true }).click();
+  await toEf.getByText(/Hot Water Heater changed/).waitFor();
+  assert.deepEqual((await heaterUpdate()).expected_values,
+    { efficiency_rating: "uef_tank", efficiency_rating_value: 0.93 }, "a number changed meanwhile is not overwritten");
+  await page.keyboard.press("Escape");
+  await toEf.waitFor({ state: "hidden" });
+  assert.equal(await ratedInput.inputValue(), "0.94");
   await heaterRow(EWH1).locator(".col-variant select").selectOption("heat_pump_inside");
   const toHeatPump = page.getByRole("dialog", { name: "Change EWH-1 to Heat pump · inside" });
   await toHeatPump.getByText("Removes its Rating, EF or UEF.").waitFor();
@@ -380,7 +392,7 @@ check({ name: "mechanical", output }, async ({ newPage, step }) => {
     .find(row => row.id === id).values.efficiency_rating === undefined, EWH1);
   assert.deepEqual(await heaterUpdate(), { id: EWH1,
     values: { efficiency_rating: null, efficiency_rating_value: null },
-    expected_values: { efficiency_rating: "uef_tank", efficiency_rating_value: 0.93 } });
+    expected_values: { efficiency_rating: "uef_tank", efficiency_rating_value: 0.94 } });
 
   step("Hot Water › Heaters: create a linked annual draft and complete its performance ratio");
   await pane.getByRole("button", { name: "+ New Hot Water Heater", exact: true }).click();

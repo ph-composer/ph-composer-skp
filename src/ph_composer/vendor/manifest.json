@@ -236,9 +236,9 @@
       "sha256": "1fb995863730022a02d74d13d8cb12fb4e25a60a4e7dbcc6ea02e88e991d6976"
     },
     "html/features/mechanical/equipment_table.js": {
-      "bytes": 25059,
+      "bytes": 25145,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "b257d7670ca3d4f906d0834a2bfe2bc790371884d4549ca74b49c0f64130b1e7"
+      "sha256": "1e96a48ac413ad2bd11e162de59677ebc4cd916639a2ff72429289c9d810bba8"
     },
     "html/features/mechanical/fans.js": {
       "bytes": 8575,
