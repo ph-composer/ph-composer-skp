@@ -6,6 +6,8 @@ module PhComposer
     # each installed kind owner and projected for the operations that run those callbacks.
     module Refuses
       CALLBACKS = { "ph_composer.library.copy" => %i[local_read create replace assign],
+                    "ph_composer.library.import" => %i[local_read create replace assign],
+                    "ph_composer.library.compare" => [:local_read],
                     "ph_composer.library.copy_into_proposal" => %i[local_read create replace assign],
                     "ph_composer.library.in_file" => [:local_read],
                     "ph_composer.library.in_file.detail" => [:local_read] }.transform_values(&:freeze).freeze
@@ -13,6 +15,7 @@ module PhComposer
       # The version 2 provider callbacks each operation runs, keyed like CALLBACKS.
       PROVIDER_CALLBACKS = {
         "ph_composer.library.copy" => [:authorize_use], "ph_composer.library.copy_into_proposal" => [:authorize_use],
+        "ph_composer.library.import" => [:authorize_use],
         "ph_composer.library.load" => [:begin_load], "ph_composer.library.connections.connect" => [:connect],
         "ph_composer.library.connections.disconnect" => [:disconnect],
         "ph_composer.library.connections.reauthorize" => [:reauthorize],
@@ -56,6 +59,9 @@ module PhComposer
                         reference.invalid target.ambiguous target.changed target.locked target.not_found
                         target.shared_definition target.wrong_hierarchy target.wrong_kind
                         validation.failed] + USE).uniq.freeze
+      COMPARE = (CATALOG + %w[library.adapter_invalid library.callback_invalid library.row_semantic_invalid
+                              record.unreadable]).uniq.freeze
+      IMPORT = (COPY + %w[library.comparison_changed]).uniq.freeze
       EXPORTABLE = %w[library.adapter_invalid library.catalog_too_many_rows library.dependency_missing
                       library.kind_unavailable record.unreadable target.not_found].freeze
       EXPORT_OMISSIONS = (EXPORTABLE + PAGE + %w[revision.stale]).freeze

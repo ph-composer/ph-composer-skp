@@ -1929,6 +1929,20 @@ products by the project's own ids. A row it cannot translate is listed in the wa
 file the user chooses and keeps its id and label; a file of another project refuses as
 `library.identity_conflict`. Load each kind again afterwards.
 
+To bring a whole library up to date, review it and import the rows you choose in one Undo step. Load every kind
+you need, and every kind those depend on, then page `ph_composer.library.compare` with `generations`, the
+generation `load` gave for each kind. Each row has a `state`: `new`, `same`, `link` (it matches and only needs its
+source recorded), `library_changed`, `local_changed`, `both_changed`, `same_name`, `ambiguous`, `gone` (imported
+before, no longer in the library) or `blocked` (with its `reason`). Its `choices` list what it allows, and
+`default_choice` is null where the user must choose. Its `differences` give each field here and in the library;
+only the fields the library gives are compared or written. `use_count` says how many records name it, and
+`removed_user_data` the parts whose `user_data` a `use_library` drops. Send the chosen rows to
+`ph_composer.library.import` as `items`, each with its `kind`, `library_id`, `record_id`, `choice` and
+`expected_digest`, and a `local_id` where it has more than one candidate. Preview it, then invoke it with the
+`proposal_digest`. A row that changed since the compare refuses as `library.comparison_changed`; any refusal writes
+nothing and names its row in `detail.item`. A Psi-Install Type item may take the copy's `assignment` with mode
+`model_default` to make it the Model's default installation.
+
 A catalog can be larger than a reply. Pass `compact` true to `ph_composer.library.load`,
 `ph_composer.library.catalog` and `ph_composer.library.in_file`:
 

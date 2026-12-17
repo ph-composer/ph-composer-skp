@@ -155,6 +155,16 @@ panel and Python assets only.
 
 ### RI-04: compare and import
 
+State: implemented in [PR #RI04PR](https://github.com/ph-composer/ph-composer-skp/pull/RI04PR). Dependencies compare in
+library terms (RI-D24); a refusal names its row as `detail.item` (RI-D25); product replacements write only the fields
+a row gives (RI-D26); a stale review refuses as `library.comparison_changed` (RI-D27). Two placed Types change in one
+import when neither is resized; with a resize the second refuses, as planned until RI-05 (measured offline: two
+renames commit; a resize beside a rename, or two resizes, failed with `target.changed` before the refusal). The RI-02
+note, that the engine for another Building Version does not see the import's staged records, does not touch RI-04: one
+import that creates a Frame and resizes a Type naming it redraws its Windows in both versions. 300 Materials, offline:
+compare 0.17 s, import 3.3 s; the import grows with the square of the row count (each owner callback snapshots the
+whole proposal, and each create reads its kind for the name check).
+
 - New: `library/{import_plan,import}.rb` and schemas.
 - Tests: each state, including an Assembly from the script; a rename on each side; a changed Material alone, and with
   its Assembly; `keep_local` on a Material under a new Assembly; two items naming one dependency; the Model default

@@ -1252,9 +1252,10 @@ The following public operations have panel-closed walkthroughs.
   not involved, so a script and the menu reach the same actions (context/CONTRACTS.md, "The shading
   mark").
 - **Library** (`ph_composer.library.*`). Reads: `providers`, `providers.setup_state`, `catalog`,
-  `in_file` and `export_preview`, with `warnings.list`, `unavailable.list`, `catalog.detail`,
+  `in_file`, `compare` and `export_preview`, with `warnings.list`, `unavailable.list`, `catalog.detail`,
   `in_file.detail` and `export_preview.omissions` for what their compact forms leave out. Writes: `copy`, with preview, an explicit choice and optional
-  assignment, and the `copy_into_proposal` participant for a feature's own action. The setup command
+  assignment, `import`, the rows `compare` reviewed in one Undo step, and the `copy_into_proposal` participant for a
+  feature's own action. The setup command
   `load` reads a configured provider into the session catalog and `providers.remove` removes one,
   both under the `setup` grant. When `providers.setup_state` reports this machine's stored setup
   `unreadable`, adding or removing a provider refuses with `library.setup_unreadable` until

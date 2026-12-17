@@ -19,24 +19,27 @@ module PhComposer
 
       module_function
 
-      def inspect_row(request)
-        review(request, *selected(request))
+      def inspect_row(request, locals: {})
+        review(request, *selected(request), :locals => locals)
       end
 
-      # The Review of one catalog row of `declaration`'s kind, read from `entry`.
-      def review(request, declaration, entry, row)
+      # The Review of one catalog row of `declaration`'s kind, read from `entry`. `locals` keeps each kind's local
+      # read for the rest of the call (Dependencies.in_local_terms): a record the call writes is found through its
+      # `copying` map, never through a local read.
+      def review(request, declaration, entry, row, locals: {})
         adapter = declaration.adapter
         mapped = map(adapter, row.fetch("snapshot"))
         source = source_identity(provider(request), row, adapter.wire_kind)
         Review.new(:declaration => declaration, :entry => entry, :row => row, :mapped => mapped, :source => source,
-                   :resolution => resolution(request, declaration, source, mapped))
+                   :resolution => resolution(request, declaration, source, mapped, :locals => locals))
       end
 
       # How `mapped`, the row `source` names, resolves against the local records of its kind.
-      def resolution(request, declaration, source, mapped)
+      def resolution(request, declaration, source, mapped, locals: {})
         adapter = declaration.adapter
-        locals = CallbackInvoker.call(request, declaration, adapter.local_read, {}, :readonly => true)
-        resolve(adapter, source, Dependencies.in_local_terms(request, source, adapter, mapped), locals,
+        rows = locals[adapter.wire_kind] ||= CallbackInvoker.call(request, declaration, adapter.local_read, {},
+                                                                  :readonly => true)
+        resolve(adapter, source, Dependencies.in_local_terms(request, source, adapter, mapped, locals), rows,
                 :fingerprint_of => mapped)
       end
 
@@ -71,12 +74,26 @@ module PhComposer
       private_class_method :label, :labelled
 
       def copy(request, proposal)
-        review = inspect_row(request)
+        params = request.params
+        locals = {}
+        apply(request, proposal, inspect_row(request, :locals => locals),
+              :choice => params.fetch("choice"), :local_id => params["local_id"],
+              :expected_values => params["expected_values"], :assignment => params["assignment"], :locals => locals)
+      rescue StandardError => error
+        proposal.refuse(error)
+        raise
+      end
+
+      # One reviewed row's choice, as copy and import make it: `create` copies the row, its dependencies first;
+      # `keep_local` reuses the chosen local record unchanged; `use_library` replaces its values, guarded by
+      # `expected_values`. `copying` holds what this call has already copied or chosen, by kind and record id, so a
+      # dependency named twice is copied once and a dependency with its own choice takes that choice's record.
+      def apply(request, proposal, review, choice:, local_id:, expected_values:, assignment: nil, copying: {},
+                locals: {})
         declaration = review.declaration
         resolution = review.resolution
-        choice = request.params.fetch("choice")
         result = { "resolution" => resolution, "local_id" => nil, "assigned" => false, "dependencies" => [] }
-        id = local_id(request.params["local_id"], resolution)
+        id = chosen_id(local_id, resolution)
         use = nil
         case choice
         when "create"
@@ -85,7 +102,7 @@ module PhComposer
           end
 
           use = authorize_use(request, review)
-          values, result["dependencies"] = copy_dependencies(request, proposal, review)
+          values, result["dependencies"] = copy_dependencies(request, proposal, review, copying, locals)
           value = CallbackInvoker.call(request, declaration, declaration.adapter.create,
                                        { "values" => values.merge("source" => attribution(request, review, use)) })
           id = value.fetch("id")
@@ -94,20 +111,19 @@ module PhComposer
         when "use_library"
           raise Error.new("library.local_choice_required", "Choose an existing local record.") unless id
 
-          expected = request.params["expected_values"]
-          unless reviewed_values?(expected, id, resolution)
+          unless reviewed_values?(expected_values, id, resolution)
             raise Error.new("params.invalid", "Replacement needs the reviewed local values.")
           end
 
           use = authorize_use(request, review)
-          values, result["dependencies"] = copy_dependencies(request, proposal, review)
+          values, result["dependencies"] = copy_dependencies(request, proposal, review, copying, locals)
           CallbackInvoker.call(request, declaration, declaration.adapter.replace,
                                { "id" => id, "values" => values.merge("source" => attribution(request, review, use)),
-                                 "expected_values" => expected })
+                                 "expected_values" => expected_values })
         else
           raise Error.new("params.invalid", "Choose an explicit library copy action.")
         end
-        result["assigned"] = assign(request, declaration, id)
+        result["assigned"] = assign(request, declaration, id, assignment)
         hold_until_commit(use, proposal)
         result["local_id"] = id
         result
@@ -120,18 +136,18 @@ module PhComposer
       # the same library first, or its local copy from that source reused, each once (`copying`, by kind and
       # record id). A record the loaded catalog does not hold refuses the copy, and so does one whose name a
       # local record of other values already holds, until that record is resolved by its own copy.
-      def copy_dependencies(request, proposal, review, copying = {})
+      def copy_dependencies(request, proposal, review, copying, locals)
         adapter = review.declaration.adapter
         ids = {}
         reports = Dependencies.targets(adapter, review.mapped).flat_map do |target|
-          local_id, rows = copy_dependency(request, proposal, review, target, copying)
+          local_id, rows = copy_dependency(request, proposal, review, target, copying, locals)
           (ids[target.fetch("kind")] ||= {})[target.fetch("id")] = local_id
           rows
         end
         [Dependencies.remap(adapter, review.mapped, ids), reports]
       end
 
-      def copy_dependency(request, proposal, referrer, target, copying)
+      def copy_dependency(request, proposal, referrer, target, copying, locals)
         key = target.values_at("kind", "id")
         if copying.key?(key)
           raise Error.new("library.adapter_invalid", "Library dependencies refer to each other.") unless copying[key]
@@ -140,7 +156,7 @@ module PhComposer
         end
 
         copying[key] = nil
-        review = dependency_review(request, referrer, target)
+        review = dependency_review(request, referrer, target, locals)
         resolution = review.resolution
         case resolution.fetch("outcome")
         when "reuse"
@@ -148,7 +164,7 @@ module PhComposer
           reports = [Dependencies.report(target, id, "reused")]
         when "create"
           use = authorize_use(request, review)
-          values, reports = copy_dependencies(request, proposal, review, copying)
+          values, reports = copy_dependencies(request, proposal, review, copying, locals)
           id = CallbackInvoker.call(request, review.declaration, review.declaration.adapter.create,
                                     { "values" => values.merge("source" => attribution(request, review, use)) })
                               .fetch("id")
@@ -165,7 +181,7 @@ module PhComposer
       end
 
       # The Review of a dependency's row, in the current catalog of its kind from the referrer's library.
-      def dependency_review(request, referrer, target)
+      def dependency_review(request, referrer, target, locals)
         kind = target.fetch("kind")
         library_id = referrer.row.fetch("library_id")
         entry = State.for(request.session).fetch(request.params.fetch("provider_id"), kind, request.registry)
@@ -180,7 +196,7 @@ module PhComposer
                             "catalog_state" => entry.fetch("state") })
         end
 
-        review(request, State.kind(kind, request.registry), entry, rows.first)
+        review(request, State.kind(kind, request.registry), entry, rows.first, :locals => locals)
       end
 
       # A version 2 source's use check (Connection::Use) before any write is staged; nil for version 1.
@@ -198,8 +214,7 @@ module PhComposer
         proposal.add_commit_check { use.confirm! }
       end
 
-      def assign(request, declaration, id)
-        target = request.params["assignment"]
+      def assign(request, declaration, id, target)
         return false unless target
         unless declaration.adapter.assign
           raise Error.new("library.assignment_unavailable", "This record kind does not support assignment.")
@@ -280,7 +295,7 @@ module PhComposer
         value.merge("source_revision" => use.source_revision, "source_revision_schema_version" => 1)
       end
 
-      def local_id(id, resolution)
+      def chosen_id(id, resolution)
         candidates = resolution.fetch("candidates")
         return candidates.first.fetch("id") if id.nil? && candidates.length == 1
         return nil if id.nil? && candidates.empty?
@@ -296,7 +311,7 @@ module PhComposer
       end
       private_class_method :reviewed_values?, :authorize_use, :hold_until_commit, :assign, :selected, :provider,
                            :copy_dependencies, :copy_dependency, :dependency_review,
-                           :semantic_fingerprint, :attribution, :local_id, :validate!
+                           :semantic_fingerprint, :attribution, :chosen_id, :validate!
     end
   end
 end

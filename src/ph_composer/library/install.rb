@@ -9,6 +9,7 @@ require_relative "copy_participant"
 require_relative "refuses"
 require_relative "connection/commands"
 require_relative "catalog_reads"
+require_relative "import"
 
 module PhComposer
   module Library
@@ -120,6 +121,7 @@ module PhComposer
         params["compact"] ? CatalogReads.compact_entry(summary) : summary
       end
       CatalogReads.install(feature)
+      Import.install(feature)
     end
 
     def install_commands(feature)

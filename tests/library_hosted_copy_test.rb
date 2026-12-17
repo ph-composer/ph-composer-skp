@@ -69,6 +69,28 @@ class LibraryHostedCopyTest < PhComposerTestCase
     assert_empty materials
   end
 
+  # An import asks about each row it copies, as a copy does, and a refused answer writes nothing and names the row.
+  def test_an_import_asks_about_each_row_before_writing
+    @generation = load(hosted_response(:rows => [material("rec-1"), material("rec-2").merge("name" => "Second")]))
+    compare = { "provider_id" => PROVIDER_ID, "generations" => { "materials" => @generation } }
+    rows = API.query(:context => @context, :name => "#{PREFIX}.compare", :params => compare).dig("value", "rows")
+    items = rows.map do |row|
+      row.slice("kind", "library_id", "record_id", "expected_digest").merge("choice" => "create")
+    end
+    @server.use_answer = lambda do
+      @server.uses.length == 2 ? "reauthorization_required" : "allowed"
+    end
+    refused = invoke("#{PREFIX}.import", compare.merge("items" => items))
+    assert_equal ["library.reauthorization_required", "none"], refused.values_at("code", "effect"), refused.inspect
+    assert_equal "rec-2", refused.dig("detail", "item", "record_id")
+    assert_empty materials
+    @server.use_answer = "allowed"
+    imported = invoke("#{PREFIX}.import", compare.merge("items" => items))
+    assert_equal "committed", imported.fetch("effect"), imported.inspect
+    assert_equal %w[rec-1 rec-2], @server.uses.last(2).map { |use| use.dig("selection", 0, "record_id") }
+    assert_equal [3, 3], materials.map { |record| record.dig("values", "source", "source_revision") }
+  end
+
   def test_a_copy_asks_about_the_exact_row_before_writing_and_keeps_its_source_revision
     copied = invoke("#{PREFIX}.copy", params)
     assert_equal "committed", copied.fetch("effect"), copied.inspect
