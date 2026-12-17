@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from test_certification_sections import run
-from test_enclosed_volume import CASES, room
+from test_enclosed_volume import CASES
 from test_program_sections import extraction, records
 from test_site_phx_round_trip import convert
 
@@ -218,8 +218,17 @@ def test_one_air_change_reaches_metr_as_the_volume_ruby_gives_however_the_zone_i
     for index, case in enumerate(CASES):
         copy = json.loads(json.dumps(classroom))
         copy.update(identifier=f"case_{index}", display_name=case["name"])
-        faces = room(case["faces"]).to_dict()["faces"]
-        copy["faces"] = [{**face, "identifier": f"case_{index}_{face['identifier']}"} for face in faces]
+        # A Classroom Face for each, with only its geometry changed: building honeybee Faces here would fill the stack's
+        # global construction set, which tests/python/test_window_sections.py compares.
+        wall = next(face for face in classroom["faces"] if face["boundary_condition"]["type"] == "Outdoors")
+        copy["faces"] = [
+            {
+                **{key: value for key, value in wall.items() if key not in ("apertures", "doors")},
+                "identifier": f"case_{index}_face_{at}",
+                "geometry": {"type": "Face3D", "boundary": loops[0], **({"holes": loops[1:]} if loops[1:] else {})},
+            }
+            for at, loops in enumerate(case["faces"])
+        ]
         copy["properties"]["ph"]["spaces"][0].update(identifier=f"case_{index}_space", name=f"case_{index}")
         model["rooms"].append(copy)
 
