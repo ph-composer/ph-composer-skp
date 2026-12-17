@@ -29,16 +29,7 @@ module PhComposer
       SEGMENT_SETTINGS = Shapes.object({ "single_dwelling" => { "type" => "boolean" },
                                          "default_program_id" => { "type" => %w[string null] },
                                          "bedrooms" => COUNT, "occupants" => COUNT,
-                                         "equipment_set_id" => { "type" => %w[string null] },
-                                         "average_occupants" => COUNT.merge(
-                                           "description" => "A non-residential Segment's average number of " \
-                                                            "occupants over 24 hours (Phius Occupant Quantity); " \
-                                                            "may be absent, which reads null."
-                                         ),
-                                         "average_occupants_source" => {
-                                           "type" => %w[string null],
-                                           "description" => "Where the average comes from; stays in the Model."
-                                         } }, :optional => Occupancy::SEGMENT_OPTIONAL)
+                                         "equipment_set_id" => { "type" => %w[string null] } })
       ZONE_ROW = Shapes.object({
         "zone_id" => Shapes::TEXT, "reference" => ZONE_REFERENCE, "name" => { "type" => %w[string null] },
         "building_segment_id" => { "type" => %w[string null] },

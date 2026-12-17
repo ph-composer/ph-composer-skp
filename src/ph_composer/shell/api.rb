@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 169
+    MINOR = 170
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1006,7 +1006,12 @@ module PhComposer
                     "ph_composer.library.import imports chosen rows in one Undo step; resolution compares only the " \
                     "fields a row gives, and replacements write only those; library.comparison_changed." },
       { "minor" => 169, "date" => "2026-12-17",
-        "change" => "ph_composer.zones.grade.select_ground answers not_selected." }
+        "change" => "ph_composer.zones.grade.select_ground answers not_selected." },
+      { "minor" => 170, "date" => "2026-12-17",
+        "change" => "ph_composer.programs.segment removes average_occupants and average_occupants_source, " \
+                    "retires programs.average_occupants_missing, and programs.export.set_points (version 4) " \
+                    "drops average_occupants; PHX 1.61.27 derives a non-residential Segment's occupant " \
+                    "quantity from its Rooms' occupancy Programs instead (honeybee-ph 1.33.90)." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

@@ -463,14 +463,17 @@ class OccupancyAssignmentsTest < PhComposerTestCase
     assert_equal revision, @session.revision
   end
 
-  # Stored before average occupants existed, a payload without them stays understood and reads them null.
-  def test_settings_take_average_occupants_and_their_source_or_leave_them_out
-    average = { "average_occupants" => 6.7, "average_occupants_source" => "Synthetic timetable" }
-    completed(save("House", SEGMENT_NAMESPACE => settings(average)))
-    assert_equal average, segments.fetch("House").fetch("settings").slice(*average.keys)
-    refused(save("House", SEGMENT_NAMESPACE => settings("average_occupants" => -1)), "validation.failed")
-    refused(save("House", SEGMENT_NAMESPACE => settings("average_occupants_source" => 3)), "validation.failed")
-    completed(save("House", SEGMENT_NAMESPACE => settings))
+  def test_retired_average_occupants_refuse_new_writes_but_stay_understood_when_stored
+    legacy = settings("average_occupants" => 6.7, "average_occupants_source" => "Synthetic timetable")
+    refused(save("House", SEGMENT_NAMESPACE => legacy), "validation.failed")
+
+    holder = PhComposer::Scope.active(@model).group || @model
+    house_id = segments.fetch("House").fetch("id")
+    stored = O::SEGMENTS.store.read(holder, house_id)
+    envelope = P::Occupancy::SEGMENT_EXTENSION.envelope(legacy)
+    O::SEGMENTS.store.write(holder, stored.merge("extension_data" => { SEGMENT_NAMESPACE => envelope }))
+
+    assert_equal true, segments.fetch("House").fetch("stored")
     assert_equal P::Occupancy::SEGMENT_DEFAULTS, segments.fetch("House").fetch("settings")
   end
 

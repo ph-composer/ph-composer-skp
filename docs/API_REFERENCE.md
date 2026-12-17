@@ -47166,21 +47166,6 @@ Result:
                   "string",
                   "null"
                 ]
-              },
-              "average_occupants": {
-                "type": [
-                  "number",
-                  "null"
-                ],
-                "minimum": 0,
-                "description": "A non-residential Segment's average number of occupants over 24 hours (Phius Occupant Quantity); may be absent, which reads null."
-              },
-              "average_occupants_source": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Where the average comes from; stays in the Model."
               }
             },
             "description": "Its occupancy settings, the defaults where it stores none."
@@ -143248,7 +143233,6 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | --- | --- |
 | `airtightness.no_exposed_face` | A Building Segment with an airtightness test result has no Outdoors or Ground Face, so PHX would read no infiltration. |
 | `airtightness.no_net_volume` | A Building Segment with an n50 test result has no Space net volume to convert it over. |
-| `programs.average_occupants_missing` | A non-residential Building Segment has no average occupants, so it exports an occupant quantity of 0, or its Dwellings' occupants. |
 | `programs.counts_missing` | A Dwelling whose Zones use a Phius rule has no bedrooms or occupants, so it exports with none. |
 | `programs.default_in_use` | A Program or Equipment Set is the Model's default; a delete must name a replacement, which becomes the default. |
 | `programs.dwelling_across_segments` | A Dwelling holds Zones in more than one Building Segment. |
@@ -143636,3 +143620,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.167 | 2026-12-17 | ph_composer.zones.grade.selection, .show, .hide and .select_ground are new; grade.get answers surface_label; grade.plan takes results and counts changes. |
 | 1.168 | 2026-12-17 | ph_composer.library.compare gives each library row its state against the Model and ph_composer.library.import imports chosen rows in one Undo step; resolution compares only the fields a row gives, and replacements write only those; library.comparison_changed. |
 | 1.169 | 2026-12-17 | ph_composer.zones.grade.select_ground answers not_selected. |
+| 1.170 | 2026-12-17 | ph_composer.programs.segment removes average_occupants and average_occupants_source, retires programs.average_occupants_missing, and programs.export.set_points (version 4) drops average_occupants; PHX 1.61.27 derives a non-residential Segment's occupant quantity from its Rooms' occupancy Programs instead (honeybee-ph 1.33.90). |

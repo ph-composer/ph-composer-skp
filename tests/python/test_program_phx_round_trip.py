@@ -7,6 +7,7 @@ without the group: `uv run --group phx pytest tests/python/test_program_phx_roun
 
 from __future__ import annotations
 
+import datetime
 import json
 import math
 import re
@@ -41,10 +42,38 @@ def metr_values(block: str, key: str) -> list[str]:
     return re.findall(rf"'{key}': ([^,}}]+)", block)
 
 
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+def _schedule_annual_mean(schedule: dict[str, Any] | None) -> float:
+    if schedule is None:
+        return 1.0
+    op_mean = sum(schedule["operating_day"]) / len(schedule["operating_day"])
+    off_vals = schedule["off_day"]
+    off_mean = sum(off_vals) / len(off_vals) if off_vals else op_mean
+    weekdays = set(schedule["operating_weekdays"])
+    periods = [(tuple(start), tuple(end)) for start, end in schedule["operating_dates"]]
+    day = datetime.date(2017, 1, 1)
+    total = 0.0
+    for _ in range(365):
+        month_day = (day.month, day.day)
+        in_period = any(start <= month_day <= end for start, end in periods)
+        total += op_mean if (in_period and WEEKDAYS[day.weekday()] in weekdays) else off_mean
+        day += datetime.timedelta(days=1)
+    return total / 365.0
+
+
 def segment_expectations(value: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Per Building Segment, what Ruby wrote: units, occupants and bedrooms over its Rooms, and its set points. A
-    non-residential Segment's average occupants, rounded half up, stand for its Rooms' occupants."""
+    non-residential Segment without Dwelling counts relies on PHX to derive its 24-hour occupant quantity from its
+    Rooms' occupancy Programs (people_per_area * floor_area_m2 * occupancy_schedule annual mean), rounded half up."""
     zones = {row["id"]: row for row in value["sections"]["ph_composer.zones.export.zones"]["records"]}
+    categories = {
+        row["name"]: row["category"]
+        for row in value["sections"]["ph_composer.certification.export.segments"]["records"]
+    }
+    program_types = {row["id"]: row for row in records(value, "program_types")}
+    schedules = {row["id"]: row for row in records(value, "schedules")}
     rooms = records(value, "rooms")
     found: dict[str, dict[str, Any]] = {}
     for point in records(value, "set_points"):
@@ -52,13 +81,21 @@ def segment_expectations(value: dict[str, Any]) -> dict[str, dict[str, Any]]:
         dwellings = {
             room["dwelling"]["identifier"]: room["dwelling"]["num_dwellings"] for room in members if room["dwelling"]
         }
+        explicit_people = sum(room["number_people"] for room in members)
+        if categories[point["name"]] == "non_residential" and explicit_people == 0:
+            avg = 0.0
+            for room in members:
+                people = program_types[room["program_type_id"]].get("people")
+                if people and people.get("people_per_area") is not None:
+                    sched_id = people.get("occupancy_schedule_id")
+                    sched = schedules.get(sched_id) if sched_id else None
+                    avg += room["floor_area_m2"] * people["people_per_area"] * _schedule_annual_mean(sched)
+            occupants: float = math.floor(avg + 0.5)
+        else:
+            occupants = explicit_people
         found[point["name"]] = {
             "units": max(sum(dwellings.values()), 1),
-            "occupants": (
-                sum(room["number_people"] for room in members)
-                if point["average_occupants"] is None
-                else math.floor(point["average_occupants"] + 0.5)
-            ),
+            "occupants": occupants,
             "bedrooms": sum(room["number_bedrooms"] for room in members),
             "set_points": (point["winter_c"], point["summer_c"]),
             "devices": {
@@ -110,12 +147,12 @@ def test_the_five_journeys_read_back_occupancy_devices_ventilation_and_set_point
     assert int(tags(wufi["Apartments"], "OccupantQuantityUserDef")[0]) == 6
     assert int(tags(wufi["Apartments"], "NumberUnits")[0]) == 3, "Apt 1 and Apt 2's two units"
 
-    # The School's average occupants, 6.7, are its occupant quantity, rounded half up. Its Rooms keep their design
-    # occupancy, which carries the people's heat gains: the Classroom's 0.25 people/m² over 30 m², the Lab's 0.1
-    # over 20 m².
+    # The School's 24-hour occupant quantity is derived by PHX from its Rooms' occupancy Programs: Classroom
+    # (0.25 people/m² * 30 m² * 8/24 h * 220/365 days ≈ 1.51) + Lab (0.1 * 20 * 1.0 = 2.0) = 3.51 -> 4 rounded half
+    # up. Its Rooms keep their design occupancy on lPersZ for people heat gains.
     school = next(variant for variant in metr["lVariant"] if variant["n"] == "School")
     loads = school["building"]["lZone"][0]["loadsZ"]
-    assert (loads["nOcc"], int(tags(wufi["School"], "OccupantQuantityUserDef")[0])) == (7, 7)
+    assert (loads["nOcc"], int(tags(wufi["School"], "OccupantQuantityUserDef")[0])) == (4, 4)
     assert sorted(person["nOcc"] for person in loads["lPersZ"]) == pytest.approx([2.0, 7.5])
 
     # Appliances: the default Set merged across the Apartments' Rooms by identifier, 1 + 2 of each; none in the
@@ -351,3 +388,15 @@ def test_utilization_patterns_read_back_the_schedule_forms() -> None:
     )
     assert day, "the School day's occupancy pattern"
     assert float(tags(day.group(1), "RelativeAbsenteeism")[0]) == pytest.approx(1 - 8 * 220 / 8760)
+
+
+def test_non_residential_explicit_occupants_take_precedence_over_program_derivation() -> None:
+    """When a non-residential Segment carries nonzero explicit Dwelling/Room occupants, PHX uses that count."""
+    value = extraction()
+    classroom = next(row for row in records(value, "rooms") if row["name"] == "Classroom")
+    classroom["number_people"] = 3.0
+    xml, metr = convert(run(value))
+    wufi = wufi_variants(xml)
+    school = next(variant for variant in metr["lVariant"] if variant["n"] == "School")
+    loads = school["building"]["lZone"][0]["loadsZ"]
+    assert (loads["nOcc"], int(tags(wufi["School"], "OccupantQuantityUserDef")[0])) == (3, 3)
