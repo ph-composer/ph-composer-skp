@@ -465,13 +465,31 @@ what the heaters leave, and 0 when they cover it all.
 2. To set the heat pump's share, write `heating_coverage` (0 to 1) in
    `extension_payloads["ph_composer.mechanical.segment_heat_pump"]` with
    `ph_composer.zones.save_segment_settings`; null returns it to automatic. A value outside 0 to 1 or an extra
-   field refuses `validation.failed` and writes nothing. `ph_composer.mechanical.segment_heat_pump.get` reads one
+   field refuses `validation.failed` and writes nothing. The same payload holds the heat pump's dehumidification
+   (below), so send those fields too. `ph_composer.mechanical.segment_heat_pump.get` reads one
    Segment's payload by `id`. An entered share exports as entered, whatever the heaters cover.
 3. Read `ph_composer.mechanical.preflight` before exporting. `mechanical.segment_heating_coverage` names each
    Segment whose coverage is not 100%, with what covers it, and each whose heaters leave its heat pump nothing
    with no share entered. It never blocks. A Segment whose heat pump is left out of the export, because the
    climate is incomplete for instance, is checked over its heaters alone; one with no heating device is not
    checked. Heaters never reduce the heat pump's cooling coverage.
+
+### Dehumidification
+
+A blended heat pump that cools also dehumidifies, unless its Building Segment turns that off. Its COP for it is
+1.2, the value Phius gives latent cooling that comes with sensible cooling, until another is entered.
+
+1. Read what each Segment exports with `ph_composer.mechanical.heat_pumps.blended`: `result.export.dehumidification`
+   holds `used`, `annual_cop`, `cop_entered` (false for the Phius default) and `useful_heat_loss`, always false.
+   `used` is false for a blend with no cooling ratings, whatever is set.
+2. To change it, write `dehumidification` (true or false) and `dehumidification_cop` (above 0 and at most 20, or
+   null for the default) in `extension_payloads["ph_composer.mechanical.segment_heat_pump"]` with
+   `ph_composer.zones.save_segment_settings`. The payload replaces the stored one: read it first with
+   `ph_composer.mechanical.segment_heat_pump.get` and send all three fields, since `heating_coverage` is required
+   and a dehumidification field left out returns to its default.
+3. METr and WUFI-Passive take one switch and one COP for each Building Segment, with no capacity or coverage.
+   PH-Composer has no separate dehumidifier. A WUFI-Passive file PHX makes from a Segment with 200 kW of cooling or
+   more has dehumidification on even where it is turned off here.
 
 ### Programs, Schedules and Equipment Sets
 
@@ -615,7 +633,8 @@ rates. `ph_composer.spaces.clear_zone_airflows` with the Zones' references (`zon
 them to By Program in one Undo step. The export preflight warns `space.zone_without_spaces` for a Zone with
 no Spaces; it does not block the HBJSON export, and its `blocks: ["metr"]` blocks the METr exporter. Its `locate`
 frames the Zone's Faces through `ph_composer.zones.faces.locate`, which takes `zones`, Zone references
-(`zone_id`, `zone_path`), in place of `faces`.
+(`zone_id`, `zone_path`), in place of `faces`. `space.offset_from_zone` names a Space drawn outside its Zone by more
+than the thickness of the Zone's thickest Wall Assembly, or 0.5 m where no Wall has one.
 
 For Height from solid, find the solid with `ph_composer.context.children`: a Group or component with `solid`
 true and no Spaces record. `ph_composer.spaces.volumes.height_from_solid_preview` with the Volume and the
@@ -669,6 +688,10 @@ them together in one Undo step. A refusal on any edit leaves the whole batch unw
 Read `ph_composer.assemblies.assemblies.list`, check `ph_composer.zones.faces.assembly_choices`
 for the Faces you mean, then `ph_composer.zones.faces.assign_assembly` with explicit Face
 references. Never assign to "whatever is selected" without reading the selection first.
+
+An Assembly's `exterior_condition` sets the exterior film of its U-value. Use `Surface` for a partition or floor
+between two Zones, which the panel shows as Interior. Absent, the film is the outdoor one. It never makes a Face a
+Surface; only `ph_composer.zones.solve_adjacency` does.
 
 ### Thermal Bridge Types
 
@@ -939,8 +962,9 @@ Undo step.
 - `ph_composer.climate.folders.add` and `ph_composer.climate.folders.locate` need the user to choose
   the folder in SketchUp. Called with no `location`, they are refused with `access.user_required` and
   no dialog opens. To use a folder the user approved, pass `location: {"id": "<location id>"}` with
-  an id from `ph_composer.locations.list`. Add names the dataset after the folder; Locate points an existing setting, by `id`,
-  at a new folder and keeps its name.
+  an id from `ph_composer.locations.list`. Add needs the dataset `name`,
+  which goes into the Model and the export: ask the user for it, and never take it from the folder. Locate
+  points an existing setting, by `id`, at a new folder and keeps its name.
 - `ph_composer.climate.folders.rename` sets the dataset name, 1 to 120 characters.
 - `ph_composer.climate.folders.remove` removes the setting. The folder and its files are not touched.
 - `ph_composer.climate.folders.remember_dataset` records the folder the station picker opens on.
@@ -1266,7 +1290,8 @@ exported: the blend is one object built from several records.
 
 The export writes each served Zone's Room one rated monthly heat pump per Building Segment, the blend:
 its COPs at -8.333 °C and 8.333 °C, its heating coverage (see "Heating coverage"), and recirculation cooling with the whole
-blended capacity in kW, its airflow at 300 cfm per ton in m³/h, its weighted COP and a 12.0 °C coil.
+blended capacity in kW, its airflow at 300 cfm per ton in m³/h, its weighted COP and a 12.0 °C coil, with
+dehumidification beside it (see "Dehumidification").
 Every Room of one Segment carries the same identifier, so PHX makes one device per Segment.
 
 1. Before exporting, read `ph_composer.mechanical.preflight`; its heat pump rows name the heat pump
@@ -1283,7 +1308,8 @@ Every Room of one Segment carries the same identifier, so PHX makes one device p
    `hp_outdoor_unit_ids` or `hp_indoor_unit_ids`.
 2. Export, then read back. The result gives `heat_pumps`, one row per (Segment, Zone) pair:
    `segment`, `system_identifier`, `percent_coverage`, `cop_1`, `cop_2`, `cooling_used`, `capacity_kw`, `flow_rate_m3_hr`,
-   `annual_cop` and `digest`. In the HBJSON each of those Rooms has one entry in
+   `annual_cop`, `dehumidification_used`, `dehumidification_cop`, `dehumidification_cop_entered` and `digest`.
+   In the HBJSON each of those Rooms has one entry in
    `properties.ph_hvac.heat_pump_systems` with that identifier.
 
 ### Mechanical: electric heaters

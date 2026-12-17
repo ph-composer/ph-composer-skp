@@ -348,7 +348,7 @@ Segment with Zones moved in. `ph_composer.certification.segment.get` reads one S
 certification payload with its defaults applied, the read other features take it from;
 `ph_composer.programs.airtightness.get` reads one Segment's airtightness test result and wind exposure
 the same way, `ph_composer.mechanical.segment.get` its mechanical settings and `ph_composer.mechanical.segment_heat_pump.get` its heat
-pump's heating coverage. Since API 1.132 the certification payload holds `number_of_floors`,
+pump's heating coverage and dehumidification. Since API 1.132 the certification payload holds `number_of_floors`,
 `ph_composer.certification.export_preflight` warns `certification.floors_not_set`, and a Building Segment's `usage` gives
 the `levels` its Zones are on.
 Since API 1.133 `ph_composer.programs.zones` gives each Zone's `room_floor_area_m2`, its Floor Faces' area, which
@@ -367,6 +367,8 @@ Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
 A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,
 unless its Faces already had such a vertex when it was solved.
+Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as Interior; `ph_composer.climate.folders.add`
+needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -1011,6 +1013,11 @@ get, and the export's `hot_water` rows give the method and fixtures each system 
 API 1.141 adds `efficiency_rating` and `efficiency_rating_value` to an electric Hot Water Heater's values, `rated` to its
 row and `rated_heaters` to the export's `hot_water` rows. A rated heater exports with its Building Segment's grid electricity
 factors, and `mechanical.hot_water_factors_differ` blocks one that serves Segments with different ones.
+
+API 1.143 adds `dehumidification` and `dehumidification_cop` to the `ph_composer.mechanical.segment_heat_pump` payload. A
+blended heat pump that cools exports dehumidification unless the first is false, at a COP of 1.2 unless the second is
+entered, so existing Models whose heat pumps cool change. `heat_pumps.blended` gives it in each Segment's `result.export`.
+See [dehumidification](../docs/AGENT_GUIDE.md#dehumidification).
 
 Hot water piping is the feature `ph_composer.piping` (API 1.98, groups and pipes 1.99, the schedule 1.100, export 1.101,
 the pipe tool and Colour-by modes 1.102, the line-group operations shared with ducting 1.105), which

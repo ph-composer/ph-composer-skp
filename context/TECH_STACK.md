@@ -318,6 +318,13 @@ Apertures declare an attachment to their gross parent Faces, and the model assem
 Zone translation names nothing attached to its Faces. Neither joins raw extraction dictionaries or
 changes the coordinator for a specific feature.
 
+A Window fits its host Face when its outline passes the Face's edges, and any hole's, by no more than
+0.001 mm, the tolerance placement and the export preflight use (`Placement::Fit`). honeybee's own check has no
+tolerance at the edge and refuses an Aperture that only touches it, as a door on the floor line does. The
+translation therefore draws such an Aperture in by 0.00101 mm on every side, so the HBJSON passes
+that check wherever it is read. Every other Aperture keeps its drawn coordinates, and one outside its Face is
+refused. `tests/fixtures/windows/host_edge_cases.json` holds the cases both sides' tests read.
+
 The translation package reads the extraction into typed records in `contract/`. Each section
 receives only its own extraction records and its declared typed dependencies. An unreadable document
 or section fails the export as `payload.contract`. Individual translation errors produce object

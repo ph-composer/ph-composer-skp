@@ -2325,8 +2325,9 @@
     } else return refused("request.unknown_operation", "Unavailable fixture action.", this.revision);
     if (!material && !attached && operation === "update" && params.values.ventilated_cladding !== undefined) {
       // Synthetic canonical responses, not a thermal calculation in the preview host.
-      target.display.thermal.rse_m2k_w = params.values.ventilated_cladding ? 0.13 : 0.04;
-      target.display.thermal.u_effective_w_m2k = params.values.ventilated_cladding ? 0.195 : 0.2;
+      var still = params.values.ventilated_cladding || params.values.exterior_condition === "Surface";
+      target.display.thermal.rse_m2k_w = still ? 0.13 : 0.04;
+      target.display.thermal.u_effective_w_m2k = still ? 0.195 : 0.2;
     }
     this.revision += 1;
     return { status: "completed", code: "ok", message: "Done.", effect: "committed", revision: this.revision,
@@ -2475,7 +2476,8 @@
       outcome = refused("climate.folder_not_found", "No climate data folder with that id is set up on this " +
         "computer. Nothing was written.", this.revision);
     } else if (verb === "add") {
-      folders.push(chosen); outcome = { status: "completed", value: JSON.parse(JSON.stringify(chosen)) };
+      chosen.name = params.name; folders.push(chosen);
+      outcome = { status: "completed", value: JSON.parse(JSON.stringify(chosen)) };
     } else if (verb === "remember_dataset") {
       this.climate.lastDatasetId = row.id; outcome = { status: "completed", value: this.climateFolders() };
     } else if (verb === "remove") {

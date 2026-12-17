@@ -46,10 +46,10 @@ behind the gear at the right end of the tab row, where its line says how many fo
 there are. With no folder set up, the **Phius climate data** card offers **Choose Climate Data
 Folder** as well.
 
-1. Choose **Add Folder** and pick the folder that holds your Phius station files. Subfolders are
+1. Choose **Add Folder** and type the dataset name, such as the publisher and the year. It is the name
+   the Model, the Export report and the exported files show. The pencil beside it changes it later.
+2. Choose **Choose Folder** and pick the folder that holds your Phius station files. Subfolders are
    read too; a station's state is the name of the folder its file sits in.
-2. Type the dataset name. It starts as the folder's own name, and it is the name the Model and the
-   Export report show.
 3. Each folder's row shows where it is, the format found, the number of stations and states, and
    the files it did not read, by kind. A folder that also holds spreadsheets or other files is not
    at fault: those are counted and left alone.
@@ -176,7 +176,8 @@ to create the Groups and preserve the original Face identities.
    (the blower-door result as n50 or q50, and the wind exposure), read its **Comfort** set points,
    which come from its Zones' Programs, set its **Mechanical** settings (whether the building has
    mechanical cooling, the mechanical room temperature, **Summer heat recovery** and the summer air changes), and
-   set its **Heat pump** heating coverage when the share its electric heaters leave is not the one you want.
+   set its **Heat pump** heating coverage when the share its electric heaters leave is not the one you want,
+   and its **Dehumidification** (see "Add heat pumps").
    Save writes every section in one Undo step. With no blower-door result, the Zones keep their
    Program's infiltration. The export checks warn when mechanical cooling is switched on and no heat
    pump serving the Segment cools, or off while its heat pumps cool. A Segment with no number of
@@ -217,6 +218,8 @@ when SketchUp keeps a copied Zone shared or PH-Composer flags an ambiguous Zone.
 Create Materials in the Library. Enter thermal properties on the Material and thickness on each
 Assembly layer that uses it. In **Assemblies**, use the Builder to lay out layers and segments.
 Check thickness and U-value in the Builder header. Fill the required inputs before export.
+The Assembly's exterior choice sets the surface film on its far side for the U-value with films. Choose
+**Interior** for a partition or a floor between two Zones. Left at **None**, the film is the outdoor one.
 
 Assign the Assembly from a Face's context menu or from the Geometry selection bar. Editing an
 Assembly updates its assigned Faces. To change part of the envelope, duplicate the Assembly
@@ -269,7 +272,8 @@ reported by preflight.
    its own Supply, Extract and Transfer, and a blank counts as 0. **From Program** on the Zone row
    clears them all. Transfer reaches PHPP only; WUFI-Passive and METr receive supply and extract.
    A Zone with no Spaces shows an amber No Spaces row and exports with no iCFA, net volume or
-   ventilation.
+   ventilation. The Export tab warns about a Space drawn outside its Zone by more than a wall's
+   thickness: that of the thickest Wall Assembly in the Zone, or 0.5 m (20 in) where none is assigned.
 
 A Space outside the building's Group is not listed or exported. The Export tab names it. Check **Move the
 Space into the building** there to move it when you export; the export must have no blocking finding.
@@ -403,14 +407,24 @@ Hot water flow stays in L/h per m².
    serving the Segment has the values the blend needs, there is no blend and the export writes no heat
    pump for that Segment. **Copy for the estimator** copies its rows. Under each Segment's name, a line
    gives its space heating split: the heat pump covers what the Segment's electric heaters leave, or the
-   **Heating coverage** entered under **Heat pump** in the Segment's settings.
+   **Heating coverage** entered under **Heat pump** in the Segment's settings. The next line says whether
+   the heat pump dehumidifies.
 6. The Export pane notes an indoor unit serving no Zone, an outdoor unit with no indoor unit serving
    one, an outdoor unit whose Zones sit in two Building Segments, and a Segment whose cooling passes
    200 kW (682 kBtu/h), which is still exported as one heat pump. It also warns when a Segment's heating
    does not add up to 100%, or its electric heaters leave its heat pump nothing. None of these stops the export. An exported Zone
    naming an indoor unit that is no longer in the model does, and so does a served indoor unit whose
    outdoor unit, or that unit's outdoor model, is gone.
-7. Deleting a model or unit that another record or a Zone names asks which takes its place.
+7. **Dehumidification**, under **Heat pump** in the Building Segment's settings, is the moisture the heat
+   pump removes while it cools. It is on by default with a COP of 1.2, the value Phius gives for air-source
+   heat pumps, mini-splits and VRF (2024 Certification Guidebook, 1.4.2.5 and 1.4.4.13). Enter a
+   **Dehumidification COP** of up to 20 to replace it, or turn it off where the heat pump is not meant to
+   dehumidify. A heat pump with no cooling ratings exports none. Versions before this setting exported it
+   as off, so the METr results of a model whose heat pumps cool can change when it is exported again. METr and
+   WUFI-Passive take one dehumidification COP for each Building Segment: PH-Composer has no separate
+   dehumidifier, so check that entry in METr if the building has one. The export report lists each Segment's
+   dehumidification and says when the COP is the Phius default.
+8. Deleting a model or unit that another record or a Zone names asks which takes its place.
 
 ## Add hot water systems, heaters and tanks
 

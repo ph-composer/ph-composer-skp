@@ -8,14 +8,15 @@ module PhComposer
     # from the Ventilator export, which claims the Serves payload for the feature, and the climate from Climate's
     # Site export, which other features read through its projection (Climate CONTRACTS section 9). It claims each
     # Building Segment's heat pump settings (SegmentHeatPump) and reads the Electric Heater export's pairs, from which
-    # the plan works out the heating coverage each blend exports (HeatingCoverage).
+    # the plan works out the heating coverage each blend exports (HeatingCoverage) and its dehumidification.
     #
     # The blend is one object built from several records, so none of their `user_data` has an object of its own:
     # each map is left out with export.metadata_omitted.
     #
     # The preflight's heat pump rows come from the same plan (`preflight_rows`). Its projection is what the Segment
     # settings section checks (SegmentExport): each exported blend's Building Segment and whether it cools, and each
-    # heated Segment's coverage. The report's Space heating section is HeatingReport's.
+    # heated Segment's coverage. The report's Space heating section is HeatingReport's and its Dehumidification
+    # section DehumidificationReport's.
     module HeatPumpExport
       SECTION = "#{FEATURE_ID}.export.heat_pumps"
       ZONES = Zones::ExportProjection::SECTION
@@ -26,24 +27,29 @@ module PhComposer
       # dictionary as translated, which conformance compares with each reloaded Room's own. The Python section's
       # test holds its rows to these keys (tests/fixtures/mechanical/heat_pump_result_fields.json).
       ROW_FIELDS = %w[id zone_id zone_name segment display_name system_identifier percent_coverage cop_1 cop_2
-                      cooling_used capacity_kw flow_rate_m3_hr annual_cop digest].freeze
+                      cooling_used capacity_kw flow_rate_m3_hr annual_cop dehumidification_used dehumidification_cop
+                      dehumidification_cop_entered digest].freeze
       RESULT_FIELDS = { "heat_pumps" => ROW_FIELDS }.freeze
       RESULT = RESULT_FIELDS.transform_values { |keys| [PhComposer::Export::Privacy.fields(keys)] }.freeze
 
       CLAIM = { "namespace" => SegmentHeatPump::NAMESPACE, "target_kind" => SegmentSettings::SEGMENT_KIND,
-                "source_section" => ZONES, "fields" => [SegmentHeatPump::FIELD] }.freeze
+                "source_section" => ZONES, "fields" => SegmentHeatPump::FIELDS }.freeze
 
       module_function
 
       def install(feature)
-        feature.export_contributor(SECTION, :section_version => 1,
+        feature.export_contributor(SECTION, :section_version => 2,
                                             :requires => [ZONES, VentilationExport::SECTION, CLIMATE,
                                                           ElectricHeaterExport::SECTION],
                                             :entity_projections => [CLAIM], :result => RESULT,
                                             :projection => method(:segment_checks),
-                                            :report => HeatingReport.method(:report)) do |reader|
+                                            :report => method(:report)) do |reader|
           records(reader)
         end
+      end
+
+      def report(result, display_units)
+        HeatingReport.report(result, display_units) + DehumidificationReport.report(result, display_units)
       end
 
       # The pairs, once the plan finds nothing blocking; every other finding is a note.
@@ -77,16 +83,16 @@ module PhComposer
                             :outdoor_units => by_id.call(HP_OUTDOOR_UNIT_KIND),
                             :indoor_units => by_id.call(HP_INDOOR_UNIT_KIND),
                             :heater_pairs => reader.section(ElectricHeaterExport::SECTION),
-                            :shares => shares(reader),
+                            :settings => settings(reader),
                             :climate => HeatPumpPlan.climate(*climate.values_at("monthly_air_c", "heating_99_c",
                                                                                 "cooling_1_c")))
         end
       end
 
-      # The heating coverage entered on each exported Building Segment, by the Segment's id.
-      def shares(reader)
+      # The heat pump settings stored on each exported Building Segment, by the Segment's id.
+      def settings(reader)
         reader.entity_projection(CLAIM.fetch("namespace"), CLAIM.fetch("target_kind")).to_h do |row|
-          [row.fetch("id"), row.fetch("payload").fetch(SegmentHeatPump::FIELD)]
+          [row.fetch("id"), SegmentHeatPump.values(row.fetch("payload"))]
         end
       end
 

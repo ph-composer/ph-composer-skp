@@ -50,8 +50,7 @@ module PhComposer
         thermal = Thermal.preview(record, materials)
         thermal["message_parts"] = MessageParts.plain(thermal.fetch("warnings"))
         layers = record.fetch("layers")
-        total = layers.reject { |layer| Materials::Schema.membrane_layer?(layer, materials) }
-                      .sum { |layer| layer.fetch("thickness_mm") }
+        total = Materials::Schema.thickness_mm(layers, materials)
         blockers = Validation.export_blockers(record, materials, findings)
         view.merge("findings" => findings, "export_ready" => blockers.empty?, "export_blockers" => blockers,
                    "display" => {

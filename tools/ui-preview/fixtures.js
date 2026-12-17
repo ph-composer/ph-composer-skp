@@ -1560,6 +1560,9 @@
     blend.building_segment_id = ["bsg_apartments", "bsg_house"][index];
     blend.heating_coverage = coverage;
     blend.result.energy_model.heating_coverage = blend.result.export.percent_coverage = coverage.heat_pump;
+    blend.result.export.dehumidification = [
+      { used: true, annual_cop: 1.2, cop_entered: false, useful_heat_loss: false },
+      { used: true, annual_cop: 1.5, cop_entered: true, useful_heat_loss: false }][index];
   });
   BLENDED.findings.push({ code: "mechanical.segment_heating_coverage", severity: "warning", blocks_export: false,
     object_id: "bsg_house", message: "Building Segment House has 50% of its space heating covered: its heat pump 50% " +

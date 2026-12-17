@@ -55,7 +55,9 @@ class SegmentMechanicalTest < PhComposerTestCase
 
   def test_the_values_the_translation_and_the_section_map_are_these
     write_or_compare(CHOICES, { "bypass_modes" => S::BYPASS_MODES, "defaults" => S::DEFAULTS,
-                                "heat_pump_defaults" => M::SegmentHeatPump::DEFAULTS })
+                                "heat_pump_defaults" => M::SegmentHeatPump::DEFAULTS,
+                                "dehumidification" => { "default_cop" => M::HeatPumps::Dehumidification::DEFAULT_COP,
+                                                        "max_cop" => M::HeatPumps::Dehumidification::MAX_COP } })
     assert_equal S::FIELDS, S::DEFAULTS.keys
     assert_empty S.problems(S::DEFAULTS)
   end

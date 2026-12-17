@@ -9,7 +9,9 @@ module PhComposer
       # gesture keeps and Duplicate copies; a new one starts without a map.
       module Schema
         TYPES = %w[Wall RoofCeiling Floor].freeze
-        CONDITIONS = %w[Outdoors Ground AttachedZone Adiabatic].freeze
+        # What is past the Assembly's exterior face, in a Face boundary condition's words. `Surface` is another Zone:
+        # an interior partition or floor, with an indoor air film on both sides.
+        CONDITIONS = %w[Outdoors Ground AttachedZone Adiabatic Surface].freeze
         ORIENTATIONS = %w[first_layer_outside last_layer_outside].freeze
         SEGMENT = SchemaShapes.object({
           "id" => SchemaShapes.id("seg", "This Layer-Segment's id, unique within its Layer. For a new one, choose " \
@@ -88,7 +90,10 @@ module PhComposer
         FIELDS = Fields.with_source_snapshot(Fields.common + [
           Fields.field("type", { "type" => "string", "enum" => TYPES }),
           Fields.field("orientation", { "type" => "string", "enum" => ORIENTATIONS }, :required => true),
-          Fields.field("exterior_condition", { "type" => "string", "enum" => CONDITIONS }),
+          Fields.field("exterior_condition", { "type" => "string", "enum" => CONDITIONS,
+                                               "description" => "Sets the exterior surface film of the U-values. " \
+                                                                "Surface is an interior Assembly, between two " \
+                                                                "Zones. Absent, the film is Outdoors." }),
           Fields.field("ventilated_cladding", { "type" => "boolean" }),
           Fields.field("color", { "type" => "string" }),
           Fields.field("layers", LAYERS, :required => true),

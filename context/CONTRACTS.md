@@ -1001,7 +1001,8 @@ the blend's COPs the sums. The estimator's own expressions are kept, including i
 and pumps are left out, so the monthly mean temperatures give only the Climate Information (heating months and their
 shares at or below 17 °F and 47 °F). `export` gives honeybee-ph's values: COPs at -8.333 °C and 8.333 °C, the heating coverage it is given (1.0 unless split, below),
 and recirculation cooling, used when the blend cools, with the whole capacity in kW, airflow at 300 cfm per ton of
-12 kBtu/h in m³/h, the weighted COP, `min_coil_temp` 12.0 °C, `single_speed` false and `flow_rate_variable` true.
+12 kBtu/h in m³/h, the weighted COP, `min_coil_temp` 12.0 °C, `single_speed` false and `flow_rate_variable` true, and the dehumidification
+it is given (below).
 `HeatPumpPlan` (`features/mechanical/heat_pump_plan.rb`) picks, for each exported Building Segment, the complete
 outdoor models whose outdoor units have indoor units serving its Zones, blends them, and gives one pair per served
 Zone the blend reaches, under the Segment's identifier `ph_composer_heat_pump_<12 hex of SHA-256 of its name>`. It
@@ -1024,13 +1025,32 @@ the automatic one, null when no blend exports; and the total. Shares are summed 
 fifteen places, so 0.1 and 0.2 leave 0.7. PHX 1.61.9 to 1.61.22 write each share to METr unrounded, so the sum METr reads
 is 1 to within a double's last place. Cooling coverage stays 1.0 whatever heaters serve the Segment. The entered share
 is the structured extension `ph_composer.mechanical.segment_heat_pump` (schema version 1, required) on the Segment
-record (`features/mechanical/segment/heat_pump.rb`): `heating_coverage`, 0 to 1 or null, and nothing else, staged by
+record (`features/mechanical/segment/heat_pump.rb`): `heating_coverage`, 0 to 1 or null, beside the two dehumidification
+fields (below) and nothing else, staged by
 Zones' settings Save and read by `ph_composer.mechanical.segment_heat_pump.get`, null with none. It is apart from
 `ph_composer.mechanical.segment` because the heat pump export claims it, and the Segment settings export, which claims
 that one, requires the heat pump export. `mechanical.segment_heating_coverage`, which never blocks, names each Segment
 whose total is not 1, and each whose heaters leave its heat pump nothing with no share entered. The Segment settings
 export notes it, the preflight gives the same rows under that section, and the Blended result lists those of the
 Segments it blends. A Segment with no heating device has no row.
+
+**Dehumidification.** The same extension holds `dehumidification` (true or false) and `dehumidification_cop` (above 0 and at
+most 20, METr's own limit, or null). Either may be left out of a payload and then reads its default, true and null, so a
+payload stored before they existed stays understood; `heating_coverage` may not. Null exports 1.2, the COP Phius gives
+latent cooling that comes with sensible cooling (Certification Guidebook v25.1.0, 1.4.2.5 and 1.4.4.13, and v3.2,
+6.10.3). `HeatPumps::Dehumidification` (`features/mechanical/heat_pumps/dehumidification.rb`, pure Ruby) works out what a
+blend exports: `used`, only where the blend cools and the switch is on; `annual_cop`, written even where it is off;
+`cop_entered`; and `useful_heat_loss`, always false, since the heat pump rejects that heat outdoors. A blend that does not
+cool never dehumidifies, because PHX reads a heat pump with any cooling part used as a cooling device. No finding is
+raised for it or for a switch turned off.
+
+PHX 1.61.22 writes the three to METr as `dehumC`, `dcopC` and `udhlC`, and to WUFI-Passive as `Dehumidification`,
+`DehumdificationCOP` and `UsefullDehumidificationHeatLoss`. Neither format has a capacity or a coverage for it: each
+mechanical system has one switch and one COP. A heat pump's own dehumidification usage (`uHWCVHD`, `UsedFor_Dehumidification`)
+stays false, as it does in files WUFI-Passive saves with dehumidification on. PH-Composer has no other device that
+dehumidifies, so no coverage is divided. Where PHX splits cooling of 200 kW and over for WUFI-Passive it turns
+dehumidification on in every part, whatever the switch says, at the COP written here
+([PH-Tools/PHX#235](https://github.com/PH-Tools/PHX/issues/235)); METr is not affected.
 
 **Serves.** What serves a Zone is the structured extension `ph_composer.mechanical.zone_serves` (schema version 6)
 on the Zone record, as Programs keeps a Zone's assignment ("Occupancy"): no record, id or reference target of its
@@ -1255,7 +1275,7 @@ System with recorded allowances. It gives the count and total length regardless 
 exported Zones or has connected pipes. The Hot Water System pairs and Piping translation records exclude the
 allowances. This keeps the authored pipe lengths as the sole contribution to HBJSON distribution piping.
 
-**Heat pump export.** `ph_composer.mechanical.export.heat_pumps` (section version 1,
+**Heat pump export.** `ph_composer.mechanical.export.heat_pumps` (section version 2,
 `features/mechanical/heat_pump_export.rb`) requires the Zones section, the Ventilator export (for the Zones), the
 Electric Heater export (for the heaters' coverage) and Climate's `ph_composer.climate.export.site`, whose `projection` gives the monthly mean air temperatures and both
 design temperatures (the Site section, below). It claims `ph_composer.mechanical.segment_heat_pump` on the Building
@@ -1263,17 +1283,19 @@ Segment kind. Its records are `HeatPumpPlan`'s
 pairs: id `<identifier>_<zon id>`, `segment`, `system_identifier`, `display_name` `Heat pumps: <segment>` and the
 blend's `export` values. It reads the outdoor models and units without passing `user_data` through, so each map is
 left out with `export.metadata_omitted`. The Python section (`HeatPumpSection`, required for export) builds each
-pair's own `PhHeatPumpRatedMonthly` with the blend's values and recirculation cooling, gives its four cooling
+pair's own `PhHeatPumpRatedMonthly` with the blend's values, recirculation cooling and dehumidification, gives its four cooling
 parameter sets identifiers `<identifier>_<name>`, and adds it with `add_heat_pump_system`. Its result rows
 (`heat_pumps`) carry the pair's ids, the Zone's name, the Segment, the identifier, `percent_coverage`, the COPs, `cooling_used`,
-`capacity_kw`, `flow_rate_m3_hr`, `annual_cop` and `digest`; `conformance` compares each reloaded Room's one heat pump
+`capacity_kw`, `flow_rate_m3_hr`, `annual_cop`, `dehumidification_used`, `dehumidification_cop`,
+`dehumidification_cop_entered` and `digest`; `conformance` compares each reloaded Room's one heat pump
 with its own row, digest included, and no Room may hold a heat pump the run did not report. The preflight adds the
 heat pump rows under this section: a blocking row per unreadable outdoor model or unit and per metadata problem, then
 the plan's findings; an outdoor model's, an outdoor unit's or an indoor unit's row carries `locate` with
 `hp_outdoor_equipment_ids`, `hp_outdoor_unit_ids` or `hp_indoor_unit_ids`. Its `projection` is whether
 each exported blend cools, by its Segment's name, and the heating coverage rows, which the Segment settings export
-reads; the records and the projection come from one plan per export. Its report section, Mechanical: Space heating,
-gives each Segment's heat pump, electric heater and total coverage from the Python result.
+reads; the records and the projection come from one plan per export. Its report sections come from the Python result:
+Mechanical: Space heating gives each Segment's heat pump, electric heater and total coverage, and Mechanical:
+Dehumidification whether its heat pump dehumidifies and its COP, marked where it is Phius's default.
 
 **Electric Heater export.** `ph_composer.mechanical.export.electric_heaters` (section version 1,
 `features/mechanical/electric_heater_export.rb`) requires the Zones section and the Ventilator export (for the Zones).
@@ -1729,10 +1751,11 @@ in-use refusal), name a replacement, or explicitly pass null to clear all refere
 registered referrer handlers. Definitions never name Zones or Faces.
 
 The Face Boundary condition controls its exposure at export. Assembly Builder uses the Assembly's
-Exterior condition to choose the outer film resistance for its effective U-value. Classify can
-also use it to fill a missing Face boundary when assigning an Assembly. The exterior-condition
-warning names both values for review when an Assembly is reused. On a Surface pair, the hint
-check applies to the authored side.
+Exterior condition to choose the outer film resistance for its effective U-value: Outdoors where it is
+absent, and the indoor film again where it is `Surface`, shown as Interior. Classify can also use it to
+fill a missing Face boundary when assigning an Assembly, except `Surface`, which only Solve sets. The
+exterior-condition warning names both values for review when an Assembly is reused. On a Surface pair, the
+hint check applies to the authored side.
 
 **Interior pair Assembly.** A Surface pair is one interior element. Its two sides name no Assembly,
 or both name one Assembly and exactly one side stores `assembly_reversed: true`; that side exports
@@ -2601,7 +2624,11 @@ By Program in one Undo step. Room ventilation is never written from Space rates.
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
 ["metr"]`) on those rows: the pinned PHX 1.61.22 fails the conversion with `ZeroDivisionError` while it builds the
-project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
+project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts.
+`space.offset_from_zone` and the record's flag mark a Space drawn outside the plan rectangle round its Zone's own
+Faces by more than a wall's thickness and 10 mm: the thickest Assembly on the Zone's Wall Faces
+(`wall_thickness_m` in the Zones section's `projection`, membranes left out), or 0.5 m where none is known. Its
+result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
 that reads each exported Zone's Spaces (Programs' areas and volumes), is one row per exported Zone

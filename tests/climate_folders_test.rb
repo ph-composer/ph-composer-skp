@@ -26,8 +26,10 @@ class ClimateFoldersTest < PhComposerTestCase
     File.join(@root, name).tap { |path| FileUtils.mkdir_p(path) }
   end
 
-  # The panel's route: the chooser answers `path`, then the command runs with what the user chose.
+  # The panel's route: the chooser answers `path`, then the command runs with what the user chose. Add is given
+  # the folder's own name unless a test names the dataset.
   def choose(name, path, params = {})
+    params = { "name" => path ? path.split("/").last[0, 120].delete("\0") : "Phius" }.merge(params) if name == "add"
     UI.stub(:select_directory, path) { PhComposer::NativeApproval.setup(@context, "#{PREFIX}.#{name}", params) }
   end
 
@@ -72,7 +74,7 @@ class ClimateFoldersTest < PhComposerTestCase
   def test_a_scripted_add_with_no_approval_refuses_and_an_approved_folder_is_admitted
     UI.stub(:select_directory, ->(*) { flunk "A scripted add must not open the chooser." }) do
       %w[add locate].each do |name|
-        outcome = setup_command(name, name == "add" ? {} : { "id" => "climate_folder_AbCdEf123456" })
+        outcome = setup_command(name, name == "add" ? { "name" => "Phius" } : { "id" => "climate_folder_AbCdEf123456" })
         assert_equal %w[refused access.user_required none], outcome.values_at("status", "code", "effect"), name
       end
     end
@@ -80,10 +82,23 @@ class ClimateFoldersTest < PhComposerTestCase
     assert_empty stored.fetch("folders")
 
     location = PhComposer::ApprovedLocations.approve(:kind => "open_folder", :path => folder("Approved"))
-    outcome = setup_command("add", "location" => { "id" => location.fetch("id") })
+    outcome = setup_command("add", "name" => "Phius 2022", "location" => { "id" => location.fetch("id") })
 
     assert_equal "completed", outcome.fetch("status")
-    assert_equal "Approved", outcome.dig("value", "name")
+    assert_equal "Phius 2022", outcome.dig("value", "name")
+  end
+
+  # The name goes into the Model and the export, so the user gives it: a folder called "USA" says nothing there.
+  def test_a_new_folder_takes_the_name_given_and_never_its_own
+    UI.stub(:select_directory, ->(*) { flunk "Add must not open the chooser without a name." }) do
+      [{}, { "name" => "" }, { "name" => "   " }, { "name" => "\u00a0\u00a0" },
+       { "name" => "x" * 121 }].each do |params|
+        outcome = PhComposer::NativeApproval.setup(@context, "#{PREFIX}.add", params)
+        assert_equal %w[refused params.invalid none], outcome.values_at("status", "code", "effect"), params.inspect
+      end
+    end
+    assert_equal "Phius 2022", choose("add", folder("USA"), "name" => " Phius 2022 ").dig("value", "name")
+    assert_equal ["Phius 2022"], stored.fetch("folders").map { |row| row.fetch("name") }
   end
 
   def test_the_folder_commands_need_the_setup_grant
@@ -192,7 +207,7 @@ class ClimateFoldersTest < PhComposerTestCase
                    PhComposer::API.query(:context => @context, :name => "#{PREFIX}.list").fetch("code")
       UI.stub(:select_directory, ->(*) { flunk "An unreadable file must not open the chooser." }) do
         assert_equal "climate.settings_unreadable",
-                     PhComposer::NativeApproval.setup(@context, "#{PREFIX}.add", {}).fetch("code")
+                     PhComposer::NativeApproval.setup(@context, "#{PREFIX}.add", "name" => "Phius").fetch("code")
       end
       assert_equal "climate.settings_unreadable",
                    setup_command("remove", "id" => "climate_folder_AbCdEf123456").fetch("code")
@@ -224,7 +239,7 @@ class ClimateFoldersTest < PhComposerTestCase
                  PhComposer::API.query(:context => @context, :name => "#{PREFIX}.list").fetch("code")
     UI.stub(:select_directory, ->(*) { flunk "No chooser opens where the settings file is unavailable." }) do
       assert_equal "climate.settings_unavailable",
-                   PhComposer::NativeApproval.setup(@context, "#{PREFIX}.add", {}).fetch("code")
+                   PhComposer::NativeApproval.setup(@context, "#{PREFIX}.add", "name" => "Phius").fetch("code")
     end
     %w[rename remove remember_dataset].each do |name|
       params = { "id" => "climate_folder_AbCdEf123456" }

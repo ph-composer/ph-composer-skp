@@ -18,8 +18,10 @@ module PhComposer
         USAGE = Shapes.list(USAGE_ROW).freeze
         FINDINGS = Shapes.list(Shapes.object({ "code" => Shapes::ID, "message" => Shapes::ID,
                                                "assembly_id" => { "type" => %w[string null] } })).freeze
-        CHOICE = Shapes.object({ "id" => Shapes::ID, "name" => Shapes::ID,
-                                 "type" => { "type" => %w[string null] }, "color" => Shapes::ID }).freeze
+        CHOICE = Shapes.object({
+          "id" => Shapes::ID, "name" => Shapes::ID, "type" => { "type" => %w[string null] }, "color" => Shapes::ID,
+          "total_thickness_mm" => { "type" => "number", "minimum" => 0, "x-unit" => "mm" }
+        }).freeze
         CHOICES = Shapes.object({ "assemblies" => Shapes.list(CHOICE) }).freeze
 
         USAGE_LIST = "#{PREFIX}.assembly_usage.list"
@@ -110,12 +112,12 @@ module PhComposer
           # Face table therefore share one walk, without retaining an Index after the read phase.
           feature.snapshot_section("#{PREFIX}.usage", :query => "#{PREFIX}.all", :dependencies => [:model])
           feature.query("#{PREFIX}.assembly_choices",
-                        :description => "Current Assembly names, hints and colours.",
+                        :description => "Current Assembly names, hints, colours and thicknesses.",
                         :refuses => [],
                         :params => Shapes::NONE, :result => CHOICES, :examples => [{}]) do |request|
             { "assemblies" => AssemblyAssignment.catalog(request).fetch(:records).values.map do |row|
               { "id" => row.fetch("id"), "name" => row.fetch("values").fetch("name"),
-                "type" => row.fetch("values")["type"], "color" => row.fetch("display").fetch("color") }
+                "type" => row.fetch("values")["type"] }.merge(row.fetch("display").slice("color", "total_thickness_mm"))
             end }
           end
           feature.snapshot_section("#{PREFIX}.assemblies", :query => "#{PREFIX}.assembly_choices",
