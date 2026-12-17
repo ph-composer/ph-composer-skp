@@ -158,14 +158,20 @@ module PhComposer
         end
       end
 
-      # Whole Layers replace the stored ones; a field the row leaves out stays as it is.
+      # Whole Layers replace the stored ones; a field the row leaves out stays as it is (supplied).
       def replace
         params = Shapes.update(Assembly::Schema::KIND, FIELDS + ["source"])
         callback(params, Shapes::RESULT, :refuses => Refuses::EDIT) do |request, proposal|
           Assembly::Operations.replace(request, proposal, :id => request.params.fetch("id"),
-                                                          :values => request.params.fetch("values"),
+                                                          :values => supplied(request.params.fetch("values")),
                                                           :expected_values => request.params.fetch("expected_values"))
         end
+      end
+
+      # The mapped `values` the library row itself gave, as its copied snapshot holds them, with that `source`: a
+      # default `map` filled in for a missing field never replaces the local value.
+      def supplied(values)
+        values.slice(*values.fetch("source").fetch("snapshot").keys, "source")
       end
 
       def install(feature)

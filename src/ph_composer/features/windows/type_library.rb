@@ -82,11 +82,18 @@ module PhComposer
         shape
       end
 
-      # Elements as a row writes them: every field of a stored element but its user_data.
+      # Elements as a row writes them: every field of a stored element but its user_data, each product id null or
+      # nonblank, as a dependency needs it.
       def elements
         element = DeepCopy.call(Types::ELEMENT)
-        element.fetch("properties").delete("user_data")
+        properties = element.fetch("properties")
+        properties.delete("user_data")
         element["required"] = element.fetch("required", []) - ["user_data"]
+        product = { "type" => %w[string null], "minLength" => 1 }
+        properties["glazing_id"] = product
+        %w[frames installs].each do |slot|
+          properties[slot] = SchemaShapes.object(Types::SIDES.to_h { |side| [side, product] })
+        end
         { "type" => "array", "minItems" => 1, "items" => element }
       end
 
@@ -145,16 +152,22 @@ module PhComposer
         end
       end
 
-      # The Type edit the Builder makes, so its placed Windows follow; a depth the row leaves out stays.
+      # The Type edit the Builder makes, so its placed Windows follow; a field the row leaves out stays (supplied).
       def replace
         params = Shapes.update(Types::KIND)
         params.fetch("properties").fetch("values").fetch("properties")["source"] =
           Types::KIND.values_schema.fetch("properties").fetch("source")
         callback(params, Shapes::TYPE_RESULT, :refuses => Refuses::TYPE_EDIT) do |request, proposal|
           Authoring.update_type(request, proposal, :id => request.params.fetch("id"),
-                                                   :values => request.params.fetch("values"),
+                                                   :values => supplied(request.params.fetch("values")),
                                                    :expected_values => request.params.fetch("expected_values"))
         end
+      end
+
+      # The mapped `values` the library row itself gave, as its copied snapshot holds them, with that `source`: a
+      # default `map` filled in for a missing field never replaces the local value.
+      def supplied(values)
+        values.slice(*values.fetch("source").fetch("snapshot").keys, "source")
       end
 
       def install(feature)

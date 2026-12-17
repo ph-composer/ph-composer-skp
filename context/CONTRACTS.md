@@ -2813,9 +2813,10 @@ its SHA-256, so a library part maps to the same local part on every copy and rep
 takes any nonblank Layer, Layer-Segment and Material id. Mapping checks a Window Type's layout (`Types.layout_problems`)
 but not its edge installations, since it also reads and exports local Types and a stored Type may hold a partly
 shared edge. A replacement goes through `Assembly::Operations.replace`, which takes whole Layers, or through
-`Windows::Authoring.update_type`, so placed Windows follow as they do after a Builder edit; a field the row leaves
-out, such as `type`, `exterior_condition` or `install_depth_m`, stays as it is, and each Layer, Layer-Segment and
-element whose id stays keeps its `user_data`. An Assembly's colour and photos and a Window Type's product photos are
+`Windows::Authoring.update_type`, so placed Windows follow as they do after a Builder edit, and a refusal there
+refuses the whole copy. It writes only the fields the row gave (the keys of its copied snapshot): a field the row
+leaves out, such as `notes`, `type` or `install_depth_m`, stays as it is, though a copy takes its default, and each
+Layer, Layer-Segment and element whose id stays keeps its `user_data`. An Assembly's colour and photos and a Window Type's product photos are
 not in the wire row. A `psi_install_types` row may carry `is_default`, whether it is its library's default
 installation: read beside the mapped values, never part of them or the fingerprint, and written false by an export.
 

@@ -131,15 +131,16 @@ that session makes no Model change.
 
 These two kinds use the same envelope and identity rules. A row carries no `source`, `user_data`
 or extension payloads, and neither do its Layers, Layer-Segments and elements. Lengths are in the
-units their keys name.
+units their keys name. A missing optional field takes the value below on a copy; replacing a local
+record from the library keeps the local value of every field the row leaves out.
 
 **Assemblies.** Supply `id`, `name` and `layers`. The other fields are optional:
 
 | Field | Type | Missing value |
 | --- | --- | --- |
-| `type` | `Wall`, `RoofCeiling` or `Floor` | None, and a replacement keeps the local one |
+| `type` | `Wall`, `RoofCeiling` or `Floor` | None |
 | `orientation` | `first_layer_outside` or `last_layer_outside` | `first_layer_outside` |
-| `exterior_condition` | `Outdoors`, `Ground`, `AttachedZone`, `Adiabatic` or `Surface` | None, and a replacement keeps the local one |
+| `exterior_condition` | `Outdoors`, `Ground`, `AttachedZone`, `Adiabatic` or `Surface` | None |
 | `ventilated_cladding` | Boolean | `false` |
 | `air_barrier` | `layer_id` and `face` (`interior` or `exterior`), or null | null |
 | `notes`, `datasheet_links` | String, array of strings | `""`, `[]` |
@@ -157,7 +158,8 @@ the Window Type takes the Model's default install depth, and a replacement keeps
 `rows_m` and `columns_m` are the band sizes in metres, top to bottom and left to right. Each element
 has `id`, `name`, `kind` (`glazed` or `empty`), `row_span` and `column_span` (inclusive band
 indexes from 0), `glazing_id`, `frames` and `installs` (each with `top`, `right`, `bottom` and
-`left`), and `operation`, all required; a product id or the operation may be null. The elements
+`left`), and `operation`, all required; a product id or the operation may be null, and a product
+id that is not null is nonblank. The elements
 must cover every cell of the grid exactly once, or the row is skipped with
 `library.row_semantic_invalid`. A product id names a Glazing, Frame or Psi-Install Type by its `id`
 in its kind of the same library. A Window Type's product photos are not in the row.

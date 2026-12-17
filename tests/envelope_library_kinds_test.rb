@@ -183,10 +183,14 @@ class EnvelopeLibraryKindsTest < PhComposerTestCase
     assert_equal false, install.reverse.call(install.map.call(second).merge("id" => "x")).fetch("is_default")
   end
 
-  def test_a_bad_layout_loses_its_row_and_a_product_row_needs_no_is_default
+  def test_a_bad_layout_or_a_blank_product_id_loses_its_row_and_a_product_row_needs_no_is_default
+    blank = window.merge("id" => "win-blank", "name" => "Blank glazing",
+                         "elements" => [element.merge("glazing_id" => "")])
+    write_rows(rows.merge("window_types" => rows.fetch("window_types") + [blank]))
     loaded = load_kind("window_types")
-    assert_includes loaded.fetch("warnings"), { "code" => "library.row_semantic_invalid", "kind" => "window_types",
-                                                "library_id" => "synthetic.one", "record_id" => "win-bad" }
+    notes = loaded.fetch("warnings").map { |row| row.values_at("code", "record_id") }
+    assert_includes notes, %w[library.row_semantic_invalid win-bad]
+    assert_includes notes.map(&:first), "library.row_required_invalid", "the file reader names a row by index"
     assert_equal ["win-a"], rows_in("window_types").map { |row| row.fetch("record_id") }
     installs = load_kind("psi_install_types")
     assert_equal %w[install-a install-b], rows_in("psi_install_types").map { |row| row.fetch("record_id") }.sort
@@ -243,6 +247,28 @@ class EnvelopeLibraryKindsTest < PhComposerTestCase
     assert_equal 1, records(A::ASSEMBLY_KIND).length
   end
 
+  # A field the row leaves out keeps its local value, though a copy of the same row would take its default.
+  def test_a_replacement_from_a_sparse_row_keeps_each_local_field_the_row_leaves_out
+    assembly = copy("assemblies", "wall-a").fetch("local_id")
+    type = copy("window_types", "win-a").fetch("local_id")
+    local = { "orientation" => "last_layer_outside", "ventilated_cladding" => true, "notes" => "Ours",
+              "datasheet_links" => ["https://example.com/wall"] }
+    A::Assembly::Schema::KIND.store.write(@model, engine.find(A::ASSEMBLY_KIND, assembly).merge(local))
+    W::Types::KIND.store.write(@model, engine.find(W::TYPE_KIND, type).merge("notes" => "Ours"))
+    sparse = wall.slice("id", "name", "layers").merge("layers" => [wall.fetch("layers").first])
+    write_rows(rows.merge("assemblies" => [sparse], "window_types" => [window.merge("rows_m" => [1.6])]))
+    %w[assemblies window_types].each { |kind| load_kind(kind) }
+
+    use_library("assemblies", "wall-a", assembly)
+    use_library("window_types", "win-a", type)
+    after = engine.find(A::ASSEMBLY_KIND, assembly)
+    assert_equal local.merge("type" => "Wall", "air_barrier" => wall.fetch("air_barrier").merge(
+      "layer_id" => worked_out("lyr", "layer-board")
+    )), after.slice(*local.keys, "type", "air_barrier")
+    assert_equal 1, after.fetch("layers").length
+    assert_equal [[1.6], "Ours"], engine.find(W::TYPE_KIND, type).values_at("rows_m", "notes")
+  end
+
   def test_a_resized_type_moves_its_placed_windows_and_keeps_its_own_install_depth
     local = copy("window_types", "win-a").fetch("local_id")
     placed = assignment_invoke("#{W::FEATURE_ID}.units.place", "placements" => [
@@ -268,6 +294,30 @@ class EnvelopeLibraryKindsTest < PhComposerTestCase
     assert_equal [[2.0], 0.15], after.values_at("rows_m", "install_depth_m")
     assert_equal [[worked_out("wel", "el-1"), { "firm.note" => "keep" }]],
                  after.fetch("elements").map { |element| element.values_at("id", "user_data") }
+  end
+
+  # A replacement whose Window no longer fits its wall refuses as the Builder's edit does, and writes nothing: not
+  # the Type, not the Window, not the Glazing it would have brought.
+  def test_a_replacement_that_no_longer_fits_its_wall_refuses_and_writes_nothing
+    local = copy("window_types", "win-a").fetch("local_id")
+    placed = assignment_invoke("#{W::FEATURE_ID}.units.place", "placements" => [
+      { "host" => assignment_faces.first.fetch("reference"), "type_id" => local, "anchor" => "sill_center",
+        "offsets" => { "x_m" => 20.0, "y_m" => 20.0 } }
+    ])
+    assert_equal "completed", placed.fetch("status"), placed.inspect
+    outlines = assignment_query("#{W::FEATURE_ID}.units.outlines")
+    glass = { "id" => "glass-b", "name" => "Second glazing", "ug_w_m2k" => 0.5, "g_value" => 0.4 }
+    tall = window.merge("rows_m" => [60.0], "elements" => [element.merge("glazing_id" => "glass-b")])
+    write_rows(rows.merge("glazings" => rows.fetch("glazings") + [glass], "window_types" => [tall]))
+    %w[glazings window_types].each { |kind| load_kind(kind) }
+    before = [engine.find(W::TYPE_KIND, local), records(W::GLAZING_KIND).length, @session.revision]
+
+    candidate = resolution("window_types", "win-a").fetch("candidates").first
+    refused = assignment_invoke("#{L}.copy", copy_params("window_types", "win-a", "use_library")
+      .merge("local_id" => local, "expected_values" => candidate.fetch("expected_values")))
+    assert_equal %w[window.overhang none], refused.values_at("code", "effect"), refused.inspect
+    assert_equal before, [engine.find(W::TYPE_KIND, local), records(W::GLAZING_KIND).length, @session.revision]
+    assert_equal outlines, assignment_query("#{W::FEATURE_ID}.units.outlines")
   end
 
   # A stored Type may hold a partly shared edge, which only its export preflight reports: it still reads as a local
