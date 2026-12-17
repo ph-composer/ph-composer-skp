@@ -371,6 +371,7 @@ Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as In
 needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
 Since API 1.146 `ph_composer.project.details.get` and `.update` read and set the project details, and no other query
 answers them.
+Since API 1.147 `ph_composer.programs.zones` works a Program's lighting density over the Zone's `icfa_m2`, as METr does.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

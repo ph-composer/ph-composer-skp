@@ -801,7 +801,7 @@ the Room's Spaces by their unweighted floor (`PHX/from_HBJSON/create_rooms.py`),
 neither its Spaces' floor area nor iCFA. A value per floor area over no Floor Face is null with its reason, and so
 is the ventilation of a Zone with no Space, which PHX gives none.
 
-**Lighting over iCFA.** A Program's lighting density multiplies the Zone's iCFA in the reads, the area
+**Lighting over iCFA.** Since API 1.147 a Program's lighting density multiplies the Zone's iCFA in the reads, the area
 Phius applies it to (2024 Guidebook, 1.4.4.9: each space type's density over its fraction of iCFA). The export writes
 the density as entered; PHX passes it to METr as each Space's `instLP` with the Space's share of its Segment's iCFA
 (`frFloorA`), and METr multiplies the two by that iCFA, so each Space's watts are its density over its own iCFA
