@@ -34,7 +34,7 @@ class ClimateStationsTest < PhComposerTestCase
     path = File.join(@root, name)
     FileUtils.cp_r(File.join(FIXTURES, fixture), path)
     added = UI.stub(:select_directory, path) do
-      PhComposer::NativeApproval.setup(@context, "#{PREFIX}.folders.add", {})
+      PhComposer::NativeApproval.setup(@context, "#{PREFIX}.folders.add", "name" => name)
     end
     [added.dig("value", "id"), path]
   end

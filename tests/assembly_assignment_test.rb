@@ -47,6 +47,10 @@ class AssemblyAssignmentTest < PhComposerTestCase
     blank = assignment_assembly("Blank")
     assert_equal "completed", assignment_classify([rows.last], assembly_intent(blank)).fetch("status")
     assert_equal({ "assembly_id" => blank }, assignment_faces.last.fetch("values"))
+    # Only Solve makes a Surface, so an interior Assembly leaves the boundary unset.
+    interior = assignment_assembly("Interior", "exterior_condition" => "Surface")
+    assert_equal "completed", assignment_classify([assignment_faces.last], assembly_intent(interior)).fetch("status")
+    assert_equal({ "assembly_id" => interior }, assignment_faces.last.fetch("values"))
   end
 
   def test_reassign_changes_only_assembly_and_undoes_once_noop_has_no_undo

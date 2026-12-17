@@ -367,6 +367,8 @@ Since API 1.139 `ph_composer.zones.solve_adjacency` cuts concave Faces and Faces
 `pair_ids` for two Faces that share separate regions, and names the Zones and Faces in a `geometry.split_failed`.
 A pair it makes stays `current` when a straight edge of either Face gains or loses a vertex; so does an older pair,
 unless its Faces already had such a vertex when it was solved.
+Since API 1.142 an Assembly's `exterior_condition` may be `Surface`, shown as Interior; `ph_composer.climate.folders.add`
+needs the dataset `name`; and `ph_composer.zones.faces.assembly_choices` rows carry `total_thickness_mm`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
@@ -1012,7 +1014,7 @@ API 1.141 adds `efficiency_rating` and `efficiency_rating_value` to an electric 
 row and `rated_heaters` to the export's `hot_water` rows. A rated heater exports with its Building Segment's grid electricity
 factors, and `mechanical.hot_water_factors_differ` blocks one that serves Segments with different ones.
 
-API 1.142 adds `dehumidification` and `dehumidification_cop` to the `ph_composer.mechanical.segment_heat_pump` payload. A
+API 1.143 adds `dehumidification` and `dehumidification_cop` to the `ph_composer.mechanical.segment_heat_pump` payload. A
 blended heat pump that cools exports dehumidification unless the first is false, at a COP of 1.2 unless the second is
 entered, so existing Models whose heat pumps cool change. `heat_pumps.blended` gives it in each Segment's `result.export`.
 See [dehumidification](../docs/AGENT_GUIDE.md#dehumidification).

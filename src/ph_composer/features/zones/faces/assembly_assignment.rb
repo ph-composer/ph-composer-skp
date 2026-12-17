@@ -53,6 +53,8 @@ module PhComposer
             mode = intent.dig(field, "mode")
             next unless record[field].nil? && (mode.nil? || mode == "keep")
             next if hints[hint].nil?
+            # An interior Assembly does not make a Surface: only Solve pairs Faces.
+            next if field == "boundary_condition" && !ASSIGNABLE_BOUNDARIES.include?(hints.fetch(hint))
 
             record[field] = hints.fetch(hint)
           end
@@ -73,6 +75,7 @@ module PhComposer
           exterior = assembly_values.fetch("exterior_condition")
           film = labels.fetch(exterior, exterior)
           film = "Ventilated cladding" if exterior == "Outdoors" && assembly_values["ventilated_cladding"]
+          film = "Interior" if exterior == "Surface"
           "This Face's Boundary condition is #{labels.fetch(boundary, boundary)}. " \
             "The Assembly Builder's Exterior condition is #{film}, which sets the exterior film resistance " \
             "for its effective U-value. #{reuse_guidance(boundary, exterior)} If the difference is unintended, " \
@@ -85,6 +88,8 @@ module PhComposer
             "Keep the Face boundary if the Assembly intentionally continues across grade."
           when ["Surface", "AttachedZone"]
             "For an intentional Surface pair, verify both sides use one Assembly with one side reversed."
+          when ["Surface", "Outdoors"], ["Surface", "Ground"], ["Surface", "Adiabatic"]
+            "For an Assembly used only between Zones, choose Interior as its Exterior condition."
           else
             "Keep both settings if this Assembly is intentionally reused."
           end

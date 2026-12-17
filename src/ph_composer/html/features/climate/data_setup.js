@@ -3,8 +3,8 @@
    shows the dataset name, the folder's display location, the format found, the stations and states, and the
    files not read grouped by kind, so a folder that also holds other formats does not read as a failure.
 
-   Add Folder opens the native chooser first, since the path never reaches the panel, and then the new row's name
-   for editing, prefilled from the folder. A folder that cannot be found says so and offers Locate and Remove;
+   Add Folder asks for the dataset name first and then opens the native chooser. The name goes into the Model and
+   the export, so it is never taken from the folder. A folder that cannot be found says so and offers Locate and Remove;
    Remove affects only the folder setting. Every command applies at once and touches no Model, so the dialog
    ends with Done. Its messages stay inside it, above the native modal's top layer. */
 PhComposerUI.define("features/climate/data_setup", ["workspace", "request", "features/climate/shared"],
@@ -64,7 +64,7 @@ function (ui, requests, shared) {
     var kept = el("dl", "climate-data-kept");
     KEPT.forEach(function (item) { kept.appendChild(el("dt", "", item[0])); kept.appendChild(el("dd", "", item[1])); });
     this.root.appendChild(kept);
-    this.addButton = intent(ui.button("Add Folder…", null), function () { self.run("add", {}); });
+    this.addButton = intent(ui.button("Add Folder…", null), function () { self.askName(self.addButton); });
     // Every change here applies at once, so the dialog ends with Done, never a Cancel that would undo nothing.
     this.done = intent(ui.button("Done", null), function () { self.close(); });
     var footer = el("div", "phc-dialog-actions climate-data-actions");
@@ -110,7 +110,7 @@ function (ui, requests, shared) {
 
   DataSetup.prototype.isOpen = function () { return !this.root.hidden; };
 
-  /* Opens on a fresh read; `add` starts Add Folder at once, for the Climate tab's empty state. */
+  /* Opens on a fresh read; `add` asks for a new folder's name at once, for the Climate tab's empty state. */
   DataSetup.prototype.open = function (options) {
     if (this.isOpen() || this.disposed) return;
     this.folders = null; this.failure = null; this.renaming = null; this.editor = null;
@@ -118,7 +118,8 @@ function (ui, requests, shared) {
     this.say("");
     this.reads.reset(); this.reads.run(FOLDERS + "list", {});
     this.paint(); this.root.openModal();
-    if (options && options.add) this.run("add", {}); else this.addButton.focus();
+    this.addButton.focus();
+    if (options && options.add) this.askName(this.addButton);
   };
 
   DataSetup.prototype.consume = function (state) {
@@ -143,8 +144,7 @@ function (ui, requests, shared) {
     else {
       this.say("");
       if (verb === "remove") this.folders = value.folders;
-      else if (verb === "add") { this.replace(value, true); this.renaming = value.id; }
-      else this.replace(value);
+      else this.replace(value, verb === "add");
     }
     if (verb === "rename") this.renaming = null;
     var after = this.afterRename;
@@ -305,22 +305,53 @@ function (ui, requests, shared) {
     input.focus(); if (input.select) input.select();
   };
 
-  /* Remove names the dataset and says what stays: the folder, its files and every Model's climate. */
-  DataSetup.prototype.confirmRemove = function (folder, trigger) {
-    var self = this, dialog = ui.formDialog("phc-confirm-dialog", close);
-    // A name saved since the button was drawn is the one to confirm.
-    folder = (this.folders || []).filter(function (item) { return item.id === folder.id; })[0] || folder;
-    this.confirm = dialog;
+  /* A small dialog over this one, closed by its own controls or with this one. `close` gives the focus back to
+     `trigger`. */
+  DataSetup.prototype.childDialog = function (className, trigger) {
+    var self = this, dialog = ui.formDialog(className, close);
+    this.child = dialog;
     function close() {
-      if (self.confirm === dialog) self.confirm = null;
+      if (self.child === dialog) self.child = null;
       dialog.closeModal(); if (dialog.parentNode) dialog.parentNode.removeChild(dialog);
       if (trigger && trigger.isConnected && trigger.focus) trigger.focus({ preventScroll: true });
     }
+    return { root: dialog, close: close };
+  };
+
+  /* The name a new folder's stations go by, asked before the folder is chosen. */
+  DataSetup.prototype.askName = function (trigger) {
+    if (this.disposed || this.child || this.commands.busy()) return;
+    var self = this, child = this.childDialog("climate-data-add", trigger), dialog = child.root;
+    dialog.appendChild(el("h2", "", "Add a climate data folder"));
+    var form = el("form"), label = el("label", "", "Dataset name"), input = el("input");
+    input.setAttribute("maxlength", String(MAX_NAME)); input.setAttribute("required", "");
+    input.setAttribute("placeholder", "Phius 2022");
+    label.appendChild(input); form.appendChild(label);
+    form.appendChild(el("p", "climate-dialog-note", "Name the publisher and the year. The name goes into the Model, " +
+      "the Export report and the exported files."));
+    var choose = ui.button("Choose Folder…", null); choose.type = "submit";
+    form.appendChild(ui.actionRow(ui.button("Cancel", child.close), choose));
+    function ready() { choose.disabled = !input.value.trim(); }
+    input.addEventListener("input", ready); ready();
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var name = input.value.trim();
+      if (!name) return;
+      child.close(); self.run("add", { name: name });
+    });
+    dialog.appendChild(form); document.body.appendChild(dialog); dialog.openModal(); input.focus();
+  };
+
+  /* Remove names the dataset and says what stays: the folder, its files and every Model's climate. */
+  DataSetup.prototype.confirmRemove = function (folder, trigger) {
+    var self = this, child = this.childDialog("phc-confirm-dialog", trigger), dialog = child.root;
+    // A name saved since the button was drawn is the one to confirm.
+    folder = (this.folders || []).filter(function (item) { return item.id === folder.id; })[0] || folder;
     dialog.appendChild(el("h2", "", "Remove " + folder.name + "?"));
     dialog.appendChild(el("p", "", "PH-Composer stops reading this folder on this computer. The folder and its " +
       "files are not touched, and Models keep the climates attached from it."));
-    var cancel = ui.button("Cancel", close);
-    var confirm = ui.button("Remove", function () { close(); self.run("remove", { id: folder.id }); });
+    var cancel = ui.button("Cancel", child.close);
+    var confirm = ui.button("Remove", function () { child.close(); self.run("remove", { id: folder.id }); });
     dialog.appendChild(ui.actionRow(cancel, confirm, true));
     document.body.appendChild(dialog); dialog.openModal(); cancel.focus({ preventScroll: true });
   };
@@ -342,8 +373,8 @@ function (ui, requests, shared) {
 
   DataSetup.prototype.dispose = function () {
     this.disposed = true; this.reads.reset(); this.commands.reset(); this.root.closeModal();
-    var confirm = this.confirm;
-    if (confirm) { confirm.closeModal(); if (confirm.parentNode) confirm.parentNode.removeChild(confirm); }
+    var child = this.child;
+    if (child) { child.closeModal(); if (child.parentNode) child.parentNode.removeChild(child); }
     if (this.root.parentNode) this.root.parentNode.removeChild(this.root);
   };
 

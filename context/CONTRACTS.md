@@ -1738,10 +1738,11 @@ in-use refusal), name a replacement, or explicitly pass null to clear all refere
 registered referrer handlers. Definitions never name Zones or Faces.
 
 The Face Boundary condition controls its exposure at export. Assembly Builder uses the Assembly's
-Exterior condition to choose the outer film resistance for its effective U-value. Classify can
-also use it to fill a missing Face boundary when assigning an Assembly. The exterior-condition
-warning names both values for review when an Assembly is reused. On a Surface pair, the hint
-check applies to the authored side.
+Exterior condition to choose the outer film resistance for its effective U-value: Outdoors where it is
+absent, and the indoor film again where it is `Surface`, shown as Interior. Classify can also use it to
+fill a missing Face boundary when assigning an Assembly, except `Surface`, which only Solve sets. The
+exterior-condition warning names both values for review when an Assembly is reused. On a Surface pair, the
+hint check applies to the authored side.
 
 **Interior pair Assembly.** A Surface pair is one interior element. Its two sides name no Assembly,
 or both name one Assembly and exactly one side stores `assembly_reversed: true`; that side exports
@@ -2606,7 +2607,11 @@ By Program in one Undo step. Room ventilation is never written from Space rates.
 Spaces is the preflight warning `space.zone_without_spaces`, which blocks the METr exporter and not the HBJSON. A Space with
 no floor area, `space.empty` (no Volume) or `space.volume_empty` on every one of its Volumes, also blocks METr (`blocks:
 ["metr"]`) on those rows: the pinned PHX 1.61.22 fails the conversion with `ZeroDivisionError` while it builds the
-project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts. Its result fields
+project, even beside a valid Space, and a Space with one empty Volume beside a floored one converts.
+`space.offset_from_zone` and the record's flag mark a Space drawn outside the plan rectangle round its Zone's own
+Faces by more than a wall's thickness and 10 mm: the thickest Assembly on the Zone's Wall Faces
+(`wall_thickness_m` in the Zones section's `projection`, membranes left out), or 0.5 m where none is known. Its
+result fields
 total floor area, weighted area and net volume per Zone and per Building-Segment, and its
 conformance checks the reloaded Rooms' Spaces against the per-Zone totals. Its `projection`, for another section
 that reads each exported Zone's Spaces (Programs' areas and volumes), is one row per exported Zone

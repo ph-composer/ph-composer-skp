@@ -98,6 +98,22 @@ def test_phx_converts_the_canonical_hbjson_to_metr_json() -> None:
     assert isinstance(metr, dict) and metr
 
 
+def test_a_door_on_the_floor_line_reaches_metr_with_the_window_beside_it() -> None:
+    pytest.importorskip("PHX.to_METr_JSON.metr_builder")
+    from test_window_sections import HOST_EDGE_CASES, on_host, result
+
+    canonical = result(on_host(HOST_EDGE_CASES[0]))["canonical_model"]
+    output = run_exporter(METR, canonical["hbjson"], {})
+
+    assert output.failure is None, output.failure and output.failure.detail
+    components = json.loads(output.content)["lVariant"][0]["building"]["lComponent"]
+    areas = {row["n"]: row["areaC"] for row in components if row["n"].startswith("Synthetic opening")}
+    assert areas == {
+        "Synthetic opening 0": pytest.approx(2.0444, abs=1e-4),
+        "Synthetic opening 1": pytest.approx(1.0, abs=1e-4),
+    }
+
+
 def test_a_malformed_hbjson_fails_at_read_hbjson() -> None:
     pytest.importorskip("PHX.from_HBJSON.read_HBJSON_file")
     output = run_exporter(METR, json.dumps({"type": "Model"}), {})

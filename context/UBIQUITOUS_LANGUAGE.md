@@ -108,6 +108,7 @@ Face types and boundary conditions follow Honeybee. A Zone owns its Face assignm
 | Material category | A preset classification shown as a chip. The Material display colour is a separate field |
 | Material variant | A separately named Material with independent properties, created through Duplicate Material |
 | Assembly | A reusable construction definition of ordered layers. METr's own screen word. Maps to honeybee `OpaqueConstruction` |
+| Interior | An Assembly's exterior choice, for a partition or floor between two Zones: the surface film on its far side is an indoor one. It is stored as honeybee's Surface. It never makes a Face a Surface; only Solve adjacencies does |
 | Ventilated cladding | An Assembly's exterior choice. It is stored as honeybee's Outdoors plus the Assembly's ventilated flag, which sets the exterior surface film; construction resistance does not change |
 | Layer | A position in an assembly owning thickness and containing one or more Layer-Segments. Exports as one honeybee `EnergyMaterial` |
 | Layer-Segment | One side-by-side strip of a Layer: a Material and a width. Always written with its qualifier, as Building-Segment is. Exports as one column of the layer's honeybee-ph `PhDivisionGrid` |

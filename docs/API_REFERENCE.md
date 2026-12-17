@@ -147,8 +147,10 @@ Values:
                 "Outdoors",
                 "Ground",
                 "AttachedZone",
-                "Adiabatic"
-              ]
+                "Adiabatic",
+                "Surface"
+              ],
+              "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
             },
             "ventilated_cladding": {
               "type": "boolean"
@@ -298,8 +300,10 @@ Values:
         "Outdoors",
         "Ground",
         "AttachedZone",
-        "Adiabatic"
-      ]
+        "Adiabatic",
+        "Surface"
+      ],
+      "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
     },
     "ventilated_cladding": {
       "type": "boolean"
@@ -8911,8 +8915,10 @@ Assignment target:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -9074,8 +9080,10 @@ Assignment target:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -11305,8 +11313,10 @@ Result:
                           "Outdoors",
                           "Ground",
                           "AttachedZone",
-                          "Adiabatic"
-                        ]
+                          "Adiabatic",
+                          "Surface"
+                        ],
+                        "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                       },
                       "ventilated_cladding": {
                         "type": "boolean"
@@ -11456,8 +11466,10 @@ Result:
                   "Outdoors",
                   "Ground",
                   "AttachedZone",
-                  "Adiabatic"
-                ]
+                  "Adiabatic",
+                  "Surface"
+                ],
+                "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
               },
               "ventilated_cladding": {
                 "type": "boolean"
@@ -12131,8 +12143,10 @@ Result:
                           "Outdoors",
                           "Ground",
                           "AttachedZone",
-                          "Adiabatic"
-                        ]
+                          "Adiabatic",
+                          "Surface"
+                        ],
+                        "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                       },
                       "ventilated_cladding": {
                         "type": "boolean"
@@ -12282,8 +12296,10 @@ Result:
                   "Outdoors",
                   "Ground",
                   "AttachedZone",
-                  "Adiabatic"
-                ]
+                  "Adiabatic",
+                  "Surface"
+                ],
+                "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
               },
               "ventilated_cladding": {
                 "type": "boolean"
@@ -61951,7 +61967,7 @@ Example params:
 
 ### `ph_composer.zones.faces.assembly_choices`
 
-Current Assembly names, hints and colours. Owner: `ph_composer.zones`.
+Current Assembly names, hints, colours and thicknesses. Owner: `ph_composer.zones`.
 
 Refuses: only the `query` common set.
 
@@ -61985,7 +62001,8 @@ Result:
           "id",
           "name",
           "type",
-          "color"
+          "color",
+          "total_thickness_mm"
         ],
         "properties": {
           "id": {
@@ -62002,6 +62019,11 @@ Result:
           },
           "color": {
             "type": "string"
+          },
+          "total_thickness_mm": {
+            "type": "number",
+            "minimum": 0,
+            "x-unit": "mm"
           }
         }
       }
@@ -66354,8 +66376,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -66505,8 +66529,10 @@ Params:
             "Outdoors",
             "Ground",
             "AttachedZone",
-            "Adiabatic"
-          ]
+            "Adiabatic",
+            "Surface"
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": "boolean"
@@ -66795,8 +66821,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -66958,8 +66986,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -67363,8 +67393,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -67526,8 +67558,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -67849,8 +67883,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -68012,8 +68048,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -68310,8 +68348,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -68473,8 +68513,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -68773,8 +68815,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -68936,8 +68980,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -69250,8 +69296,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -69413,8 +69461,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -69719,8 +69769,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -69882,8 +69934,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -70193,8 +70247,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -70356,8 +70412,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -70674,8 +70732,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -70837,8 +70897,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -71149,8 +71211,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -71312,8 +71376,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -71627,8 +71693,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -71790,8 +71858,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -72090,8 +72160,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -72253,8 +72325,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -72566,8 +72640,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -72729,8 +72805,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -73051,8 +73129,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -73214,8 +73294,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -73498,8 +73580,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -73654,8 +73738,10 @@ Params:
                     "Outdoors",
                     "Ground",
                     "AttachedZone",
-                    "Adiabatic"
-                  ]
+                    "Adiabatic",
+                    "Surface"
+                  ],
+                  "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
                 },
                 "ventilated_cladding": {
                   "type": "boolean"
@@ -73817,8 +73903,10 @@ Params:
             "Ground",
             "AttachedZone",
             "Adiabatic",
+            "Surface",
             null
-          ]
+          ],
+          "description": "Sets the exterior surface film of the U-values. Surface is an interior Assembly, between two Zones. Absent, the film is Outdoors."
         },
         "ventilated_cladding": {
           "type": [
@@ -130273,7 +130361,7 @@ Called with a context granted `setup`.
 
 ### `ph_composer.climate.folders.add`
 
-Add a climate data folder the user chooses in SketchUp, stored under the folder's own name. Refuses climate.folder_overlaps for a folder already listed, or inside or around one. Owner: `ph_composer.climate`.
+Add a climate data folder the user chooses in SketchUp, under the dataset name given. Refuses climate.folder_overlaps for a folder already listed, or inside or around one. Owner: `ph_composer.climate`.
 
 Needs the user: the panel or menu asks for a folder first. Any other caller passes `location`, the id of a location the user approved, or is refused with `access.user_required`.
 
@@ -130285,8 +130373,16 @@ Params:
 {
   "type": "object",
   "additionalProperties": false,
-  "required": [],
+  "required": [
+    "name"
+  ],
   "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The dataset name the Model and the Export report show."
+    },
     "location": {
       "type": "object",
       "additionalProperties": false,
@@ -130416,7 +130512,9 @@ Result:
 Example params:
 
 ```json
-{}
+{
+  "name": "Phius 2022"
+}
 ```
 
 ### `ph_composer.climate.folders.locate`
@@ -135033,7 +135131,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `space.net_area_zero` | A Volume has no net floor area, so no height can be derived from a solid. |
 | `space.nothing_to_create` | None of the Faces given can become a Space. |
 | `space.number_duplicate` | Two Spaces in one Zone share a number. |
-| `space.offset_from_zone` | A Space's Floor Segments lie outside its Zone's extents; it exports as drawn. |
+| `space.offset_from_zone` | A Space's Floor Segments lie outside its Zone's extents by more than the Zone's wall thickness; it exports as drawn. |
 | `space.outside_version` | A Space is outside every Building Version, so no list shows it and no export carries it. ph_composer.spaces.adopt_outside moves it into the active version. |
 | `space.outside_zone` | A Space is hosted in no Zone. |
 | `space.position_unknown` | The Volume has no stored position to restore. |
@@ -135334,4 +135432,5 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.139 | 2026-12-16 | Ventilator records add optional has_summer_bypass, whether the unit has a summer bypass; one with no value exports as having one. The export's ventilation rows add has_summer_bypass as written and summer_bypass_entered. The Building Segment's summer_bypass_mode is unchanged, and is described as the summer heat recovery mode it is. |
 | 1.140 | 2026-12-16 | ph_composer.zones.solve_adjacency cuts concave Faces and Faces with holes, and makes one pair per separate region two Faces share, so pair_ids can hold several for two Faces. adjacency.unsupported_shape findings gain area_m2 where the Faces overlap. geometry.split_failed names the Zones and Faces in its message and carries their references as zones and faces in its detail. adjacency_state stays current when a straight edge of a paired Face gains or loses a vertex, except for a pair solved earlier on a Face that already had one. |
 | 1.141 | 2026-12-16 | Hot Water Heater records of variant electric add optional efficiency_rating (ef, uef_tank or uef_tankless) and efficiency_rating_value, above 0 and up to 1, and Heater rows add rated, the EF and performance ratio they export. Such a heater exports as honeybee-ph's user-defined one, with its Building Segment's grid electricity factors; mechanical.hot_water_factors_differ blocks one that serves Segments with different factors. The export's hot_water rows add rated_heaters, and ph_composer.mechanical requires ph_composer.certification. |
-| 1.142 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification (true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); a payload without them stays valid and reads the defaults. A blended heat pump that cools now exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives it as result.export.dehumidification, and the export's heat_pumps rows add dehumidification_used, dehumidification_cop and dehumidification_cop_entered. |
+| 1.142 | 2026-12-16 | An Assembly's exterior_condition may be Surface, an interior Assembly with an indoor film on both sides. ph_composer.climate.folders.add needs the dataset name. space.offset_from_zone allows the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known. ph_composer.zones.faces.assembly_choices rows add total_thickness_mm, the Zones section's projection adds each Zone's wall_thickness_m, and the Assemblies section registers a projection of each Assembly's thickness. |
+| 1.143 | 2026-12-16 | The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification (true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); a payload without them stays valid and reads the defaults. A blended heat pump that cools now exports dehumidification, at a COP of 1.2 unless one is entered, where it exported none: existing Models whose heat pumps cool change. ph_composer.mechanical.heat_pumps.blended gives it as result.export.dehumidification, and the export's heat_pumps rows add dehumidification_used, dehumidification_cop and dehumidification_cop_entered. |

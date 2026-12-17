@@ -56,7 +56,7 @@ can be done without him to run through `implement-loop` and `pr-loop` from one s
 | A12 | [#765](https://github.com/ph-composer/ph-composer-skp/issues/765) | Average occupants, non-residential Segment | P2 | Not started |
 | A13 | [#793](https://github.com/ph-composer/ph-composer-skp/issues/793) | Place many Windows in one step; move a placed one | P2 | Not started |
 | A14 | [#775](https://github.com/ph-composer/ph-composer-skp/issues/775) | Pipe runs named after their Piping group | P3 | [PR #813](https://github.com/ph-composer/ph-composer-skp/pull/813): a run is named after its Piping group, its role and a number, as "Unit A Trunk 1", in the Schedule, the findings, HBJSON, METr and WUFI-Passive; identifiers are unchanged. A typed name for a twig's tap is [#812](https://github.com/ph-composer/ph-composer-skp/issues/812), P3 |
-| A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | Not started |
+| A15 | [#799](https://github.com/ph-composer/ph-composer-skp/issues/799) | Small fixes, except the `stale` pairs if they do not reproduce | P3 | [PR #825](https://github.com/ph-composer/ph-composer-skp/pull/825): an Assembly can be **Interior**, with an indoor film on both sides; `space.offset_from_zone` allows a wall's thickness; **Add Folder** asks for the dataset name first. #787 fixed the `stale` pairs. Out: SketchUp's own location and True North ([#824](https://github.com/ph-composer/ph-composer-skp/issues/824), P3) and device names, which PHX drops ([PHX#234](https://github.com/PH-Tools/PHX/issues/234)) |
 | A16 | [#794](https://github.com/ph-composer/ph-composer-skp/issues/794) | Zone or Space floor from an outline through the API | P3 | Not started |
 
 ## Group B: needs a change in honeybee-ph or PHX first
@@ -170,6 +170,11 @@ ships the published formulas and typed limits, and takes location values from th
 | #770 | No coverage is divided with another device | Neither format has one, and PH-Composer has no other device that dehumidifies. A stand-alone dehumidifier is not modelled; the user guide says to check the entry in METr |
 | #770 | No finding where dehumidification is turned off | Turning it off is the user's choice, and the Export report lists it |
 | #788 | Zones that overlap by less than 0.0254 mm keep their warnings for now ([#822](https://github.com/ph-composer/ph-composer-skp/issues/822)) | A rule for them was written and withdrawn: three review rounds each found a hole in it. No real model has shown the case |
+| #799 | Interior is honeybee's `Surface` as an Assembly's exterior condition, not a new flag | It is the word the Face has, so the film check from #630 agrees on a Surface pair with no rule of its own |
+| #799 | An interior Assembly never sets a Face's boundary | Only Solve makes a Surface, with its pair |
+| #799 | A Space may cross its Zone by the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known | Which wall it crosses is not known. 0.5 m covers a thick Passive House wall, and a Space drawn beside the building is metres away |
+| #799 | A climate folder's dataset name is required, in the panel and through Agent Access, with no suggestion from the folder | The suggestion is what put a folder's name into an export |
+| #799 | Writing the location and True North to SketchUp is its own issue, [#824](https://github.com/ph-composer/ph-composer-skp/issues/824) | `ShadowInfo` writes survive `abort_operation`, and what Undo does to them is not measured |
 | all | PRs merge on offline checks while the screen is locked; their SketchUp rows are owed to one sitting | The lid was closed at 09:43 on 2026-12-16, and a locked screen loads no extension |
 | all | Reviews run without the script's Claude verification pass | The `claude` CLI login expired and only Ed can renew it; each finding is checked against the code by the stage instead |
 
@@ -280,6 +285,14 @@ ships the published formulas and typed limits, and takes location values from th
      checked with a COP of 1.2, and METr raises no coverage error for it.
   5. Open a model saved before this change that has a heating coverage entered: the share reads as before, dehumidification
      is on at the default, and it exports.
+- #799, on a synthetic model with two Zones that share a wall:
+  1. Assemblies tab, the Builder: set an Assembly's exterior choice to **Interior**. The far side reads Interior with the
+     same film as the near side, and one Undo returns the old choice and U-value. Assign it to one side of the solved pair:
+     the Export tab has no exterior condition warning for that Face.
+  2. Draw a Space 0.3 m past its Zone's floor edge, with no Wall Assembly: the Export tab does not name it. Assign the
+     Zone's Walls an Assembly 0.2 m thick: it does.
+  3. Climate tab, **Climate Data on This Computer**, **Add Folder**: the name is asked for first, then the folder chooser
+     opens in front, and the row has the typed name. Cancel the chooser once: nothing is added.
 
 ## Host results, 2026-12-16
 

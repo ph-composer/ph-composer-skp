@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 142
+    MINOR = 143
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -860,6 +860,13 @@ module PhComposer
                     "blocks one that serves Segments with different factors. The export's hot_water rows add " \
                     "rated_heaters, and ph_composer.mechanical requires ph_composer.certification." },
       { "minor" => 142, "date" => "2026-12-16",
+        "change" => "An Assembly's exterior_condition may be Surface, an interior Assembly with an indoor film on " \
+                    "both sides. ph_composer.climate.folders.add needs the dataset name. space.offset_from_zone " \
+                    "allows the thickest Assembly on the Zone's Wall Faces, or 0.5 m where none is known. " \
+                    "ph_composer.zones.faces.assembly_choices rows add total_thickness_mm, the Zones section's " \
+                    "projection adds each Zone's wall_thickness_m, and the Assemblies section registers a projection " \
+                    "of each Assembly's thickness." },
+      { "minor" => 143, "date" => "2026-12-16",
         "change" => "The Building Segment extension ph_composer.mechanical.segment_heat_pump adds dehumidification " \
                     "(true by default) and dehumidification_cop (above 0, at most 20, or null for Phius's 1.2); " \
                     "a payload without them stays valid and reads the defaults. A blended heat pump that cools now " \

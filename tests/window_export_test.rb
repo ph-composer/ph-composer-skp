@@ -141,6 +141,18 @@ class WindowExportTest < PhComposerTestCase
     assert_includes codes, "geometry.invalid"
   end
 
+  def test_a_sill_on_the_faces_edge_exports_and_one_below_it_is_refused_before_the_run
+    lower = ->(metres) { Geom::Transformation.translation([0, 0, -metres / 0.0254]) * @unit.transformation }
+    @unit.transformation = lower.call(1.0)
+    on_the_edge = assess
+    assert_empty on_the_edge.findings
+    assert_in_delta 0.0, on_the_edge.apertures.fetch(0).fetch("polygon_m").map(&:last).min, 1e-12
+    @unit.transformation = lower.call(0.01)
+    below = assess
+    assert_equal [["window.overhang", true]], below.findings.map { |row| row.values_at("code", "blocks_export") }
+    assert_empty below.apertures
+  end
+
   def test_overlap_is_found_beside_a_distant_unit_on_the_same_plane
     shifted = @unit.transformation * Geom::Transformation.translation([0.3 / 0.0254, 0, 0])
     distant = @unit.transformation * Geom::Transformation.translation([4.5 / 0.0254, 0, 0])

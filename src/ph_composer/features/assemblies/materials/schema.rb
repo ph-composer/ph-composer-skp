@@ -57,6 +57,11 @@ module PhComposer
           end
         end
 
+        # What these Layers measure together. A membrane Layer adds no thickness.
+        def thickness_mm(layers, materials)
+          layers.reject { |layer| membrane_layer?(layer, materials) }.sum { |layer| layer.fetch("thickness_mm") }
+        end
+
         AUTHORED_FIELDS = Fields.common + [
           Fields.field("category", { "type" => "string", "enum" => [""] + CATEGORIES.keys }),
           Fields.field("conductivity_w_mk", Fields.number("W/mK", :nullable => true)),
