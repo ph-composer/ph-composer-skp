@@ -3,12 +3,17 @@
 module PhComposer
   module Programs
     # The Program export's part of the export report (ProgramExport): each Building Segment's set points, its
-    # Dwellings' counts and the floor area and volume each Zone's Program values multiply, read from the Python result,
-    # never the Ruby records.
+    # Dwellings' counts, the lighting and plug loads of each one on the Multifamily method, and the floor area and
+    # volume each Zone's Program values multiply, read from the Python result, never the Ruby records.
     module ProgramReport
       # How far, relatively, the exported Room's volume may sit from the Programs view's before the report says so. A
       # gap under the 1 cm a Room closes at moves it less than this near the origin, and by more further off.
       VOLUME_DIFFERENCE = 0.005
+      LOADS = { "interior_lighting" => "Interior lighting", "exterior_lighting" => "Exterior lighting",
+                "garage_lighting" => "Garage lighting", "plug_loads" => "Plug loads",
+                "plug_loads_outside" => "Plug loads outside" }.freeze
+      BASIS = "Worked out from the 2024 Phius Certification Guidebook v25.1.0, N-7, and the ENERGY STAR Multifamily " \
+              "New Construction Simulation Guidelines for elevators."
 
       module_function
 
@@ -38,8 +43,45 @@ module PhComposer
                                               count(row["occupants"])]
                                            end)
         end
+        html += multifamily_loads(result.fetch("multifamily_loads", []), names)
         rooms = result.section(ProgramExport::ROOMS).fetch("rooms", [])
         [Export::ReportHtml.section("Programs", html + zone_measures(rooms, display_units))]
+      end
+
+      # Each Building Segment on the Multifamily method: its five loads in kWh a year, whether each was worked out or
+      # typed, and the building's total; then the source of the typed ones, the basis and the workbook submitted.
+      def multifamily_loads(rows, names)
+        return "" if rows.empty?
+
+        segments = rows.group_by { |row| row.fetch("export_identifier") }
+        lines = segments.map do |identifier, loads|
+          by_load = loads.to_h { |row| [row.fetch("load"), row] }
+          [names.fetch(identifier, "")] + LOADS.keys.map { |load| kwh_cell(by_load[load]) }
+        end
+        totals = LOADS.keys.map do |load|
+          values = rows.select { |row| row.fetch("load") == load }.map { |row| row["kwh"] }
+          values.any?(&:nil?) ? "Not worked out" : format("%.0f", values.sum)
+        end
+        notes = segments.filter_map do |identifier, loads|
+          source, version = loads.first.values_at("typed_source", "workbook_version")
+          parts = []
+          parts << "typed results from #{source}" if source && !source.strip.empty?
+          parts << "workbook #{version} submitted" if version && !version.strip.empty?
+          "#{names.fetch(identifier, '')}: #{parts.join('; ')}." unless parts.empty?
+        end
+        Export::ReportHtml.heading(3, "Lighting and plug loads") +
+          Export::ReportHtml.paragraph("Annual loads, kWh a year, each exported once as a user-defined device in " \
+                                       "place of the Phius single-family devices. #{BASIS}") +
+          Export::ReportHtml.table(["Building Segment"] + LOADS.values, lines + [["Building total"] + totals]) +
+          notes.map { |note| Export::ReportHtml.paragraph(note) }.join
+      end
+
+      def kwh_cell(row)
+        return "\u2014" unless row
+        return "Not worked out" if row["kwh"].nil?
+
+        kwh = format("%.0f", row.fetch("kwh"))
+        row.fetch("source") == "typed" ? "#{kwh} (typed)" : kwh
       end
 
       # The one area a Program's people, ventilation and equipment per floor area multiply and the one volume its air

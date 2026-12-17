@@ -107,22 +107,31 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal [zone_row("Lab").fetch("reference").slice("zone_id", "zone_path")],
                  lab.dig("locate", "params", "zones")
     assert_equal P::ProgramPreflight::LOCATE, lab.dig("locate", "name")
+    common = rows.select { |row| row.fetch("code") == "programs.multifamily_common_area_missing" }
+    assert_equal 1, common.length,
+                 "Apartments' 3 units put it on Multifamily, and its Corridor and Laundry have no type"
+    assert_match(/\ASpace 1 Corridor, Space 1 Laundry in Apartments have no common-area type/,
+                 common.first.fetch("message"))
+    refute(rows.any? { |row| row.fetch("code") == "programs.multifamily_value_missing" })
     write_or_compare(FIXTURE, stable(extract.document))
     write_or_compare(RESULT_FIELDS, E::RESULT_FIELDS)
   end
 
-  # The multifamily loads' Segment settings and a Space's common-area type are claimed and read, so storing them
-  # neither blocks the export nor, until the loads export, changes it.
-  def test_multifamily_settings_and_a_common_area_type_leave_the_export_as_it_was
+  # Single-family chosen for the Apartments, whose 3 units make Automatic Multifamily, exports the default Set's eight
+  # devices times the units and the interior lighting device again: the Sets never changed.
+  def test_single_family_chosen_for_the_apartments_restores_their_set_devices
     journeys
-    before = extract.document.fetch("sections")
-    space = completed(API.query(:context => @context, :name => "#{P::FEATURE_ID}.common_areas.list", :params => {}))
-            .fetch("spaces").find { |row| row.fetch("name") == "Corridor" }
-    completed(invoke("#{P::FEATURE_ID}.common_areas.assign", "spaces" => [space.fetch("reference")],
-                                                             "values" => { "type" => "indoor_corridor" }))
     completed(save("Apartments", P::Multifamily::Settings::NAMESPACE => P::Multifamily::Settings::DEFAULTS
-                                                                        .merge("garage_lighting" => true)))
-    assert_equal before.slice(*E::SECTIONS), extract.document.fetch("sections").slice(*E::SECTIONS)
+                                                                        .merge("method" => "single_family")))
+    sections = extract.document.fetch("sections")
+    rooms = by_zone(sections.dig(E::ROOMS, "records"))
+    assert_equal [1] * 8, rooms.fetch("Apt 1").fetch("devices").map { |row| row.dig("attributes", "quantity") }
+    assert_equal [2] * 8, rooms.fetch("Apt 2").fetch("devices").map { |row| row.dig("attributes", "quantity") }
+    refute(rooms.values.any? { |row| row.key?("multifamily") || row.key?("plug_load_w") })
+    types = sections.dig(E::PROGRAM_TYPES, "records").to_h { |row| [row.fetch("id"), row] }
+    assert_equal "PhPhiusLightingInterior",
+                 types.fetch(rooms.fetch("Apt 1").fetch("program_type_id")).dig("lighting", "device", "class")
+    refute(sections.dig(E::SET_POINTS, "records").any? { |row| row.key?("multifamily") })
   end
 
   # Journey 1: one ProgramType for the house, its counts and devices on its largest Room.
@@ -147,14 +156,34 @@ class ProgramExportTest < PhComposerTestCase
     assert_equal({ "identifier" => segment_id("House"), "num_dwellings" => 1 }, living.fetch("dwelling"))
   end
 
-  # Journeys 2 and 3: a ProgramType per Dwelling, the default Set's quantities times the units.
+  # Journeys 2 and 3: a ProgramType per Dwelling, the default Set's appliances times the units. Their 3 units put the
+  # Apartments on the Multifamily method: no Phius single-family device, and the Segment's loads on Apt 1, its first
+  # Zone by id, each what `multifamily_loads.get` reads.
   def test_apartments_take_a_program_type_each_and_their_units_multiply_the_devices
     journeys
     sections = extract.document.fetch("sections")
     rooms = by_zone(sections.dig(E::ROOMS, "records"))
     refute_equal rooms.fetch("Apt 1").fetch("program_type_id"), rooms.fetch("Apt 2").fetch("program_type_id")
-    assert_equal [1] * 8, rooms.fetch("Apt 1").fetch("devices").map { |row| row.dig("attributes", "quantity") }
-    assert_equal [2] * 8, rooms.fetch("Apt 2").fetch("devices").map { |row| row.dig("attributes", "quantity") }
+    appliances = %w[PhFridgeFreezer PhDishwasher PhClothesWasher PhClothesDryer PhCooktop]
+    loads = %w[PhCustomAnnualLighting PhCustomAnnualLighting PhCustomAnnualMEL]
+    assert_equal appliances + loads, rooms.fetch("Apt 1").fetch("devices").map { |row| row.fetch("class") }
+    assert_equal appliances, rooms.fetch("Apt 2").fetch("devices").map { |row| row.fetch("class") }
+    assert_equal [2] * 5, rooms.fetch("Apt 2").fetch("devices").map { |row| row.dig("attributes", "quantity") }
+    results = query("#{P::FEATURE_ID}.multifamily_loads.get", "id" => segment_id("Apartments")).fetch("results")
+    exported = rooms.fetch("Apt 1").fetch("devices").select { |row| row.key?("load") }
+    assert_equal(%w[interior_lighting exterior_lighting plug_loads].to_h { |load| [load, results.dig(load, "kwh")] },
+                 exported.to_h { |row| [row.fetch("load"), row.dig("attributes", "energy_demand")] })
+    assert_equal [0.0] * 3, exported.map { |row| row.fetch("watts") }, "EnergyPlus takes the plain plug loads"
+    assert(exported.all? { |row| row.fetch("identifier").end_with?("-multifamily-#{row.fetch('load')}") })
+    assert_in_delta (413 + (69 * 2) + (0.91 * 25 * FT2)) * 0.8 * 1000 / 8760, rooms.fetch("Apt 1").fetch("plug_load_w"),
+                    1e-9, "its Dwelling's plug loads over the year"
+    assert_in_delta ((413 * 2) + 69 + (0.91 * 25 * FT2)) * 0.8 * 1000 / 8760,
+                    rooms.fetch("Apt 2").fetch("plug_load_w"), 1e-9
+    assert(%w[Apt\ 1 Apt\ 2 Corridor Laundry].all? { |name| rooms.fetch(name).fetch("multifamily") })
+    refute rooms.fetch("Corridor").key?("plug_load_w"), "a Space with no type has no plug loads"
+    types = sections.dig(E::PROGRAM_TYPES, "records").to_h { |row| [row.fetch("id"), row] }
+    assert_nil types.fetch(rooms.fetch("Apt 1").fetch("program_type_id")).dig("lighting", "device")
+    refute rooms.fetch("Living").key?("multifamily"), "the House holds one unit and stays single-family"
     assert_equal 2, rooms.fetch("Apt 2").dig("dwelling", "num_dwellings")
     assert_equal [1.0, 3.0], rooms.fetch("Apt 2").values_at("number_bedrooms", "number_people"),
                  "one bedroom; the Phius rule's bedrooms + units"

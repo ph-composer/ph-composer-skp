@@ -393,8 +393,13 @@ the Segment extension `ph_composer.programs.multifamily_loads`, written by `ph_c
 each Space's common-area type, `ph_composer.programs.common_area`, written on many Spaces in one Undo step by
 `ph_composer.programs.common_areas.assign` through Spaces' new participant `ph_composer.spaces.stage_extension`; and
 the reads `ph_composer.programs.multifamily_loads.get` (one Segment's method, five loads with their parts and what is
-missing, and the values to type into the Phius workbook) and `ph_composer.programs.common_areas.list`. The export does
-not write the loads yet ([CONTRACTS.md](CONTRACTS.md), "Multifamily loads").
+missing, and the values to type into the Phius workbook) and `ph_composer.programs.common_areas.list`
+([CONTRACTS.md](CONTRACTS.md), "Multifamily loads").
+Since API 1.154 the export writes them: a residential Segment on the Multifamily method exports none of the four Phius
+single-family lighting and plug load devices, and its first Zone carries its loads as user-defined annual devices that
+reach METr as `lHomeDev` types 17 and 18. `ph_composer.programs.export_preflight` adds six warnings,
+`programs.multifamily_common_area_missing`, `_value_missing`, `_common_area_in_dwelling`, `_no_source`,
+`_custom_device` and `_one_unit_segments`, and the export report a Lighting and plug loads table.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

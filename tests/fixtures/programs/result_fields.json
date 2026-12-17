@@ -7,6 +7,12 @@
     ]
   },
   "ph_composer.programs.export.rooms": {
+    "multifamily_devices": [
+      "zone_id",
+      "identifier",
+      "load",
+      "kwh"
+    ],
     "rooms": [
       "zone_id",
       "name",
@@ -18,7 +24,9 @@
       "number_people",
       "dwelling_identifier",
       "num_dwellings",
-      "device_count"
+      "device_count",
+      "multifamily",
+      "plug_load_w"
     ]
   },
   "ph_composer.programs.export.schedules": {
@@ -36,6 +44,14 @@
       "units",
       "bedrooms",
       "occupants"
+    ],
+    "multifamily_loads": [
+      "export_identifier",
+      "load",
+      "kwh",
+      "source",
+      "typed_source",
+      "workbook_version"
     ],
     "set_points": [
       "export_identifier",

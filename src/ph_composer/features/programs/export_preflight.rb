@@ -5,9 +5,9 @@ require "set"
 module PhComposer
   module Programs
     # `programs.export_preflight`: the Program export's findings read live, as ExportPlan finds them over the
-    # snapshot, and the occupancy reads' findings on the exported Zones and Segments (OccupancyReads), each a
-    # warning. Each row's `locate` opens the Zones / Programs view with its Zones checked, or a single dwelling's
-    # Building Segment settings, through `programs.locate`. Reads only.
+    # snapshot (the multifamily loads' among them), and the occupancy reads' findings on the exported Zones and
+    # Segments (OccupancyReads), each a warning. Each row's `locate` opens the Zones / Programs view with its Zones
+    # checked, or a single dwelling's Building Segment settings, through `programs.locate`. Reads only.
     module ProgramPreflight
       NAME = "#{FEATURE_ID}.export_preflight"
       LOCATE = "#{FEATURE_ID}.locate"
@@ -32,8 +32,9 @@ module PhComposer
       def install(feature)
         feature.query(NAME, :description => "Program export checks: a Program value missing, set points that " \
                                             "disagree or are inverted, a Phius rule over no Dwelling, counts not " \
-                                            "entered, an Equipment Set in a non-residential Segment, and the " \
-                                            "occupancy findings on exported Zones.",
+                                            "entered, an Equipment Set in a non-residential Segment, the " \
+                                            "multifamily lighting and plug load checks, and the occupancy " \
+                                            "findings on exported Zones.",
                             :refuses => [], :params => SchemaShapes.object({}),
                             :result => PhComposer::Export::PREFLIGHT_RESULT, :examples => [{}]) do |request|
           call(request)
@@ -63,7 +64,8 @@ module PhComposer
       def call(request)
         raw_state = OccupancyState.read(request)
         state = exported(request, raw_state)
-        sums = request.query(SPACES).fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
+        spaces = request.query(SPACES)
+        sums = spaces.fetch("zones").to_h { |row| [row.fetch("zone_id"), row] }
         rooms = RoomGeometry.read(request)
         areas = state.zones.to_h do |zone|
           totals = sums.fetch(zone.id, {})
@@ -75,7 +77,8 @@ module PhComposer
                                          :airflow_mode => totals["airflow_mode"])]
         end
         input = ExportPlan::Input.new(:state => state, :catalog => catalog(request), :areas => areas,
-                                      :export_identifiers => {})
+                                      :export_identifiers => {},
+                                      :multifamily => multifamily(request, state, spaces.fetch("spaces")))
         rows = ExportPlan.findings(input).map do |finding|
           row(finding.code, finding.record_id, finding.message, finding.blocks,
               locate_params(state, finding.zone_ids, finding.segment_id))
@@ -108,6 +111,25 @@ module PhComposer
                                 :equipment_sets => by_id.call(EQUIPMENT_SET_KIND),
                                 :default_program_id => defaults.fetch("default_program_id"),
                                 :default_equipment_set_id => defaults.fetch("default_equipment_set_id"))
+      end
+
+      # The multifamily input as the export reads it from the snapshot: each exported Segment's settings and number
+      # of floors, and each Space of an exported Zone with its iCFA and common-area values (Multifamily::Reads).
+      def multifamily(request, state, space_rows)
+        catalog = request.registry.catalog
+        segments = state.segments.map do |segment|
+          Multifamily::Reads.segment(request.engine.find(Occupancy::SEGMENT_KIND, segment.id), catalog)
+        end
+        spaces = space_rows.group_by { |row| row.dig("zone", "zone_id") }.transform_values do |rows|
+          rows.map do |row|
+            { "id" => row.fetch("id"), "number" => row.dig("values", "number"), "name" => row.dig("values", "name"),
+              "icfa_m2" => row.dig("metrics", "weighted_area_m2").to_f,
+              "values" => Multifamily::CommonAreas.values_of(row.fetch("extension_data", {}), catalog) }
+          end
+        end
+        Multifamily::ExportLoads::Input.new(:settings => segments.to_h { |segment| [segment.id, segment.settings] },
+                                            :floors => segments.to_h { |segment| [segment.id, segment.floors] },
+                                            :spaces => spaces)
       end
 
       # The occupancy reads' findings on the exported Zones and their Segments, each a warning. The set points

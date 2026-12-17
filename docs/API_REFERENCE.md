@@ -40073,7 +40073,7 @@ Example params:
 
 ### `ph_composer.programs.export_preflight`
 
-Program export checks: a Program value missing, set points that disagree or are inverted, a Phius rule over no Dwelling, counts not entered, an Equipment Set in a non-residential Segment, and the occupancy findings on exported Zones. Owner: `ph_composer.programs`.
+Program export checks: a Program value missing, set points that disagree or are inverted, a Phius rule over no Dwelling, counts not entered, an Equipment Set in a non-residential Segment, the multifamily lighting and plug load checks, and the occupancy findings on exported Zones. Owner: `ph_composer.programs`.
 
 Refuses: only the `query` common set.
 

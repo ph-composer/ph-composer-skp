@@ -69,11 +69,14 @@ def test_each_room_carries_its_counts_dwelling_and_devices() -> None:
     def devices(name: str) -> list[tuple[str, int]]:
         loads = by_name[name].properties.energy.process_loads
         return sorted(
-            (load.properties.ph.ph_equipment.equipment_type, load.properties.ph.ph_equipment.quantity) for load in loads
+            (load.properties.ph.ph_equipment.equipment_type, load.properties.ph.ph_equipment.quantity)
+            for load in loads
+            if load.properties.ph.ph_equipment is not None
         )
 
     assert len(devices("Living")) == 8 and devices("Kitchen") == []
-    assert {quantity for _type, quantity in devices("Apt 2")} == {2}, "the default Set times two units"
+    assert {quantity for _type, quantity in devices("Apt 2")} == {2}, "the default Set's appliances times two units"
+    assert len(devices("Apt 2")) == 5, "on the Multifamily method the Phius single-family devices are left out"
     assert devices("Laundry") == [("PhClothesDryer", 1), ("PhClothesWasher", 1)]
     assert devices("Lab") == [], "a Set in a non-residential Segment is left out: the Program's watts stand for it"
     # The People extension's identifiers are Ruby's, so the HBJSON is the same each run.
@@ -82,6 +85,59 @@ def test_each_room_carries_its_counts_dwelling_and_devices() -> None:
         dwelling = rows[room.identifier]["dwelling"]
         if dwelling:
             assert people[name].dwellings.identifier == dwelling["identifier"]
+
+
+def test_a_multifamily_segments_loads_ride_on_one_room_at_0_w_and_its_rooms_take_their_plug_loads() -> None:
+    """The Apartments hold 3 units, so they are on the Multifamily method: Apt 1, their first Zone, carries the loads
+    as user-defined devices of 0 W, and each Dwelling's largest Room its plug loads as a plain Process."""
+    value = extraction()
+    by_name = rooms(run(value))
+    rows = {row["name"]: row for row in records(value, "rooms")}
+
+    def processes(name: str) -> dict[str, Any]:
+        return {load.identifier: load for load in by_name[name].properties.energy.process_loads}
+
+    loads = [load for load in processes("Apt 1").values() if "-multifamily-" in load.identifier]
+    assert sorted(type(load.properties.ph.ph_equipment).__name__ for load in loads) == [
+        "PhCustomAnnualLighting",
+        "PhCustomAnnualLighting",
+        "PhCustomAnnualMEL",
+    ]
+    assert {load.watts for load in loads} == {0.0}, "EnergyPlus takes the plug loads from the plain Process"
+    assert {load.properties.ph.ph_equipment.quantity for load in loads} == {1}
+    for name in ("Apt 1", "Apt 2"):
+        plain = processes(name)[f"{rows[name]['id']}_plug_loads"]
+        assert plain.properties.ph.ph_equipment is None
+        assert plain.watts == pytest.approx(rows[name]["plug_load_w"])
+    assert not any("-multifamily-" in identifier for identifier in processes("Apt 2"))
+    lighting = by_name["Apt 1"].properties.energy.program_type.lighting
+    assert lighting.properties.ph.ph_equipment is None, "the interior lighting load stands for the Phius rule's device"
+    assert lighting.watts_per_area > 0, "EnergyPlus keeps the Program's lighting"
+
+
+def test_conformance_refuses_a_second_copy_of_a_multifamily_load_and_a_single_family_device() -> None:
+    result = run(extraction())
+    fields = result[ROOMS_SECTION_ID]
+    RoomProgramSection().conformance(model(result), fields)
+    # Each case adds a device to Apt 2, counted so the device count passes and the multifamily check is what refuses.
+    next(row for row in fields["rooms"] if row["name"] == "Apt 2")["device_count"] += 1
+
+    reloaded = model(result)
+    by_name = {room.display_name: room for room in reloaded.rooms}
+    copy = next(load for load in by_name["Apt 1"].properties.energy.process_loads if "-multifamily-" in load.identifier)
+    twin = copy.duplicate()
+    twin.identifier = f"{copy.identifier}-twin"
+    by_name["Apt 2"].properties.energy.add_process_load(twin)
+    with pytest.raises(ValueError, match="is on 2 Rooms"):
+        RoomProgramSection().conformance(reloaded, fields)
+
+    reloaded = model(result)
+    by_name = {room.display_name: room for room in reloaded.rooms}
+    mel = stack.load("honeybee_energy.load.process").Process("mel", 10.0, None, "Electricity")
+    mel.properties.ph.ph_equipment = stack.load("honeybee_energy_ph.load.ph_equipment").PhPhiusMEL()
+    by_name["Apt 2"].properties.energy.add_process_load(mel)
+    with pytest.raises(ValueError, match="carries PhPhiusMEL"):
+        RoomProgramSection().conformance(reloaded, fields)
 
 
 def test_schedules_carry_their_weekday_rules_weeks_off_and_ventilation_periods() -> None:
