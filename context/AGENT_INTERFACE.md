@@ -472,6 +472,13 @@ SketchUp's selection as surface paths with a `label`, `grade.get` names the save
 `ph_composer.zones.grade.show` and `.hide` draw and clear the grade line in the viewport, and `.select_ground`
 selects every Ground wall a plan reads. A Floor counts as below grade only when the middle of each triangle of its mesh
 is below too ([CONTRACTS.md](CONTRACTS.md), "Grade").
+Since API 1.168 `ph_composer.library.compare` pages every row of the kinds `generations` names, and those they depend
+on, with its `state` against the local records (`new`, `same`, `link`, `library_changed`, `local_changed`,
+`both_changed`, `same_name`, `ambiguous`, `gone`, `blocked`), `differences`, `choices`, `default_choice`, `use_count`,
+`needed_by`, `removed_user_data` and `expected_digest`, and `ph_composer.library.import` imports the chosen `items` in
+one Undo step, all or nothing, naming a refused row in `detail.item`; a stale row refuses as
+`library.comparison_changed`. Resolution, `in_file` and copy included, compares only the fields a row gives, and every
+shipped kind's replacement writes only those ([CONTRACTS.md](CONTRACTS.md), "Library providers and catalogs").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API
