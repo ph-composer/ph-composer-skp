@@ -107,7 +107,7 @@
       this.climate.design || {});
     this.climate.geolocation = this.climate.geolocation || { geolocated: false, latitude_deg: null,
       longitude_deg: null, hours_from_utc: null };
-    // The project details (features/project/details.rb): twenty fields, null until entered.
+    // The project details (features/project/details.rb): every field null until entered.
     this.project = Object.assign({}, global.PhComposerPreviewFixtures.emptyProject, settings.project || {});
     // The climate data folders on this computer (features/climate/folders/), as `folders.list` answers them, and
     // the rows the folder chooser hands Add Folder and Locate in turn, then a cancel once they run out.

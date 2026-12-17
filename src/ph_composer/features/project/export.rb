@@ -12,9 +12,10 @@ module PhComposer
       ID = "Project"
       NONE_ENTERED = "None are entered. METr and WUFI-Passive open with the building, client, owner and responsible " \
                      "person blank."
-      WRITTEN = "The HBJSON and every file made from it hold what was entered for these fields. This page does not " \
-                "show it, but this file embeds a copy of the HBJSON, so it holds it too. METr and WUFI-Passive " \
-                "call the designer the responsible person."
+      WRITTEN = "The HBJSON and every file made from it hold what was entered for these fields, except the " \
+                "project name, which WUFI-Passive has no field for. This page does not show it, but this file " \
+                "embeds a copy of the HBJSON, so it holds it too. METr and WUFI-Passive call the designer the " \
+                "responsible person."
 
       module_function
 

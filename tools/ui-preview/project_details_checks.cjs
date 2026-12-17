@@ -1,5 +1,5 @@
 /* Project details on the Climate tab: the contributed card, the pane with none and with many entered, and the
-   dialog, which sends only the fields changed and keeps what was typed when the Model changed first. At the panel's
+   dialog, which sends only the fields changed, the year as a number and Owner = Client as true or null, and keeps what was typed when the Model changed first. At the panel's
    three sizes. Browser evidence, not host acceptance. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -135,6 +135,33 @@ check({ name: "project-details", output }, async ({ newPage, step }) => {
   await dialog.waitFor({ state: "detached" });
   assert.deepEqual((await sent()).at(-1), { values: { owner_city: "Northfield" },
     expected_values: { owner_city: null } });
+
+  step("the project name, a four-digit year and the Owner = Client box are sent as METr takes them");
+  await pane.getByRole("button", { name: "Edit Project Details…" }).click();
+  await field("Project name").fill("Example Project");
+  await field("Building year of construction").fill("193");
+  assert.equal(await save.isDisabled(), true, "a year that is not four digits cannot be saved");
+  await field("Building year of construction").fill("0999");
+  assert.equal(await save.isDisabled(), true, "a year before 1000 cannot be saved");
+  await field("Building year of construction").fill("");
+  await field("Building year of construction").pressSequentially("1e");
+  assert.equal(await save.isDisabled(), true, "text that is not a number cannot be saved");
+  await field("Building year of construction").fill("1931");
+  await field("Owner = Client").check();
+  await page.screenshot({ path: path.join(output, "project-dialog-year-owner.png") });
+  await save.click();
+  await dialog.waitFor({ state: "detached" });
+  assert.deepEqual((await sent()).at(-1), {
+    values: { project_name: "Example Project", building_year_constructed: 1931, owner_is_client: true },
+    expected_values: { project_name: null, building_year_constructed: null, owner_is_client: null } });
+  await card.getByText("Example Project").waitFor();
+  await pane.getByRole("button", { name: "Edit Project Details…" }).click();
+  assert.equal(await field("Building year of construction").inputValue(), "1931");
+  await field("Owner = Client").uncheck();
+  await save.click();
+  await dialog.waitFor({ state: "detached" });
+  assert.deepEqual((await sent()).at(-1), { values: { owner_is_client: null },
+    expected_values: { owner_is_client: true } });
 
   step("long names and addresses wrap at the three sizes");
   await open("climateproject");
