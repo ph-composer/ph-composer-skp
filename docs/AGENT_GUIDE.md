@@ -570,7 +570,8 @@ residential default Program, and only its bedrooms, occupants and Equipment Set 
    whose `people`, `lighting_w` or `ventilation_m3h` is null says why in `missing`. `room_floor_area_m2`, the area of
    the Zone's Floor Faces, is what people and ventilation per floor area multiply in the read and in the export, and
    `room_volume_m3`, the volume its Faces enclose, is what ventilation in air changes multiplies in both;
-   `floor_area_m2` and `icfa_m2` are its Spaces'. A lighting density multiplies `icfa_m2` in the read, as METr does.
+   `floor_area_m2` and `icfa_m2` are its Spaces'. A lighting density multiplies `icfa_m2` in the read, as METr does; an EnergyPlus run of the HBJSON
+   applies the same density to `room_floor_area_m2`.
 7. Before exporting, read `ph_composer.programs.export_preflight`, or the whole `export_preflight`. A
    `programs.value_missing` or `programs.set_points_inverted` row blocks the export until the Program it names is
    fixed. `programs.no_floor_area` means a Dwelling's rule loads export at 0 per m² until its Zones have a Floor
