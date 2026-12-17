@@ -1,6 +1,6 @@
 /* Climate Data on This Computer and the Phius climate data pane's empty states in the preview (P4c-08), boards 2,
-   3, 9, 10 and 14 at the panel's three sizes: the pane's three states, the dialog's rows, Add Folder with its name
-   open for editing, a folder not found with Locate, and the Setup view's route to the dialog. Synthetic folders
+   3, 9, 10 and 14 at the panel's three sizes: the pane's three states, the dialog's rows, Add Folder asking
+   for a name first, a folder not found with Locate, and the Setup view's route to the dialog. Synthetic folders
    only. Browser evidence, not host acceptance. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -61,15 +61,31 @@ check({ name: "climate-data", output }, async ({ newPage, step }) => {
   assert.equal(await phius.getByRole("button", { name: "Enter Values by Hand…" }).isDisabled(), false);
   await phius.getByRole("button", { name: "Choose Climate Data Folder…" }).click();
   await dialog.waitFor();
-  const name = dialog.getByLabel("Dataset name");
+  const ask = page.locator("dialog.climate-data-add"), name = ask.getByLabel("Dataset name");
+  const choose = ask.getByRole("button", { name: "Choose Folder…" });
   await name.waitFor();
-  assert.equal(await name.inputValue(), "Sheets", "the new name is open, prefilled from the folder");
-  assert.equal((await sent(CLIMATE + "folders.add")).length, 1);
-  await name.fill("Spreadsheets");
+  assert.ok(await name.evaluate(node => node === document.activeElement), "the name has the focus");
+  assert.equal(await name.inputValue(), "", "no name is taken from the folder");
+  await name.fill("   ");
+  assert.equal(await choose.isDisabled(), true, "a blank name opens no chooser");
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    const box = await ask.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 0.5 && box.y >= 0 && box.y + box.height <= height + 0.5,
+      `the name dialog fits at ${width}`);
+    await page.screenshot({ path: path.join(output, `dialog-add-name-${width}.png`) });
+  }
+  await setPanelSize(page, 1280, 800);
+  await name.press("Escape");
+  await ask.waitFor({ state: "detached" });
+  assert.equal(await dialog.isVisible(), true, "Escape closes the name dialog alone");
+  assert.equal((await sent(CLIMATE + "folders.add")).length, 0);
+  await dialog.getByRole("button", { name: "Add Folder…" }).click();
+  await name.fill(" Spreadsheets ");
   await name.press("Enter");
   await dialog.locator("[data-folder-id='climate_folder_previewccccc']").getByText("Spreadsheets").waitFor();
-  assert.deepEqual((await sent(CLIMATE + "folders.rename")).map(m => m.payload.params),
-    [{ id: "climate_folder_previewccccc", name: "Spreadsheets" }]);
+  assert.deepEqual((await sent(CLIMATE + "folders.add")).map(m => m.payload.params), [{ name: "Spreadsheets" }]);
+  assert.equal((await sent(CLIMATE + "folders.rename")).length, 0);
   await dialog.locator("[data-folder-id='climate_folder_previewccccc']").getByText("No station files").waitFor();
   await dialogAtSizes("dialog-other-formats");
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -99,6 +115,8 @@ check({ name: "climate-data", output }, async ({ newPage, step }) => {
   await dialog.getByRole("button", { name: "Rename Preview Stations" }).click();
   await dialog.getByLabel("Dataset name").fill("Preview Set");
   await dialog.getByRole("button", { name: "Add Folder…" }).click();
+  await name.fill("Second Set");
+  await choose.click();
   await page.waitForFunction(n => window.previewHost.sent.some(m => m.payload && m.payload.name === n),
     CLIMATE + "folders.add");
   assert.equal((await sent(CLIMATE + "folders.rename")).length, 1, "the name was saved first");

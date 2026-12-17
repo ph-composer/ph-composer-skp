@@ -12,7 +12,6 @@ module PhComposer
         NOT_FOUND = "climate.folder_not_found"
         OVERLAPS = "climate.folder_overlaps"
         UNKNOWN = "No climate data folder with that id is set up on this computer. Nothing was written."
-        DEFAULT_NAME = "Climate data"
 
         module_function
 
@@ -23,13 +22,15 @@ module PhComposer
             "last_dataset_id" => section.fetch("last_dataset_id") }
         end
 
-        # Stores the folder the user chose under its own name and answers the new row. The panel then opens
-        # the name for editing.
-        def add(path)
+        # Stores the folder the user chose under the dataset name they gave and answers the new row. The name is
+        # never taken from the folder: it goes into the Model and the export, where a folder called "USA" says
+        # nothing about whose data it is.
+        def add(path, name)
+          name = valid_name!(name)
           location = chosen_folder(path)
           section = Store.update do |current|
             refuse_overlap(current.fetch("folders"), location)
-            row = { "id" => Store.mint_id(current.fetch("folders")), "name" => default_name(location),
+            row = { "id" => Store.mint_id(current.fetch("folders")), "name" => name,
                     "location" => location }
             current.merge("folders" => current.fetch("folders") + [row])
           end
@@ -37,13 +38,18 @@ module PhComposer
         end
 
         def rename(id, name)
-          name = name.to_s.strip
-          unless Store.valid_name?(name)
-            raise CodedError.new("params.invalid", "A dataset name is 1 to #{Store::MAX_NAME_LENGTH} characters. " \
-                                                   "Nothing was written.")
-          end
-
+          name = valid_name!(name)
           change_row(id) { |row| row.merge("name" => name) }
+        end
+
+        # The name without the space around it. Refuses params.invalid for a blank or too long one; also Add's
+        # precondition, so its chooser never opens for a name that cannot be stored.
+        def valid_name!(name)
+          name = name.to_s.strip
+          return name if Store.valid_name?(name)
+
+          raise CodedError.new("params.invalid", "A dataset name is 1 to #{Store::MAX_NAME_LENGTH} characters. " \
+                                                 "Nothing was written.")
         end
 
         # Points an existing setting at the folder the user chose, keeping its id and name.
@@ -200,19 +206,13 @@ module PhComposer
           File.join(real, *rest).chomp("/")
         end
 
-        def default_name(location)
-          name = File.basename(location).strip
-          name = DEFAULT_NAME if name.empty? || name == "/"
-          name[0, Store::MAX_NAME_LENGTH]
-        end
-
         def home
           Dir.home
         rescue ArgumentError
           ""
         end
         private_class_method :public_row, :delimited, :listed, :chosen_folder, :change_row, :find!, :refuse_overlap,
-                             :comparable, :default_name, :home
+                             :comparable, :home
       end
     end
   end

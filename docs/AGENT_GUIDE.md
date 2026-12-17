@@ -944,8 +944,9 @@ Undo step.
 - `ph_composer.climate.folders.add` and `ph_composer.climate.folders.locate` need the user to choose
   the folder in SketchUp. Called with no `location`, they are refused with `access.user_required` and
   no dialog opens. To use a folder the user approved, pass `location: {"id": "<location id>"}` with
-  an id from `ph_composer.locations.list`. Add names the dataset after the folder; Locate points an existing setting, by `id`,
-  at a new folder and keeps its name.
+  an id from `ph_composer.locations.list`. Add needs the dataset `name`,
+  which goes into the Model and the export: ask the user for it, and never take it from the folder. Locate
+  points an existing setting, by `id`, at a new folder and keeps its name.
 - `ph_composer.climate.folders.rename` sets the dataset name, 1 to 120 characters.
 - `ph_composer.climate.folders.remove` removes the setting. The folder and its files are not touched.
 - `ph_composer.climate.folders.remember_dataset` records the folder the station picker opens on.

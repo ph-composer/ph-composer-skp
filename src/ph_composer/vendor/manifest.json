@@ -151,9 +151,9 @@
       "sha256": "36db5b404da70b0d4552e90de992c144c966001a39039fcf1059f41df29b8c24"
     },
     "html/features/climate/data_setup.js": {
-      "bytes": 19419,
+      "bytes": 21131,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "8a5fa245a58977c984a70f1d12e5ab74d5c522601e18b42a2ae7f9d7ee346efc"
+      "sha256": "1ec4c9ad8828a8034ff1c6480250c502c7c861121548882a351f1e8458f7f344"
     },
     "html/features/climate/design_temperatures.js": {
       "bytes": 8478,

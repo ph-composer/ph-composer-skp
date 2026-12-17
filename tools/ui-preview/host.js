@@ -2467,7 +2467,8 @@
       outcome = refused("climate.folder_not_found", "No climate data folder with that id is set up on this " +
         "computer. Nothing was written.", this.revision);
     } else if (verb === "add") {
-      folders.push(chosen); outcome = { status: "completed", value: JSON.parse(JSON.stringify(chosen)) };
+      chosen.name = params.name; folders.push(chosen);
+      outcome = { status: "completed", value: JSON.parse(JSON.stringify(chosen)) };
     } else if (verb === "remember_dataset") {
       this.climate.lastDatasetId = row.id; outcome = { status: "completed", value: this.climateFolders() };
     } else if (verb === "remove") {

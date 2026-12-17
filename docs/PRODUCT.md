@@ -46,10 +46,10 @@ behind the gear at the right end of the tab row, where its line says how many fo
 there are. With no folder set up, the **Phius climate data** card offers **Choose Climate Data
 Folder** as well.
 
-1. Choose **Add Folder** and pick the folder that holds your Phius station files. Subfolders are
+1. Choose **Add Folder** and type the dataset name, such as the publisher and the year. It is the name
+   the Model, the Export report and the exported files show. The pencil beside it changes it later.
+2. Choose **Choose Folder** and pick the folder that holds your Phius station files. Subfolders are
    read too; a station's state is the name of the folder its file sits in.
-2. Type the dataset name. It starts as the folder's own name, and it is the name the Model and the
-   Export report show.
 3. Each folder's row shows where it is, the format found, the number of stations and states, and
    the files it did not read, by kind. A folder that also holds spreadsheets or other files is not
    at fault: those are counted and left alone.

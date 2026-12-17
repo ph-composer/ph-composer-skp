@@ -304,7 +304,7 @@ class ClimateExportTest < PhComposerTestCase
     @folder = File.join(@root, DATASET)
     FileUtils.cp_r(File.join(FIXTURES, "folder"), @folder)
     added = UI.stub(:select_directory, @folder) do
-      PhComposer::NativeApproval.setup(@context, "#{PREFIX}.folders.add", {})
+      PhComposer::NativeApproval.setup(@context, "#{PREFIX}.folders.add", "name" => DATASET)
     end
     update_site(SITE.merge("hours_from_utc" => nil))
     invoke("climate.attach_station", "folder_id" => added.dig("value", "id"), "station_key" => INSIDE)
