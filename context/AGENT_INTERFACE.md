@@ -470,7 +470,8 @@ Since API 1.167 Split walls at grade has its dialog's operations: `ph_composer.z
 SketchUp's selection as surface paths with a `label`, `grade.get` names the saved surface in `surface_label`, and
 `grade.plan` counts `changes` in its summary and pages only the walls with the given `results`. The view commands
 `ph_composer.zones.grade.show` and `.hide` draw and clear the grade line in the viewport, and `.select_ground`
-selects every Ground wall a plan reads. A Floor counts as below grade only when the middle of each triangle of its mesh
+selects every Ground wall a plan reads; since API 1.169 it counts in `not_selected` the Ground walls SketchUp did not
+select. A Floor counts as below grade only when the middle of each triangle of its mesh
 is below too ([CONTRACTS.md](CONTRACTS.md), "Grade").
 Since API 1.168 `ph_composer.library.compare` pages every row of the kinds `generations` names, and those they depend
 on, with its `state` against the local records (`new`, `same`, `link`, `library_changed`, `local_changed`,

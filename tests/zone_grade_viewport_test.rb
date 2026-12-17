@@ -95,10 +95,45 @@ class ZoneGradeViewportTest < PhComposerTestCase
 
     outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
 
-    assert_equal({ "selected" => 4 }, outcome.fetch("value"))
+    assert_equal({ "selected" => 4, "not_selected" => 0 }, outcome.fetch("value"))
     selected = @model.selection.to_a.map { |face| Z::Faces::FACE_STORE.read(face) }
     assert_equal [%w[Wall Ground]], selected.map { |record| record.values_at("face_type", "boundary_condition") }.uniq
     assert(@model.selection.to_a.all? { |face| group.entities.to_a.include?(face) })
+  end
+
+  # Leaving out a wall that was cut joins its pieces, so the piece the split named is gone: the grade alone reads the
+  # Ground walls, the one left out being marked.
+  def test_select_ground_after_leaving_out_a_wall_that_was_cut_reads_the_grade_alone
+    group = box("A", 100, [0, 0, 4, 3])
+    split("grade" => { "height_m" => 1.0 })
+    records = group.entities.to_a.grep(Sketchup::Face).to_h { |face| [face, Z::Faces::FACE_STORE.read(face)] }
+    cut_id = records.find { |face, _record| face.persistent_id == 103 }.last.dig("grade", "cut_id")
+    below, record = records.find { |_face, piece| piece["grade"] == { "cut_id" => cut_id, "side" => "below" } }
+    params = { "grade" => { "height_m" => 1.0 },
+               "exempt" => [{ "zone_id" => "zon_AAAAAAAAAAAA", "zone_path" => [100],
+                              "entity_path" => [below.persistent_id], "entity_id" => record.fetch("id") }] }
+    split(params)
+
+    stale = PhComposer::API.view(:context => @context, :name => "ph_composer.zones.grade.select_ground",
+                                 :params => params)
+    outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
+
+    assert_equal %w[refused target.not_found], stale.values_at("status", "code")
+    assert_equal({ "selected" => 3, "not_selected" => 0 }, outcome.fetch("value"))
+  end
+
+  # SketchUp selects only in the context open for editing (context/SKETCHUP_HOST_BEHAVIOR.md): the Ground walls of
+  # another Zone are counted as not selected rather than reported as selected.
+  def test_select_ground_counts_the_ground_walls_outside_the_open_group_as_not_selected
+    box("A", 100, [0, 0, 4, 3])
+    other = box("B", 200, [10, 0, 14, 3])
+    split("grade" => { "height_m" => 1.0 })
+    @model.active_path = [other]
+
+    outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
+
+    assert_equal({ "selected" => 4, "not_selected" => 4 }, outcome.fetch("value"))
+    assert(@model.selection.to_a.all? { |face| other.entities.to_a.include?(face) })
   end
 
   private

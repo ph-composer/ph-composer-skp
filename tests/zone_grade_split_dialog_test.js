@@ -36,12 +36,13 @@ function dialog(unitSystem) {
   var modules = panelSource.start(context, ["features/zones/grade_split", "unit_preferences"]);
   modules.unit_preferences.replace({ unit_system: unitSystem || "SI",
     number_format: { decimal: ".", locale: "en-US" } });
-  var sent = [], results = {}, notices = [], revision = 4, actionResult = null;
+  var sent = [], results = {}, viewResults = {}, notices = [], revision = 4, actionResult = null;
   var GradeSplit = modules["features/zones/grade_split"];
   var split = new GradeSplit(SESSION, function (type, payload) { sent.push({ type: type, payload: payload }); },
     function (message, tone, action) { notices.push({ message: message, tone: tone, action: action }); });
   function state() {
-    return { revision: revision, ui: { queryResults: Object.assign({}, results), actionResult: actionResult } };
+    return { revision: revision, ui: { queryResults: Object.assign({}, results), actionResult: actionResult,
+      viewResults: Object.assign({}, viewResults) } };
   }
   split.consume(state());
   var api = {
@@ -71,6 +72,12 @@ function dialog(unitSystem) {
       api.wait();
       if (value) api.answer(PREFIX + "plan", value);
       return api;
+    },
+    // Answers the last view command of that name, as the panel files a view result by its request id.
+    viewed: function (name, outcome) {
+      var asked = api.last(name);
+      viewResults[asked.request_id] = { request_id: asked.request_id, session: SESSION, outcome: outcome };
+      split.consume(state());
     },
     settle: function (outcome) {
       var asked = api.last(PREFIX + "split");
@@ -337,3 +344,41 @@ test("Escape waits for a split on its way", function () {
   assert.strictEqual(d.root(), null);
   assert.strictEqual(d.notices.length, 1);
 });
+
+test("after a split that left out a wall, Select Ground walls reads the grade alone and says what it did not select",
+  function () {
+    var zones = [{ zone_id: "zon_AAAAAAAAAAAA", zone_path: [100] }];
+    var d = dialog().open(zones);
+    d.answer(PREFIX + "get", { grade: { kind: "height", height_m: 1, surface_paths: [] }, missing: [],
+      surface_label: null });
+    d.wait();
+    d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+    d.click("Leave out selected walls");
+    d.answer("ph_composer.zones.faces.selection", { faces: [], targets: [
+      { reference: PIECE, expected_values: { face_type: "Wall", boundary_condition: "Ground" } }] });
+    d.wait();
+    d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+    d.click("Split walls");
+    assert.deepStrictEqual(plain(d.last(PREFIX + "split").params.exempt), [PIECE]);
+    d.settle({ status: "completed", effect: "committed", value: { summary: summary(), left: [], left_total: 0 } });
+
+    // The piece left out is joined into its wall, so the split's exemptions no longer name anything.
+    d.notices[0].action.run();
+    assert.deepStrictEqual(plain(d.last(PREFIX + "select_ground").params), { grade: { height_m: 1 }, zones: zones });
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 0 } });
+    assert.strictEqual(d.notices.length, 1, "every Ground wall selected says nothing more");
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 2 } });
+    assert.deepStrictEqual([d.notices[1].message, d.notices[1].tone], ["Selected 3 of 5 Ground walls. SketchUp " +
+      "selects only in the Group open for editing.", "warning"]);
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 0, not_selected: 0 } });
+    assert.deepStrictEqual([d.notices[2].message, d.notices[2].tone],
+      ["There are no Ground walls in these Zones.", "warning"]);
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "refused", code: "grade.surface_invalid", message: "Gone." });
+    assert.strictEqual(d.notices.length, 3, "the panel says why a view command was refused");
+  });

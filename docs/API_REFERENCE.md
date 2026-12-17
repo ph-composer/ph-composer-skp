@@ -138112,13 +138112,19 @@ Result:
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "selected"
+    "selected",
+    "not_selected"
   ],
   "properties": {
     "selected": {
       "type": "integer",
       "minimum": 0,
       "description": "Ground walls selected."
+    },
+    "not_selected": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Ground walls outside the open context."
     }
   }
 }
@@ -143629,3 +143635,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.166 | 2026-12-17 | A file library reads the registered file format ph_composer.navigator_project.project_file; ph_composer.library.providers.replace_file points one at a newer file of the same library. |
 | 1.167 | 2026-12-17 | ph_composer.zones.grade.selection, .show, .hide and .select_ground are new; grade.get answers surface_label; grade.plan takes results and counts changes. |
 | 1.168 | 2026-12-17 | ph_composer.library.compare gives each library row its state against the Model and ph_composer.library.import imports chosen rows in one Undo step; resolution compares only the fields a row gives, and replacements write only those; library.comparison_changed. |
+| 1.169 | 2026-12-17 | ph_composer.zones.grade.select_ground answers not_selected. |
