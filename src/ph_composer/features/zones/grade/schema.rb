@@ -39,7 +39,10 @@ module PhComposer
           "below_area_m2" => AREA.merge("description" => "The area below the line; null where there is no line."),
           "above_area_m2" => AREA.merge("description" => "The area above the line; null where there is no line."),
           "line_m" => { "type" => %w[number null], "x-unit" => "m",
-                        "description" => "The length of the cut; null where there is no line." }
+                        "description" => "The length of the cut; null where there is no line." },
+          "joins" => { "type" => %w[array null], "items" => Faces::FACE_REFERENCE,
+                       "description" => "The pieces of an earlier cut this wall is joined from, the first being " \
+                                        "`reference`; null for a wall that is one Face." }
         }).freeze
         COUNT = Shapes::COUNT
         SUMMARY = Shapes.object({

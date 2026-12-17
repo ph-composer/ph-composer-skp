@@ -264,6 +264,20 @@ class SketchupStubDeviationsTest < Minitest::Test
     assert(edges.all? { |edge| edge.faces.length == 2 })
   end
 
+  # Erasing the line between two Faces in one plane merges them (context/SKETCHUP_HOST_BEHAVIOR.md, "Cutting one
+  # Face into regions that touch"). Which Face survives is the stub's choice, not a measurement.
+  def test_erasing_the_line_between_two_faces_in_one_plane_merges_them_into_the_first
+    entities = floor_entities
+    line = entities.add_line(*level([[4, 0], [4, 6]]))
+    first = entities.grep(Sketchup::Face).first
+
+    entities.erase_entities(line)
+
+    assert_equal [first], entities.grep(Sketchup::Face)
+    assert_in_delta 72.0, first.area
+    assert_equal 4, first.outer_loop.vertices.length
+  end
+
   private
 
   def floor_entities

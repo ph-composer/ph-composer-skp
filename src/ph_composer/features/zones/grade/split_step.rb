@@ -10,11 +10,16 @@ module PhComposer
       # corners, and each glued component's place. A cut that ends on an edge adds a vertex to the Faces beside
       # it (context/SKETCHUP_HOST_BEHAVIOR.md, "Cutting one Face into regions that touch"), so a later wall is
       # compared by its corners and its pieces are matched the same way.
+      #
+      # The pieces of an earlier cut are joined first: the old line between them is erased, the one Face the host
+      # leaves must trace the joined outline, and every new piece takes its record from the plan, whichever piece's
+      # Face the host kept.
       class SplitStep
         attr_reader :affected
 
-        # A wall resolved for the write, with its plan.
-        Target = Struct.new(:plan, :occurrence, keyword_init: true)
+        # A wall resolved for the write, with its plan. A joined wall's `members` are its pieces' occurrences and
+        # `occurrence` the first of them.
+        Target = Struct.new(:plan, :occurrence, :members, keyword_init: true)
         # One piece the host made, the side and shape it was matched to, and the record it is given.
         Written = Struct.new(:piece, :side, :shape, :record, keyword_init: true)
 
@@ -39,23 +44,40 @@ module PhComposer
           index = Zones::Index.new(scope)
           targets = @walls.map { |wall| resolve!(scope, index, wall) }
           @affected = targets.flat_map do |target|
-            target.plan.fetch("result") == "cut" ? cut(model, target) : [whole(target)]
+            if target.members
+              join(model, target)
+            elsif target.plan.fetch("result") == "cut"
+              cut(model, target)
+            else
+              [whole(target)]
+            end
           end
         end
 
         private
 
+        # The wall, or each piece of a joined one, as it was at preview, and every glued component in place.
         def resolve!(scope, index, wall)
-          occurrence = Occurrences.resolve_face(scope, wall.fetch("reference"), :mutable => true, :index => index)
-          entity = occurrence.entity
-          geometry = FaceCapture.call(entity, occurrence.transform)
-          unless Faces::FACE_STORE.read(entity) == wall.fetch("before") &&
-                 FaceGeometry.outline_digest(geometry) == wall.fetch("outline_digest") &&
-                 wall.fetch("glued", []).all? { |glued| glued_in_place?(occurrence, glued) }
+          members = wall.fetch("members", [wall]).map do |face|
+            resolve_face!(scope, index, face.fetch("reference"), face.fetch("before"), face.fetch("outline_digest"))
+          end
+          occurrence = members.first
+          unless wall.fetch("glued", []).all? { |glued| glued_in_place?(occurrence, glued) }
             raise CodedError.new("target.changed", "A wall changed after Split walls at grade was previewed.")
           end
 
-          Target.new(:plan => wall, :occurrence => occurrence)
+          Target.new(:plan => wall, :occurrence => occurrence, :members => wall.key?("members") ? members : nil)
+        end
+
+        def resolve_face!(scope, index, reference, before, outline_digest)
+          occurrence = Occurrences.resolve_face(scope, reference, :mutable => true, :index => index)
+          entity = occurrence.entity
+          geometry = FaceCapture.call(entity, occurrence.transform)
+          unless Faces::FACE_STORE.read(entity) == before && FaceGeometry.outline_digest(geometry) == outline_digest
+            raise CodedError.new("target.changed", "A wall changed after Split walls at grade was previewed.")
+          end
+
+          occurrence
         end
 
         def glued_in_place?(occurrence, glued)
@@ -81,14 +103,39 @@ module PhComposer
           outlines = plan.fetch("below_m").flatten(1)
           pieces = stopping_on(plan) { FaceSplit.apply_many(target.occurrence, outlines, :allow_glued => true) }
           written = records(plan, matched(plan, pieces))
-          stamp = Zones::Schema.stamp(target.occurrence.zone.record)
-          written.each do |item|
-            Faces::FACE_STORE.write(item.piece.entity, item.record)
-            STAMP_STORE.write(item.piece.entity, stamp)
-          end
+          write(target, written)
           glue(target, written)
           removed_identity!(model, target, written)
           written.map { |item| affected_piece(target, item) }
+        end
+
+        # Erase the old line, check the one Face the host leaves, cut it when the plan cuts, then write each piece
+        # from the plan. An old Face id no piece keeps is checked as Solve checks one.
+        def join(model, target)
+          plan = target.plan
+          joined = stopping_on(plan) { FaceSplit.join(target.members, plan.fetch("joined_m")) }
+          first = target.occurrence
+          path = first.path[0...-1] + [joined.persistent_id]
+          occurrence = FaceOccurrence.new(**first.to_h, :entity => joined.entity, :path => path)
+          pieces = if plan.fetch("result") == "cut"
+                     stopping_on(plan) do
+                       FaceSplit.apply_many(occurrence, plan.fetch("below_m").flatten(1), :allow_glued => true)
+                     end
+                   else
+                     [joined]
+                   end
+          written = joined_records(plan, matched(plan, pieces))
+          joined_target = Target.new(:plan => plan, :occurrence => occurrence)
+          write(joined_target, written)
+          glue(joined_target, written)
+          removed_ids!(model, first, plan.fetch("removed_ids"))
+          written.map { |item| affected_piece(joined_target, item) } +
+            plan.fetch("members").filter_map do |member|
+              id = member.dig("before", "id")
+              next unless plan.fetch("removed_ids").include?(id)
+
+              { "kind" => "face", "id" => id, "change" => "removed", "reference" => member.fetch("reference") }
+            end
         end
 
         # Each piece the host made, matched to exactly one planned shape by its corners, every shape used once,
@@ -124,12 +171,50 @@ module PhComposer
           found.each do |item|
             survivor = item.piece.persistent_id == plan.fetch("persistent_id")
             id = survivor ? before.fetch("id") : fresh.shift
-            record = DeepCopy.call(before).merge("id" => id)
-            record["extension_data"] = DeepCopy.call(plan.fetch("extension_copies").fetch(id)) unless survivor
-            record.delete("extension_data") if record["extension_data"] == {}
-            record["boundary_condition"] = item.side == "below" ? "Ground" : "Outdoors"
-            record["grade"] = { "cut_id" => plan.fetch("cut_id"), "side" => item.side }
-            item.record = Faces::Schema.validate!(record)
+            item.record = piece_record(plan, before, id, item.side,
+                                       { "cut_id" => plan.fetch("cut_id"), "side" => item.side })
+          end
+        end
+
+        # Each piece of a joined wall takes the record of the old piece the plan names, with the Face id the plan
+        # gave it. A cut gives each piece the new `cut_id` and its side; a wall left out is marked so; a whole
+        # wall has no `grade`.
+        def joined_records(plan, found)
+          members = plan.fetch("members")
+          found.each do |item|
+            planned = plan.fetch("pieces").find do |piece|
+              piece.fetch("side") == item.side && piece.fetch("shape") == item.shape
+            end
+            grade = case plan.fetch("result")
+                    when "cut" then { "cut_id" => plan.fetch("cut_id"), "side" => item.side }
+                    when "exempt" then { "exempt" => true }
+                    end
+            item.record = piece_record(plan, members.fetch(planned.fetch("source")).fetch("before"),
+                                       planned.fetch("id"), item.side, grade)
+          end
+        end
+
+        # `before` with Face id `id`, its side's boundary and `grade` (none when nil). A new id takes its copy of the
+        # extension data from the plan.
+        def piece_record(plan, before, id, side, grade)
+          record = DeepCopy.call(before).merge("id" => id)
+          record["extension_data"] = DeepCopy.call(plan.fetch("extension_copies").fetch(id)) if id != before.fetch("id")
+          record.delete("extension_data") if record["extension_data"] == {}
+          record["boundary_condition"] = side == "below" ? "Ground" : "Outdoors"
+          if grade
+            record["grade"] = grade
+          else
+            record.delete("grade")
+          end
+          Faces::Schema.validate!(record)
+        end
+
+        # Each piece's record and the Zone stamp.
+        def write(target, written)
+          stamp = Zones::Schema.stamp(target.occurrence.zone.record)
+          written.each do |item|
+            Faces::FACE_STORE.write(item.piece.entity, item.record)
+            STAMP_STORE.write(item.piece.entity, stamp)
           end
         end
 
@@ -156,11 +241,24 @@ module PhComposer
                                                                        plan.fetch("before").fetch("id"))
         end
 
+        # A joined wall's old ids are checked the same way, each that no new piece keeps.
+        def removed_ids!(model, occurrence, ids)
+          return if ids.empty?
+
+          engine = Records::Engine.new(Scope.for_path(model, occurrence.zone.path), @catalog)
+          ids.each { |id| engine.check_identity_removal!(Faces::REFERENCE_KIND, id) }
+        end
+
         def affected_piece(target, item)
           occurrence = target.occurrence
           id = item.record.fetch("id")
-          { "kind" => "face", "id" => id,
-            "change" => id == target.plan.fetch("before").fetch("id") ? "split" : "created",
+          plan = target.plan
+          old_ids = plan.fetch("members", [plan]).map { |face| face.fetch("before").fetch("id") }
+          change = if !old_ids.include?(id) then "created"
+                   elsif plan.fetch("result") == "cut" then "split"
+                   else "updated"
+                   end
+          { "kind" => "face", "id" => id, "change" => change,
             "reference" => { "zone_id" => occurrence.zone.record.fetch("id"), "zone_path" => occurrence.zone.path.dup,
                              "entity_path" => occurrence.path[0...-1] + [item.piece.persistent_id],
                              "entity_id" => id } }

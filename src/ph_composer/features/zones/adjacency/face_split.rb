@@ -56,6 +56,39 @@ module PhComposer
         pieces.map { |piece| facing(piece, original, transform) }
       end
 
+      # The Edges that bound two of `faces`: the line an earlier cut drew between them.
+      def edges_between(faces)
+        container(faces.first).to_a.grep(Sketchup::Edge).select do |edge|
+          edge.faces.count { |face| faces.include?(face) } >= 2
+        end
+      end
+
+      # Erase the line between the pieces of one earlier cut and answer the one Face the host leaves, which must
+      # trace `loops_m`. Erasing an Edge between two Faces in one plane merges them, and a straight edge the line
+      # had split heals (context/SKETCHUP_HOST_BEHAVIOR.md, "Cutting one Face into regions that touch"). Which
+      # piece's Face survives is the host's choice, so the caller writes every record and every glue itself.
+      def join(occurrences, loops_m)
+        first = occurrences.first
+        faces = occurrences.map(&:entity)
+        entities = container(first.entity)
+        transform = first.transform
+        original = FaceCapture.call(first.entity, transform)
+        edges = edges_between(faces)
+        if edges.empty? || edges.any? { |edge| edge.faces.length != 2 }
+          raise CodedError.new("geometry.split_failed", "The line between the pieces bounds other Faces.")
+        end
+
+        unrelated = coplanar_faces(entities, transform, original).map(&:persistent_id) - faces.map(&:persistent_id)
+        entities.erase_entities(edges)
+        found = tracing(coplanar_faces(entities, transform, original)
+                          .reject { |piece| unrelated.include?(piece.persistent_id) }, loops_m)
+        unless found.length == 1
+          raise CodedError.new("geometry.split_failed", "The host did not join the pieces into one Face.")
+        end
+
+        facing(found.first, original, transform)
+      end
+
       # The pieces that trace exactly these loops, the outer loop first, wherever a straight edge has gained a
       # vertex: a cut that ends on an edge adds one to every Face beside it (FaceGeometry.traces_loops?).
       def tracing(pieces, loops_m)

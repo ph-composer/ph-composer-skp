@@ -48,6 +48,8 @@ module PhComposer
         # One wall as SplitStep reads it: what it was at preview, and what to make of it.
         def wall_plan(request, outcome)
           wall = outcome.wall
+          return joined_plan(request, outcome) if wall.joined?
+
           record = wall.record
           plan = { "reference" => wall.occurrence.reference(record.fetch("id")),
                    "zone_name" => wall.occurrence.zone.record.fetch("name"), "before" => record,
@@ -59,7 +61,8 @@ module PhComposer
         end
 
         # A wall kept whole: its boundary, and the mark of a wall left out set or taken away. The `cut_id` of an
-        # earlier cut stays: pieces are not joined again yet (context/CONTRACTS.md, "Grade").
+        # earlier cut stays on a piece with no other to join, so it joins one that is a wall again later
+        # (context/CONTRACTS.md, "Grade").
         def whole_record(outcome)
           record = DeepCopy.call(outcome.wall.record)
           record["boundary_condition"] = Plan::RESULT_BOUNDARY.fetch(outcome.result)
@@ -77,14 +80,54 @@ module PhComposer
         def cut_plan(request, outcome)
           wall = outcome.wall
           basis = outcome.line.basis
-          below, above = [outcome.pieces.below, outcome.pieces.above].map do |shapes|
-            shapes.map { |loops| loops.map { |loop| loop.map { |point| basis.unproject(point) } } }
-          end
+          below, above = world_shapes(outcome, basis)
           fresh = (below.length + above.length).times.map { |index| derived_id(request, wall, "fac", index) }
           { "below_m" => below, "above_m" => above, "area_m2" => wall.geometry.area_m2,
             "cut_id" => derived_id(request, wall, "grc", nil), "fresh_ids" => fresh,
             "extension_copies" => fresh.to_h { |id| [id, extension_copy(request, wall, id)] },
             "glued" => glued_components(wall, basis, outcome.pieces.above) }
+        end
+
+        # The pieces of an earlier cut, joined and then cut at the new line, made wholly Ground or Outdoors, or left
+        # out: each piece as it was at preview, the joined outline the host must leave once the old line is erased,
+        # and each new piece with the side and shape it is matched to, its Face id and the piece whose record it
+        # takes (`source`). A new id gets that piece's copy of the extension data; an old id no new piece keeps is
+        # in `removed_ids`.
+        def joined_plan(request, outcome)
+          wall = outcome.wall
+          pieces = wall.faces
+          basis = outcome.line.basis
+          below, above = world_shapes(outcome, basis)
+          fresh = []
+          planned = outcome.sources.map do |source|
+            member = pieces.fetch(source.member)
+            id = if source.keeps_id
+                   member.record.fetch("id")
+                 else
+                   derived_id(request, wall, "fac", fresh.length).tap { |new_id| fresh << [new_id, member] }
+                 end
+            { "side" => source.side, "shape" => source.shape, "id" => id, "source" => source.member }
+          end
+          { "reference" => wall.reference, "zone_name" => wall.occurrence.zone.record.fetch("name"),
+            "result" => outcome.result,
+            "members" => pieces.map do |piece|
+              { "reference" => piece.reference, "before" => piece.record,
+                "outline_digest" => FaceGeometry.outline_digest(piece.geometry) }
+            end,
+            "joined_m" => wall.geometry.loops_m, "below_m" => below, "above_m" => above,
+            "area_m2" => wall.geometry.area_m2,
+            "cut_id" => outcome.result == "cut" ? derived_id(request, wall, "grc", nil) : nil,
+            "pieces" => planned, "fresh_ids" => fresh.map(&:first),
+            "extension_copies" => fresh.to_h { |id, member| [id, extension_copy(request, member, id)] },
+            "glued" => glued_components(wall, basis, outcome.pieces.above),
+            "removed_ids" => pieces.map { |piece| piece.record.fetch("id") } - planned.map { |new| new.fetch("id") } }
+        end
+
+        # The outcome's shapes below and above, each its loops in world metres.
+        def world_shapes(outcome, basis)
+          [outcome.pieces.below, outcome.pieces.above].map do |shapes|
+            shapes.map { |loops| loops.map { |loop| loop.map { |point| basis.unproject(point) } } }
+          end
         end
 
         # An id derived from the Model, the revision and the wall, so a preview and its invoke agree.
