@@ -13,6 +13,7 @@ module PhComposer
       NULLABLE_ID = ->(prefix, description) { SchemaShapes.id(prefix, description, :nullable => true) }
       COUNT = { "type" => %w[number null], "minimum" => 0 }.freeze
       AREA = { "type" => "number", "x-unit" => "m2" }.freeze
+      VOLUME = { "type" => %w[number null], "x-unit" => "m3" }.freeze
       ZONE_EXAMPLE = { "zone_id" => "zon_Ab12Cd34Ef56", "zone_path" => [101] }.freeze
       LIBRARY_COPY = "ph_composer.library.copy_into_proposal"
       ASSIGN = %w[geometry.invalid programs.dwelling_across_segments programs.single_dwelling extension.invalid
@@ -48,6 +49,9 @@ module PhComposer
                                   "description" => "Its Floor Faces' area the export writes, which a Program's " \
                                                    "people and ventilation per floor area multiply here and in " \
                                                    "the export." },
+        "room_volume_m3" => VOLUME.merge("description" => "The volume its Faces the export writes enclose, which a " \
+                                                          "Program's air changes multiply here and in the export; " \
+                                                          "null where they do not close as one solid."),
         "floor_area_m2" => { "type" => "number", "x-unit" => "m2",
                              "description" => "Its Spaces' floor area, unweighted." },
         "icfa_m2" => { "type" => "number", "x-unit" => "m2", "description" => "Its Spaces' weighted area." },
@@ -58,8 +62,8 @@ module PhComposer
         "ventilation_m3h" => { "type" => %w[number null], "x-unit" => "m3/h" },
         "ventilation_source" => { "type" => %w[string null], "enum" => ["by_program", "detailed", nil] },
         "missing" => Shapes.described({ "type" => "object", "additionalProperties" => Shapes::TEXT },
-                                      "Why each of people, lighting_w and ventilation_m3h that is null is unknown, " \
-                                      "keyed as the row keys it."),
+                                      "Why each of room_volume_m3, people, lighting_w and ventilation_m3h that " \
+                                      "is null is unknown, keyed as the row keys it."),
         "findings" => Shapes.list(FINDING)
       })
       HOUSE = Shapes.object({ "name" => Shapes::TEXT, "units" => Shapes::COUNT, "bedrooms" => COUNT,
@@ -89,12 +93,13 @@ module PhComposer
         "single_dwelling_preview" => PREVIEW,
         "sums" => Shapes.described(Shapes.object({
           "bedrooms" => COUNT, "occupants" => COUNT,
-          "room_floor_area_m2" => AREA, "floor_area_m2" => AREA, "icfa_m2" => AREA,
+          "room_floor_area_m2" => AREA, "room_volume_m3" => VOLUME, "floor_area_m2" => AREA, "icfa_m2" => AREA,
           "people" => { "type" => %w[number null] }, "lighting_w" => { "type" => %w[number null], "x-unit" => "W" },
           "ventilation_m3h" => { "type" => %w[number null], "x-unit" => "m3/h" },
-          "incomplete" => Shapes.list({ "type" => "string", "enum" => %w[people lighting_w ventilation_m3h] },
-                                      :description => "The loads some Zone lacks; their sums cover the others.")
-        }), "Its heading row: the counts of the Dwellings its Zones are in, their areas and loads."),
+          "incomplete" => Shapes.list({ "type" => "string",
+                                        "enum" => %w[room_volume_m3 people lighting_w ventilation_m3h] },
+                                      :description => "What some Zone lacks; the sum covers the others.")
+        }), "Its heading row: the counts of the Dwellings its Zones are in, their areas, volume and loads."),
         "findings" => Shapes.list(FINDING)
       })
       NAMED = Shapes.object({ "id" => Shapes::TEXT, "name" => Shapes::TEXT })

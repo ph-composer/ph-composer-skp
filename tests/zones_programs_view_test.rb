@@ -125,6 +125,17 @@ class ZonesProgramsViewTest < PhComposerTestCase
     faces.write(floor, faces.read(floor).merge("face_type" => "Wall"))
     assert_equal 0.0, zone_row("Living").fetch("room_floor_area_m2")
 
+    # Without a boundary the export leaves the roof out, so the Zone has a gap: no volume, no air changes.
+    roof = @model.entities.to_a.find { |entity| entity.name == "Living" }.entities.to_a.grep(Sketchup::Face)[1]
+    faces.write(roof, faces.read(roof).reject { |key, _value| key == "boundary_condition" })
+    living = zone_row("Living")
+    assert_equal [nil, nil], living.values_at("room_volume_m3", "ventilation_m3h")
+    assert_match(/do not close/, living.dig("missing", "room_volume_m3"))
+    assert_equal living.dig("missing", "room_volume_m3"), living.dig("missing", "ventilation_m3h")
+    sums = segment("House").fetch("sums")
+    assert_equal %w[room_volume_m3 ventilation_m3h], sums.fetch("incomplete")
+    assert_in_delta zone_row("Bedroom").fetch("room_volume_m3"), sums.fetch("room_volume_m3"), 1e-9
+
     completed(save("Apartments", SEGMENT_NAMESPACE => P::Occupancy::SEGMENT_DEFAULTS.merge("single_dwelling" => false)))
     read = query("#{P::FEATURE_ID}.zones")
     apartments = read.fetch("dwellings").find { |row| row.fetch("name") == "Apartments" }
@@ -162,9 +173,9 @@ class ZonesProgramsViewTest < PhComposerTestCase
                         [volume_group(base + 20, volume_record(letter),
                                       [floor_face(base + 30, rectangle(x0, y0, width, depth),
                                                   segment_record(letter))])])
-    floor = zone_floor_face(base + 40, letter, [x0, y0, width, depth])
-    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, floor]), :name => name)
-    write_managed_zone(group, :faces => [floor], :id => "zon_#{letter * 12}", :name => name,
+    faces = zone_box_faces(base + 40, letter, [x0, y0, width, depth])
+    group = Sketchup::Group.new(base, Sketchup::Entities.new([space, *faces]), :name => name)
+    write_managed_zone(group, :faces => faces, :id => "zon_#{letter * 12}", :name => name,
                               :building_segment => segment, :level => "L1")
     host_children([space], "zon_#{letter * 12}")
     group

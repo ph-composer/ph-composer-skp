@@ -20,7 +20,7 @@ from ph_composer_translation.program_sections import (
 PROGRAM_SECTIONS = {
     SCHEDULES_SECTION_ID: 1,
     PROGRAM_TYPES_SECTION_ID: 1,
-    ROOMS_SECTION_ID: 2,
+    ROOMS_SECTION_ID: 3,
     SET_POINTS_SECTION_ID: 1,
 }
 #: Each Building-Segment section and the version it reads.

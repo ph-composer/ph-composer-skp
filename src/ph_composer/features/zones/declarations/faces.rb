@@ -85,6 +85,11 @@ module PhComposer
         ALL_RESULT = Shapes.object({
           "faces" => Shapes.list(FACE_ROW, :description => "Every Face occurrence inside a Zone, recorded or not."),
           "units" => Shapes.object({ "area_m2" => { "type" => "string", "enum" => ["m2"] } }),
+          "zone_volumes" => Shapes.list(Shapes.object({
+            "zone_path" => PATH,
+            "volume_m3" => { "type" => %w[number null], "x-unit" => "m3" }
+          }), :description => "The volume each Zone's exported Faces enclose, as its honeybee Room has it; null " \
+                              "where they do not close as one solid."),
           "assembly_usage" => AssemblyRegistration::USAGE
         }).freeze
         # A row as `list` returns it: whole, or with `fields` only its reference and those values.
@@ -106,7 +111,7 @@ module PhComposer
         }, :optional => %w[zone_ids zone_paths ids fields limit cursor]).freeze
         LIST_EXAMPLE = { "zone_ids" => [EXAMPLE_FACE.fetch("zone_id")], "fields" => ["face_type"] }.freeze
         LIST_RESULT = Shapes.object(
-          ALL_RESULT.fetch("properties").reject { |key, _value| key == "assembly_usage" }.merge(
+          ALL_RESULT.fetch("properties").except("assembly_usage", "zone_volumes").merge(
             "faces" => Shapes.list(PROJECTED_FACE_ROW, :description => "One page of Face occurrences in path order."),
             "next_cursor" => Pages::NEXT_CURSOR, "total" => Pages::TOTAL
           )
