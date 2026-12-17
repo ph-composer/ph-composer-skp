@@ -55,9 +55,10 @@ Neither is exported. The HBJSON and its report do not name underlays.
 record, readable or not. The underlay store is built with `claims_entity: true, stops_version_walk: false,
 skips_walks: true`. No walk names the feature.
 
-**With #789.** That stage goes first and gives every walk one test for "nothing of ours in here", kept by definition.
-CU-01 puts `skips_walk?` at the head of the same test, so a marked Group is passed over without being read even once. If
-#789 lands as separate changes instead of one test, CU-01 makes the one test and points the walks at it.
+**With #789.** That stage gave the walks one test for "nothing of ours in here", kept by definition:
+`Records::RecordFree#skip?`, asked through `Scope#record_free?`. CU-01 puts `skips_walk?` at the head of it, so a marked
+Group is passed over without being read even once, and points at it the walks #789 left alone: the export snapshot,
+the container watch, shading's preflight, the claim and removal checks, and the identity counts in Solve and split repair.
 
 The walks found on 2026-12-16. The list is where to start; the raising Group below is what proves it complete:
 

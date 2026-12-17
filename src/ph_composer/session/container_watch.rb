@@ -9,20 +9,30 @@ module PhComposer
   # EntitiesObserver sits on the Model's entities and on every Group's and definition's entities; the set
   # is found again after each commit, Undo, Redo and activation, in one coalesced pass, and a container
   # just added is observed at once. It names no feature and holds no Model work, so it never makes the
-  # session busy.
+  # session busy. It owns the session's `record_free`, the reading of each observed collection that lets a
+  # walk pass by a container with no record in it (Records::RecordFree), and drops what an event makes doubtful.
   class ContainerWatch
     # The host events after which the set of containers may have changed.
-    REDISCOVER = %i[session_created model_activated transaction_committed transaction_undone
+    REDISCOVER = %i[session_created model_opened model_activated transaction_committed transaction_undone
                     transaction_redone].freeze
+    # The host events after which a collection can hold anything with no addition reported for it, and can be one
+    # SketchUp made again without the observer it had. No reading is kept until the next pass has observed all of
+    # them anew.
+    UNCERTAIN = %i[session_created model_opened model_activated transaction_undone transaction_redone].freeze
     DefinitionInventory = Struct.new(:by_instance, :placements)
+    Observed = Struct.new(:entities, :observer)
+    private_constant :Observed
 
+    # One per collection, so an addition names its collection without asking the host.
     class Observer < Sketchup::EntitiesObserver
-      def initialize(watch)
+      def initialize(watch, container_key)
         super()
         @watch = watch
+        @container_key = container_key
       end
 
       def onElementAdded(_entities, entity)
+        @watch.record_free.changed(@container_key)
         @watch.added(entity)
       end
 
@@ -47,15 +57,22 @@ module PhComposer
       error.is_a?(TypeError) && error.message.start_with?("reference to deleted")
     end
 
+    attr_reader :record_free
+
     def initialize(session)
       @session = session
-      @observer = Observer.new(self)
       @observed = {}
+      @uncertain = false
+      @record_free = Records::RecordFree.new { |container_key| !@uncertain && @observed.key?(container_key) }
       @timer = CoalescedTimer.new
     end
 
     # A new session is observed at once, so the first native copy after it opens is seen.
     def host_event(kind)
+      if UNCERTAIN.include?(kind)
+        @uncertain = true
+        @record_free.clear
+      end
       return discover if kind == :session_created
 
       @timer.schedule { discover } if REDISCOVER.include?(kind)
@@ -68,9 +85,7 @@ module PhComposer
     def added(entity)
       return unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
-      fresh = {}
-      walk(contents(entity), key(entity), fresh)
-      fresh.each { |found_key, entities| observe(found_key, entities) }
+      observe_within(key(entity), contents(entity), {})
       @session.host_event(:container_added, entity)
     rescue StandardError => error
       # An observer callback must not raise into SketchUp; a subscriber's failure is its own.
@@ -89,56 +104,78 @@ module PhComposer
     # Observes every container now in the Model and stops observing those gone. Each collection is keyed
     # by its definition's persistent id, because `Group#entities` answers a new Ruby wrapper on every call
     # (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts"): a definition several placements
-    # share is walked and observed once, and an unchanged one is not observed again.
+    # share is walked and observed once, and an unchanged one is not observed again. A collection unchanged since
+    # it was read is not enumerated again, so loose geometry costs nothing here until something is added beside it.
     def discover
       @timer.cancel
+      observe_anew if @uncertain
       found = {}
-      walk(@session.model.entities, :model, found)
-      @observed.each { |container_key, entities| unobserve(entities) unless found.key?(container_key) }
-      found.each { |container_key, entities| entities.add_observer(@observer) unless @observed.key?(container_key) }
-      # The wrapper an observer was added through is kept, so it is the one later removed.
-      @observed = found.to_h { |container_key, entities| [container_key, @observed.fetch(container_key, entities)] }
+      observe_within(Records::RecordFree::ROOT, @session.model.entities, found)
+      (@observed.keys - found.keys).each do |container_key|
+        unobserve(@observed.delete(container_key))
+        @record_free.changed(container_key)
+      end
     end
 
     def detach
       @timer.cancel
-      @observed.each_value { |entities| unobserve(entities) }
+      @observed.each_value { |observed| unobserve(observed) }
       @observed = {}
+      @record_free.clear
     end
 
     # Detached definition ids for the native instances a panel snapshot can reference. The walk
     # visits shared storage once, while still distinguishing each instance using that storage.
     def definitions_by_instance(scope = Scope.active(@session.model))
       definitions = DefinitionInventory.new({}, {})
-      walk(@session.model.entities, :model, {}, :definitions => definitions, :scope => scope)
+      inventory(Records::RecordFree::ROOT, @session.model.entities, {}, definitions, scope)
       definitions
     end
 
     private
 
-    def walk(entities, container_key, found, definitions: nil, scope: nil)
+    # Observed before it is read: a reading is kept only for a collection whose additions are heard.
+    def observe_within(container_key, entities, found)
       return if found.key?(container_key)
 
-      found[container_key] = entities
-      entities.each do |entity|
-        next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-        next if scope && !scope.enter_site_container?(entity)
-
-        definition_id = key(entity)
-        if definitions
-          definitions.by_instance[entity.persistent_id] = definition_id
-          # An instance in unused storage still shares the definition when SketchUp opens the placed Group.
-          definitions.placements[definition_id] ||= entity.definition.instances.length
-        end
-        walk(contents(entity), definition_id, found, :definitions => definitions, :scope => scope)
+      found[container_key] = true
+      observe(container_key, entities)
+      @record_free.containers(container_key, entities).each do |container|
+        observe_within(key(container), contents(container), found)
       end
     end
 
+    def inventory(container_key, entities, found, definitions, scope)
+      return if found.key?(container_key)
+
+      found[container_key] = true
+      @record_free.containers(container_key, entities).each do |container|
+        next unless scope.enter_site_container?(container)
+
+        definition_id = key(container)
+        definitions.by_instance[container.persistent_id] = definition_id
+        # An instance in unused storage still shares the definition when SketchUp opens the placed Group.
+        definitions.placements[definition_id] ||= container.definition.instances.length
+        inventory(definition_id, contents(container), found, definitions, scope)
+      end
+    end
+
+    # Stops observing every collection, so the pass that follows observes each one it finds again: a definition
+    # SketchUp deleted and an Undo made again has its persistent id back and no observer.
+    def observe_anew
+      observed = @observed
+      @observed = {}
+      @uncertain = false
+      observed.each_value { |held| unobserve(held) }
+    end
+
+    # The wrapper the observer was added through is kept, so it is the one later removed.
     def observe(container_key, entities)
       return if @observed.key?(container_key)
 
-      entities.add_observer(@observer)
-      @observed[container_key] = entities
+      observer = Observer.new(self, container_key)
+      entities.add_observer(observer)
+      @observed[container_key] = Observed.new(entities, observer)
     end
 
     def key(container)
@@ -149,8 +186,8 @@ module PhComposer
       container.is_a?(Sketchup::ComponentInstance) ? container.definition.entities : container.entities
     end
 
-    def unobserve(entities)
-      entities.remove_observer(@observer)
+    def unobserve(observed)
+      observed.entities.remove_observer(observed.observer)
     rescue TypeError => error
       # Entities has no valid? predicate. The host deletes its observers with the collection when a
       # Model closes or a definition is removed; only that native refusal is harmless.

@@ -97,6 +97,18 @@ module PhComposer
         all.find { |session| session.id == id }
       end
 
+      # What the open Model's walks may pass by (Records::RecordFree), or nil for a Model with no session.
+      def record_free(model)
+        session = sessions[model.object_id]
+        session && ContainerWatch.for(session).record_free
+      end
+
+      # A record changed in the collection with this key, or in one that could not be named (nil). Keys repeat
+      # between Models, and a collection read again needlessly is still read right.
+      def record_changed(collection_key)
+        sessions.each_value { |session| ContainerWatch.for(session).record_free.changed(collection_key) }
+      end
+
       # Every open session, in the order the Models opened.
       def all
         closed = sessions.values.reject(&:valid?)
@@ -261,4 +273,6 @@ module PhComposer
       end
     end
   end
+
+  Records::RecordFree.registry = Sessions
 end

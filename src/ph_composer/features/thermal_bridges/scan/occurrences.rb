@@ -210,7 +210,7 @@ module PhComposer
             if entity.is_a?(Sketchup::Edge)
               read(entity, current, transform, shared, tagged, unreadable)
             elsif entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-              next if !scope.file? && BuildingVersions.version_entity?(entity)
+              next if (!scope.file? && BuildingVersions.version_entity?(entity)) || scope.record_free?(entity)
 
               contents = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
               pending << [contents, current, transform * entity.transformation, shared || shared?(entity)]

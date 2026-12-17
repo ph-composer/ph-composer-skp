@@ -26,7 +26,7 @@ module PhComposer
           found = []
           scope.building_roots.each do |root|
             walk(root.entities, root.path, root.transform, root.shared, root.locked, found,
-                 :descend_versions => scope.file?)
+                 :free => Records::RecordFree.for(scope.model), :descend_versions => scope.file?)
           end
           found
         end
@@ -48,7 +48,7 @@ module PhComposer
             shared ||= entity.is_a?(Sketchup::ComponentInstance) || entity.definition.instances.length > 1
             entities = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
           end
-          walk(entities, path.dup, transform, shared, locked, [])
+          walk(entities, path.dup, transform, shared, locked, [], :free => Records::RecordFree.for(model))
         end
 
         # Every Unit record id anywhere outside `path` within the scoped Building Version, read leniently:
@@ -62,6 +62,7 @@ module PhComposer
             entities.to_a.each do |entity|
               next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
               next if !scope.file? && BuildingVersions.version_entity?(entity)
+              next if scope.record_free?(entity)
 
               current = path + [entity.persistent_id]
               next if current[0, except.length] == except
@@ -134,12 +135,12 @@ module PhComposer
           raise CodedError.new("target.locked", "The Window unit or its parent is locked. Nothing was written.")
         end
 
-        def walk(entities, path, transform, shared, locked, found, descend_versions: false)
+        def walk(entities, path, transform, shared, locked, found, free:, descend_versions: false)
           entities.each do |entity|
             next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
             version_container = BuildingVersions.version_entity?(entity)
-            next if version_container && !descend_versions
+            next if (version_container && !descend_versions) || free.skip?(entity)
 
             current = path + [entity.persistent_id]
             carried = transform * entity.transformation
@@ -158,7 +159,7 @@ module PhComposer
                                 (entity.respond_to?(:definition) && entity.definition.instances.length > 1)
             children = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
             walk(children, current, carried, shared || definition_shared, child_locked, found,
-                 :descend_versions => descend_versions)
+                 :free => free, :descend_versions => descend_versions)
           end
           found
         end

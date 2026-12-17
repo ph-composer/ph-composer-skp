@@ -5,21 +5,42 @@ module PhComposer
     # One explicit Entities collection and a canonical snapshot used only to verify a host abort.
     # Paths contain Group persistent ids from the Model root. Component definitions are refused for
     # mutations because their storage is shared by every instance.
+    #
+    # `members` are the persistent ids directly in the collection whose contents the step can change, for a step
+    # that otherwise writes only on records. Outside them, at any depth, a Group or component holding no record
+    # (Records::RecordFree) is fingerprinted as itself and the count of what is directly in it, not entity by
+    # entity, so the cost does not follow a drawing beside the building. Without `members` everything is read.
     class EntityScope
-      attr_reader :path
+      attr_reader :path, :members
 
-      def initialize(path)
+      def initialize(path, members: nil)
         @path = Array(path).map { |id| Integer(id) }.freeze
+        @members = members && members.map { |id| Integer(id) }.freeze
       end
 
       def capture(model)
-        CanonicalJson.digest(fingerprint(resolve(model)))
+        free = Records::RecordFree.for(model)
+        @counted = []
+        digest(model) do |container|
+          free.skip?(container).tap { |skipped| @counted << container.persistent_id if skipped }
+        end
       end
 
+      # A container counted at capture is counted again only while it still holds no record. Nothing the session
+      # keeps is trusted for that: this reads each one whole.
       def unchanged?(model, before)
-        capture(model) == before
+        free = Records::RecordFree.new { true }
+        digest(model) { |container| @counted.include?(container.persistent_id) && free.skip?(container) } == before
       rescue StandardError
         false
+      end
+
+      # One scope covering both steps' changes to this path: contents are read whole if either reads them whole.
+      def merge(other)
+        return self if members.nil?
+        return other if other.members.nil?
+
+        self.class.new(path, :members => members | other.members)
       end
 
       def resolve(model)
@@ -44,11 +65,18 @@ module PhComposer
 
       private
 
-      def fingerprint(entities)
-        entities.to_a.map { |entity| fingerprint_entity(entity) }.sort_by { |row| row.fetch("persistent_id") }
+      # The block answers whether a container outside `members` is only counted.
+      def digest(model, &counted)
+        CanonicalJson.digest(fingerprint(resolve(model), members && counted, members || []))
       end
 
-      def fingerprint_entity(entity)
+      # `counted` is nil where everything is read whole, as it is inside `whole`, the ids of the members.
+      def fingerprint(entities, counted, whole = [])
+        entities.to_a.map { |entity| fingerprint_entity(entity, whole.include?(entity.persistent_id) ? nil : counted) }
+                .sort_by { |row| row.fetch("persistent_id") }
+      end
+
+      def fingerprint_entity(entity, counted)
         value = {
           "kind" => entity.class.name,
           "persistent_id" => entity.persistent_id,
@@ -56,17 +84,20 @@ module PhComposer
         }
         value["name"] = entity.name.to_s if entity.respond_to?(:name)
         value["transformation"] = entity.transformation.to_a if entity.respond_to?(:transformation)
-        if entity.is_a?(Sketchup::Face)
+        if counted && Records::RecordFree.container?(entity) && counted.call(entity)
+          value["definition"] = entity.definition.persistent_id
+          value["entity_count"] = entity.definition.entities.length
+        elsif entity.is_a?(Sketchup::Face)
           value["loops"] = entity.loops.map do |loop|
             loop.vertices.map { |vertex| point(vertex.position) }
           end
         elsif entity.is_a?(Sketchup::Edge)
           value["vertices"] = [point(entity.start.position), point(entity.end.position)]
         elsif entity.respond_to?(:entities)
-          value["entities"] = fingerprint(entity.entities)
+          value["entities"] = fingerprint(entity.entities, counted)
         elsif entity.respond_to?(:definition)
           value["definition_guid"] = entity.definition.guid.to_s
-          value["entities"] = fingerprint(entity.definition.entities)
+          value["entities"] = fingerprint(entity.definition.entities, counted)
         end
         value
       end

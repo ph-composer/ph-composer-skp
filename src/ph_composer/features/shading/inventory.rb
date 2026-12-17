@@ -78,11 +78,16 @@ module PhComposer
 
           current = path + [entity.persistent_id]
           yield entity, current, containers, transform, cut
-          next if entity.is_a?(Sketchup::Face)
+          next if entity.is_a?(Sketchup::Face) || passed_by?(entity, containers, scope)
 
           walk(Targets.contents(entity), current, containers + [Targets.container(entity, current, zones)],
                transform * entity.transformation, zones, cut || Targets.cutting?(entity), :scope => scope, &block)
         end
+      end
+
+      # A container with no record in it holds shading only through a mark above it.
+      def passed_by?(entity, containers, scope)
+        !scope.nil? && containers.none?(&:marked) && scope.record_free?(entity)
       end
 
       # Refuses Duplicate before mutation when any Shading mark inside `source_id` holds unreadable extension
@@ -130,7 +135,7 @@ module PhComposer
                                "which Duplicate cannot remap onto the copy.")
         end
       end
-      private_class_method :check_shading_mark_copy_references!
+      private_class_method :check_shading_mark_copy_references!, :passed_by?
     end
   end
 end

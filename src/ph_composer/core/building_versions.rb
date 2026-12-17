@@ -197,7 +197,8 @@ module PhComposer
     # Every Building Group or version ComponentInstance reachable from the Model root through plain Groups.
     def index(model)
       found = []
-      walk(model.entities, [], Geom::Transformation.new, found, :locked => false, :shared => false, :hidden => false)
+      walk(model.entities, [], Geom::Transformation.new, found, :locked => false, :shared => false, :hidden => false,
+                                                                :free => Records::RecordFree.for(model))
       found
     end
 
@@ -229,7 +230,8 @@ module PhComposer
       nil
     end
 
-    def walk(entities, path, transform, found, locked:, shared:, hidden:)
+    # `free` (Records::RecordFree) says which Groups hold no record, and so no version.
+    def walk(entities, path, transform, found, locked:, shared:, hidden:, free:)
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
 
@@ -244,11 +246,11 @@ module PhComposer
         end
 
         next unless entity.is_a?(Sketchup::Group)
-        next if Records::EntityStore.stops_version_walk?(entity)
+        next if Records::EntityStore.stops_version_walk?(entity) || free.skip?(entity)
 
         walk(entity.entities, path + [entity.persistent_id], transform * entity.transformation, found,
              :locked => locked || entity.locked?, :shared => shared || shared?(entity),
-             :hidden => hidden || hidden?(entity))
+             :hidden => hidden || hidden?(entity), :free => free)
       end
     end
     private_class_method :walk
@@ -365,6 +367,7 @@ module PhComposer
       snapshot.each do |name, values|
         values.each { |key, value| target.set_attribute(name, key, DeepCopy.call(value)) }
       end
+      Records::RecordFree.record_changed(target)
     end
 
     def ordered_entries(model)
@@ -408,6 +411,7 @@ module PhComposer
 
         dictionary.each { |key, value| target.set_attribute(name, key, DeepCopy.call(value)) }
       end
+      Records::RecordFree.record_changed(target)
     end
 
     def set_untagged(model, entity)
@@ -569,7 +573,8 @@ module PhComposer
     # wrapping only adoptable geometry without loose Shading), returning `OutsideEntry` values.
     def outside_entries(model)
       found = []
-      collect_outside(model.entities, [], Geom::Transformation.new, found, :locked => false, :shared => false)
+      collect_outside(model.entities, [], Geom::Transformation.new, found, :locked => false, :shared => false,
+                                                                           :free => Records::RecordFree.for(model))
       found
     end
 
@@ -594,13 +599,13 @@ module PhComposer
 
     # Counts Zones outside every Building Group, including Zones inside plain Groups.
     def outside_count(model)
-      count_outside_zones(model.entities)
+      count_outside_zones(model.entities, Records::RecordFree.for(model))
     end
 
-    def collect_outside(entities, path, transform, found, locked:, shared:)
+    def collect_outside(entities, path, transform, found, locked:, shared:, free:)
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-        next if VERSION_STORE.marks?(entity)
+        next if VERSION_STORE.marks?(entity) || free.skip?(entity)
 
         world = transform * entity.transformation
         current_path = path + [entity.persistent_id]
@@ -609,7 +614,7 @@ module PhComposer
           collect_outside_component(entity, current_path, world, step_locked, found)
         else
           step_shared = shared || shared?(entity)
-          collect_outside_group(entity, current_path, world, step_locked, step_shared, found)
+          collect_outside_group(entity, current_path, world, step_locked, step_shared, found, free)
         end
       end
     end
@@ -624,7 +629,7 @@ module PhComposer
     end
     private_class_method :collect_outside_component
 
-    def collect_outside_group(entity, current_path, world, step_locked, step_shared, found)
+    def collect_outside_group(entity, current_path, world, step_locked, step_shared, found, free)
       if Records::EntityStore.stops_version_walk?(entity) || adoptable_wrapper?(entity)
         flags = adoptable_subtree_flags(entity)
         found << OutsideEntry.new(
@@ -633,7 +638,8 @@ module PhComposer
           :component_wrapped => flags.fetch(:component_wrapped)
         )
       else
-        collect_outside(entity.entities, current_path, world, found, :locked => step_locked, :shared => step_shared)
+        collect_outside(entity.entities, current_path, world, found, :locked => step_locked, :shared => step_shared,
+                                                                     :free => free)
       end
     end
     private_class_method :collect_outside_group
@@ -678,18 +684,18 @@ module PhComposer
     end
     private_class_method :adoptable_subtree_flags
 
-    def count_outside_zones(entities)
+    def count_outside_zones(entities, free)
       count = 0
       entities.each do |entity|
         next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-        next if VERSION_STORE.marks?(entity)
+        next if VERSION_STORE.marks?(entity) || free.skip?(entity)
         next if entity.is_a?(Sketchup::ComponentInstance) && entity.definition.behavior.cuts_opening?
 
         if entity.is_a?(Sketchup::Group) && Records::EntityStore.stops_version_walk?(entity)
           count += 1 if Records::EntityStore.reports_outside_version?(entity)
         else
           contents = OccurrencePath.contents(entity)
-          count += count_outside_zones(contents) if contents
+          count += count_outside_zones(contents, free) if contents
         end
       end
       count

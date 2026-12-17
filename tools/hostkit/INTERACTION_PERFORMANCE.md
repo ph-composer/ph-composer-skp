@@ -107,6 +107,28 @@ Ruby edit to the edit target until the panel's last frame; this is not a pointer
 each apply does the work. It and the panel trial write to the Model, so run them last and close
 without saving.
 
+### Underlays
+
+`underlay_fixture.rb` builds four Zones with a Space each and a drawing beside them: loose Edges in four locked Groups at
+the Model root, 100,000 in all unless told otherwise. Start in a new, empty, unsaved document with the panel closed. The
+same calls run on a build without the skip, so load the script from one checkout for both builds:
+
+```sh
+uv run tools/hostkit/host_bridge.py eval \
+  "require \"$PWD/tools/hostkit/underlay_fixture.rb\"; PhComposerUnderlayFixture.build(100_000)"
+uv run tools/hostkit/host_bridge.py eval 'PhComposerUnderlayFixture.measure(5)'
+```
+
+`measure` gives the median of five committed edits, five Make Zones and five Spaces reads. The edit's timing includes
+the work its commit leaves to timers. `build(0)` gives the same Model with no drawing, which is the time to compare with.
+On a build that passes Groups by, `test_cost` times the one reading after an Undo, the answers after it and
+`Entities#length`.
+
+`plant(way)` puts one record inside the first drawing through no PH-Composer store: `zone`, `grouped_edge`, `explode`,
+`swapped_component` or `face_at_the_same_length`. In a later call `compare` reads every record with the skip and with the
+plain walk; `agree` must be true and the first `passed_by` false. Repeat it after `AuthoringExample.undo` and
+`AuthoringExample.redo`, each in a call of its own, and after a native edit of the drawing.
+
 ## Capture a manual gesture
 
 Start with the panel closed so the probe can register its separate callback before the

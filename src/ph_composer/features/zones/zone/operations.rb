@@ -292,7 +292,7 @@ module PhComposer
     end
 
     def version_make_plan(request, parent_path, entity_ids, zone_id)
-      base_scope = Operations::EntityScope.new(parent_path)
+      base_scope = Operations::EntityScope.new(parent_path, :members => entity_ids)
       unless request.scope.versioned?
         version_id = Records::Identity.derived(BuildingVersions::ID_PREFIX,
                                                "model" => request.model.guid, "revision" => request.revision,
@@ -311,7 +311,8 @@ module PhComposer
       adopting = BuildingPlacement.adopts?(request.scope, Array(request.model.active_path))
       plan = adopting ? { :adopt_version => { :id => active.id, :path => active.path } } : {}
       scopes = if adopting
-                 [base_scope, Operations::EntityScope.new(active.path), BuildingVersions::MutationScope.new]
+                 [base_scope, Operations::EntityScope.new(active.path, :members => []),
+                  BuildingVersions::MutationScope.new]
                else
                  [base_scope]
                end

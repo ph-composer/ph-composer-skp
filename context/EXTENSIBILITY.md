@@ -1437,6 +1437,12 @@ retaining split piece, before copied payloads are accepted. A remap applies only
 target kind and objects included in that copy. A list of newly allocated UUID strings alone is
 not evidence that their reference targets exist.
 
+A `records:` provider, or any walk that reads only records, calls `scope.record_free?(entity)` before it enters a
+Group or component and passes by one that answers true: a drawing of 100,000 Edges is then read once, not on every
+commit ([CONTRACTS.md](CONTRACTS.md#geometry-records-and-occurrence-references), "Groups that hold no record"). A walk
+that reads geometry without a record, as Shading does below a marked Group, does not ask. Write records through
+`Records::EntityStore`, never with `set_attribute`: SketchUp reports no dictionary write, and the store does.
+
 A feature that erases or explodes one of its own Groups calls
 `Records::EntityStore.check_subtree_removal!(entity, path, owned:)` first, naming its own stores: a record of
 any other `Records::EntityStore` on that Group or below it, valid or not (a Zone record on a component
