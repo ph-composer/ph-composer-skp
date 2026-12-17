@@ -371,7 +371,7 @@ test("after a split that left out a wall, Select Ground walls reads the grade al
     d.notices[0].action.run();
     d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 2 } });
     assert.deepStrictEqual([d.notices[1].message, d.notices[1].tone], ["Selected 3 of 5 Ground walls. SketchUp " +
-      "selects only in the Group open for editing; close it to select the other 2.", "warning"]);
+      "selects only in the Group open for editing.", "warning"]);
 
     d.notices[0].action.run();
     d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 0, not_selected: 0 } });

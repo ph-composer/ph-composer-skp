@@ -329,8 +329,7 @@ Outdoors and Ground wall the grade crosses, in one Undo step.
    `ph_composer.zones.grade.show` draws the grade line in the viewport for the same params, solid where it cuts and
    dashed on a wall left whole, and `grade.hide` clears it; any change to the Model clears it too. After a split,
    `ph_composer.zones.grade.select_ground` selects every Ground wall, ready for an Assembly. Send it the grade and
-   Zones alone: the split saved which walls are left out. Its `not_selected` counts the Ground walls SketchUp did not
-   select, which are outside the Group open for editing.
+   Zones alone; `not_selected` counts walls outside the Group open for editing.
 
 ### Building Segment membership
 

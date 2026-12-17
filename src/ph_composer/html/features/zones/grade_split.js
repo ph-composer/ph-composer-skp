@@ -37,7 +37,7 @@ function (ui, requests, unitField, fields, units) {
     this.splitting = requests.channel(session, function (type, payload) {
       send(type, Object.assign({}, payload, { expected_revision: self.revision }));
     }, "grade_split");
-    this.dialog = null; this.timer = null; this.asked = {}; this.revision = null; this.selecting = null;
+    this.dialog = null; this.timer = null; this.asked = {}; this.revision = null;
   }
 
   GradeSplit.prototype.active = function () { return Boolean(this.dialog); };
@@ -268,10 +268,9 @@ function (ui, requests, unitField, fields, units) {
       this.paint();
       return;
     }
-    // The split saved which walls are left out, and joined any piece it named, so the grade and the Zones are all
-    // Select Ground walls reads.
-    var params = this.params(), cut = outcome.value.summary.cut, self = this, ground = { grade: params.grade };
-    if (params.zones) ground.zones = params.zones;
+    // The split saved what it left out, so the grade and Zones alone are read.
+    var params = this.params(), cut = outcome.value.summary.cut, self = this;
+    var ground = { grade: params.grade, zones: params.zones };
     this.close();
     this.notice((cut ? "Split " + plural(cut, "wall", "walls") : "Walls set") + ".", "success",
       { label: "Select Ground walls", run: function () {
@@ -279,8 +278,7 @@ function (ui, requests, unitField, fields, units) {
       } });
   };
 
-  /* Select Ground walls answered, the dialog open or not. A refusal is the panel's to say; here, a Ground wall
-     SketchUp did not select, or none to select. */
+  /* Select Ground walls answered; the panel says a refusal. */
   GradeSplit.prototype.selected = function (state) {
     var id = this.selecting, result = id && state.ui && state.ui.viewResults && state.ui.viewResults[id];
     if (!result || !this.viewport.matches(result, id)) return;
@@ -288,9 +286,8 @@ function (ui, requests, unitField, fields, units) {
     var value = result.outcome.status === "completed" && result.outcome.value;
     if (!value) return;
     if (value.not_selected) {
-      this.notice("Selected " + value.selected + " of " + plural(value.selected + value.not_selected,
-        "Ground wall", "Ground walls") + ". SketchUp selects only in the Group open for editing; close it to " +
-        "select the other " + value.not_selected + ".", "warning");
+      this.notice("Selected " + value.selected + " of " + (value.selected + value.not_selected) +
+        " Ground walls. SketchUp selects only in the Group open for editing.", "warning");
     } else if (!value.selected) {
       this.notice("There are no Ground walls in these Zones.", "warning");
     }
@@ -312,7 +309,7 @@ function (ui, requests, unitField, fields, units) {
   /* The panel left this Model: forget every question and the dialog with them. */
   GradeSplit.prototype.dispose = function () {
     this.stopWaiting();
-    this.reads.reset(); this.viewport.reset(); this.splitting.reset(); this.selecting = null;
+    this.reads.reset(); this.viewport.reset(); this.splitting.reset();
     if (this.dialog) {
       this.heightField.dispose();
       this.dialog.closeModal();

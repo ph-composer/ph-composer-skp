@@ -82,8 +82,7 @@ module PhComposer
         end
         feature.view_command("#{FEATURE_ID}.grade.select_ground",
                              :description => "Select every Ground wall a plan reads, in these Zones, and bring them " \
-                                             "into view: after a split, the walls an Assembly for below grade goes " \
-                                             "on. Counts the Ground walls SketchUp did not select.",
+                                             "into view: after a split, the walls an Assembly for below grade goes on.",
                              :refuses => PLAN_REFUSES, :params => Grade::Schema::LINES_PARAMS,
                              :result => Grade::Schema::SELECT_RESULT,
                              :examples => [{ "grade" => { "height_m" => 0.9 } }]) do |request|
@@ -91,8 +90,8 @@ module PhComposer
         end
       end
 
-      # Counted from the selection, not from the walls asked for: SketchUp does not select an entity outside the
-      # context open for editing, and says nothing (context/SKETCHUP_HOST_BEHAVIOR.md).
+      # Counted from the selection: SketchUp selects nothing outside the open context
+      # (context/SKETCHUP_HOST_BEHAVIOR.md).
       def select_ground(request)
         walls = Grade::Plan.read(request, request.params).outcomes.flat_map { |outcome| outcome.wall.faces }
         ground = walls.select { |wall| wall.boundary == "Ground" }.uniq(&:key)

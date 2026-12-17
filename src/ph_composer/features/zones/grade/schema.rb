@@ -36,9 +36,7 @@ module PhComposer
         }).freeze
         SELECT_RESULT = Shapes.object({
           "selected" => Shapes::COUNT.merge("description" => "Ground walls selected."),
-          "not_selected" => Shapes::COUNT.merge(
-            "description" => "Ground walls SketchUp did not select: those outside the context open for editing."
-          )
+          "not_selected" => Shapes::COUNT.merge("description" => "Ground walls outside the open context.")
         }).freeze
         SELECTION_RESULT = Shapes.object({
           "surface" => { "type" => "array", "items" => PATH,
