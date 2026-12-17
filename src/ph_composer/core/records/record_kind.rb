@@ -128,6 +128,10 @@ module PhComposer
         without_retired_fields(record).reject { |key, _value| RESERVED_KEYS.include?(key) }
       end
 
+      def raw_values(record)
+        record.reject { |key, _value| RESERVED_KEYS.include?(key) }
+      end
+
       # Validate an already-stored record (tolerates retired fields omitted by `without_retired_fields`).
       def stored_problems(record)
         problems(without_retired_fields(record))
@@ -143,9 +147,10 @@ module PhComposer
           found << "#{label} #{record['id']} uses schema version #{record['schema_version'].inspect}, " \
                    "not #{schema_version}"
         end
-        found.concat(JsonSchema.validate(values(record), values_schema))
+        unfiltered = raw_values(record)
+        found.concat(JsonSchema.validate(unfiltered, values_schema))
         found.concat(metadata_problems(record))
-        found.concat(Array(@validate&.call(values(record)))) if found.empty?
+        found.concat(Array(@validate&.call(unfiltered))) if found.empty?
         found
       end
 

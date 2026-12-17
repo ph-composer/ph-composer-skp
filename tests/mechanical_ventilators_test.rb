@@ -77,7 +77,8 @@ class MechanicalVentilatorsTest < PhComposerTestCase
   end
 
   # Ventilators stored while API 1.139..1.170 was active may carry retired `has_summer_bypass`. Reads tolerate
-  # and omit it, edits/duplicates clean it from storage, and new writes refuse it.
+  # and omit it, edits/duplicates clean it from storage, and new writes (both action and direct engine proposals)
+  # refuse it.
   def test_retired_has_summer_bypass_reads_cleanly_cleans_on_write_and_is_refused_on_new_writes
     id = create("name" => "ERV-1")
     engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
@@ -87,6 +88,10 @@ class MechanicalVentilatorsTest < PhComposerTestCase
 
     values = row(id).fetch("values")
     refute values.key?("has_summer_bypass")
+    dup = invoke("duplicate", "id" => id)
+    assert_equal "completed", dup.fetch("status"), dup.inspect
+    dup_id = dup.dig("value", "id")
+    refute store.read(@model, dup_id).key?("has_summer_bypass")
     update!(id, { "quantity" => 2 }, { "quantity" => 1 })
     refute store.read(@model, id).key?("has_summer_bypass")
 
@@ -95,6 +100,17 @@ class MechanicalVentilatorsTest < PhComposerTestCase
     assert_equal %w[refused params.invalid], create_outcome.values_at("status", "code"), create_outcome.inspect
     update_outcome = invoke("update", "id" => id, "values" => { "has_summer_bypass" => false }, "expected_values" => {})
     assert_equal %w[refused params.invalid], update_outcome.values_at("status", "code"), update_outcome.inspect
+
+    change_set = PhComposer::Records::ChangeSet.new
+    create_error = assert_raises(PhComposer::CodedError) do
+      bad_values = row(id).fetch("values").merge("name" => "ERV-3", "has_summer_bypass" => false)
+      engine.propose_create(KIND, change_set, :values => bad_values)
+    end
+    assert_equal "validation.failed", create_error.code
+    update_error = assert_raises(PhComposer::CodedError) do
+      engine.propose_update(KIND, id, change_set, :values => { "has_summer_bypass" => false })
+    end
+    assert_equal "validation.failed", update_error.code
     assert_equal revision, @session.revision
   end
 
