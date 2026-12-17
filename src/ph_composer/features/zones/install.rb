@@ -7,7 +7,7 @@
 #   faces/         Face and Attached-zone schema, Classify and Reverse steps, suggestions, the Classify
 #                  tool and menu, Locate, the Face reference inventory
 #   adjacency/     pure overlap and pair rules, Face splitting, the native split and pair steps
-#   grade/         Split walls at grade: the grade line on each wall and the plan of the cut
+#   grade/         Split walls at grade: the grade line on each wall, the plan of the cut and the split
 #   declarations/  what each part registers: descriptors, schemas, queries, actions, participants
 #   export.rb      the Zone projection; faces/export.rb is the Face projection
 #
@@ -69,6 +69,8 @@ require_relative "declarations/repair"
 require_relative "grade/settings"
 require_relative "grade/selected_surface"
 require_relative "grade/plan"
+require_relative "grade/split"
+require_relative "grade/split_step"
 require_relative "grade/schema"
 require_relative "declarations/grade"
 require_relative "declarations/selection"

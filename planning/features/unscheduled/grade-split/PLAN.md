@@ -1,7 +1,7 @@
 # Split walls at grade: build plan
 
 DATE: 2026-12-16
-STATUS: GS-01 built; GS-02 to GS-04 not started. GS-01's changes are GS-D18 to GS-D27 in DECISIONS.md
+STATUS: GS-01 and GS-02 built; GS-03 and GS-04 not started. Changes are GS-D18 to GS-D37 in DECISIONS.md
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
 
@@ -129,6 +129,10 @@ and 0.57 s for a 5,000-triangle terrain over 200 Zones, so no prefilter (GS-D25)
   meets the surface's heights.
 
 ### GS-02: the split
+
+State: built 2026-12-17, [PR #848](https://github.com/ph-composer/ph-composer-skp/pull/848). Host rows GS01 to GS04 owed, recipe in the sweep packet's host recipes. The
+handler is `grade/split.rb` and the step `grade/split_step.rb`; changes GS-D28 to GS-D37. Offline, one split of
+800 walls over 200 Zones took 3.6 s in the stub; the host time is row GS04.
 
 - New: `features/zones/grade/split_step.rb`, the action, and a `grade_walkthrough.rb` in `tools/examples/authoring/` that
   prints what SketchUp made, as `cut_walkthrough.rb` does.

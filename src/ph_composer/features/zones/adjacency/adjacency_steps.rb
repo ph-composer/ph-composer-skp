@@ -184,6 +184,7 @@ module PhComposer
           record = record_for(side, side.fetch(:shared))
           record["boundary_condition"] = "Surface"
           record.delete("attached_zone_id")
+          record.delete("grade")
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => @pair_id,
             "self" => endpoint(side), "counterpart" => endpoint(counterpart),
@@ -302,9 +303,7 @@ module PhComposer
       # { match index => piece }: exactly one piece per region, holes included, none used twice.
       def match_regions(face, pieces)
         face.fetch("regions").each_with_object({}) do |region, matched|
-          candidates = pieces.select do |piece|
-            FaceGeometry.traces_loops?(piece.geometry, region.fetch("loops_m"), Adjacency::POINT_TOLERANCE_M)
-          end
+          candidates = FaceSplit.tracing(pieces, region.fetch("loops_m"))
           index = region.fetch("match_index")
           unless candidates.length == 1 && !matched.value?(candidates.first)
             raise split_failed("The partition produced #{candidates.length} Faces matching a shared region, not one.",
@@ -353,6 +352,7 @@ module PhComposer
           record = record_for(side, piece)
           record["boundary_condition"] = "Surface"
           record.delete("attached_zone_id")
+          record.delete("grade")
           record["adjacency"] = {
             "schema_version" => 1, "pair_id" => pair_id,
             "self" => region_endpoint(side, piece), "counterpart" => region_endpoint(other, other_piece),

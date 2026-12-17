@@ -59,6 +59,18 @@ module PhComposer
           "walls" => Shapes.list(ROW, :description => "One page of walls in path order."),
           "next_cursor" => Pages::NEXT_CURSOR, "total" => Pages::TOTAL
         }).freeze
+        SPLIT_PARAMS = Shapes.object({
+          "grade" => GRADE, "zones" => PLAN_PARAMS.dig("properties", "zones"),
+          "exempt" => PLAN_PARAMS.dig("properties", "exempt"), "include" => PLAN_PARAMS.dig("properties", "include"),
+          "expected_grade" => Settings::VALUES.merge("description" => "The saved grade as the caller read it " \
+                                                                      "(grade.get); a different one refuses.")
+        }, :optional => %w[zones exempt include expected_grade]).freeze
+        SPLIT_RESULT = Shapes.object({
+          "summary" => SUMMARY.merge("description" => "Every wall, as the split left it."),
+          "left" => Shapes.list(ROW, :description => "Walls left whole, with the reason; the first " \
+                                                     "#{Split::LEFT_LISTED}."),
+          "left_total" => COUNT
+        }).freeze
         GET_RESULT = Shapes.object({
           "grade" => Settings::VALUES.merge("description" => "The grade last used."),
           "missing" => Shapes.list(PATH, :description => "Saved surface paths that no longer name what they did: " \

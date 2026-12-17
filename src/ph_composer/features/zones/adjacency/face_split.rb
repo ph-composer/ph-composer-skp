@@ -28,8 +28,13 @@ module PhComposer
 
       # Capture the original before drawing: its plane finds the pieces, and its whole boundary plans the
       # lines. The native Face may change shape with the first line.
-      def apply_many(occurrence, polygons_m)
-        if occurrence.entity.get_glued_instances.any?
+      #
+      # Solve refuses a Face with glued instances. Split walls at grade passes `allow_glued`: it has checked
+      # that each instance lies wholly on one piece, and glues it to that piece after the cut, because the host
+      # leaves every instance glued to the original Face (context/SKETCHUP_HOST_BEHAVIOR.md, "Components, glue
+      # and edge attributes").
+      def apply_many(occurrence, polygons_m, allow_glued: false)
+        if !allow_glued && occurrence.entity.get_glued_instances.any?
           raise CodedError.new("adjacency.glued_instances", "A Face with glued instances cannot be cut.")
         end
 
@@ -49,6 +54,12 @@ module PhComposer
         end
 
         pieces.map { |piece| facing(piece, original, transform) }
+      end
+
+      # The pieces that trace exactly these loops, the outer loop first, wherever a straight edge has gained a
+      # vertex: a cut that ends on an edge adds one to every Face beside it (FaceGeometry.traces_loops?).
+      def tracing(pieces, loops_m)
+        pieces.select { |piece| FaceGeometry.traces_loops?(piece.geometry, loops_m, Adjacency::POINT_TOLERANCE_M) }
       end
 
       # A line that closes a part of the Face cuts it. A loop that touches no boundary cuts nothing by

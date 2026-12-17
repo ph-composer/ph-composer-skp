@@ -442,6 +442,12 @@ the saved grade and any saved surface path that no longer resolves. A Face recor
 Since API 1.162 `ph_composer.windows.export_preflight` warns `window_type.install_depth_zero` once, without blocking,
 counting the exported Window Types whose install depth in use, their own or the Model default, is 0
 ([CONTRACTS.md](CONTRACTS.md), "Model settings").
+Since API 1.163 `ph_composer.zones.grade.split` takes the same `grade`, `zones`, `exempt` and `include` and an
+optional `expected_grade`, and writes what the plan reads in one Undo step, "Split Walls at Grade": each wall cut
+Ground below and Outdoors above, with the Face id on the piece left on the original Face and a fresh id on each
+other, every glued component glued to its piece above, the walls wholly Ground or Outdoors, the exemptions and the
+saved grade. A locked active Building Version refuses it. It answers the `summary` and the first 50 walls `left`
+whole with `left_total`. A Face that becomes one side of a Surface pair loses `grade`.
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

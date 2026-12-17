@@ -130446,6 +130446,461 @@ Example params:
 }
 ```
 
+### `ph_composer.zones.grade.split`
+
+Split walls at grade: cut every Outdoors and Ground wall the grade crosses, Ground below and Outdoors above, and make the rest wholly Ground or Outdoors, in one Undo step. A wall that cannot be cut is left whole and listed. Owner: `ph_composer.zones`.
+
+Undo step: Split Walls at Grade. Cuts walls, writes their Face records and Zone stamps, glues each Window to its piece, and saves the grade.
+
+Refuses: `copy.rule_missing`, `extension.invalid`, `extension.migration_required`, `extension.schema_unsupported`, `extension.unavailable`, `face.outside_envelope`, `geometry.invalid`, `grade.surface_invalid`, `grade.surface_too_large`, `query.cursor_expired`, `query.limit_invalid`, `record.unreadable`, `reference.invalid`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `target.wrong_zone`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grade"
+  ],
+  "properties": {
+    "grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "height_m": {
+          "type": "number",
+          "x-unit": "m",
+          "description": "A flat grade: its height on the SketchUp blue axis."
+        },
+        "surface": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1
+          },
+          "description": "A drawn grade: the root-to-entity persistent-id paths of the Faces, Groups or components the user selected, outside every Zone."
+        }
+      },
+      "description": "The grade: exactly one of height_m or surface."
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "description": "The checked Zones; every Zone when absent or empty."
+    },
+    "exempt": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls to leave out, whole and Outdoors, beside those left out before."
+    },
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_id",
+          "zone_path",
+          "entity_path",
+          "entity_id"
+        ],
+        "properties": {
+          "zone_id": {
+            "type": "string"
+          },
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "entity_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 500,
+      "description": "Walls left out before to take back."
+    },
+    "expected_grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "height_m",
+        "surface_paths"
+      ],
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "height",
+            "surface"
+          ],
+          "description": "Which grade was last used; null before the first split."
+        },
+        "height_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "m",
+          "description": "The height on the SketchUp blue axis; only with height."
+        },
+        "surface_paths": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1
+          },
+          "description": "The selected surface's root-to-entity persistent-id paths; only with surface."
+        }
+      },
+      "description": "The saved grade as the caller read it (grade.get); a different one refuses."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "left",
+    "left_total"
+  ],
+  "properties": {
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cut",
+        "ground",
+        "outdoors",
+        "exempt",
+        "left",
+        "boundary_changes",
+        "ground_wall_area_m2",
+        "unclassified",
+        "floors_below",
+        "floors_below_total"
+      ],
+      "properties": {
+        "cut": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ground": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outdoors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exempt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "left": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "boundary_changes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Walls wholly Ground, wholly Outdoors or left out whose boundary changes."
+        },
+        "ground_wall_area_m2": {
+          "type": "number",
+          "x-unit": "m2",
+          "description": "Ground wall area after the split, in these Zones."
+        },
+        "unclassified": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Faces in these Zones with no type or boundary, skipped."
+        },
+        "floors_below": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "description": "Outdoors Floors wholly below grade, which the split does not change; the first 50."
+        },
+        "floors_below_total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "Every wall, as the split left it."
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "zone_name",
+          "result",
+          "changes",
+          "reason",
+          "below_area_m2",
+          "above_area_m2",
+          "line_m"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "zone_name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "cut",
+              "ground",
+              "outdoors",
+              "exempt",
+              "left"
+            ],
+            "description": "cut: Ground below the line and Outdoors above it. ground, outdoors: the whole wall. exempt: left out, whole and Outdoors. left: left whole, with the reason."
+          },
+          "changes": {
+            "type": "boolean",
+            "description": "Whether a split would change this wall."
+          },
+          "reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "Why the wall is left whole; null otherwise."
+          },
+          "below_area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m2",
+            "description": "The area below the line; null where there is no line."
+          },
+          "above_area_m2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m2",
+            "description": "The area above the line; null where there is no line."
+          },
+          "line_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m",
+            "description": "The length of the cut; null where there is no line."
+          }
+        }
+      },
+      "description": "Walls left whole, with the reason; the first 50."
+    },
+    "left_total": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "grade": {
+    "height_m": 0.9
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "grade": {
+    "surface": [
+      [
+        1500
+      ]
+    ]
+  },
+  "zones": [
+    {
+      "zone_id": "zon_Ab12Cd34Ef56",
+      "zone_path": [
+        1201
+      ]
+    }
+  ],
+  "expected_grade": {
+    "kind": null,
+    "height_m": null,
+    "surface_paths": []
+  }
+}
+```
+
 ### `ph_composer.zones.isolate_copied_group`
 
 Give a plain Group copied whole, such as a storey Group holding Zones and Spaces, storage of its own so its Zones and Spaces can be made independent. Owner: `ph_composer.zones`.
@@ -142161,3 +142616,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.160 | 2026-12-17 | Split walls at grade, the read: ph_composer.zones.grade.plan answers which Outdoors and Ground walls a height or a selected surface would cut, make wholly Ground or Outdoors, or leave whole and why, with a summary and a page of walls; ph_composer.zones.grade.get answers the saved grade. The Face value grade and the codes grade.*. |
 | 1.161 | 2026-12-17 | Photovoltaic Arrays take location (on_site, off_site), onsite_method (entered, calculator) and offsite_kind (owned, community, virtual_ppa, recs); credited_kwh is null where METr works the credit out. The export section moves to version 2 with the three choices and their METr option numbers, and the preflight adds mechanical.pv_offsite_core and mechanical.pv_utilization_method. |
 | 1.162 | 2026-12-17 | ph_composer.windows.export_preflight warns window_type.install_depth_zero once, without blocking, counting the exported Window Types whose install depth in use is 0. |
+| 1.163 | 2026-12-17 | ph_composer.zones.grade.split cuts every Outdoors and Ground wall a grade crosses, Ground below and Outdoors above, in one Undo step; a Face paired by Solve loses grade. |

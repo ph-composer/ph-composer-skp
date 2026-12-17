@@ -295,6 +295,27 @@ the selection, edit path and authored records alone. Pass their paths and IDs to
    its `name` and `colour`. Use the choice IDs in `building_segment_id` and `level_id` when
    updating a Zone. Preserve the last-read `expected_values`.
 
+### Split walls at grade
+
+A basement wall on a sloped site is Ground below grade and Outdoors above it. Split walls at grade cuts every
+Outdoors and Ground wall the grade crosses, in one Undo step.
+
+1. Give the grade as `{ "height_m": 0.9 }`, a height on the SketchUp blue axis, or as
+   `{ "surface": [path, ...] }`, the root-to-entity persistent-id paths of the Faces, Groups or components the
+   user drew for it, outside every Zone. `ph_composer.zones.grade.get` answers the grade used last, and any of
+   its surface paths that no longer resolve.
+2. Read `ph_composer.zones.grade.plan` with the `grade`, and optional checked `zones`, `exempt` walls to leave
+   out and `include` walls left out before to take back. Each wall row says whether it is `cut`, wholly
+   `ground` or `outdoors`, `exempt`, or `left` whole with a `reason` the user can act on: a Window reaching
+   below grade, a wall still touching another Zone (run `ph_composer.zones.solve_adjacency` first), a surface
+   that does not reach it, and others.
+3. Invoke `ph_composer.zones.grade.split` with the same params, and `expected_grade` set to what `grade.get`
+   answered. It cuts each wall, sets the part below to Ground and the part above to Outdoors, keeps each Window
+   glued to the piece above, and saves the grade. Both pieces keep the wall's Assembly, `user_data` and
+   extension data; each has its own Face id. A run that changes nothing writes nothing. `left` lists the walls
+   left whole, with `left_total`.
+4. Native Undo, "Split Walls at Grade", puts back every Face, record and Window glue at once.
+
 ### Building Segment membership
 
 A Zone belongs to at most one Building Segment. A Zone in none reads `building_segment_id` null, shown
