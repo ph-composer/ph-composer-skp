@@ -52,6 +52,8 @@ module PhComposer
         "face.wrong_zone" => "A Face is contained by more than one Zone.",
         "grade.component_below" => "A glued component, such as a Window, reaches below grade, so the wall is " \
                                    "left whole.",
+        "grade.line_assigned" => "An Edge of the line an earlier cut drew carries a record, so the wall is left in " \
+                                 "its pieces.",
         "grade.surface_ambiguous" => "The grade surface has two heights at a wall, so the wall is left whole.",
         "grade.surface_invalid" => "The grade surface is empty, inside or holding a Zone, or has only upright " \
                                    "Faces.",

@@ -454,6 +454,12 @@ and elements carry the library's own ids, which a copy keeps when already in the
 and a `use_library` replacement writes only the fields the row gives, keeping each part's `user_data` where its id
 stays; a Window Type's placed Windows follow. A `psi_install_types` row may carry `is_default`
 ([CONTRACTS.md](CONTRACTS.md), "Library providers and catalogs").
+Since API 1.165 Split walls at grade runs again: `ph_composer.zones.grade.plan` and `.split` join the pieces of an
+earlier cut that are still Outdoors or Ground walls and make one outline, and cut them at the new grade, each new piece
+taking the record and Face id of the old piece on its side it overlaps most; a wall the grade no longer crosses is one
+Face again. A joined wall is one row whose `joins` lists its pieces. Pieces the new cut traces stand, so the same grade
+writes nothing. A record on the old line leaves the pieces as they are with `grade.line_assigned`, and an old id
+another record names with that check's code ([CONTRACTS.md](CONTRACTS.md), "Grade").
 Programs, Schedules and Equipment Sets (API 1.79) have `create`, `update`, `duplicate` and `delete`, and
 `list` and `all` reads whose rows carry `stored`, what uses each record and, for a Schedule, its `profile`;
 `ph_composer.programs.schedules.profile` draws unsaved Schedule values, and a profile names its `weekdays` (API

@@ -315,6 +315,13 @@ Outdoors and Ground wall the grade crosses, in one Undo step.
    extension data; each has its own Face id. A run that changes nothing writes nothing. `left` lists the walls
    left whole, with `left_total`.
 4. Native Undo, "Split Walls at Grade", puts back every Face, record and Window glue at once.
+5. To move the line, run it again with the new grade. The pieces of each earlier cut are joined and cut at the
+   new line, and a wall the grade no longer crosses is one Face again. The piece above keeps the Face id,
+   Assembly and data of the old piece above, and the same below. A joined wall is one row, and its `joins`
+   lists the pieces. The pieces stay as they are when a Thermal Bridge or other record is on the old line
+   (`grade.line_assigned`). A piece that has since become a Surface, Adiabatic or other boundary is not joined,
+   and the others are cut as they stand. The same grade again changes nothing. Leaving out a wall that was cut
+   joins it, Outdoors.
 
 ### Building Segment membership
 

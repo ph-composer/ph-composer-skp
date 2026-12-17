@@ -6600,7 +6600,7 @@
     },
     {
       "id": "GS01",
-      "label": "Split walls at grade on the host, bridge only (GradeWalkthrough in tools/examples/authoring/grade_walkthrough.rb, new unsaved file): a box on a sloped grade Face and an L-shaped Zone on a stepped one; GradeWalkthrough.split cuts each exterior wall but the one with a Window across grade, every piece's Face id unique, below Ground and above Outdoors with one cut_id per wall, below areas as the grade gives them, both Zones still manifold; one native Undo restores every wall, Face id and Window glue as setup left them, Redo applies the split again; a second split at another height cuts the pieces as they stand, and the same height again answers effect none with no new Undo step; save and reopen read the same walls",
+      "label": "Split walls at grade on the host, bridge only (GradeWalkthrough in tools/examples/authoring/grade_walkthrough.rb, new unsaved file): a box on a sloped grade Face and an L-shaped Zone on a stepped one; GradeWalkthrough.split cuts each exterior wall but the one with a Window across grade, every piece's Face id unique, below Ground and above Outdoors with one cut_id per wall, below areas as the grade gives them, both Zones still closed (every Edge bounding two Faces; Group#manifold? reads false for a Group holding opening components); one native Undo restores every wall, Face id and Window glue as setup left them, Redo applies the split again; a second split at another height cuts the walls again, and the same height again answers effect none with no new Undo step; save and reopen read the same walls",
       "mode": "bridge",
       "authority": "planning/features/unscheduled/grade-split/PLAN.md",
       "native_control_required": false,
@@ -6648,6 +6648,19 @@
         "src/ph_composer/features/zones/adjacency/face_split.rb",
         "src/ph_composer/features/zones/declarations/grade.rb",
         "tools/hostkit/grade_plan_check.rb"
+      ]
+    },
+    {
+      "id": "GS05",
+      "label": "Split walls at grade run again on the host, bridge only (GradeWalkthrough after its split): raising, lowering and removing the grade joins the pieces of each earlier cut by erasing the old line and cuts the wall at the new height, each piece above keeping the old piece above's Face id and record and the same below, Windows still glued and unmoved, both Zones still closed; the same height again answers effect none; with the grade below every wall each wall is one Outdoors Face with no grade and the tagged corner Edge heals to one; one native Undo returns the pieces. Records which piece's Face the host kept when the line was erased",
+      "mode": "bridge",
+      "authority": "planning/features/unscheduled/grade-split/PLAN.md",
+      "native_control_required": false,
+      "paths": [
+        "src/ph_composer/features/zones/grade/*",
+        "src/ph_composer/features/zones/adjacency/face_split.rb",
+        "src/ph_composer/features/zones/declarations/grade.rb",
+        "tools/examples/authoring/grade_walkthrough.rb"
       ]
     }
   ]

@@ -2,8 +2,9 @@
 
 require_relative "client"
 
-# A fresh-host walkthrough of what SketchUp makes when Split walls at grade cuts walls, for host rows GS01 to GS03
-# (planning/features/unscheduled/grade-split/PLAN.md). Run it in a new, unsaved file, one bridge call per step:
+# A fresh-host walkthrough of what SketchUp makes when Split walls at grade cuts walls, for host rows GS01 to GS03,
+# and runs it again, for GS05 (planning/features/unscheduled/grade-split/PLAN.md). Run it in a new, unsaved file,
+# one bridge call per step:
 #
 #   uv run tools/hostkit/host_bridge.py eval \
 #     'load "/absolute/path/to/ph-composer-skp/tools/examples/authoring/grade_walkthrough.rb"; GradeWalkthrough.setup'
@@ -12,8 +13,10 @@ require_relative "client"
 #   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.report'         # as setup left it
 #   uv run tools/hostkit/host_bridge.py eval 'AuthoringExample.redo'
 #   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.report'         # as split left it
-#   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(1.8)'
-#   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(1.8)'
+#   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(1.4)'   # raised: joined, cut again
+#   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(1.4)'   # the same: effect none
+#   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(0.5)'   # lowered
+#   uv run tools/hostkit/host_bridge.py eval 'GradeWalkthrough.split_height(-1.0)'  # off every wall: whole again
 #
 # Two Zones: a box on a sloped grade Face, and an L-shaped Zone on a grade with a step. Two Windows on the box's
 # south wall stand above grade; one on its north wall reaches below it. One upright corner Edge of the box carries
@@ -72,8 +75,8 @@ module GradeWalkthrough
     run("grade" => { "surface" => @surface || surface_paths })
   end
 
-  # A second split at a flat height. Run twice: the first cuts the pieces of the first split as they stand
-  # (until GS-03 joins them), the second at the same height changes nothing and adds no Undo step.
+  # A later split at a flat height. It joins the pieces of each earlier cut that still meet and cuts the wall at the
+  # new height; the same height again changes nothing and adds no Undo step.
   def split_height(height_m)
     run("grade" => { "height_m" => height_m })
   end
@@ -96,6 +99,8 @@ module GradeWalkthrough
   end
 
   # Every wall of both Zones, every Window's glue, the tagged Edges, and whether each Zone is still closed.
+  # `Group#manifold?` reads false for a Group holding glued opening components however closed its Faces are, so a
+  # Zone is closed here when every Edge directly in it bounds exactly two Faces: none open, none shared by three.
   def report
     zones = placed_zones
     walls = zones.flat_map do |group, placed|
@@ -111,8 +116,12 @@ module GradeWalkthrough
     end
     { "walls" => walls, "face_ids_unique" => walls.map { |wall| wall["face_id"] }.uniq.length == walls.length,
       "windows" => windows(zones), "tagged_edges" => tagged_edges(zones),
-      "manifold" => zones.to_h { |group, _placed| [group.name.delete_prefix(PREFIX), group.manifold?] },
+      "manifold" => zones.to_h { |group, _placed| [group.name.delete_prefix(PREFIX), closed?(group)] },
       "grade" => PhComposer::Zones::Grade::Settings.read(Sketchup.active_model) }
+  end
+
+  def closed?(group)
+    group.entities.grep(Sketchup::Edge).all? { |edge| edge.faces.length == 2 }
   end
 
   def windows(zones)

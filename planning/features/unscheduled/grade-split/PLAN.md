@@ -1,7 +1,7 @@
 # Split walls at grade: build plan
 
 DATE: 2026-12-16
-STATUS: GS-01 and GS-02 built; GS-03 and GS-04 not started. Changes are GS-D18 to GS-D37 in DECISIONS.md
+STATUS: GS-01 to GS-03 built; GS-04 not started. Changes are GS-D18 to GS-D45 in DECISIONS.md
 AUTHOR: Ed May, BLDGTYP, with Claude
 ISSUE: [#792](https://github.com/ph-composer/ph-composer-skp/issues/792)
 
@@ -148,6 +148,9 @@ handler is `grade/split.rb` and the step `grade/split_step.rb`; changes GS-D28 t
 
 ### GS-03: run again
 
+State: built 2026-12-17, [PR #850](https://github.com/ph-composer/ph-composer-skp/pull/850). Host row GS05 owed, recipe in the sweep packet's host rows owed. The pure join is
+`grade/rejoin.rb`, the Model side `grade/joined_walls.rb`, the erase `FaceSplit.join`; changes GS-D38 to GS-D45.
+
 - New: `features/zones/grade/rejoin.rb`; join in the step.
 - Tests: the grade up, down and off the wall; different Assemblies above and below kept on their sides; three pieces
   becoming two; a piece since set to Adiabatic is not joined; a record on the old line gives `line_assigned`, read as
@@ -174,9 +177,9 @@ Proposed ids; the stage adds them to `planning/native-acceptance/cases.json`. Al
 | Id | Stage | Check | Needs |
 | --- | --- | --- | --- |
 | GS00 | GS-01 | Bridge (`tools/hostkit/grade_plan_check.rb`): a holed terrain Face round the small building-versions building; cut walls match the plane. The 200-Zone file with a 5,000-triangle terrain; each plan under 1 s. In `cases.json` | SketchUp, bridge only |
-| GS01 | GS-02 | Bridge: a box on a sloped Face, and an L-shaped wall on a stepped one. Pieces, areas, ids; Undo, Redo, save and reopen | SketchUp, bridge only |
-| GS02 | GS-02 | Bridge: a wall with two Windows above the line. Both are glued to the piece above, open it, and have not moved | SketchUp, bridge only |
-| GS03 | GS-02 | Bridge: an Edge with a Thermal Bridge crossing the line; total length unchanged | SketchUp, bridge only |
+| GS01 | GS-02 | Bridge: a box on a sloped Face, and an L-shaped wall on a stepped one. Pieces, areas, ids; Undo, Redo, save and reopen. Passed 2026-12-16 but for the Edit menu's Undo label | SketchUp, bridge only |
+| GS02 | GS-02 | Bridge: a wall with two Windows above the line. Both are glued to the piece above, open it, and have not moved. Passed 2026-12-16 | SketchUp, bridge only |
+| GS03 | GS-02 | Bridge: an Edge with a Thermal Bridge crossing the line; total length unchanged. Passed 2026-12-16 | SketchUp, bridge only |
 | GS04 | GS-02 | Bridge: the 200-Zone fixture; time the split. Over 10 s, report it before merging | SketchUp, bridge only |
 | GS05 | GS-03 | Bridge: raise, lower and remove the grade. One Face where the wall is whole again, records on their sides, Windows still glued | SketchUp, bridge only |
 | GS06 | GS-04 | Select a terrain, see the lines, split, **Select Ground walls**, one Undo | SketchUp, panel |

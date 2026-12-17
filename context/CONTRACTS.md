@@ -2405,7 +2405,11 @@ pairing share one transaction. Geometry never selects an identity.
 - Non-Surface core fields and `user_data` copy to the pieces; installed extension data follows its
   copy rules. Unsafe or unavailable extension data refuses the operation before any write.
 - Split walls at grade follows the same id rule for each wall it cuts, but extension data it cannot copy leaves
-  that wall whole, with the copy's refusal code as the wall's reason, rather than refusing the run (see "Grade").
+  that wall whole, with the copy's refusal code as the wall's reason, rather than refusing the run. When it joins
+  the pieces of an earlier cut, ids follow the side, not the native id: each new piece takes the record of the old
+  piece on its side that it overlaps most, the larger overlap keeping that piece's Face id and any other taking a
+  copy with a fresh id, and an old id no new piece keeps is removed after incoming references are checked
+  (see "Grade").
 - Every copied adjacency is removed before new pairs are proposed. A surviving counterpart must be
   in the declared mutation scope or the operation refuses. Geometric similarity never keeps a pair.
 - Split identity repair keeps one identity, using the stored original endpoint path or an explicit
@@ -2489,7 +2493,9 @@ references, a `summary` of every wall (counts by result, `boundary_changes`, `gr
 and the first 50 Outdoors Floors wholly below grade with their total) and a page of `walls`: each its reference,
 `result` (`cut`, `ground`, `outdoors`, `exempt`, `left`), `changes`, `reason` (`{ code, message }` or null), the
 areas below and above the line and `line_m`. A wall that already matches the grade is reported as it stands, with
-`changes` false. It reads only. `ph_composer.zones.grade.get` answers the saved grade and any saved surface path that
+`changes` false. A wall joined from the pieces of an earlier cut (below) is one row, naming its first piece in
+`reference` and every piece in `joins`; `joins` is null for a wall that is one Face. It reads only.
+`ph_composer.zones.grade.get` answers the saved grade and any saved surface path that
 no longer resolves, or now lies in another Building Version.
 
 `ph_composer.zones.grade.split` takes the same `grade`, `zones`, `exempt` and `include`, and an optional
@@ -2513,8 +2519,23 @@ their reason, and `left_total`.
 - **Glue.** The host leaves every glued component on the original Face, whichever piece that is. Each glued
   component whose box middle lies in a piece above is glued to that piece; it must stay glued and must not move.
 - **Whole walls.** A wall wholly below grade is set to Ground, one wholly above to Outdoors, and one left out to
-  Outdoors with `{ "exempt": true }`. A wall taken back (`include`) loses that mark. The `cut_id` of an earlier cut
-  stays on a whole wall; until pieces are joined again (GS-03), a piece of an earlier cut is cut as it stands.
+  Outdoors with `{ "exempt": true }`. A wall taken back (`include`) loses that mark. A piece of an earlier cut with
+  no other piece to join keeps its `cut_id` and is cut as it stands, so it joins a piece that is a wall again later.
+- **Running again.** Faces with one `cut_id`, in one Zone and one parent, all still Outdoors or Ground walls, are
+  joined when their outlines make one outer loop with any holes inside it, whose area is theirs
+  (`Zones::Grade::Rejoin`), and each Edge of the old line between them bounds exactly those two Faces; otherwise
+  each is a wall of its own. When the joined wall's cut at the new line traces the pieces as they are, by their
+  corners within 0.0254 mm, each with its side's boundary, the pieces are reported as they stand with `changes`
+  false, so the same grade changes nothing and any other moves the line.
+  Otherwise the joined wall is planned as one: cut, wholly Ground or Outdoors, or left out when any piece is left
+  out, with the checks above read over the joined outline and every piece's glued components and extension data.
+  It is left in its pieces when an Edge of the old line carries any `ph_composer.*` dictionary, such as a Thermal
+  Bridge (`grade.line_assigned`), or when an old Face id it would remove is named, or may be named, by another
+  record (that check's code, as `reference.in_use`). The step checks every piece as it was at preview, erases the
+  old line (`FaceSplit.join`), and requires the one Face the host leaves to trace the joined outline; anything
+  else is `geometry.split_failed`. Which piece's Face the host keeps is not relied on: each piece's record, stamp
+  and glue are written from the plan. A cut joined wall's pieces take a new `cut_id`; a whole one has no `grade`,
+  or `{ "exempt": true }` when left out.
 - **Pairs.** A Face that becomes one side of a Surface pair, by a full match, a cut or a partition, loses `grade`.
 
 **Records.** The Face value `grade` is `{ "exempt": true }` for a wall the user left out, or
