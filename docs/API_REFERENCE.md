@@ -32687,7 +32687,7 @@ Example params:
 
 ### `ph_composer.mechanical.preflight`
 
-Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, a Hot Water Heater with an EF or UEF serving Building Segments with different electricity factors (blocking), and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump, or whose heating coverage is not 100%; and a photovoltaic Array with no production or factor, no capacity, no Building Segment with an exported Zone, or in two Building Segments (blocking). Owner: `ph_composer.mechanical`.
+Mechanical export checks: a Zone naming an item that is not in the Model (blocking), a Zone with no Ventilator or no Hot Water System, an item serving no Zone, a served Zone in no Building Segment, an item serving Zones in two Building Segments, a Tank with no free slot, Hot Water Systems pooled in one Building Segment or setting different piping calculation methods there, an annual Hot Water Heater missing its performance ratio, a Hot Water Heater with an EF or UEF serving Building Segments with different electricity factors (blocking), and the heat pump blend's: a climate it cannot read, an unpaired unit, an incomplete outdoor model and cooling over 200 kW; and a Building Segment whose mechanical cooling switch disagrees with its blended heat pump, or whose heating coverage is not 100%; and a photovoltaic Array with no production, no entered factor or no off-site kind, no capacity, no Building Segment with an exported Zone, in two Building Segments (blocking), off site on a CORE program, or with a utilization method its Segment's program does not ask for. Owner: `ph_composer.mechanical`.
 
 Refuses: only the `query` common set.
 
@@ -96239,7 +96239,7 @@ Example params:
 
 ### `ph_composer.mechanical.photovoltaics.create`
 
-Create one Array in a Building Segment. Unless values give them, its capacity, annual production, utilization factor, manufacturer and model are blank; a blank production or factor leaves it out of the export. Owner: `ph_composer.mechanical`.
+Create one Array in a Building Segment, on site with an entered factor unless values say otherwise. Unless values give them, its capacity, annual production, utilization factor, manufacturer and model are blank; a blank production or entered factor leaves it out of the export. Owner: `ph_composer.mechanical`.
 
 Undo step: Create Array. Creates one version-owned definition and adds it to the Building Segment's Arrays.
 

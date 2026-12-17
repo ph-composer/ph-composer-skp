@@ -43,6 +43,8 @@ class MechanicalPhotovoltaicTest < PhComposerTestCase
                                "export_ready", "export_blockers")
     assert_equal [%w[mechanical.pv_incomplete warning false], %w[mechanical.pv_utilization_method warning false]],
                  row.fetch("findings").map { |found| found.values_at("code", "severity", "blocks_export").map(&:to_s) }
+    assert_match(/Array “Roof” is set to Enter a factor\. /, row.fetch("findings").last.fetch("message"),
+                 "a blank factor is not called entered")
 
     [{ "capacity_kw" => 0.0 }, { "capacity_kw" => -1.0 }, { "annual_production_kwh" => -1.0 },
      { "utilization_factor" => 1.5 }, { "utilization_factor" => -0.1 }].each do |bad|

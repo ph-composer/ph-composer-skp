@@ -88,7 +88,7 @@ class MechanicalPhotovoltaicLocationTest < PhComposerTestCase
     calculator = create("Calculator", "onsite_method" => "calculator")
     offsite = create("Farm", "location" => "off_site", "offsite_kind" => "community")
     assert_equal [[METHOD, entered], [OFFSITE_CORE, offsite]].sort, checks, "Main: residential on Phius 2021 CORE"
-    assert_match(/Array “Entered” has an entered utilization factor. Building Segment “Main” is residential on Phius /,
+    assert_match(/Array “Entered” is set to Enter a factor. Building Segment “Main” is residential on Phius /,
                  finding_message(entered, METHOD))
     assert_match(/on Phius 2021 CORE, for which Phius asks for METr's PV utilization calculator/,
                  finding_message(entered, METHOD))

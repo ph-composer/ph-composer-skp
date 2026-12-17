@@ -168,12 +168,12 @@ check({ name: "photovoltaics", output }, async ({ newPage, step }) => {
   step("a program check marks the cell it is about: the method on Utilization, CORE off site on Location");
   await host(`(() => { const h = window.previewHost; h.mechanical.photovoltaics.programFindings = {
     "${CARPORT}": [{ code: "mechanical.pv_utilization_method", severity: "warning", blocks_export: false,
-      message: "Array \u201CCarport 6 kW\u201D has an entered utilization factor." }],
+      message: "Array \u201CCarport 6 kW\u201D is set to Enter a factor." }],
     "${ANNEX}": [{ code: "mechanical.pv_offsite_core", severity: "warning", blocks_export: false,
       message: "Array \u201CAnnex roof\u201D is off site." }] }; h.snapshot(); })()`);
   await page.waitForFunction(() => /mech-missing/.test(document.querySelector(
     "[data-row-key='pva_Dd44Ee55Ff66'] td.col-utilization").className));
-  assert.match(await cell(CARPORT, "utilization").getAttribute("data-tooltip"), /has an entered utilization factor/);
+  assert.match(await cell(CARPORT, "utilization").getAttribute("data-tooltip"), /is set to Enter a factor/);
   assert.match(await cell(ANNEX, "location").getAttribute("class"), /mech-missing/);
   assert.match(await cell(ANNEX, "location").getAttribute("data-tooltip"), /is off site/);
   await host("(() => { const h = window.previewHost; h.mechanical.photovoltaics.programFindings = null; " +

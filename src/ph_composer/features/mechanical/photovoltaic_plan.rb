@@ -110,7 +110,7 @@ module PhComposer
       end
 
       def utilization_method(id, name, segment, wanted)
-        has = wanted == "calculator" ? "has an entered utilization factor" : "uses METr's PV utilization calculator"
+        has = wanted == "calculator" ? "is set to Enter a factor" : "uses METr's PV utilization calculator"
         Finding.new(:code => Codes::PV_UTILIZATION_METHOD, :record_id => id, :blocks => false,
                     :message => "#{name} #{has}. #{segment.titled} is #{asks(segment)}.")
       end

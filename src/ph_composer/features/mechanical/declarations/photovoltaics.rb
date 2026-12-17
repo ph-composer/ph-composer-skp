@@ -113,9 +113,11 @@ module PhComposer
 
       def install_create_and_update(feature)
         feature.action("#{PREFIX}.create",
-                       :description => "Create one #{KIND.label} in a Building Segment. Unless values give them, " \
-                                       "its capacity, annual production, utilization factor, manufacturer and " \
-                                       "model are blank; a blank production or factor leaves it out of the export.",
+                       :description => "Create one #{KIND.label} in a Building Segment, on site with an entered " \
+                                       "factor unless values say otherwise. Unless values give them, its " \
+                                       "capacity, annual production, utilization factor, manufacturer and model " \
+                                       "are blank; a blank production or entered factor leaves it out of the " \
+                                       "export.",
                        :refuses => VentilatorRegistration::CREATE | SEGMENT_REFUSES, :params => CREATE_PARAMS,
                        :result => Shapes::RESULT, :participants => [STAGE], :undo_name => "Create #{KIND.label}",
                        :preconditions => [UNIQUE, "A named Building Segment exists."],
