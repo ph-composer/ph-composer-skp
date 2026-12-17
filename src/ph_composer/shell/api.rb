@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 154
+    MINOR = 155
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -942,7 +942,14 @@ module PhComposer
         "change" => "ph_composer.foundation_interface.segment.suggest answers ground (the Segment's Ground Face, " \
                     "floor and Wall counts and Ground floor area), with no types too; each foundation_interface " \
                     "export_preflight row carries a locate, the new view command " \
-                    "ph_composer.foundation_interface.locate, which opens the Segment's settings dialog." }
+                    "ph_composer.foundation_interface.locate, which opens the Segment's settings dialog." },
+      { "minor" => 155, "date" => "2026-12-17",
+        "change" => "The Program export writes a residential Building Segment's multifamily lighting and plug loads " \
+                    "on the Multifamily method: programs.export.rooms (version 4) leaves out the four Phius " \
+                    "single-family devices and puts the loads on the Segment's first Zone as user-defined annual " \
+                    "devices, with multifamily and plug_load_w on its Rooms; programs.export.set_points (version 3) " \
+                    "carries the loads for the report; ph_composer.programs.export_preflight adds six " \
+                    "programs.multifamily_ warnings." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

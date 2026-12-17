@@ -371,7 +371,9 @@ module PhComposer
       # Volumes' floor area, weighted floor area (iCFA) and net volume as the metrics measure them (net volume is net
       # floor area times average clear ceiling height), which is what honeybee-ph and PHX read back; zero for a Zone
       # whose Spaces hold no Volume. What sits in a Zone in no Building Segment is left out with it, and a Volume with
-      # no height counts no volume here: the section's records refuse it.
+      # no height counts no volume here: the section's records refuse it. `spaces` lists each Space occurrence it
+      # holds, `{ id, path, name, number, weighted_area_m2 }` in path order, for a feature that claims a Space payload
+      # and works per Space (the Programs export's multifamily loads).
       def zone_totals(reader)
         snapshot = reader.snapshot
         kept = lambda do |dictionary, kind|
@@ -388,8 +390,10 @@ module PhComposer
                      .select { |_path, record| record["zone_id"] && exported[record["zone_id"]] }
         segments_in = kept.call(FLOOR_SEGMENT_STORE.dictionary, "face").group_by { |entry, _| entry.path[0...-1] }
         totals = Hash.new { |hash, key| hash[key] = TOTALS.to_h { |total| [total, 0.0] } }
+        weighted = Hash.new(0.0)
         kept.call(VOLUME_STORE.dictionary, "group").each do |entry, record|
-          zone_id = spaces[entry.path[0...-1]]&.fetch("zone_id", nil)
+          space_path = entry.path[0...-1]
+          zone_id = spaces[space_path]&.fetch("zone_id", nil)
           next unless zone_id
 
           metrics = segments_in.fetch(entry.path, []).map do |segment, segment_record|
@@ -397,13 +401,19 @@ module PhComposer
           end
           volume = Metrics.volume(record, metrics)
           TOTALS.each { |total| totals[zone_id][total] += volume.fetch(total) || 0.0 }
+          weighted[space_path] += volume.fetch("weighted_area_m2") || 0.0
         end
         # Space occurrences per Zone id: a Zone copied but not yet made independent counts its Spaces once a copy.
         counts = spaces.values.map { |record| record["zone_id"] }.tally
         modes = Metrics.zone_modes(spaces.values)
+        held = spaces.sort_by { |path, _record| path }.group_by { |_path, record| record["zone_id"] }
         (counts.keys | totals.keys).sort.map do |zone_id|
           { "zone_id" => zone_id, "space_count" => counts.fetch(zone_id, 0),
-            "airflow_mode" => modes[zone_id] }.merge(totals[zone_id])
+            "airflow_mode" => modes[zone_id],
+            "spaces" => held.fetch(zone_id, []).map do |path, record|
+              { "id" => record.fetch("id"), "path" => path, "name" => record["name"], "number" => record["number"],
+                "weighted_area_m2" => weighted[path] }
+            end }.merge(totals[zone_id])
         end
       end
 

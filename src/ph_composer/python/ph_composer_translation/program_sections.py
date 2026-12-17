@@ -12,7 +12,9 @@ from the records and compute nothing beyond honeybee's own conversions:
   Lighting. Attached nowhere; Rooms take them.
 - `RoomProgramSection`: attached at `ROOM`. The Room takes its ProgramType, its own copy of the People load with
   honeybee-ph's counts and the Dwelling it shares, and a `Process` load per device carrying its `PhEquipment`,
-  whose watts are honeybee-ph's annual average from the Dwelling's counts (EnergyPlus only; PHX reads the device).
+  whose watts are honeybee-ph's annual average from the Dwelling's counts, or the watts Ruby gives (EnergyPlus only;
+  PHX reads the device). In a Building Segment on the multifamily method a Room may also take a plain `Process` for
+  its plug loads, which PHX does not read there, and the Segment's five annual loads ride on one Room.
 - `SetPointSection`: attached at `SEGMENT`. The shared `BldgSegment` takes its winter and summer set points.
 
 Every identifier is Ruby's, so the HBJSON is the same each run: honeybee-ph's own defaults would mint a random
@@ -43,6 +45,8 @@ END_USE = "HBPH_Process"
 FLOOR_AREA_TOLERANCE = 1e-4
 #: How far, relatively, a reloaded Room's volume may sit from the one the report states.
 VOLUME_TOLERANCE = 1e-6
+#: The Phius single-family lighting and plug load devices a Room in a multifamily Building Segment never carries.
+SINGLE_FAMILY = frozenset({"PhPhiusMEL", "PhPhiusLightingInterior", "PhPhiusLightingExterior", "PhPhiusLightingGarage"})
 
 
 def _mapping(value: object, label: str) -> Mapping[str, Any]:
@@ -453,6 +457,10 @@ class RoomDevice:
     occupants: float
     bedrooms: float
     floor_area_ft2: float
+    #: The Process watts Ruby gives, in place of honeybee-ph's annual average; None for the average.
+    watts: float | None = None
+    #: The multifamily load it stands for (`interior_lighting` ...), or None for an Equipment Set device.
+    load: str | None = None
 
 
 @dataclass(frozen=True)
@@ -469,6 +477,9 @@ class RoomRecord:
     #: The Dwelling's identifier and units, or None for a Zone in no Dwelling.
     dwelling: tuple[str, int] | None
     devices: tuple[RoomDevice, ...]
+    #: Whether its Building Segment is on the multifamily method, and its plain plug load, W, if any.
+    multifamily: bool = False
+    plug_load_w: float | None = None
 
 
 def read_back_volume(room: Any) -> float:
@@ -491,7 +502,7 @@ class TranslatedRoom:
 
 class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
     id = ROOMS_SECTION_ID
-    versions = frozenset({3})
+    versions = frozenset({4})
     object_type = TranslatedRoom
     requires = (PROGRAM_TYPES,)
     attaches = Attachment(ROOM, lambda item: item.source.zone_id)
@@ -517,8 +528,16 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
                     as_number(row.get("occupants"), f"{label} device occupants"),
                     as_number(row.get("bedrooms"), f"{label} device bedrooms"),
                     as_number(row.get("floor_area_ft2"), f"{label} device floor_area_ft2"),
+                    _optional(row.get("watts"), f"{label} device watts"),
+                    _optional_text(row.get("load"), f"{label} device load"),
                 )
             )
+        multifamily = raw.get("multifamily", False)
+        if not isinstance(multifamily, bool):
+            raise RecordError(f"{label} multifamily must be true or false")
+        plug_load_w = _optional(raw.get("plug_load_w"), f"{label} plug_load_w")
+        if plug_load_w is not None and plug_load_w < 0:
+            raise RecordError(f"{label} plug_load_w must be 0 or more")
         return RoomRecord(
             zone_id,
             as_text(raw.get("name"), f"{label} name"),
@@ -529,6 +548,8 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
             as_number(raw.get("number_people"), f"{label} number_people"),
             pair,
             tuple(devices),
+            multifamily,
+            plug_load_w,
         )
 
     def translate(self, record: RoomRecord, inputs: Inputs) -> TranslatedRoom:
@@ -551,16 +572,28 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
             processes = []
             for item in record.devices:
                 equipment = _equipment(item.device)
-                watts = equipment.annual_avg_wattage(
-                    None,
-                    _num_occupants=item.occupants,
-                    _num_bedrooms=item.bedrooms,
-                    _floor_area_ft2=item.floor_area_ft2,
+                watts = (
+                    equipment.annual_avg_wattage(
+                        None,
+                        _num_occupants=item.occupants,
+                        _num_bedrooms=item.bedrooms,
+                        _floor_area_ft2=item.floor_area_ft2,
+                    )
+                    if item.watts is None
+                    else item.watts
                 )
                 process = process_module.Process(item.process_id, watts, always_on, "Electricity", END_USE, 0, 0, 0)
                 process.display_name = equipment.display_name
                 process.properties.ph.ph_equipment = equipment
                 processes.append(process)
+            if record.plug_load_w:
+                # A plain load carries no PhEquipment: EnergyPlus takes its heat, and PHX reads none in a
+                # residential Building Segment, which has the Segment's plug loads as a device.
+                plug = process_module.Process(
+                    f"{record.zone_id}_plug_loads", record.plug_load_w, always_on, "Electricity", "Plug loads", 0, 0, 0
+                )
+                plug.display_name = "Plug loads"
+                processes.append(plug)
         except (AssertionError, TypeError, ValueError, ZeroDivisionError) as error:
             raise RecordError(f"room {record.zone_id} program could not be built: {error}") from error
         return TranslatedRoom(record, program, people, tuple(processes))
@@ -590,15 +623,30 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
                 "number_people": item.source.number_people,
                 "dwelling_identifier": None if item.source.dwelling is None else item.source.dwelling[0],
                 "num_dwellings": 0 if item.source.dwelling is None else item.source.dwelling[1],
-                "device_count": len(item.processes),
+                "device_count": sum(1 for process in item.processes if process.properties.ph.ph_equipment is not None),
+                "multifamily": item.source.multifamily,
+                "plug_load_w": item.source.plug_load_w,
             }
             for _identifier, item in sorted(objects.items())
         ]
-        return {"rooms": rows}
+        loads: list[JSONValue] = [
+            {
+                "zone_id": item.source.zone_id,
+                "identifier": device.device.identifier,
+                "load": device.load,
+                "kwh": dict(device.device.attributes)["energy_demand"],
+            }
+            for _identifier, item in sorted(objects.items())
+            for device in item.source.devices
+            if device.load is not None
+        ]
+        return {"rooms": rows, "multifamily_devices": loads}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
         """Every reported Room is in the reloaded model with its ProgramType, its People counts and Dwelling, and
-        its devices, and honeybee measures the floor area and volume the report states."""
+        its devices, and honeybee measures the floor area and volume the report states. A Room in a multifamily
+        Building Segment holds no Phius single-family device, and each of the Segment's loads is on one Room only,
+        with its kWh: PHX adds up a device's quantities by identifier, so a second copy would count it twice."""
         rooms = {room.identifier: room for room in model.rooms}
         rows = fields.get("rooms")
         for row in rows if isinstance(rows, list) else []:
@@ -631,6 +679,45 @@ class RoomProgramSection(Section[RoomRecord, TranslatedRoom]):
             devices = [load for load in energy.process_loads if load.properties.ph.ph_equipment is not None]
             if len(devices) != row.get("device_count"):
                 raise ValueError(f"Room {room.identifier} has {len(devices)} devices, not {row.get('device_count')}")
+            if row.get("multifamily") is True:
+                _no_single_family(room)
+        _multifamily_loads_once(model, fields.get("multifamily_devices"))
+
+
+def _equipment_class(equipment: Any) -> str:
+    return type(equipment).__name__
+
+
+def _no_single_family(room: Any) -> None:
+    """A Room in a multifamily Building Segment carries none of the four Phius single-family types, as a device or on
+    its ProgramType's lighting."""
+    energy = room.properties.energy
+    found = [load.properties.ph.ph_equipment for load in energy.process_loads]
+    found.append(energy.program_type.lighting.properties.ph.ph_equipment)
+    single = sorted({_equipment_class(item) for item in found if item is not None} & SINGLE_FAMILY)
+    if single:
+        raise ValueError(f"Room {room.identifier} is in a multifamily Building Segment and carries {', '.join(single)}")
+
+
+def _multifamily_loads_once(model: Any, rows: object) -> None:
+    """Each multifamily load is on its reported Room and no other, with its kWh."""
+    carried: dict[str, list[tuple[str, Any]]] = {}
+    for room in model.rooms:
+        for load in room.properties.energy.process_loads:
+            equipment = load.properties.ph.ph_equipment
+            if equipment is not None:
+                carried.setdefault(equipment.identifier, []).append((room.identifier, equipment))
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            raise ValueError("a multifamily load row is not an object")
+        identifier = str(row.get("identifier"))
+        found = carried.get(identifier, [])
+        if [room for room, _equipment in found] != [row.get("zone_id")]:
+            raise ValueError(f"Multifamily load {identifier} is on {len(found)} Rooms, not {row.get('zone_id')} alone")
+        equipment = found[0][1]
+        kwh = row.get("kwh")
+        if not isinstance(kwh, (int, float)) or equipment.energy_demand * equipment.quantity != kwh:
+            raise ValueError(f"Multifamily load {identifier} reads back as {equipment.energy_demand}, not {kwh} kWh")
 
 
 # ---------------------------------------------------------------- Building Segments
@@ -648,11 +735,37 @@ class SetPointRecord:
     average_occupants: float | None
     #: (name, units, bedrooms or None, occupants or None) per Dwelling, for the report.
     dwellings: tuple[tuple[str, int, float | None, float | None], ...]
+    #: On the multifamily method, (load, kWh or None, source or None) per load, then the typed results' source and the
+    #: workbook version, for the report; None on any other.
+    multifamily: tuple[tuple[tuple[str, float | None, str | None], ...], str | None, str | None] | None = None
+
+
+def _multifamily(
+    value: object, label: str
+) -> tuple[tuple[tuple[str, float | None, str | None], ...], str | None, str | None] | None:
+    if value is None:
+        return None
+    row = _mapping(value, f"{label} multifamily")
+    loads = []
+    for item in _rows(row.get("loads"), f"{label} multifamily loads"):
+        load = _mapping(item, f"{label} multifamily load")
+        loads.append(
+            (
+                as_text(load.get("load"), f"{label} multifamily load"),
+                _optional(load.get("kwh"), f"{label} multifamily kwh"),
+                _optional_text(load.get("source"), f"{label} multifamily source"),
+            )
+        )
+    return (
+        tuple(loads),
+        _optional_text(row.get("typed_source"), f"{label} typed_source"),
+        _optional_text(row.get("workbook_version"), f"{label} workbook_version"),
+    )
 
 
 class SetPointSection(Section[SetPointRecord, SetPointRecord]):
     id = SET_POINTS_SECTION_ID
-    versions = frozenset({2})
+    versions = frozenset({3})
     object_type = SetPointRecord
     attaches = Attachment(SEGMENT, lambda item: item.export_identifier)
 
@@ -678,6 +791,7 @@ class SetPointSection(Section[SetPointRecord, SetPointRecord]):
             as_number(raw.get("summer_c"), f"{label} summer_c"),
             _optional(raw.get("average_occupants"), f"{label} average_occupants"),
             tuple(dwellings),
+            _multifamily(raw.get("multifamily"), label),
         )
 
     def translate(self, record: SetPointRecord, inputs: Inputs) -> SetPointRecord:
@@ -714,7 +828,20 @@ class SetPointSection(Section[SetPointRecord, SetPointRecord]):
             for item in items
             for name, units, bedrooms, occupants in item.dwellings
         ]
-        return {"set_points": points, "dwellings": dwellings}
+        loads: list[JSONValue] = [
+            {
+                "export_identifier": item.export_identifier,
+                "load": load,
+                "kwh": kwh,
+                "source": source,
+                "typed_source": item.multifamily[1],
+                "workbook_version": item.multifamily[2],
+            }
+            for item in items
+            if item.multifamily is not None
+            for load, kwh, source in item.multifamily[0]
+        ]
+        return {"set_points": points, "dwellings": dwellings, "multifamily_loads": loads}
 
     def conformance(self, model: Any, fields: Mapping[str, JSONValue]) -> None:
         """Every reported Building Segment is in the reloaded model with its set points."""

@@ -31,6 +31,10 @@ ISSUE: [#785](https://github.com/ph-composer/ph-composer-skp/issues/785)
 | MF-C1 | MF-01 | The rooms section claims both extensions in MF-01, not MF-02, and reads their rows without changing the export | A `required` payload no section claims blocks every export (`extension.unavailable`, measured on the MF-01 branch). Without the claims, one stored type or settings payload would stop a Model's export until MF-02 merged |
 | MF-C2 | MF-01 | What the reads gather from the Model is its own file, `multifamily/reads.rb` | Keeps `loads.rb` and `workbook_list.rb` pure, as the plan asks |
 | MF-C3 | MF-01 | The elevator table is honeybee-ph's numbers for the cells ENERGY STAR fills, and no value for its NA cells | honeybee-ph fills the NA cells with a neighbour's number, which MF-D10 rejects. The guideline PDF was not downloaded; the cells match the saved v24.0.2 workbook's own table |
+| MF-C4 | MF-02 | The rooms section goes to version 4, not 2, and the set points section to 3 | The plan was written against an older rooms section; it was already at 3 when MF-02 began. The set points section carries the report's rows (MF-C5) |
+| MF-C5 | MF-02 | The report reads each Segment's loads from the set points section: its record's `multifamily` and the result rows `multifamily_loads` | The report reads only the Python result, and the set points section is already the one record per Segment that the report reads |
+| MF-C6 | MF-02 | A device record also carries `load`, and a Room `multifamily`, both written only in a Segment on Multifamily; conformance reads them | Conformance has to know which Rooms and devices are a multifamily Segment's. Writing them nowhere else leaves every one-unit Model's records as they were, apart from the two section versions |
+| MF-C7 | MF-02 | The two Space checks, no type and a type in a Dwelling's Zone, are given in a Segment on Multifamily only | A type counts nowhere else, so a warning elsewhere would ask for work that changes no number |
 
 ## Not settled
 

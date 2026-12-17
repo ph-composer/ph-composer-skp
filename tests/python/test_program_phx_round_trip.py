@@ -118,16 +118,18 @@ def test_the_five_journeys_read_back_occupancy_devices_ventilation_and_set_point
     assert (loads["nOcc"], int(tags(wufi["School"], "OccupantQuantityUserDef")[0])) == (7, 7)
     assert sorted(person["nOcc"] for person in loads["lPersZ"]) == pytest.approx([2.0, 7.5])
 
-    # Appliances: the default Set merged across the Apartments' Rooms by identifier, 1 + 2 of each; the interior
-    # lighting device once; none in the non-residential School.
+    # Appliances: the default Set merged across the Apartments' Rooms by identifier, 1 + 2 of each; none in the
+    # non-residential School. The House carries the interior lighting device; the Apartments' 3 units put them on the
+    # Multifamily method, so their three loads above 0 kWh stand for the four Phius single-family devices.
     devices = {name: re.findall(r"<Device index=\"\d+\">(.*?)</Device>", block, re.S) for name, block in wufi.items()}
     assert len(devices["House"]) == 9, "eight default devices and the interior lighting"
-    assert len(devices["Apartments"]) == 11, "the default eight, the Laundry's two and the interior lighting"
+    assert len(devices["Apartments"]) == 10, "the default five appliances, the Laundry's two and three loads"
     assert devices["School"] == []
     # The School's equipment is its Programs' watts alone: the Lab's Set is left out, so PHX adds no device Process.
     assert "Laundry" not in wufi["School"]
     quantities = sorted(int(tags(device, "Quantity")[0]) for device in devices["Apartments"])
-    assert quantities == sorted([3] * 8 + [1, 1, 1]), quantities
+    assert quantities == sorted([3] * 5 + [1, 1] + [1, 1, 1]), quantities
+    assert sorted(int(tags(device, "Type")[0]) for device in devices["Apartments"])[-3:] == [17, 17, 18]
 
     # Ventilation from each Room's Program: the Classroom's per person over 0.25 people/m² × 30 m², the Lab's six
     # air changes over its 60 m³, both in m³/h.
@@ -276,11 +278,32 @@ def test_one_air_change_reaches_metr_as_the_volume_ruby_gives_however_the_zone_i
     assert found == {case["name"]: pytest.approx(case["volume_m3"], rel=5e-3) for case in CASES}
 
 
+def single_family(value: dict[str, Any], segment: str) -> dict[str, Any]:
+    """The extraction with `segment` back on its Phius single-family devices, as the Single-family method exports it:
+    its rule ProgramTypes' Lighting carries the interior lighting device again, and its multifamily loads are gone."""
+    zones = {row["id"]: row for row in value["sections"]["ph_composer.zones.export.zones"]["records"]}
+    rooms = [room for room in records(value, "rooms") if zones[room["id"]]["building_segment"] == segment]
+    house = next(row for row in records(value, "program_types") if row["lighting"]["device"] is not None)
+    types = {room["program_type_id"] for room in rooms}
+    for row in records(value, "program_types"):
+        if row["id"] in types and row["id"] != row["program_id"]:
+            row["lighting"]["device"] = dict(house["lighting"]["device"], identifier=f"{row['id']}-lighting_interior")
+    for room in rooms:
+        room.pop("multifamily", None)
+        room.pop("plug_load_w", None)
+        room["devices"] = [device for device in room["devices"] if "load" not in device]
+    for point in records(value, "set_points"):
+        if point["name"] == segment:
+            point.pop("multifamily", None)
+    return value
+
+
 def test_the_interior_lighting_device_survives_whichever_room_comes_first() -> None:
     # PHX merges a Segment's Rooms; before 1.59.2 the merged Room kept only its first Room's Lighting, so the
     # Apartments lost the interior lighting device when a Room on a Program without the lighting rule came first
-    # (PH-Tools/PHX#171). Reversing the Rooms puts the Laundry, on a Program with no lighting rule, first.
-    result = run(extraction())
+    # (PH-Tools/PHX#171). Reversing the Rooms puts the Laundry, on a Program with no lighting rule, first. The
+    # Apartments are put back on the single-family devices, which carry that device.
+    result = run(single_family(extraction(), "Apartments"))
     model = json.loads(result["canonical_model"]["hbjson"])
     for rooms in (model["rooms"], list(reversed(model["rooms"]))):
         hbjson = json.dumps({**model, "rooms": rooms})
@@ -289,7 +312,7 @@ def test_the_interior_lighting_device_survives_whichever_room_comes_first() -> N
         block = wufi_variants(xml)["Apartments"]
         devices = re.findall(r"<Device index=\"\d+\">(.*?)</Device>", block, re.S)
         order = [room["display_name"] for room in rooms]
-        assert len(devices) == 11, order
+        assert len(devices) == 8, "the five appliances, the Laundry's two and the interior lighting"
         # WUFI-Passive's device type 14 is the interior lighting.
         assert [tags(device, "Type") for device in devices].count(["14"]) == 1, order
 
