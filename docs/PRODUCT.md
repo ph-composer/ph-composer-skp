@@ -258,7 +258,8 @@ Undo step.
 7. Choose **Split walls**. Below the line is Ground and above it Outdoors. Each piece keeps the wall's Assembly and
    data and has its own Face id, and Windows stay on the piece above. The notice offers **Select Ground walls**, so
    you can assign an Assembly for below grade next. SketchUp selects only inside the Group open for editing; if
-   some Ground walls are outside it, a notice says how many were not selected. One Undo puts everything back.
+   some Ground walls are outside it or cannot be resolved (for example, a duplicate Face or Zone id), a notice says
+   how many and why. One Undo puts everything back.
 
 When the grade changes, run it again. The pieces of each wall are joined and cut at the new line; the piece above
 keeps the Assembly and data it had, and the same below. A wall the grade no longer crosses is one Face again. The

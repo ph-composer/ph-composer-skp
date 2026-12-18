@@ -95,7 +95,7 @@ class ZoneGradeViewportTest < PhComposerTestCase
 
     outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
 
-    assert_equal({ "selected" => 4, "not_selected" => 0 }, outcome.fetch("value"))
+    assert_equal({ "selected" => 4, "not_selected" => 0, "unresolved" => 0 }, outcome.fetch("value"))
     selected = @model.selection.to_a.map { |face| Z::Faces::FACE_STORE.read(face) }
     assert_equal [%w[Wall Ground]], selected.map { |record| record.values_at("face_type", "boundary_condition") }.uniq
     assert(@model.selection.to_a.all? { |face| group.entities.to_a.include?(face) })
@@ -119,7 +119,7 @@ class ZoneGradeViewportTest < PhComposerTestCase
     outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
 
     assert_equal %w[refused target.not_found], stale.values_at("status", "code")
-    assert_equal({ "selected" => 3, "not_selected" => 0 }, outcome.fetch("value"))
+    assert_equal({ "selected" => 3, "not_selected" => 0, "unresolved" => 0 }, outcome.fetch("value"))
   end
 
   # SketchUp selects only in the context open for editing (context/SKETCHUP_HOST_BEHAVIOR.md): the Ground walls of
@@ -132,8 +132,51 @@ class ZoneGradeViewportTest < PhComposerTestCase
 
     outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
 
-    assert_equal({ "selected" => 4, "not_selected" => 4 }, outcome.fetch("value"))
+    assert_equal({ "selected" => 4, "not_selected" => 4, "unresolved" => 0 }, outcome.fetch("value"))
     assert(@model.selection.to_a.all? { |face| other.entities.to_a.include?(face) })
+  end
+
+  # A Ground wall whose Face reference does not resolve (for example, a Face id duplicated by a rectangle drawn inside
+  # a wall: context/SKETCHUP_HOST_BEHAVIOR.md, target.ambiguous) is counted in `unresolved`, apart from `not_selected`.
+  def test_select_ground_counts_unresolved_ground_walls_apart_from_not_selected
+    zone_a = box("A", 100, [0, 0, 4, 3])
+    other = box("B", 200, [10, 0, 14, 3])
+    split("grade" => { "height_m" => 1.0 })
+    target = zone_a.entities.to_a.grep(Sketchup::Face).find do |entity|
+      Z::Faces::FACE_STORE.read(entity)&.values_at("face_type", "boundary_condition") == %w[Wall Ground]
+    end
+    points = [[1, 0, 0.2], [2, 0, 0.2], [2, 0, 0.8], [1, 0, 0.8]].map { |point| metres(point) }
+    duplicate = Sketchup::Face.new(199, {}, :points => points)
+    Z::Faces::FACE_STORE.write(duplicate, Z::Faces::FACE_STORE.read(target))
+    Z::STAMP_STORE.write(duplicate, Z::STAMP_STORE.read(target))
+    zone_a.entities << duplicate
+
+    outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
+    assert_equal({ "selected" => 7, "not_selected" => 0, "unresolved" => 2 }, outcome.fetch("value"))
+    assert_equal 7, @model.selection.to_a.length
+    refute_includes @model.selection.to_a, target
+    refute_includes @model.selection.to_a, duplicate
+
+    @model.active_path = [other]
+    split_context = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
+    assert_equal({ "selected" => 4, "not_selected" => 3, "unresolved" => 2 }, split_context.fetch("value"))
+    assert(@model.selection.to_a.all? { |entity| other.entities.to_a.include?(entity) })
+
+    # A Zone whose Ground walls are all unresolved still reports them in `unresolved`, not 0 total.
+    zone_c = box("C", 300, [20, 0, 24, 3])
+    c_walls = zone_c.entities.to_a.grep(Sketchup::Face).select do |entity|
+      Z::Faces::FACE_STORE.read(entity)&.fetch("face_type") == "Wall"
+    end
+    c_walls.each_with_index do |wall, idx|
+      rewrite(wall, "boundary_condition" => "Ground") if idx < 2
+      rewrite(wall, "id" => Z::Faces::FACE_STORE.read(c_walls.first).fetch("id")) if idx == 1
+    end
+    @model.active_path = nil
+    c_ref = { "zone_id" => "zon_CCCCCCCCCCCC", "zone_path" => [300] }
+    all_unresolved = view("ph_composer.zones.grade.select_ground",
+                          "grade" => { "height_m" => 0.0 }, "zones" => [c_ref])
+    assert_equal({ "selected" => 0, "not_selected" => 0, "unresolved" => 2 }, all_unresolved.fetch("value"))
+    assert_empty @model.selection.to_a
   end
 
   private

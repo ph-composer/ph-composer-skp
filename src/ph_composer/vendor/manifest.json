@@ -656,9 +656,9 @@
       "sha256": "c8fe0ca46cb8d2c06be714fb1940c1a80c938621f38ff91fe8642aa328a7d2c7"
     },
     "html/features/zones/grade_split.js": {
-      "bytes": 21469,
+      "bytes": 22169,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bcff4373711b5cb545932dc15815e4c084b9f9909691a4752a11877bccdaa6c3"
+      "sha256": "98d7c0b1a8c03e29cb250cb33a8aa19da08cd8d295f685f51770dd86ee8c6f73"
     },
     "html/features/zones/option_dialog.js": {
       "bytes": 16559,

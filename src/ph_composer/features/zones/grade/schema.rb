@@ -36,7 +36,8 @@ module PhComposer
         }).freeze
         SELECT_RESULT = Shapes.object({
           "selected" => Shapes::COUNT.merge("description" => "Ground walls selected."),
-          "not_selected" => Shapes::COUNT.merge("description" => "Ground walls outside the open context.")
+          "not_selected" => Shapes::COUNT.merge("description" => "Ground walls outside the open context."),
+          "unresolved" => Shapes::COUNT.merge("description" => "Ground walls whose Face reference did not resolve.")
         }).freeze
         SELECTION_RESULT = Shapes.object({
           "surface" => { "type" => "array", "items" => PATH,

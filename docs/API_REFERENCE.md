@@ -138164,7 +138164,8 @@ Result:
   "additionalProperties": false,
   "required": [
     "selected",
-    "not_selected"
+    "not_selected",
+    "unresolved"
   ],
   "properties": {
     "selected": {
@@ -138176,6 +138177,11 @@ Result:
       "type": "integer",
       "minimum": 0,
       "description": "Ground walls outside the open context."
+    },
+    "unresolved": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Ground walls whose Face reference did not resolve."
     }
   }
 }
@@ -143691,3 +143697,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.171 | 2026-12-17 | Ventilator records remove has_summer_bypass (retired on read, refused on write) and mechanical.export.ventilation (version 2) drops has_summer_bypass and summer_bypass_entered; PHX 1.61.28 derives WUFI NoSummerBypass and METr noSByP from the Building Segment's summer_bypass_mode instead (honeybee-ph 1.33.91). |
 | 1.172 | 2026-12-18 | ph_composer.windows.units.list and .all add offsets (x_m and y_m in the host Face's placement frame for each Window's own anchor, or null when unhosted, missing its Type or off the Face's plane), and ph_composer.windows.units.detail accepts path ["offsets"]. |
 | 1.173 | 2026-12-18 | ph_composer.piping.pipes.assign and pipe_tool.choose take optional tap_name on twig pipes, ph_composer.piping.pipes.set_tap sets or clears tap_name on explicit twig Edges, named twigs and sole-twig branches take the tap name (with T on the twig), and conflicting edge names in one twig emit piping.tap_name_mixed. |
+| 1.174 | 2026-12-18 | ph_composer.zones.grade.select_ground counts walls whose Face reference did not resolve in unresolved, apart from not_selected. |
