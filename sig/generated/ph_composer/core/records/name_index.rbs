@@ -1,0 +1,65 @@
+# Generated from src/ph_composer/core/records/name_index.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # The records of each kind by name as one change set leaves them, for Engine#named. The stored records are
+    # written only by Engine#apply, so for one change set they are read and checked once. The change set's own
+    # writes of a kind are folded in as they are staged (ChangeSet#writes_of), and read again whole only after a
+    # `restage` replaced one. With no change set, nothing is kept between calls.
+    class NameIndex
+      # What the change set stages of one kind, as far as `seen` of its writes: each id's name key (nil for a
+      # delete), the rows by name key, and the refusal of each write whose record fails its check.
+      class Staged < Struct[Integer | Hash[String, String?] | Hash[String, Hash[String, Hash[String, String]]] | Hash[String, CodedError]]
+        attr_accessor seen(): Integer
+
+        attr_accessor restages(): Integer
+
+        attr_accessor keys(): Hash[String, String?]
+
+        attr_accessor rows(): Hash[String, Hash[String, Hash[String, String]]]
+
+        attr_accessor refusals(): Hash[String, CodedError]
+
+        def self.new: (?Integer seen, ?Integer restages, ?Hash[String, String?] keys, ?Hash[String, Hash[String, Hash[String, String]]] rows, ?Hash[String, CodedError] refusals) -> instance
+                    | (?seen: Integer, ?restages: Integer, ?keys: Hash[String, String?], ?rows: Hash[String, Hash[String, Hash[String, String]]], ?refusals: Hash[String, CodedError]) -> instance
+      end
+
+      @stored: Hash[String, [ Hash[String, Array[Hash[String, String]]], Array[[ String, CodedError ]] ]]
+
+      @staged: Hash[String, Staged]
+
+      attr_reader change_set: ChangeSet?
+
+      # @rbs (ChangeSet? change_set) -> void
+      def initialize: (ChangeSet? change_set) -> void
+
+      # Frozen rows of `id` and `name`, each record of `kind` holding `name` by Names.key. `ids` lists the stored
+      # records, `read` reads one and `check` checks one as Engine#find does, raising its refusal. A record that
+      # fails refuses here, a stored one unless the change set stages it again, as a read through the change set
+      # would see; with `skip_unreadable` it is left out instead.
+      #
+      # @rbs (RecordKind kind, String name, ids: Proc, read: Proc, check: Proc,
+      #       ?skip_unreadable: bool) -> Array[Hash[String, String]]
+      def named: (RecordKind kind, String name, ids: Proc, read: Proc, check: Proc, ?skip_unreadable: bool) -> Array[Hash[String, String]]
+
+      private
+
+      # The Staged of `kind_id`, brought up to date with the writes staged since it was last read.
+      #
+      # @rbs (String kind_id, Proc check) -> Staged
+      def staged: (String kind_id, Proc check) -> Staged
+
+      # @rbs (Staged state, ChangeSet::Write write, Proc check) -> untyped
+      def add: (Staged state, ChangeSet::Write write, Proc check) -> untyped
+
+      # [the stored records that pass `check`, as rows by name key; [id, refusal] for each that does not].
+      #
+      # @rbs (Array[String] ids, Proc read, Proc check)
+      #   -> [Hash[String, Array[Hash[String, String]]], Array[[String, CodedError]]]
+      def stored: (Array[String] ids, Proc read, Proc check) -> [ Hash[String, Array[Hash[String, String]]], Array[[ String, CodedError ]] ]
+
+      # @rbs (Hash[String, untyped] record) -> Hash[String, String]
+      def row: (Hash[String, untyped] record) -> Hash[String, String]
+    end
+  end
+end

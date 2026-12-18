@@ -1,0 +1,62 @@
+# Generated from src/ph_composer/core/records/descriptor.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # What one record kind is, whoever stores it: its values schema, its identity field, how one
+    # occurrence of it is named, and which of its fields name other records. A catalog kind
+    # (record_kind.rb) and an entity-owned reference target (reference_target.rb) each publish one,
+    # so discovery, validation and the incoming-reference scan read one shape for both. Describing
+    # a kind grants no authority to create or delete what stores it.
+    class Descriptor
+      IDENTITY_FIELD: String
+
+      ANY_OBJECT: Hash[String, untyped]
+
+      attr_reader kind: String
+
+      attr_reader label: String
+
+      attr_reader schema_version: Integer?
+
+      attr_reader values_schema: Hash[String, untyped]
+
+      attr_reader occurrence_schema: Hash[String, untyped]?
+
+      attr_reader references: Array[Reference]
+
+      attr_reader parts: Array[Part]
+
+      attr_reader home: untyped
+
+      # `references` are Records::Reference declarations over top-level or nested record fields. `occurrence_schema`
+      # is nil for a catalog kind, whose records are named by id alone. `parts` are a catalog kind's
+      # Records::Part declarations. The descriptor keeps frozen copies; `view_schema`, `patch_schema` and
+      # `to_h` hand out editable ones.
+      #
+      # @rbs (kind: String, label: String, ?schema_version: Integer?, ?values_schema: Hash[String, untyped],
+      #       ?occurrence_schema: Hash[String, untyped]?, ?references: Array[Reference], ?parts: Array[Part],
+      #       ?home: untyped) -> void
+      def initialize: (kind: String, label: String, ?schema_version: Integer?, ?values_schema: Hash[String, untyped], ?occurrence_schema: Hash[String, untyped]?, ?references: Array[Reference], ?parts: Array[Part], ?home: untyped) -> void
+
+      # [[target_kind, id], ...] for every core reference `record` holds.
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[[String, String]]
+      def referenced_targets: (Hash[String, untyped] record) -> Array[[ String, String ]]
+
+      # One stored record as a read returns it: identity, values and the two metadata maps.
+      #
+      # @rbs () -> Hash[String, untyped]
+      def view_schema: () -> Hash[String, untyped]
+
+      # A partial change to the values: every field optional, and an explicit null removes one.
+      #
+      # @rbs () -> Hash[String, untyped]
+      def patch_schema: () -> Hash[String, untyped]
+
+      # The public, plain-JSON form discovery publishes.
+      #
+      # @rbs () -> Hash[String, untyped]
+      def to_h: () -> Hash[String, untyped]
+    end
+  end
+end

@@ -1,0 +1,105 @@
+# Generated from src/ph_composer/core/occurrence_path.rb with RBS::Inline
+
+module PhComposer
+  # The read-only walk of a root-to-container path, through Groups and components alike, for reads that
+  # list what is inside one container without the user selecting it (context/AGENT_INTERFACE.md, "Model
+  # context"). It reports what a write resolver refuses (a lock, a hidden step, storage another placement
+  # shares) instead of refusing it, so a read can say why an action would. It names no feature.
+  module OccurrencePath
+    # One resolved container: `instances` are the Groups and components along the path, outermost first;
+    # `entities` the collection the last one holds, or the Model's at the root; `transform` maps that
+    # collection's contents to world coordinates, composed once from the root, which gives world positions
+    # whether or not a context is open (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts").
+    # `locked`, `hidden` and `shared` are true when any step along the path is.
+    class Resolved < Data
+      attr_reader path(): Array[Integer]
+
+      attr_reader instances(): Array[Sketchup::Group | Sketchup::ComponentInstance]
+
+      attr_reader entities(): Sketchup::Entities
+
+      attr_reader transform(): Geom::Transformation
+
+      attr_reader locked(): bool
+
+      attr_reader hidden(): bool
+
+      attr_reader shared(): bool
+
+      def self.new: (Array[Integer] path, Array[Sketchup::Group | Sketchup::ComponentInstance] instances, Sketchup::Entities entities, Geom::Transformation transform, bool locked, bool hidden, bool shared) -> instance
+                  | (path: Array[Integer], instances: Array[Sketchup::Group | Sketchup::ComponentInstance], entities: Sketchup::Entities, transform: Geom::Transformation, locked: bool, hidden: bool, shared: bool) -> instance
+
+      def self.members: () -> [ :path, :instances, :entities, :transform, :locked, :hidden, :shared ]
+
+      def members: () -> [ :path, :instances, :entities, :transform, :locked, :hidden, :shared ]
+    end
+
+    # A native name longer than this many characters is cut in a candidate or inventory row, which names the
+    # field in `truncated`: SketchUp bounds no name, and a row must fit the agent reply budget. 256 characters
+    # are at most 1 KiB of UTF-8.
+    NAME_CHARACTERS: Integer
+
+    # One read's lookup of a collection's children. SketchUp can look up an id without enumerating
+    # the collection. The native result still has to belong to this parent, since a path through
+    # shared component storage names an occurrence, not just its leaf's id.
+    class Lookup
+      @model: Sketchup::Model
+
+      @by_id: Hash[Integer, Sketchup::Entity?]
+
+      @by_collection: Hash[Sketchup::Entities, Hash[Integer, Array[Sketchup::Drawingelement]]]
+
+      # @rbs (Sketchup::Model model) -> void
+      def initialize: (Sketchup::Model model) -> void
+
+      # @rbs (Sketchup::Entities entities, Integer id) -> Array[Sketchup::Entity]
+      def matching: (Sketchup::Entities entities, Integer id) -> Array[Sketchup::Entity]
+    end
+
+    # @rbs (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path) -> Resolved
+    def self?.resolve: (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path) -> Resolved
+
+    # @rbs (Scope | Sketchup::Model scope_or_model) -> Sketchup::Entities
+    def self?.root_entities: (Scope | Sketchup::Model scope_or_model) -> Sketchup::Entities
+
+    # Resolves a root-to-entity persistent-id path without raising, returning `[entity, ...]` or nil when any
+    # step is missing or repeated.
+    #
+    # @rbs (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path, ?lookup: Lookup?)
+    #   -> Array[Sketchup::Entity]?
+    def self?.along: (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path, ?lookup: Lookup?) -> Array[Sketchup::Entity]?
+
+    # @rbs (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path,
+    #       ?lookup: Lookup?) -> Sketchup::Entity?
+    def self?.entity_at: (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path, ?lookup: Lookup?) -> Sketchup::Entity?
+
+    # @rbs (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path,
+    #       ?lookup: Lookup?) -> Sketchup::Entities?
+    def self?.collection_at: (Scope | Sketchup::Model scope_or_model, Array[Integer | String] path, ?lookup: Lookup?) -> Sketchup::Entities?
+
+    # @rbs (untyped value) -> Array[Integer]
+    def self?.integer_path: (untyped value) -> Array[Integer]
+
+    # A Group's or component's contents; nil for anything that holds nothing.
+    #
+    # @rbs (Sketchup::Entity entity) -> Sketchup::Entities?
+    def self?.contents: (Sketchup::Entity entity) -> Sketchup::Entities?
+
+    # `fields` (name => text) with each text longer than NAME_CHARACTERS cut, and `truncated` naming the cut
+    # fields; no `truncated` key when nothing was cut.
+    #
+    # @rbs (Hash[String, untyped] fields) -> Hash[String, untyped]
+    def self?.bounded_names: (Hash[String, untyped] fields) -> Hash[String, untyped]
+
+    # Hidden itself, or on a tag that is hidden, or in a hidden tag folder.
+    #
+    # @rbs (Sketchup::Drawingelement entity) -> bool
+    def self?.hidden?: (Sketchup::Drawingelement entity) -> bool
+
+    # Component storage, or a Group whose definition another Group shares: what is inside it is drawn by every
+    # placement, so a write to one occurrence would reach the others.
+    #
+    # @rbs (Sketchup::Drawingelement entity) -> bool
+    def self?.shared?: (Sketchup::Drawingelement entity) -> bool
+  end
+end

@@ -1,0 +1,92 @@
+# Generated from src/ph_composer/core/records/metadata.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # The metadata rules every stored record follows, catalog or entity-owned (context/CONTRACTS.md,
+    # "Records and extension data"): whole-map `user_data` replacement, installed payload replacement
+    # under the envelope statuses, the status map a read reports, and the pre-image check an entity
+    # owner's metadata action makes. Pure: detached records in, detached records or a CodedError out.
+    module Metadata
+      # The most top-level keys a report of a discarded map lists, and the most discarded maps it lists.
+      REPORT_LIMIT: Integer
+
+      # The most bytes a discard report's rows serialize to, so a delete or merge result and its outcome
+      # envelope fit one agent reply (Pages::REPLY_BYTES).
+      REPORT_BYTES: Integer
+
+      # What an operation reports of one `user_data` map it discards, such as a repaired Edge's: the
+      # first REPORT_LIMIT top-level keys in sorted order, each cut to OccurrencePath::NAME_CHARACTERS, and
+      # how many the map holds.
+      #
+      # @rbs (untyped map) -> Hash[String, untyped]
+      def self?.discarded_keys: (untyped map) -> Hash[String, untyped]
+
+      # What removing `records` of `kind` discards, for a merge or delete result (D-UD-5): each record, then
+      # each of its declared parts (Records::Part), whose map was not empty, in the order given, by `id` and,
+      # for a part, `part_ids`, as `discard_report` bounds them. Undo brings them back.
+      #
+      # @rbs (Descriptor | RecordKind kind, Array[Hash[String, untyped]] records) -> Hash[String, untyped]
+      def self?.removed_user_data: (Descriptor | RecordKind kind, Array[Hash[String, untyped]] records) -> Hash[String, untyped]
+
+      # The report every delete and merge makes of the non-empty maps it discards, given as [address, map]
+      # pairs in report order: removed_user_data lists the first REPORT_LIMIT, each by its address and key
+      # total, then fills in their sorted top-level keys, the first REPORT_LIMIT of each cut to
+      # OccurrencePath::NAME_CHARACTERS, in row order until the rows reach REPORT_BYTES; removed_user_data_total
+      # counts them all, and removed_user_data_truncated says whether a map or a key was left out.
+      #
+      # @rbs (Array[[Hash[String, untyped], Hash[String, untyped]]] addressed) -> Hash[String, untyped]
+      def self?.discard_report: (Array[[ Hash[String, untyped], Hash[String, untyped] ]] addressed) -> Hash[String, untyped]
+
+      # Adds each row's keys from its map, in row order, while the rows stay within REPORT_BYTES.
+      #
+      # @rbs (Array[Hash[String, untyped]] rows, Array[Hash[String, untyped]] maps, Integer used) -> void
+      def self?.fill_keys: (Array[Hash[String, untyped]] rows, Array[Hash[String, untyped]] maps, Integer used) -> void
+
+      # Each envelope's status against what is installed (Extension::STATUSES), by namespace.
+      #
+      # @rbs (Hash[String, untyped] record, Catalog catalog) -> Hash[String, String]
+      def self?.status_map: (Hash[String, untyped] record, Catalog catalog) -> Hash[String, String]
+
+      # The record after the update. Keys the update does not name are untouched, so a legacy record
+      # without user_data stays without it; a record stored without a map reads it as empty, so clearing
+      # that map leaves it absent and the update changes nothing.
+      #
+      # @rbs (Hash[String, untyped] record, Catalog catalog, ?user_data: untyped,
+      #       ?extension_payloads: Hash[String, untyped]) -> Hash[String, untyped]
+      def self?.updated: (Hash[String, untyped] record, Catalog catalog, ?user_data: untyped, ?extension_payloads: Hash[String, untyped]) -> Hash[String, untyped]
+
+      # Refuses target.changed unless the stored metadata is what the caller last read, absent maps
+      # reading as empty.
+      #
+      # @rbs (Hash[String, untyped] record, Hash[String, untyped] expected, String label) -> void
+      def self?.check_expected!: (Hash[String, untyped] record, Hash[String, untyped] expected, String label) -> void
+
+      # The batch an owner's update_metadata action takes, one entry per reference: identical repeats
+      # collapse; an entry naming nothing to write, or two entries naming one target differently, refuse.
+      #
+      # @rbs (Array[Hash[String, untyped]] updates) -> Array[Hash[String, untyped]]
+      def self?.distinct_updates: (Array[Hash[String, untyped]] updates) -> Array[Hash[String, untyped]]
+
+      # One target's record after its update: the pre-image checked against `stored`, what the caller
+      # read; the maps written onto `record`, the record as the proposal already leaves it (an owner
+      # repair staged earlier in the same action may have changed it); and every record a written
+      # payload names resolved, through `reference_plan` when the proposal changes identities, and in
+      # `change_set` when the caller holds the raw engine (a record staged earlier in the same proposal
+      # counts). Equal to `record` when the update writes what is already there.
+      #
+      # @rbs (Engine engine, Catalog catalog, Hash[String, untyped] record, Hash[String, untyped] update, String label,
+      #       ?stored: Hash[String, untyped], ?reference_plan: ReferencePlan?,
+      #       ?change_set: ChangeSet?) -> Hash[String, untyped]
+      def self?.planned: (Engine engine, Catalog catalog, Hash[String, untyped] record, Hash[String, untyped] update, String label, ?stored: Hash[String, untyped], ?reference_plan: ReferencePlan?, ?change_set: ChangeSet?) -> Hash[String, untyped]
+
+      # @rbs (untyped user_data) -> Hash[String, untyped]
+      def self?.checked_user_data: (untyped user_data) -> Hash[String, untyped]
+
+      # @rbs (Hash[String, untyped] record, String namespace, untyped payload, Catalog catalog) -> untyped
+      def self?.set_extension_payload: (Hash[String, untyped] record, String namespace, untyped payload, Catalog catalog) -> untyped
+
+      # @rbs (String namespace, String id, String status) -> bot
+      def self?.refuse_extension!: (String namespace, String id, String status) -> bot
+    end
+  end
+end

@@ -1,24 +1,59 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 module PhComposer
   module Records
     # A detached, typed occurrence. Keys identify storage occurrences, not UUIDs: two copied
     # entities can have the same UUID while occupying different paths.
-    ReferenceEntry = Data.define(:kind, :key, :record, :version_id, :version_name, :opaque) do
+    #
+    # @rbs skip
+    ReferenceEntry = Data.define(:kind, :key, :record, :version_id, :version_name, :opaque)
+
+    # @rbs!
+    #   class ReferenceEntry < Data
+    #     attr_reader kind: String
+    #     attr_reader key: untyped
+    #     attr_reader record: Hash[String, untyped]
+    #     attr_reader version_id: String?
+    #     attr_reader version_name: String?
+    #     attr_reader opaque: untyped
+    #     def self.new: (kind: String, key: untyped, record: Hash[String, untyped],
+    #                    ?version_id: String?, ?version_name: String?, ?opaque: untyped) -> instance
+    #     def with: (?kind: String, ?key: untyped, ?record: Hash[String, untyped],
+    #                ?version_id: String?, ?version_name: String?, ?opaque: untyped) -> instance
+    #     def self.members: () -> [:kind, :key, :record, :version_id, :version_name, :opaque]
+    #     def members: () -> [:kind, :key, :record, :version_id, :version_name, :opaque]
+    #   end
+
+    class ReferenceEntry
+      # @rbs (kind: String, key: untyped, record: Hash[String, untyped],
+      #       ?version_id: String?, ?version_name: String?, ?opaque: untyped) -> void
       def initialize(kind:, key:, record:, version_id: nil, version_name: nil, opaque: nil)
-        super(:kind => kind, :key => key, :record => record,
-              :version_id => version_id, :version_name => version_name, :opaque => opaque)
+        super(:kind => kind, :key => key, :record => record, # steep:ignore UnexpectedKeywordArgument
+              :version_id => version_id, :version_name => version_name, # steep:ignore UnexpectedKeywordArgument
+              :opaque => opaque) # steep:ignore UnexpectedKeywordArgument
       end
     end
 
     # Removal names an existing storage occurrence and its complete expected record, never a
     # nil-record tombstone or a UUID-wide exclusion that could hide another copied occurrence.
-    ReferenceRemoval = Data.define(:kind, :key, :before)
+    ReferenceRemoval = Data.define(
+      :kind, #: String
+      :key, #: untyped
+      :before #: Hash[String, untyped]
+    )
 
     # One live entity a reference target's `locate:` found: the entity, the collection holding it,
     # the accumulated parent-to-world transform and the persistent-id path of its parent. A caller
     # may read its geometry and glue to it; writes to its records stay with the owner.
-    LocatedEntity = Data.define(:kind, :reference, :entity, :entities, :transform, :parent_path)
+    LocatedEntity = Data.define(
+      :kind, #: String
+      :reference, #: untyped
+      :entity, #: Sketchup::Entity
+      :entities, #: Sketchup::Entities
+      :transform, #: Geom::Transformation
+      :parent_path #: Array[Integer]
+    )
 
     # A feature's read-only reference inventory. The provider returns ReferenceEntry values;
     # validation is pure and returns findings. Neither this contract nor the Engine exposes CRUD
@@ -36,8 +71,21 @@ module PhComposer
     # true (only permitted for `home: :version`), `records:`, `locate:` and `locate_index:` receive `Scope`;
     # otherwise (`scoped: false`, the default) they receive `Sketchup::Model` for extension compatibility.
     class ReferenceTarget
-      attr_reader :id, :label, :provider, :validator, :descriptor, :home, :scoped
+      # @rbs!
+      #   @resolver: untyped
+      #   @index_builder: untyped
 
+      attr_reader :id #: String
+      attr_reader :label #: String
+      attr_reader :provider #: untyped
+      attr_reader :validator #: untyped
+      attr_reader :descriptor #: Descriptor
+      attr_reader :home #: Symbol
+      attr_reader :scoped #: bool
+
+      # @rbs (id: String, label: String, records: untyped, validate: untyped, ?schema_version: Integer?,
+      #       ?values: Hash[String, untyped], ?occurrence: Hash[String, untyped]?, ?references: Array[Reference],
+      #       ?locate: untyped, ?locate_index: untyped, ?home: Symbol, ?scoped: bool) -> void
       def initialize(id:, label:, records:, validate:, schema_version: nil, values: Descriptor::ANY_OBJECT,
                      occurrence: nil, references: [], locate: nil, locate_index: nil, home: :version,
                      scoped: false)
@@ -54,6 +102,7 @@ module PhComposer
                                      :references => references)
       end
 
+      # @rbs (Scope | Sketchup::Model scope_or_model) -> Array[ReferenceEntry]
       def entries(scope_or_model)
         provider.call(target_argument(scope_or_model)).map do |entry|
           unless entry.is_a?(ReferenceEntry) && entry.kind == id && entry.key && entry.record.is_a?(Hash)
@@ -66,19 +115,25 @@ module PhComposer
         end
       end
 
+      # @rbs () -> bool
       def locatable?
         !@resolver.nil?
       end
 
+      # @rbs () -> Array[String]
       def declaration_problems
         @home == :model && @scoped ? ["cannot declare scoped: true with home: :model"] : []
       end
 
       # The owner's read-phase index for `scope_or_model`, or nil when the owner declares none.
+      #
+      # @rbs (Scope | Sketchup::Model scope_or_model) -> untyped
       def locate_index(scope_or_model)
         @index_builder&.call(target_argument(scope_or_model))
       end
 
+      # @rbs (Scope | Sketchup::Model scope_or_model, untyped reference, mutable: bool,
+      #       ?index: untyped) -> LocatedEntity
       def locate(scope_or_model, reference, mutable:, index: nil)
         raise InternalError, "#{id} declares no locate." unless locatable?
 
@@ -94,6 +149,7 @@ module PhComposer
 
       private
 
+      # @rbs (Scope | Sketchup::Model scope_or_model) -> (Scope | Sketchup::Model)
       def target_argument(scope_or_model)
         return Scope.coerce(scope_or_model) if @scoped && @home != :model
 
@@ -105,8 +161,10 @@ module PhComposer
     # and expected removed records are checked through their feature's pure validator.
     # This is a final-state projection, never a whitelist of arbitrary mapped UUID strings.
     class ReferencePlan
-      attr_reader :entries, :removals
+      attr_reader :entries #: Array[ReferenceEntry]
+      attr_reader :removals #: Array[ReferenceRemoval]
 
+      # @rbs (entries: Array[ReferenceEntry], ?removals: Array[ReferenceRemoval]) -> void
       def initialize(entries:, removals: [])
         valid_entries = entries.all? { |entry| entry.is_a?(ReferenceEntry) && entry.key && entry.record.is_a?(Hash) }
         valid_removals = removals.all? do |removal|
@@ -129,6 +187,7 @@ module PhComposer
         end.freeze
       end
 
+      # @rbs (Array[ReferenceEntry] stored) -> Array[ReferenceEntry]
       def project(stored)
         removals.each { |removal| check_removal!(removal, stored) }
         replaced = (entries + removals).map { |entry| [entry.kind, entry.key] }
@@ -137,6 +196,7 @@ module PhComposer
 
       private
 
+      # @rbs (ReferenceRemoval removal, Array[ReferenceEntry] stored) -> void
       def check_removal!(removal, stored)
         matches = stored.select { |entry| entry.kind == removal.kind && entry.key == removal.key }
         detail = { "target_kind" => removal.kind, "key" => DeepCopy.call(removal.key) }
@@ -146,7 +206,9 @@ module PhComposer
         if matches.length > 1
           raise CodedError.new("target.ambiguous", "The planned removed occurrence is not unique.", detail)
         end
-        return if matches.first.record == removal.before
+
+        first_match = matches.first
+        return if first_match && first_match.record == removal.before
 
         raise CodedError.new("target.changed", "The planned removed occurrence has changed.", detail)
       end

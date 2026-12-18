@@ -1,0 +1,104 @@
+# Generated from src/ph_composer/core/records/reference_resolution.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    class Engine
+      # Finds exactly one typed target in the proposed final state. Reads are detached and never
+      # repair. A plan replaces exact occurrences so copied UUIDs cannot hide live ambiguity.
+      #
+      # @rbs (String kind_id, String id, ?reference_plan: ReferencePlan?, ?change_set: ChangeSet?) -> ReferenceEntry
+      def resolve_reference: (String kind_id, String id, ?reference_plan: ReferencePlan?, ?change_set: ChangeSet?) -> ReferenceEntry
+
+      # Every declared incoming reference: core references each kind's descriptor declares, catalog
+      # and entity-owned alike, and readable envelopes from unavailable extensions.
+      # When identity disappears an opaque/invalid envelope cannot prove that its payload is safe.
+      #
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?, ?removing: bool,
+      #       ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
+      def incoming_references: (String kind_id, String id, ?change_set: ChangeSet?, ?removing: bool, ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
+
+      # How many records name each of `targets` (`[kind_id, id]` pairs), by the kind of the record naming it, in
+      # one pass over the entries incoming_references reads for each target's home: `{ [kind_id, id] => { kind =>
+      # count } }`, a target no record names left out. A record naming a target twice counts once. Envelopes that
+      # cannot be read are skipped, as a read skips them.
+      #
+      # @rbs (Array[[String, String]] targets) -> Hash[[String, String], Hash[String, Integer]]
+      def reference_counts: (Array[[ String, String ]] targets) -> Hash[[ String, String ], Hash[String, Integer]]
+
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?, ?removing: bool,
+      #       ?reference_plan: ReferencePlan?, ?exclude: Array[[String, untyped]]) -> Array[ReferenceEntry]
+      def version_incoming_references: (String kind_id, String id, ?change_set: ChangeSet?, ?removing: bool, ?reference_plan: ReferencePlan?, ?exclude: Array[[ String, untyped ]]) -> Array[ReferenceEntry]
+
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?, ?reference_plan: ReferencePlan?) -> void
+      def check_identity_removal!: (String kind_id, String id, ?change_set: ChangeSet?, ?reference_plan: ReferencePlan?) -> void
+
+      private
+
+      # @rbs (ReferenceEntry entry) -> String
+      def reference_identity: (ReferenceEntry entry) -> String
+
+      # Checks all version holders (including unreadable version marks whose entity dictionaries may still hold
+      # references) for `:version` RecordKinds, and scans `:version` ReferenceTargets once across the Model so
+      # root/outside-version survivors after an explode are still checked and `reference_plan` projects once.
+      # When Model version metadata is unreadable, also scans Model root holders for leftover `:version` records.
+      #
+      # @rbs (?change_set: ChangeSet?, ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
+      def file_reference_entries: (?change_set: ChangeSet?, ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
+
+      # @rbs (?change_set: ChangeSet?) -> Array[ReferenceEntry]
+      def model_home_entries: (?change_set: ChangeSet?) -> Array[ReferenceEntry]
+
+      # @rbs (Array[untyped] version_entries, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
+      def all_version_kind_entries: (Array[untyped] version_entries, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
+
+      # @rbs (Array[RecordKind] kinds, Sketchup::Entity | Sketchup::Model holder, version_key: untyped,
+      #       ?version_id: String?, ?version_label: String?, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
+      def version_kind_entries: (Array[RecordKind] kinds, Sketchup::Entity | Sketchup::Model holder, version_key: untyped, ?version_id: String?, ?version_label: String?, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
+
+      # @rbs () -> Array[ReferenceEntry]
+      def version_target_entries: () -> Array[ReferenceEntry]
+
+      # @rbs (Array[ReferenceEntry] entries, Array[untyped] version_entries) -> Array[ReferenceEntry]
+      def attribute_target_versions: (Array[ReferenceEntry] entries, Array[untyped] version_entries) -> Array[ReferenceEntry]
+
+      # @rbs (untyped holder) -> String?
+      def entity_name: (untyped holder) -> String?
+
+      # @rbs () -> bool
+      def version_state_unreadable?: () -> bool
+
+      # @rbs (RecordKind kind, (Sketchup::Entity | Sketchup::Model)? holder, String id) -> Hash[String, untyped]?
+      def read_holder: (RecordKind kind, (Sketchup::Entity | Sketchup::Model)? holder, String id) -> Hash[String, untyped]?
+
+      # @rbs (Array[ReferenceEntry] entries, String kind_id, String id, removing: bool) -> Array[ReferenceEntry]
+      def match_incoming_references: (Array[ReferenceEntry] entries, String kind_id, String id, removing: bool) -> Array[ReferenceEntry]
+
+      # @rbs (ReferenceEntry entry) -> CodedError
+      def unreadable_opaque_entry_error: (ReferenceEntry entry) -> CodedError
+
+      # @rbs (ReferenceEntry entry, Hash[String, untyped] record, removing: bool) -> Array[[String, String]]
+      def validated_extension_targets: (ReferenceEntry entry, Hash[String, untyped] record, removing: bool) -> Array[[ String, String ]]
+
+      # @rbs (ReferenceEntry entry, Hash[String, untyped] record, Hash[String, untyped] ext_data) -> void
+      def validate_removing_extension_envelopes!: (ReferenceEntry entry, Hash[String, untyped] record, Hash[String, untyped] ext_data) -> void
+
+      # @rbs (ReferenceEntry entry, Hash[String, untyped] record) -> CodedError
+      def unreadable_extension_data_error: (ReferenceEntry entry, Hash[String, untyped] record) -> CodedError
+
+      # @rbs (?change_set: ChangeSet?) -> Array[ReferenceEntry]
+      def all_reference_entries: (?change_set: ChangeSet?) -> Array[ReferenceEntry]
+
+      # @rbs (?change_set: ChangeSet?) -> Array[ReferenceEntry]
+      def all_version_scope_entries: (?change_set: ChangeSet?) -> Array[ReferenceEntry]
+
+      # @rbs (String kind_id, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
+      def reference_entries: (String kind_id, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
+
+      # @rbs (ReferenceEntry entry) -> Array[String]
+      def reference_problems: (ReferenceEntry entry) -> Array[String]
+
+      # @rbs (ReferencePlan plan) -> void
+      def validate_reference_plan!: (ReferencePlan plan) -> void
+    end
+  end
+end

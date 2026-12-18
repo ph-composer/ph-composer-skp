@@ -1,0 +1,101 @@
+# Generated from src/ph_composer/core/records/projected_engine.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # The engine's read surface as the records will stand once a change set applies, for code that
+    # joins another caller's proposal (a library kind owner's callback). Reads go through the change
+    # set: a staged create is found, a staged delete is gone. Proposals are accepted only into that
+    # change set and only for `writable_kinds`; any other write refuses the whole change set with
+    # `refusal_code`. It never applies a change set; the dispatcher's engine does. It does not migrate
+    # extension payloads. `projected` derives a further projection from the same root engine for the
+    # same change set, which is how a participant delegates to a kind owner's callback.
+    class ProjectedEngine
+      @engine: Engine
+
+      @change_set: ChangeSet?
+
+      @writable_kinds: Array[String]
+
+      @refusal_code: String
+
+      # @rbs (Engine engine, ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> void
+      def initialize: (Engine engine, ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> void
+
+      # `change_set`, accepted so an owner's operation reads the same way under either engine, must be the one
+      # this projection reads through.
+      #
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?) -> Hash[String, untyped]
+      def find: (String kind_id, String id, ?change_set: ChangeSet?) -> Hash[String, untyped]
+
+      # @rbs (String kind_id) -> Array[String]
+      def ids: (String kind_id) -> Array[String]
+
+      # @rbs (String kind_id, String name,
+      #       ?change_set: ChangeSet?, ?skip_unreadable: bool) -> Array[Hash[String, String]]
+      def named: (String kind_id, String name, ?change_set: ChangeSet?, ?skip_unreadable: bool) -> Array[Hash[String, String]]
+
+      # @rbs (String kind_id, String id) -> Hash[String, untyped]?
+      def raw_read: (String kind_id, String id) -> Hash[String, untyped]?
+
+      # @rbs () -> Scope
+      def scope: () -> Scope
+
+      # @rbs () -> Sketchup::Model
+      def model: () -> Sketchup::Model
+
+      # The root engine's id source, which HandlerRequest#with gives the engine it makes for another scope, as a
+      # Window Type replaced from a library reads its placed Windows in each Building Version.
+      #
+      # @rbs () -> untyped
+      def identity: () -> untyped
+
+      # @rbs (String kind_id) -> RecordKind
+      def kind: (String kind_id) -> RecordKind
+
+      # @rbs (String kind_id, Hash[String, untyped] record) -> Hash[String, untyped]
+      def view: (String kind_id, Hash[String, untyped] record) -> Hash[String, untyped]
+
+      # @rbs (String kind_id, String id, ?reference_plan: ReferencePlan?, ?change_set: ChangeSet?) -> ReferenceEntry
+      def resolve_reference: (String kind_id, String id, ?reference_plan: ReferencePlan?, ?change_set: ChangeSet?) -> ReferenceEntry
+
+      # @rbs (String kind_id, String id, ?removing: bool, ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
+      def incoming_references: (String kind_id, String id, ?removing: bool, ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
+
+      # @rbs (String kind_id, String id, ?reference_plan: ReferencePlan?) -> void
+      def check_identity_removal!: (String kind_id, String id, ?reference_plan: ReferencePlan?) -> void
+
+      # A nil change set asks for a read-only view (a nested read, a library local read): it keeps this
+      # projection's staged view and accepts no write.
+      #
+      # @rbs (ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> ProjectedEngine
+      def projected: (ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> ProjectedEngine
+
+      # @rbs (String kind_id, ChangeSet change_set, values: Hash[String, untyped], ?user_data: untyped) -> String
+      def propose_create: (String kind_id, ChangeSet change_set, values: Hash[String, untyped], ?user_data: untyped) -> String
+
+      # @rbs (String kind_id, String id, ChangeSet change_set, ?values: Hash[String, untyped],
+      #       ?extension_payloads: Hash[String, untyped], ?expected_values: Hash[String, untyped],
+      #       ?derived_part_maps: bool) -> untyped
+      def propose_update: (String kind_id, String id, ChangeSet change_set, ?values: Hash[String, untyped], ?extension_payloads: Hash[String, untyped], ?expected_values: Hash[String, untyped], ?derived_part_maps: bool) -> untyped
+
+      # @rbs (String kind_id, String id, ChangeSet change_set, Hash[String, untyped] update) -> Hash[String, untyped]
+      def propose_metadata_update: (String kind_id, String id, ChangeSet change_set, Hash[String, untyped] update) -> Hash[String, untyped]
+
+      # @rbs (String kind_id, String id, ChangeSet change_set, ?expected_values: Hash[String, untyped],
+      #       ?reference_plan: ReferencePlan?) -> Hash[String, untyped]
+      def propose_delete: (String kind_id, String id, ChangeSet change_set, ?expected_values: Hash[String, untyped], ?reference_plan: ReferencePlan?) -> Hash[String, untyped]
+
+      # @rbs (String kind_id, Array[String] ids, ChangeSet change_set)
+      #   ?{ (Hash[String, untyped]) -> Hash[String, untyped] } -> Hash[String, String]
+      def propose_duplicate: (String kind_id, Array[String] ids, ChangeSet change_set) ?{ (Hash[String, untyped]) -> Hash[String, untyped] } -> Hash[String, String]
+
+      private
+
+      # @rbs (ChangeSet? change_set) -> void
+      def same_change_set!: (ChangeSet? change_set) -> void
+
+      # @rbs (String kind_id, ChangeSet change_set) -> void
+      def writable!: (String kind_id, ChangeSet change_set) -> void
+    end
+  end
+end

@@ -1,0 +1,67 @@
+# Generated from src/ph_composer/export/task_contract.rb with RBS::Inline
+
+module PhComposer
+  module Export
+    # The export task methods' public descriptions (PhComposer::API start_export and its siblings). A
+    # file export is not a Model mutation, so these are not registered actions: they are shell-owned
+    # task methods with their own grant. `API.describe(name:)` answers each from here, so a client can
+    # call them from their declarations alone. Each params key is the method's keyword argument.
+    module TaskContract
+      TASK_ID: Hash[String, untyped]
+
+      FILE: Hash[String, untyped]
+
+      EMPTY_MAP: Hash[String, untyped]
+
+      ARTIFACTS: Hash[String, untyped]
+
+      EXPORTER: Hash[String, untyped]
+
+      OUTCOME: Hash[String, untyped]
+
+      SUMMARY: Hash[String, untyped]
+
+      SOURCE: Hash[String, untyped]
+
+      DIAGNOSTICS: Hash[String, untyped]
+
+      STATUS: Hash[String, untyped]
+
+      EMPTY_PROPERTIES: Hash[String, untyped]
+
+      EMPTY_PARAMS: Hash[String, untyped]
+
+      NO_PARAMS: Hash[String, untyped]
+
+      TASK_PARAMS: Hash[String, untyped]
+
+      COMPACT: Hash[String, untyped]
+
+      # The filters and page of a part read (Export::DiagnosticPages); totals beside a page count the whole list.
+      FILTERS: Hash[String, untyped]
+
+      PREFLIGHT_OPTIONS: Hash[String, untyped]
+
+      STATUS_OPTIONS: Hash[String, untyped]
+
+      ROW: Hash[String, untyped]
+
+      PART_PAGE: Hash[String, untyped]
+
+      COUNTS: Hash[String, untyped]
+
+      EXAMPLE_TASK: Hash[String, String]
+
+      TASKS: Hash[String, Hash[String, untyped]]
+
+      # The bounded-read options of task method `name` as given, nil values dropped, checked against its params
+      # schema; the method's own keys (location, task_id) are checked where they are used.
+      #
+      # @rbs (String name, Hash[String | Symbol, untyped] options) -> Hash[String, untyped]
+      def self?.check_options!: (String name, Hash[String | Symbol, untyped] options) -> Hash[String, untyped]
+
+      # @rbs (String name) -> Hash[String, untyped]?
+      def self?.describe: (String name) -> Hash[String, untyped]?
+    end
+  end
+end

@@ -1,0 +1,160 @@
+# Hand-maintained SketchUp Ruby API stubs referenced by the Steep pilot files.
+
+module Geom
+  class Point3d
+    def initialize: (?Numeric x, ?Numeric y, ?Numeric z) -> void
+    def x: () -> Float
+    def y: () -> Float
+    def z: () -> Float
+    def to_a: () -> [Float, Float, Float]
+  end
+
+  class Vector3d
+    def initialize: (?Numeric x, ?Numeric y, ?Numeric z) -> void
+    def x: () -> Float
+    def y: () -> Float
+    def z: () -> Float
+    def length: () -> Float
+    def to_a: () -> [Float, Float, Float]
+  end
+
+  class Transformation
+    def initialize: (*untyped) -> void
+    def *: (Transformation) -> Transformation
+         | (Point3d) -> Point3d
+         | (Vector3d) -> Vector3d
+    def to_a: () -> Array[Float]
+    def identity?: () -> bool
+  end
+end
+
+module Sketchup
+  class AttributeDictionary
+    def []: (String key) -> untyped
+    def []=: (String key, untyped value) -> untyped
+    def delete_key: (String key) -> untyped
+    def each: () { (String, untyped) -> void } -> self
+            | () -> Enumerator[[String, untyped], self]
+    def each_key: () { (String) -> void } -> self
+                | () -> Enumerator[String, self]
+    def key?: (String key) -> bool
+    def keys: () -> Array[String]
+    def name: () -> String
+    def size: () -> Integer
+  end
+
+  class AttributeDictionaries
+    include Enumerable[AttributeDictionary]
+
+    def []: (String name) -> AttributeDictionary?
+    def delete: (String name) -> AttributeDictionary?
+    def each: () { (AttributeDictionary) -> void } -> self
+            | () -> Enumerator[AttributeDictionary, self]
+  end
+
+  class Entity
+    def attribute_dictionaries: () -> AttributeDictionaries?
+    def attribute_dictionary: (String name, ?bool create) -> AttributeDictionary?
+    def delete_attribute: (String dict_name, ?String key) -> bool
+    def deleted?: () -> bool
+    def entityID: () -> Integer
+    def get_attribute: (String dict_name, String key, ?untyped default_value) -> untyped
+    def model: () -> Model
+    def parent: () -> (Entities | Model | ComponentDefinition)
+    def persistent_id: () -> Integer
+    def set_attribute: (String dict_name, String key, untyped value) -> untyped
+    def valid?: () -> bool
+  end
+
+  class Drawingelement < Entity
+    def hidden?: () -> bool
+    def layer: () -> Layer
+    def locked?: () -> bool
+    def locked=: (bool) -> bool
+    def transformation: () -> Geom::Transformation
+  end
+
+  class Entities
+    include Enumerable[Drawingelement]
+
+    def each: () { (Drawingelement) -> void } -> self
+            | () -> Enumerator[Drawingelement, self]
+    def length: () -> Integer
+    def parent: () -> (Model | ComponentDefinition)
+  end
+
+  class Vertex < Entity
+    def position: () -> Geom::Point3d
+  end
+
+  class Loop < Entity
+    def vertices: () -> Array[Vertex]
+  end
+
+  class Edge < Drawingelement
+    def end: () -> Vertex
+    def start: () -> Vertex
+  end
+
+  class Face < Drawingelement
+    def area: (?Geom::Transformation transform) -> Float
+    def loops: () -> Array[Loop]
+    def normal: () -> Geom::Vector3d
+  end
+
+  class Layer < Entity
+    def name: () -> String
+    def visible?: () -> bool
+  end
+
+  class ComponentDefinition < Entity
+    def entities: () -> Entities
+    def group?: () -> bool
+    def guid: () -> String
+    def instances: () -> Array[ComponentInstance]
+    def name: () -> String
+  end
+
+  class ComponentInstance < Drawingelement
+    def definition: () -> ComponentDefinition
+    def name: () -> String
+    def transformation: () -> Geom::Transformation
+  end
+
+  class Group < Drawingelement
+    def definition: () -> ComponentDefinition
+    def entities: () -> Entities
+    def locked?: () -> bool
+    def name: () -> String
+    def transformation: () -> Geom::Transformation
+  end
+
+  class Selection
+    include Enumerable[Entity]
+
+    def each: () { (Entity) -> void } -> self
+            | () -> Enumerator[Entity, self]
+    def empty?: () -> bool
+    def length: () -> Integer
+  end
+
+  class Model
+    def active_entities: () -> Entities
+    def active_path: () -> Array[ComponentInstance | Group]?
+    def attribute_dictionaries: () -> AttributeDictionaries?
+    def attribute_dictionary: (String name, ?bool create) -> AttributeDictionary?
+    def definitions: () -> Array[ComponentDefinition]
+    def delete_attribute: (String dict_name, ?String key) -> bool
+    def entities: () -> Entities
+    def entityID: () -> Integer
+    def find_entity_by_persistent_id: (*Integer ids) -> Array[Entity?]
+                                      | (Integer id, ?entities: bool, ?definitions: bool, ?layers: bool, ?materials: bool, ?styles: bool, ?pages: bool) -> Entity?
+    def get_attribute: (String dict_name, String key, ?untyped default_value) -> untyped
+    def name: () -> String
+    def path: () -> String
+    def persistent_id: () -> Integer
+    def selection: () -> Selection
+    def set_attribute: (String dict_name, String key, untyped value) -> untyped
+    def valid?: () -> bool
+  end
+end

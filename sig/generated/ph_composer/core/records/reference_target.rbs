@@ -1,0 +1,148 @@
+# Generated from src/ph_composer/core/records/reference_target.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    class ReferenceEntry < Data
+      attr_reader kind: String
+      attr_reader key: untyped
+      attr_reader record: Hash[String, untyped]
+      attr_reader version_id: String?
+      attr_reader version_name: String?
+      attr_reader opaque: untyped
+      def self.new: (kind: String, key: untyped, record: Hash[String, untyped], ?version_id: String?, ?version_name: String?, ?opaque: untyped) -> instance
+      def with: (?kind: String, ?key: untyped, ?record: Hash[String, untyped], ?version_id: String?, ?version_name: String?, ?opaque: untyped) -> instance
+      def self.members: () -> [ :kind, :key, :record, :version_id, :version_name, :opaque ]
+      def members: () -> [ :kind, :key, :record, :version_id, :version_name, :opaque ]
+    end
+
+    class ReferenceEntry
+      # @rbs (kind: String, key: untyped, record: Hash[String, untyped],
+      #       ?version_id: String?, ?version_name: String?, ?opaque: untyped) -> void
+      def initialize: (kind: String, key: untyped, record: Hash[String, untyped], ?version_id: String?, ?version_name: String?, ?opaque: untyped) -> void
+    end
+
+    # Removal names an existing storage occurrence and its complete expected record, never a
+    # nil-record tombstone or a UUID-wide exclusion that could hide another copied occurrence.
+    class ReferenceRemoval < Data
+      attr_reader kind(): String
+
+      attr_reader key(): untyped
+
+      attr_reader before(): Hash[String, untyped]
+
+      def self.new: (String kind, untyped key, Hash[String, untyped] before) -> instance
+                  | (kind: String, key: untyped, before: Hash[String, untyped]) -> instance
+
+      def self.members: () -> [ :kind, :key, :before ]
+
+      def members: () -> [ :kind, :key, :before ]
+    end
+
+    # One live entity a reference target's `locate:` found: the entity, the collection holding it,
+    # the accumulated parent-to-world transform and the persistent-id path of its parent. A caller
+    # may read its geometry and glue to it; writes to its records stay with the owner.
+    class LocatedEntity < Data
+      attr_reader kind(): String
+
+      attr_reader reference(): untyped
+
+      attr_reader entity(): Sketchup::Entity
+
+      attr_reader entities(): Sketchup::Entities
+
+      attr_reader transform(): Geom::Transformation
+
+      attr_reader parent_path(): Array[Integer]
+
+      def self.new: (String kind, untyped reference, Sketchup::Entity entity, Sketchup::Entities entities, Geom::Transformation transform, Array[Integer] parent_path) -> instance
+                  | (kind: String, reference: untyped, entity: Sketchup::Entity, entities: Sketchup::Entities, transform: Geom::Transformation, parent_path: Array[Integer]) -> instance
+
+      def self.members: () -> [ :kind, :reference, :entity, :entities, :transform, :parent_path ]
+
+      def members: () -> [ :kind, :reference, :entity, :entities, :transform, :parent_path ]
+    end
+
+    # A feature's read-only reference inventory. The provider returns ReferenceEntry values;
+    # validation is pure and returns findings. Neither this contract nor the Engine exposes CRUD
+    # for entity storage. Built-in and outside features register through FeatureScope alike.
+    #
+    # The optional `schema_version`, `values`, `occurrence` and `references` describe the kind
+    # (descriptor.rb). `references` are the record's outgoing core references, which the engine's
+    # incoming-reference scan enforces as it does a catalog kind's reference fields.
+    #
+    # The optional `locate:` is the owner's resolver, `->(scope_or_model, reference, mutable:, index:)`, returning a
+    # LocatedEntity or raising the owner's `target.*` refusals. Other features reach it through
+    # `request.locate`. The optional `locate_index:`, `->(scope_or_model) { index }`, builds the owner's read-phase
+    # index: an opaque value that a caller locating many references in a phase with no write in it builds
+    # once and passes as `index:`, so the owner walks once rather than once per reference. When `scoped:` is
+    # true (only permitted for `home: :version`), `records:`, `locate:` and `locate_index:` receive `Scope`;
+    # otherwise (`scoped: false`, the default) they receive `Sketchup::Model` for extension compatibility.
+    class ReferenceTarget
+      @resolver: untyped
+
+      @index_builder: untyped
+
+      attr_reader id: String
+
+      attr_reader label: String
+
+      attr_reader provider: untyped
+
+      attr_reader validator: untyped
+
+      attr_reader descriptor: Descriptor
+
+      attr_reader home: Symbol
+
+      attr_reader scoped: bool
+
+      # @rbs (id: String, label: String, records: untyped, validate: untyped, ?schema_version: Integer?,
+      #       ?values: Hash[String, untyped], ?occurrence: Hash[String, untyped]?, ?references: Array[Reference],
+      #       ?locate: untyped, ?locate_index: untyped, ?home: Symbol, ?scoped: bool) -> void
+      def initialize: (id: String, label: String, records: untyped, validate: untyped, ?schema_version: Integer?, ?values: Hash[String, untyped], ?occurrence: Hash[String, untyped]?, ?references: Array[Reference], ?locate: untyped, ?locate_index: untyped, ?home: Symbol, ?scoped: bool) -> void
+
+      # @rbs (Scope | Sketchup::Model scope_or_model) -> Array[ReferenceEntry]
+      def entries: (Scope | Sketchup::Model scope_or_model) -> Array[ReferenceEntry]
+
+      # @rbs () -> bool
+      def locatable?: () -> bool
+
+      # @rbs () -> Array[String]
+      def declaration_problems: () -> Array[String]
+
+      # The owner's read-phase index for `scope_or_model`, or nil when the owner declares none.
+      #
+      # @rbs (Scope | Sketchup::Model scope_or_model) -> untyped
+      def locate_index: (Scope | Sketchup::Model scope_or_model) -> untyped
+
+      # @rbs (Scope | Sketchup::Model scope_or_model, untyped reference, mutable: bool,
+      #       ?index: untyped) -> LocatedEntity
+      def locate: (Scope | Sketchup::Model scope_or_model, untyped reference, mutable: bool, ?index: untyped) -> LocatedEntity
+
+      private
+
+      # @rbs (Scope | Sketchup::Model scope_or_model) -> (Scope | Sketchup::Model)
+      def target_argument: (Scope | Sketchup::Model scope_or_model) -> (Scope | Sketchup::Model)
+    end
+
+    # The exact entity collection an operation will replace, add or remove. New final records
+    # and expected removed records are checked through their feature's pure validator.
+    # This is a final-state projection, never a whitelist of arbitrary mapped UUID strings.
+    class ReferencePlan
+      attr_reader entries: Array[ReferenceEntry]
+
+      attr_reader removals: Array[ReferenceRemoval]
+
+      # @rbs (entries: Array[ReferenceEntry], ?removals: Array[ReferenceRemoval]) -> void
+      def initialize: (entries: Array[ReferenceEntry], ?removals: Array[ReferenceRemoval]) -> void
+
+      # @rbs (Array[ReferenceEntry] stored) -> Array[ReferenceEntry]
+      def project: (Array[ReferenceEntry] stored) -> Array[ReferenceEntry]
+
+      private
+
+      # @rbs (ReferenceRemoval removal, Array[ReferenceEntry] stored) -> void
+      def check_removal!: (ReferenceRemoval removal, Array[ReferenceEntry] stored) -> void
+    end
+  end
+end

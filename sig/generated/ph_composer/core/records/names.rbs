@@ -1,0 +1,37 @@
+# Generated from src/ph_composer/core/records/names.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # The naming rule every catalog kind shares. A name is unique within its kind, compared without
+    # outer space or case, and a copy takes the first free "<name> (copy)", "<name> (copy 2)", and so on.
+    # `rows` are the kind's records as read, each with its `id` and `name`. A new record or entity named by
+    # number takes the first free "<stem> N" (`numbered`), as "Building Segment 2" and "Piping group 1" do.
+    module Names
+      # @rbs (String name, Array[Hash[String, untyped]] rows, ?except: String?) -> void
+      def self?.unique!: (String name, Array[Hash[String, untyped]] rows, ?except: String?) -> void
+
+      # @rbs (String name, Array[Hash[String, untyped]] rows) -> String
+      def self?.copy_name: (String name, Array[Hash[String, untyped]] rows) -> String
+
+      # The first "<stem> N" from `from` up that none of `names` already takes, compared by `compare` (this
+      # module's `key` unless a kind folds names its own way).
+      #
+      # @rbs (String stem, Array[untyped] names, ?from: Integer, ?compare: untyped) -> String
+      def self?.numbered: (String stem, Array[untyped] names, ?from: Integer, ?compare: untyped) -> String
+
+      # A user's name after its kind word, quoted, so a Zone named "Zone A" reads Zone “Zone A” and never
+      # Zone Zone A; with no name, the kind word and `id`.
+      #
+      # @rbs (String kind, String? name, ?String? id) -> String
+      def self?.titled: (String kind, String? name, ?String? id) -> String
+
+      # @rbs (String name) -> String
+      def self?.quoted: (String name) -> String
+
+      # Every rule here compares with the same Unicode case fold, so an accented name is one name in any case.
+      #
+      # @rbs (String name) -> String
+      def self?.key: (String name) -> String
+    end
+  end
+end

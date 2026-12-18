@@ -1,0 +1,522 @@
+# Generated from src/ph_composer/shell/registry.rb with RBS::Inline
+
+module PhComposer
+  # Every capability the extension offers, registered through one explicit entrypoint
+  # (context/CONTRACTS.md, "Registration"). A feature is a module with `install(registry)`; the
+  # composition root lists the features and calls `Registry.install`. Built-in and outside features
+  # use the same calls.
+  #
+  #   def self.install(registry)
+  #     feature = registry.feature("example.foundation", contract_version: 1)
+  #     feature.record_kind(PART)
+  #     feature.action("example.foundation.update_parts", description: "...", params: {...}, ...) { ... }
+  #   end
+  #
+  # `install` only declares. Nothing is available, and no observer is attached, until the whole batch
+  # validates; one problem refuses the batch and publishes nothing.
+  class Registry
+    ID_PATTERN: Regexp
+
+    # The longest identifier registration admits, in bytes, which are also characters: every identifier is
+    # ASCII. A feature id, declared name, wire kind or code longer than this is refused, so the largest
+    # discover row and its page fit one agent reply (context/AGENT_INTERFACE.md, "Discover before acting").
+    ID_MAX_BYTES: Integer
+
+    # Every table Registry publishes into, shared by initialize, snapshot and restore so a new
+    # contribution table cannot be missed on test reset.
+    HASH_TABLES: Array[Symbol]
+
+    ARRAY_TABLES: Array[Symbol]
+
+    class Snapshot < Data
+      attr_reader hashes(): Hash[Symbol, Hash[untyped, untyped]]
+
+      attr_reader arrays(): Hash[Symbol, Array[untyped]]
+
+      attr_reader toolbar_items(): Array[untyped]
+
+      def self.new: (Hash[Symbol, Hash[untyped, untyped]] hashes, Hash[Symbol, Array[untyped]] arrays, Array[untyped] toolbar_items) -> instance
+                  | (hashes: Hash[Symbol, Hash[untyped, untyped]], arrays: Hash[Symbol, Array[untyped]], toolbar_items: Array[untyped]) -> instance
+
+      def self.members: () -> [ :hashes, :arrays, :toolbar_items ]
+
+      def members: () -> [ :hashes, :arrays, :toolbar_items ]
+    end
+
+    attr_reader features: Hash[String, untyped]
+
+    attr_reader queries: Hash[String, untyped]
+
+    attr_reader actions: Hash[String, untyped]
+
+    attr_reader view_commands: Hash[String, untyped]
+
+    attr_reader setup_commands: Hash[String, untyped]
+
+    attr_reader file_exports: Hash[String, untyped]
+
+    attr_reader record_kinds: Hash[String, Records::RecordKind]
+
+    attr_reader reference_targets: Hash[String, Records::ReferenceTarget]
+
+    attr_reader extensions: Hash[String, Records::Extension]
+
+    attr_reader snapshot_sections: Hash[String, untyped]
+
+    attr_reader export_contributors: Hash[String, untyped]
+
+    attr_reader reference_retargeters: Hash[String, untyped]
+
+    attr_reader transition_contributors: Hash[String, untyped]
+
+    attr_reader proposal_participants: Hash[String, untyped]
+
+    attr_reader library_providers: Hash[String, untyped]
+
+    attr_reader library_kinds: Hash[String, untyped]
+
+    attr_reader library_file_formats: Hash[String, untyped]
+
+    attr_reader colour_modes: Hash[String, untyped]
+
+    attr_reader colour_readouts: Hash[String, untyped]
+
+    attr_reader menu_items: Hash[String, untyped]
+
+    attr_reader toolbar_items: Hash[String, untyped]
+
+    attr_reader codes: Hash[String, untyped]
+
+    attr_reader subscriptions: Array[untyped]
+
+    # Each batch `Registry.install` published, in order, so a new composition can install again what
+    # another extension added (extension.rb, `compose`).
+    attr_reader installed_batches: Array[Array[untyped]]
+
+    @unsubscribers: Array[Proc]
+
+    @owners: Hash[String, String]
+
+    @features: Hash[String, untyped]
+
+    @queries: Hash[String, untyped]
+
+    @actions: Hash[String, untyped]
+
+    @view_commands: Hash[String, untyped]
+
+    @setup_commands: Hash[String, untyped]
+
+    @file_exports: Hash[String, untyped]
+
+    @record_kinds: Hash[String, Records::RecordKind]
+
+    @reference_targets: Hash[String, Records::ReferenceTarget]
+
+    @extensions: Hash[String, Records::Extension]
+
+    @snapshot_sections: Hash[String, untyped]
+
+    @export_contributors: Hash[String, untyped]
+
+    @reference_retargeters: Hash[String, untyped]
+
+    @transition_contributors: Hash[String, untyped]
+
+    @proposal_participants: Hash[String, untyped]
+
+    @library_providers: Hash[String, untyped]
+
+    @library_kinds: Hash[String, untyped]
+
+    @library_file_formats: Hash[String, untyped]
+
+    @colour_modes: Hash[String, untyped]
+
+    @colour_readouts: Hash[String, untyped]
+
+    @menu_items: Hash[String, untyped]
+
+    @toolbar_items: Hash[String, untyped]
+
+    @codes: Hash[String, untyped]
+
+    @subscriptions: Array[untyped]
+
+    @installed_batches: Array[Array[untyped]]
+
+    @dictionaries: Array[String]
+
+    @current: Registry?
+
+    @installing: bool?
+
+    # @rbs () -> Registry
+    def self.current: () -> Registry
+
+    # Validates the features' declarations together with everything already published, then
+    # publishes them, or raises RegistrationError and publishes nothing. An install started from
+    # inside another (an `install` or a store that installs while it is read) is refused.
+    #
+    # @rbs (Array[untyped] features) -> Array[Array[untyped]]
+    def self.install: (Array[untyped] features) -> Array[Array[untyped]]
+
+    # @rbs (String feature_id) -> bool
+    def self.installed?: (String feature_id) -> bool
+
+    # @rbs () -> Registry
+    def self.reset: () -> Registry
+
+    # @rbs () -> Snapshot
+    def self.snapshot: () -> Snapshot
+
+    # Replaces the live registry with a fresh copy of a frozen snapshot, re-registering its
+    # admitted dictionaries and host-event subscriptions without re-validating every declaration.
+    #
+    # @rbs (Snapshot snapshot) -> Registry
+    def self.restore: (Snapshot snapshot) -> Registry
+
+    # @rbs () -> void
+    def initialize: () -> void
+
+    # @rbs () -> Snapshot
+    def snapshot: () -> Snapshot
+
+    # @rbs (Snapshot snapshot) -> self
+    def restore_from: (Snapshot snapshot) -> self
+
+    # @rbs () -> Records::Catalog
+    def catalog: () -> Records::Catalog
+
+    # The feature, query, action, record kind, extension or snapshot section that owns `name`.
+    #
+    # @rbs (String name) -> String?
+    def owner_of: (String name) -> String?
+
+    # Runs each feature's `install` against a staging area and returns it with its diagnostics.
+    #
+    # @rbs (Array[untyped] features) -> Staging
+    def stage: (Array[untyped] features) -> Staging
+
+    # Publishes a validated batch in two steps. `prepare` does everything that could fail and writes
+    # nothing live; `commit` then only assigns into the maps and appends, so a batch cannot be left
+    # half published. Validation has already admitted each store's dictionary and each subscription's
+    # event kind, so neither `Dictionaries.register` nor `Sessions.on_host_event` can refuse here.
+    #
+    # @rbs (Staging staging) -> self
+    def publish: (Staging staging) -> self
+
+    # @rbs () -> void
+    def unsubscribe_all: () -> void
+
+    private
+
+    class Prepared < Data
+      attr_reader dictionaries(): Array[String]
+
+      attr_reader owners(): Hash[String, String]
+
+      def self.new: (Array[String] dictionaries, Hash[String, String] owners) -> instance
+                  | (dictionaries: Array[String], owners: Hash[String, String]) -> instance
+
+      def self.members: () -> [ :dictionaries, :owners ]
+
+      def members: () -> [ :dictionaries, :owners ]
+    end
+
+    # The batch's declarations made final, the dictionary name each kind was admitted with, and the
+    # owner index, all as the registry's own frozen values.
+    #
+    # @rbs (Staging staging) -> Prepared
+    def prepare: (Staging staging) -> Prepared
+
+    # The name validation admitted, so a getter that answers differently later cannot reach publishing.
+    # A batch published without validation (a test's direct `publish`) is checked here instead.
+    #
+    # @rbs (Staging staging, Records::RecordKind kind) -> String
+    def admitted_dictionary: (Staging staging, Records::RecordKind kind) -> String
+
+    # @rbs (Staging staging, Prepared prepared) -> untyped
+    def commit: (Staging staging, Prepared prepared) -> untyped
+
+    # @rbs (String name) -> String
+    def diagnostic_section_name: (String name) -> String
+
+    # The value members of each declaration: what validation, discovery and dispatch read. Publishing
+    # replaces each with a deep-frozen copy and freezes the declaration, so neither a builder the
+    # contributor kept nor anything a reader is handed can change a published declaration. Every other
+    # member is behaviour (a handler, validator, factory, projection or callback) and is kept by
+    # identity, never copied or frozen. The record classes (core/records) detach their own values when
+    # they are built.
+    VALUE_MEMBERS: Hash[untyped, Array[Symbol]]
+
+    LIBRARY_ADAPTER_VALUES: Array[Symbol]
+
+    LIBRARY_CALLBACK_VALUES: Array[Symbol]
+
+    LIBRARY_CALLBACKS: Array[Symbol]
+
+    # @rbs (untyped declaration) -> untyped
+    def own: (untyped declaration) -> untyped
+
+    # @rbs (untyped struct, Array[Symbol] members) -> untyped
+    def owned_values: (untyped struct, Array[Symbol] members) -> untyped
+
+    # @rbs (untyped approval) -> untyped
+    def owned_approval: (untyped approval) -> untyped
+
+    # The adapter struct is the contributor's, so it is copied; its methods and callback handlers are
+    # behaviour and are kept.
+    #
+    # @rbs (untyped adapter) -> untyped
+    def owned_adapter: (untyped adapter) -> untyped
+
+    # @rbs (Array[untyped] declarations, Hash[String, untyped] target, Symbol key) -> Array[untyped]
+    def publish_each: (Array[untyped] declarations, Hash[String, untyped] target, Symbol key) -> Array[untyped]
+
+    # Collects one batch's declarations and checks them against each other and the live registry.
+    class Staging
+      @live: Registry
+
+      @failures: Array[untyped]
+
+      attr_reader declared_features: Array[untyped]
+
+      attr_reader declared_queries: Array[untyped]
+
+      attr_reader declared_actions: Array[untyped]
+
+      attr_reader declared_view_commands: Array[untyped]
+
+      attr_reader declared_setup_commands: Array[untyped]
+
+      attr_reader declared_file_exports: Array[untyped]
+
+      attr_reader declared_record_kinds: Array[Records::RecordKind]
+
+      attr_reader declared_reference_targets: Array[Records::ReferenceTarget]
+
+      attr_reader declared_extensions: Array[Records::Extension]
+
+      attr_reader declared_snapshot_sections: Array[untyped]
+
+      attr_reader declared_export_contributors: Array[untyped]
+
+      attr_reader declared_reference_retargeters: Array[untyped]
+
+      attr_reader declared_transition_contributors: Array[untyped]
+
+      attr_reader declared_proposal_participants: Array[untyped]
+
+      attr_reader declared_library_providers: Array[untyped]
+
+      attr_reader declared_library_kinds: Array[untyped]
+
+      attr_reader declared_library_file_formats: Array[untyped]
+
+      attr_reader declared_colour_modes: Array[untyped]
+
+      attr_reader declared_colour_readouts: Array[untyped]
+
+      attr_reader declared_menu_items: Array[untyped]
+
+      attr_reader declared_toolbar_items: Array[untyped]
+
+      attr_reader declared_codes: Array[untyped]
+
+      attr_reader declared_subscriptions: Array[untyped]
+
+      attr_reader owners: Hash[String, String]
+
+      attr_reader named: Array[[ String, String ]]
+
+      attr_reader admitted_dictionaries: Hash[Records::RecordKind, String]
+
+      # @rbs (Registry live) -> void
+      def initialize: (Registry live) -> void
+
+      # Contribution schemas may reuse a dependency's published record shape during registration.
+      # Same-batch declarations take precedence; already installed dependencies remain visible.
+      #
+      # @rbs (String kind_id) -> Records::Descriptor?
+      def record_descriptor: (String kind_id) -> Records::Descriptor?
+
+      # Declares a feature and returns the scope its other declarations are made through.
+      #
+      # @rbs (String id, contract_version: Integer, ?requires: Array[String]) -> FeatureScope
+      def feature: (String id, contract_version: Integer, ?requires: Array[String]) -> FeatureScope
+
+      # The owner of a name declared in this batch, or else already published.
+      #
+      # @rbs (String name) -> String?
+      def owner_of: (String name) -> String?
+
+      # @rbs (String | Symbol owner, String code, String message) -> Array[untyped]
+      def fail: (String | Symbol owner, String code, String message) -> Array[untyped]
+
+      # @rbs (Symbol collection, String owner, String name, untyped declaration) -> String
+      def add: (Symbol collection, String owner, String name, untyped declaration) -> String
+
+      # @rbs () -> Array[untyped]
+      def diagnostics: () -> Array[untyped]
+
+      # Every declaration struct the batch made, which publishing takes ownership of.
+      #
+      # @rbs () -> Array[untyped]
+      def declared_structs: () -> Array[untyped]
+
+      # Every operation the batch declared, of every kind a client can call.
+      #
+      # @rbs () -> Array[untyped]
+      def declared_operations: () -> Array[untyped]
+    end
+
+    # The declarations one feature makes. Every name it declares must sit under the feature's id.
+    class FeatureScope
+      @staging: Staging
+
+      @feature: untyped
+
+      attr_reader id: String
+
+      # @rbs (Staging staging, untyped feature) -> void
+      def initialize: (Staging staging, untyped feature) -> void
+
+      # @rbs (Records::RecordKind kind) -> String
+      def record_kind: (Records::RecordKind kind) -> String
+
+      # @rbs (Records::ReferenceTarget target) -> String
+      def reference_target: (Records::ReferenceTarget target) -> String
+
+      # @rbs (Records::Extension extension) -> String
+      def extension: (Records::Extension extension) -> String
+
+      # Every operation names `refuses:`. It defaults to nil only so validation can name each operation
+      # that omits it, rather than one Ruby error ending the feature's install.
+      #
+      # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
+      #       ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?participants: Array[String],
+      #       ?response: untyped, ?while_busy: bool) ?{ (*untyped) -> untyped } -> String
+      def query: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?participants: Array[String], ?response: untyped, ?while_busy: bool) ?{ (*untyped) -> untyped } -> String
+
+      # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
+      #       undo_name: String, side_effects: untyped, ?examples: Array[Hash[String, untyped]], ?refuses: untyped,
+      #       ?confirmation: String, ?participants: Array[String], ?transitions: Array[String],
+      #       ?preconditions: Array[untyped], ?user_only: bool) ?{ (*untyped) -> untyped } -> String
+      def action: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], undo_name: String, side_effects: untyped, ?examples: Array[Hash[String, untyped]], ?refuses: untyped, ?confirmation: String, ?participants: Array[String], ?transitions: Array[String], ?preconditions: Array[untyped], ?user_only: bool) ?{ (*untyped) -> untyped } -> String
+
+      # One viewport-state command: it changes what the host shows and never the Model, so it takes
+      # no `undo_name` and no sequence number. A handler that would write a record wants `action`.
+      #
+      # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
+      #       ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?side_effects: untyped,
+      #       ?preconditions: Array[untyped], ?capability: String) ?{ (*untyped) -> untyped } -> String
+      def view_command: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?side_effects: untyped, ?preconditions: Array[untyped], ?capability: String) ?{ (*untyped) -> untyped } -> String
+
+      # One session- or machine-state command: it never touches the Model, so it takes no `undo_name`
+      # and no sequence number, and it changes nothing the viewport shows unless a refresh follows.
+      #
+      # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
+      #       ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped,
+      #       ?precondition: untyped, ?preconditions: Array[untyped]) ?{ (*untyped) -> untyped } -> String
+      def setup_command: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped, ?precondition: untyped, ?preconditions: Array[untyped]) ?{ (*untyped) -> untyped } -> String
+
+      # @rbs (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?,
+      #       ?row_field: String?) -> String
+      def snapshot_section: (String name, query: String, ?params: Hash[String, untyped], ?dependencies: Array[String]?, ?row_field: String?) -> String
+
+      # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
+      #       ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped,
+      #       ?precondition: untyped, ?preconditions: Array[untyped]) ?{ (*untyped) -> untyped } -> String
+      def file_export: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?approval: untyped, ?precondition: untyped, ?preconditions: Array[untyped]) ?{ (*untyped) -> untyped } -> String
+
+      # Adds a section to the export extraction and declares the result fields its translation adds.
+      #
+      # @rbs (String name, section_version: Integer, ?result: Hash[String, untyped], ?report: untyped,
+      #       ?preflight: untyped, ?user_data_keys: Array[String], ?requires: Array[String], ?projection: untyped,
+      #       ?entity_projections: Array[untyped]) ?{ (*untyped) -> untyped } -> String
+      def export_contributor: (String name, section_version: Integer, ?result: Hash[String, untyped], ?report: untyped, ?preflight: untyped, ?user_data_keys: Array[String], ?requires: Array[String], ?projection: untyped, ?entity_projections: Array[untyped]) ?{ (*untyped) -> untyped } -> String
+
+      # One Colour-by mode. The projection receives a read request: it reads this feature's entities,
+      # and another feature's values only through `read.query` of a declared dependency. `stroke` widens
+      # the mode's derived lines.
+      #
+      # @rbs (String name, label: String, entity_kind: String, colours: untyped, ?sort: untyped,
+      #       ?group: untyped, ?stroke: untyped) ?{ (*untyped) -> untyped } -> String
+      def colour_mode: (String name, label: String, entity_kind: String, colours: untyped, ?sort: untyped, ?group: untyped, ?stroke: untyped) ?{ (*untyped) -> untyped } -> String
+
+      # One Colour-by readout: a pure projection returning ColourBy::Readout text for the viewport, on or
+      # off per Model session and shown with any mode or none. `selection: true` gives the projection
+      # `read.selection` and rebuilds it when the selection changes. `on_by_default: true` starts it on in
+      # every Model session.
+      #
+      # @rbs (String name, label: String, ?selection: bool, ?on_by_default: bool) ?{ (*untyped) -> untyped } -> String
+      def colour_readout: (String name, label: String, ?selection: bool, ?on_by_default: bool) ?{ (*untyped) -> untyped } -> String
+
+      # One native menu item under the named submenu. The handler receives the current ModelSession.
+      # `in_setup: true` also lists it in the panel's Setup view, under its submenu name, with `summary`'s
+      # line of current state (SetupEntries). Every item is offered on a right-click when `available` allows;
+      # `extensions_menu: true` also puts it in the Extensions menu under its submenu, and `:setup` in that
+      # menu's Setup submenu. The Extensions menu cannot ask `available`, so it holds what works from there.
+      #
+      # @rbs (String name, label: String, menu: Symbol | String, ?separator_after: bool, ?state: untyped,
+      #       ?available: untyped, ?in_setup: bool, ?summary: untyped, ?extensions_menu: bool)
+      #   ?{ (*untyped) -> untyped } -> String
+      def menu_item: (String name, label: String, menu: Symbol | String, ?separator_after: bool, ?state: untyped, ?available: untyped, ?in_setup: bool, ?summary: untyped, ?extensions_menu: bool) ?{ (*untyped) -> untyped } -> String
+
+      # Current context-menu entries supplied when it opens, rather than a catalog snapshot captured
+      # at extension install. The provider returns Declarations::MenuEntry values for this session.
+      #
+      # @rbs (String name, menu: Symbol | String, ?available: untyped) ?{ (*untyped) -> untyped } -> String
+      def menu_entries: (String name, menu: Symbol | String, ?available: untyped) ?{ (*untyped) -> untyped } -> String
+
+      # One button on the PH-Composer SketchUp toolbar. `icon_mac` (PDF) and `icon_win` (SVG) are paths
+      # to vector icon files. By default the handler receives the current ModelSession.
+      #
+      # @rbs (String name, label: String, icon_mac: String, icon_win: String, ?tooltip: String?,
+      #       ?status_bar_text: String?, ?separator_after: bool, ?requires_session: bool, ?state: untyped)
+      #   ?{ (*untyped) -> untyped } -> String
+      def toolbar_item: (String name, label: String, icon_mac: String, icon_win: String, ?tooltip: String?, ?status_bar_text: String?, ?separator_after: bool, ?requires_session: bool, ?state: untyped) ?{ (*untyped) -> untyped } -> String
+
+      # @rbs (String name, target_kind: String) ?{ (*untyped) -> untyped } -> String
+      def reference_retargeter: (String name, target_kind: String) ?{ (*untyped) -> untyped } -> String
+
+      # Runs when the feature that owns `transition` emits it (HandlerRequest#contribute_transition).
+      #
+      # @rbs (String name, transition: String, ?refuses: Array[String]) ?{ (*untyped) -> untyped } -> String
+      def transition_contributor: (String name, transition: String, ?refuses: Array[String]) ?{ (*untyped) -> untyped } -> String
+
+      # A participant is declared as an operation is; `participants` names the ones its handler calls.
+      #
+      # @rbs (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped],
+      #       ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?participants: Array[String])
+      #   ?{ (*untyped) -> untyped } -> String
+      def proposal_participant: (String name, description: String, params: Hash[String, untyped], result: Hash[String, untyped], ?refuses: untyped, ?examples: Array[Hash[String, untyped]], ?participants: Array[String]) ?{ (*untyped) -> untyped } -> String
+
+      # Version 2 adds `lifecycle:`, `connection:` and `refuses:` (Declarations::LibraryProvider).
+      #
+      # @rbs (String name, contract_version: Integer, kinds: Array[String], ?lifecycle: untyped,
+      #       ?connection: untyped, ?refuses: untyped) ?{ (*untyped) -> untyped } -> String
+      def library_provider: (String name, contract_version: Integer, kinds: Array[String], ?lifecycle: untyped, ?connection: untyped, ?refuses: untyped) ?{ (*untyped) -> untyped } -> String
+
+      # @rbs (String name, contract_version: Integer, record_kind: String, adapter: untyped) -> String
+      def library_kind: (String name, contract_version: Integer, record_kind: String, adapter: untyped) -> String
+
+      # A file format the file provider reads besides the library envelope (Declarations::LibraryFileFormat).
+      #
+      # @rbs (String name, contract_version: Integer, label: String, detect: untyped, read: untyped) -> String
+      def library_file_format: (String name, contract_version: Integer, label: String, detect: untyped, read: untyped) -> String
+
+      # Declares one code this feature raises under its own noun, such as `window.unhosted`. Codes are not
+      # names under the feature id; one feature owns each noun.
+      #
+      # @rbs (String code, description: String) -> Array[untyped]
+      def code: (String code, description: String) -> Array[untyped]
+
+      # Subscribes to a session host event once the batch publishes (session/sessions.rb HOST_EVENTS).
+      #
+      # @rbs (Symbol kind) ?{ (*untyped) -> void } -> Array[untyped]
+      def on_host_event: (Symbol kind) ?{ (*untyped) -> void } -> Array[untyped]
+    end
+  end
+end

@@ -23,6 +23,10 @@ Style/FrozenStringLiteralComment:
 Style/Semicolon:
   Enabled: true
 
+# rbs-inline uses leading `#:` type annotations inside Ruby files.
+Layout/LeadingCommentSpace:
+  AllowRBSInlineAnnotation: true
+
 # Every Layout cop. Where a cop offers several styles, the one chosen is the style the code already
 # followed most when the department was enabled, so the formatting pass moved the fewest lines.
 Layout:

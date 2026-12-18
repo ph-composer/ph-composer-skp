@@ -1,0 +1,221 @@
+# Generated from src/ph_composer/core/records/engine.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # Reads records and proposes changes to them for one Model. It owns identity, reference checks,
+    # metadata and extension-data rules (context/CONTRACTS.md, "Records and extension data"). Reads
+    # never repair or write. Proposals add writes to a ChangeSet and never write; `apply` writes a
+    # validated set and is called only inside the dispatcher's operation (shell/dispatch.rb).
+    #
+    # Refusals raise CodedError with a code from context/CONTRACTS.md, "Outcomes and codes".
+    #
+    # `identity` names each record a create or duplicate stages. A handler's engine derives them from its
+    # request (HandlerRequest.for), so a preview and its invoke at one revision stage the same ids; an engine
+    # built for a read or a repair check keeps the random default.
+    # rubocop:disable Metrics/ClassLength -- cohesive Engine record boundary; Steep empty-collection annotations add 20 lines
+    class Engine
+      @catalog: Catalog
+
+      @name_index: NameIndex?
+
+      attr_reader scope: Scope
+
+      attr_reader model: Sketchup::Model
+
+      attr_reader identity: untyped
+
+      # @rbs (Scope | Sketchup::Model model_or_scope, Catalog catalog, ?identity: untyped) -> void
+      def initialize: (Scope | Sketchup::Model model_or_scope, Catalog catalog, ?identity: untyped) -> void
+
+      # The stored record, or a refusal naming why it cannot be used.
+      # With a `change_set`, a record it stages is read as it will stand: a staged create is found and a
+      # staged delete is not.
+      #
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?) -> Hash[String, untyped]
+      def find: (String kind_id, String id, ?change_set: ChangeSet?) -> Hash[String, untyped]
+
+      # @rbs (String kind_id) -> RecordKind
+      def kind: (String kind_id) -> RecordKind
+
+      # The records of `kind_id` that hold `name` by the naming rule every catalog kind shares (Names.key), as
+      # `change_set` leaves them, as frozen rows of `id` and `name` for Names.unique!. Every record of the kind is
+      # checked as `find` checks it, so an unreadable one refuses as a read of the whole kind does. Through one
+      # change set the stored records are read once (NameIndex): an owner that checks a name for each record a
+      # proposal stages costs a lookup each time, not a read of the kind. `skip_unreadable` leaves an unreadable
+      # record out instead, for an owner whose names are unique among its readable records.
+      #
+      # @rbs (String kind_id, String name,
+      #       ?change_set: ChangeSet?, ?skip_unreadable: bool) -> Array[Hash[String, String]]
+      def named: (String kind_id, String name, ?change_set: ChangeSet?, ?skip_unreadable: bool) -> Array[Hash[String, String]]
+
+      # The part of a stored record that `part_ids` names (Records::Part), as a detached object, or a
+      # refusal naming the missing part.
+      #
+      # @rbs (String kind_id, String id, Array[String] part_ids, ?change_set: ChangeSet?) -> Hash[String, untyped]
+      def find_part: (String kind_id, String id, Array[String] part_ids, ?change_set: ChangeSet?) -> Hash[String, untyped]
+
+      # @rbs (String kind_id) -> Array[String]
+      def ids: (String kind_id) -> Array[String]
+
+      # Reads the stored hash directly from the kind's home without schema validation, or nil when absent.
+      # Propagates JSON::ParserError so preflight and export checks can report corrupt records distinctly.
+      #
+      # @rbs (String kind_id, String id) -> Hash[String, untyped]?
+      def raw_read: (String kind_id, String id) -> Hash[String, untyped]?
+
+      EMPTY_HASH: Hash[String, untyped]
+
+      EMPTY_STRINGS: Array[String]
+
+      EMPTY_REFS: Array[Hash[String, untyped]]
+
+      # The caller's view of a stored record: values apart from metadata, absent metadata as empty, and
+      # each extension envelope's status. The stored record is not changed.
+      #
+      # @rbs (String kind_id, Hash[String, untyped] record) -> Hash[String, untyped]
+      def view: (String kind_id, Hash[String, untyped] record) -> Hash[String, untyped]
+
+      # The same reads through `change_set`, accepting writes only of `writable_kinds` into it
+      # (ProjectedEngine). An empty list gives a read-only projection.
+      #
+      # @rbs (ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> ProjectedEngine
+      def projected: (ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> ProjectedEngine
+
+      # @rbs (String kind_id, ChangeSet change_set, values: Hash[String, untyped], ?user_data: untyped) -> String
+      def propose_create: (String kind_id, ChangeSet change_set, values: Hash[String, untyped], ?user_data: untyped) -> String
+
+      # An ordinary edit. `values` replaces the named fields (nil removes an optional one); `user_data` is
+      # kept as stored, since propose_metadata_update is its one write route on an existing record.
+      # Extension payloads the edit does not name are carried through as they were stored, whether or
+      # not their extension is installed. `expected_values` are the values the caller last read; any
+      # that differ now refuse the edit.
+      #
+      # The same holds for each declared part (Records::Part) the values rebuild: a part that keeps its id
+      # path keeps its stored map whether or not the values carry it, a new part starts without one, and a
+      # map that differs from what is stored refuses (`keep_part_maps!`). Only a gesture that derives every
+      # part's map from the stored record itself, as a Window grid split copies it into each piece, passes
+      # `derived_part_maps: true` to store the maps its values carry.
+      #
+      # @rbs (String kind_id, String id, ChangeSet change_set, ?values: Hash[String, untyped],
+      #       ?extension_payloads: Hash[String, untyped], ?expected_values: Hash[String, untyped],
+      #       ?derived_part_maps: bool) -> untyped
+      def propose_update: (String kind_id, String id, ChangeSet change_set, ?values: Hash[String, untyped], ?extension_payloads: Hash[String, untyped], ?expected_values: Hash[String, untyped], ?derived_part_maps: bool) -> untyped
+
+      # A metadata write under Records::Metadata's rules: `update` is one entry of an update_metadata
+      # batch, its `expected_metadata` checked against the record, its `user_data` and `extension_payloads`
+      # written, and every value left as stored. A reference with `part_ids` names one of the record's parts
+      # (Records::Part) instead, which takes `user_data` only. The record is read as `change_set` leaves it,
+      # so several entries of one batch can write one record and its parts; the kind validates the result.
+      # Returns the record or part as it will stand; a write of what is stored stages nothing.
+      #
+      # @rbs (String kind_id, String id, ChangeSet change_set, Hash[String, untyped] update) -> Hash[String, untyped]
+      def propose_metadata_update: (String kind_id, String id, ChangeSet change_set, Hash[String, untyped] update) -> Hash[String, untyped]
+
+      # `reference_plan`, when given, is the entity records the same proposal rewrites first (a
+      # feature moving every Face off the record it deletes); the reference check reads them as planned.
+      # Returns what the delete discards of the record's and its parts' maps (Metadata.removed_user_data),
+      # which a delete action reports.
+      #
+      # @rbs (String kind_id, String id, ChangeSet change_set, ?expected_values: Hash[String, untyped],
+      #       ?reference_plan: ReferencePlan?) -> Hash[String, untyped]
+      def propose_delete: (String kind_id, String id, ChangeSet change_set, ?expected_values: Hash[String, untyped], ?reference_plan: ReferencePlan?) -> Hash[String, untyped]
+
+      # Duplicates records as one collection: every new id is allocated first, then each reference
+      # between copied records points to the new counterpart while references outside the copy stay
+      # shared. `user_data` is copied unchanged. A copy that needs copy rules the installed extensions
+      # do not provide is refused whole. An optional block transforms detached authored values only;
+      # identity and metadata remain engine-owned. Returns the old-to-new id mapping.
+      #
+      # @rbs (String kind_id, Array[String] ids, ChangeSet change_set)
+      #   ?{ (Hash[String, untyped]) -> Hash[String, untyped] } -> Hash[String, String]
+      def propose_duplicate: (String kind_id, Array[String] ids, ChangeSet change_set) ?{ (Hash[String, untyped]) -> Hash[String, untyped] } -> Hash[String, String]
+
+      # Raises one namespace's payload to the installed version on each record, through the declared
+      # migrations, validating the result. Any failure refuses the whole proposal, so the stored data
+      # stays as it was. Returns each record's result: migrated, current or absent.
+      #
+      # @rbs (String kind_id, Array[String] ids, String namespace, ChangeSet change_set) -> Hash[String, String]
+      def propose_migration: (String kind_id, Array[String] ids, String namespace, ChangeSet change_set) -> Hash[String, String]
+
+      # @rbs (ChangeSet change_set) -> Array[ChangeSet::Write]
+      def apply: (ChangeSet change_set) -> Array[ChangeSet::Write]
+
+      # Whether every record the change set names is stored exactly as it was before. The dispatcher
+      # checks this after an abort before it reports the operation as rolled back.
+      #
+      # @rbs (ChangeSet change_set) -> bool
+      def unchanged?: (ChangeSet change_set) -> bool
+
+      private
+
+      # Runs a proposal; a refusal it raises also marks the change set refused (ChangeSet#refuse).
+      #
+      # @rbs [T] (ChangeSet change_set) { () -> T } -> T
+      def staging: [T] (ChangeSet change_set) { () -> T } -> T
+
+      # The record, or a refusal: absent, or not valid for its kind.
+      #
+      # @rbs (RecordKind kind, String id, Hash[String, untyped]? record) -> Hash[String, untyped]
+      def checked: (RecordKind kind, String id, Hash[String, untyped]? record) -> Hash[String, untyped]
+
+      # The NameIndex for `change_set`, the latest one `named` was asked about.
+      #
+      # @rbs (ChangeSet change_set) -> NameIndex
+      def name_index: (ChangeSet change_set) -> NameIndex
+
+      # @rbs (RecordKind kind, String id) -> Hash[String, untyped]?
+      def read: (RecordKind kind, String id) -> Hash[String, untyped]?
+
+      # @rbs (RecordKind kind, ChangeSet change_set, Hash[String, untyped]? before, Hash[String, untyped] after,
+      #       ?check_references: bool) -> untyped
+      def propose: (RecordKind kind, ChangeSet change_set, Hash[String, untyped]? before, Hash[String, untyped] after, ?check_references: bool) -> untyped
+
+      # @rbs (RecordKind kind, Hash[String, untyped] record) -> void
+      def check_valid!: (RecordKind kind, Hash[String, untyped] record) -> void
+
+      # [label, object] for the metadata an update_metadata entry writes in `record`: the record itself, or
+      # the part its reference's `part_ids` names, which carries no extension data.
+      #
+      # @rbs (RecordKind kind, Hash[String, untyped] record, Hash[String, untyped] update)
+      #   -> [String, Hash[String, untyped]]
+      def metadata_target: (RecordKind kind, Hash[String, untyped] record, Hash[String, untyped] update) -> [ String, Hash[String, untyped] ]
+
+      # @rbs (RecordKind kind, Hash[String, untyped] record, Array[String] part_ids) -> [Part, Hash[String, untyped]]
+      def located_part!: (RecordKind kind, Hash[String, untyped] record, Array[String] part_ids) -> [ Part, Hash[String, untyped] ]
+
+      # One original with its new id, its references among the copied records pointed at their copies,
+      # and its extension data copied under the installed copy rules.
+      #
+      # @rbs (RecordKind kind, Hash[String, untyped] record, Hash[String, String] mapping) -> Hash[String, untyped]
+      def copy_of: (RecordKind kind, Hash[String, untyped] record, Hash[String, String] mapping) -> Hash[String, untyped]
+
+      # @rbs (RecordKind kind, Hash[String, untyped] record, ChangeSet change_set) -> void
+      def check_references!: (RecordKind kind, Hash[String, untyped] record, ChangeSet change_set) -> void
+
+      # @rbs (String kind_id) -> Symbol?
+      def target_home: (String kind_id) -> Symbol?
+
+      # Puts each part's stored map back on `after`, by id path from the record down: a part whose path is
+      # in `before` keeps its map (an absent one stays absent), and any other part has none. A part that
+      # sends a map other than the stored one (absent reading as {}) refuses, since a value edit never
+      # writes metadata; ph_composer.records.update_metadata does.
+      #
+      # @rbs (RecordKind kind, Hash[String, untyped] before, Hash[String, untyped] after) -> void
+      def keep_part_maps!: (RecordKind kind, Hash[String, untyped] before, Hash[String, untyped] after) -> void
+
+      # Identity and metadata change only through their own arguments, never as a value.
+      #
+      # @rbs (RecordKind kind, Hash[String, untyped] values) -> void
+      def check_value_keys!: (RecordKind kind, Hash[String, untyped] values) -> void
+
+      # @rbs (RecordKind kind, Hash[String, untyped] record, Hash[String, untyped] expected_values) -> void
+      def check_expected!: (RecordKind kind, Hash[String, untyped] record, Hash[String, untyped] expected_values) -> void
+
+      # @rbs (Extension extension, Hash[String, untyped] envelope, String id) -> untyped
+      def migrated_payload: (Extension extension, Hash[String, untyped] envelope, String id) -> untyped
+
+      # @rbs (RecordKind kind, ChangeSet change_set) -> Array[String]
+      def reserved_ids: (RecordKind kind, ChangeSet change_set) -> Array[String]
+    end
+  end
+end

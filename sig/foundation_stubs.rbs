@@ -1,0 +1,152 @@
+# Hand-maintained stubs for sibling un-piloted `PhComposer::*` constants referenced by the Steep pilot.
+# Every constant and method here exists at runtime (verified by `tests/rbs_steep_pilot_test.rb`).
+
+module PhComposer
+  DICTIONARY_PREFIX: String
+
+  module DeepCopy
+    def self.call: (untyped value) -> untyped
+    def self.frozen: (untyped value) -> untyped
+    def self.string_keys: (untyped value) -> untyped
+  end
+
+  module CanonicalJson
+    def self.value: (untyped input) -> untyped
+    def self.generate: (untyped input) -> String
+    def self.digest: (untyped input) -> String
+  end
+
+  module JsonValue
+    def self.problems: (untyped value) -> Array[String]
+    def self.check!: (untyped value, field: String) -> void
+  end
+
+  module JsonSchema
+    TYPES: Array[String]
+    KEYWORDS: Array[String]
+
+    def self.schema_problems: (untyped schema, ?String path) -> Array[String]
+    def self.validate: (untyped value, untyped schema, ?String path) -> Array[String]
+  end
+
+  module SchemaShapes
+    def self.object: (Hash[String, untyped] properties, ?optional: Array[String], ?description: String?) -> Hash[String, untyped]
+  end
+
+  module Dictionaries
+    def self.valid_name?: (String name) -> bool
+    def self.register: (String name) -> String
+  end
+
+  module Diagnostics
+    NAME: Regexp
+
+    def self.log: (String event, ?Hash[String, untyped] details) -> void
+    def self.incident: (*untyped args, **untyped kwargs) -> String
+  end
+
+  module BuildingVersions
+    def self.index: (Sketchup::Model model) -> Array[untyped]
+    def self.state: (Sketchup::Model model) -> untyped
+  end
+
+  class Scope
+    attr_reader model: Sketchup::Model
+
+    def initialize: (*untyped, **untyped) -> void
+    def self.coerce: (untyped scope_or_model) -> Scope
+    def self.file: (Sketchup::Model model) -> Scope
+    def self.active: (Sketchup::Model model) -> Scope
+    def versioned?: () -> bool
+    def file?: () -> bool
+    def entry: () -> untyped
+    def kind: () -> Symbol
+    def state: () -> Symbol
+    def read_holder_for: (Records::RecordKind kind) -> (Sketchup::Entity | Sketchup::Model | nil)
+    def write_holder_for: (Records::RecordKind kind) -> (Sketchup::Entity | Sketchup::Model)
+  end
+
+  module ApprovedLocations
+    def self.param: (String kind) -> Hash[String, untyped]
+    def self.grant_param: (untyped location, String kind) -> Hash[String, untyped]
+    def self.with_param: (Hash[String, untyped] params, untyped approval) -> Hash[String, untyped]
+  end
+
+  module Sessions
+    def self.on_host_event: (Symbol kind) { (*untyped) -> void } -> Proc
+  end
+
+  class RegistrationError < InternalError
+    def initialize: (*untyped) -> void
+  end
+
+  module Declarations
+    Feature: untyped
+    Query: untyped
+    Action: untyped
+    ViewCommand: untyped
+    SetupCommand: untyped
+    FileExport: untyped
+    SnapshotSection: untyped
+    ExportContributor: untyped
+    ColourMode: untyped
+    ColourReadout: untyped
+    ToolbarItem: untyped
+    MenuItem: untyped
+    MenuEntry: untyped
+    ReferenceRetargeter: untyped
+    TransitionContributor: untyped
+    ProposalParticipant: untyped
+    LibraryProvider: untyped
+    LibraryKind: untyped
+    LibraryAdapter: untyped
+    LibraryDependencies: untyped
+    LibraryFileFormat: untyped
+    Approval: untyped
+    HostEventSubscription: untyped
+    Code: untyped
+    Diagnostic: untyped
+  end
+
+  module CallerRegistry
+    CAPABILITIES: Array[String]
+  end
+
+  module Commands
+    def self.append_toolbar_items: (Array[untyped] items) -> void
+  end
+
+  class Registry
+    class Validation
+      def initialize: (Registry live, Staging staging) -> void
+      def diagnostics: () -> Array[untyped]
+    end
+
+    class IdentifierValidation
+      def initialize: (Registry live, Staging staging) -> void
+      def diagnostics: () -> Array[untyped]
+    end
+  end
+
+  module Pages
+    LIMIT: Hash[String, untyped]
+    CURSOR: Hash[String, untyped]
+    NEXT_CURSOR: Hash[String, untyped]
+    TOTAL: Hash[String, untyped]
+  end
+
+  module Fragments
+    FRAGMENT: Hash[String, untyped]
+    SUMMARY: Hash[String, untyped]
+
+    def self.path_param: (untyped parts, untyped example) -> Hash[String, untyped]
+  end
+
+  module Export
+    PREFLIGHT_RESULT: Hash[String, untyped]
+
+    module Exporters
+      ALL: Hash[String, untyped]
+    end
+  end
+end

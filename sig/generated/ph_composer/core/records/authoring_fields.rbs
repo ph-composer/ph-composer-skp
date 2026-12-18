@@ -1,0 +1,41 @@
+# Generated from src/ph_composer/core/records/authoring_fields.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # Shared authoring fields. Catalog provenance has no transport address or credentials.
+    module AuthoringFields
+      # @rbs (String unit, ?nullable: bool) -> Hash[String, untyped]
+      def self?.number: (String unit, ?nullable: bool) -> Hash[String, untyped]
+
+      # @rbs (String key, Hash[String, untyped] schema, ?required: bool) -> Field
+      def self?.field: (String key, Hash[String, untyped] schema, ?required: bool) -> Field
+
+      # @rbs () -> Array[Field]
+      def self?.common: () -> Array[Field]
+
+      # @rbs () -> Hash[String, untyped]
+      def self?.source_schema: () -> Hash[String, untyped]
+
+      # Until a library adapter declares a smaller wire set, snapshots have this kind's authored
+      # field ceiling. Provenance and arbitrary metadata are excluded from that copied row.
+      #
+      # @rbs (Array[Field] fields) -> Hash[String, untyped]
+      def self?.source_snapshot_schema: (Array[Field] fields) -> Hash[String, untyped]
+
+      # `fields` with the source field's snapshot declared, by default as the authored ceiling above.
+      # The list passed in is not changed.
+      #
+      # @rbs (Array[Field] fields, ?Hash[String, untyped] snapshot_schema) -> Array[Field]
+      def self?.with_source_snapshot: (Array[Field] fields, ?Hash[String, untyped] snapshot_schema) -> Array[Field]
+
+      # @rbs (Hash[String, untyped]? source, Hash[String, untyped] snapshot_schema) -> Array[String]
+      def self?.source_problems: (Hash[String, untyped]? source, Hash[String, untyped] snapshot_schema) -> Array[String]
+
+      # @rbs (Hash[String, untyped] values) -> Array[String]
+      def self?.problems: (Hash[String, untyped] values) -> Array[String]
+
+      # @rbs (Hash[String, untyped] values) -> Hash[String, untyped]
+      def self?.defaults: (Hash[String, untyped] values) -> Hash[String, untyped]
+    end
+  end
+end

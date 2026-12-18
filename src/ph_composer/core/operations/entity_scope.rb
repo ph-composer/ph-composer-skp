@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 module PhComposer
   module Operations
@@ -11,13 +12,19 @@ module PhComposer
     # (Records::RecordFree) is fingerprinted as itself and the count of what is directly in it, not entity by
     # entity, so the cost does not follow a drawing beside the building. Without `members` everything is read.
     class EntityScope
-      attr_reader :path, :members
+      # @rbs @counted: Hash[Integer, bool]
 
+      attr_reader :path #: Array[Integer]
+      attr_reader :members #: Array[Integer]?
+
+      # @rbs (Array[Integer | String]? path, ?members: Array[Integer | String]?) -> void
       def initialize(path, members: nil)
         @path = Array(path).map { |id| Integer(id) }.freeze
         @members = members && members.map { |id| Integer(id) }.freeze
+        @counted = {}
       end
 
+      # @rbs (Sketchup::Model model) -> String
       def capture(model)
         free = Records::RecordFree.for(model)
         @counted = {}
@@ -28,6 +35,8 @@ module PhComposer
 
       # A container counted at capture is counted again only while it still holds no record. Nothing the session
       # keeps is trusted for that: this reads each one whole.
+      #
+      # @rbs (Sketchup::Model model, String before) -> bool
       def unchanged?(model, before)
         free = Records::RecordFree.new { true }
         digest(model) { |container| @counted.key?(container.persistent_id) && free.skip?(container) } == before
@@ -36,13 +45,18 @@ module PhComposer
       end
 
       # One scope covering both steps' changes to this path: contents are read whole if either reads them whole.
+      #
+      # @rbs (EntityScope other) -> EntityScope
       def merge(other)
-        return self if members.nil?
-        return other if other.members.nil?
+        self_members = @members
+        other_members = other.members
+        return self if self_members.nil?
+        return other if other_members.nil?
 
-        self.class.new(path, :members => members | other.members)
+        self.class.new(path, :members => self_members | other_members)
       end
 
+      # @rbs (Sketchup::Model model) -> Sketchup::Entities
       def resolve(model)
         path.reduce(model.entities) do |entities, persistent_id|
           entity = find(entities, persistent_id)
@@ -54,39 +68,50 @@ module PhComposer
         end
       end
 
+      # @rbs (Sketchup::Entities entities, Integer persistent_id) -> Sketchup::Drawingelement
       def find(entities, persistent_id)
         matches = entities.to_a.select { |entity| entity.persistent_id == persistent_id }
         unless matches.length == 1
           raise CodedError.new("target.not_found", "Entity #{persistent_id} no longer resolves uniquely.")
         end
 
-        matches.first
+        matches.first || raise(
+          CodedError.new("target.not_found", "Entity #{persistent_id} no longer resolves uniquely.")
+        )
       end
 
       private
 
       # The block answers whether a container outside `members` is only counted.
+      #
+      # @rbs (Sketchup::Model model) ?{ (Sketchup::Group | Sketchup::ComponentInstance) -> bool } -> String
       def digest(model, &counted)
-        CanonicalJson.digest(fingerprint(resolve(model), members && counted, (members || []).to_h { |id| [id, true] }))
+        whole = {} #: Hash[Integer, bool]
+        (@members || []).each { |id| whole[id] = true }
+        CanonicalJson.digest(fingerprint(resolve(model), @members && counted, whole))
       end
 
       # `counted` is nil where everything is read whole, as it is inside `whole`, the members by id.
+      #
+      # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
       def fingerprint(entities, counted, whole = {})
         entities.to_a.map { |entity| fingerprint_entity(entity, whole.key?(entity.persistent_id) ? nil : counted) }
                 .sort_by { |row| row.fetch("persistent_id") }
       end
 
+      # @rbs (Sketchup::Drawingelement entity, Proc? counted) -> Hash[String, untyped]
       def fingerprint_entity(entity, counted)
         value = {
           "kind" => entity.class.name,
           "persistent_id" => entity.persistent_id,
           "dictionaries" => dictionaries(entity)
-        }
-        value["name"] = entity.name.to_s if entity.respond_to?(:name)
+        } #: Hash[String, untyped]
+        value["name"] = entity.name.to_s if entity.respond_to?(:name) # steep:ignore NoMethod
         value["transformation"] = entity.transformation.to_a if entity.respond_to?(:transformation)
         if counted && Records::RecordFree.container?(entity) && counted.call(entity)
-          value["definition"] = entity.definition.persistent_id
-          value["entity_count"] = entity.definition.entities.length
+          container = entity #: Sketchup::Group | Sketchup::ComponentInstance
+          value["definition"] = container.definition.persistent_id
+          value["entity_count"] = container.definition.entities.length
         elsif entity.is_a?(Sketchup::Face)
           value["loops"] = entity.loops.map do |loop|
             loop.vertices.map { |vertex| point(vertex.position) }
@@ -94,26 +119,31 @@ module PhComposer
         elsif entity.is_a?(Sketchup::Edge)
           value["vertices"] = [point(entity.start.position), point(entity.end.position)]
         elsif entity.respond_to?(:entities)
-          value["entities"] = fingerprint(entity.entities, counted)
+          value["entities"] = fingerprint(entity.entities, counted) # steep:ignore NoMethod
         elsif entity.respond_to?(:definition)
-          value["definition_guid"] = entity.definition.guid.to_s
-          value["entities"] = fingerprint(entity.definition.entities, counted)
+          definition = entity.definition # steep:ignore NoMethod
+          value["definition_guid"] = definition.guid.to_s
+          value["entities"] = fingerprint(definition.entities, counted)
         end
         value
       end
 
+      # @rbs (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]
       def dictionaries(entity)
         collection = entity.attribute_dictionaries
         return {} unless collection
 
+        result = {} #: Hash[String, Hash[String, untyped]]
         collection.to_a.select { |dictionary| dictionary.name.start_with?("ph_composer.") }
-                  .sort_by(&:name).to_h do |dictionary|
-          values = {}
+                  .sort_by(&:name).each do |dictionary|
+          values = {} #: Hash[String, untyped]
           dictionary.each { |key, value| values[key.to_s] = value }
-          [dictionary.name, values]
+          result[dictionary.name] = values
         end
+        result
       end
 
+      # @rbs (Geom::Point3d value) -> Array[Float | Integer]
       def point(value)
         [value.x.to_f.round(COORDINATE_DECIMALS), value.y.to_f.round(COORDINATE_DECIMALS),
          value.z.to_f.round(COORDINATE_DECIMALS)]

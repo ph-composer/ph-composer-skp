@@ -1,0 +1,154 @@
+# Generated from src/ph_composer/core/records/entity_store.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # Canonical JSON stored on one explicitly resolved SketchUp entity. The caller owns occurrence
+    # resolution; this store never scans the Model or substitutes a similarly named entity.
+    class EntityStore
+      attr_reader dictionary: String
+
+      attr_reader key: String
+
+      # Whether any of `entities` carries a claiming store's record: it is already a feature's own object, so
+      # another feature must not turn it into something else or build on it. A store claims when it is
+      # constructed with `claims_entity: true`, so this check names no feature (context/EXTENSIBILITY.md,
+      # "Native menu items"). A record that does not claim, a Zone Face's for one, leaves the entity open to that.
+      #
+      # @rbs (Array[Sketchup::Entity] entities) -> bool
+      def self.claimed?: (Array[Sketchup::Entity] entities) -> bool
+
+      # Whether any of `entities`, or anything inside a Group or component among them at any depth, is claimed:
+      # turning a container into something else takes its contents along, so a plain wrapper around a claimed
+      # object is as taken as the object itself. A record that cannot be parsed still claims, since `marks?`
+      # reads presence, so damaged data reads as occupied and is never repaired here.
+      #
+      # @rbs (Sketchup::Entities | Array[Sketchup::Entity] entities) -> bool
+      def self.claimed_within?: (Sketchup::Entities | Array[Sketchup::Entity] entities) -> bool
+
+      # Whether a Face whose `inside` list this is has left its Zone's envelope: some entity in `inside` carries
+      # an excluding store's record and none is claimed. `inside` runs from the first entity inside the Zone
+      # Group down to the Face, the Face included, as Zones' `holding` returns it, so a record on the Zone Group
+      # or above it never reaches the Zone's Faces. A store excludes when it is constructed with
+      # `excludes_from_envelope: true`, so this check names no feature. By presence, as `claimed?` reads, so a
+      # damaged record still excludes.
+      #
+      # @rbs (Array[Sketchup::Entity] inside) -> bool
+      def self.envelope_excluded?: (Array[Sketchup::Entity] inside) -> bool
+
+      # `envelope_excluded?` over detached export entries, each read through its `dictionaries` map
+      # (GeometrySnapshot::Entry), for a caller that holds no live entity. The same rule, by presence.
+      #
+      # @rbs (Array[untyped] entries) -> bool
+      def self.envelope_excluded_entries?: (Array[untyped] entries) -> bool
+
+      # `claimed?` over detached export entries, each read through its `dictionaries` map. By presence.
+      #
+      # @rbs (Array[untyped] entries) -> bool
+      def self.claimed_entries?: (Array[untyped] entries) -> bool
+
+      # @rbs (Array[EntityStore] stores, Array[untyped] entries) -> bool
+      def self.carried_entries?: (Array[EntityStore] stores, Array[untyped] entries) -> bool
+
+      # What a selection is read against: the selected entities and every open context around them.
+      #
+      # @rbs (Sketchup::Model model) -> bool
+      def self.selection_claimed?: (Sketchup::Model model) -> bool
+
+      # @rbs (Sketchup::Entity entity) -> Sketchup::Entities?
+      def self.container_contents: (Sketchup::Entity entity) -> Sketchup::Entities?
+
+      # How many of the records `check_subtree_removal!` refuses for its detail names; `total` counts them all.
+      FOREIGN_RECORD_DETAIL: Integer
+
+      # Refuses `target.foreign_records` when `entity`, at the root-to-entity persistent-id `path`, or anything
+      # inside it at any depth carries a record of a store outside `owned`: erasing or exploding it would take
+      # another owner's data with it. It reads every entity store's record by presence, valid or not, wherever
+      # it sits, so a record no read takes as valid (a Zone record on a component) still counts.
+      #
+      # @rbs (Sketchup::Entity entity, Array[Integer] path, owned: Array[EntityStore]) -> void
+      def self.check_subtree_removal!: (Sketchup::Entity entity, Array[Integer] path, owned: Array[EntityStore]) -> void
+
+      # Every [store, root-to-entity path] pair at or below `entity`, through Group and component contents.
+      #
+      # @rbs (Sketchup::Entity entity, Array[Integer] path) -> Array[[EntityStore, Array[Integer]]]
+      def self.records_within: (Sketchup::Entity entity, Array[Integer] path) -> Array[[ EntityStore, Array[Integer] ]]
+
+      # The registered stores whose record is on `entity`, readable or not, each as `dictionary`, `key` and
+      # `claims` (whether the record makes the entity its feature's own object). By presence, so a damaged
+      # record still shows; it names no feature, and reads no value.
+      #
+      # @rbs (Sketchup::Entity entity) -> Array[Hash[String, untyped]]
+      def self.records_on: (Sketchup::Entity entity) -> Array[Hash[String, untyped]]
+
+      # Whether `entity` carries a store that stops the version walk (a Zone or a claiming store).
+      # Reads by presence, so damaged data still stops the walk cleanly.
+      #
+      # @rbs (Sketchup::Entity entity) -> bool
+      def self.stops_version_walk?: (Sketchup::Entity entity) -> bool
+
+      # Whether `entity` carries a Zone store counted as an outside Zone when sitting outside every Building Group.
+      #
+      # @rbs (Sketchup::Entity entity) -> bool
+      def self.reports_outside_version?: (Sketchup::Entity entity) -> bool
+
+      # @rbs (EntityStore store) -> EntityStore
+      def self.claim: (EntityStore store) -> EntityStore
+
+      # @rbs (EntityStore store) -> EntityStore
+      def self.register: (EntityStore store) -> EntityStore
+
+      # @rbs (EntityStore store) -> EntityStore
+      def self.exclude: (EntityStore store) -> EntityStore
+
+      # @rbs (EntityStore store) -> EntityStore
+      def self.stop_version_walk: (EntityStore store) -> EntityStore
+
+      # @rbs (EntityStore store) -> EntityStore
+      def self.report_outside_version: (EntityStore store) -> EntityStore
+
+      # @rbs () -> Hash[[String, String], EntityStore]
+      def self.stores: () -> Hash[[ String, String ], EntityStore]
+
+      # @rbs () -> Hash[[String, String], EntityStore]
+      def self.claiming: () -> Hash[[ String, String ], EntityStore]
+
+      # @rbs () -> Hash[[String, String], EntityStore]
+      def self.excluding: () -> Hash[[ String, String ], EntityStore]
+
+      # @rbs () -> Hash[[String, String], EntityStore]
+      def self.version_boundaries: () -> Hash[[ String, String ], EntityStore]
+
+      # @rbs () -> Hash[[String, String], EntityStore]
+      def self.outside_version_reporters: () -> Hash[[ String, String ], EntityStore]
+
+      # `claims_entity`: the record makes its entity the feature's own object (`claimed?`).
+      # `excludes_from_envelope`: the record takes a Face, or the Faces inside a Group or component carrying it,
+      # out of a Zone's envelope (`envelope_excluded?`).
+      # `stops_version_walk`: the record stops the Building Versions index walk (all claiming stores, plus Zones).
+      # `reports_outside_version`: marks Zones outside Building Groups for `outside_count`.
+      #
+      # @rbs (String dictionary, ?key: String, ?claims_entity: bool, ?excludes_from_envelope: bool,
+      #       ?stops_version_walk: bool, ?reports_outside_version: bool) -> void
+      def initialize: (String dictionary, ?key: String, ?claims_entity: bool, ?excludes_from_envelope: bool, ?stops_version_walk: bool, ?reports_outside_version: bool) -> void
+
+      # Whether `entity` holds a record here, readable or not.
+      #
+      # @rbs (Sketchup::Entity entity) -> bool
+      def marks?: (Sketchup::Entity entity) -> bool
+
+      # Whether a detached `dictionaries` map ({dictionary => {key => value}}) holds a record here, readable or not.
+      #
+      # @rbs (Hash[String, Hash[String, untyped]] dictionaries) -> bool
+      def carried_by?: (Hash[String, Hash[String, untyped]] dictionaries) -> bool
+
+      # @rbs (Sketchup::Entity entity) -> Hash[String, untyped]?
+      def read: (Sketchup::Entity entity) -> Hash[String, untyped]?
+
+      # @rbs (Sketchup::Entity entity, Hash[String, untyped] record) -> untyped
+      def write: (Sketchup::Entity entity, Hash[String, untyped] record) -> untyped
+
+      # @rbs (Sketchup::Entity entity) -> bool
+      def delete: (Sketchup::Entity entity) -> bool
+    end
+  end
+end

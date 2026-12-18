@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require "set"
 
@@ -7,6 +8,8 @@ module PhComposer
     class Engine
       # Finds exactly one typed target in the proposed final state. Reads are detached and never
       # repair. A plan replaces exact occurrences so copied UUIDs cannot hide live ambiguity.
+      #
+      # @rbs (String kind_id, String id, ?reference_plan: ReferencePlan?, ?change_set: ChangeSet?) -> ReferenceEntry
       def resolve_reference(kind_id, id, reference_plan: nil, change_set: nil)
         entries = reference_entries(kind_id, :change_set => change_set)
         if reference_plan
@@ -24,7 +27,7 @@ module PhComposer
           raise CodedError.new("target.ambiguous", "#{kind_id} #{id} occurs more than once.", detail)
         end
 
-        entry = matches.first
+        entry = matches.first || raise(CodedError.new("reference.invalid", "#{kind_id} #{id} does not exist.", detail))
         problems = reference_problems(entry)
         unless problems.empty?
           raise CodedError.new("record.unreadable", "#{kind_id} #{id} cannot be used: #{problems.first}.")
@@ -37,6 +40,9 @@ module PhComposer
       # Every declared incoming reference: core references each kind's descriptor declares, catalog
       # and entity-owned alike, and readable envelopes from unavailable extensions.
       # When identity disappears an opaque/invalid envelope cannot prove that its payload is safe.
+      #
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?, ?removing: bool,
+      #       ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
       def incoming_references(kind_id, id, change_set: nil, removing: false, reference_plan: nil)
         entries = if target_home(kind_id) == :model && @scope.versioned?
                     file_reference_entries(:change_set => change_set, :reference_plan => reference_plan)
@@ -55,6 +61,8 @@ module PhComposer
       # one pass over the entries incoming_references reads for each target's home: `{ [kind_id, id] => { kind =>
       # count } }`, a target no record names left out. A record naming a target twice counts once. Envelopes that
       # cannot be read are skipped, as a read skips them.
+      #
+      # @rbs (Array[[String, String]] targets) -> Hash[[String, String], Hash[String, Integer]]
       def reference_counts(targets)
         counts = Hash.new { |hash, key| hash[key] = Hash.new(0) }
         targets.group_by { |kind_id, _id| target_home(kind_id) == :model && @scope.versioned? }
@@ -64,7 +72,10 @@ module PhComposer
           entries.each do |entry|
             next if entry.opaque
 
-            named = @catalog.descriptor(entry.kind).referenced_targets(entry.record) +
+            descriptor = @catalog.descriptor(entry.kind)
+            next unless descriptor
+
+            named = descriptor.referenced_targets(entry.record) +
                     validated_extension_targets(entry, entry.record, :removing => false)
             named.uniq.each { |target| counts[target][entry.kind] += 1 if wanted.include?(target) }
           end
@@ -72,6 +83,8 @@ module PhComposer
         counts.transform_values(&:to_h)
       end
 
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?, ?removing: bool,
+      #       ?reference_plan: ReferencePlan?, ?exclude: Array[[String, untyped]]) -> Array[ReferenceEntry]
       def version_incoming_references(kind_id, id, change_set: nil, removing: false, reference_plan: nil, exclude: [])
         entries = all_version_scope_entries(:change_set => change_set)
         if reference_plan
@@ -82,23 +95,27 @@ module PhComposer
         match_incoming_references(entries, kind_id, id, :removing => removing)
       end
 
+      # @rbs (String kind_id, String id, ?change_set: ChangeSet?, ?reference_plan: ReferencePlan?) -> void
       def check_identity_removal!(kind_id, id, change_set: nil, reference_plan: nil)
         incoming = incoming_references(kind_id, id, :change_set => change_set, :removing => true,
                                                     :reference_plan => reference_plan)
         return if incoming.empty?
 
         source = incoming.first
+        return unless source
+
         # A referrer with no id is named by its occurrence key, so a malformed one still refuses as reference.in_use.
         version_suffix = source.version_name ? " in version \"#{source.version_name}\"" : ""
         message = "#{source.kind} #{source.record['id'] || source.key.inspect}#{version_suffix} still refers " \
                   "to #{kind_id} #{id}."
-        detail = { "target_kind" => kind_id, "id" => id }
+        detail = { "target_kind" => kind_id, "id" => id } #: Hash[String, untyped]
         detail["version_id"] = source.version_id if source.version_id
         raise CodedError.new("reference.in_use", message, detail)
       end
 
       private
 
+      # @rbs (ReferenceEntry entry) -> String
       def reference_identity(entry)
         id = entry.record["id"]
         return id if id.is_a?(String) && !id.empty?
@@ -111,6 +128,8 @@ module PhComposer
       # references) for `:version` RecordKinds, and scans `:version` ReferenceTargets once across the Model so
       # root/outside-version survivors after an explode are still checked and `reference_plan` projects once.
       # When Model version metadata is unreadable, also scans Model root holders for leftover `:version` records.
+      #
+      # @rbs (?change_set: ChangeSet?, ?reference_plan: ReferencePlan?) -> Array[ReferenceEntry]
       def file_reference_entries(change_set: nil, reference_plan: nil)
         version_entries = BuildingVersions.index(@model)
         entries = model_home_entries(:change_set => change_set)
@@ -123,20 +142,23 @@ module PhComposer
         attribute_target_versions(entries, version_entries)
       end
 
+      # @rbs (?change_set: ChangeSet?) -> Array[ReferenceEntry]
       def model_home_entries(change_set: nil)
         kind_ids = @catalog.kinds.select { |kind| kind.home == :model }.map(&:id)
         target_ids = @catalog.reference_targets.select { |target| target.home == :model }.map(&:id)
         (kind_ids + target_ids).flat_map { |id| reference_entries(id, :change_set => change_set) }
       end
 
+      # @rbs (Array[untyped] version_entries, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
       def all_version_kind_entries(version_entries, change_set: nil)
         version_kinds = @catalog.kinds.select { |kind| kind.home == :version }
         return [] if version_kinds.empty?
 
         scoped_entity = !@scope.file? && @scope.entry ? @scope.entry.entity : nil
         found = version_entries.flat_map do |version_entry|
-          holder = %w[group component unreadable].include?(version_entry.state) ? version_entry.entity : nil
-          next [] unless holder
+          holder = version_entry.entity if %w[group component unreadable].include?(version_entry.state)
+          empty_entries = [] #: Array[ReferenceEntry]
+          next empty_entries unless holder
 
           scoped_change_set = holder.equal?(scoped_entity) ? change_set : nil
           version_kind_entries(version_kinds, holder, :version_key => version_entry.id || version_entry.path,
@@ -150,6 +172,8 @@ module PhComposer
         found
       end
 
+      # @rbs (Array[RecordKind] kinds, Sketchup::Entity | Sketchup::Model holder, version_key: untyped,
+      #       ?version_id: String?, ?version_label: String?, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
       def version_kind_entries(kinds, holder, version_key:, version_id: nil, version_label: nil, change_set: nil)
         kinds.flat_map do |kind|
           list = kind.store.ids(holder)
@@ -165,6 +189,7 @@ module PhComposer
         end
       end
 
+      # @rbs () -> Array[ReferenceEntry]
       def version_target_entries
         file_scope = Scope.file(@model)
         @catalog.reference_targets.select { |target| target.home == :version }.flat_map do |target|
@@ -172,14 +197,16 @@ module PhComposer
         end
       end
 
+      # @rbs (Array[ReferenceEntry] entries, Array[untyped] version_entries) -> Array[ReferenceEntry]
       def attribute_target_versions(entries, version_entries)
         entries.map do |entry|
-          next entry if entry.version_id || !entry.key.is_a?(Array)
+          key = entry.key
+          next entry if entry.version_id || !key.is_a?(Array)
           next entry unless @catalog.reference_target(entry.kind)&.home == :version
 
           owner = version_entries.find do |version_entry|
             path = version_entry.path
-            entry.key.length >= path.length && entry.key.first(path.length) == path
+            key.length >= path.length && key.first(path.length) == path
           end
           next entry unless owner
 
@@ -189,10 +216,12 @@ module PhComposer
         end
       end
 
+      # @rbs (untyped holder) -> String?
       def entity_name(holder)
         holder.respond_to?(:name) && !holder.name.empty? ? holder.name : nil
       end
 
+      # @rbs () -> bool
       def version_state_unreadable?
         BuildingVersions.state(@model)
         false
@@ -200,14 +229,16 @@ module PhComposer
         true
       end
 
+      # @rbs (RecordKind kind, (Sketchup::Entity | Sketchup::Model)? holder, String id) -> Hash[String, untyped]?
       def read_holder(kind, holder, id)
         holder ? kind.store.read(holder, id) : nil
       rescue JSON::ParserError
         raise CodedError.new("record.unreadable", "#{kind.label} #{id} is not valid JSON.")
       end
 
+      # @rbs (Array[ReferenceEntry] entries, String kind_id, String id, removing: bool) -> Array[ReferenceEntry]
       def match_incoming_references(entries, kind_id, id, removing:)
-        opaque_error = nil
+        opaque_error = nil #: CodedError?
         matched = entries.filter_map do |entry|
           if entry.opaque
             opaque_error ||= unreadable_opaque_entry_error(entry) if removing
@@ -215,7 +246,10 @@ module PhComposer
           end
 
           record = entry.record
-          targets = @catalog.descriptor(entry.kind).referenced_targets(record)
+          descriptor = @catalog.descriptor(entry.kind)
+          next unless descriptor
+
+          targets = descriptor.referenced_targets(record)
           ext_targets = validated_extension_targets(entry, record, :removing => removing)
           entry if (targets + ext_targets).include?([kind_id, id])
         end
@@ -224,6 +258,7 @@ module PhComposer
         matched
       end
 
+      # @rbs (ReferenceEntry entry) -> CodedError
       def unreadable_opaque_entry_error(entry)
         CodedError.new(
           "copy.rule_missing",
@@ -231,8 +266,10 @@ module PhComposer
         )
       end
 
+      # @rbs (ReferenceEntry entry, Hash[String, untyped] record, removing: bool) -> Array[[String, String]]
       def validated_extension_targets(entry, record, removing:)
-        ext_data = record.fetch("extension_data", {})
+        empty = {} #: Hash[String, untyped]
+        ext_data = record.fetch("extension_data", empty)
         unless ext_data.is_a?(Hash)
           raise unreadable_extension_data_error(entry, record) if removing
 
@@ -243,6 +280,7 @@ module PhComposer
         Extension.envelope_targets(record)
       end
 
+      # @rbs (ReferenceEntry entry, Hash[String, untyped] record, Hash[String, untyped] ext_data) -> void
       def validate_removing_extension_envelopes!(entry, record, ext_data)
         ext_data.each do |namespace, envelope|
           readable = Extension.readable?(envelope)
@@ -258,6 +296,7 @@ module PhComposer
         end
       end
 
+      # @rbs (ReferenceEntry entry, Hash[String, untyped] record) -> CodedError
       def unreadable_extension_data_error(entry, record)
         CodedError.new(
           "copy.rule_missing",
@@ -266,17 +305,20 @@ module PhComposer
         )
       end
 
+      # @rbs (?change_set: ChangeSet?) -> Array[ReferenceEntry]
       def all_reference_entries(change_set: nil)
         ids = @catalog.kinds.map(&:id) + @catalog.reference_targets.map(&:id)
         ids.flat_map { |id| reference_entries(id, :change_set => change_set) }
       end
 
+      # @rbs (?change_set: ChangeSet?) -> Array[ReferenceEntry]
       def all_version_scope_entries(change_set: nil)
         kind_ids = @catalog.kinds.select { |kind| kind.home == :version }.map(&:id)
         target_ids = @catalog.reference_targets.select { |target| target.home == :version }.map(&:id)
         (kind_ids + target_ids).flat_map { |id| reference_entries(id, :change_set => change_set) }
       end
 
+      # @rbs (String kind_id, ?change_set: ChangeSet?) -> Array[ReferenceEntry]
       def reference_entries(kind_id, change_set: nil)
         if @catalog.kind?(kind_id)
           kind = @catalog.kind(kind_id)
@@ -297,12 +339,17 @@ module PhComposer
         target.entries(@scope)
       end
 
+      # @rbs (ReferenceEntry entry) -> Array[String]
       def reference_problems(entry)
         return @catalog.kind(entry.kind).stored_problems(entry.record) if @catalog.kind?(entry.kind)
 
-        @catalog.reference_target(entry.kind).validator.call(entry.record)
+        target = @catalog.reference_target(entry.kind)
+        raise InternalError, "Reference target #{entry.kind} is not registered." unless target
+
+        target.validator.call(entry.record)
       end
 
+      # @rbs (ReferencePlan plan) -> void
       def validate_reference_plan!(plan)
         removed = plan.removals.map do |removal|
           ReferenceEntry.new(:kind => removal.kind, :key => removal.key, :record => removal.before)

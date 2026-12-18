@@ -1,0 +1,47 @@
+# Generated from src/ph_composer/core/records/catalog.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # The record kinds and extensions installed in this process. The registry publishes into it
+    # (shell/registry.rb); the engine reads it and never looks up a kind any other way.
+    class Catalog
+      @kinds: Hash[String, RecordKind]
+
+      @reference_targets: Hash[String, ReferenceTarget]
+
+      @extensions: Hash[String, Extension]
+
+      # @rbs (?kinds: Array[RecordKind], ?extensions: Array[Extension],
+      #       ?reference_targets: Array[ReferenceTarget]) -> void
+      def initialize: (?kinds: Array[RecordKind], ?extensions: Array[Extension], ?reference_targets: Array[ReferenceTarget]) -> void
+
+      # @rbs () -> Array[RecordKind]
+      def kinds: () -> Array[RecordKind]
+
+      # @rbs () -> Array[ReferenceTarget]
+      def reference_targets: () -> Array[ReferenceTarget]
+
+      # @rbs (String id) -> ReferenceTarget?
+      def reference_target: (String id) -> ReferenceTarget?
+
+      # @rbs () -> Array[Extension]
+      def extensions: () -> Array[Extension]
+
+      # @rbs (String id) -> RecordKind
+      def kind: (String id) -> RecordKind
+
+      # The descriptor of a catalog kind or a registered entity target, or nil.
+      #
+      # @rbs (String id) -> Descriptor?
+      def descriptor: (String id) -> Descriptor?
+
+      # @rbs (String id) -> bool
+      def kind?: (String id) -> bool
+
+      # The installed extension for a namespace, or nil when none is installed.
+      #
+      # @rbs (String namespace) -> Extension?
+      def extension: (String namespace) -> Extension?
+    end
+  end
+end

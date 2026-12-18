@@ -1,0 +1,127 @@
+# Generated from src/ph_composer/core/records/fields.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # A record kind keeps its own copies of what it was declared with, so a contributor that edits a
+    # Field, a Reference or a schema Hash after building the kind changes nothing the kind enforces.
+    module Fields
+      # A frozen copy of a declared Field or Reference whose schema and strings are its own.
+      #
+      # @rbs [T < Data] (T declaration) -> T
+      def self.detached: [T < Data] (T declaration) -> T
+    end
+
+    class Field < Data
+      attr_reader key: String
+      attr_reader schema: Hash[String, untyped]
+      attr_reader required: bool
+      def self.new: (key: String, schema: Hash[String, untyped], ?required: bool) -> instance
+      def with: (?key: String, ?schema: Hash[String, untyped], ?required: bool) -> instance
+      def self.members: () -> [ :key, :schema, :required ]
+      def members: () -> [ :key, :schema, :required ]
+    end
+
+    class Field
+      # @rbs (key: String, schema: Hash[String, untyped], ?required: bool) -> void
+      def initialize: (key: String, schema: Hash[String, untyped], ?required: bool) -> void
+
+      # @rbs () -> bool
+      def reference?: () -> bool
+    end
+
+    class Reference < Data
+      attr_reader key: String
+      attr_reader target_kind: String
+      attr_reader cardinality: String
+      attr_reader required: bool
+      def self.new: (key: String, target_kind: String, cardinality: String, ?required: bool) -> instance
+      def with: (?key: String, ?target_kind: String, ?cardinality: String, ?required: bool) -> instance
+      def self.members: () -> [ :key, :target_kind, :cardinality, :required ]
+      def members: () -> [ :key, :target_kind, :cardinality, :required ]
+    end
+
+    class Reference
+      # @rbs (key: String, target_kind: String, cardinality: String, ?required: bool) -> void
+      def initialize: (key: String, target_kind: String, cardinality: String, ?required: bool) -> void
+
+      # @rbs () -> bool
+      def reference?: () -> bool
+
+      # @rbs () -> Hash[String, untyped]
+      def schema: () -> Hash[String, untyped]
+
+      # The ids this field holds in `values`, as a list whatever the cardinality.
+      #
+      # @rbs (Hash[String, untyped] values) -> Array[String]
+      def ids: (Hash[String, untyped] values) -> Array[String]
+
+      # `values` with every id in `mapping` replaced by its counterpart; ids outside it are kept.
+      #
+      # @rbs (Hash[String, untyped] values, Hash[String, String] mapping) -> Hash[String, untyped]
+      def remap: (Hash[String, untyped] values, Hash[String, String] mapping) -> Hash[String, untyped]
+
+      # Registration checks the declaration against the shape, so a typo cannot make
+      # an incoming reference invisible. Entity targets with an open schema retain
+      # their existing validator-owned contract.
+      #
+      # @rbs (Hash[String, untyped] values_schema) -> Array[String]
+      def declaration_problems: (Hash[String, untyped] values_schema) -> Array[String]
+
+      private
+
+      # Dotted keys traverse objects; [] traverses every member of an array. Only the
+      # declared leaf is a reference, never another string with the same value.
+      #
+      # @rbs (Hash[String, untyped] values) -> Array[Hash[String, untyped]]
+      def parents: (Hash[String, untyped] values) -> Array[Hash[String, untyped]]
+    end
+
+    class Part < Data
+      attr_reader label: String
+      attr_reader path: String
+      def self.new: (label: String, path: String) -> instance
+      def with: (?label: String, ?path: String) -> instance
+      def self.members: () -> [ :label, :path ]
+    end
+
+    class Part
+      # The array field names from the record down: ["layers", "segments"].
+      #
+      # @rbs () -> Array[String]
+      def steps: () -> Array[String]
+
+      # The member `part_ids` names in `record`, as the object inside it, or nil when there is none.
+      #
+      # @rbs (Hash[String, untyped] record, Array[String] part_ids) -> Hash[String, untyped]?
+      def find: (Hash[String, untyped] record, Array[String] part_ids) -> Hash[String, untyped]?
+
+      # Every member at this path in `record`, as the objects inside it.
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[Hash[String, untyped]]
+      def members: (Hash[String, untyped] record) -> Array[Hash[String, untyped]]
+
+      # Every member at this path in `record` as `[part_ids, member]`, `part_ids` being its id path from
+      # the record down, as `find` takes it.
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[[Array[String], Hash[String, untyped]]]
+      def addressed_members: (Hash[String, untyped] record) -> Array[[ Array[String], Hash[String, untyped] ]]
+
+      # The members at this path in `record`, one list per parent, so ids can be checked within each.
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[Array[Hash[String, untyped]]]
+      def sibling_groups: (Hash[String, untyped] record) -> Array[Array[Hash[String, untyped]]]
+
+      # Registration checks the path against the values schema and the kind's other parts, so a part a
+      # typo hides, or one whose members cannot hold a map, refuses before anything is stored.
+      #
+      # @rbs (Hash[String, untyped] values_schema, Array[String] declared_paths) -> Array[String]
+      def declaration_problems: (Hash[String, untyped] values_schema, Array[String] declared_paths) -> Array[String]
+
+      # A part is addressed by a string id every member has, and its map is an object a member may lack,
+      # since a member starts without one and an older record has none.
+      #
+      # @rbs (Hash[String, untyped] shape) -> Array[String]
+      def member_problems: (Hash[String, untyped] shape) -> Array[String]
+    end
+  end
+end
