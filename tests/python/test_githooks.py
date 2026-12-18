@@ -62,6 +62,10 @@ def test_feature_ruby_scopes_architecture_check_and_install_triggers_whole_tree(
         "lint-architecture",
         "ARCH_LINT_ARGS=src/ph_composer/core/scope.rb",
     )
+    assert args(["src/ph_composer.rb"], "architecture") == (
+        "lint-architecture",
+        "ARCH_LINT_ARGS=src/ph_composer.rb",
+    )
     assert args(["src/ph_composer/features/zones/install.rb"], "architecture") == ("lint-architecture",)
     assert args(["tools/lint_architecture.rb"], "architecture") == ("lint-architecture",)
 

@@ -31,14 +31,18 @@ class ArchitectureLintTest < PhComposerTestCase
         # frozen_string_literal: true
         module PhComposer
           Zones::Operations.run
+          BuildingVersions.install(nil)
+          BuildingVersions::Codes.to_s
         end
       RUBY
 
       findings = ArchitectureLint.scan(root)
-      assert_equal 1, findings.length
-      assert_equal "foundation-isolation", findings.first.check
-      assert_includes findings.first.message, "Zones::Operations"
-      assert_includes findings.first.message, "context/EXTENSIBILITY.md"
+      assert_equal 3, findings.length
+      assert_equal %w[foundation-isolation foundation-isolation foundation-isolation], findings.map(&:check)
+      assert_includes findings[0].message, "Zones::Operations"
+      assert_includes findings[0].message, "context/EXTENSIBILITY.md"
+      assert_includes findings[1].message, "BuildingVersions.install"
+      assert_includes findings[2].message, "BuildingVersions::Codes"
     end
   end
 
@@ -60,12 +64,45 @@ class ArchitectureLintTest < PhComposerTestCase
           end
         end
       RUBY
+      write(root, "src/ph_composer/features/spaces/ignored.rb", <<~RUBY)
+        # frozen_string_literal: true
+        AFTER_PERCENT_W = "ph_composer.shading"
+      RUBY
 
       findings = ArchitectureLint.scan(root)
       assert_equal 1, findings.length
       assert_equal "feature-requires", findings.first.check
       assert_includes findings.first.message, "ph_composer.shading"
       assert_includes findings.first.message, "features/spaces/install.rb"
+    end
+  end
+
+  def test_percent_w_requires_stops_at_closing_delimiter
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/features/spaces/install.rb", <<~RUBY)
+        # frozen_string_literal: true
+        module PhComposer
+          module Spaces
+            def self.install(registry)
+              registry.feature("ph_composer.spaces", :requires => %w[ph_composer.zones])
+              "ph_composer.shading"
+            end
+          end
+        end
+      RUBY
+      write(root, "src/ph_composer/features/spaces/bad.rb", <<~RUBY)
+        # frozen_string_literal: true
+        module PhComposer
+          module Spaces
+            Shading::Reads
+          end
+        end
+      RUBY
+
+      findings = ArchitectureLint.scan(root)
+      assert_equal 1, findings.length
+      assert_equal "feature-requires", findings.first.check
+      assert_includes findings.first.message, "ph_composer.shading"
     end
   end
 
@@ -92,6 +129,10 @@ class ArchitectureLintTest < PhComposerTestCase
   def test_escape_hatch_guard_flags_markers_and_unexplained_rubocop_disables
     with_synthetic_tree do |root|
       marker = "TO" + "DO"
+      write(root, "src/ph_composer.rb", <<~RUBY)
+        # frozen_string_literal: true
+        rescue StandardError # rubocop:disable Lint/SuppressedException
+      RUBY
       write(root, "src/ph_composer/features/spaces/comments.rb", <<~RUBY)
         # frozen_string_literal: true
         # #{marker}: temporary workaround
@@ -102,10 +143,12 @@ class ArchitectureLintTest < PhComposerTestCase
       RUBY
 
       findings = ArchitectureLint.scan(root)
-      assert_equal 2, findings.length
-      assert_equal %w[escape-hatch-comment escape-hatch-comment], findings.map(&:check)
-      assert_includes findings.first.message, marker
-      assert_includes findings.last.message, "rubocop:disable"
+      assert_equal 3, findings.length
+      assert_equal %w[escape-hatch-comment escape-hatch-comment escape-hatch-comment], findings.map(&:check)
+      assert_equal "src/ph_composer.rb", findings[0].file
+      assert_includes findings[0].message, "rubocop:disable"
+      assert_includes findings[1].message, marker
+      assert_includes findings[2].message, "rubocop:disable"
     end
   end
 

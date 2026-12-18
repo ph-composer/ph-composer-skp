@@ -24,10 +24,11 @@ module ArchitectureLint
   PLACEHOLDER_MARKER = /\b(?:TODO|FIXME|HACK|XXX)\b/
   RUBOCOP_DISABLE = /\brubocop:disable\b/
   EXPLAINED_DISABLE = /rubocop:disable\b.*--\s*\S/
+  MAGIC_COMMENT = /\A#\s*(?:frozen_string_literal|encoding|coding|warn_indent|shareable_constant_value)\s*:/i
 
   Config = Struct.new(
     :root, :foundation_dirs, :feature_modules, :dir_to_module, :module_to_id,
-    :core_bv_consts, :feature_requires,
+    :core_bv_consts, :core_bv_methods, :feature_requires,
     :keyword_init => true
   )
 
@@ -45,12 +46,13 @@ module ArchitectureLint
     foundation_dirs = (ext_text[/FOUNDATION_DIRECTORIES\s*=\s*%w\[(.*?)\]/m, 1] || "").split
     feature_modules = Set.new((ext_text[/FEATURES\s*=\s*\[(.*?)\]/m, 1] || "").scan(/[A-Z][A-Za-z0-9]*/))
     dir_to_module, module_to_id = discover_features(root, feature_modules)
-    core_bv_consts = parse_core_bv_consts(root)
+    core_bv_consts, core_bv_methods = parse_core_bv_defs(root)
     feature_requires = parse_all_requires(root, dir_to_module, module_to_id)
     Config.new(
       :root => root, :foundation_dirs => foundation_dirs, :feature_modules => feature_modules,
       :dir_to_module => dir_to_module, :module_to_id => module_to_id,
-      :core_bv_consts => core_bv_consts, :feature_requires => feature_requires
+      :core_bv_consts => core_bv_consts, :core_bv_methods => core_bv_methods,
+      :feature_requires => feature_requires
     )
   end
 
@@ -70,17 +72,43 @@ module ArchitectureLint
     [dir_to_module, module_to_id]
   end
 
-  def parse_core_bv_consts(root)
+  def parse_core_bv_defs(root)
     bv_path = File.join(root, "src/ph_composer/core/building_versions.rb")
-    return Set.new unless File.exist?(bv_path)
+    return [Set.new, Set.new] unless File.exist?(bv_path)
 
+    text = File.read(bv_path, :encoding => "UTF-8")
     consts = Set.new
-    File.read(bv_path, :encoding => "UTF-8").each_line do |line|
+    text.each_line do |line|
       match = line.match(/^\s*(?:module|class)\s+([A-Z][A-Za-z0-9_]*)/) ||
               line.match(/^\s*([A-Z][A-Z0-9_]*)\s*=/)
       consts.add(match[1]) if match
     end
-    consts - %w[PhComposer BuildingVersions]
+    methods = parse_bv_module_methods(text)
+    [consts - %w[PhComposer BuildingVersions], methods]
+  end
+
+  def parse_bv_module_methods(text)
+    methods = Set.new
+    each_bv_module_body(Ripper.sexp(text)) do |stmts|
+      stmts.each do |stmt|
+        next unless stmt.is_a?(Array)
+
+        methods.add(stmt[1][1]) if stmt[0] == :def
+        methods.add(stmt[3][1]) if stmt[0] == :defs
+      end
+    end
+    methods
+  end
+
+  def each_bv_module_body(node, &block)
+    return unless node.is_a?(Array)
+
+    if node[0] == :module && node[1]&.last&.dig(1) == "BuildingVersions"
+      stmts = node.dig(2, 1)
+      return yield(stmts) if stmts.is_a?(Array)
+    end
+
+    node.each { |child| each_bv_module_body(child, &block) }
   end
 
   def parse_all_requires(root, dir_to_module, module_to_id)
@@ -126,7 +154,7 @@ module ArchitectureLint
 
   def collect_word_array(tokens, cursor, found)
     while (tok = tokens[cursor])
-      break if tok[1] == :on_words_sep && tok[2].strip == "]"
+      break if tok[1] == :on_tstring_end
 
       found.add(tok[2]) if tok[1] == :on_tstring_content
       cursor += 1
@@ -176,28 +204,34 @@ module ArchitectureLint
       return paths.filter_map do |raw|
         abs = File.expand_path(raw, root)
         rel = abs.start_with?("#{root}/") ? abs.delete_prefix("#{root}/") : raw
-        next unless rel.start_with?("src/ph_composer/") && rel.end_with?(".rb")
-        next if rel.start_with?("src/ph_composer/vendor/") || !File.file?(File.join(root, rel))
+        next unless shipped_ruby_path?(rel) && File.file?(File.join(root, rel))
 
         rel
       end.uniq.sort
     end
 
-    Dir.glob("src/ph_composer/**/*.rb", :base => root)
-       .reject { |rel| rel.start_with?("src/ph_composer/vendor/") }
-       .sort
+    (["src/ph_composer.rb"] + Dir.glob("src/ph_composer/**/*.rb", :base => root))
+      .select { |rel| shipped_ruby_path?(rel) && File.file?(File.join(root, rel)) }
+      .uniq
+      .sort
+  end
+
+  def shipped_ruby_path?(rel)
+    return true if rel == "src/ph_composer.rb"
+
+    rel.start_with?("src/ph_composer/") && rel.end_with?(".rb") && !rel.start_with?("src/ph_composer/vendor/")
   end
 
   def check_foundation_isolation(config, rel_path, sig)
     dir = rel_path.split("/")[2]
     return [] unless config.foundation_dirs.include?(dir)
 
-    const_refs(sig).filter_map do |line, mod, sub|
+    const_refs(sig).filter_map do |line, mod, sub, method|
       next unless config.feature_modules.include?(mod)
       next if mod == "BuildingVersions" && rel_path == "src/ph_composer/core/building_versions.rb"
-      next if core_bv_ref?(config, mod, sub)
+      next if core_bv_ref?(config, mod, sub, method)
 
-      ref = sub ? "#{mod}::#{sub}" : mod
+      ref = sub ? "#{mod}::#{sub}" : (method ? "#{mod}.#{method}" : mod)
       Finding.new(
         :file => rel_path, :line => line, :check => "foundation-isolation",
         :message => "Foundation file references feature constant `#{ref}`. " \
@@ -217,15 +251,15 @@ module ArchitectureLint
     declared = config.feature_requires.fetch(own_id, Set.new)
     local_consts = local_feature_consts(sig, own_mod)
 
-    const_refs(sig).filter_map do |line, mod, sub|
+    const_refs(sig).filter_map do |line, mod, sub, method|
       next unless config.feature_modules.include?(mod) && mod != own_mod
       next if local_consts.include?(mod)
-      next if core_bv_ref?(config, mod, sub)
+      next if core_bv_ref?(config, mod, sub, method)
 
       target_id = config.module_to_id[mod]
       next if target_id && declared.include?(target_id)
 
-      ref = sub ? "#{mod}::#{sub}" : mod
+      ref = sub ? "#{mod}::#{sub}" : (method ? "#{mod}.#{method}" : mod)
       Finding.new(
         :file => rel_path, :line => line, :check => "feature-requires",
         :message => "Feature `#{own_id}` references `#{ref}` without declaring `#{target_id}` in `:requires` " \
@@ -235,8 +269,12 @@ module ArchitectureLint
     end
   end
 
-  def core_bv_ref?(config, mod, sub)
-    mod == "BuildingVersions" && (sub.nil? || config.core_bv_consts.include?(sub))
+  def core_bv_ref?(config, mod, sub, method)
+    return false unless mod == "BuildingVersions"
+    return config.core_bv_consts.include?(sub) if sub
+    return config.core_bv_methods.include?(method) if method
+
+    true
   end
 
   def local_feature_consts(sig, own_mod)
@@ -270,7 +308,11 @@ module ArchitectureLint
       nxt1 = sig[idx + 1]
       nxt2 = sig[idx + 2]
       sub = nxt1 && nxt1[1] == :on_op && nxt1[2] == "::" && nxt2 && nxt2[1] == :on_const ? nxt2[2] : nil
-      refs << [tok[0][0], tok[2], sub]
+      method = if !sub && nxt1 && ((nxt1[1] == :on_period) || (nxt1[1] == :on_op && %w[. ::].include?(nxt1[2]))) &&
+                  nxt2 && nxt2[1] == :on_ident
+                 nxt2[2]
+               end
+      refs << [tok[0][0], tok[2], sub, method]
     end
     refs
   end
@@ -322,9 +364,9 @@ module ArchitectureLint
   def explained_rubocop_disable?(text, previous_comment)
     return true if EXPLAINED_DISABLE.match?(text)
     return false unless previous_comment
+    return false if MAGIC_COMMENT.match?(previous_comment) || RUBOCOP_DISABLE.match?(previous_comment)
 
-    stripped = previous_comment.sub(/\A#+/, "").strip
-    !stripped.empty? && !RUBOCOP_DISABLE.match?(previous_comment)
+    !previous_comment.sub(/\A#+/, "").strip.empty?
   end
 
   def main(argv = ARGV)

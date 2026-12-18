@@ -60,6 +60,19 @@ def test_the_stack_seam_serves_only_the_stack() -> None:
         stack.load("json")
 
 
+def test_the_stack_seam_serves_ph_units_and_honeybee_standards(monkeypatch: pytest.MonkeyPatch) -> None:
+    loaded: list[str] = []
+
+    def fake_import(name: str) -> object:
+        loaded.append(name)
+        return object()
+
+    monkeypatch.setattr(stack.importlib, "import_module", fake_import)
+    stack.load("ph_units.converter")
+    stack.load("honeybee_standards")
+    assert loaded == ["ph_units.converter", "honeybee_standards"]
+
+
 def test_ruff_tid251_bans_direct_stack_imports_outside_stack_py() -> None:
     probe = SOURCE / PACKAGE / "assembly.py"
     completed = subprocess.run(

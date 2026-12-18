@@ -28,7 +28,7 @@ from dataclasses import dataclass
 RUFF_ROOTS = ("tools/", "tests/python/", "src/ph_composer/python/")
 # The roots `make syntax` covers, and with them rubocop's.
 RUBY_ROOTS = ("src/", "tests/", "tools/")
-ARCH_ROOT = "src/ph_composer/"
+ARCH_ROOTS = ("src/ph_composer/", "src/ph_composer.rb")
 ARCH_CONFIG = (
     "src/ph_composer/extension.rb",
     "src/ph_composer/core/building_versions.rb",
@@ -94,7 +94,7 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
     full_js = any(p in JS_CONFIG for p in every)
     ruff = [p for p in present if p.endswith(".py") and _under(p, RUFF_ROOTS)]
     ruby = [p for p in present if p.endswith(".rb") and _under(p, RUBY_ROOTS)]
-    arch = [p for p in ruby if p.startswith(ARCH_ROOT) and not p.startswith("src/ph_composer/vendor/")]
+    arch = [p for p in ruby if _under(p, ARCH_ROOTS) and not p.startswith("src/ph_composer/vendor/")]
     js = [p for p in present if p.endswith(JS_SUFFIXES)]
     cited = [p for p in present if _under(p, CITATION_ROOTS)]
     public = [p for p in present if not _under(p, PATH_UNLINTED)]
