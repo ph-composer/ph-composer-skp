@@ -1296,7 +1296,11 @@ The following public operations have panel-closed walkthroughs.
 - **Climate** (`ph_composer.climate.*`). Reads: `site.get`, `design_temperatures.get` and
   `summary.get`, which backs the `summary` snapshot section. `site.get` includes `true_north_deg`
   (API 1.116). Writes include `site.update` for the five location fields together,
-  `site.true_north.update` for the independent setting guarded by `expected_true_north_deg`, and
+  `site.true_north.update` for the independent setting guarded by `expected_true_north_deg`,
+  `site.apply_to_sketchup_preview` and `site.apply_to_sketchup` (API 1.175) to preview and write the
+  Site location, hours from UTC (when set) and true north (converted from counterclockwise to
+  SketchUp's clockwise `NorthAngle`) into SketchUp's `ShadowInfo` and `GeoReference` in one
+  self-restoring Undo step, and
   `design_temperatures.update` for any of its three fields. Each guards only the fields it names. The climate record:
   `climate.get` gives the record with its state (`none`, `incomplete`, `complete`), what is missing
   by row, the edited cells and the Phius limit check against the site; `climate.enter_values`

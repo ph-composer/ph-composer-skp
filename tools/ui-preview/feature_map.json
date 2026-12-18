@@ -28,6 +28,7 @@
         "features/climate/shared.js",
         "features/climate/site.js",
         "features/climate/set_location.js",
+        "features/climate/apply_to_sketchup.dialog.js",
         "features/climate/design_temperatures.js",
         "features/climate/phius.js",
         "features/climate/data_setup.js",
@@ -47,6 +48,8 @@
         "ph_composer.climate.site.update",
         "ph_composer.climate.site.geolocation",
         "ph_composer.climate.site.true_north.update",
+        "ph_composer.climate.site.apply_to_sketchup_preview",
+        "ph_composer.climate.site.apply_to_sketchup",
         "ph_composer.climate.design_temperatures.get",
         "ph_composer.climate.design_temperatures.update",
         "ph_composer.climate.climate.get",
@@ -78,6 +81,7 @@
           "js_modules": [
             "features/climate/site.js",
             "features/climate/set_location.js",
+            "features/climate/apply_to_sketchup.dialog.js",
             "outline_map.js"
           ],
           "ruby_features": [
@@ -87,7 +91,9 @@
             "ph_composer.climate.site.get",
             "ph_composer.climate.site.update",
             "ph_composer.climate.site.geolocation",
-            "ph_composer.climate.site.true_north.update"
+            "ph_composer.climate.site.true_north.update",
+            "ph_composer.climate.site.apply_to_sketchup_preview",
+            "ph_composer.climate.site.apply_to_sketchup"
           ],
           "ui_checks": [
             "tools/ui-preview/climate_checks.cjs",

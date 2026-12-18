@@ -570,7 +570,9 @@ exported Window Types whose depth in use, their own or the default, is 0.
 Climate keeps three dictionaries so each update guards its own fields. `ph_composer.climate_site` holds `latitude_deg`, `longitude_deg`,
 `elevation_m`, `climate_zone` (the WUFI-Passive code) and `hours_from_utc`; latitude, longitude and
 elevation are present together or all null. `ph_composer.climate_true_north` holds `true_north_deg` from
-−180 to 180, positive counterclockwise from world +Y seen from above, default 0. `ph_composer.climate_design_temperatures`
+−180 to 180, positive counterclockwise from world +Y seen from above, default 0. `ph_composer.climate_sketchup_sync`
+holds the latest Apply Site to SketchUp token and `ShadowInfo` snapshot so Undo and Redo restore SketchUp's
+`ShadowInfo` alongside `GeoReference` (SketchUp does not undo `ShadowInfo` directly). `ph_composer.climate_design_temperatures`
 holds `heating_99_c`, `cooling_1_c` and `design_temperature_source`. The location and design temperatures default to null.
 
 The Model's climate is a record, not a setting: kind `ph_composer.climate.climate`, prefix `clm`,

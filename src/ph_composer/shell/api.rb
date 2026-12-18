@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 174
+    MINOR = 175
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1028,7 +1028,12 @@ module PhComposer
                     "one twig emit piping.tap_name_mixed." },
       { "minor" => 174, "date" => "2026-12-18",
         "change" => "ph_composer.zones.grade.select_ground counts walls whose Face reference did not resolve " \
-                    "in unresolved, apart from not_selected." }
+                    "in unresolved, apart from not_selected." },
+      { "minor" => 175, "date" => "2026-12-18",
+        "change" => "ph_composer.climate.site.apply_to_sketchup_preview and " \
+                    "ph_composer.climate.site.apply_to_sketchup are new: preview and apply the Site's location, " \
+                    "hours from UTC (when set) and true north (converted from CCW to SketchUp's clockwise " \
+                    "NorthAngle) to SketchUp's ShadowInfo and GeoReference in one self-restoring Undo step." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

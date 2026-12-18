@@ -21,6 +21,7 @@ type PhComposerUIGeneratedModuleName =
   | "features/assemblies/section"
   | "features/assemblies/stage"
   | "features/certification/section"
+  | "features/climate/apply_to_sketchup.dialog"
   | "features/climate/attached"
   | "features/climate/data_setup"
   | "features/climate/design_temperatures"

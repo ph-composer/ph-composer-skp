@@ -119,6 +119,12 @@
       this.climate.design || {});
     this.climate.geolocation = this.climate.geolocation || { geolocated: false, latitude_deg: null,
       longitude_deg: null, hours_from_utc: null };
+    this.climate.sketchupShadow = this.climate.sketchupShadow || {
+      Latitude: this.climate.geolocation.geolocated ? this.climate.geolocation.latitude_deg : 40.018309,
+      Longitude: this.climate.geolocation.geolocated ? this.climate.geolocation.longitude_deg : -105.242139,
+      NorthAngle: 0,
+      TZOffset: -7
+    };
     // The project details (features/project/details.rb): every field null until entered.
     this.project = Object.assign({}, global.PhComposerPreviewFixtures.emptyProject, settings.project || {});
     // The climate data folders on this computer (features/climate/folders/), as `folders.list` answers them, and
@@ -2749,6 +2755,7 @@
     var host = this;
     this.window.setTimeout(function () {
       var value = payload.name === CLIMATE + "site.geolocation" ? JSON.parse(JSON.stringify(host.climate.geolocation)) :
+        payload.name === CLIMATE + "site.apply_to_sketchup_preview" ? host.climateSketchupPlan() :
         payload.name === CLIMATE + "climate.get" ? host.climateRecord() :
         payload.name === CLIMATE + "folders.list" ? host.climateFolders() :
           payload.name === CLIMATE + "site.preview_limit_check" ? { limit_check: host.limitCheck(payload.params) } :
@@ -2922,9 +2929,68 @@
     return { verdict: distanceOk && elevationOk ? "pass" : "fail", reason: null, distance_km: distance,
       elevation_difference_m: elevation, distance_ok: distanceOk, elevation_ok: elevationOk };
   };
+  Host.prototype.climateSketchupPlan = function () {
+    var site = this.climateSite();
+    if (site.state !== "set") return refused("climate.site_not_set", "Set the site first.", this.revision);
+    var shadow = this.climate.sketchupShadow;
+    var geolocated = Boolean(this.climate.geolocation && this.climate.geolocation.geolocated);
+    var trueNorth = Number(site.true_north_deg || 0);
+    var shadowNorth = ((-trueNorth) % 360 + 360) % 360;
+    var curRaw = ((-Number(shadow.NorthAngle || 0)) % 360 + 360) % 360;
+    var curTrue = curRaw > 180 ? curRaw - 360 : curRaw;
+    var writeTz = site.hours_from_utc !== null && site.hours_from_utc !== undefined;
+    var targetTz = writeTz ? Number(site.hours_from_utc) : Number(shadow.TZOffset);
+    var angleDiff = Math.abs(((shadow.NorthAngle - shadowNorth + 180) % 360 + 360) % 360 - 180);
+    var matches = geolocated &&
+      Math.abs(shadow.Latitude - site.latitude_deg) <= 1e-6 &&
+      Math.abs(shadow.Longitude - site.longitude_deg) <= 1e-6 &&
+      angleDiff <= 1e-6 &&
+      (!writeTz || Math.abs(shadow.TZOffset - targetTz) <= 1e-6);
+    return {
+      current: {
+        geolocated: geolocated,
+        latitude_deg: shadow.Latitude,
+        longitude_deg: shadow.Longitude,
+        true_north_deg: curTrue === 0 ? 0 : Number(curTrue.toFixed(6)),
+        shadow_north_angle_deg: shadow.NorthAngle,
+        hours_from_utc: shadow.TZOffset
+      },
+      proposed: {
+        geolocated: true,
+        latitude_deg: site.latitude_deg,
+        longitude_deg: site.longitude_deg,
+        true_north_deg: trueNorth === 0 ? 0 : trueNorth,
+        shadow_north_angle_deg: shadowNorth === 0 ? 0 : shadowNorth,
+        hours_from_utc: targetTz,
+        tz_offset_written: writeTz
+      },
+      changed: !matches
+    };
+  };
   Host.prototype.climateAction = function (payload) {
     if (/\.(attach|replace)_station$/.test(payload.name)) return this.climateAttach(payload);
     if (/\.climate\.(clear|restore_original|save_values)$/.test(payload.name)) return this.climateWrite(payload);
+    if (payload.name === CLIMATE + "site.apply_to_sketchup") {
+      var plan = this.climateSketchupPlan();
+      if (plan.status === "refused") return plan;
+      if (plan.changed) {
+        this.climate.sketchupShadow = {
+          Latitude: plan.proposed.latitude_deg,
+          Longitude: plan.proposed.longitude_deg,
+          NorthAngle: plan.proposed.shadow_north_angle_deg,
+          TZOffset: plan.proposed.tz_offset_written ? plan.proposed.hours_from_utc :
+            this.climate.sketchupShadow.TZOffset
+        };
+        this.climate.geolocation = {
+          geolocated: true,
+          latitude_deg: plan.proposed.latitude_deg,
+          longitude_deg: plan.proposed.longitude_deg,
+          hours_from_utc: null
+        };
+        this.revision++;
+      }
+      return { status: "completed", effect: plan.changed ? "committed" : "none", revision: this.revision, value: plan };
+    }
     var target = payload.name === CLIMATE + "site.update" ? this.climate.site :
       payload.name === CLIMATE + "design_temperatures.update" ? this.climate.design : null;
     var values = payload.params.values || {}, expected = payload.params.expected_values || {};

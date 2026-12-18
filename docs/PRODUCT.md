@@ -25,7 +25,10 @@ the left show each part's state; at a narrow panel width they become one list ab
    axis points to true north. **Save** creates one Undo step. Export aligns the envelope, windows, Spaces
    and detached shading with geographic north in HBJSON. Piping and ducting keep their drawing coordinates
    to preserve their lengths and calculated schedules. Your SketchUp geometry, drawing axes and geolocation
-   stay in place.
+   stay in place. To match SketchUp's own shadows to the site, choose **Apply to SketchUp…** under
+   **SketchUp shadows** once the site is set. The dialog shows SketchUp's current values beside the new
+   ones before writing. Applying updates SketchUp's geolocation and shadow north angle in one Undo step
+   and restores the previous shadow values on Undo. SketchUp's city, country and elevation stay unchanged.
 3. Choose **Design temperatures** and type the ASHRAE 99% heating and 1% cooling dry bulbs, with
    an optional source note. Each field saves when you press Enter or leave it, as its own Undo
    step. Clear a field to unset it. A heating value at or above the cooling value is saved with a

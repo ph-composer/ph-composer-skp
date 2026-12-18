@@ -140,15 +140,20 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "7dd43db82f02112f4749e70d9491dfa574d281c0bc7fff5311c84972369145fd"
     },
+    "html/features/climate/apply_to_sketchup.dialog.js": {
+      "bytes": 7213,
+      "mime": "text/javascript; charset=utf-8",
+      "sha256": "496a925e81414fd032d25232e3ed022d31845b1e6d3611c949bd69b409a6412a"
+    },
     "html/features/climate/attached.js": {
       "bytes": 35793,
       "mime": "text/javascript; charset=utf-8",
       "sha256": "740bcd0f690c938006bcd4228ab54b1b99bdd2bd5c80c8b1db9e4e09539458e4"
     },
     "html/features/climate/climate.css": {
-      "bytes": 14682,
+      "bytes": 15283,
       "mime": "text/css; charset=utf-8",
-      "sha256": "36db5b404da70b0d4552e90de992c144c966001a39039fcf1059f41df29b8c24"
+      "sha256": "8060622b448c03c6ce42a942d1db28a1e3fe290db2cf8c2fc1c3402d0951854d"
     },
     "html/features/climate/data_setup.js": {
       "bytes": 21131,
@@ -171,9 +176,9 @@
       "sha256": "6cc4de1234d5f1f9be7dbda39648738ab8dcb8b6980bcb8ecbe6f42600b9f433"
     },
     "html/features/climate/section.js": {
-      "bytes": 10749,
+      "bytes": 11614,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ef738164100f9f22220ef2845d4c905c89f06b79edb845372fbe1267c5499a67"
+      "sha256": "73fa10b1758be0bae56077ce5e8d386e67be814280cd71af4251bcb340f99d56"
     },
     "html/features/climate/set_location.js": {
       "bytes": 20312,
@@ -186,9 +191,9 @@
       "sha256": "edf7b4e030b37f8d19a8f9342b43ab69022b7c9b51d89eae0dcfdf7fb9de8d7d"
     },
     "html/features/climate/site.js": {
-      "bytes": 6751,
+      "bytes": 7795,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "af335eaa5140f1b3312f760f5ceadcaa13cf740d3c19d129b55f9e36f5bd82d6"
+      "sha256": "922d19c9cf535a568aa439923e6426fabdaa4869a42f347840ffd2778941cf10"
     },
     "html/features/climate/values_editor.js": {
       "bytes": 17117,
@@ -726,9 +731,9 @@
       "sha256": "8da405760bc0c41fe7a8764ff3cbb9302747600c876cf446a47d69948f20d917"
     },
     "html/index.html": {
-      "bytes": 13923,
+      "bytes": 13996,
       "mime": "text/html; charset=utf-8",
-      "sha256": "44e7a98465a32b5ba652039a279fc5bb8a495acc5dd6ededb8d80100675f9480"
+      "sha256": "520366770c29c6510899cedcc3ed7e934de238420930f1213ef144a7866572c8"
     },
     "html/inventory.js": {
       "bytes": 15710,

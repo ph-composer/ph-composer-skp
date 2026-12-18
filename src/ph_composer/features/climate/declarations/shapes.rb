@@ -58,6 +58,45 @@ module PhComposer
                                                "the longitude." }
       }, :description => "What SketchUp reports for the Model's geolocation. There is no elevation: SketchUp " \
                          "exposes none.").freeze
+      SKETCHUP_SITE_CURRENT = object({
+        "geolocated" => { "type" => "boolean",
+                          "description" => "true when SketchUp reports Model#georeferenced?." },
+        "latitude_deg" => { "type" => %w[number null], "x-unit" => "deg",
+                            "description" => "Current ShadowInfo Latitude." },
+        "longitude_deg" => { "type" => %w[number null], "x-unit" => "deg",
+                             "description" => "Current ShadowInfo Longitude." },
+        "true_north_deg" => { "type" => %w[number null], "x-unit" => "deg",
+                              "description" => "Current ShadowInfo NorthAngle converted to PH-Composer sign " \
+                                               "(positive counterclockwise from +Y)." },
+        "shadow_north_angle_deg" => { "type" => %w[number null], "x-unit" => "deg",
+                                      "description" => "Current raw ShadowInfo NorthAngle " \
+                                                       "(positive clockwise from +Y)." },
+        "hours_from_utc" => { "type" => %w[number null], "x-unit" => "h",
+                              "description" => "Current ShadowInfo TZOffset." }
+      }).freeze
+      SKETCHUP_SITE_PROPOSED = object({
+        "geolocated" => { "type" => "boolean",
+                          "description" => "Always true after applying the site." },
+        "latitude_deg" => { "type" => "number", "x-unit" => "deg",
+                            "description" => "Latitude to write to ShadowInfo and GeoReference." },
+        "longitude_deg" => { "type" => "number", "x-unit" => "deg",
+                             "description" => "Longitude to write to ShadowInfo and GeoReference." },
+        "true_north_deg" => { "type" => "number", "x-unit" => "deg",
+                              "description" => "PH-Composer true north angle (positive counterclockwise from +Y)." },
+        "shadow_north_angle_deg" => { "type" => "number", "x-unit" => "deg",
+                                      "description" => "ShadowInfo NorthAngle to write " \
+                                                       "(positive clockwise, [0, 360))." },
+        "hours_from_utc" => { "type" => %w[number null], "x-unit" => "h",
+                              "description" => "TZOffset after apply (unchanged when PH-Composer has no offset)." },
+        "tz_offset_written" => { "type" => "boolean",
+                                 "description" => "true when ShadowInfo TZOffset will be written." }
+      }).freeze
+      SKETCHUP_SYNC_PREVIEW = object({
+        "current" => SKETCHUP_SITE_CURRENT,
+        "proposed" => SKETCHUP_SITE_PROPOSED,
+        "changed" => { "type" => "boolean",
+                       "description" => "true when applying would change SketchUp's ShadowInfo or GeoReference." }
+      }, :description => "Before-and-after summary for applying PH-Composer's site and true north to SketchUp.").freeze
       PROPOSED_SITE = object(Settings::SITE_VALUES.fetch("properties").slice(*Settings::LOCATION_FIELDS)).freeze
     end
   end

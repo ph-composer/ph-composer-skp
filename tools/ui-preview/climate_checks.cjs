@@ -52,6 +52,8 @@ check({ name: "climate", output }, async ({ newPage, step }) => {
   console.log(`tab row lines: ${JSON.stringify(rows)}`);
   await setPanelSize(page, 1280, 800);
   assert.equal(await pane.locator("[data-card='site'] .phc-source-card-chip").textContent(), "Not set");
+  assert.equal(await pane.getByRole("button", { name: "Apply to SketchUp…", exact: true }).isDisabled(), true,
+    "Apply to SketchUp waits for a set site");
   assert.equal(await pane.locator("[data-card='hourly']").isDisabled(), true);
   await pane.locator("[data-card='hourly']").click({ force: true });
   assert.equal(await pane.locator("[data-card='site']").getAttribute("aria-current"), "true",
@@ -149,6 +151,31 @@ check({ name: "climate", output }, async ({ newPage, step }) => {
   }
   await setPanelSize(page, 1280, 800);
   await page.locator("[data-unit-system='SI']").click();
+
+  step("Apply to SketchUp previews before/after, fits all sizes, applies, and disables when synced");
+  await pane.locator("[data-card='site']").click();
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  const applyDialog = page.locator("dialog.climate-apply-sketchup");
+  await applyDialog.waitFor();
+  await applyDialog.locator(".climate-apply-compare").waitFor();
+  await applyDialog.getByText("Not geolocated (template)").waitFor();
+  await applyDialog.getByText("Geolocated (Manual)").waitFor();
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    const box = await applyDialog.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 0.5, `Apply dialog fits at ${width}`);
+    await page.screenshot({ path: path.join(output, `apply-to-sketchup-${width}.png`) });
+  }
+  await setPanelSize(page, 1280, 800);
+  await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).click();
+  await applyDialog.waitFor({ state: "detached" });
+  assert.equal((await sent(CLIMATE + "site.apply_to_sketchup")).length, 1);
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  await applyDialog.waitFor();
+  await applyDialog.getByText("SketchUp's location and true north already match this site.").waitFor();
+  assert.equal(await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).isDisabled(), true);
+  await applyDialog.getByRole("button", { name: "Cancel" }).click();
+  await applyDialog.waitFor({ state: "detached" });
 
   step("a set site and its export fields at the three sizes");
   await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=climateset`);
