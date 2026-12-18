@@ -13,7 +13,11 @@ module PhComposer
 
     # One stored value of a record kind, declared as a JSON Schema (core/json_schema.rb). A number
     # carries its SI unit as `x-unit`, and its key names the unit too: `length_mm`.
-    Field = Struct.new(:key, :schema, :required, keyword_init: true) do
+    Field = Data.define(:key, :schema, :required) do
+      def initialize(key:, schema:, required: false)
+        super(:key => key, :schema => schema, :required => required)
+      end
+
       def reference?
         false
       end
@@ -22,7 +26,11 @@ module PhComposer
     # A field that names other records by id. `cardinality` is "one" (a string id) or "many" (a list
     # of ids). The engine checks that each target exists and remaps the ids when a duplicated
     # collection contains the target; nothing else about a string is ever read as a reference.
-    Reference = Struct.new(:key, :target_kind, :cardinality, :required, keyword_init: true) do
+    Reference = Data.define(:key, :target_kind, :cardinality, :required) do
+      def initialize(key:, target_kind:, cardinality:, required: false)
+        super(:key => key, :target_kind => target_kind, :cardinality => cardinality, :required => required)
+      end
+
       def reference?
         true
       end
@@ -108,7 +116,7 @@ module PhComposer
     # by the id path from the record down: ["lyr_…"] for a Layer, ["lyr_…", "seg_…"] for one of its
     # Layer-Segments. Every shorter path is itself a declared part. A part carries no `extension_data`;
     # ph_composer.records.update_metadata writes its map (context/CONTRACTS.md, "Records and extension data").
-    Part = Struct.new(:label, :path, keyword_init: true) do
+    Part = Data.define(:label, :path) do
       # The array field names from the record down: ["layers", "segments"].
       def steps
         path.split(".").map { |step| step.chomp("[]") }

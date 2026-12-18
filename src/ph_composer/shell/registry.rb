@@ -32,7 +32,7 @@ module PhComposer
       @menu_items @toolbar_items @codes @owners
     ].freeze
     ARRAY_TABLES = %i[@subscriptions @installed_batches @dictionaries].freeze
-    Snapshot = Struct.new(:hashes, :arrays, :toolbar_items, keyword_init: true)
+    Snapshot = Data.define(:hashes, :arrays, :toolbar_items)
 
     attr_reader :features, :queries, :actions, :view_commands, :setup_commands, :file_exports, :record_kinds,
                 :reference_targets, :extensions,
@@ -108,7 +108,7 @@ module PhComposer
     def snapshot
       hashes = HASH_TABLES.to_h { |name| [name, instance_variable_get(name).dup.freeze] }.freeze
       arrays = ARRAY_TABLES.to_h { |name| [name, instance_variable_get(name).dup.freeze] }.freeze
-      Snapshot.new(:hashes => hashes, :arrays => arrays, :toolbar_items => @toolbar_items.values.freeze).freeze
+      Snapshot.new(:hashes => hashes, :arrays => arrays, :toolbar_items => @toolbar_items.values.freeze)
     end
 
     def restore_from(snapshot)
@@ -157,7 +157,7 @@ module PhComposer
 
     private
 
-    Prepared = Struct.new(:dictionaries, :owners, keyword_init: true)
+    Prepared = Data.define(:dictionaries, :owners)
 
     # The batch's declarations made final, the dictionary name each kind was admitted with, and the
     # owner index, all as the registry's own frozen values.

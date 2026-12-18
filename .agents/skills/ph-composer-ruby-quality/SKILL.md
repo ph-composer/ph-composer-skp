@@ -17,7 +17,7 @@ Make one Ruby responsibility clearer for an outside contributor to read and safe
 1. Locate the entrypoint, immediate callers, and declared dependencies. Search for shared helpers by behavior as well as name, and check `module_function` callers before moving methods or changing visibility.
 2. Trace one normal operation and one meaningful refusal through resolution, validation, proposal, and application.
 3. Record invariants before proposing structural changes: public signatures, persisted/returned shapes, IDs and occurrence paths, SI units, `nil`/`false`/missing semantics, metadata preservation, error codes, batch scope, and transaction ownership.
-4. Distinguish internal representations from published contracts. Extract a helper or named value only when it reduces what callers must remember; keep clear Ruby idioms and schema tables intact.
+4. Distinguish internal representations from published contracts. Prefer `Data.define` for immutable value objects and read-only domain plans, `Struct.new(keyword_init: true)` for mutable accumulators and builders, and JSON `Hash`es at persistence and transport edges (`context/CODING_STANDARDS.md`). Extract a helper or named value only when it reduces what callers must remember; keep clear Ruby idioms and schema tables intact.
 
 ## Proportional Diagnostics
 

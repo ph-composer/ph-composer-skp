@@ -7,7 +7,7 @@ module PhComposer
     # Each write keeps the record as it was, so an abort can be verified against it. A proposal that
     # raises marks the set refused, and the dispatcher never applies a refused set.
     class ChangeSet
-      Write = Struct.new(:kind, :id, :before, :after, keyword_init: true) do
+      Write = Data.define(:kind, :id, :before, :after) do
         # The write as a proposal's descriptor and a contribution snapshot both record it.
         def descriptor
           { "kind" => kind, "id" => id, "before" => before, "after" => after }
@@ -68,7 +68,7 @@ module PhComposer
 
         # The admitted write keeps its own frozen values, so nothing the caller retains can change it.
         write = Write.new(:kind => DeepCopy.frozen(kind), :id => DeepCopy.frozen(id),
-                          :before => DeepCopy.frozen(before), :after => DeepCopy.frozen(after)).freeze
+                          :before => DeepCopy.frozen(before), :after => DeepCopy.frozen(after))
         @positions[[write.kind, write.id]] = @writes.length
         @kinds[write.kind] << @writes.length
         @writes << write
@@ -82,8 +82,7 @@ module PhComposer
         index = @positions[[kind, id]]
         raise ArgumentError, "#{kind} #{id} is not in this change set." unless index
 
-        @writes[index] = Write.new(:kind => @writes[index].kind, :id => @writes[index].id,
-                                   :before => @writes[index].before, :after => DeepCopy.frozen(after)).freeze
+        @writes[index] = @writes[index].with(:after => DeepCopy.frozen(after))
         @restages[@writes[index].kind] += 1
       end
 
