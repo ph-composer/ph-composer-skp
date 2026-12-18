@@ -1,0 +1,454 @@
+# frozen_string_literal: true
+
+require "digest"
+require "json"
+require_relative "test_helper"
+require_relative "support/assembly_record_fixtures"
+
+class PanelRecordInvalidationTest < PhComposerTestCase
+  include AssemblyRecordFixtures
+
+  def setup
+    super
+    Sketchup.reset
+    PhComposer.reset_for_test
+    @model = Sketchup.active_model
+    @session = PhComposer::Sessions.for(@model)
+    @ctx = PhComposer::API.connect(
+      :session_id => @session.id,
+      :capabilities => %w[read view model_write setup export]
+    )
+    @seq = 0
+  end
+
+  def test_pure_assembly_edits_skip_unrelated_sections_match_full_snapshot_and_splice_rows
+    mat_a = create_material("Wool", 0.04)
+    mat_b = create_material("Wood", 0.13)
+    asm_id = create_assembly("Wall A")
+    create_assembly("Wall B")
+    dialog = open_shipped_panel
+
+    initial_wall_count = projected_sections(dialog).dig("ph_composer.assemblies.assemblies", "value", "records").size
+    assert_equal 2, initial_wall_count
+
+    assembly_edit_specs(asm_id, mat_a, mat_b).each do |action_suffix, build_params|
+      verify_pure_assembly_edit(dialog, asm_id, action_suffix, build_params)
+    end
+  end
+
+  def test_context_delta_followed_by_record_edit_maintains_full_snapshot_parity
+    Sketchup.version_value = "26.1.188"
+    group = @model.entities.add_group
+    group.name = "Level 1"
+    mat_id = create_material("Board", 0.14)
+    asm_id = create_assembly("Wall")
+    dialog = open_shipped_panel
+
+    # Advance revision through a verified non-authoritative navigation context delta.
+    before_nav = dialog.scripts.size
+    @model.instance_variable_set(:@active_path, [group])
+    PhComposer::Sessions.transaction_committed(@model)
+    @model.active_path = [group]
+    UI.run_timers
+    nav_delta = dialog.scripts.drop(before_nav).map { |s| decode(s) }.find { |m| m["type"] == "panel.delta" }
+    refute_nil nav_delta, "expected a context-only panel.delta"
+    refute nav_delta.dig("payload", "authoritative"), "navigation delta must stay non-authoritative"
+    refute nav_delta.dig("payload", "sections").key?("ph_composer.zones.overview"),
+           "navigation delta must omit model-only sections"
+
+    rev_asm = find_assembly(asm_id)
+    read_sections = record_section_reads do
+      invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.segments.set_material", {
+        "id" => asm_id, "layer_id" => rev_asm.dig("layers", 0, "id"),
+        "segment_id" => rev_asm.dig("layers", 0, "segments", 0, "id"),
+        "material_id" => mat_id, "expected_values" => expected(rev_asm)
+      })
+    end
+
+    refute_includes read_sections, "ph_composer.zones.overview",
+                    "section dependency map must survive an intervening context delta"
+    assert_full_snapshot_parity(dialog, "record edit after active_path_changed")
+  end
+
+  def test_same_feature_direct_dictionary_read_invalidates_on_pure_record_write
+    direct_feature = build_direct_dict_feature
+    PhComposer::Registry.install([direct_feature])
+    dialog = open_shipped_panel
+    assert_equal [], projected_sections(dialog).dig("test.direct.notes", "value", "notes")
+
+    read_sections = record_section_reads do
+      invoke_panel_action(dialog, "test.direct.add_note", { "text" => "hello" })
+    end
+
+    assert_includes read_sections, "test.direct.notes"
+    refute_includes read_sections, "ph_composer.zones.overview"
+    assert_equal ["hello"], projected_sections(dialog).dig("test.direct.notes", "value", "notes")
+    assert_full_snapshot_parity(dialog, "direct dictionary read after pure record write")
+  end
+
+  def test_zero_to_one_create_refreshes_assemblies_and_materials
+    dialog = open_shipped_panel
+    assert_empty projected_sections(dialog).dig("ph_composer.assemblies.materials", "value", "records")
+    assert_empty projected_sections(dialog).dig("ph_composer.assemblies.assemblies", "value", "records")
+
+    invoke_panel_action(dialog, "ph_composer.assemblies.materials.create", {
+      "values" => { "name" => "First Mat", "category" => "insulation", "conductivity_w_mk" => 0.04 }
+    })
+    assert_equal 1, projected_sections(dialog).dig("ph_composer.assemblies.materials", "value", "records").size
+    assert_full_snapshot_parity(dialog, "0->1 material create")
+
+    invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.create", {
+      "values" => { "name" => "First Wall", "type" => "Wall", "exterior_condition" => "Outdoors" }
+    })
+    assert_equal 1, projected_sections(dialog).dig("ph_composer.assemblies.assemblies", "value", "records").size
+    assert_full_snapshot_parity(dialog, "0->1 assembly create")
+  end
+
+  def test_assembly_type_edit_rereads_face_assignments_and_updates_mismatch_findings
+    zone_group = add_zone_box(0, 0, 0)
+    invoke_api("ph_composer.zones.make", {
+      "parent_path" => [], "entity_ids" => [zone_group.persistent_id]
+    })
+    face_ref = PhComposer::API.query(:context => @ctx, :name => "ph_composer.zones.faces.all")
+                              .dig("value", "faces").first.fetch("reference")
+    invoke_api("ph_composer.zones.faces.classify", {
+      "faces" => [face_ref], "expected_values" => {},
+      "intent" => { "face_type" => { "mode" => "set", "value" => "Wall" },
+                    "boundary_condition" => { "mode" => "set", "value" => "Outdoors" } }
+    })
+    face_ref = PhComposer::API.query(:context => @ctx, :name => "ph_composer.zones.faces.all")
+                              .dig("value", "faces").first.fetch("reference")
+    asm_id = create_assembly("Envelope Wall")
+    invoke_api("ph_composer.zones.faces.assign_assembly", {
+      "targets" => [{ "reference" => face_ref, "expected_values" => {} }],
+      "assembly_id" => asm_id
+    })
+    dialog = open_shipped_panel
+
+    before_faces = projected_sections(dialog).dig("ph_composer.zones.faces.faces", "value", "faces")
+    before_face = before_faces.find { |f| f.dig("values", "assembly_id") == asm_id }
+    refute_nil before_face
+    assert_empty before_face.fetch("findings")
+
+    read_sections = record_section_reads do
+      invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.update", {
+        "id" => asm_id,
+        "values" => { "type" => "RoofCeiling" },
+        "expected_values" => { "type" => "Wall" }
+      })
+    end
+
+    assert_includes read_sections, "ph_composer.zones.faces.faces"
+    after_faces = projected_sections(dialog).dig("ph_composer.zones.faces.faces", "value", "faces")
+    after_face = after_faces.find { |f| f.dig("values", "assembly_id") == asm_id }
+    refute_empty after_face.fetch("findings"), "mismatch finding should update after assembly type edit"
+    assert_full_snapshot_parity(dialog, "assembly type edit with assigned face")
+  end
+
+  def test_undo_redo_native_edit_and_step_bearing_actions_rebuild_all_model_sections
+    asm_id = create_assembly("Wall")
+    dialog = open_shipped_panel
+
+    rev_asm = find_assembly(asm_id)
+    invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.update", {
+      "id" => asm_id, "values" => { "notes" => "updated" }, "expected_values" => { "notes" => rev_asm["notes"] }
+    })
+
+    # Native edit
+    read_native = record_section_reads do
+      @model.start_operation("Native", true)
+      @model.entities.add_group
+      @model.commit_operation
+      @session.host_event(:transaction_committed)
+      UI.run_timers
+    end
+    assert_includes read_native, "ph_composer.zones.overview"
+
+    # Undo
+    read_undo = record_section_reads do
+      @session.host_event(:transaction_undone)
+      @session.request_refresh
+      UI.run_timers
+    end
+    assert_includes read_undo, "ph_composer.zones.overview"
+
+    # Redo
+    read_redo = record_section_reads do
+      @session.host_event(:transaction_redone)
+      @session.request_refresh
+      UI.run_timers
+    end
+    assert_includes read_redo, "ph_composer.zones.overview"
+
+    # Step-bearing action (zones.make)
+    zone_group = add_zone_box(500, 0, 0)
+    read_step = record_section_reads do
+      invoke_panel_action(dialog, "ph_composer.zones.make", {
+        "parent_path" => [], "entity_ids" => [zone_group.persistent_id]
+      })
+    end
+    assert_includes read_step, "ph_composer.zones.overview"
+    assert_full_snapshot_parity(dialog, "after step-bearing action")
+  end
+
+  def test_snapshot_materials_single_pass_uses_matches_material_uses_helper
+    mat_a = create_material("Mat A", 0.04)
+    mat_b = create_material("Mat B", 0.13)
+    asm_1 = create_assembly("Asm 1")
+    asm_2 = create_assembly("Asm 2")
+    seed_material_uses(asm_1, asm_2, mat_a, mat_b)
+
+    result = PhComposer::API.query(:context => @ctx, :name => "ph_composer.assemblies.materials.all", :params => {})
+    rows = result.dig("value", "records")
+    engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
+    assemblies = PhComposer::DefinitionLists.read(engine, PhComposer::Assemblies::ASSEMBLY_KIND,
+                                                  engine.ids(PhComposer::Assemblies::ASSEMBLY_KIND)).first
+
+    rows.each do |row|
+      record = engine.find(PhComposer::Assemblies::MATERIAL_KIND, row.fetch("id"))
+      expected_uses = PhComposer::Assemblies::Snapshot.material_uses(record, assemblies)
+      assert_equal expected_uses, row.fetch("uses")
+      assert_equal expected_uses.length, row.fetch("use_count")
+    end
+  end
+
+  def test_thermal_preview_with_material_findings_matches_without
+    materials = fixture_materials
+    materials["mat_no_k"] = materials.fetch(material_id("wool")).merge("id" => "mat_no_k")
+    materials["mat_no_k"].delete("conductivity_w_mk")
+    materials["mat_bad"] = { "id" => "mat_bad", "name" => "Bad", "category" => "bogus" }
+    findings = materials.transform_values { |record| PhComposer::Assemblies::Validation.material(record) }
+
+    cases = [
+      fixture_assembly(reference_layers),
+      fixture_assembly([[100, [[1000, nil]]]]),
+      fixture_assembly([[100, [[1000, "missing"]]]]),
+      fixture_assembly([[1, [[1000, "membrane"]]]]),
+      fixture_assembly([[100, [[1000, "wool"]]]]).tap do |asm|
+        asm["layers"][0]["segments"][0]["material_id"] = "mat_no_k"
+      end,
+      fixture_assembly([[100, [[1000, "wool"]]]]).tap do |asm|
+        asm["layers"][0]["segments"][0]["material_id"] = "mat_bad"
+      end
+    ]
+
+    cases.each do |asm|
+      without = PhComposer::Assemblies::Thermal.preview(asm, materials)
+      with = PhComposer::Assemblies::Thermal.preview(asm, materials, :material_findings => findings)
+      assert_equal without, with
+    end
+  end
+
+  private
+
+  def build_direct_dict_feature
+    store = PhComposer::Records::DictionaryStore.new("test.direct.note")
+    kind = PhComposer::Records::RecordKind.new(
+      :id => "test.direct.note", :id_prefix => "ntd", :label => "Direct note", :schema_version => 1,
+      :store => store, :home => :model,
+      :fields => [PhComposer::Records::Field.new(:key => "text", :schema => { "type" => "string" }, :required => true)]
+    )
+    Module.new do
+      define_singleton_method(:install) do |registry|
+        feature = registry.feature("test.direct", :contract_version => 1)
+        feature.record_kind(kind)
+        feature.query("test.direct.notes.all", :description => "Read notes via store.", :refuses => [],
+                                               :params => { "type" => "object" }, :examples => [{}],
+                                               :result => { "type" => "object" }) do |request|
+          notes = store.ids(request.model).filter_map { |id| store.read(request.model, id)&.fetch("text") }
+          { "notes" => notes }
+        end
+        feature.snapshot_section("test.direct.notes", :query => "test.direct.notes.all", :dependencies => [:model])
+        feature.action("test.direct.add_note", :description => "Add note.", :refuses => [],
+                                               :params => { "type" => "object", "required" => ["text"] },
+                                               :examples => [{ "text" => "note" }],
+                                               :result => { "type" => "object" }, :undo_name => "Add Note",
+                                               :side_effects => "Creates one note.") do |request, proposal|
+          id = request.engine.propose_create("test.direct.note", proposal,
+                                             :values => { "text" => request.params.fetch("text") })
+          { "id" => id }
+        end
+      end
+    end
+  end
+
+  def assembly_edit_specs(asm_id, mat_a, mat_b)
+    [
+      ["segments.add", ->(asm) { segment_params(asm_id, asm, :width_mm => 300.0) }],
+      ["segments.set_material", ->(asm) { segment_params(asm_id, asm, :index => 0, :material_id => mat_a) }],
+      ["segments.update", ->(asm) { segment_params(asm_id, asm, :index => 0, :values => { "width_mm" => 400.0 }) }],
+      ["layers.update", ->(asm) {
+        { "id" => asm_id, "layer_id" => asm.dig("layers", 0, "id"), "thickness_mm" => 150.0,
+          "expected_values" => expected(asm) }
+      }],
+      ["segments.set_material", ->(asm) { segment_params(asm_id, asm, :index => 0, :material_id => mat_b) }],
+      ["segments.remove", ->(asm) { segment_params(asm_id, asm, :index => -1) }]
+    ]
+  end
+
+  def segment_params(asm_id, asm, index: nil, **extra)
+    params = { "id" => asm_id, "layer_id" => asm.dig("layers", 0, "id"), "expected_values" => expected(asm) }
+    params["segment_id"] = asm.dig("layers", 0, "segments", index, "id") if index
+    extra.each { |key, value| params[key.to_s] = value }
+    params
+  end
+
+  def verify_pure_assembly_edit(dialog, asm_id, action_suffix, build_params)
+    params = build_params.call(find_assembly(asm_id))
+    before_count = dialog.scripts.size
+    read_sections = record_section_reads do
+      invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.#{action_suffix}", params)
+    end
+    %w[ph_composer.zones.overview ph_composer.windows.units ph_composer.spaces.spaces
+       ph_composer.mechanical.ventilators].each do |unrelated|
+      refute_includes read_sections, unrelated, "#{action_suffix} should skip #{unrelated}"
+    end
+    delta = dialog.scripts.drop(before_count).map { |s| decode(s) }.find { |m| m["type"] == "panel.delta" }
+    refute_nil delta, "#{action_suffix} should publish panel.delta"
+    assert_equal true, delta.dig("payload", "authoritative")
+    splice = delta.dig("payload", "row_splices", "ph_composer.assemblies.assemblies")
+    refute_nil splice, "#{action_suffix} should emit row_splice for assemblies"
+    assert_equal ["records", 1], [splice.fetch("field"), splice.fetch("rows").size]
+    assert_full_snapshot_parity(dialog, action_suffix)
+  end
+
+  def seed_material_uses(asm_1, asm_2, mat_a, mat_b)
+    assign_material(asm_1, 0, 0, mat_a)
+    a1 = find_assembly(asm_1)
+    invoke_api("ph_composer.assemblies.assemblies.segments.add", segment_params(asm_1, a1, :width_mm => 200.0))
+    assign_material(asm_1, 0, 1, mat_a)
+    assign_material(asm_2, 0, 0, mat_a)
+    a2 = find_assembly(asm_2)
+    invoke_api("ph_composer.assemblies.assemblies.layers.add",
+               { "id" => asm_2, "index" => 1, "thickness_mm" => 50.0, "expected_values" => expected(a2) })
+    assign_material(asm_2, 1, 0, mat_b)
+  end
+
+  def assign_material(asm_id, layer_index, segment_index, mat_id)
+    asm = find_assembly(asm_id)
+    invoke_api("ph_composer.assemblies.assemblies.segments.set_material", {
+      "id" => asm_id, "layer_id" => asm.dig("layers", layer_index, "id"),
+      "segment_id" => asm.dig("layers", layer_index, "segments", segment_index, "id"),
+      "material_id" => mat_id, "expected_values" => expected(asm)
+    })
+  end
+
+  def create_material(name, conductivity)
+    invoke_api("ph_composer.assemblies.materials.create", {
+      "values" => {
+        "name" => name, "category" => "insulation",
+        "conductivity_w_mk" => conductivity, "density_kg_m3" => 40, "specific_heat_j_kgk" => 1000
+      }
+    }).dig("value", "id")
+  end
+
+  def create_assembly(name)
+    invoke_api("ph_composer.assemblies.assemblies.create", {
+      "values" => { "name" => name, "type" => "Wall", "exterior_condition" => "Outdoors" }
+    }).dig("value", "id")
+  end
+
+  def find_assembly(id)
+    engine = PhComposer::Records::Engine.new(@model, PhComposer::Registry.current.catalog)
+    engine.find(PhComposer::Assemblies::ASSEMBLY_KIND, id)
+  end
+
+  def expected(asm)
+    { "layers" => asm["layers"], "orientation" => asm["orientation"], "air_barrier" => asm["air_barrier"] }
+  end
+
+  def add_zone_box(x_offset, y_offset, z_offset)
+    group = @model.entities.add_group
+    pts = [
+      Geom::Point3d.new(x_offset, y_offset, z_offset),
+      Geom::Point3d.new(x_offset + 100, y_offset, z_offset),
+      Geom::Point3d.new(x_offset + 100, y_offset + 100, z_offset),
+      Geom::Point3d.new(x_offset, y_offset + 100, z_offset)
+    ]
+    group.entities.add_face(pts)
+    group
+  end
+
+  def invoke_api(name, params)
+    @seq += 1
+    res = PhComposer::API.invoke(
+      :context => @ctx, :name => name, :params => params,
+      :request => { "sequence" => @seq, "expected_revision" => @session.revision }
+    )
+    assert_equal "completed", res["status"], "#{name} failed: #{res.inspect}"
+    res
+  end
+
+  def open_shipped_panel
+    PhComposer::Panel.reset_for_test
+    dialog = PhComposer::Panel.show
+    send_panel(dialog, "panel.ready", {})
+    dialog
+  end
+
+  def send_panel(dialog, type, payload)
+    dialog.callbacks.fetch("ph_composer_message").call(dialog, JSON.generate("type" => type, "payload" => payload))
+  end
+
+  def invoke_panel_action(dialog, name, params)
+    @seq += 1
+    send_panel(dialog, "action.invoke", {
+      "request_id" => "req:#{@seq}", "session" => @session.id,
+      "expected_revision" => @session.revision, "name" => name, "params" => params
+    })
+    UI.run_timers
+    result = dialog.scripts.map { |s| decode(s) }.reverse.find do |m|
+      m["type"] == "action.result" && m.dig("payload", "request_id") == "req:#{@seq}"
+    end
+    refute_nil result, "missing action.result for #{name}"
+    assert_equal "completed", result.dig("payload", "outcome", "status"), "#{name} refused: #{result.inspect}"
+    result
+  end
+
+  def record_section_reads
+    original = PhComposer::Snapshot.method(:section_outcome)
+    seen = []
+    recorder = lambda do |query, section|
+      seen << section.name
+      original.call(query, section)
+    end
+    PhComposer::Snapshot.stub(:section_outcome, recorder) { yield }
+    seen
+  end
+
+  def decode(script)
+    JSON.parse(script[/receive\((.*)\)\z/m, 1])
+  end
+
+  def projected_sections(dialog)
+    sections = {}
+    dialog.scripts.each do |script|
+      message = decode(script)
+      payload = message.fetch("payload")
+      case message.fetch("type")
+      when "panel.snapshot" then sections = payload.fetch("sections")
+      when "panel.delta" then sections = apply_delta(sections, payload)
+      end
+    end
+    sections
+  end
+
+  def apply_delta(sections, payload)
+    if payload["authoritative"]
+      sections.each_value { |outcome| outcome["revision"] = payload.fetch("revision") }
+    end
+    payload.fetch("row_splices", {}).each do |name, splice|
+      rows = sections.fetch(name).fetch("value").fetch(splice.fetch("field"))
+      rows[splice.fetch("start"), splice.fetch("remove")] = splice.fetch("rows")
+    end
+    sections.merge(payload.fetch("sections"))
+  end
+
+  def assert_full_snapshot_parity(dialog, label)
+    incremental = projected_sections(dialog)
+    full = PhComposer::Snapshot.build(@ctx).fetch("sections")
+    assert_equal Digest::SHA256.hexdigest(JSON.generate(full)),
+                 Digest::SHA256.hexdigest(JSON.generate(incremental)),
+                 "SHA-256 mismatch vs full Snapshot.build after #{label}"
+  end
+end

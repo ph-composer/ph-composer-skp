@@ -10,6 +10,7 @@ module PhComposer
       @model = model
       remember_path(Array(model.active_path))
       @values = DEPENDENCIES.to_h { |name| [name, 0] }
+      @record_kinds = Hash.new(0)
     end
 
     def model_changed
@@ -17,16 +18,29 @@ module PhComposer
       @pending_path = nil
     end
 
+    def record_kinds_changed(kinds)
+      Array(kinds).each { |kind| @record_kinds[kind.to_s] += 1 }
+      @pending_path = nil
+    end
+
+    def record_kind_generations
+      @record_kinds.dup.freeze
+    end
+
     def model_generation
       @values.fetch(:model)
     end
 
-    def host_event(kind, owned_operation:)
+    def host_event(kind, owned_operation:, mutate_commit: false)
       case kind
       when :selection_changed
         @values[:selection] += 1
       when :transaction_committed
-        committed(owned_operation)
+        if mutate_commit
+          remember_path(Array(@model.active_path))
+        else
+          committed(owned_operation)
+        end
       when :active_path_changed
         path_changed
       when :transaction_undone
@@ -40,7 +54,7 @@ module PhComposer
     # commit was navigation. Treat it as Model data while servicing that refresh.
     def for_publication
       model_changed if @pending_path
-      @values.dup
+      @values.merge(:record_kinds => record_kind_generations)
     end
 
     # Measured native Group entry can make its definition unique and replace the member ids.

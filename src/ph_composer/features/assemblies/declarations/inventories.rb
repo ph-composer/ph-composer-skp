@@ -61,7 +61,8 @@ module PhComposer
                       :examples => [{}]) do |request|
           read.call(request, false)
         end
-        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model])
+        feature.snapshot_section(prefix, :query => "#{prefix}.all", :dependencies => [:model],
+                                         :row_field => "records")
       end
     end
   end
