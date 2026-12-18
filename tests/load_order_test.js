@@ -115,6 +115,16 @@ test("panel manifest forbids *.pure modules from depending on DOM, UI kit, or ho
   assert.match(bad[0], /pure module "features\/windows\/calc\.pure"/);
   assert.match(bad[0], /context\/CODING_STANDARDS\.md/);
 
+  var realGraph = manifest.graph(true).definitions;
+  var transitiveBad = manifest.checkBoundaries(Object.assign({}, realGraph, {
+    "features/windows/calc.pure": { dependencies: ["build_label"] },
+    "features/windows/indirect.pure": { dependencies: ["features/windows/helper"] },
+    "features/windows/helper": { dependencies: ["dom"] }
+  }));
+  assert.strictEqual(transitiveBad.length, 2);
+  assert.match(transitiveBad[0], /"build_label"/);
+  assert.match(transitiveBad[1], /via "dom"/);
+
   var good = manifest.checkBoundaries({
     "features/windows/calc.pure": {
       dependencies: ["fields", "units", "snapshot", "unit_preferences", "features/windows/editor_shared.pure"]
@@ -123,7 +133,7 @@ test("panel manifest forbids *.pure modules from depending on DOM, UI kit, or ho
   assert.deepStrictEqual(good, []);
 });
 
-test("eslint strips browser, timer, and sketchup globals from *.pure.js modules", function (t) {
+test("eslint strips browser, timer, globalThis, and sketchup globals from *.pure.js modules", function (t) {
   var root = path.resolve(__dirname, "..");
   var eslint = path.join(root, "node_modules", ".bin", "eslint");
   if (!fs.existsSync(eslint)) {
@@ -133,7 +143,7 @@ test("eslint strips browser, timer, and sketchup globals from *.pure.js modules"
   var probe = [
     "PhComposerUI.define(\"features/windows/_probe.pure\", [], function () {",
     "  \"use strict\";",
-    "  return [document, window, setTimeout, sketchup];",
+    "  return [document, window, setTimeout, sketchup, globalThis.document];",
     "});",
     ""
   ].join("\n");
@@ -148,6 +158,7 @@ test("eslint strips browser, timer, and sketchup globals from *.pure.js modules"
   assert.match(output, /'window' is not defined/);
   assert.match(output, /'setTimeout' is not defined/);
   assert.match(output, /'sketchup' is not defined/);
+  assert.match(output, /'globalThis'/);
 });
 
 test("types/panel-modules.d.ts matches the declared panel module graph", function () {

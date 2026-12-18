@@ -357,13 +357,7 @@ module ArchitectureLint
 
     prev = idx.positive? ? sig[idx - 1] : nil
     return false if prev && ((prev[1] == :on_kw && %w[module class def].include?(prev[2])) || prev[1] == :on_symbeg)
-
-    if prev && prev[1] == :on_op && prev[2] == "::"
-      prev2 = idx >= 2 ? sig[idx - 2] : nil
-      if prev2 && prev2[0][0] == prev[0][0] && %i[on_const on_ident on_rparen on_rbracket].include?(prev2[1])
-        return false
-      end
-    end
+    return false if prev && prev[1] == :on_op && prev[2] == "::" && prev[3].anybits?(Ripper::EXPR_DOT)
 
     true
   end

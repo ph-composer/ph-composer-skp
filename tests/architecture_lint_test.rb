@@ -164,7 +164,7 @@ class ArchitectureLintTest < PhComposerTestCase
       write(root, "src/ph_composer/features/zones/codes.rb", "Geom::Point3d\n")
       write(root, "src/ph_composer/features/zones/thermal.rb", "::Sketchup.active_model\n")
       write(root, "src/ph_composer/features/zones/schema.rb", "Sketchup::Group\n")
-      write(root, "src/ph_composer/features/zones/helper_pure.rb", "UI::Toolbar\n")
+      write(root, "src/ph_composer/features/zones/helper_pure.rb", "puts ::Sketchup.active_model\n")
       write(root, "src/ph_composer/features/zones/pure/calc.rb", "Geom::Vector3d\n")
       write(root, "src/ph_composer/features/zones/legacy_plain.rb", "Sketchup::Face\n")
       write(root, "src/ph_composer/features/zones/safe_names.rb", "Foo::UI\n:Sketchup\n")

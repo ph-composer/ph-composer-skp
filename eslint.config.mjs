@@ -169,12 +169,14 @@ export default [
     languageOptions: {
       globals: {
         ...Object.fromEntries(Object.keys(BROWSER_GLOBALS).map((name) => [name, "off"])),
+        globalThis: "off",
         sketchup: "off",
         ...PANEL_GLOBALS,
       },
     },
     rules: {
       ...SHARED_RULES,
+      "no-restricted-globals": ["error", ...FEATURE_TIMER_GLOBALS, "globalThis"],
       "no-restricted-syntax": ["error", NO_NODELIST_FOREACH],
       "no-restricted-properties": ["error", NO_SKETCHUP_PROP, NO_INNER_HTML_PROP],
     },
