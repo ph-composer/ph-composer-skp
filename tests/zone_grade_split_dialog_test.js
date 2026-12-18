@@ -382,3 +382,96 @@ test("after a split that left out a wall, Select Ground walls reads the grade al
     d.viewed(PREFIX + "select_ground", { status: "refused", code: "grade.surface_invalid", message: "Gone." });
     assert.strictEqual(d.notices.length, 3, "the panel says why a view command was refused");
   });
+
+test("a revision change reads the saved grade again without replacing what the user typed", function () {
+  var d = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
+  var gets = d.asked(PREFIX + "get").length;
+  d.type("2");
+  d.wait();
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+
+  d.move();
+  assert.strictEqual(d.asked(PREFIX + "get").length, gets + 1);
+  assert.strictEqual(d.root().querySelector("input").value, "2");
+  assert.strictEqual(d.button("Split walls").disabled, true);
+
+  var cleared = { kind: null, height_m: null, surface_paths: [] };
+  d.answer(PREFIX + "get", { grade: cleared, missing: [], surface_label: null });
+  assert.strictEqual(d.root().querySelector("input").value, "2");
+  assert.strictEqual(d.button("Height").getAttribute("aria-pressed"), "true");
+
+  d.wait();
+  assert.deepStrictEqual(plain(d.last(PREFIX + "plan").params.grade), { height_m: 2 });
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+  assert.strictEqual(d.button("Split walls").disabled, false);
+
+  d.click("Split walls");
+  var split = d.last(PREFIX + "split");
+  assert.strictEqual(split.expected_revision, 5);
+  assert.deepStrictEqual(plain(split.params), { expected_grade: cleared, grade: { height_m: 2 } });
+});
+
+test("Split walls waits for the refreshed saved grade, drops stale reads, and keeps a get refusal", function () {
+  var d = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
+  d.move();
+  d.wait();
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+  assert.strictEqual(d.button("Split walls").disabled, true);
+  d.click("Split walls");
+  assert.strictEqual(d.asked(PREFIX + "split").length, 0);
+
+  var saved = { kind: "height", height_m: 0.5, surface_paths: [] };
+  d.answer(PREFIX + "get", { grade: saved, missing: [], surface_label: null });
+  assert.strictEqual(d.button("Split walls").disabled, false);
+  d.click("Split walls");
+  assert.deepStrictEqual(plain(d.last(PREFIX + "split").params.expected_grade), saved);
+
+  // Two quick Model changes drop the first saved-grade answer and keep the second.
+  var second = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
+  second.move();
+  var staleGet = second.last(PREFIX + "get");
+  second.move();
+  second.wait();
+  second.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+  second.answer(PREFIX + "get", { grade: { kind: "height", height_m: 0.25, surface_paths: [] }, missing: [],
+    surface_label: null }, staleGet);
+  assert.strictEqual(second.button("Split walls").disabled, true);
+  var latest = { kind: "height", height_m: 0.75, surface_paths: [] };
+  second.answer(PREFIX + "get", { grade: latest, missing: [], surface_label: null });
+  assert.strictEqual(second.button("Split walls").disabled, false);
+  second.click("Split walls");
+  assert.deepStrictEqual(plain(second.last(PREFIX + "split").params.expected_grade), latest);
+
+  // A plan completed after a refused grade.get keeps Split walls disabled and keeps the refusal message.
+  var refused = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
+  refused.move();
+  refused.answer(PREFIX + "get", null, null, { status: "refused", code: "record.unreadable",
+    message: "The grade record could not be read." });
+  refused.wait();
+  refused.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+  assert.strictEqual(refused.button("Split walls").disabled, true);
+  assert.strictEqual(refused.status(), "The grade record could not be read.");
+
+  // A split refused after the Model moved refreshes the saved grade while keeping the refusal message.
+  var moved = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
+  var movedGets = moved.asked(PREFIX + "get").length;
+  moved.click("Split walls");
+  moved.move();
+  moved.settle({ status: "refused", code: "target.changed", message: "The Model changed." });
+  assert.strictEqual(moved.asked(PREFIX + "get").length, movedGets + 1);
+  assert.strictEqual(moved.status(), "The Model changed.");
+  assert.strictEqual(moved.button("Split walls").disabled, true);
+});
+
+test("typing before the first saved grade answers keeps what the user typed", function () {
+  var d = dialog().open();
+  d.type("3");
+  var saved = { kind: "height", height_m: 1, surface_paths: [] };
+  d.answer(PREFIX + "get", { grade: saved, missing: [], surface_label: null });
+  assert.strictEqual(d.root().querySelector("input").value, "3");
+  d.wait();
+  assert.deepStrictEqual(plain(d.last(PREFIX + "plan").params.grade), { height_m: 3 });
+  d.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+  d.click("Split walls");
+  assert.deepStrictEqual(plain(d.last(PREFIX + "split").params), { expected_grade: saved, grade: { height_m: 3 } });
+});
