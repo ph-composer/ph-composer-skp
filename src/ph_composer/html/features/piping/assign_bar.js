@@ -169,6 +169,7 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
     }
     // A running tool shows what it assigns, unless a change to it is on its way. It counts as shown once every
     // field shows it: a field with focus keeps the user's text until they leave it.
+    if (this.tool.active()) this.key = null;
     var armed = JSON.stringify(this.tool.state), role = this.tool.state.role;
     if (this.tool.active() && !this.tool.busy() && this.armed !== armed) {
       // A value of its role the tool was armed without takes its default on a new pipe, so the bar shows the

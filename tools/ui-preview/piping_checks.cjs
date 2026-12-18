@@ -210,9 +210,29 @@ check({ name: "piping", output }, async ({ newPage, step }) => {
 
   await twigRow.getByRole("button", { name: "Name tap for Riser Kitchen sink T" }).click();
   await tapInput.fill("");
-  await tapInput.press("Enter");
+  await twigRow.getByRole("button", { name: "Apply tap name" }).click();
   await twigRow.getByText("Riser Twig 1").waitFor();
   assert.equal((await sent(PREFIX + "pipes.set_tap")).pop().payload.params.tap_name, null);
+
+  // Interrupted pointerdown on Cancel followed by blur still submits.
+  await twigRow.getByRole("button", { name: "Name tap for Riser Twig 1" }).click();
+  await tapInput.fill("Pantry sink");
+  const cancelBtn = twigRow.getByRole("button", { name: "Cancel tap name" });
+  const box = await cancelBtn.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 40, box.y);
+  await page.mouse.up();
+  await tapInput.focus();
+  await tapInput.evaluate(node => node.blur());
+  await twigRow.getByText("Riser Pantry sink T").waitFor();
+  assert.equal((await sent(PREFIX + "pipes.set_tap")).pop().payload.params.tap_name, "Pantry sink");
+
+  // Clear back so the subsequent findings check sees the expected baseline.
+  await twigRow.getByRole("button", { name: "Name tap for Riser Pantry sink T" }).click();
+  await tapInput.fill("");
+  await tapInput.press("Enter");
+  await twigRow.getByText("Riser Twig 1").waitFor();
 
   await schedule.getByRole("button", { name: "1 finding for Riser Branch 3" }).click();
   await page.locator(".line-group-findings").getByText(/shares no vertex with a trunk/).waitFor();

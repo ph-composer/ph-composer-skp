@@ -104,6 +104,14 @@ test("AssignBar shows Tap only for twig, keeps blank default, preserves mixed, c
     bar.render(barState(mixedEdges, { viewResults: viewResults }), pipeTypes());
     assert.strictEqual(bar.tap.value, "");
     assert.strictEqual(bar.tap.placeholder, "Mixed (kept)");
+    // Arming the blank twig tool and stopping it without changing the selection restores Mixed (kept).
+    bar.render(barState(mixedEdges, {
+      tool: { active: true, pipe_type_id: "ppt_1", role: "twig", values: {}, gesture_limit: 250 }
+    }), pipeTypes());
+    bar.render(barState(mixedEdges, {
+      tool: { active: false, pipe_type_id: "ppt_1", role: "twig", values: {}, gesture_limit: 250 }
+    }), pipeTypes());
+    assert.strictEqual(bar.tap.placeholder, "Mixed (kept)");
     bar.submit("assign");
     var mixedAssign = h.sent.pop();
     assert.strictEqual("tap_name" in mixedAssign.payload.params, false);
@@ -240,6 +248,37 @@ test("Piping Schedule edits twig tap inline via pipes.set_tap, cancels on Escape
     assert.strictEqual(refreshes, 1);
     assert.strictEqual(notices.pop()[1], "success");
     assert.strictEqual(schedule.guard(), null);
+
+    // Stale read disables pencil, refuses mid-edit submit without discarding draft, and refreshes cleanly.
+    var isStale = false;
+    read.stale = function () { return isStale; };
+    schedule.render({ revision: 2, ui: { actionResult: null, viewResults: {}, queryResults: {} } }, true);
+    twigCell.querySelector(".piping-tap-button").listeners.click({ stopPropagation: function () {} });
+    input = twigCell.querySelector("input");
+    input.value = "Utility sink";
+    input.listeners.input({});
+    isStale = true;
+    schedule.render({ revision: 3, ui: { actionResult: null, viewResults: {}, queryResults: {} } }, true);
+    input.listeners.keydown({ key: "Enter", preventDefault: function () {} });
+    assert.strictEqual(h.sent.length, 3, "stale submit writes nothing");
+    assert.match(notices.pop()[0], /Refresh the schedule/);
+    assert.strictEqual(twigCell.querySelector("input").value, "Utility sink");
+
+    // Refresh updates edge_paths and lets the preserved draft submit; interrupted pointerdown still allows blur.
+    runs = [runs[0], Object.assign({}, runs[1], { edge_paths: [[500, 99]] })];
+    read.value = function () {
+      return { runs: runs, totals: { by_role: [], run_count: runs.length, line_count: 2,
+        distribution_length_m: 4, recirculation_length_m: 0 },
+      systems: [], unreadable: [], unreadable_total: 0 };
+    };
+    isStale = false;
+    schedule.render({ revision: 3, ui: { actionResult: null, viewResults: {}, queryResults: {} } }, true);
+    twigCell.querySelectorAll("button")[0].listeners.pointerdown({});
+    twigCell.querySelectorAll("button")[0].listeners.mouseleave({});
+    input = twigCell.querySelector("input");
+    input.listeners.blur({});
+    assert.strictEqual(h.sent.length, 4);
+    assert.deepStrictEqual(plain(h.sent[3].payload.params), { edge_paths: [[500, 99]], tap_name: "Utility sink" });
     schedule.dispose();
   });
 

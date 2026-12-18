@@ -341,9 +341,9 @@
       "sha256": "6a3780799931ce613bd02b298b0ebea11a4c0dca0fad3db56dcce8f70748ed94"
     },
     "html/features/piping/assign_bar.js": {
-      "bytes": 13040,
+      "bytes": 13085,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f374ffd128ce2a2bd1daee7438b2ec1871ef7a24918a04268a3156a8909de9de"
+      "sha256": "0c905cca14507de62bad3ed376703734baeaee1956180f4cdc76dcd97ea887bf"
     },
     "html/features/piping/pipe_tool.js": {
       "bytes": 3279,
@@ -361,9 +361,9 @@
       "sha256": "e4c6bcb0906103e93fca7349843f0c207ae3a58270c8d01d3c3b37db9ba04927"
     },
     "html/features/piping/schedule.js": {
-      "bytes": 13288,
+      "bytes": 14727,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "645eb1747fe5030d68feed250a48a6a3258fb6931ffbbe291d236582f8b320eb"
+      "sha256": "eddbdb52d19d341140913a31090a28ac1302057fcaa7ac1f4fa290905d4f3aca"
     },
     "html/features/piping/section.js": {
       "bytes": 1002,

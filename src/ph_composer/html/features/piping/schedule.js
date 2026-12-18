@@ -55,6 +55,10 @@ function (request, ui, fields, lineSchedule, shared) {
     this.editing = null;
     this.disposed = false;
   }
+  TapEditor.prototype.stale = function () {
+    var read = this.schedule.read, state = this.schedule.state;
+    return Boolean(read.busy() || state && read.stale(state));
+  };
   TapEditor.prototype.guard = function () {
     return this.channel.busy() ? "Wait for the tap name to save." : null;
   };
@@ -67,14 +71,30 @@ function (request, ui, fields, lineSchedule, shared) {
   TapEditor.prototype.onRuns = function (runs) {
     if (!this.editing) return;
     var editing = this.editing;
-    var found = runs.some(function (run) {
+    var match = runs.filter(function (run) {
       return run.key === editing.key && run.identifier === editing.identifier;
-    });
-    if (!found) this.stop(false);
+    })[0] || runs.filter(function (run) { return run.identifier === editing.identifier; })[0];
+    if (!match) {
+      if (editing.dirty) this.schedule.notify("That twig run changed or is no longer in the schedule.", "warning");
+      this.stop(false);
+      return;
+    }
+    editing.key = match.key;
+    editing.run = match;
+    var nextInitial = match.values && match.values.tap_name ? String(match.values.tap_name) : "";
+    editing.initial = nextInitial;
+    if (!editing.dirty) {
+      editing.draft = nextInitial;
+      editing.input.value = nextInitial;
+    }
   };
   TapEditor.prototype.open = function (run, td) {
     var self = this;
     if (this.disposed || this.channel.busy() || this.schedule.locate.busy()) return;
+    if (this.stale()) {
+      this.schedule.notify("Refresh the schedule before naming a tap.", "warning");
+      return;
+    }
     if (this.editing && this.editing.key === run.key && this.editing.identifier === run.identifier) {
       this.editing.input.focus();
       return;
@@ -91,6 +111,7 @@ function (request, ui, fields, lineSchedule, shared) {
     editing.input.setAttribute("aria-label", "Tap name");
     editing.input.placeholder = "Tap name (blank clears)";
     editing.input.value = initial;
+    editing.input.addEventListener("focus", function () { editing.leaving = false; });
     editing.input.addEventListener("input", function () {
       editing.draft = editing.input.value;
       editing.dirty = true;
@@ -109,6 +130,8 @@ function (request, ui, fields, lineSchedule, shared) {
     [editing.applyButton, editing.cancelButton].forEach(function (button) {
       button.classList.add("row-icon");
       button.addEventListener("pointerdown", function () { editing.leaving = true; });
+      button.addEventListener("mouseleave", function () { editing.leaving = false; });
+      button.addEventListener("pointercancel", function () { editing.leaving = false; });
     });
     editing.root.appendChild(editing.input);
     editing.root.appendChild(editing.applyButton);
@@ -126,6 +149,13 @@ function (request, ui, fields, lineSchedule, shared) {
     var mixed = (run.findings || []).some(function (item) { return item.code === "piping.tap_name_mixed"; });
     if (nextTap === currentTap && !(explicit && mixed)) { this.stop(explicit); return; }
     if (schedule.locate.busy()) { schedule.notify("Wait for Locate to finish.", "warning"); return; }
+    if (this.stale()) {
+      schedule.notify("The Model changed since the schedule was read. Refresh the schedule, then apply again.",
+        "warning");
+      if (explicit) editing.focus = true;
+      schedule.paint();
+      return;
+    }
     this.channel.run(shared.PREFIX + "pipes.set_tap", {
       edge_paths: JSON.parse(JSON.stringify(run.edge_paths)),
       tap_name: nextTap
@@ -177,10 +207,12 @@ function (request, ui, fields, lineSchedule, shared) {
       td._tapRest.appendChild(td._tapButton);
     }
     td._tapRun = run;
+    var stale = this.stale();
     if (td._tapLabel.textContent !== run.display_name) td._tapLabel.textContent = run.display_name;
     ui.tooltip(td._tapLabel, run.display_name);
-    ui.paintIconButton(td._tapButton, "Name tap for " + run.display_name, "pencil");
-    td._tapButton.disabled = this.channel.busy() || this.schedule.locate.busy();
+    ui.paintIconButton(td._tapButton, stale ? "Refresh the schedule before naming this tap" :
+      "Name tap for " + run.display_name, "pencil");
+    td._tapButton.disabled = this.channel.busy() || this.schedule.locate.busy() || stale;
     if (td._tapRest.parentNode !== td) td.replaceChildren(td._tapRest);
   };
   TapEditor.prototype.dispose = function () {
