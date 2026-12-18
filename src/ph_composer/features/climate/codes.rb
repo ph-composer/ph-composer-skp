@@ -21,8 +21,9 @@ module PhComposer
         Folders::Operations::OVERLAPS => "The chosen folder is, holds or sits inside a listed climate data folder, " \
                                          "so its stations would be listed twice. Nothing was written.",
         Stations::Operations::SITE_NOT_SET => "The site's latitude, longitude and elevation are not set. The " \
-                                              "station list and attach refuse, reading and writing nothing; " \
-                                              "export leaves a climate out of the HBJSON with this finding.",
+                                              "station list, attach and Apply to SketchUp refuse, reading and " \
+                                              "writing nothing; export leaves a climate out of the HBJSON with " \
+                                              "this finding.",
         Stations::Operations::STATION_NOT_FOUND => "No station file with that key is in the climate data folder " \
                                                    "now, or it could not be opened. Nothing was written.",
         Stations::Operations::UNREADABLE => "The station file is not a Phius station file this version reads; the " \

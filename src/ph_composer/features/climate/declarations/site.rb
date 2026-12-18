@@ -14,6 +14,7 @@ module PhComposer
       def install(feature)
         install_location(feature)
         install_true_north(feature)
+        install_sketchup_sync(feature)
         feature.snapshot_section(PREFIX, :query => "#{PREFIX}.get", :dependencies => [:model])
       end
 
@@ -74,6 +75,38 @@ module PhComposer
                        :examples => [{ "true_north_deg" => 25, "expected_true_north_deg" => 0 }]) do |request, proposal|
           angle, expected = request.params.values_at("true_north_deg", "expected_true_north_deg")
           Settings.propose_true_north(request, proposal, :true_north_deg => angle, :expected_true_north_deg => expected)
+        end
+      end
+
+      def install_sketchup_sync(feature)
+        feature.query("#{PREFIX}.apply_to_sketchup_preview",
+                      :description => "Compare SketchUp's current ShadowInfo and geolocation with the PH-Composer " \
+                                      "site and true north without writing anything.",
+                      :refuses => %w[record.unreadable climate.site_not_set],
+                      :params => Shapes::NONE, :result => Shapes::SKETCHUP_SYNC_PREVIEW,
+                      :examples => [{}]) do |request|
+          SketchupSyncHost.preview(request.model)
+        end
+        feature.action("#{PREFIX}.apply_to_sketchup",
+                       :description => "Write the PH-Composer site location, hours from UTC (when set) and true " \
+                                       "north to SketchUp's ShadowInfo and GeoReference dictionary so shadows match " \
+                                       "the site. Converts PH-Composer's counterclockwise true north to SketchUp's " \
+                                       "clockwise NorthAngle. Leaves GeoReferenceNorthAngle, ModelTranslationX/Y, " \
+                                       "City and Country unchanged.",
+                       :refuses => %w[record.unreadable climate.site_not_set],
+                       :params => Shapes::NONE, :result => Shapes::SKETCHUP_SYNC_PREVIEW,
+                       :undo_name => "Apply Site to SketchUp",
+                       :side_effects => "Updates SketchUp's GeoReference dictionary and ShadowInfo (Latitude, " \
+                                        "Longitude, NorthAngle, and TZOffset when set). Records a sync token in " \
+                                        "this SKP so Undo and Redo restore ShadowInfo alongside GeoReference.",
+                       :examples => [{}]) do |request, proposal|
+          SketchupSyncHost.propose(request, proposal)
+        end
+        feature.on_host_event(:transaction_undone) do |session|
+          SketchupSyncHost.state(session).history_changed(:undo)
+        end
+        feature.on_host_event(:transaction_redone) do |session|
+          SketchupSyncHost.state(session).history_changed(:redo)
         end
       end
     end

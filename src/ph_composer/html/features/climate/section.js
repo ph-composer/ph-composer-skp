@@ -9,10 +9,11 @@
    its own pane and primary action. */
 PhComposerUI.define("features/climate/section", ["panel", "workspace", "snapshot", "source_cards",
   "features/climate/shared", "features/climate/site", "features/climate/set_location",
+  "features/climate/apply_to_sketchup.dialog",
   "features/climate/design_temperatures", "features/climate/phius", "features/climate/data_setup",
   "features/climate/picker", "features/climate/values_editor"],
-function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, DesignPane, PhiusPane, dataSetup, picker,
-  valuesEditor) {
+function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, applyToSketchup, DesignPane, PhiusPane,
+  dataSetup, picker, valuesEditor) {
   "use strict";
   var TAB = "climate";
   var pages = Object.create(null);
@@ -57,7 +58,8 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
       }
       panel.repaint();
     } });
-    this.site = new SitePane(state.session, send, function () { self.openSetLocation(); });
+    this.site = new SitePane(state.session, send, function () { self.openSetLocation(); },
+      function () { self.openApplyToSketchup(); });
     this.design = new DesignPane(state.session, send);
     this.panes = { site: this.site.root, phius: this.phius.root, design: this.design.root };
     this.contributed.forEach(function (card) { self.panes[card.id] = card.pane.root; });
@@ -74,6 +76,19 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
     this.dialog = setLocation.open(this.session, this.send, this.siteValues,
       function () { return self.siteValues; }, function () { self.dialog = null; panel.repaint(); },
       Boolean(this.summary && this.summary.climate.state !== "none"), this.revision);
+  };
+
+  View.prototype.openApplyToSketchup = function () {
+    var self = this;
+    if (this.applyDialog || !this.siteValues || this.siteValues.state !== "set") return;
+    this.applyDialog = applyToSketchup.open(this.session, this.send, function () {
+      self.applyDialog = null;
+      if (self.site.applyButton) self.site.applyButton.focus();
+      panel.repaint();
+    }, this.revision, function (outcome) {
+      if (outcome.effect === "none") panel.notify("SketchUp already matches this site.", "info");
+      else panel.notify("Applied site location and true north to SketchUp.", "success");
+    });
   };
 
   /* The station picker, in Replace with a climate in the Model; `preselect` ({ folder_id, station_key }) selects
@@ -130,6 +145,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
     this.design.render(state, design);
     this.phius.render(state, summary, site, state.ui.activeTab === TAB && selected === "phius");
     if (this.dialog) this.dialog.consume(state);
+    if (this.applyDialog) this.applyDialog.consume(state);
     if (this.data) this.data.consume(state);
     if (this.picker) this.picker.consume(state);
     if (this.editor) this.editor.consume(state);
@@ -164,6 +180,7 @@ function (panel, ui, snapshot, SourceCards, shared, SitePane, setLocation, Desig
 
   View.prototype.dispose = function () {
     if (this.dialog) { this.dialog.dispose(); this.dialog = null; }
+    if (this.applyDialog) { this.applyDialog.dispose(); this.applyDialog = null; }
     if (this.picker) { this.picker.dispose(); this.picker = null; }
     if (this.data) { this.data.dispose(); this.data = null; }
     if (this.editor) { this.editor.dispose(); this.editor = null; }

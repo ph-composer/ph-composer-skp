@@ -1058,6 +1058,15 @@ call `ph_composer.climate.site.true_north.update` with `true_north_deg` and the 
 green axis (+Y) as seen from above. A north arrow 25° west of the green axis takes `25`. The change
 is one Undo step and leaves the SketchUp geometry, axes and geolocation in place.
 
+To copy the Site location, hours from UTC (when set) and true north into SketchUp's own Model Info
+and shadow settings, preview the change with `ph_composer.climate.site.apply_to_sketchup_preview`
+and apply it with `ph_composer.climate.site.apply_to_sketchup`. Both refuse with
+`climate.site_not_set` until latitude, longitude and elevation are set. The write converts
+PH-Composer's counterclockwise true north to SketchUp's clockwise `NorthAngle` (wrapped into 0° to
+360°), leaves SketchUp's city, country, elevation and UTM grid fields unchanged, and records a
+sync token so Undo and Redo restore SketchUp's shadow settings alongside geolocation. When
+SketchUp already matches the Site, `apply_to_sketchup` returns `effect: "none"` and writes nothing.
+
 Read the design temperatures with `ph_composer.climate.design_temperatures.get`. Set any of
 `heating_99_c`, `cooling_1_c` and `design_temperature_source` with
 `ph_composer.climate.design_temperatures.update`: `values` holds the fields to set and

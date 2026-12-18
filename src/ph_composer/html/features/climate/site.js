@@ -70,10 +70,11 @@ PhComposerUI.define("features/climate/site", ["workspace", "record_form", "unit_
     this.paint();
   };
 
-  function Pane(session, send, openSetLocation) {
+  function Pane(session, send, openSetLocation, openApplyToSketchup) {
     var self = this;
     this.root = ui.element("section", "climate-pane climate-site");
     this.open = openSetLocation;
+    this.openApply = openApplyToSketchup;
     this.location = ui.element("div");
     this.north = ui.element("div", "climate-north-summary");
     this.north.hidden = true;
@@ -89,9 +90,23 @@ PhComposerUI.define("features/climate/site", ["workspace", "record_form", "unit_
       self.north.hidden = self.currentAngle === null;
       if (!self.north.hidden) self.edit.focus();
     });
+    this.sync = ui.element("div", "climate-sketchup-sync");
+    this.sync.appendChild(ui.element("h2", "", "SketchUp shadows"));
+    this.sync.appendChild(ui.element("p", "climate-dialog-note",
+      "SketchUp uses its own location and north angle for shadows. Writing them here updates SketchUp's Model " +
+      "Info and shadows as one Undo step."));
+    this.syncActions = ui.element("div", "climate-sync-actions");
+    this.applyButton = ui.button("Apply to SketchUp…", function () {
+      if (self.openApply) self.openApply();
+    });
+    this.syncReason = ui.reasonButton("Apply to SketchUp…", "Set the site location first.");
+    this.syncActions.appendChild(this.applyButton);
+    this.syncActions.appendChild(this.syncReason);
+    this.sync.appendChild(this.syncActions);
     this.root.appendChild(this.location);
     this.root.appendChild(this.north);
     this.root.appendChild(this.northForm.root);
+    this.root.appendChild(this.sync);
   }
 
   Pane.prototype.render = function (state, site) {
@@ -100,6 +115,10 @@ PhComposerUI.define("features/climate/site", ["workspace", "record_form", "unit_
     this.north.hidden = this.currentAngle === null || !this.northForm.root.hidden;
     this.angle.textContent = this.currentAngle === null ? "" :
       angleText(this.currentAngle) + "° from world green axis (+Y)";
+    var ready = Boolean(site && site.state === "set");
+    this.sync.hidden = !site;
+    this.applyButton.disabled = !ready;
+    this.syncReason.hidden = ready;
     // A true north write does not replace the location pane or move its focus.
     var key = site ? JSON.stringify([site.state, shared.SITE_FIELDS.map(function (field) { return site[field]; })]) +
       preferences.current().unitSystem : "";
@@ -115,7 +134,7 @@ PhComposerUI.define("features/climate/site", ["workspace", "record_form", "unit_
     box.appendChild(ui.element("p", "", "The site is where the building is. It is separate from the climate " +
       "station, which may be some distance away."));
     ["Type the latitude, longitude and elevation in Set Location.",
-      "Read from SketchUp Geolocation fills latitude and longitude. Nothing is written back to SketchUp.",
+      "Read from SketchUp Geolocation fills latitude and longitude without writing back to SketchUp.",
       "The station check measures distance and elevation from the site."].forEach(function (line) {
       list.appendChild(ui.element("li", "", line));
     });

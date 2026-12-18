@@ -26,6 +26,8 @@ end
 
 require_relative "site/climate_zones"
 require_relative "site/geolocation"
+require_relative "site/sketchup_sync_pure"
+require_relative "site/sketchup_sync_host"
 require_relative "settings"
 require_relative "climate/schema"
 require_relative "climate/completeness"

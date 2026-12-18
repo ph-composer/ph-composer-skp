@@ -52,6 +52,8 @@ check({ name: "climate", output }, async ({ newPage, step }) => {
   console.log(`tab row lines: ${JSON.stringify(rows)}`);
   await setPanelSize(page, 1280, 800);
   assert.equal(await pane.locator("[data-card='site'] .phc-source-card-chip").textContent(), "Not set");
+  assert.equal(await pane.getByRole("button", { name: "Apply to SketchUp…", exact: true }).isDisabled(), true,
+    "Apply to SketchUp waits for a set site");
   assert.equal(await pane.locator("[data-card='hourly']").isDisabled(), true);
   await pane.locator("[data-card='hourly']").click({ force: true });
   assert.equal(await pane.locator("[data-card='site']").getAttribute("aria-current"), "true",
@@ -149,6 +151,91 @@ check({ name: "climate", output }, async ({ newPage, step }) => {
   }
   await setPanelSize(page, 1280, 800);
   await page.locator("[data-unit-system='SI']").click();
+
+  step("Apply to SketchUp previews before/after, fits all sizes, applies, and disables when synced");
+  await pane.locator("[data-card='site']").click();
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  const applyDialog = page.locator("dialog.climate-apply-sketchup");
+  await applyDialog.waitFor();
+  await applyDialog.locator(".climate-apply-compare").waitFor();
+  await applyDialog.getByText("Not geolocated (template)").waitFor();
+  await applyDialog.getByText("Geolocated (Manual)").waitFor();
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    const box = await applyDialog.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 0.5, `Apply dialog fits at ${width}`);
+    await page.screenshot({ path: path.join(output, `apply-to-sketchup-${width}.png`) });
+  }
+  await setPanelSize(page, 1280, 800);
+  await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).click();
+  await applyDialog.waitFor({ state: "detached" });
+  assert.equal((await sent(CLIMATE + "site.apply_to_sketchup")).length, 1);
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  await applyDialog.waitFor();
+  await applyDialog.getByText("SketchUp's location and true north already match this site.").waitFor();
+  assert.equal(await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).isDisabled(), true);
+  await applyDialog.getByRole("button", { name: "Cancel" }).click();
+  await applyDialog.waitFor({ state: "detached" });
+
+  step("Apply dialog distinguishes small coordinate changes and discards superseded previews");
+  await page.evaluate(() => {
+    window.previewHost.climate.site.latitude_deg = 42.7501;
+    window.previewHost.revision += 1;
+    window.previewHost.snapshot();
+  });
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  await applyDialog.waitFor();
+  await applyDialog.getByText("42.750000° N").waitFor();
+  await applyDialog.getByText("42.750100° N").waitFor();
+  await applyDialog.getByRole("button", { name: "Cancel" }).click();
+  await applyDialog.waitFor({ state: "detached" });
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    host._origClimateQuery = host.climateQuery.bind(host);
+    host._heldPreviews = [];
+    host.climateQuery = function (payload) {
+      if (payload.name === "ph_composer.climate.site.apply_to_sketchup_preview") {
+        host._heldPreviews.push(payload);
+        return;
+      }
+      return host._origClimateQuery(payload);
+    };
+  });
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  await applyDialog.waitFor();
+  await page.waitForFunction(() => window.previewHost._heldPreviews.length === 1);
+  // Advance revision while the first preview is in flight, then deliver the stale response first.
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    host.climate.site.latitude_deg = 42.7502;
+    host.revision += 1;
+    host.snapshot();
+  });
+  await page.waitForFunction(() => window.previewHost._heldPreviews.length === 2);
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    const stale = host._heldPreviews[0];
+    host.publish("query.result", { request_id: stale.request_id, session: stale.session,
+      outcome: { status: "completed", revision: host.revision - 1, value: {
+        current: { geolocated: true, latitude_deg: 42.75, longitude_deg: -73.8, true_north_deg: 0,
+          shadow_north_angle_deg: 0, hours_from_utc: -5 },
+        proposed: { geolocated: true, latitude_deg: 42.7501, longitude_deg: -73.8, true_north_deg: 0,
+          shadow_north_angle_deg: 0, hours_from_utc: -5, tz_offset_written: true },
+        changed: true } } });
+  });
+  assert.equal(await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).isDisabled(), true,
+    "a superseded preview must not enable Apply");
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    const fresh = host._heldPreviews[1];
+    host.publish("query.result", { request_id: fresh.request_id, session: fresh.session,
+      outcome: { status: "completed", revision: host.revision, value: host.climateSketchupPlan() } });
+    host.climateQuery = host._origClimateQuery;
+  });
+  await applyDialog.getByText("42.750200° N").waitFor();
+  assert.equal(await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).isEnabled(), true);
+  await applyDialog.getByRole("button", { name: "Cancel" }).click();
+  await applyDialog.waitFor({ state: "detached" });
 
   step("a set site and its export fields at the three sizes");
   await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=climateset`);

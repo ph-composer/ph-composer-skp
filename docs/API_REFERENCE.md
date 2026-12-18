@@ -16532,6 +16532,159 @@ Example params:
 {}
 ```
 
+### `ph_composer.climate.site.apply_to_sketchup_preview`
+
+Compare SketchUp's current ShadowInfo and geolocation with the PH-Composer site and true north without writing anything. Owner: `ph_composer.climate`.
+
+Refuses: `climate.site_not_set`, `record.unreadable`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "current",
+    "proposed",
+    "changed"
+  ],
+  "properties": {
+    "current": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geolocated",
+        "latitude_deg",
+        "longitude_deg",
+        "true_north_deg",
+        "shadow_north_angle_deg",
+        "hours_from_utc"
+      ],
+      "properties": {
+        "geolocated": {
+          "type": "boolean",
+          "description": "true when SketchUp reports Model#georeferenced?."
+        },
+        "latitude_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current ShadowInfo Latitude."
+        },
+        "longitude_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current ShadowInfo Longitude."
+        },
+        "true_north_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current ShadowInfo NorthAngle converted to PH-Composer sign (positive counterclockwise from +Y)."
+        },
+        "shadow_north_angle_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current raw ShadowInfo NorthAngle (positive clockwise from +Y)."
+        },
+        "hours_from_utc": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "h",
+          "description": "Current ShadowInfo TZOffset."
+        }
+      }
+    },
+    "proposed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geolocated",
+        "latitude_deg",
+        "longitude_deg",
+        "true_north_deg",
+        "shadow_north_angle_deg",
+        "hours_from_utc",
+        "tz_offset_written"
+      ],
+      "properties": {
+        "geolocated": {
+          "type": "boolean",
+          "description": "Always true after applying the site."
+        },
+        "latitude_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "Latitude to write to ShadowInfo and GeoReference."
+        },
+        "longitude_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "Longitude to write to ShadowInfo and GeoReference."
+        },
+        "true_north_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "PH-Composer true north angle (positive counterclockwise from +Y)."
+        },
+        "shadow_north_angle_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "ShadowInfo NorthAngle to write (positive clockwise, [0, 360))."
+        },
+        "hours_from_utc": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "h",
+          "description": "TZOffset after apply (unchanged when PH-Composer has no offset)."
+        },
+        "tz_offset_written": {
+          "type": "boolean",
+          "description": "true when ShadowInfo TZOffset will be written."
+        }
+      }
+    },
+    "changed": {
+      "type": "boolean",
+      "description": "true when applying would change SketchUp's ShadowInfo or GeoReference."
+    }
+  },
+  "description": "Before-and-after summary for applying PH-Composer's site and true north to SketchUp."
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.climate.site.geolocation`
 
 What SketchUp reports for the Model's geolocation: latitude and longitude when SketchUp reports the Model geolocated, else nulls. Never an elevation. Nothing is written to SketchUp or to the Model. Owner: `ph_composer.climate`.
@@ -84659,6 +84812,161 @@ Example params:
 }
 ```
 
+### `ph_composer.climate.site.apply_to_sketchup`
+
+Write the PH-Composer site location, hours from UTC (when set) and true north to SketchUp's ShadowInfo and GeoReference dictionary so shadows match the site. Converts PH-Composer's counterclockwise true north to SketchUp's clockwise NorthAngle. Leaves GeoReferenceNorthAngle, ModelTranslationX/Y, City and Country unchanged. Owner: `ph_composer.climate`.
+
+Undo step: Apply Site to SketchUp. Updates SketchUp's GeoReference dictionary and ShadowInfo (Latitude, Longitude, NorthAngle, and TZOffset when set). Records a sync token in this SKP so Undo and Redo restore ShadowInfo alongside GeoReference.
+
+Refuses: `climate.site_not_set`, `record.unreadable`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "current",
+    "proposed",
+    "changed"
+  ],
+  "properties": {
+    "current": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geolocated",
+        "latitude_deg",
+        "longitude_deg",
+        "true_north_deg",
+        "shadow_north_angle_deg",
+        "hours_from_utc"
+      ],
+      "properties": {
+        "geolocated": {
+          "type": "boolean",
+          "description": "true when SketchUp reports Model#georeferenced?."
+        },
+        "latitude_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current ShadowInfo Latitude."
+        },
+        "longitude_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current ShadowInfo Longitude."
+        },
+        "true_north_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current ShadowInfo NorthAngle converted to PH-Composer sign (positive counterclockwise from +Y)."
+        },
+        "shadow_north_angle_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "deg",
+          "description": "Current raw ShadowInfo NorthAngle (positive clockwise from +Y)."
+        },
+        "hours_from_utc": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "h",
+          "description": "Current ShadowInfo TZOffset."
+        }
+      }
+    },
+    "proposed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geolocated",
+        "latitude_deg",
+        "longitude_deg",
+        "true_north_deg",
+        "shadow_north_angle_deg",
+        "hours_from_utc",
+        "tz_offset_written"
+      ],
+      "properties": {
+        "geolocated": {
+          "type": "boolean",
+          "description": "Always true after applying the site."
+        },
+        "latitude_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "Latitude to write to ShadowInfo and GeoReference."
+        },
+        "longitude_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "Longitude to write to ShadowInfo and GeoReference."
+        },
+        "true_north_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "PH-Composer true north angle (positive counterclockwise from +Y)."
+        },
+        "shadow_north_angle_deg": {
+          "type": "number",
+          "x-unit": "deg",
+          "description": "ShadowInfo NorthAngle to write (positive clockwise, [0, 360))."
+        },
+        "hours_from_utc": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-unit": "h",
+          "description": "TZOffset after apply (unchanged when PH-Composer has no offset)."
+        },
+        "tz_offset_written": {
+          "type": "boolean",
+          "description": "true when ShadowInfo TZOffset will be written."
+        }
+      }
+    },
+    "changed": {
+      "type": "boolean",
+      "description": "true when applying would change SketchUp's ShadowInfo or GeoReference."
+    }
+  },
+  "description": "Before-and-after summary for applying PH-Composer's site and true north to SketchUp."
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.climate.site.true_north.update`
 
 Set the Model's true north angle independently of its site location, guarded by the angle last read. Owner: `ph_composer.climate`.
@@ -143220,7 +143528,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `climate.outside_phius_limits` | The attached station is farther from the site than Phius allows, by distance, elevation or both. |
 | `climate.settings_unavailable` | This computer's settings file cannot be used: it is kept on macOS only for now, or it could not be saved. Nothing was written. |
 | `climate.settings_unreadable` | This computer's climate data settings cannot be read, or a later version of PH-Composer wrote them. They are left as stored; reads report it and changes refuse. |
-| `climate.site_not_set` | The site's latitude, longitude and elevation are not set. The station list and attach refuse, reading and writing nothing; export leaves a climate out of the HBJSON with this finding. |
+| `climate.site_not_set` | The site's latitude, longitude and elevation are not set. The station list, attach and Apply to SketchUp refuse, reading and writing nothing; export leaves a climate out of the HBJSON with this finding. |
 | `climate.station_not_found` | No station file with that key is in the climate data folder now, or it could not be opened. Nothing was written. |
 | `climate.station_unreadable` | The station file is not a Phius station file this version reads; the message names the row. Nothing was written. |
 | `climate.utc_offset_not_set` | The site's hours from UTC are not set. They are exported empty. |
@@ -143698,3 +144006,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.172 | 2026-12-18 | ph_composer.windows.units.list and .all add offsets (x_m and y_m in the host Face's placement frame for each Window's own anchor, or null when unhosted, missing its Type or off the Face's plane), and ph_composer.windows.units.detail accepts path ["offsets"]. |
 | 1.173 | 2026-12-18 | ph_composer.piping.pipes.assign and pipe_tool.choose take optional tap_name on twig pipes, ph_composer.piping.pipes.set_tap sets or clears tap_name on explicit twig Edges, named twigs and sole-twig branches take the tap name (with T on the twig), and conflicting edge names in one twig emit piping.tap_name_mixed. |
 | 1.174 | 2026-12-18 | ph_composer.zones.grade.select_ground counts walls whose Face reference did not resolve in unresolved, apart from not_selected. |
+| 1.175 | 2026-12-18 | ph_composer.climate.site.apply_to_sketchup_preview and ph_composer.climate.site.apply_to_sketchup are new: preview and apply the Site's location, hours from UTC (when set) and true north (converted from CCW to SketchUp's clockwise NorthAngle) to SketchUp's ShadowInfo and GeoReference in one self-restoring Undo step. |
