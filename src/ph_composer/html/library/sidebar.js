@@ -33,6 +33,9 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
       this.changed = options.changed || function () {};
       this.entries = Object.create(null);
       this.expanded = Object.create(null);
+      this.expandedVersion = 0;
+      this.lastListKey = null;
+      this.sourceSignature = null;
       this.context = {};
       this.records = [];
       this.enabled = false;
@@ -55,7 +58,8 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
         if (!self.store || self.ownerBusy() || (self.copy && (!self.copy.root.hidden || self.copy.busy()))) {
           self.source.value = self.store ? self.store.selected : ""; return;
         }
-        self.closeDetails(); self.drag.end(); self.store.select(self.source.value); self.updateRows();
+        self.closeDetails(); self.drag.end(); self.store.select(self.source.value);
+        self.updateRows(); self.renderList();
       });
       this.content.appendChild(this.source);
       this.sourceStatus = el("small", "muted"); this.sourceStatus.setAttribute("role", "status");
@@ -186,9 +190,10 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
       // Nothing that narrows the list may hide the record asked for: not a category, not a folded group.
       this.category.value = "";
       this.expanded = Object.create(null);
+      this.expandedVersion += 1;
       var row = this.records.filter(function (candidate) { return candidate.id === id; })[0];
       if (row) this.expanded[this.adapter.category(row)] = true;
-      this.renderList();
+      this.renderList(true);
       this.openDetails(this.entries[id]);
     };
     /* Shows a record just made in this file: its source selected, and its details open as Reveal opens them. */
@@ -214,10 +219,17 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
     };
     Sidebar.prototype.updateRows = function () {
       this.records = this.store && this.store.selected ? this.store.rows : this.adapter.read(this.state);
-      this.source.replaceChildren(el("option", "", this.adapter.localLabel)); this.source.children[0].value = "";
-      if (this.store) this.store.providers.forEach(function (provider) {
-        var option = el("option", "", provider.label); option.value = provider.id; this.source.appendChild(option);
-      }, this);
+      var providers = this.store ? this.store.providers : [];
+      var sourceSignature = this.adapter.localLabel + "\u0000" + providers.map(function (provider) {
+        return provider.id + "\u0001" + provider.label;
+      }).join("\u0000");
+      if (this.sourceSignature !== sourceSignature) {
+        this.sourceSignature = sourceSignature;
+        this.source.replaceChildren(el("option", "", this.adapter.localLabel)); this.source.children[0].value = "";
+        providers.forEach(function (provider) {
+          var option = el("option", "", provider.label); option.value = provider.id; this.source.appendChild(option);
+        }, this);
+      }
       this.source.value = this.store ? this.store.selected : "";
       this.source.disabled = !this.store || !this.store.available || this.busy() || Boolean(this.guard());
       this.refreshButton.hidden = !this.store || !this.store.selected || this.loading();
@@ -260,7 +272,6 @@ PhComposerUI.define("library/sidebar", ["library/adapters", "library/drag", "lib
         " not loaded:";
       this.sourceStatus.textContent = status;
       this.renderSkipped(skipped);
-      this.renderList();
     };
     // Each row left out, by record ID (its name may be what was missing) and the reason in PH-Composer's words.
     Sidebar.prototype.renderSkipped = function (skipped) {

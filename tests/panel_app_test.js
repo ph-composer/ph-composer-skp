@@ -1268,3 +1268,100 @@ test("closing PipeTypes Delete before usage arrives cancels the pending request 
     assert.strictEqual(p.notice().hidden, true);
     view.dispose();
   });
+
+test("hidden-pane sections skip same-session updates until shown, while global sections still render", function () {
+  var p = page();
+  var overview = [], assemblies = [], global = [];
+  p.panel.section("test.overview", function (_root, state) { overview.push(state.revision); }, { pane: "overview" });
+  p.panel.section("test.assemblies", function (_root, state) { assemblies.push(state.revision); },
+    { pane: "assemblies" });
+  p.panel.section("test.global", function (_root, state) { global.push(state.revision); });
+  p.receive("panel.snapshot", snapshot("session-a", 1));
+  assert.deepStrictEqual(overview, [1]);
+  assert.deepStrictEqual(assemblies, []);
+  // Mount global outside any pane to verify global sections always render
+  assert.deepStrictEqual(global, [1]);
+
+  var footerRoot = p.query("[data-section='footer']");
+  assert.ok(footerRoot, "footer exists outside data-pane");
+  var rev2 = snapshot("session-a", 2);
+  p.receive("panel.snapshot", rev2);
+  assert.deepStrictEqual(overview, [1, 2]);
+  assert.deepStrictEqual(assemblies, [], "hidden assemblies pane stays skipped");
+  assert.ok(footerRoot.children.length > 0);
+
+  p.panel.showTab("assemblies");
+  assert.deepStrictEqual(overview, [1, 2], "leaving overview stops rendering overview");
+  assert.deepStrictEqual(assemblies, [2], "switching to assemblies renders immediately with current state");
+
+  p.receive("panel.snapshot", snapshot("session-a", 3));
+  assert.deepStrictEqual(overview, [1, 2]);
+  assert.deepStrictEqual(assemblies, [2, 3]);
+
+  // Session switch re-renders previously mounted panes so stale session state is disposed/replaced
+  p.receive("panel.snapshot", snapshot("session-b", 1));
+  assert.deepStrictEqual(overview, [1, 2, 1], "previously mounted overview re-renders on session switch");
+  assert.deepStrictEqual(assemblies, [2, 3, 1], "active assemblies re-renders on session switch");
+});
+
+test("recovery state renders hidden panes so unanswered channels can settle", function () {
+  var p = timedPage(), overview = [], assemblies = [];
+  var channel = p.modules.request.channel("session-a", p.panel.send, "hidden-edit");
+  p.panel.section("test.overview", function (_root, state) {
+    overview.push(state.revision);
+    channel.consume(state);
+  }, { pane: "overview" });
+  p.panel.section("test.assemblies", function (_root, state) { assemblies.push(state.revision); },
+    { pane: "assemblies" });
+  p.receive("panel.snapshot", snapshot("session-a", 5, { presentation_sequence: 2 }));
+  var id = channel.run("example.command", {});
+  var beforeSwitch = overview.length;
+  p.panel.showTab("assemblies");
+  assert.strictEqual(overview.length, beforeSwitch, "switching away does not render hidden overview");
+  p.timers[0]();
+  assert.ok(overview.length > beforeSwitch, "unconfirmed request triggers hidden pane render");
+  p.receive("action.result", { request_id: id, session: "session-a", presentation_sequence: 2,
+    outcome: { status: "completed", revision: 5 } });
+  assert.strictEqual(channel.busy(), false, "hidden channel settled while assemblies remained active");
+  assert.deepStrictEqual(assemblies.slice(-1), [5]);
+});
+
+test("late section registration only renders when global or mounted in the active pane", function () {
+  var p = page(), hidden = [], active = [];
+  p.receive("panel.snapshot", snapshot("session-a", 5));
+  p.panel.section("test.late_hidden", function (_root, state) { hidden.push(state.revision); }, { pane: "assemblies" });
+  assert.deepStrictEqual(hidden, []);
+  p.panel.section("test.late_active", function (_root, state) { active.push(state.revision); }, { pane: "overview" });
+  assert.deepStrictEqual(active, [5]);
+});
+
+test("a hidden pane still consumes its action result before a second action overwrites the slot", function () {
+  var p = timedPage(), overview = [], assemblies = [];
+  var hiddenChannel = p.modules.request.channel("session-a", p.panel.send, "overview-edit");
+  var activeChannel = p.modules.request.channel("session-a", p.panel.send, "assembly-edit");
+  p.panel.section("test.overview", function (_root, state) {
+    overview.push(state.revision);
+    hiddenChannel.consume(state);
+  }, { pane: "overview" });
+  p.panel.section("test.assemblies", function (_root, state) {
+    assemblies.push(state.revision);
+    activeChannel.consume(state);
+  }, { pane: "assemblies" });
+  p.receive("panel.snapshot", snapshot("session-a", 5, { presentation_sequence: 2 }));
+
+  var firstId = hiddenChannel.run("overview.command", {});
+  p.panel.showTab("assemblies");
+  var secondId = activeChannel.run("assemblies.command", {});
+
+  p.receive("action.result", { request_id: firstId, session: "session-a", presentation_sequence: 2,
+    outcome: { status: "completed", revision: 5 } });
+  assert.strictEqual(hiddenChannel.busy(), false, "hidden owner settled on its correlated result");
+
+  var overviewBeforeSecond = overview.length;
+  p.receive("action.result", { request_id: secondId, session: "session-a", presentation_sequence: 2,
+    outcome: { status: "completed", revision: 5 } });
+  assert.strictEqual(activeChannel.busy(), false);
+  assert.strictEqual(overview.length, overviewBeforeSecond, "unrelated hidden pane stayed skipped");
+  p.timers.forEach(function (fn) { if (fn) fn(); });
+  assert.strictEqual(p.recovery().hidden, true, "no recovery warning fires after both results settled");
+});
