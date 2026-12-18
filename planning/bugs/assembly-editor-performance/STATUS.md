@@ -6,7 +6,7 @@ ISSUE: https://github.com/ph-composer/ph-composer-skp/issues/891
 
 | Stage | Status | PR | Notes |
 | --- | --- | --- | --- |
-| `AE-01` | Not started | — | Active-pane rendering, sidebar double-render fix and memoization, hidden Assembly inventory skip |
+| `AE-01` | Implemented on branch | — | Active-pane rendering, sidebar double-render fix and memoization, hidden Assembly inventory skip (`perf/assembly-editor-ae-01`). `dense` `panelRepaintExpanded` 68.9 → 2.9 ms (23.8×), `editDimDeltaAndResult` 109.7 → 6.5 ms (16.9×), `sidebarRefreshOnly` 8.3 → 0.2 ms (41.5×). `make ci` + 5 Playwright checks green. |
 | `AE-02` | Not started | — | Targeted selection, fast-path `action.result`, `paintPending()` fix, zero-scan hover |
 | `AE-03` | Not started | — | Record-kind-scoped snapshot invalidation, Assembly `row_field`, `Snapshot.materials` and `Thermal.preview` fixes |
 | `AE-04` | Not started | — | Final benchmarks, `docs-pass`, closeout |

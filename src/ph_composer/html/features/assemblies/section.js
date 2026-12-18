@@ -137,7 +137,13 @@ function (panel, snapshot, ui, AssemblyForm, forms, inventories, units, preferen
     view.inventory.externalBusy = view.newAssembly.busy() || view.forms.some(function (form) {
       return form.busy ? form.busy() : form.requests.busy();
     });
-    view.inventory.render(state);
+    if (view.editor) {
+      view.inventory.records = payload ? payload.records : [];
+      view.inventoryDirty = true;
+    } else {
+      view.inventoryDirty = false;
+      view.inventory.render(state);
+    }
     // A new Assembly opens in the Builder with its title ready to rename.
     var fresh = !view.editor && view.newAssembly.created(view.inventory.records);
     if (fresh) {

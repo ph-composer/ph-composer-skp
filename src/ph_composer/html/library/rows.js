@@ -22,21 +22,51 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
     this.category.value = keys.indexOf(chosen) >= 0 ? chosen : "";
     this.narrowing.hidden = this.narrowing.hidden || !this.records.length;
   };
-  methods.renderList = function () {
+  methods.renderList = function (force) {
     var self = this, adapter = this.adapter, query = this.search.value.trim().toLowerCase();
     var categories = adapter.categories(this.state), grouped = Object.create(null);
+    var repeats = this.besideTable && !(this.store && this.store.selected);
+    var sourceId = this.store ? this.store.selected : "";
+    var selected = Boolean(sourceId), page = selected ? this.store.page : null;
+    var loading = this.loading() || (selected && this.store.busy());
+    var announcesLoading = this.announcesLoading();
+    var activeId = this.active(), only = this.category.value, orderValue = this.order.value;
+    var storeError = Boolean(this.store && this.store.error);
+    var listKey = this.lastListKey;
+    if (!force && listKey &&
+        listKey.records === this.records &&
+        listKey.categories === categories &&
+        listKey.query === query &&
+        listKey.only === only &&
+        listKey.order === orderValue &&
+        listKey.sourceId === sourceId &&
+        listKey.page === page &&
+        listKey.loading === loading &&
+        listKey.announcesLoading === announcesLoading &&
+        listKey.repeats === repeats &&
+        listKey.activeId === activeId &&
+        listKey.expandedVersion === this.expandedVersion &&
+        listKey.storeError === storeError) {
+      return;
+    }
     this.visible = [];
     var scrollTop = this.list.scrollTop;
     this.list.replaceChildren();
-    var repeats = this.besideTable && !(this.store && this.store.selected);
     this.search.hidden = this.count.hidden = this.narrowing.hidden = repeats;
     this.list.removeAttribute("aria-busy");
-    if (repeats) return;
-    var selected = Boolean(this.store && this.store.selected), page = selected ? this.store.page : null;
-    var loading = this.loading() || (selected && this.store.busy());
+    if (repeats) {
+      this.lastListKey = { records: this.records, categories: categories, query: query, only: only,
+        order: orderValue, sourceId: sourceId, page: page, loading: loading, announcesLoading: announcesLoading,
+        repeats: repeats, activeId: activeId, expandedVersion: this.expandedVersion, storeError: storeError };
+      return;
+    }
     if (loading) this.list.setAttribute("aria-busy", "true");
     this.paintCategories(categories);
-    var only = this.category.value, sign = this.order.value === "desc" ? -1 : 1;
+    only = this.category.value;
+    this.lastListKey = { records: this.records, categories: categories, query: query, only: only,
+      order: orderValue, sourceId: sourceId, page: page, loading: loading, announcesLoading: announcesLoading,
+      repeats: repeats, activeId: activeId, expandedVersion: this.expandedVersion, storeError: storeError };
+    var sign = orderValue === "desc" ? -1 : 1;
     this.records.filter(function (row) {
       return adapter.searchText(row).toLowerCase().includes(query) && (!only || adapter.category(row) === only);
     }).sort(function (a, b) { return sign * adapter.compare(adapter.name(a), adapter.name(b)); })
@@ -57,7 +87,8 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
       var group = el("section", "library-sidebar-group");
       var heading = ui.button(info ? info.label : (key || "Uncategorized"), function () {
         self.expanded[key] = !open(key);
-        self.renderList();
+        self.expandedVersion += 1;
+        self.renderList(true);
       });
       heading.className = "library-sidebar-group-heading";
       heading.setAttribute("aria-expanded", String(open(key)));
@@ -67,8 +98,11 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
         var entry = self.entries[row.id];
         if (!entry) entry = self.entries[row.id] = self.makeRow(row);
         entry.row = row;
-        entry.decoration.replaceChildren();
-        adapter.decorate(entry.decoration, row);
+        if (entry.lastDecoratedRow !== row) {
+          entry.decoration.replaceChildren();
+          adapter.decorate(entry.decoration, row);
+          entry.lastDecoratedRow = row;
+        }
         if (entry.badge) entry.badge.remove();
         if (row.resolution && row.resolution.candidates.length) {
           entry.badge = el("small", "library-local-badge", "In this file"); entry.button.appendChild(entry.badge);

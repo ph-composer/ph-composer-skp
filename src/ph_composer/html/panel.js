@@ -38,6 +38,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
    * }>}
    */
   var pendingPreferences = {};
+  /** @type {string | null | undefined} */
+  var lastRenderedSession;
+  /** @type {Record<string, boolean>} */
+  var mountedPanes = Object.create(null);
   /** @type {PanelFloatingNoticeElement | null} */
   var notice = null;
   /** @type {PanelNoticeState | null} */
@@ -557,7 +561,18 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     });
   }
 
-  function showInspectors() {
+  /** @param {Node | null} node */
+  function insidePane(node) {
+    /** @type {any} */
+    var current = node;
+    for (; current; current = current.parentNode) {
+      if (typeof current.getAttribute === "function" && current.getAttribute("data-pane") !== null) return true;
+    }
+    return false;
+  }
+
+  /** @param {Record<string, boolean>=} renderedPanes */
+  function showInspectors(renderedPanes) {
     /**
      * @type {Record<string, Array<{
      *   entry: typeof sections[number], root: HTMLElement, want: boolean | "hold"
@@ -565,6 +580,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      */
     var byPane = Object.create(null);
     sections.forEach(function (entry) {
+      if (renderedPanes && !renderedPanes[entry.pane]) return;
       var root = entry.region === "inspector" ?
         /** @type {HTMLElement | null} */ (document.querySelector("[data-section='" + entry.name + "']")) : null;
       if (root) (byPane[entry.pane] = byPane[entry.pane] || []).push({ entry: entry, root: root, want: wants(entry) });
@@ -703,8 +719,33 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     renderUnitToggle();
     applyTab();
     renderNoModel();
-    if (state.session !== null) { sections.forEach(renderSection); showInspectors(); }
-    else if (state.ui.noModel) sections.filter(function (entry) { return entry.withoutModel; }).forEach(renderSection);
+    if (state.session !== null) {
+      var sessionChanged = state.session !== lastRenderedSession;
+      var renderAll = unanswered.length > 0;
+      var activeTab = state.ui.activeTab;
+      /** @type {Record<string, boolean>} */
+      var renderedPanes = Object.create(null);
+      /** @type {Record<string, boolean>} */
+      var nextMounted = sessionChanged ? Object.create(null) : mountedPanes;
+      sections.forEach(function (entry) {
+        var existing = document.querySelector("[data-section='" + entry.name + "']");
+        var isPane = existing ? insidePane(existing) : true;
+        var shouldRender = !isPane || entry.pane === activeTab || renderAll ||
+          (sessionChanged && Boolean(mountedPanes[entry.pane]));
+        if (!shouldRender) return;
+        renderSection(entry);
+        if (isPane) {
+          nextMounted[entry.pane] = true;
+          renderedPanes[entry.pane] = true;
+        }
+      });
+      mountedPanes = nextMounted;
+      lastRenderedSession = state.session;
+      showInspectors(renderedPanes);
+    } else if (state.ui.noModel) {
+      lastRenderedSession = null;
+      sections.filter(function (entry) { return entry.withoutModel; }).forEach(renderSection);
+    }
     renderRecovery();
     var body = /** @type {PanelElement} */ (document.body);
     if (body._checkTooltip) body._checkTooltip();
@@ -839,7 +880,20 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     sections.sort(function (left, right) {
       return left.order - right.order || left.registered - right.registered;
     });
-    if (state.session !== null) { sections.forEach(renderSection); showInspectors(); }
+    if (state.session !== null) {
+      var root = mount(entry);
+      var isPane = insidePane(root);
+      if (!isPane || entry.pane === state.ui.activeTab) {
+        renderSection(entry);
+        if (isPane) {
+          mountedPanes[entry.pane] = true;
+          /** @type {Record<string, boolean>} */
+          var renderedPanes = Object.create(null);
+          renderedPanes[entry.pane] = true;
+          showInspectors(renderedPanes);
+        }
+      }
+    }
   }
 
   /**
