@@ -1673,12 +1673,15 @@ pipe segment carries its pipe's.
   occurrence reference `{group_path, entity_path, entity_id}` with `entity_path` root-to-Edge. `role` is `trunk`,
   `branch`, `twig` or `recirculation`; a trunk carries `multiplier` (integer at least 1, default 1) and
   `demand_recirculation` (default false), a recirculation pipe `water_temp_c` (0 to 100 from P4-13c, default 60) and `daily_period` (hours,
-  0 to 24, default 24), a branch and a twig neither. A role's values are required for it and absent for the others;
-  a value another role takes refuses `params.invalid`, and reassigning a role drops the old role's values.
-  `pipes.assign` and `pipes.clear` take at most 250 explicit Edges and refuse as a whole for a stale target, an Edge
-  outside a Piping group (`piping.outside_group`), a misplaced group, a locked or shared step or one Edge too many
-  (`gesture.too_large`), one Undo step each. `pipes.clear` refuses `reference.in_use` while a record names a removed
-  `ppe_` id no Edge the command leaves keeps, a record of another schema version included. `pipes.selection`
+  0 to 24, default 24), a branch neither, and a twig optional `tap_name` (absent when unset; whitespace-collapsed and
+  never blank when stored; null or blank clears it on write). Required role values (`ROLE_VALUES`) are required for
+  that role and absent for the others; a value another role does not take refuses `params.invalid`, and reassigning a
+  role drops the old role's values. `pipes.assign` and `pipes.clear` take at most 250 explicit Edges and refuse as a
+  whole for a stale target, an Edge outside a Piping group (`piping.outside_group`), a misplaced group, a locked or
+  shared step or one Edge too many (`gesture.too_large`), one Undo step each. `pipes.set_tap` sets or clears `tap_name`
+  on up to 250 explicit twig `edge_paths` in one Undo step without changing their Pipe Type, id or metadata, refusing
+  `target.wrong_kind` for an unassigned or non-twig Edge. `pipes.clear` refuses `reference.in_use` while a record names
+  a removed `ppe_` id no Edge the command leaves keeps, a record of another schema version included. `pipes.selection`
   (bounded), `pipes.selection_all` and its snapshot section `ph_composer.piping.pipes.selected` read the native
   selection under the active path, each Edge with its group and System, values, `copied` and `write_refusal`;
   anything not an Edge is listed as ignored. `pipe_types.delete` with `replacement_id` rewrites every pipe naming the
@@ -1689,16 +1692,21 @@ pipe segment carries its pipe's.
   `ph_composer.piping.groups.retarget_hot_water_system`.
 - **Runs and the tree** (`features/piping/runs/`, pure Ruby over detached facts; the live walk in
   `features/piping/scan/`). Runs are derived, never stored. The core chain rule (`core/edge_runs.rb`) joins pipes of
-  one group occurrence, role, Pipe Type and role values where they share a vertex (a whole float compared as its integer); a run
+  one group occurrence, role, Pipe Type and structural role values (excluding optional `tap_name`, so naming a twig
+  never splits a run or changes its identifier) where they share a vertex (a whole float compared as its integer); a run
   ends at a free end or a vertex where its own pipes do not number two, so a branch passing a trunk tee is one branch
   and a trunk changing type or multiplier is two. A branch's parent is the trunk run of its group occurrence sharing a
   vertex with it, a twig's the branch run; of two, the one whose identifier sorts first. A tree lives in one Piping
-  group. A run's `identifier` is `pipe_` and 16 hex digits of the digest of its container path, role, type, role values
-  and micrometre-rounded points; a pipe's segment identifier is `pipe_seg_` and 16 hex digits of its Edge path and
-  sorted endpoints, so a split Edge, which shares its assignment id, is two segments. `display_name` is the
-  Piping group's name (runs of white space as one space), the role word and a number, as "Unit A Trunk 1"; a group with
-  no name gives "Trunk 1". Numbers count in schedule order per role and group name, compared by `Records::Names.key`, so
-  groups or placements of one name never repeat a run's name. The pinned PHX writes it whole as METr's `n` and
+  group. A run's `identifier` is `pipe_` and 16 hex digits of the digest of its container path, role, type, structural
+  role values and micrometre-rounded points; a pipe's segment identifier is `pipe_seg_` and 16 hex digits of its Edge
+  path and sorted endpoints, so a split Edge, which shares its assignment id, is two segments. When a twig run's pipes
+  carry one non-blank `tap_name`, the run takes it silently; when two or more distinct non-blank names appear, the run
+  takes the first in canonical run order and raises the warning `piping.tap_name_mixed`. `display_name` is the Piping
+  group's name (runs of white space as one space), followed for a named twig by `<tap_name> T`, for a branch whose sole
+  served twig (`child.parent == branch.identifier`) is named by `<tap_name>`, and otherwise by the role word and a
+  number, as "Unit A Trunk 1" (or "Trunk 1" in a group with no name). Counters per group name and role or tap name,
+  compared by `Records::Names.key`, ensure no two runs in the Model share a `display_name` (duplicates take `2`, as
+  "Unit A Kitchen sink 2 T" and "Unit A Kitchen sink 2"). The pinned PHX writes it whole as METr's `n` and
   WUFI-Passive's `Name`, and lists trunks in its order. Schedule order
   is System, group path, role, smallest point. Lengths are drawn length; a trunk's multiplier is never applied.
 - **Recirculation per Hot Water System** (`runs/recirculation.rb`): honeybee-ph's `recirc_temp` and `recirc_hours`
@@ -1713,22 +1721,23 @@ pipe segment carries its pipe's.
   `validation.failed` for an unreadable Pipe Type or Hot Water System) walks the Model once, with no snapshot section,
   and answers one page of runs, each with `hot_water_system_id` and name, `group`, `role`, `parent` and `parent_name`,
   `pipe_type_id` and name, `length_m`, `line_count`, `values`, `closed`, `edge_paths`, `shared` and `findings`; beside
-  them `totals` (`by_role`, run and line counts, distribution and recirculation length), `systems` (every Hot Water
-  System's `distribution_length_m` by role and its recirculation sum), `types` (every Pipe Type's `used_length_m` and
-  line count) and the first 50 `unreadable` records with `unreadable_total`. Names from a user's text and finding
-  messages are cut and named in `truncated`. With `compact`, a run leaves out `edge_paths` and each finding its
-  `locate`, giving `edge_count` and the run's `index`, the `systems`, `types` and `unreadable` rows are left out with
-  `system_count` and `type_count`, and every page fits one agent reply; `ph_composer.piping.schedule.details` pages
-  those rows (`part`) and `ph_composer.piping.runs.members` one run's pipes, or one finding's. A pipe or group record that cannot be read, or fails its schema (a `water_temp_c` outside 0 to 100
-  included), is an `unreadable` row (`record.unreadable`), never a raise, and blocks export.
-  `ph_composer.piping.systems` answers the `systems` rows alone and is the snapshot section
-  `ph_composer.piping.piping_systems`; `pipe_types.list` and `pipe_types.all` add `used_length_m`. Both walk without
-  Zones' containment, so an unreadable Zone record does not refuse them.
+  lines and findings; beside them `totals` (`by_role`, run and line counts, distribution and recirculation length),
+  `systems` (every Hot Water System's `distribution_length_m` by role and its recirculation sum), `types` (every Pipe
+  Type's `used_length_m` and line count) and the first 50 `unreadable` records with `unreadable_total`. Names from a
+  user's text (`display_name`, `group.name`, `values.tap_name`, etc.) and finding messages are cut and named in
+  `truncated`. With `compact`, a run leaves out `edge_paths` and each finding its `locate`, giving `edge_count` and the
+  run's `index`, the `systems`, `types` and `unreadable` rows are left out with `system_count` and `type_count`, and
+  every page fits one agent reply; `ph_composer.piping.schedule.details` pages those rows (`part`) and
+  `ph_composer.piping.runs.members` one run's pipes, or one finding's. A pipe or group record that cannot be read, or
+  fails its schema (a `water_temp_c` outside 0 to 100 or a blank `tap_name` included), is an `unreadable` row
+  (`record.unreadable`), never a raise, and blocks export. `ph_composer.piping.systems` answers the `systems` rows
+  alone and is the snapshot section `ph_composer.piping.piping_systems`; `pipe_types.list` and `pipe_types.all` add
+  `used_length_m`. Both walk without Zones' containment, so an unreadable Zone record does not refuse them.
 - **Findings** on a run, each `{code, message, blocks_export, locate: {edge_paths}}`: blocking
   `piping.type_missing` (no or a deleted Pipe Type), `piping.group_unlinked` (no or a deleted System),
   `piping.group_in_zone`, `piping.insulation_conductivity_missing`, `piping.branch_unconnected` and
   `piping.twig_unconnected` (a twig touching only a trunk included); warnings `piping.trunk_without_branches`,
-  `piping.parent_ambiguous` and `piping.shared_definition`.
+  `piping.parent_ambiguous`, `piping.tap_name_mixed` and `piping.shared_definition`.
 - **`ph_composer.piping.runs.locate`** (view command) takes one run's or finding's `edge_paths` (at most 10,000, one
   group occurrence, else `params.invalid`; a path not ending at a pipe in a Piping group refuses `target.wrong_kind`),
   refuses `piping.hidden` for a hidden pipe, Group or tag, opens the group

@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 172
+    MINOR = 173
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1020,7 +1020,12 @@ module PhComposer
       { "minor" => 172, "date" => "2026-12-18",
         "change" => "ph_composer.windows.units.list and .all add offsets (x_m and y_m in the host Face's placement " \
                     "frame for each Window's own anchor, or null when unhosted, missing its Type or off the Face's " \
-                    "plane), and ph_composer.windows.units.detail accepts path [\"offsets\"]." }
+                    "plane), and ph_composer.windows.units.detail accepts path [\"offsets\"]." },
+      { "minor" => 173, "date" => "2026-12-18",
+        "change" => "ph_composer.piping.pipes.assign and pipe_tool.choose take optional tap_name on twig pipes, " \
+                    "ph_composer.piping.pipes.set_tap sets or clears tap_name on explicit twig Edges, named twigs " \
+                    "and sole-twig branches take the tap name (with T on the twig), and conflicting edge names in " \
+                    "one twig emit piping.tap_name_mixed." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

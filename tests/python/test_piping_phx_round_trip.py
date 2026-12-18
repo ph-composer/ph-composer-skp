@@ -97,6 +97,22 @@ def test_each_runs_name_reaches_metr_and_wufi_whole() -> None:
     assert names <= {node.text for node in root.iter("Name")}
 
 
+def test_tap_named_twig_and_sole_twig_branch_reach_phx_metr_and_wufi() -> None:
+    value = document()
+    [record] = records(value)
+    [trunk] = record["trunks"]
+    branch = trunk["branches"][0]
+    branch["display_name"] = "PG-1 Kitchen sink"
+    branch["twigs"][0]["display_name"] = "PG-1 Kitchen sink T"
+
+    project = converted(value)
+    [metr] = metr_builder.generate_metr_json_dict(project)["lVariant"][0]["HVAC"]["lSystem"][0]["distrib"]["lTruncW"]
+    assert "PG-1 Kitchen sink" in {part["n"] for part in metr["lBranchW"]}
+    assert "PG-1 Kitchen sink T" in {twig["n"] for part in metr["lBranchW"] for twig in part["lTwigW"]}
+    root = ElementTree.fromstring(xml_builder.generate_WUFI_XML_from_object(project))
+    assert {"PG-1 Kitchen sink", "PG-1 Kitchen sink T"} <= {node.text for node in root.iter("Name")}
+
+
 def test_a_room_with_no_spaces_still_contributes_its_piping() -> None:
     [record] = records(document())
     for zones in ({ZONE_B}, {"zon_AAAAAAAAAAAA", ZONE_B}):

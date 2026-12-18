@@ -24,15 +24,26 @@ module PhComposer
                              "description" => "Explicit Edges, as pipes.selection returns them; at most " \
                                               "#{Assignment::GESTURE_EDGE_LIMIT}.")
       EXAMPLE = { "group_path" => [1301], "entity_path" => [1301, 1305], "entity_id" => nil }.freeze
-      ROLE_KEYS = Assignment::ROLE_SCHEMAS.keys.freeze
+      ROLE_KEYS = Assignment::PARAM_ROLE_SCHEMAS.keys.freeze
       ASSIGN_PARAMS = Shapes.object({
         "targets" => TARGETS,
         "pipe_type_id" => Shapes.id(PipeType::KIND.id_prefix, "The Pipe Type every Edge gets."),
         "role" => { "type" => "string", "enum" => Assignment::ROLES,
                     "description" => "trunk, branch, twig or recirculation. A role's values not given keep the " \
-                                     "Edge's own when it already has this role, else take their defaults; values " \
-                                     "of another role refuse as params.invalid." }
-      }.merge(Assignment::ROLE_SCHEMAS), :optional => ROLE_KEYS).freeze
+                                     "Edge's own when it already has this role, else take their defaults (tap_name " \
+                                     "on twig stays optional); values of another role refuse as params.invalid." }
+      }.merge(Assignment::PARAM_ROLE_SCHEMAS), :optional => ROLE_KEYS).freeze
+      SET_TAP_PATHS = Shapes.list(LineGroups::PATH)
+                            .merge("minItems" => 1,
+                                   "description" => "Root-to-Edge paths of twig pipes in Piping groups, as the " \
+                                                    "schedule gives them; at most #{Assignment::GESTURE_EDGE_LIMIT}.")
+      SET_TAP_PARAMS = Shapes.object({
+        "edge_paths" => SET_TAP_PATHS,
+        "tap_name" => Assignment::PARAM_ROLE_SCHEMAS.fetch("tap_name")
+      }).freeze
+      EDGE_IDS_RESULT = Shapes.object({ "edge_ids" => Shapes.described(Shapes.list(Shapes::TEXT),
+                                                                       "Assignment ids written; empty when " \
+                                                                       "nothing changed.") }).freeze
       REFUSAL = GroupRegistration::REFUSAL
       ROW = Shapes.object({
         "path" => Assignment::Target::PATH,
@@ -100,9 +111,7 @@ module PhComposer
                                        "values, or reassign them; a stale or unwritable target refuses the whole " \
                                        "command.",
                        :refuses => ASSIGN, :params => ASSIGN_PARAMS,
-                       :result => Shapes.object({ "edge_ids" => Shapes.described(Shapes.list(Shapes::TEXT),
-                                                                                 "Assignment ids written; empty " \
-                                                                                 "when nothing changed.") }),
+                       :result => EDGE_IDS_RESULT,
                        :undo_name => "Assign Pipe", :preconditions => PRECONDITIONS,
                        :side_effects => "Writes one pipe assignment record on each Edge.",
                        :examples => [{ "targets" => [{ "reference" => EXAMPLE }], "pipe_type_id" => "ppt_Ab12Cd34Ef56",
@@ -113,6 +122,7 @@ module PhComposer
                                                            :role => params.fetch("role"),
                                                            :role_values => params.slice(*ROLE_KEYS))
         end
+        install_set_tap(feature)
         feature.action("#{PREFIX}.clear",
                        :description => "Remove the pipe assignment from explicit Edges.",
                        :refuses => CLEAR, :params => Shapes.object({ "targets" => TARGETS }),
@@ -124,6 +134,24 @@ module PhComposer
                        ) }] }]) do |request, proposal|
           LineGroups::EdgeOperations.clear(LINE_GROUP, request, proposal, request.params.fetch("targets"),
                                            :limit => Assignment.gesture_edge_limit)
+        end
+      end
+
+      def install_set_tap(feature)
+        feature.action("#{PREFIX}.set_tap",
+                       :description => "Set or clear the tap name on explicit twig Edges in Piping groups; leaves " \
+                                       "their Pipe Type and metadata alone.",
+                       :refuses => ASSIGN, :params => SET_TAP_PARAMS,
+                       :result => EDGE_IDS_RESULT,
+                       :undo_name => "Name Pipe Tap",
+                       :preconditions => ["Each Edge is an assigned twig directly in a Piping group outside every " \
+                                          "Zone, reached through no locked or shared storage."],
+                       :side_effects => "Updates tap_name on each twig Edge's pipe assignment record.",
+                       :examples => [{ "edge_paths" => [[1301, 1305]], "tap_name" => "Kitchen sink" },
+                                     { "edge_paths" => [[1301, 1305]], "tap_name" => nil }]) do |request, proposal|
+          params = request.params
+          Assignment::Operations.set_tap(request, proposal, :edge_paths => params.fetch("edge_paths"),
+                                                            :tap_name => params.fetch("tap_name"))
         end
       end
     end

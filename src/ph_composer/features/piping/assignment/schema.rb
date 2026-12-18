@@ -22,6 +22,9 @@ module PhComposer
         "branch" => {}, "twig" => {},
         "recirculation" => { "water_temp_c" => 60.0, "daily_period" => 24 }
       }.freeze
+      OPTIONAL_VALUES = {
+        "trunk" => [].freeze, "branch" => [].freeze, "twig" => ["tap_name"].freeze, "recirculation" => [].freeze
+      }.freeze
       ROLE_SCHEMAS = {
         "multiplier" => { "type" => "integer", "minimum" => 1,
                           "description" => "A trunk only: how many identical risers this one stands for; 1 by " \
@@ -29,6 +32,9 @@ module PhComposer
         "demand_recirculation" => { "type" => "boolean",
                                     "description" => "A trunk only: whether it has demand recirculation; false by " \
                                                      "default." },
+        "tap_name" => { "type" => "string", "minLength" => 1,
+                        "description" => "A twig only, optional: the tap it serves, such as Kitchen sink; absent " \
+                                         "when unset." },
         "water_temp_c" => { "type" => "number", "minimum" => 0, "maximum" => 100, "x-unit" => "C",
                             "description" => "A recirculation pipe only: its water temperature, 0 to 100; 60 by " \
                                              "default." },
@@ -36,6 +42,11 @@ module PhComposer
                             "description" => "A recirculation pipe only: hours a day it runs, 0 to 24; 24 by " \
                                              "default." }
       }.freeze
+      PARAM_ROLE_SCHEMAS = ROLE_SCHEMAS.merge(
+        "tap_name" => { "type" => %w[string null],
+                        "description" => "A twig only, optional: the tap it serves, such as Kitchen sink; null or " \
+                                         "blank clears it, absent keeps the Edge's own." }
+      ).freeze
 
       TYPE_REFERENCE = Records::Reference.new(:key => "pipe_type_id", :target_kind => PIPE_TYPE_KIND,
                                               :cardinality => "one")
@@ -68,12 +79,30 @@ module PhComposer
 
       module_function
 
-      # Why `values` do not carry exactly `role`'s values: one it does not take, or one it needs and lacks.
+      def role_keys(role)
+        ROLE_VALUES.fetch(role, {}).keys + OPTIONAL_VALUES.fetch(role, [])
+      end
+
+      def normalize_tap_name(value)
+        return nil if value.nil?
+
+        text = value.to_s.gsub(/[[:space:]]+/, " ").strip
+        text.empty? ? nil : text
+      end
+
+      # Why `values` do not carry exactly `role`'s values: one it does not take, one it needs and lacks, or a blank
+      # optional tap_name.
       def role_problems(role, values)
         wanted = ROLE_VALUES.fetch(role, {}).keys
-        extra = (ROLE_SCHEMAS.keys - wanted).select { |key| values.key?(key) }
+        allowed = role_keys(role)
+        extra = (ROLE_SCHEMAS.keys - allowed).select { |key| values.key?(key) }
         missing = wanted.reject { |key| values.key?(key) }
-        extra.map { |key| "a #{role} pipe does not take #{key}" } + missing.map { |key| "a #{role} pipe needs #{key}" }
+        problems = extra.map { |key| "a #{role} pipe does not take #{key}" } +
+                   missing.map { |key| "a #{role} pipe needs #{key}" }
+        if values.key?("tap_name") && allowed.include?("tap_name") && normalize_tap_name(values["tap_name"]).nil?
+          problems << "tap_name must not be blank"
+        end
+        problems
       end
 
       def identity(record)

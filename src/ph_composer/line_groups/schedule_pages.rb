@@ -12,7 +12,7 @@ module PhComposer
       DETAIL_ROWS = 50
       MAX_MESSAGE = RecordQueries::MAX_MESSAGE
 
-      def initialize(page:, members:, details:, parts:, counts:, names:, run_label:, schedule:)
+      def initialize(page:, members:, details:, parts:, counts:, names:, run_label:, schedule:, value_names: [])
         @page = page
         @members = members
         @details = details
@@ -21,6 +21,7 @@ module PhComposer
         @names = names
         @run_label = run_label
         @schedule = schedule
+        @value_names = value_names
       end
 
       # One page of runs beside what is over every run. With `compact`, Edge paths and lists are counted, not listed,
@@ -100,12 +101,20 @@ module PhComposer
         labels = OccurrencePath.bounded_names(row.slice(*@names).compact)
         group = OccurrencePath.bounded_names(row.fetch("group").slice("name"))
         truncated = Array(labels.delete("truncated")) + Array(group.delete("truncated")).map { |key| "group.#{key}" }
+        raw_values = row["values"] || {}
+        value_labels = if @value_names.empty?
+                         {}
+                       else
+                         OccurrencePath.bounded_names(raw_values.slice(*@value_names).compact)
+                       end
+        truncated += Array(value_labels.delete("truncated")).map { |key| "values.#{key}" }
         findings = row.fetch("findings").each_with_index.map do |finding, place|
           message = finding.fetch("message")
           truncated << "findings.#{place}.message" if message.length > MAX_MESSAGE
           finding.merge("message" => message[0, MAX_MESSAGE])
         end
         bounded = row.merge(labels).merge("group" => row.fetch("group").merge(group), "findings" => findings)
+        bounded["values"] = raw_values.merge(value_labels) unless value_labels.empty?
         truncated.empty? ? bounded : bounded.merge("truncated" => truncated)
       end
 

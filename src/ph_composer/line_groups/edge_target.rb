@@ -41,7 +41,16 @@ module PhComposer
       # above it, the Edge's record the one the reference read and, when `mutable`, no locked or shared step.
       def locate(spec, scope_or_model, reference, mutable:, index: nil)
         scope = Scope.coerce(scope_or_model)
-        path = reference.fetch("entity_path")
+        entities, record = resolve_edge(spec, scope, reference.fetch("entity_path"),
+                                        :group_path => reference.fetch("group_path"),
+                                        :mutable => mutable, :index => index)
+        check_identity!(spec, record, reference["entity_id"])
+        GroupTarget.located(spec.edge_kind, reference, scope.model, entities)
+      end
+
+      # Resolves an Edge path inside a line group and reads its stored record without checking `entity_id`.
+      def resolve_edge(spec, scope_or_model, path, group_path:, mutable:, index: nil)
+        scope = Scope.coerce(scope_or_model)
         scope.check_building_path!(path) if mutable && !scope.file?
         entities = GroupTarget.along!(scope.model, path, index)
         scope.check_building_entities!(entities, :mutable => mutable) unless scope.file?
@@ -52,7 +61,7 @@ module PhComposer
         unless containers.last && spec.group?(containers.last)
           raise CodedError.new(spec.code(:outside_group), "The Edge is not directly inside a #{spec.label}.")
         end
-        unless path[0...-1] == reference.fetch("group_path")
+        unless path[0...-1] == group_path
           raise CodedError.new("target.wrong_hierarchy", "The Edge is not in the #{spec.label} the reference names.")
         end
 
@@ -63,8 +72,7 @@ module PhComposer
 
         GroupTarget.raise_refusal(GroupTarget.nested_refusal(spec, containers[0...-1]))
         GroupTarget.raise_refusal(GroupTarget.write_refusal(spec, containers, :scope => scope)) if mutable
-        check_identity!(spec, stored!(spec, edge), reference["entity_id"])
-        GroupTarget.located(spec.edge_kind, reference, scope.model, entities)
+        [entities, stored!(spec, edge)]
       end
 
       # The Edge's stored record, or nil. Text that is not a JSON object refuses: a write through it would destroy what

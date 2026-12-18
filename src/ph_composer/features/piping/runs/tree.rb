@@ -19,8 +19,8 @@ module PhComposer
       # `points_m[i + 1]`; `facts` are the pipes in that order.
       # `parent` is the identifier of the trunk a branch hangs from, or the branch a twig hangs from; `candidates` are
       # every run it touches that could be its parent, and `children` every run of the role below it that touches it.
-      Run = Struct.new(:identifier, :display_name, :role, :pipe_type_id, :values, :group, :container_path, :closed,
-                       :points_m, :edge_paths, :facts, :parent, :candidates, :children,
+      Run = Struct.new(:identifier, :display_name, :role, :pipe_type_id, :values, :tap_name, :tap_names, :group,
+                       :container_path, :closed, :points_m, :edge_paths, :facts, :parent, :candidates, :children,
                        keyword_init: true) do
         def length_m
           points_m.each_cons(2).sum(0.0) { |a, b| EdgeRuns.distance(a, b) }
@@ -64,23 +64,70 @@ module PhComposer
           assign_names(order(runs))
         end
 
-        # Each run's name: its Piping group's name, its role and a number, as "Unit A Trunk 1", or "Trunk 1" in a group
-        # with no name. Numbers count the runs of one role over every group of one name, compared as
-        # Records::Names.key does, so two groups or placements called "Unit A" never give one name twice.
+        # Each run's name: its Piping group's name, then its tap name (`<tap> T` for a twig, `<tap>` for a branch
+        # serving one named twig) or its role and a number, as "Unit A Trunk 1" or "Trunk 1" in a group with no name.
+        # Numbers count over every group of one name, compared as Records::Names.key does, so no two runs share a name.
         def assign_names(ordered)
-          counters = Hash.new(0)
+          role_counters = Hash.new(0)
+          tap_counters = Hash.new(0)
+          used = {}
           ordered.each do |run|
             group_name = run.group["name"].to_s.gsub(/[[:space:]]+/, " ").strip
-            number = counters[[Records::Names.key(group_name), run.role]] += 1
-            run.display_name = "#{group_name} #{ROLE_WORDS.fetch(run.role)} #{number}".lstrip
+            group_key = Records::Names.key(group_name)
+            tap = run.role == "twig" ? run.tap_name : inherited_tap_name(run)
+            candidate = if tap
+                          next_tap_name(group_name, group_key, run.role, tap, tap_counters, used)
+                        else
+                          next_role_name(group_name, group_key, run.role, role_counters, used)
+                        end
+            used[Records::Names.key(candidate)] = true
+            run.display_name = candidate
           end
         end
 
-        # Pipes join when they share a group occurrence, role, Pipe Type and role values. A whole float is compared as
-        # the integer it is, so a multiplier of 12 and one of 12.0 are one trunk, whichever a caller wrote, and an
-        # integer too large for a float stays exact.
+        def inherited_tap_name(run)
+          return nil unless run.role == "branch"
+
+          served = run.children.select { |child| child.parent == run.identifier }
+          served.length == 1 ? served.first.tap_name : nil
+        end
+
+        def next_tap_name(group_name, group_key, role, tap, counters, used)
+          tap_key = Records::Names.key(tap)
+          loop do
+            number = counters[[group_key, role, tap_key]] += 1
+            label = if role == "twig"
+                      number == 1 ? "#{tap} T" : "#{tap} #{number} T"
+                    else
+                      number == 1 ? tap : "#{tap} #{number}"
+                    end
+            candidate = "#{group_name} #{label}".lstrip
+            return candidate unless used.key?(Records::Names.key(candidate))
+          end
+        end
+
+        def next_role_name(group_name, group_key, role, counters, used)
+          loop do
+            number = counters[[group_key, role]] += 1
+            candidate = "#{group_name} #{ROLE_WORDS.fetch(role)} #{number}".lstrip
+            return candidate unless used.key?(Records::Names.key(candidate))
+          end
+        end
+
+        # Pipes join when they share a group occurrence, role, Pipe Type and structural role values (excluding optional
+        # tap_name so naming a twig never splits a run or changes its identifier). A whole float is compared as the
+        # integer it is, so a multiplier of 12 and one of 12.0 are one trunk, whichever a caller wrote, and an integer
+        # too large for a float stays exact.
         def key(fact)
-          [fact.path[0...-1], fact.role, fact.pipe_type_id.to_s, values_key(fact.values)]
+          [fact.path[0...-1], fact.role, fact.pipe_type_id.to_s, values_key(structural_values(fact.role, fact.values))]
+        end
+
+        def structural_values(role, values)
+          values.slice(*Assignment::ROLE_VALUES.fetch(role).keys)
+        end
+
+        def twig_tap_names(items)
+          items.filter_map { |fact| Assignment.normalize_tap_name(fact.values["tap_name"]) }.uniq
         end
 
         def values_key(values)
@@ -93,13 +140,17 @@ module PhComposer
 
         def run_from(run)
           sample = run.facts.first.item
+          structural = structural_values(sample.role, sample.values)
           points = EdgeRuns.point_keys(run.points_m)
           identifier = digest("pipe", [run.container_path, sample.role, sample.pipe_type_id,
-                                       values_key(sample.values), points])
+                                       values_key(structural), points])
+          tap_names = sample.role == "twig" ? twig_tap_names(run.items) : []
+          tap_name = tap_names.first
+          values = tap_name ? structural.merge("tap_name" => tap_name) : structural
           Run.new(:identifier => identifier, :role => sample.role, :pipe_type_id => sample.pipe_type_id,
-                  :values => sample.values, :group => sample.group, :container_path => run.container_path,
-                  :closed => run.closed, :points_m => run.points_m, :edge_paths => run.edge_paths,
-                  :facts => run.items, :candidates => [], :children => [])
+                  :values => values, :tap_name => tap_name, :tap_names => tap_names, :group => sample.group,
+                  :container_path => run.container_path, :closed => run.closed, :points_m => run.points_m,
+                  :edge_paths => run.edge_paths, :facts => run.items, :candidates => [], :children => [])
         end
 
         def digest(prefix, value)

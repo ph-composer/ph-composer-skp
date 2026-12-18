@@ -4938,6 +4938,11 @@ Values:
       "type": "boolean",
       "description": "A trunk only: whether it has demand recirculation; false by default."
     },
+    "tap_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A twig only, optional: the tap it serves, such as Kitchen sink; absent when unset."
+    },
     "water_temp_c": {
       "type": "number",
       "minimum": 0,
@@ -38347,7 +38352,7 @@ Result:
           },
           "display_name": {
             "type": "string",
-            "description": "The Piping group's name, the role and a number, as Unit A Trunk 1; no group name when the group has none. Numbered per group name and role."
+            "description": "The Piping group's name and either the typed tap name (as Unit A Kitchen sink T for a twig and Unit A Kitchen sink for a branch serving only that twig) or the role and a number, as Unit A Trunk 1; no group name when the group has none."
           },
           "role": {
             "type": "string",
@@ -38431,7 +38436,7 @@ Result:
           },
           "values": {
             "type": "object",
-            "description": "The role's values: a trunk's multiplier and demand_recirculation, a recirculation run's water_temp_c and daily_period, none for a branch or twig."
+            "description": "The role's values: a trunk's multiplier and demand_recirculation, a recirculation run's water_temp_c and daily_period, a twig's optional tap_name, none for a branch."
           },
           "closed": {
             "type": "boolean"
@@ -39020,7 +39025,7 @@ Result:
           },
           "display_name": {
             "type": "string",
-            "description": "The Piping group's name, the role and a number, as Unit A Trunk 1; no group name when the group has none. Numbered per group name and role."
+            "description": "The Piping group's name and either the typed tap name (as Unit A Kitchen sink T for a twig and Unit A Kitchen sink for a branch serving only that twig) or the role and a number, as Unit A Trunk 1; no group name when the group has none."
           },
           "role": {
             "type": "string",
@@ -39104,7 +39109,7 @@ Result:
           },
           "values": {
             "type": "object",
-            "description": "The role's values: a trunk's multiplier and demand_recirculation, a recirculation run's water_temp_c and daily_period, none for a branch or twig."
+            "description": "The role's values: a trunk's multiplier and demand_recirculation, a recirculation run's water_temp_c and daily_period, a twig's optional tap_name, none for a branch."
           },
           "closed": {
             "type": "boolean"
@@ -102808,7 +102813,7 @@ Params:
         "twig",
         "recirculation"
       ],
-      "description": "trunk, branch, twig or recirculation. A role's values not given keep the Edge's own when it already has this role, else take their defaults; values of another role refuse as params.invalid."
+      "description": "trunk, branch, twig or recirculation. A role's values not given keep the Edge's own when it already has this role, else take their defaults (tap_name on twig stays optional); values of another role refuse as params.invalid."
     },
     "multiplier": {
       "type": "integer",
@@ -102818,6 +102823,13 @@ Params:
     "demand_recirculation": {
       "type": "boolean",
       "description": "A trunk only: whether it has demand recirculation; false by default."
+    },
+    "tap_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A twig only, optional: the tap it serves, such as Kitchen sink; null or blank clears it, absent keeps the Edge's own."
     },
     "water_temp_c": {
       "type": "number",
@@ -102994,6 +103006,98 @@ Example params:
       }
     }
   ]
+}
+```
+
+### `ph_composer.piping.pipes.set_tap`
+
+Set or clear the tap name on explicit twig Edges in Piping groups; leaves their Pipe Type and metadata alone. Owner: `ph_composer.piping`.
+
+Undo step: Name Pipe Tap. Updates tap_name on each twig Edge's pipe assignment record.
+
+Before calling: Each Edge is an assigned twig directly in a Piping group outside every Zone, reached through no locked or shared storage.
+
+Refuses: `gesture.too_large`, `piping.group_in_zone`, `piping.group_nested`, `piping.outside_group`, `record.unreadable`, `target.ambiguous`, `target.changed`, `target.locked`, `target.not_found`, `target.shared_definition`, `target.wrong_hierarchy`, `target.wrong_kind`, `validation.failed`, and the `action` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edge_paths",
+    "tap_name"
+  ],
+  "properties": {
+    "edge_paths": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        }
+      },
+      "minItems": 1,
+      "description": "Root-to-Edge paths of twig pipes in Piping groups, as the schedule gives them; at most 250."
+    },
+    "tap_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A twig only, optional: the tap it serves, such as Kitchen sink; null or blank clears it, absent keeps the Edge's own."
+    }
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edge_ids"
+  ],
+  "properties": {
+    "edge_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Assignment ids written; empty when nothing changed."
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{
+  "edge_paths": [
+    [
+      1301,
+      1305
+    ]
+  ],
+  "tap_name": "Kitchen sink"
+}
+```
+
+Example params:
+
+```json
+{
+  "edge_paths": [
+    [
+      1301,
+      1305
+    ]
+  ],
+  "tap_name": null
 }
 ```
 
@@ -134820,6 +134924,13 @@ Params:
       "type": "boolean",
       "description": "A trunk only: whether it has demand recirculation; false by default."
     },
+    "tap_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A twig only, optional: the tap it serves, such as Kitchen sink; null or blank clears it, absent keeps the Edge's own."
+    },
     "water_temp_c": {
       "type": "number",
       "minimum": 0,
@@ -143178,6 +143289,7 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | `piping.parent_ambiguous` | A branch or twig touches two possible parents and hangs from the one whose identifier sorts first. |
 | `piping.shared_definition` | Pipes are reached through two placements of one Piping group's storage, and both count. |
 | `piping.system_unexported` | A Hot Water System with pipes serves no exported Zone, so its pipes are not exported. |
+| `piping.tap_name_mixed` | Edges in one twig run carry different tap names; the first in run order is used. |
 | `piping.trunk_without_branches` | A trunk run no branch touches. |
 | `piping.twig_unconnected` | A twig run shares no vertex with a branch run in its Piping group, so it cannot export. |
 | `piping.type_missing` | A pipe has no Pipe Type, or names one that no longer exists, so it cannot export. |
@@ -143578,3 +143690,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.170 | 2026-12-17 | ph_composer.programs.segment removes average_occupants and average_occupants_source, retires programs.average_occupants_missing, and programs.export.set_points (version 4) drops average_occupants; PHX 1.61.27 derives a non-residential Segment's occupant quantity from its Rooms' occupancy Programs instead (honeybee-ph 1.33.90). |
 | 1.171 | 2026-12-17 | Ventilator records remove has_summer_bypass (retired on read, refused on write) and mechanical.export.ventilation (version 2) drops has_summer_bypass and summer_bypass_entered; PHX 1.61.28 derives WUFI NoSummerBypass and METr noSByP from the Building Segment's summer_bypass_mode instead (honeybee-ph 1.33.91). |
 | 1.172 | 2026-12-18 | ph_composer.windows.units.list and .all add offsets (x_m and y_m in the host Face's placement frame for each Window's own anchor, or null when unhosted, missing its Type or off the Face's plane), and ph_composer.windows.units.detail accepts path ["offsets"]. |
+| 1.173 | 2026-12-18 | ph_composer.piping.pipes.assign and pipe_tool.choose take optional tap_name on twig pipes, ph_composer.piping.pipes.set_tap sets or clears tap_name on explicit twig Edges, named twigs and sole-twig branches take the tap name (with T on the twig), and conflicting edge names in one twig emit piping.tap_name_mixed. |
