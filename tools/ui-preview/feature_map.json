@@ -1444,6 +1444,10 @@
       "purpose": "Verifies preview panel responsiveness, unit-switch draft retention, and basic navigation."
     },
     {
+      "path": "tools/ui-preview/table_row_icons_checks.cjs",
+      "purpose": "Verifies table row-action .row-icon buttons render non-empty visible SVG icons across key tables."
+    },
+    {
       "path": "tools/ui-preview/tooltip_checks.cjs",
       "purpose": "Verifies styled tooltips and absence of competing native title hints across surfaces."
     }

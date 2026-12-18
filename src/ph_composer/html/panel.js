@@ -388,7 +388,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     delete pendingPreferences[name];
     preferences.replace(payload.preferences, pendingPreferences);
     if (payload.status === "completed") return previous;
-    if (item.previous !== null) preferences.set(item.key, item.previous, item.extra);
+    preferences.set(item.key, item.previous, item.extra);
     return withUI(previous, { notice: { message: payload.message || "The display preference could not be saved.",
       tone: "error" } });
   }

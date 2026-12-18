@@ -18,7 +18,7 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
    *   row: PanelTableRow, open: boolean, needChevron: () => void,
    *   chevron?: HTMLButtonElement, target?: HTMLButtonElement,
    *   check?: HTMLInputElement | null, marker?: HTMLSpanElement,
-   *   controls?: Record<string, { node: HTMLButtonElement, item: PanelTableRowAction }>
+   *   controls?: Record<string, { node: HTMLButtonElement, item: PanelTableRowAction, icon: string | null }>
    * }} PanelTableRowEntry
    */
   /**
@@ -59,13 +59,14 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
           if (!control.node.disabled && !control.item.unavailable && cache.options.action) {
             cache.options.action(entry.row, control.item, control.node);
           }
-        }), item: item };
+        }), item: item, icon: null };
         control.node.className = "row-icon " + (item.id === "delete" ? "row-delete" : "");
         control.node.setAttribute("data-row-action", item.id);
         map[item.id] = control; entry.cells.actions.appendChild(control.node);
       }
-      if (!control.item || control.item.icon !== item.icon) {
+      if (control.icon !== item.icon) {
         control.node.innerHTML = icons.svgIcon(item.icon, 16);
+        control.icon = item.icon;
       }
       control.item = item;
       // An action that starts a group (a contributor's, acting on something other than the record) is set apart.
@@ -740,8 +741,9 @@ PhComposerUI.define("table", ["dom", "icons", "overlay", "view_controls"],
       retained[row.key] = true;
       if (row.parent && !visible[row.parent]) return;
       visible[row.key] = !rowHidden && isOpen;
-      var entry = cache.rows[row.key] || buildRow(root, cache, expanded, row);
-      var retain = Boolean(retainCells && !row.heading && entry.row === row);
+      var existing = cache.rows[row.key];
+      var entry = existing || buildRow(root, cache, expanded, row);
+      var retain = Boolean(retainCells && existing && !row.heading && entry.row === row);
       actionCount = Math.max(actionCount, paintRow(cache, entry, row, isOpen, rowHidden, group, retain));
       if (cache.body.children[position] !== entry.node) {
         cache.body.insertBefore(entry.node, cache.body.children[position] || null);
