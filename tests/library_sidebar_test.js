@@ -85,3 +85,32 @@ test("Sidebar.updateRows skips rebuilding source options when providers are unch
   assert.strictEqual(sourceReplaces, 1, "unchanged providers preserve source options");
   o.sidebar.dispose();
 });
+
+test("Sidebar.renderList skips DOM rebuild when only uses/use_count change on spliced records", function () {
+  var o = setup();
+  var replaceCalls = 0;
+  var origReplace = o.sidebar.list.replaceChildren.bind(o.sidebar.list);
+  o.sidebar.list.replaceChildren = function () { replaceCalls += 1; return origReplace.apply(null, arguments); };
+
+  o.sidebar.refresh(o.state, {}, true);
+  assert.strictEqual(replaceCalls, 1);
+
+  o.setRecords([
+    { id: "mat_1", values: { name: "Mineral wool", category: "insulation", notes: "" },
+      uses: [{ assembly_id: "asm_1", name: "Wall" }], use_count: 1 },
+    { id: "mat_2", values: { name: "Wood stud", category: "framing", notes: "" },
+      uses: [], use_count: 0 }
+  ]);
+  o.sidebar.refresh(o.state, {}, true);
+  assert.strictEqual(replaceCalls, 1, "uses/use_count-only churn skips list DOM rebuild");
+
+  o.setRecords([
+    { id: "mat_1", values: { name: "Mineral wool", category: "insulation", notes: "", color: "#ff0000" },
+      uses: [{ assembly_id: "asm_1", name: "Wall" }], use_count: 1 },
+    { id: "mat_2", values: { name: "Wood stud", category: "framing", notes: "" },
+      uses: [], use_count: 0 }
+  ]);
+  o.sidebar.refresh(o.state, {}, true);
+  assert.strictEqual(replaceCalls, 2, "changing a visible material value rebuilds the list DOM");
+  o.sidebar.dispose();
+});

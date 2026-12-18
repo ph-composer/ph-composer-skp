@@ -3,6 +3,31 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
   "use strict";
   var el = ui.element;
   var OPEN_UP_TO = 20;
+  function sameValues(left, right) {
+    if (left === right) return true;
+    if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+    var leftKeys = Object.keys(left), rightKeys = Object.keys(right);
+    if (leftKeys.length !== rightKeys.length) return false;
+    for (var i = 0; i < leftKeys.length; i += 1) {
+      var key = leftKeys[i];
+      if (!Object.prototype.hasOwnProperty.call(right, key) || left[key] !== right[key]) return false;
+    }
+    return true;
+  }
+  function sameVisibleRecords(left, right) {
+    if (left === right) return true;
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    for (var i = 0; i < left.length; i += 1) {
+      var a = left[i], b = right[i];
+      if (a === b) continue;
+      if (!a || !b || a.id !== b.id || a.display_label !== b.display_label ||
+          a.library !== b.library || a.resolution !== b.resolution ||
+          !sameValues(a.values, b.values)) {
+        return false;
+      }
+    }
+    return true;
+  }
   var methods = {};
   /* The category choice lists the categories the records in hand use, by their labels, and keeps the user's
      choice while it still names one of them. */
@@ -34,7 +59,7 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
     var storeError = Boolean(this.store && this.store.error);
     var listKey = this.lastListKey;
     if (!force && listKey &&
-        listKey.records === this.records &&
+        sameVisibleRecords(listKey.records, this.records) &&
         listKey.categories === categories &&
         listKey.query === query &&
         listKey.only === only &&

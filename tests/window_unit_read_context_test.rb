@@ -22,7 +22,8 @@ class WindowUnitReadContextTest < PhComposerTestCase
 
   Request = Struct.new(:model, :engine) do
     def query(name)
-      { "ph_composer.zones.faces.all" => { "faces" => [] },
+      { "ph_composer.zones.faces.geometry" => { "faces" => [] },
+        "ph_composer.zones.faces.all" => { "faces" => [] },
         "ph_composer.zones.all" => { "zones" => [] } }.fetch(name)
     end
   end

@@ -67007,6 +67007,291 @@ Example params:
 {}
 ```
 
+### `ph_composer.zones.faces.geometry`
+
+Face geometry, classification, Zone volumes and Assembly usage without reading Assembly or Material catalogs. Owner: `ph_composer.zones`.
+
+Unbounded: answers the whole Model in one result. A client with a reply budget reads `ph_composer.zones.faces.list` instead.
+
+Refuses: `geometry.invalid`, `record.unreadable`, `target.wrong_kind`, `validation.failed`, and the `query` common set.
+
+Params:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {}
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "faces",
+    "units",
+    "zone_volumes",
+    "assembly_usage"
+  ],
+  "properties": {
+    "faces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "area_m2",
+          "values",
+          "adjacency_state"
+        ],
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "zone_id",
+              "zone_path",
+              "entity_path",
+              "entity_id"
+            ],
+            "properties": {
+              "zone_id": {
+                "type": "string"
+              },
+              "zone_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_path": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "entity_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "area_m2": {
+            "type": "number",
+            "x-unit": "m2"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "face_type": {
+                "type": "string",
+                "enum": [
+                  "Wall",
+                  "RoofCeiling",
+                  "Floor",
+                  "AirBoundary"
+                ]
+              },
+              "boundary_condition": {
+                "type": "string",
+                "enum": [
+                  "Outdoors",
+                  "Ground",
+                  "Adiabatic",
+                  "Surface",
+                  "AttachedZone"
+                ]
+              },
+              "attached_zone_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Id of an Attached zone record; only with AttachedZone."
+              },
+              "assembly_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Id of the Face's Assembly."
+              },
+              "assembly_reversed": {
+                "type": "boolean",
+                "description": "True on the counterpart side of a Surface pair: the pair's Assembly seen from the other Zone, layers reversed. Only with Surface and an assembly_id."
+              },
+              "adjacency": {
+                "type": "object",
+                "description": "The Surface pair envelope Solve adjacencies writes; only with Surface."
+              },
+              "grade": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Split walls at grade: { exempt: true } for a wall left out, or the cut_id and side (above or below) of one piece of a cut wall.",
+                "properties": {
+                  "exempt": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "cut_id": {
+                    "type": "string",
+                    "pattern": "^grc_[A-Za-z0-9]{12}$"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "above",
+                      "below"
+                    ]
+                  }
+                }
+              }
+            },
+            "description": "Empty for a Face with no record."
+          },
+          "adjacency_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              null,
+              "current",
+              "stale",
+              "unresolved",
+              "invalid"
+            ],
+            "description": "How a Surface pair stands; null for any other boundary."
+          }
+        }
+      },
+      "description": "Every Face occurrence geometry and classification."
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "area_m2"
+      ],
+      "properties": {
+        "area_m2": {
+          "type": "string",
+          "enum": [
+            "m2"
+          ]
+        }
+      }
+    },
+    "zone_volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone_path",
+          "volume_m3"
+        ],
+        "properties": {
+          "zone_path": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "volume_m3": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "x-unit": "m3"
+          }
+        }
+      },
+      "description": "The volume each Zone's exported Faces enclose, as its honeybee Room has it; null where they do not close as one solid."
+    },
+    "assembly_usage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "assembly_id",
+          "face_count",
+          "gross_area_m2",
+          "faces"
+        ],
+        "properties": {
+          "assembly_id": {
+            "type": "string"
+          },
+          "face_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gross_area_m2": {
+            "type": "number",
+            "x-unit": "m2"
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "zone_id",
+                "zone_path",
+                "entity_path",
+                "entity_id"
+              ],
+              "properties": {
+                "zone_id": {
+                  "type": "string"
+                },
+                "zone_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_path": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "entity_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Example params:
+
+```json
+{}
+```
+
 ### `ph_composer.zones.faces.host_context`
 
 The reference and values of the Faces at explicit native paths, for a feature that hosts objects on Faces. Scans only each path, never the whole Model; Zone state is in ph_composer.zones.all. Owner: `ph_composer.zones`.

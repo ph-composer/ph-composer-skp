@@ -239,7 +239,134 @@ class PanelRecordInvalidationTest < PhComposerTestCase
     end
   end
 
+  def test_assigned_faces_skip_geometry_only_consumers_and_zero_geometry_measure_on_assembly_edit
+    asm_id, dialog = setup_assigned_face_panel("Wall", "Outdoors")
+    mat_id = create_material("Cellulose", 0.038)
+    measure_calls = 0
+    orig_measure = PhComposer::Zones::Faces::Geometry.method(:measure)
+    read_sections = nil
+    stub_measure = lambda do |*args|
+      measure_calls += 1
+      orig_measure.call(*args)
+    end
+    PhComposer::Zones::Faces::Geometry.stub(:measure, stub_measure) do
+      read_sections = record_section_reads do
+        asm = find_assembly(asm_id)
+        invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.segments.set_material",
+                            segment_params(asm_id, asm, :index => 0, :material_id => mat_id))
+      end
+    end
+
+    assert_equal 0, measure_calls, "pure Assembly edit must not re-measure Face geometry"
+    %w[ph_composer.windows.unit_areas ph_composer.programs.occupancy ph_composer.programs.common_areas
+       ph_composer.mechanical.ventilators].each do |consumer|
+      refute_includes read_sections, consumer, "geometry-only consumer #{consumer} must be skipped"
+    end
+    assert_full_snapshot_parity(dialog, "assigned face material edit")
+
+    invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.update", {
+      "id" => asm_id, "values" => { "type" => "RoofCeiling" }, "expected_values" => { "type" => "Wall" }
+    })
+    after_face = projected_sections(dialog).dig("ph_composer.zones.faces.faces", "value", "faces")
+                                           .find { |f| f.dig("values", "assembly_id") == asm_id }
+    assert_includes after_face.fetch("findings").map { |f| f["code"] }, "face.assembly_type_mismatch"
+    assert_full_snapshot_parity(dialog, "assigned face type mismatch update")
+  end
+
+  def test_zones_faces_cache_invalidates_on_attached_zone_update_and_native_edit
+    _asm_id, dialog = setup_assigned_face_panel("Wall", "Outdoors")
+    az_id = invoke_api("ph_composer.zones.faces.attached_zone.save", {
+      "values" => { "name" => "Garage", "kind" => "garage", "temperature_reduction_factor" => 0.9 }
+    }).dig("value", "id")
+    face_ref = PhComposer::API.query(:context => @ctx, :name => "ph_composer.zones.faces.all")
+                              .dig("value", "faces").first.fetch("reference")
+    invoke_api("ph_composer.zones.faces.classify", {
+      "faces" => [face_ref], "expected_values" => {},
+      "intent" => { "boundary_condition" => { "mode" => "set", "value" => "AttachedZone" },
+                    "attached_zone_id" => { "mode" => "set", "value" => az_id } }
+    })
+    UI.run_timers
+    assert_full_snapshot_parity(dialog, "after attached zone assignment")
+
+    invoke_panel_action(dialog, "ph_composer.zones.faces.attached_zone.save", {
+      "id" => az_id,
+      "values" => { "name" => "Garage", "kind" => "garage", "temperature_reduction_factor" => 0.85 },
+      "expected_values" => { "name" => "Garage", "kind" => "garage", "temperature_reduction_factor" => 0.9 }
+    })
+    assert_full_snapshot_parity(dialog, "after attached zone update")
+
+    @model.start_operation("Native", true)
+    @model.entities.add_group
+    @model.commit_operation
+    @session.host_event(:transaction_committed)
+    UI.run_timers
+    assert_full_snapshot_parity(dialog, "after native edit")
+  end
+
+  def test_assemblies_snapshot_cache_matches_uncached_across_edits_deletes_and_corrupt_record
+    mat_id = create_material("Cork", 0.04)
+    asm_1 = create_assembly("Wall 1")
+    asm_2 = create_assembly("Wall 2")
+    dialog = open_shipped_panel
+
+    assign_material(asm_1, 0, 0, mat_id)
+    UI.run_timers
+    assert_assemblies_match_uncached("after material assign")
+
+    invoke_panel_action(dialog, "ph_composer.assemblies.materials.update", {
+      "id" => mat_id, "values" => { "conductivity_w_mk" => 0.045 },
+      "expected_values" => { "conductivity_w_mk" => 0.04 }
+    })
+    assert_assemblies_match_uncached("after material conductivity edit")
+
+    invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.delete", {
+      "id" => asm_2, "replacement_id" => nil
+    })
+    assert_assemblies_match_uncached("after assembly delete")
+
+    dict = @model.attribute_dictionary(PhComposer::Assemblies::Assembly::Schema::KIND.store.dictionary, true)
+    dict["asm_Corrupt00001"] = "{not json"
+    @session.panel_generations.model_changed
+    @session.request_refresh
+    UI.run_timers
+    assert_assemblies_match_uncached("with corrupt assembly record")
+  end
+
   private
+
+  def setup_assigned_face_panel(face_type, boundary)
+    zone_group = add_zone_box(0, 0, 0)
+    invoke_api("ph_composer.zones.make", { "parent_path" => [], "entity_ids" => [zone_group.persistent_id] })
+    face_ref = PhComposer::API.query(:context => @ctx, :name => "ph_composer.zones.faces.all")
+                              .dig("value", "faces").first.fetch("reference")
+    invoke_api("ph_composer.zones.faces.classify", {
+      "faces" => [face_ref], "expected_values" => {},
+      "intent" => { "face_type" => { "mode" => "set", "value" => face_type },
+                    "boundary_condition" => { "mode" => "set", "value" => boundary } }
+    })
+    face_ref = PhComposer::API.query(:context => @ctx, :name => "ph_composer.zones.faces.all")
+                              .dig("value", "faces").first.fetch("reference")
+    asm_id = create_assembly("Envelope Wall")
+    invoke_api("ph_composer.zones.faces.assign_assembly", {
+      "targets" => [{ "reference" => face_ref, "expected_values" => {} }], "assembly_id" => asm_id
+    })
+    [asm_id, open_shipped_panel]
+  end
+
+  def assert_assemblies_match_uncached(label)
+    asm_secs = PhComposer::Registry.current.snapshot_sections.values.select do |sec|
+      %w[ph_composer.assemblies.assemblies ph_composer.assemblies.materials].include?(sec.name)
+    end
+    uncached = nil
+    PhComposer::Assemblies::Snapshot.stub(:cacheable?, false) do
+      uncached = PhComposer::Snapshot.build(@ctx, :sections => asm_secs).fetch("sections")
+    end
+    cached = PhComposer::Snapshot.build(@ctx, :sections => asm_secs).fetch("sections")
+    assert_equal uncached.dig("ph_composer.assemblies.assemblies", "value"),
+                 cached.dig("ph_composer.assemblies.assemblies", "value"), "assemblies cache mismatch #{label}"
+    assert_equal uncached.dig("ph_composer.assemblies.materials", "value"),
+                 cached.dig("ph_composer.assemblies.materials", "value"), "materials cache mismatch #{label}"
+  end
 
   def build_direct_dict_feature
     store = PhComposer::Records::DictionaryStore.new("test.direct.note")

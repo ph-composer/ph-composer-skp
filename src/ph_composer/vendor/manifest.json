@@ -786,9 +786,9 @@
       "sha256": "c310f8c4ab9ad1c4e90e5bff130320ed47f0579751260965fc1ee1615adbfd6d"
     },
     "html/library/rows.js": {
-      "bytes": 12816,
+      "bytes": 13889,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "66bcaaa46a722f555c6b919468bed5768d023b2b4abb7cc0f050efc76e8bccf7"
+      "sha256": "d4ab917fdc01267164a1fd20e6f2700e22c8b4a00348223a01042c820ea3f551"
     },
     "html/library/section.js": {
       "bytes": 6399,
