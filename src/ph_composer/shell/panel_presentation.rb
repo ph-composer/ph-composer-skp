@@ -6,7 +6,22 @@ module PhComposer
   # The current sections sent to one panel page. A context delta rebuilds the dirty sections.
   # An authoritative background refresh rereads the complete set and can shorten its delivery.
   class PanelPresentation
-    attr_reader :session, :sequence, :header, :generations, :sections, :model_path, :outcomes
+    attr_reader :session, :sequence, :header, :generations, :sections, :model_path, :outcomes, :revision,
+                :section_record_kinds
+
+    def self.merge_outcomes(base_outcomes, fresh_outcomes, revision)
+      merged = {}
+      base_outcomes.each do |name, outcome|
+        next if fresh_outcomes.key?(name)
+
+        merged[name] = if outcome["status"] == "completed" && outcome["revision"] != revision
+                         outcome.merge("revision" => revision)
+                       else
+                         outcome
+                       end
+      end
+      merged.merge(fresh_outcomes)
+    end
 
     def initialize(session, sequence)
       @session = session&.id
@@ -29,36 +44,81 @@ module PhComposer
 
     def current_model?(session)
       session.revision == @revision && session.panel_generations.model_generation == generations.fetch(:model) &&
+        session.panel_generations.record_kind_generations == generations.fetch(:record_kinds) &&
         session.busy_reason == @busy_reason && session.model.path.to_s == model_path &&
         snapshot_header(session) == header &&
         Registry.current.snapshot_sections.values == sections
     end
 
     def delta_base?(previous)
-      compatible_base?(previous) && previous.generations.fetch(:model) == generations.fetch(:model)
+      compatible_base?(previous) && previous.generations.fetch(:model) == generations.fetch(:model) &&
+        previous.generations.fetch(:record_kinds) == generations.fetch(:record_kinds)
+    end
+
+    def record_delta_base?(previous)
+      compatible_base?(previous) && !previous.section_record_kinds.nil? &&
+        previous.generations.fetch(:model) == generations.fetch(:model) &&
+        previous.generations.fetch(:record_kinds) != generations.fetch(:record_kinds)
+    end
+
+    def changed_record_kinds(previous)
+      before = previous.generations.fetch(:record_kinds)
+      after = generations.fetch(:record_kinds)
+      after.each_with_object(Set.new) do |(kind, count), changed|
+        changed.add(kind) if before.fetch(kind, 0) != count
+      end
     end
 
     def changed_sections(previous)
       sections.select { |section| dirty?(section, previous) }
     end
 
+    def dirty_sections_for(previous)
+      changed_kinds = changed_record_kinds(previous)
+      observed_map = previous.section_record_kinds
+      sections.select do |section|
+        next true if dirty?(section, previous)
+        next true unless observed_map.key?(section.name)
+
+        observed = observed_map.fetch(section.name)
+        observed == :all || observed.intersect?(changed_kinds)
+      end
+    end
+
     def message(session, previous: nil)
       return ["panel.snapshot", PanelPresence.empty_snapshot.merge(order)] unless session
 
       delta = delta_base?(previous)
-      changed = delta ? changed_sections(previous) : sections
-      snapshot = Snapshot.build(yield, :sections => changed)
-      return rebuilt_message(session, snapshot) unless delta
+      record_delta = !delta && record_delta_base?(previous)
+      changed = if delta
+                  changed_sections(previous)
+                elsif record_delta
+                  dirty_sections_for(previous)
+                else
+                  sections
+                end
+      observed = {}
+      snapshot = Snapshot.build(yield, :sections => changed, :record_kinds => observed)
+      if record_delta
+        merged_sections = PanelPresentation.merge_outcomes(previous.outcomes, snapshot.fetch("sections"),
+                                                           snapshot.fetch("revision"))
+        merged = snapshot.merge("sections" => merged_sections)
+        return rebuilt_message(session, merged, :previous => previous,
+                                                :section_record_kinds => previous.section_record_kinds.merge(observed))
+      end
+      return rebuilt_message(session, snapshot, :section_record_kinds => observed) unless delta
 
       payload = publication_payload(session, snapshot)
       @outcomes = previous.outcomes.merge(payload.fetch("sections"))
+      @section_record_kinds = previous.section_record_kinds ? previous.section_record_kinds.merge(observed) : nil
       ["panel.delta", payload.merge("base_sequence" => previous.sequence)]
     end
 
-    def rebuilt_message(session, snapshot, previous: nil)
+    def rebuilt_message(session, snapshot, previous: nil, section_record_kinds: nil)
       @authoritative = true
       payload = publication_payload(session, snapshot)
       @outcomes = payload.fetch("sections")
+      @section_record_kinds = section_record_kinds
       session.panel_generations.remember_definitions(generations.fetch(:model)) do
         ContainerWatch.for(session).definitions_by_instance
       end
@@ -137,20 +197,45 @@ module PhComposer
       end
 
       def start_read(context)
-        @reading = @snapshot ? PanelPresentation.new(session, presentation.sequence) : presentation
-        sections = @snapshot ? reading.changed_sections(presentation) : reading.sections
+        if @snapshot
+          @reading = PanelPresentation.new(session, presentation.sequence)
+          sections = reading.changed_sections(presentation)
+        elsif presentation.record_delta_base?(base)
+          @reading = presentation
+          @carried_outcomes = base.outcomes
+          @carried_record_kinds = base.section_record_kinds
+          sections = presentation.dirty_sections_for(base)
+        else
+          @reading = presentation
+          @carried_outcomes = nil
+          @carried_record_kinds = nil
+          sections = reading.sections
+        end
         @build = Snapshot::Build.new(context, sections, session)
       end
 
       def result
         latest = build.result
-        return latest unless @snapshot
+        if @snapshot
+          merged = PanelPresentation.merge_outcomes(@snapshot.fetch("sections"), latest.fetch("sections"),
+                                                    latest.fetch("revision"))
+          return latest.merge("sections" => merged)
+        end
+        return latest unless @carried_outcomes
 
-        latest.merge("sections" => @snapshot.fetch("sections").merge(latest.fetch("sections")))
+        merged = PanelPresentation.merge_outcomes(@carried_outcomes, latest.fetch("sections"),
+                                                  latest.fetch("revision"))
+        latest.merge("sections" => merged)
+      end
+
+      def section_record_kinds
+        base_kinds = @snapshot_record_kinds || @carried_record_kinds || {}
+        base_kinds.merge(build.section_record_kinds)
       end
 
       def reread_context
-        @snapshot ||= build.result
+        @snapshot ||= result
+        @snapshot_record_kinds ||= section_record_kinds
         build.close
         @build = nil
       end
@@ -370,7 +455,9 @@ module PhComposer
       presentation = work.reading
       return reread_background_context(work) unless presentation.current?(session)
 
-      type, payload = presentation.rebuilt_message(session, work.result, :previous => work.base)
+      type, payload = presentation.rebuilt_message(session, work.result,
+                                                   :previous => work.base,
+                                                   :section_record_kinds => work.section_record_kinds)
       return restart_background(work) unless current_background?(work)
       return reread_background_context(work) unless presentation.current?(session)
 

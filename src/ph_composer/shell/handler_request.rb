@@ -20,6 +20,9 @@ module PhComposer
                  selection: nil, snapshot_reads: nil, scope: nil)
       active_scope = scope || snapshot_reads&.active_scope(session.model) || Scope.active(session.model)
       engine = Records::Engine.new(active_scope, registry.catalog, :identity => proposal_ids(session, name, params))
+      if snapshot_reads && proposal.nil?
+        engine = SnapshotReads::TrackedEngine.new(engine, snapshot_reads)
+      end
       new(:session => session, :model => session.model, :scope => active_scope, :params => params, :engine => engine,
           :revision => session.revision,
           :registry => registry, :owner => owner, :proposal => proposal, :query_stack => [name],
@@ -56,6 +59,7 @@ module PhComposer
       end
       if proposal || !engine.equal?(self.engine) || !scope.equal?(self.scope)
         reads&.exclude_current
+        reads&.mark_untracked
         reads = nil
       end
       HandlerRequest.new(**to_h, :params => params, :owner => owner, :proposal => proposal, :engine => engine,

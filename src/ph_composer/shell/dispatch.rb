@@ -381,7 +381,8 @@ module PhComposer
 
     def commit(session, action, engine, proposal, value)
       proposal.capture(session.model)
-      session.mutate do
+      written_kinds = proposal.steps.empty? && !proposal.record_changes.empty? ? proposal.writes.map(&:kind).uniq : nil
+      session.mutate(:record_kinds => written_kinds) do
         ModelOperation.perform(session.model, action.undo_name) { proposal.apply(session.model, engine) }
         true
       end

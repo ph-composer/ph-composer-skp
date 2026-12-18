@@ -644,11 +644,13 @@ The page:
    bookkeeping beside it, not shown state.
 2. `receive(envelope)` folds each message into that state; a result or notice for another session
    is not painted, and a snapshot for another Model drops the previous Model's result and notice.
-3. A message that changes the state or the display profile re-renders each registered section once
-   with `render(root, state, send)`, after the notice, unit toggle and tabs; one that changes neither (a
-   confirmed preference, a result for another session) renders nothing. A section that throws is logged
-   and the others still paint. Tab changes only toggle panes and send nothing. The panel is the one
-   owner of the repaint a display preference change needs: a section does not subscribe to the
+3. A message that changes the state or the display profile re-renders global sections and sections
+   mounted in the active pane once with `render(root, state, send)`, after the notice, unit toggle and
+   tabs; hidden-pane sections skip same-session updates until shown (except during unanswered-request
+   recovery, and when an `action.result` must reach the pane that sent it). One that changes neither
+   (a confirmed preference, a result for another session) renders nothing. A section that throws is
+   logged and the others still paint. Tab changes only toggle panes and send nothing. The panel is the
+   one owner of the repaint a display preference change needs: a section does not subscribe to the
    preference store to repaint the panel, and only components that patch their own nodes (record edits,
    unit fields) subscribe.
 4. `panel.section(name, render, { pane })` registers a section. A section whose mount node is not in
@@ -734,6 +736,13 @@ Ordinary selection and session refreshes can join the reserved publication while
 state is current. The build keeps the completed Model-only sections and rereads sections
 whose declared inputs changed. Always-read and undeclared sections also run again during
 this pass. The panel sends one coherent result after those reads pass the current-state check.
+A pure record mutation (no SketchUp steps) advances per-kind generations instead of the whole
+`:model` generation; `Snapshot::Build` wraps `request.engine` with `SnapshotReads::TrackedEngine`
+to record the record kinds each section reads (falling back to `:all` on untracked calls, scope
+changes, non-completed outcomes, or always-read/undeclared sections). On the next authoritative
+refresh while `:model` is unchanged, only sections intersecting the changed record kinds (or
+marked `:all` or context-dirty) re-read; unaffected completed sections carry forward with updated
+revision stamps and transfer via the same authoritative `panel.delta` and `row_splices` contract.
 A changed Model generation or revision, a hidden dialog or an explicit resync can discard
 the build and its cached reads. The native navigation queue and waiting command results follow
 the current reserved presentation. Initial publication, replacement on Model activation and

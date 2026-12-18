@@ -1879,7 +1879,7 @@ class PanelTest < PhComposerTestCase
       assert_empty messages(dialog, "action.result")
       assert_empty messages(dialog, "view.result")
       UI.run_timers
-      assert_equal 1, sections.count("ph_composer.zones.overview")
+      assert_equal 0, sections.count("ph_composer.zones.overview")
     end
 
     replies = dialog.scripts.drop(1).map { |script| decode(script) }

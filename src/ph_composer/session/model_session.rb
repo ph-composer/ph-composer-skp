@@ -128,7 +128,7 @@ module PhComposer
     # (measured on 26.1.188) or after it returns, so the callback is recognized as ours either way.
     # SketchUp 26.1.188 reports an aborted operation as `onTransactionUndo`; inside the block that is
     # our own abort and changes nothing. A commit seen before an exception still advances the revision.
-    def mutate
+    def mutate(record_kinds: nil)
       @committing = true
       @commits_seen = 0
       committed = false
@@ -138,7 +138,11 @@ module PhComposer
       if committed || @commits_seen.positive?
         @revision += 1
         @export_generation += 1
-        @panel_generations.model_changed
+        if committed && record_kinds && !record_kinds.empty?
+          @panel_generations.record_kinds_changed(record_kinds)
+        else
+          @panel_generations.model_changed
+        end
         @own_commits_pending += 1 if @commits_seen.zero?
       end
     end
@@ -219,8 +223,9 @@ module PhComposer
                         else
                           operating? || (kind == :transaction_committed && @own_commits_pending.positive?)
                         end
+      mutate_commit = kind == :transaction_committed && (@committing || @own_commits_pending.positive?)
       advance_revision_for(kind)
-      @panel_generations.host_event(kind, :owned_operation => owned_operation)
+      @panel_generations.host_event(kind, :owned_operation => owned_operation, :mutate_commit => mutate_commit)
       record_line_commit(kind, :native_content => !owned_operation && !navigation_commit)
       @view_generation += 1 if VIEW_EVENTS.include?(kind)
       if %i[transaction_committed transaction_undone transaction_redone].include?(kind) &&
@@ -241,7 +246,7 @@ module PhComposer
     def action_finished(name, effect)
       case effect
       when "committed"
-        changed(:action, name)
+        changed(:action, name, :model_data => false)
       when "unknown"
         @panel_generations.model_changed
         request_refresh

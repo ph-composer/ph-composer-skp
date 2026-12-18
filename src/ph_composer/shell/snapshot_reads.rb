@@ -6,8 +6,64 @@ module PhComposer
   # Validated results shared by the plain queries of one snapshot build. Dispatch and
   # HandlerRequest still admit each caller and detach the answer at their respective boundaries.
   class SnapshotReads
-    Read = Struct.new(:dependencies, :reusable, :value)
+    Read = Struct.new(:dependencies, :reusable, :value, :record_kinds, :untracked)
     private_constant :Read
+
+    # Wraps a Records::Engine during snapshot reads to record which record kinds each query touches.
+    # Broad or unknown engine operations mark the current read untracked so it falls back to :all.
+    class TrackedEngine
+      KIND_READS = %i[find kind named find_part ids raw_read view].freeze
+      UNTRACKED_METHODS = %i[projected incoming_references reference_counts version_incoming_references].freeze
+
+      def initialize(engine, reads)
+        @engine = engine
+        @reads = reads
+      end
+
+      def scope
+        @engine.scope
+      end
+
+      def model
+        @engine.model
+      end
+
+      def identity
+        @engine.identity
+      end
+
+      KIND_READS.each do |method_name|
+        define_method(method_name) do |kind_id, *args, **kwargs, &block|
+          @reads.record_kind_read(kind_id)
+          @engine.public_send(method_name, kind_id, *args, **kwargs, &block)
+        end
+      end
+
+      def resolve_reference(kind_id, id, reference_plan: nil, change_set: nil)
+        if reference_plan
+          @reads.mark_untracked
+        else
+          @reads.record_kind_read(kind_id)
+        end
+        @engine.resolve_reference(kind_id, id, :reference_plan => reference_plan, :change_set => change_set)
+      end
+
+      UNTRACKED_METHODS.each do |method_name|
+        define_method(method_name) do |*args, **kwargs, &block|
+          @reads.mark_untracked
+          @engine.public_send(method_name, *args, **kwargs, &block)
+        end
+      end
+
+      def respond_to_missing?(method_name, include_private = false)
+        @engine.respond_to?(method_name, include_private) || super
+      end
+
+      def method_missing(method_name, *args, **kwargs, &block)
+        @reads.mark_untracked
+        @engine.public_send(method_name, *args, **kwargs, &block)
+      end
+    end
 
     attr_reader :model_generation
 
@@ -26,6 +82,36 @@ module PhComposer
       @section_failures = {}
       @pending = []
       @active_scopes = {}.compare_by_identity
+      @observed_kinds = nil
+      @observed_untracked = false
+    end
+
+    def observe_section
+      @observed_kinds = Set.new
+      @observed_untracked = false
+      value = yield
+      [value, @observed_untracked ? :all : @observed_kinds.dup.freeze]
+    ensure
+      @observed_kinds = nil
+      @observed_untracked = false
+    end
+
+    def record_kind_read(kind_id)
+      return mark_untracked unless kind_id.is_a?(String) && !kind_id.empty?
+
+      if (current = @pending.last)
+        current.record_kinds.add(kind_id) unless current.untracked
+      elsif @observed_kinds && !@observed_untracked
+        @observed_kinds.add(kind_id)
+      end
+    end
+
+    def mark_untracked
+      if (current = @pending.last)
+        current.untracked = true
+      elsif @observed_kinds
+        @observed_untracked = true
+      end
     end
 
     def active_scope(model)
@@ -77,7 +163,12 @@ module PhComposer
 
       saved = @values[key]
       if saved && stack.none? { |name| saved.dependencies.include?(name) }
-        @pending.last&.dependencies&.merge(saved.dependencies)
+        if (current = @pending.last)
+          current.dependencies.merge(saved.dependencies)
+          propagate_record_kinds(current, saved.record_kinds, saved.untracked)
+        else
+          merge_into_observed(saved.record_kinds, saved.untracked)
+        end
         return saved.value
       end
 
@@ -94,8 +185,20 @@ module PhComposer
 
     private
 
+    def propagate_record_kinds(target, kinds, untracked)
+      target.untracked ||= untracked
+      target.record_kinds.merge(kinds) unless target.untracked
+    end
+
+    def merge_into_observed(kinds, untracked)
+      return unless @observed_kinds
+
+      @observed_untracked ||= untracked
+      @observed_kinds.merge(kinds) unless @observed_untracked
+    end
+
     def evaluate(key)
-      current = Read.new(Set.new, !key.nil?)
+      current = Read.new(Set.new, !key.nil?, nil, Set.new, false)
       @pending << current
       complete = false
       value = yield
@@ -111,7 +214,10 @@ module PhComposer
       parent = @pending.last
       if parent
         parent.dependencies.merge(current.dependencies)
+        propagate_record_kinds(parent, current.record_kinds, current.untracked)
         parent.reusable &&= complete && current.reusable
+      else
+        merge_into_observed(current.record_kinds, current.untracked)
       end
     end
   end

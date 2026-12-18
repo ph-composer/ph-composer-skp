@@ -31,9 +31,9 @@ module PhComposer
       # The Assembly editor's and inventory's thermal block for a projected layered assembly: the effective values when
       # they can be calculated, the ISO 6946 films shown beside them, and the flags that say why a value is missing or
       # incomplete. The panel reads this block; it does not calculate.
-      def preview(assembly, materials)
+      def preview(assembly, materials, material_findings: nil)
         films = surface_resistances(assembly)
-        flags = preview_flags(assembly, materials)
+        flags = preview_flags(assembly, materials, :material_findings => material_findings)
         block = {
           "complete" => flags.empty?, "flags" => flags, "warnings" => flags.map { |flag| PREVIEW_MESSAGES.fetch(flag) },
           "u_effective_w_m2k" => nil, "u_construction_w_m2k" => nil, "r_construction_m2k_w" => nil,
@@ -42,7 +42,7 @@ module PhComposer
         }
         return block if flags.any?
 
-        values = effective(assembly, materials)
+        values = effective_checked(assembly, materials)
         return block.merge(values) if values
 
         flags = (flags + ["assembly.geometry_invalid"]).uniq.sort
@@ -50,13 +50,15 @@ module PhComposer
                     "warnings" => flags.map { |flag| PREVIEW_MESSAGES.fetch(flag) } + [UNCALCULABLE])
       end
 
-      def preview_flags(assembly, materials)
+      def preview_flags(assembly, materials, material_findings: nil)
         layers = Array(assembly["layers"])
         flags = layers.each_with_object([]) do |layer, result|
           segments = Array(layer["segments"])
           result << "assembly.geometry_invalid" unless layer["thickness_mm"].to_f.positive?
           result << "assembly.membrane_in_mixed_layer" if Materials::Schema.membrane_in_mixed_layer?(layer, materials)
-          segments.each { |segment| result.concat(segment_flags(segment, materials)) }
+          segments.each do |segment|
+            result.concat(segment_flags(segment, materials, :material_findings => material_findings))
+          end
         end
         flags << "assembly.geometry_invalid" if layers.empty?
         flags << "assembly.no_thermal_layers" if !layers.empty? && layers.all? { |layer| membrane?(layer, materials) }
@@ -65,7 +67,7 @@ module PhComposer
       end
       private_class_method :preview_flags
 
-      def segment_flags(segment, materials)
+      def segment_flags(segment, materials, material_findings: nil)
         spacing = segment["steel_stud_spacing_mm"]
         flags = []
         if !segment["width_mm"].to_f.positive? || (!spacing.nil? && !spacing.to_f.positive?)
@@ -73,16 +75,26 @@ module PhComposer
         end
         return flags << "assembly.segment_unassigned" if segment["material_id"].nil?
 
-        material = materials[segment["material_id"]]
+        material_id = segment["material_id"]
+        material = materials[material_id]
         if material.nil?
           flags << "assembly.material_dangling"
-        elsif !Materials::Schema::KIND.problems(material).empty?
+        elsif material_invalid?(material, material_id, material_findings)
           flags << "material.invalid"
         elsif !Materials::Schema.membrane?(material) && !material["conductivity_w_mk"].to_f.positive?
           flags << "material.conductivity_missing"
         end
         flags
       end
+
+      def material_invalid?(material, material_id, material_findings)
+        if material_findings&.key?(material_id)
+          material_findings.fetch(material_id).any? { |entry| entry["code"] == "material.invalid" }
+        else
+          !Materials::Schema::KIND.problems(material).empty?
+        end
+      end
+      private_class_method :material_invalid?
 
       # Counts possible thermal paths with an early exit; no Cartesian paths are generated here.
       def calculation_limited?(layers, materials)
@@ -102,6 +114,13 @@ module PhComposer
         return nil if layers.empty?
         return nil unless preview_flags(assembly, materials).empty?
 
+        effective_checked(assembly, materials)
+      end
+
+      def effective_checked(assembly, materials)
+        layers = Array(assembly["layers"])
+        return nil if layers.empty?
+
         per_layer = layers.reject { |layer| membrane?(layer, materials) }
                           .map { |layer| layer_paths(layer, materials) }.reject(&:empty?)
         return nil if per_layer.empty?
@@ -118,6 +137,7 @@ module PhComposer
           "r_construction_m2k_w" => round6(r_construction)
         }
       end
+      private_class_method :effective_checked
 
       def surface_resistances(assembly)
         r_in = RSI.fetch(assembly["type"], 0.13)

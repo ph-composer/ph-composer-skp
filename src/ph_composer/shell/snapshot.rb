@@ -15,11 +15,14 @@ module PhComposer
       class Canceled < Exception; end
       private_constant :Canceled
 
+      attr_reader :section_record_kinds
+
       def initialize(context, sections, session)
         @session_id = context.session_id
         @revision = session&.revision
         @sections = sections
         @outcomes = {}
+        @section_record_kinds = {}
         @reads = SnapshotReads.new(session&.panel_generations&.model_generation) { |can_yield| checkpoint(can_yield) }
         dispatch = Dispatch.new(Registry.current)
         @query = ->(name, params) { dispatch.query(context, name, params, :snapshot_reads => @reads) }
@@ -60,9 +63,16 @@ module PhComposer
       def read_sections
         @sections.each do |section|
           checkpoint
-          outcome = Snapshot.section_outcome(@query, section)
+          outcome, observed = @reads.observe_section { Snapshot.section_outcome(@query, section) }
           checkpoint
           @outcomes[section.name] = DeepCopy.call(outcome)
+          @section_record_kinds[section.name] =
+            if observed == :all || outcome["status"] != "completed" ||
+               section.dependencies.nil? || section.dependencies == :always
+              :all
+            else
+              observed
+            end
         end
         @complete = true
       rescue Canceled
@@ -86,9 +96,10 @@ module PhComposer
 
     module_function
 
-    def build(context, sections: Registry.current.snapshot_sections.values)
+    def build(context, sections: Registry.current.snapshot_sections.values, record_kinds: nil)
       work = Build.new(context, sections, Sessions.find(context.session_id))
       work.advance
+      record_kinds&.replace(work.section_record_kinds)
       work.result
     ensure
       work&.close

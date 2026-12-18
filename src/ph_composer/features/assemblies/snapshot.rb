@@ -9,8 +9,10 @@ module PhComposer
 
       def materials(request, paged: true)
         assemblies = DefinitionLists.read(request.engine, ASSEMBLY_KIND, request.engine.ids(ASSEMBLY_KIND)).first
+        uses_by_material = build_uses_by_material(assemblies)
         rows(request, "#{FEATURE_ID}.materials.list", MATERIAL_KIND, paged) do |record|
-          material(request.engine.view(MATERIAL_KIND, record), record, assemblies)
+          material(request.engine.view(MATERIAL_KIND, record), record, assemblies,
+                   :uses => uses_by_material[record.fetch("id")])
         end.merge("categories" => categories)
       end
 
@@ -33,9 +35,20 @@ module PhComposer
         Materials::Schema::CATEGORIES.map { |id, pair| { "id" => id, "label" => pair.first, "tone" => pair.last } }
       end
 
-      def material(view, record, assemblies)
-        uses = material_uses(record, assemblies)
-        view.merge("findings" => Validation.material(record), "uses" => uses, "use_count" => uses.length)
+      def material(view, record, assemblies, uses: nil)
+        found = uses || material_uses(record, assemblies)
+        view.merge("findings" => Validation.material(record), "uses" => found, "use_count" => found.length)
+      end
+
+      def build_uses_by_material(assemblies)
+        index = Hash.new { |hash, key| hash[key] = [] }
+        assemblies.each do |assembly|
+          entry = { "assembly_id" => assembly.fetch("id"), "name" => assembly.fetch("name") }
+          Assembly::Schema::MATERIAL_REFERENCE.ids(assembly).uniq.each do |material_id|
+            index[material_id] << entry
+          end
+        end
+        index
       end
 
       # The Assemblies of `assemblies` whose Layer-Segments name `record`, a Material, in their order.
@@ -47,7 +60,7 @@ module PhComposer
 
       def assembly(view, record, materials, material_findings: nil)
         findings = Validation.assembly(record, materials, :material_findings => material_findings)
-        thermal = Thermal.preview(record, materials)
+        thermal = Thermal.preview(record, materials, :material_findings => material_findings)
         thermal["message_parts"] = MessageParts.plain(thermal.fetch("warnings"))
         layers = record.fetch("layers")
         total = Materials::Schema.thickness_mm(layers, materials)
