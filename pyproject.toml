@@ -45,21 +45,40 @@ src = [
     "tools/githooks",
 ]
 
-# The pycodestyle/pyflakes core, import order, the modernizations 3.11 makes free, and three
-# families carried from the predecessor's review: `BLE` makes a broad `except` a decision,
-# `RUF100` keeps a `noqa` from outliving its rule.
+# The pycodestyle/pyflakes core, import order, the modernizations 3.11 makes free, and four
+# families enforcing team invariants: `BLE` makes a broad `except` a decision, `RUF100` keeps a
+# `noqa` from outliving its rule, and `TID251` keeps honeybee/ladybug/ph_units/PHX behind `stack.load`.
 [tool.ruff.lint]
 select = [
-    "E", "F", "W", "I", "UP", "B", "SIM", "RUF", "BLE",
+    "E", "F", "W", "I", "UP", "B", "SIM", "RUF", "BLE", "TID251",
     # Every parameter and return is annotated, which the type checker relies on and does not require itself.
     "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204", "ANN205", "ANN206",
 ]
 # `×` and `−` are the domain's notation (context/UBIQUITOUS_LANGUAGE.md), not typos for x and -.
 ignore = ["RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"honeybee".msg = "Load honeybee lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"honeybee_core".msg = "Load honeybee lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"honeybee_energy".msg = "Load honeybee_energy lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"honeybee_energy_ph".msg = "Load honeybee_energy_ph lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"honeybee_ph".msg = "Load honeybee_ph lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"honeybee_ph_standards".msg = "Load honeybee_ph_standards lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"honeybee_phhvac".msg = "Load honeybee_phhvac lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"honeybee_standards".msg = "Load honeybee_standards lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"ladybug".msg = "Load ladybug lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"ladybug_geometry".msg = "Load ladybug_geometry lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"ph_units".msg = "Load ph_units lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+"PHX".msg = "Load PHX lazily through ph_composer_translation.stack.load (context/CODING_STANDARDS.md)."
+
 [tool.ruff.lint.per-file-ignores]
 # Spike tooling is outside the type-checked set (tools/spikes/phx_pyodide/README.md).
 "tools/spikes/**" = ["ANN"]
+# `stack.py` is the single lazy-loading boundary for the translation wheels.
+"src/ph_composer/python/ph_composer_translation/stack.py" = ["TID251"]
+# Tests and dev tools may import the installed wheels directly.
+"tests/python/**" = ["TID251"]
+"tools/**" = ["TID251"]
 
 # ty, Astral's type checker, pinned exactly while it is in beta. It does not require annotations, so
 # ruff's ANN rules above hold every function to typed parameters and returns.

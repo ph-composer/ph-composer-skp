@@ -49,11 +49,25 @@ def test_python_outside_the_ruff_roots_is_still_type_checked() -> None:
     assert names(["scratch.py"]) == ["types", "home paths"]
 
 
-def test_ruby_gets_syntax_and_rubocop_on_the_staged_files_and_citations_for_src() -> None:
+def test_ruby_gets_syntax_rubocop_architecture_on_src_and_citations_for_src() -> None:
     paths = ["src/ph_composer/extension.rb"]
-    assert names(paths) == ["ruby syntax", "rubocop", "citations", "home paths"]
+    assert names(paths) == ["ruby syntax", "rubocop", "architecture", "citations", "home paths"]
     assert args(paths, "ruby syntax") == ("syntax", "RB_FILES=src/ph_composer/extension.rb")
     assert args(paths, "rubocop") == ("lint-ruby", "RUBOCOP_ARGS=--force-exclusion src/ph_composer/extension.rb")
+    assert args(paths, "architecture") == ("lint-architecture",)
+
+
+def test_feature_ruby_scopes_architecture_check_and_install_triggers_whole_tree() -> None:
+    assert args(["src/ph_composer/core/scope.rb"], "architecture") == (
+        "lint-architecture",
+        "ARCH_LINT_ARGS=src/ph_composer/core/scope.rb",
+    )
+    assert args(["src/ph_composer.rb"], "architecture") == (
+        "lint-architecture",
+        "ARCH_LINT_ARGS=src/ph_composer.rb",
+    )
+    assert args(["src/ph_composer/features/zones/install.rb"], "architecture") == ("lint-architecture",)
+    assert args(["tools/lint_architecture.rb"], "architecture") == ("lint-architecture",)
 
 
 def test_a_panel_module_needs_eslint_and_both_manifests() -> None:
@@ -111,7 +125,7 @@ def test_citations_read_the_index_for_shipped_code_and_tests_only() -> None:
 
 def test_every_planned_target_and_variable_exists_in_the_makefile() -> None:
     makefile = MAKEFILE.read_text(encoding="utf-8")
-    staged = ["tools/a.py", "src/ph_composer/html/a.js", "src/b.rb", "docs/a.md"]
+    staged = ["tools/a.py", "src/ph_composer/html/a.js", "src/ph_composer/b.rb", "docs/a.md"]
     for check in plan(staged):
         target, *assignments = check.make_args
         assert re.search(rf"^{re.escape(target)}:", makefile, re.MULTILINE), target

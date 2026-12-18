@@ -22,8 +22,10 @@ PACKAGES = frozenset(
         "honeybee_ph_standards",
         "honeybee_phhvac",
         "honeybee_energy_ph",
+        "honeybee_standards",
         "ladybug",
         "ladybug_geometry",
+        "ph_units",
         "PHX",
     }
 )

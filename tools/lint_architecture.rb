@@ -1,0 +1,386 @@
+# frozen_string_literal: true
+
+require "ripper"
+require "set"
+
+# Enforces Ruby architectural boundaries and comment hygiene across `src/ph_composer/`:
+#   1. Foundation -> feature isolation (`extension.rb` `FOUNDATION_DIRECTORIES` vs `FEATURES`)
+#   2. Feature `:requires` honesty (`features/<name>/install.rb`)
+#   3. SketchUp `ModelOperation` transaction wrapper (`core/model_operation.rb`)
+#   4. Agent escape-hatch comment guard (`TODO`/`FIXME`/`HACK`/`XXX` and unexplained `rubocop:disable`)
+#
+# Usage:
+#   ruby tools/lint_architecture.rb [path ...]
+module ArchitectureLint
+  TRANSACTION_METHODS = %w[start_operation commit_operation abort_operation].freeze
+  TRANSACTION_ALLOWLIST = Set.new(%w[
+    src/ph_composer/core/model_operation.rb
+    src/ph_composer/shell/host_follow_up.rb
+    src/ph_composer/features/building_versions/copy_watch.rb
+    src/ph_composer/features/zones/zone/names.rb
+    src/ph_composer/features/spaces/context/protection.rb
+  ]).freeze
+  IGNORED_TOKENS = Set.new(%i[on_sp on_nl on_ignored_nl]).freeze
+  PLACEHOLDER_MARKER = /\b(?:TODO|FIXME|HACK|XXX)\b/
+  RUBOCOP_DISABLE = /\brubocop:disable\b/
+  EXPLAINED_DISABLE = /rubocop:disable\b.*--\s*\S/
+  MAGIC_COMMENT = /\A#\s*(?:frozen_string_literal|encoding|coding|warn_indent|shareable_constant_value)\s*:/i
+
+  Config = Struct.new(
+    :root, :foundation_dirs, :feature_modules, :dir_to_module, :module_to_id,
+    :core_bv_consts, :core_bv_methods, :feature_requires,
+    :keyword_init => true
+  )
+
+  Finding = Struct.new(:file, :line, :check, :message, :keyword_init => true) do
+    def format_line
+      "#{file}:#{line}: [#{check}] #{message}"
+    end
+  end
+
+  module_function
+
+  def load_config(root)
+    ext_path = File.join(root, "src/ph_composer/extension.rb")
+    ext_text = File.exist?(ext_path) ? File.read(ext_path, :encoding => "UTF-8") : ""
+    foundation_dirs = (ext_text[/FOUNDATION_DIRECTORIES\s*=\s*%w\[(.*?)\]/m, 1] || "").split
+    feature_modules = Set.new((ext_text[/FEATURES\s*=\s*\[(.*?)\]/m, 1] || "").scan(/[A-Z][A-Za-z0-9]*/))
+    dir_to_module, module_to_id = discover_features(root, feature_modules)
+    core_bv_consts, core_bv_methods = parse_core_bv_defs(root)
+    feature_requires = parse_all_requires(root, dir_to_module, module_to_id)
+    Config.new(
+      :root => root, :foundation_dirs => foundation_dirs, :feature_modules => feature_modules,
+      :dir_to_module => dir_to_module, :module_to_id => module_to_id,
+      :core_bv_consts => core_bv_consts, :core_bv_methods => core_bv_methods,
+      :feature_requires => feature_requires
+    )
+  end
+
+  def discover_features(root, feature_modules)
+    dir_to_module = {}
+    module_to_id = {}
+    Dir.glob(File.join(root, "src/ph_composer/features/*/install.rb")).sort.each do |path|
+      dir = File.basename(File.dirname(path))
+      text = File.read(path, :encoding => "UTF-8")
+      mod = text[/^\s*module PhComposer\s+module ([A-Z][A-Za-z0-9]*)/m, 1]
+      next unless mod
+
+      feature_modules.add(mod)
+      dir_to_module[dir] = mod
+      module_to_id[mod] = "ph_composer.#{dir}"
+    end
+    [dir_to_module, module_to_id]
+  end
+
+  def parse_core_bv_defs(root)
+    bv_path = File.join(root, "src/ph_composer/core/building_versions.rb")
+    return [Set.new, Set.new] unless File.exist?(bv_path)
+
+    text = File.read(bv_path, :encoding => "UTF-8")
+    consts = Set.new
+    text.each_line do |line|
+      match = line.match(/^\s*(?:module|class)\s+([A-Z][A-Za-z0-9_]*)/) ||
+              line.match(/^\s*([A-Z][A-Z0-9_]*)\s*=/)
+      consts.add(match[1]) if match
+    end
+    methods = parse_bv_module_methods(text)
+    [consts - %w[PhComposer BuildingVersions], methods]
+  end
+
+  def parse_bv_module_methods(text)
+    methods = Set.new
+    each_bv_module_body(Ripper.sexp(text)) do |stmts|
+      stmts.each do |stmt|
+        next unless stmt.is_a?(Array)
+
+        methods.add(stmt[1][1]) if stmt[0] == :def
+        methods.add(stmt[3][1]) if stmt[0] == :defs
+      end
+    end
+    methods
+  end
+
+  def each_bv_module_body(node, &block)
+    return unless node.is_a?(Array)
+
+    if node[0] == :module && node[1]&.last&.dig(1) == "BuildingVersions"
+      stmts = node.dig(2, 1)
+      return yield(stmts) if stmts.is_a?(Array)
+    end
+
+    node.each { |child| each_bv_module_body(child, &block) }
+  end
+
+  def parse_all_requires(root, dir_to_module, module_to_id)
+    requires = {}
+    dir_to_module.each_key do |dir|
+      install_path = File.join(root, "src/ph_composer/features/#{dir}/install.rb")
+      text = File.read(install_path, :encoding => "UTF-8")
+      requires["ph_composer.#{dir}"] = parse_install_requires(text, module_to_id)
+    end
+    requires
+  end
+
+  def parse_install_requires(text, module_to_id)
+    tokens = significant_tokens(Ripper.lex(text))
+    found = Set.new
+    tokens.each_with_index do |tok, index|
+      next unless requires_key?(tokens, index, tok)
+
+      collect_requires_array(tokens, index + 1, module_to_id, found)
+    end
+    found
+  end
+
+  def requires_key?(tokens, index, tok)
+    return true if tok[1] == :on_label && tok[2] == "requires:"
+
+    tok[1] == :on_symbeg && tokens[index + 1]&.[](1) == :on_ident && tokens[index + 1][2] == "requires"
+  end
+
+  def collect_requires_array(tokens, start_index, module_to_id, found)
+    cursor = start_index
+    cursor += 1 while tokens[cursor] && %i[on_ident on_op].include?(tokens[cursor][1]) &&
+                      ["requires", "=>"].include?(tokens[cursor][2])
+    opener = tokens[cursor]
+    return unless opener
+
+    if opener[1] == :on_qwords_beg || opener[1] == :on_words_beg
+      collect_word_array(tokens, cursor + 1, found)
+    elsif opener[1] == :on_lbracket
+      collect_bracket_array(tokens, cursor + 1, module_to_id, found)
+    end
+  end
+
+  def collect_word_array(tokens, cursor, found)
+    while (tok = tokens[cursor])
+      break if tok[1] == :on_tstring_end
+
+      found.add(tok[2]) if tok[1] == :on_tstring_content
+      cursor += 1
+    end
+  end
+
+  def collect_bracket_array(tokens, cursor, module_to_id, found)
+    depth = 1
+    while (tok = tokens[cursor]) && depth.positive?
+      if tok[1] == :on_lbracket
+        depth += 1
+      elsif tok[1] == :on_rbracket
+        depth -= 1
+      elsif tok[1] == :on_tstring_content
+        found.add(tok[2])
+      elsif tok[1] == :on_const && tokens[cursor + 1]&.[](2) == "::" &&
+            tokens[cursor + 2]&.[](1) == :on_const && tokens[cursor + 2][2] == "FEATURE_ID"
+        id = module_to_id[tok[2]]
+        found.add(id) if id
+      end
+      cursor += 1
+    end
+  end
+
+  def significant_tokens(tokens)
+    tokens.reject { |tok| IGNORED_TOKENS.include?(tok[1]) }
+  end
+
+  def scan(root, paths = nil)
+    config = load_config(root)
+    targets = resolve_targets(root, paths)
+    findings = []
+    targets.each do |rel_path|
+      text = File.read(File.join(root, rel_path), :encoding => "UTF-8")
+      tokens = Ripper.lex(text)
+      sig = significant_tokens(tokens)
+      findings.concat(check_foundation_isolation(config, rel_path, sig))
+      findings.concat(check_feature_requires(config, rel_path, sig))
+      findings.concat(check_transaction_boundary(rel_path, sig))
+      findings.concat(check_escape_hatches(rel_path, tokens))
+    end
+    findings
+  end
+
+  def resolve_targets(root, paths)
+    if paths && !paths.empty?
+      return paths.filter_map do |raw|
+        abs = File.expand_path(raw, root)
+        rel = abs.start_with?("#{root}/") ? abs.delete_prefix("#{root}/") : raw
+        next unless shipped_ruby_path?(rel) && File.file?(File.join(root, rel))
+
+        rel
+      end.uniq.sort
+    end
+
+    (["src/ph_composer.rb"] + Dir.glob("src/ph_composer/**/*.rb", :base => root))
+      .select { |rel| shipped_ruby_path?(rel) && File.file?(File.join(root, rel)) }
+      .uniq
+      .sort
+  end
+
+  def shipped_ruby_path?(rel)
+    return true if rel == "src/ph_composer.rb"
+
+    rel.start_with?("src/ph_composer/") && rel.end_with?(".rb") && !rel.start_with?("src/ph_composer/vendor/")
+  end
+
+  def check_foundation_isolation(config, rel_path, sig)
+    dir = rel_path.split("/")[2]
+    return [] unless config.foundation_dirs.include?(dir)
+
+    const_refs(sig).filter_map do |line, mod, sub, method|
+      next unless config.feature_modules.include?(mod)
+      next if mod == "BuildingVersions" && rel_path == "src/ph_composer/core/building_versions.rb"
+      next if core_bv_ref?(config, mod, sub, method)
+
+      ref = sub ? "#{mod}::#{sub}" : (method ? "#{mod}.#{method}" : mod)
+      Finding.new(
+        :file => rel_path, :line => line, :check => "foundation-isolation",
+        :message => "Foundation file references feature constant `#{ref}`. " \
+                    "Foundation directories must name no feature (context/EXTENSIBILITY.md): " \
+                    "move the call behind a foundation contract or contribution hook."
+      )
+    end
+  end
+
+  def check_feature_requires(config, rel_path, sig)
+    parts = rel_path.split("/")
+    return [] unless parts[2] == "features" && parts[3]
+
+    feature_dir = parts[3]
+    own_mod = config.dir_to_module[feature_dir]
+    own_id = "ph_composer.#{feature_dir}"
+    declared = config.feature_requires.fetch(own_id, Set.new)
+    local_consts = local_feature_consts(sig, own_mod)
+
+    const_refs(sig).filter_map do |line, mod, sub, method|
+      next unless config.feature_modules.include?(mod) && mod != own_mod
+      next if local_consts.include?(mod)
+      next if core_bv_ref?(config, mod, sub, method)
+
+      target_id = config.module_to_id[mod]
+      next if target_id && declared.include?(target_id)
+
+      ref = sub ? "#{mod}::#{sub}" : (method ? "#{mod}.#{method}" : mod)
+      Finding.new(
+        :file => rel_path, :line => line, :check => "feature-requires",
+        :message => "Feature `#{own_id}` references `#{ref}` without declaring `#{target_id}` in `:requires` " \
+                    "in `src/ph_composer/features/#{feature_dir}/install.rb` (context/EXTENSIBILITY.md). " \
+                    "Declare `#{target_id}` in `:requires` or remove the direct dependency."
+      )
+    end
+  end
+
+  def core_bv_ref?(config, mod, sub, method)
+    return false unless mod == "BuildingVersions"
+    return config.core_bv_consts.include?(sub) if sub
+    return config.core_bv_methods.include?(method) if method
+
+    true
+  end
+
+  def local_feature_consts(sig, own_mod)
+    declared = Set.new
+    inside_own = false
+    sig.each_with_index do |tok, idx|
+      next unless tok[1] == :on_kw && %w[module class].include?(tok[2])
+
+      name = sig[idx + 1]&.[](1) == :on_const ? sig[idx + 1][2] : nil
+      next unless name
+
+      inside_own = true if name == own_mod
+      declared.add(name) if inside_own && name != own_mod
+    end
+    declared
+  end
+
+  def const_refs(sig)
+    refs = []
+    sig.each_with_index do |tok, idx|
+      next unless tok[1] == :on_const
+
+      prev = idx.positive? ? sig[idx - 1] : nil
+      next if prev && prev[1] == :on_kw && %w[module class].include?(prev[2])
+
+      if prev && prev[1] == :on_op && prev[2] == "::"
+        prev2 = idx >= 2 ? sig[idx - 2] : nil
+        next unless prev2 && prev2[1] == :on_const && prev2[2] == "PhComposer"
+      end
+
+      nxt1 = sig[idx + 1]
+      nxt2 = sig[idx + 2]
+      sub = nxt1 && nxt1[1] == :on_op && nxt1[2] == "::" && nxt2 && nxt2[1] == :on_const ? nxt2[2] : nil
+      method = if !sub && nxt1 && ((nxt1[1] == :on_period) || (nxt1[1] == :on_op && %w[. ::].include?(nxt1[2]))) &&
+                  nxt2 && nxt2[1] == :on_ident
+                 nxt2[2]
+               end
+      refs << [tok[0][0], tok[2], sub, method]
+    end
+    refs
+  end
+
+  def check_transaction_boundary(rel_path, sig)
+    return [] if TRANSACTION_ALLOWLIST.include?(rel_path)
+
+    sig.each_with_index.filter_map do |tok, idx|
+      next unless tok[1] == :on_ident && TRANSACTION_METHODS.include?(tok[2])
+
+      prev = idx.positive? ? sig[idx - 1] : nil
+      next if prev && ((prev[1] == :on_kw && prev[2] == "def") || prev[1] == :on_symbeg)
+
+      Finding.new(
+        :file => rel_path, :line => tok[0][0], :check => "transaction-boundary",
+        :message => "Direct `#{tok[2]}` outside `PhComposer::ModelOperation` and documented transparent " \
+                    "observers. Wrap native mutations with `PhComposer::ModelOperation.run` " \
+                    "(context/SKETCHUP_HOST_BEHAVIOR.md)."
+      )
+    end
+  end
+
+  def check_escape_hatches(rel_path, tokens)
+    comments = tokens.select { |tok| tok[1] == :on_comment }
+    comment_by_line = comments.to_h { |tok| [tok[0][0], tok[2]] }
+    findings = []
+    comments.each do |tok|
+      line = tok[0][0]
+      text = tok[2]
+      if (match = text.match(PLACEHOLDER_MARKER))
+        findings << Finding.new(
+          :file => rel_path, :line => line, :check => "escape-hatch-comment",
+          :message => "Remove placeholder `#{match[0]}` comment from `src/` (context/CODING_STANDARDS.md, " \
+                      "\"Comments\"; .agents/skills/ph-composer-comment-review/SKILL.md)."
+        )
+      end
+      next unless RUBOCOP_DISABLE.match?(text)
+      next if explained_rubocop_disable?(text, comment_by_line[line - 1])
+
+      findings << Finding.new(
+        :file => rel_path, :line => line, :check => "escape-hatch-comment",
+        :message => "`rubocop:disable` in `src/` requires a reason on a preceding comment line or after `--` " \
+                    "(context/CODING_STANDARDS.md, \"Line and size limits\")."
+      )
+    end
+    findings
+  end
+
+  def explained_rubocop_disable?(text, previous_comment)
+    return true if EXPLAINED_DISABLE.match?(text)
+    return false unless previous_comment
+    return false if MAGIC_COMMENT.match?(previous_comment) || RUBOCOP_DISABLE.match?(previous_comment)
+
+    !previous_comment.sub(/\A#+/, "").strip.empty?
+  end
+
+  def main(argv = ARGV)
+    root = File.expand_path("..", __dir__)
+    findings = scan(root, argv)
+    if findings.empty?
+      puts "lint-architecture: ok"
+      0
+    else
+      findings.each { |finding| warn finding.format_line }
+      warn "lint-architecture: #{findings.length} violation(s)"
+      1
+    end
+  end
+end
+
+exit(ArchitectureLint.main) if $PROGRAM_NAME == __FILE__

@@ -55,7 +55,11 @@ Shades and a Zone left out of every Building Segment as an Attached zone. Keep t
 The lint tools are RuboCop, ESLint and Ruff. Install the project's dependencies if lint reports a
 skip. `make lint-ruby` and the pre-commit hook enforce `.rubocop.yml` (`Layout/*`, high-signal
 correctness `Lint/*` cops, `Lint/RedundantCopDisableDirective`, and `Security/*` cops across `src/`,
-`tests/` and `tools/`). `make lint-citations` checks that shipped code and tests cite durable engineering
+`tests/` and `tools/`). `make lint-architecture` (`tools/lint_architecture.rb`, also run by
+`staged_checks.py` on staged `src/ph_composer/**/*.rb` files and whole-tree on `install.rb` or
+`extension.rb` changes) enforces foundation isolation, feature `:requires` honesty, the
+`ModelOperation` transaction boundary, and comment hygiene in `src/`. `make lint-python` enforces Ruff
+including `TID251` lazy `stack.load` imports. `make lint-citations` checks that shipped code and tests cite durable engineering
 contracts. `make lint-paths` checks tracked files for personal home paths, with exceptions for synthetic
 test paths. Write `~` or `<repo>` in public instructions.
 
