@@ -1543,7 +1543,8 @@ module Sketchup
       candidates = Array(values)
       changed = false
       candidates.each do |value|
-        next if @model && !Array(@model.active_path).empty? && !@model.active_entities.include?(value)
+        # SketchUp 26.1.188 adds out-of-context entities passed to Selection#add without highlighting
+        # them (context/SKETCHUP_HOST_BEHAVIOR.md), so callers filter against active_entities / active_path.
         next if @values.include?(value)
 
         @values << value

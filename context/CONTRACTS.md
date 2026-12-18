@@ -2515,9 +2515,10 @@ surface read refuses.
 overlay (`Grade::Lines`, a second `Faces::LocateHighlight`): on each wall cut, solid, and on each wall left whole
 that has a line, dashed, along the edges its pieces below and above share, so it stops at the outline and its
 holes. A selection change, a Locate or a panel click leaves it. `grade.hide`, a committed change, an Undo, a Redo
-and another Model shown clear it. `ph_composer.zones.grade.select_ground` selects every Ground wall the plan reads,
-as `faces.select` does, counts in `not_selected` those resolved walls the selection did not take because SketchUp selects
-nothing outside the context open for editing ([measured host behavior](SKETCHUP_HOST_BEHAVIOR.md)), and counts in
+and another Model shown clear it. `ph_composer.zones.grade.select_ground` selects every Ground wall the plan reads
+inside the open edit context, as `faces.select` does (filtering out-of-context Faces because SketchUp's `Selection#add`
+adds them without highlighting them; [measured host behavior](SKETCHUP_HOST_BEHAVIOR.md)), counts in `not_selected`
+those resolved walls outside the open edit context, and counts in
 `unresolved` Ground walls whose Face reference did not resolve (such as a duplicate Face id, `target.ambiguous`,
 dropped by `Faces::Locate.resolve`). The dialog sends it
 the grade and Zones alone, because the split saved which walls are left out and leaving out a cut wall joins the

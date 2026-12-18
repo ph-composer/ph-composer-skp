@@ -752,7 +752,8 @@ class ClassifyToolTest < PhComposerTestCase
   end
 
   # Locate and Select are view commands, so they answer a client that has `view` access without
-  # opening an operation, leaving an Undo entry or moving the revision. Select is the one that selects.
+  # opening an operation, leaving an Undo entry or moving the revision. Select is the one that selects,
+  # and only Faces inside the active edit context are added to Model#selection.
   def test_locate_and_select_are_reachable_from_a_client_and_write_nothing
     zone(1_310, 2)
     references = list_faces.map { |face| face.fetch("reference") }
@@ -767,8 +768,92 @@ class ClassifyToolTest < PhComposerTestCase
                                     :params => { "faces" => references })
 
     assert_equal "completed", selected.fetch("status")
-    assert_equal @faces, @model.selection.to_a
+    assert_equal({ "found" => 2, "missing" => 0 }, selected.fetch("value"))
+    assert_empty @model.selection.to_a
     assert_equal revision, @session.revision
+
+    @model.active_path = [building, @zone_group]
+    in_context_revision = @session.revision
+    selected = PhComposer::API.view(:context => context, :name => "ph_composer.zones.faces.select",
+                                    :params => { "faces" => references })
+
+    assert_equal "completed", selected.fetch("status")
+    assert_equal({ "found" => 2, "missing" => 0 }, selected.fetch("value"))
+    assert_equal @faces, @model.selection.to_a
+    read = PhComposer::API.query(:context => context, :name => "ph_composer.zones.faces.selection")
+    assert_equal "completed", read.fetch("status"), read.inspect
+    assert_equal 2, read.dig("value", "faces").length
+    assert_equal in_context_revision, @session.revision
+  end
+
+  def test_select_filters_to_the_active_edit_context_while_framing_all_resolved_faces
+    zone(1_330, 1)
+    zone_a = @zone_group
+    face_a = @faces.first
+    zone(1_340, 1)
+    zone_b = @zone_group
+    face_b = @faces.first
+    nested_face = Sketchup::Face.new(1_345, {}, :points => triangle(2))
+    nested = Sketchup::Group.new(1_344, Sketchup::Entities.new([nested_face]))
+    zone_b.entities << nested
+
+    references = list_faces.map { |face| face.fetch("reference") }
+    ref_a = references.find { |ref| ref.fetch("zone_path") == [building.persistent_id, zone_a.persistent_id] }
+    ref_b = references.find do |ref|
+      ref.fetch("zone_path") == [building.persistent_id, zone_b.persistent_id] &&
+        ref.fetch("entity_path") == [face_b.persistent_id]
+    end
+    ref_nested = references.find { |ref| ref.fetch("entity_path") == [nested.persistent_id, nested_face.persistent_id] }
+    context = PhComposer::API.connect(:session_id => @session.id)
+    view = FramingCamera.attach(@model.active_view)
+
+    # At Model root: nothing selected, all resolved Faces still framed.
+    root_result = PhComposer::API.view(:context => context, :name => "ph_composer.zones.faces.select",
+                                       :params => { "faces" => [ref_a, ref_b] })
+    assert_equal({ "found" => 2, "missing" => 0 }, root_result.fetch("value"))
+    assert_empty @model.selection.to_a
+    assert_in_delta 1.0, view.camera.target.x, 1e-6
+
+    # With zone_b open: zone_a and the closed nested Group are excluded; faces.selection succeeds.
+    @model.active_path = [building, zone_b]
+    zone_result = PhComposer::API.view(:context => context, :name => "ph_composer.zones.faces.select",
+                                       :params => { "faces" => [ref_a, ref_b, ref_nested] })
+    assert_equal({ "found" => 3, "missing" => 0 }, zone_result.fetch("value"))
+    assert_equal [face_b], @model.selection.to_a
+    read = PhComposer::API.query(:context => context, :name => "ph_composer.zones.faces.selection")
+    assert_equal [ref_b], read.dig("value", "faces")
+
+    # Opening the nested child Group selects only the nested Face.
+    @model.active_path = [building, zone_b, nested]
+    PhComposer::API.view(:context => context, :name => "ph_composer.zones.faces.select",
+                         :params => { "faces" => [ref_b, ref_nested] })
+    assert_equal [nested_face], @model.selection.to_a
+    refute_includes @model.selection.to_a, face_a
+    assert_equal [ref_nested],
+                 PhComposer::API.query(:context => context, :name => "ph_composer.zones.faces.selection")
+                                .dig("value", "faces")
+  end
+
+  def test_in_active_context_distinguishes_shared_component_occurrences
+    zone(1_350, 1)
+    zone_ref = list_faces.first.fetch("reference")
+    shared_face = Sketchup::Face.new(1_355, {}, :points => triangle(0))
+    definition = Sketchup::ComponentDefinition.new(Sketchup::Entities.new([shared_face]))
+    first_instance = @zone_group.entities.add_instance(definition, Geom::Transformation.new)
+    second_instance = @zone_group.entities.add_instance(definition, Geom::Transformation.translation([10, 0, 0]))
+    @model.active_path = [building, @zone_group, first_instance]
+    scope = PhComposer::Scope.active(@model)
+    index = PhComposer::Zones::Index.new(scope)
+    shared_refs = [first_instance, second_instance].map do |instance|
+      { "zone_id" => zone_ref.fetch("zone_id"), "zone_path" => zone_ref.fetch("zone_path"),
+        "entity_path" => [instance.persistent_id, shared_face.persistent_id], "entity_id" => nil }
+    end
+    resolved = shared_refs.map do |reference|
+      PhComposer::Zones::Occurrences.resolve_face(scope, reference, :allow_unassigned => true, :index => index)
+    end
+    filtered = PhComposer::Zones::Faces::Locate.in_active_context(@model, resolved)
+    assert_equal 1, filtered.length
+    assert_equal [first_instance.persistent_id, shared_face.persistent_id], filtered.first.path
   end
 
   # The secondary panel palette sets a field and gives the tool the viewport without writing.

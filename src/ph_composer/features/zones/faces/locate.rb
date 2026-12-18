@@ -48,18 +48,31 @@ module PhComposer
           found
         end
 
-        # Whether SketchUp shows a selection made outside the active edit context is not measured, and
-        # the host gate asks it (tools/examples/authoring/classify_tool_walkthrough.rb). Select does
-        # not open the context itself: changing `active_path` advances the session revision
-        # (context/CONTRACTS.md, "Revisions, transactions and host execution") and would cancel a
-        # pending gesture, which is too much for a read.
+        # SketchUp 26.1.188's Selection#add adds out-of-context Faces to Model#selection without
+        # highlighting them, which breaks ph_composer.zones.faces.selection (context/SKETCHUP_HOST_BEHAVIOR.md).
+        # Select filters to occurrences in the active edit context, frames all resolved Faces, and does not
+        # change active_path: changing it advances the session revision (context/CONTRACTS.md, "Revisions,
+        # transactions and host execution") and would cancel a pending gesture, which is too much for a read.
         def select(session, references)
-          found = resolve(session.model, references)
-          selection = session.model.selection
+          model = session.model
+          found = resolve(model, references)
+          selectable = in_active_context(model, found)
+          selection = model.selection
           selection.clear
-          selection.add(found.map(&:entity)) unless found.empty?
-          zoom(session.model, found)
+          selection.add(selectable.map(&:entity).uniq) unless selectable.empty?
+          zoom(model, found)
           found
+        end
+
+        def in_active_context(model, occurrences)
+          return [] if occurrences.empty?
+
+          active_path = Array(model.active_path).map(&:persistent_id)
+          active_entities = EditContext.entities(model).to_a.to_h { |entity| [entity.persistent_id, entity] }
+          occurrences.select do |occurrence|
+            (occurrence.zone.path + occurrence.path)[0...-1] == active_path &&
+              active_entities[occurrence.entity.persistent_id] == occurrence.entity
+          end
         end
 
         def resolve(model, references)
