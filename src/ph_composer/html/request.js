@@ -1,3 +1,4 @@
+// @ts-check
 /* The one way a panel view sends a registered action and recognises its result.
 
    The panel keeps a single correlated result slot (`state.ui.actionResult`, set by panel.js only for the
@@ -35,33 +36,75 @@ PhComposerUI.define("request", [], function () {
      this warning rather than the answer. A starting default, not a measured bound. */
   var RECOVERY_MS = 20000;
   var ABANDONED = "PH-Composer stopped waiting for this, so its result is not known. Check it before trying again.";
+  /** @type {Array<(channel: PanelRequestChannel) => void>} */
   var listeners = [];
+  /** @type {Record<string, { slot: keyof PanelUIState, keyed: boolean }>} */
   var SLOTS = { "action.invoke": { slot: "actionResult", keyed: false },
     "view.invoke": { slot: "viewResults", keyed: true }, "query.invoke": { slot: "queryResults", keyed: true },
     "setup.invoke": { slot: "setupResults", keyed: true },
     "file_export.invoke": { slot: "fileExportResults", keyed: true } };
 
-  function Channel(session, send, label, message) {
+  /** @class */
+  var Channel = (function () {
+    /**
+     * @this {PanelRequestChannel}
+     * @param {string | null} session
+     * @param {PanelLooseSendFn} send
+     * @param {string} label
+     * @param {string=} message
+     */
+    function Channel(session, send, label, message) {
     this.session = session; this.transport = send; this.label = label;
     this.message = message || "action.invoke";
     var carried = SLOTS[this.message];
     if (!carried) throw new Error("request channel does not carry \"" + this.message + "\"");
     this.slot = carried.slot; this.keyed = carried.keyed;
-    this.pending = null; this.action = null; this.handlers = null; this.timer = null; this.unconfirmed = false;
-  }
+    /** @type {string | null} */
+    this.pending = null;
+    /** @type {string | null} */
+    this.action = null;
+    /** @type {PanelRequestHandlers | null} */
+    this.handlers = null;
+    /** @type {number | null} */
+    this.timer = null;
+    this.unconfirmed = false;
+      /** @type {PanelRequestResultPayload | null} */
+      this.abandoned = null;
+    }
+    /** @type {new (s: string | null, tx: PanelLooseSendFn, l: string, m?: string) => PanelRequestChannel} */
+    var TypedChannel = /** @type {any} */ (Channel);
+    return TypedChannel;
+  })();
+  /** @param {string=} label */
   Channel.prototype.nextId = function (label) {
     return this.session + ":" + (label || this.label) + ":" + (++sequence);
   };
+  /**
+   * @param {string} id
+   * @param {string} action
+   * @param {Record<string, any>=} params
+   */
   Channel.prototype.dispatch = function (id, action, params) {
     this.transport(this.message, { request_id: id, session: this.session, name: action, params: params || {} });
     return id;
   };
+  /**
+   * @param {string} action
+   * @param {Record<string, any>=} params
+   * @param {string=} label
+   */
   Channel.prototype.send = function (action, params, label) {
     return this.dispatch(this.nextId(label), action, params);
   };
   /* Sends unless a request is pending; returns the new id, or false when busy. `handlers.label` overrides the
      channel label; `onDone(outcome)` and `onFail(outcome)` run from consume. The request is pending before it
      leaves, so a host that answers at once is still recognised. */
+  /**
+   * @param {string} action
+   * @param {Record<string, any>=} params
+   * @param {PanelRequestHandlers=} handlers
+   * @returns {string | false}
+   */
   Channel.prototype.run = function (action, params, handlers) {
     if (this.pending) return false;
     this.handlers = handlers || null; this.action = action;
@@ -98,17 +141,27 @@ PhComposerUI.define("request", [], function () {
     return true;
   };
   Channel.prototype.busy = function () { return Boolean(this.pending); };
+  /**
+   * @param {PanelRequestResultPayload | null | undefined} result
+   * @param {string | null=} id
+   */
   Channel.prototype.matches = function (result, id) {
     var expected = arguments.length > 1 ? id : this.pending;
     return Boolean(expected && result && result.request_id === expected && result.session === this.session);
   };
   /* The pending request's outcome, if this state carries its result: clears pending, runs the handler, and
      returns the outcome so the caller can use it for the rest of the render. Null otherwise. */
+  /**
+   * @this {PanelRequestChannel}
+   * @param {PanelState} state
+   * @returns {PanelOutcome | null}
+   */
   Channel.prototype.consume = function (state) {
-    var held = state && state.ui && state.ui[this.slot];
+    var held = /** @type {any} */ (state && state.ui && state.ui[this.slot]);
+    /** @type {PanelRequestResultPayload | null | undefined} */
     var result = this.abandoned || (this.keyed ? (held && this.pending && held[this.pending]) : held);
     var handlers = this.handlers, outcome;
-    if (!this.matches(result)) return null;
+    if (!this.matches(result) || !result) return null;
     outcome = result.outcome;
     this.reset();
     if (handlers && outcome.status === "completed" && handlers.onDone) handlers.onDone(outcome);

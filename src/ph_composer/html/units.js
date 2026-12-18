@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * The numerical unit core: one parser and one formatter for every quantity the panel shows.
  * Ported and extended from BLDGTYP's web application at revision c55b519b:
@@ -22,21 +23,44 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
   var parseLengthExpression = lengthExpression.parseLengthExpression,
     defaultLengthUnit = lengthExpression.defaultLengthUnit;
 
+  /**
+   * @param {any} definition
+   * @param {string} unitId
+   * @returns {string}
+   */
   function unitLabel(definition, unitId) {
     if (definition.length) return defaultLengthUnit({ defaultUnit: unitId });
     return (unitId === definition.ip.id ? definition.ip : definition.si).label;
   }
 
+  /**
+   * @param {any} definition
+   * @param {string} unitId
+   */
   function inputForm(definition, unitId) {
-    return (definition.forms || []).filter(function (entry) { return entry.id === unitId; })[0];
+    return (definition.forms || []).filter(/** @param {any} entry */ function (entry) {
+      return entry.id === unitId;
+    })[0];
   }
 
+  /**
+   * @param {any} form
+   * @param {any} definition
+   * @param {number} base
+   */
   function formValue(form, definition, base) {
     if (form.reciprocal) return form.reciprocal / base;
     if (form.factor) return base * form.factor;
     return baseToUnit(base, definition, form.id === definition.ip.id ? "IP" : "SI");
   }
 
+  /**
+   * @param {number} value
+   * @param {PanelUnitField} field
+   * @param {any} definition
+   * @param {{ defaultUnit?: string, numberFormat?: PanelUnitNumberFormat }} settings
+   * @returns {PanelUnitParseResult}
+   */
   function validate(value, field, definition, settings) {
     var label = String(field.label || titleCase(definition.label));
     var min = field.min !== undefined ? field.min : definition.min;
@@ -59,13 +83,23 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
     return { ok: true, value: isFinite(rounded) ? rounded : value };
   }
 
+  /**
+   * @param {string} trimmed
+   * @param {PanelUnitField} field
+   * @param {any} definition
+   * @param {{ defaultUnit?: string, numberFormat: PanelUnitNumberFormat }} settings
+   * @returns {PanelUnitParseResult}
+   */
   function parseValue(trimmed, field, definition, settings) {
     var match = /^([+\-]?[0-9.,’'   ]*(?:[eE][+\-]?\d+)?)(.*)$/.exec(trimmed);
-    var unitText = match[2].trim();
-    var parsed = match[1].trim() ?
-      parseRegionalNumber(match[1], settings.numberFormat) : { ok: false, code: "malformed" };
+    var unitText = match ? match[2].trim() : "";
+    var numericText = match ? match[1] : "";
+    var parsed = numericText.trim() ?
+      parseRegionalNumber(numericText, settings.numberFormat) :
+      /** @type {{ ok: false, code: string }} */ ({ ok: false, code: "malformed" });
     var unitId = settings.defaultUnit || definition.si.id;
     var info;
+    /** @type {"IP" | "SI"} */
     var system;
     var converting;
     if (!parsed.ok && parsed.code !== "malformed") return codeError(parsed.code, definition, settings);
@@ -89,6 +123,12 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
     return validate(unitToBase(parsed.value, definition, system), field, definition, settings);
   }
 
+  /**
+   * @param {string | null | undefined} text
+   * @param {PanelUnitField} field
+   * @param {{ defaultUnit?: string, numberFormat?: PanelUnitNumberFormat }=} context
+   * @returns {PanelUnitParseResult}
+   */
   function parse(text, field, context) {
     var definition = QUANTITIES[field.quantity];
     var options = context || {};
@@ -116,9 +156,16 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
       return unknownUnitError(parsed.data, definition);
     }
     if (parsed.error) return codeError(parsed.error, definition, settings);
-    return validate(fromBase(parsed.metres, field, definition), field, definition, settings);
+    return validate(fromBase(/** @type {number} */ (parsed.metres), field, definition), field, definition, settings);
   }
 
+  /**
+   * @param {number} value
+   * @param {number} digits
+   * @param {PanelUnitNumberFormat} format
+   * @param {boolean} grouping
+   * @returns {string}
+   */
   function roundedText(value, digits, format, grouping) {
     var parts = Math.abs(value).toFixed(digits).split(".");
     var integer = parts[0];
@@ -136,9 +183,15 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
     return (value < 0 ? "-" : "") + integer + (fraction ? format.decimal + fraction : "");
   }
 
+  /**
+   * @param {number} left
+   * @param {number} right
+   * @returns {number}
+   */
   function gcd(left, right) { while (right) { var next = left % right; left = right; right = next; } return left; }
 
   /* Whole inches and a reduced sixteenth, from an integer count of sixteenths: 104 is "6-1/2". */
+  /** @param {number} sixteenths */
   function inchText(sixteenths) {
     var whole = Math.floor(sixteenths / 16);
     var numerator = sixteenths % 16;
@@ -147,6 +200,13 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
     return (whole ? whole + "-" : "") + numerator / divisor + "/" + 16 / divisor;
   }
 
+  /**
+   * @param {number} inches
+   * @param {string} formatId
+   * @param {boolean} edit
+   * @param {PanelUnitNumberFormat} format
+   * @returns {string}
+   */
   function architectural(inches, formatId, edit, format) {
     var sign = inches < 0 ? "-" : "";
     var absolute = Math.abs(inches);
@@ -164,13 +224,22 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
     return sign + feet + "'" + (rest ? " " + inchText(rest) + "\"" : "");
   }
 
+  /**
+   * @param {any} value
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null | undefined} profile
+   * @param {PanelUnitFormatOptions=} options
+   * @param {boolean=} edit
+   * @returns {string}
+   */
   function render(value, field, profile, options, edit) {
     var definition = QUANTITIES[field.quantity];
-    var settings = profile || {};
+    var settings = /** @type {Partial<PanelUnitProfile>} */ (profile || {});
     var opts = options || {};
     var format = normalizeNumberFormat(settings.numberFormat);
+    /** @type {"IP" | "SI"} */
     var system = String(settings.system || "SI").toUpperCase() === "IP" ? "IP" : "SI";
-    var dimension = definition.length && DIMENSION_BY_ID[settings.dimensionFormat];
+    var dimension = definition.length && settings.dimensionFormat ? DIMENSION_BY_ID[settings.dimensionFormat] : null;
     var base;
     var converted;
     var text;
@@ -178,7 +247,9 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
     var digits;
     if (value === null || value === undefined || value === "") return "";
     base = toBase(Number(value), field, definition);
-    if (dimension && dimension.architectural) return architectural(base / METRES_PER_INCH, dimension.id, edit, format);
+    if (dimension && dimension.architectural) {
+      return architectural(base / METRES_PER_INCH, dimension.id, Boolean(edit), format);
+    }
     if (dimension) {
       return roundedText(base / LENGTH_UNITS[dimension.id].metres,
         edit ? dimension.editDigits : dimension.displayDigits, format, false) +
@@ -193,14 +264,33 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
     return edit || opts.showUnit === false || !label ? text : text + " " + label;
   }
 
+  /**
+   * @param {any} value
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} profile
+   * @param {PanelUnitFormatOptions=} options
+   */
   function format(value, field, profile, options) { return render(value, field, profile, options, false); }
+  /**
+   * @param {any} value
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} profile
+   * @param {PanelUnitFormatOptions=} options
+   */
   function formatEdit(value, field, profile, options) { return render(value, field, profile, options, true); }
   /* Edit text that reads back as exactly `value` in `settings`, with no more digits than that takes: what a copy
      puts on the clipboard and a refused draft gives back, where the display's rounding would change the value. A
      value no text reads back exactly (stored past the parser's nanounit) takes fifteen decimals, and a length in a
      dimension format takes that format's edit digits. */
+  /**
+   * @param {any} value
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} settings
+   * @param {PanelUnitFormatOptions=} options
+   * @returns {string}
+   */
   function formatExact(value, field, settings, options) {
-    var resolved = profile(field, settings), context = parseContext(field, resolved), text, read;
+    var resolved = profile(field, settings), context = parseContext(field, resolved), text = "", read;
     if (value === null || value === undefined || value === "") return "";
     for (var digits = 0; digits <= 15; digits += 1) {
       text = render(value, field, resolved, Object.assign({}, options, { precision: digits }), true);
@@ -213,31 +303,49 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
   /* Convert the preference-store shape into the stateless formatter/parser profile. A field that names
      a dimension scope (`field.scope`) takes that scope's remembered format, or the system's default format
      when the scope has none yet; the format applies to length quantities only. */
+  /**
+   * @param {PanelUnitField | null | undefined} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null | undefined} preferences
+   * @returns {PanelUnitProfile}
+   */
   function profile(field, preferences) {
     var current;
+    /** @type {"SI" | "IP"} */
     var system;
     var scope = field && field.scope;
     // An already resolved profile (a draft's start profile) is used as is.
-    if (preferences && preferences.system) return preferences;
+    if (preferences && "system" in preferences && preferences.system) return preferences;
     // peek() avoids cloning the stored profile once per formatted value in table loops.
-    current = preferences || (api.preferences && (api.preferences.peek || api.preferences.current)()) || {};
+    current = /** @type {Partial<PanelUnitPreferencesProfile>} */ (
+      preferences || (api.preferences && (api.preferences.peek || api.preferences.current)()) || {}
+    );
     system = current.unitSystem === "IP" ? "IP" : "SI";
+    var scoped = scope && current.dimensionFormats ? current.dimensionFormats[scope] : null;
     return {
       system: system,
       numberFormat: current.numberFormat,
-      dimensionFormat: scope ? ((current.dimensionFormats || {})[scope] || api.dimensionDefaults)[system] : undefined
+      dimensionFormat: scope ? ((scoped && scoped[system]) || api.dimensionDefaults[system]) : undefined
     };
   }
 
+  /**
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} settings
+   */
   function displayUnit(field, settings) {
     var definition = QUANTITIES[field.quantity];
     var resolved = profile(field, settings);
-    var dimension = definition && definition.length && DIMENSION_BY_ID[resolved.dimensionFormat];
+    var dimension = definition && definition.length && resolved.dimensionFormat ?
+      DIMENSION_BY_ID[resolved.dimensionFormat] : null;
     if (!definition) return "";
     if (dimension) return dimension.id;
     return (resolved.system === "IP" ? definition.ip : definition.si).label;
   }
 
+  /**
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} settings
+   */
   function parseContext(field, settings) {
     var definition = QUANTITIES[field.quantity];
     var resolved = profile(field, settings);
@@ -251,15 +359,25 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
 
   /* The datasheet forms a quantity can be entered in, in menu order, and the one offered first in a unit
      system. A quantity with one reading of its numbers has none. */
+  /** @param {PanelUnitField} field */
   function inputForms(field) {
     var definition = QUANTITIES[field.quantity];
     return definition && definition.forms ? definition.forms.slice() : [];
   }
+  /**
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} settings
+   */
   function defaultInputForm(field, settings) {
     var definition = QUANTITIES[field.quantity];
     return definition && definition.defaultForm ? definition.defaultForm[profile(field, settings).system] : null;
   }
 
+  /**
+   * @param {string} label
+   * @param {PanelUnitField} field
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} settings
+   */
   function header(label, field, settings) {
     var suffix = displayUnit(field, settings);
     return suffix ? label + " " + suffix : label;
@@ -267,18 +385,25 @@ PhComposerUI.define("units", ["length_expression", "unit_numbers", "unit_tables"
 
   /* Ruby keeps its legacy prose beside these presentation-only parts. Each quantity value is
      canonical SI and is formatted in the current panel profile here, never in Ruby. */
+  /**
+   * @param {PanelMessagePart[] | null | undefined} parts
+   * @param {string=} fallback
+   * @param {PanelUnitProfile | PanelUnitPreferencesProfile | null=} settings
+   * @returns {string}
+   */
   function formatParts(parts, fallback, settings) {
     if (!parts || !parts.length) return fallback === undefined ? "" : fallback;
     return parts.map(function (part) {
       var definition;
       if (part.text !== undefined) return String(part.text);
-      definition = QUANTITIES[part.quantity];
+      definition = part.quantity ? QUANTITIES[part.quantity] : null;
       if (!definition) return "";
-      var field = { quantity: part.quantity, unit: part.unit || definition.si.id };
+      var field = { quantity: /** @type {string} */ (part.quantity), unit: part.unit || definition.si.id };
       return format(part.value, field, profile(field, settings));
     }).join("");
   }
 
+  /** @type {PhComposerUITypedModules["units"]} */
   var api = {
     quantities: QUANTITIES,
     dimensionFormats: DIMENSION_FORMATS,

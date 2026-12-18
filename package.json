@@ -1,9 +1,10 @@
 {
   "name": "ph-composer-lint",
   "private": true,
-  "description": "Developer lint tooling for the HtmlDialog panel. The extension ships no JavaScript dependencies; nothing here is packaged into the RBZ.",
+  "description": "Developer lint and static type-check tooling for the HtmlDialog panel. The extension ships no JavaScript dependencies; nothing here is packaged into the RBZ.",
   "devDependencies": {
-    "eslint": "9.15.0"
+    "eslint": "9.15.0",
+    "typescript": "7.0.2"
   },
   "scripts": {
     "prepare": "git config --get core.hooksPath >/dev/null 2>&1 || git config core.hooksPath .githooks 2>/dev/null || true"

@@ -677,6 +677,10 @@ record table and inventory controls (`table.js`, `table.css`, `view_controls.js`
 panel components. The owning screen handles inline drafts.
 
 The panel targets Chromium 137 and ES2025 syntax. ESLint checks the syntax and the declared globals.
+`tsconfig.json` and `types/` (`types/panel-contracts.d.ts` and the manifest-generated
+`types/panel-modules.d.ts`) provide dev-only `tsc --noEmit` checking (`make typecheck-js`) over
+opted-in `// @ts-check` panel files and the Ruby-to-JS message boundary; nothing under `types/` or
+`node_modules/` enters `dist/ph_composer.rbz`.
 
 ### Panel interaction performance
 

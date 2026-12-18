@@ -39,6 +39,7 @@ JS_SUFFIXES = (".js", ".cjs", ".mjs")
 # `tools/panel_manifest.js` writes the module list and stylesheets into the panel pages, so any change
 # under the panel, a module, a stylesheet or a page, can leave them stale.
 PANEL_ROOT = "src/ph_composer/html/"
+TYPES_ROOT = "types/"
 # What the runtime manifest hashes: the panel pages and assets, the translation package, the pinned payload.
 RUNTIME_ROOTS = ("src/ph_composer/html/", "src/ph_composer/python/", "src/ph_composer/vendor/")
 # `make lint-citations` covers shipped code and tests.
@@ -51,6 +52,7 @@ PATH_UNLINTED = ("tests/", "tools/hostkit/tests/")
 PYTHON_CONFIG = ("pyproject.toml", "uv.lock", "Makefile")
 RUBY_CONFIG = (".rubocop.yml", "Gemfile", "Gemfile.lock", "Makefile")
 JS_CONFIG = ("eslint.config.js", "eslint.config.mjs", "package.json", "pnpm-lock.yaml", "Makefile")
+TS_CONFIG = ("tsconfig.json", "package.json", "pnpm-lock.yaml", "Makefile")
 CSS_CONFIG = ("tools/lint_css.js", "Makefile")
 
 SIGNOFF = re.compile(r"^Signed-off-by: .+ <[^<>@\s]+@[^<>\s]+>\s*$", re.MULTILINE)
@@ -93,6 +95,7 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
         p.startswith("src/ph_composer/features/") and p.endswith("/install.rb") for p in every
     )
     full_js = any(p in JS_CONFIG for p in every)
+    full_ts = any(p in TS_CONFIG for p in every) or any(p.startswith(TYPES_ROOT) for p in every)
     full_css = any(p in CSS_CONFIG for p in every)
     ruff = [p for p in present if p.endswith(".py") and _under(p, RUFF_ROOTS)]
     ruby = [p for p in present if p.endswith(".rb") and _under(p, RUBY_ROOTS)]
@@ -148,9 +151,19 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
     if full_css or css:
         css_args = ("lint-css",) if full_css else ("lint-css", f"CSS_LINT_ARGS={_make_words(css)}")
         checks.append(Check("css lint", css_args, "fix the CSS guardrail violation reported above"))
-    if any(p.startswith(PANEL_ROOT) for p in every):
+    if any(p.startswith(PANEL_ROOT) for p in every) or any(
+        p in ("types/panel-modules.d.ts", "tools/panel_manifest.js") for p in every
+    ):
         checks.append(
             Check("panel manifest", ("panel-manifest-check",), "make panel-manifest, then stage the rewritten pages")
+        )
+    if full_ts or any(p.startswith(PANEL_ROOT) and p.endswith(JS_SUFFIXES) for p in every):
+        checks.append(
+            Check(
+                "js types",
+                ("typecheck-js",),
+                "fix the TypeScript/JSDoc errors above (or run 'make panel-manifest' if types/ are stale)",
+            )
         )
     if any(_under(p, RUNTIME_ROOTS) for p in every):
         checks.append(

@@ -52,8 +52,7 @@ their source. Run `uv run --group phx pytest tests/python` for the PHX round tri
 Shades and a Zone left out of every Building Segment as an Attached zone. Keep the location of any licensed files in a gitignored
 `_private/` manifest, never in a tracked file.
 
-The lint tools are RuboCop, ESLint and Ruff. Install the project's dependencies if lint reports a
-skip. `make lint-ruby` and the pre-commit hook enforce `.rubocop.yml` (`Layout/*`, high-signal
+The lint tools are RuboCop, ESLint, TypeScript (`tsc`), and Ruff. Install the project's dependencies with `bundle install` and `pnpm install --frozen-lockfile` if lint or type-checking reports a skip. `make lint-ruby` and the pre-commit hook enforce `.rubocop.yml` (`Layout/*`, high-signal
 correctness `Lint/*` cops, `Lint/RedundantCopDisableDirective`, and `Security/*` cops across `src/`,
 `tests/` and `tools/`). `make lint-architecture` (`tools/lint_architecture.rb`, also run by
 `staged_checks.py` on staged `src/ph_composer/**/*.rb` files and whole-tree on `install.rb` or
@@ -62,8 +61,10 @@ correctness `Lint/*` cops, `Lint/RedundantCopDisableDirective`, and `Security/*`
 ESLint (bug-catching rules, `NodeList.forEach` ban, `alert`/`confirm`/`prompt` ban, `sketchup` bridge
 isolation, `.innerHTML` and feature-timer guards, and unused `eslint-disable` refusal). `make lint-css`
 (`tools/lint_css.js`, also run by `staged_checks.py` on panel CSS changes) enforces the rounded-border
-invariant and raw hex color budgets. `make panel-manifest-check` verifies page script lists and enforces
-JS module-graph layer and cross-feature boundaries. `make lint-citations` checks that shipped code and
+invariant and raw hex color budgets. `make panel-manifest-check` verifies page script lists,
+regenerates/checks `types/panel-modules.d.ts`, and enforces JS module-graph layer and cross-feature
+boundaries. `make typecheck-js` runs dev-only `tsc --noEmit` over `tsconfig.json`, `types/*.d.ts`,
+and panel JS files opted in with `// @ts-check`. `make lint-citations` checks that shipped code and
 tests cite durable engineering
 contracts. `make lint-paths` checks tracked files for personal home paths, with exceptions for synthetic
 test paths. Write `~` or `<repo>` in public instructions.

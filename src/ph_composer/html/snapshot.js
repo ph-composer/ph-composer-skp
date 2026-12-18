@@ -1,3 +1,4 @@
+// @ts-check
 /* Reads the panel state a render receives: the host's snapshot plus panel.js's `ui` slot. One place knows
    the snapshot's shape, that a section may be absent, and that each section is the outcome of its
    registered query (a refused or failed section carries its message instead of a value).
@@ -8,38 +9,66 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
   "use strict";
 
   /* A section's outcome as the host sent it, or null when the snapshot has none. */
-  function section(state, name) { return (((state || {}).sections || {})[name]) || null; }
+  /**
+   * @param {PanelState | null | undefined} state
+   * @param {string} name
+   * @returns {PanelOutcome | null}
+   */
+  function section(state, name) { return (state && state.sections && state.sections[name]) || null; }
   /* A section's value when its query completed, or null. */
+  /**
+   * @param {PanelState | null | undefined} state
+   * @param {string} name
+   */
   function value(state, name) {
     var outcome = section(state, name);
     return outcome && outcome.status === "completed" ? outcome.value : null;
   }
 
   /* An authoritative refresh can advance the read stamp while keeping the same completed value. */
+  /**
+   * @param {PanelState | null | undefined} previous
+   * @param {PanelState | null | undefined} current
+   * @param {string} name
+   */
   function keepsValue(previous, current, name) {
     var before = section(previous, name), after = section(current, name);
-    return before === after || (before && after && before.status === "completed" && after.status === "completed" &&
-      before.value === after.value);
+    return before === after || Boolean(before && after && before.status === "completed" &&
+      after.status === "completed" && before.value === after.value);
   }
   /* The one correlated action result panel.js keeps for the shown Model session. */
-  function actionResult(state) { return ((state || {}).ui || {}).actionResult; }
+  /** @param {PanelState | null | undefined} state */
+  function actionResult(state) { return state && state.ui ? state.ui.actionResult : undefined; }
 
   /* The host may send a user-facing line twice: prose, and the same text as parts whose numbers the panel
      formats in the display units. The parts win; the prose is the fallback. */
+  /**
+   * @param {{ message_parts?: PanelMessagePart[], message?: string }} item
+   * @param {string=} fallback
+   */
   function message(item, fallback) { return units.formatParts(item.message_parts, item.message || fallback); }
 
   /* Apply only to the exact base chosen by the reducer. Leave that base untouched if any splice
      cannot be applied. Renderers still see complete section outcomes. */
+  /**
+   * @param {Record<string, PanelOutcome>} previous
+   * @param {Record<string, PanelOutcome>} changed
+   * @param {Record<string, PanelRowSplice>=} splices
+   * @param {number=} revision
+   * @returns {Record<string, PanelOutcome> | null}
+   */
   function applySectionChanges(previous, changed, splices, revision) {
+    /** @type {Record<string, PanelOutcome>} */
     var sections = Object.assign(Object.create(null), previous, changed);
     if (revision === undefined) return splices === undefined ? sections : null;
     if (splices !== undefined && (!splices || typeof splices !== "object" || Array.isArray(splices))) return null;
-    var names = Object.keys(splices || {});
+    var spliceMap = splices || {};
+    var names = Object.keys(spliceMap);
     for (var index = 0; index < names.length; index += 1) {
       var name = names[index];
       if (!Object.prototype.hasOwnProperty.call(previous, name) ||
           Object.prototype.hasOwnProperty.call(changed, name)) return null;
-      var outcome = spliceRows(previous[name], splices[name]);
+      var outcome = spliceRows(previous[name], spliceMap[name]);
       if (!outcome) return null;
       sections[name] = outcome;
     }
@@ -56,6 +85,11 @@ PhComposerUI.define("snapshot", ["units"], function (units) {
     return sections;
   }
 
+  /**
+   * @param {PanelOutcome} outcome
+   * @param {PanelRowSplice} splice
+   * @returns {PanelOutcome | null}
+   */
   function spliceRows(outcome, splice) {
     if (!outcome || outcome.status !== "completed" || !outcome.value || !splice ||
         typeof splice.field !== "string" || !Object.prototype.hasOwnProperty.call(outcome.value, splice.field)) {

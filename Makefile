@@ -1,5 +1,5 @@
 .PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
-        panel-manifest panel-manifest-check ui-preview ui-deps ui-checks ui-gallery mockup-new rbz rbz-check install clean bridge-install \
+        panel-manifest panel-manifest-check typecheck-js ui-preview ui-deps ui-checks ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check phase-one-proof \
         hooks hooks-auto help help-check
 
@@ -42,8 +42,10 @@ IN_WORKTREE := 1
 MAIN_CHECKOUT := $(shell git worktree list --porcelain | sed -n '1s/^worktree //p')
 export BUNDLE_GEMFILE := $(MAIN_CHECKOUT)/Gemfile
 ESLINT := $(MAIN_CHECKOUT)/node_modules/.bin/eslint
+TSC := $(MAIN_CHECKOUT)/node_modules/.bin/tsc
 else
 ESLINT := node_modules/.bin/eslint
+TSC := node_modules/.bin/tsc
 endif
 SKETCHUP_VERSION ?= 2026
 
@@ -52,7 +54,7 @@ SKETCHUP_VERSION ?= 2026
 ci:
 	@python3 tools/gate_lock.py $(MAKE) --no-print-directory ci-run
 
-ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check help-check runtime-check runtime-pin-check \
+ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check typecheck-js help-check runtime-check runtime-pin-check \
     hostkit-test python-check rbz rbz-check
 
 # Local check for prose, planning and skill commits. Changes to code or generated docs
@@ -203,6 +205,16 @@ panel-manifest:
 
 panel-manifest-check:
 	@node tools/panel_manifest.js
+
+# Dev-only TypeScript `checkJs` + JSDoc check over opted-in panel files and generated module types.
+typecheck-js:
+	@if [ -x "$(TSC)" ]; then \
+	  "$(TSC)" -p tsconfig.json --noEmit; \
+	elif [ -n "$(IN_WORKTREE)" ]; then \
+	  echo "typecheck-js: tsc not found in the main checkout's node_modules (run 'pnpm install' there)"; exit 1; \
+	else \
+	  echo "typecheck-js: skipped, typescript is not installed (run 'pnpm install')"; \
+	fi
 
 # The offline help page the extension ships is generated from docs/HELP.md (tools/help/help_page.py).
 help:

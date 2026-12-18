@@ -65,6 +65,20 @@ class PanelMessagesTest < PhComposerTestCase
     assert_raises(ArgumentError) { Messages.script("action.invoke", {}) }
   end
 
+  def test_typescript_panel_contracts_match_panel_messages
+    contracts = File.read(File.expand_path("../types/panel-contracts.d.ts", __dir__))
+    named_payloads = {
+      "PanelSnapshotPayload" => parse_ts_interface_keys(contracts, "PanelSnapshotPayload"),
+      "PanelDeltaPayload" => parse_ts_interface_keys(contracts, "PanelDeltaPayload"),
+      "PanelRequestResultPayload" => parse_ts_interface_keys(contracts, "PanelRequestResultPayload")
+    }
+    ts_inbound = parse_ts_message_map(contracts, "PanelInboundMessages", named_payloads)
+    ts_outbound = parse_ts_message_map(contracts, "PanelOutboundMessages", named_payloads)
+
+    assert_equal Messages::INBOUND.transform_values(&:sort), ts_inbound.transform_values(&:sort)
+    assert_equal Messages::OUTBOUND.transform_values(&:sort), ts_outbound.transform_values(&:sort)
+  end
+
   def test_resync_accepts_explicit_empty_and_model_bases_and_refuses_invalid_ones
     encode = ->(payload) { JSON.generate("type" => "panel.resync", "payload" => payload) }
     [{ "session" => nil, "base_sequence" => 0 }, { "session" => "session", "base_sequence" => 12 }].each do |payload|
@@ -99,5 +113,46 @@ class PanelMessagesTest < PhComposerTestCase
       path.match?(%r{/html/(runtime|agent_access|support)/})
     end
     panel_files.sort.map { |path| File.read(path) }
+  end
+
+  def parse_ts_interface_keys(source, name)
+    body = extract_ts_block(source, "interface #{name}")
+    body.lines.filter_map do |line|
+      match = line.match(/^\s{2}([a-z_]+)\??:/)
+      match && match[1]
+    end
+  end
+
+  def parse_ts_message_map(source, name, named_payloads)
+    body = extract_ts_block(source, "interface #{name}")
+    entries = {}
+    body.scan(/^\s{2}"([a-z_.]+)":\s*(\{.*?^\s{2}\}|[A-Za-z0-9_<>,\s]+);/m) do |type, spec|
+      entries[type] = if spec.start_with?("{")
+                        spec.lines.filter_map { |line| line[/^\s{4}([a-z_]+)\??:/, 1] }
+                      elsif spec.strip == "Record<string, never>"
+                        []
+                      else
+                        named_payloads.fetch(spec.strip)
+                      end
+    end
+    entries
+  end
+
+  def extract_ts_block(source, header)
+    start = source.index("#{header} {")
+    raise "Missing TypeScript interface #{header}" unless start
+
+    depth = 0
+    cursor = source.index("{", start)
+    while cursor < source.length
+      case source[cursor]
+      when "{" then depth += 1
+      when "}"
+        depth -= 1
+        return source[source.index("{", start) + 1...cursor] if depth.zero?
+      end
+      cursor += 1
+    end
+    raise "Unterminated TypeScript interface #{header}"
   end
 end

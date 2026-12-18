@@ -1,3 +1,4 @@
+// @ts-check
 /* The panel page's one state and its message loop. The host sends the shown Model's snapshot, action
  * results, preference results and notices; a reducer folds each into the state and, when the state or the
  * display profile moved, every registered section re-renders from it. Presentation-only changes (the active
@@ -14,23 +15,46 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   function (preferences, ui, tableViews, request, snapshot, feedback) {
   "use strict";
 
+  /**
+   * @type {Array<{
+   *   name: string, render: (root: HTMLElement, state: PanelState, send: PanelLooseSendFn) => void,
+   *   pane: string, region: string, when?: (state: PanelState) => boolean | "hold", tier?: string,
+   *   order: number, onNavigate?: (root: HTMLElement, intent: Record<string, any>) => void,
+   *   withoutModel: boolean, registered: number
+   * }>}
+   */
   var sections = [];
+  /** @type {Record<string, { guard: (tab: string) => string | null, refused?: () => void }>} */
   var navigationGuards = {};
   var DEFAULT_ORDER = 100;
   var state = initialState();
   var preferenceSequence = 0;
   // Preference choices the host has not confirmed yet, by name. Bookkeeping, not shown state: confirming one
   // changes nothing on screen unless the display profile moves.
+  /**
+   * @type {Record<string, {
+   *   requestId: string, key: string, value: string,
+   *   extra: { scope?: string, system?: string }, previous: string | null
+   * }>}
+   */
   var pendingPreferences = {};
+  /** @type {PanelFloatingNoticeElement | null} */
   var notice = null;
+  /** @type {PanelNoticeState | null} */
   var shownNotice = null;
+  /** @type {number | null} */
   var snapshotResyncAt = null;
   var snapshotResyncThrough = 0;
+  /** @type {Map<string, any>} */
   var heldResults = new Map();
+  /** @type {string | undefined} */
   var lastVisibility;
+  /** @type {PhComposerUITypedModules["panel"]} */
   var api;
+  /** @type {InstanceType<PhComposerUITypedModules["feedback"]["FeedbackDialog"]> | undefined} */
   var feedbackDialog;
 
+  /** @type {Record<string, (previous: PanelState, payload: any) => PanelState>} */
   var HANDLERS = {
     "panel.snapshot": reduceSnapshot,
     "panel.delta": reduceDelta,
@@ -48,6 +72,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   };
 
   // Feedback belongs to the panel window, independent of Model publication.
+  /** @type {Record<string, (payload: any) => void>} */
   var SHELL_HANDLERS = {
     "feedback.open": function (payload) { openFeedback(payload.incident); },
     "feedback.context": function (payload) { if (feedbackDialog) feedbackDialog.context(payload); },
@@ -57,40 +82,61 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     }
   };
 
+  /** @returns {PanelState} */
   function initialState() {
     return { session: null, revision: null, sections: {},
       ui: { activeTab: "overview", actionResult: null, viewResults: {}, setupResults: {}, queryResults: {},
         fileExportResults: {}, exportResult: null, notice: null } };
   }
 
+  /**
+   * @template {Record<string, any>} T
+   * @param {T | null | undefined} object
+   * @returns {T}
+   */
   function copy(object) {
+    /** @type {Record<string, any>} */
     var result = {};
-    Object.keys(object || {}).forEach(function (key) { result[key] = object[key]; });
-    return result;
+    Object.keys(object || {}).forEach(function (key) { result[key] = /** @type {any} */ (object)[key]; });
+    return /** @type {T} */ (result);
   }
 
+  /**
+   * @param {PanelState} previous
+   * @param {Partial<PanelUIState>} changes
+   * @returns {PanelState}
+   */
   function withUI(previous, changes) {
     var result = copy(previous);
     result.ui = copy(previous.ui);
-    Object.keys(changes).forEach(function (key) { result.ui[key] = changes[key]; });
+    Object.keys(changes).forEach(function (key) {
+      /** @type {Record<string, any>} */ (result.ui)[key] = /** @type {Record<string, any>} */ (changes)[key];
+    });
     return result;
   }
 
+  /** @param {any} value */
   function presentationSequence(value) { return Number.isSafeInteger(value) && value > 0; }
 
   /* A snapshot for another Model drops the previous Model's result and notice; the tab stays. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelSnapshotPayload} payload
+   * @returns {PanelState}
+   */
   function reduceSnapshot(previous, payload) {
     var sequence = payload.presentation_sequence, published = presentationSequence(previous.presentation_sequence);
     if (sequence !== undefined && !presentationSequence(sequence)) return previous;
     // The offline preview can still supply an unsequenced initial snapshot.
-    if (published && (sequence === undefined || sequence <= previous.presentation_sequence)) return previous;
+    if (published && (sequence === undefined ||
+      sequence <= /** @type {number} */ (previous.presentation_sequence))) return previous;
     if (!completesRecovery(previous, payload)) return previous;
     if ((sequence || 0) >= snapshotResyncThrough) {
       snapshotResyncAt = null;
       snapshotResyncThrough = 0;
     }
-    var next = copy(payload);
-    next.ui = copy(previous.ui);
+    /** @type {PanelState} */
+    var next = Object.assign({}, payload, { ui: copy(previous.ui) });
     if (previous.session !== next.session) {
       next.ui.actionResult = null;
       next.ui.viewResults = {};
@@ -108,6 +154,11 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* A delta applies only on the publication it extends. The displayed state stays usable while a
      replacement is queued. Further activity can retry an unanswered request after the recovery interval. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelDeltaPayload} payload
+   * @returns {PanelState}
+   */
   function reduceDelta(previous, payload) {
     var base = payload.base_sequence, sequence = payload.presentation_sequence;
     var published = previous.presentation_sequence || 0;
@@ -116,7 +167,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
         sequence !== base + 1 || sequence <= published) return previous;
     var sameSession = payload.session === previous.session;
     if (!Number.isSafeInteger(payload.revision) || payload.revision < 0 ||
-        (sameSession && payload.revision < previous.revision) ||
+        (sameSession && previous.revision !== null && payload.revision < previous.revision) ||
         !Array.isArray(payload.edit_path) || !payload.sections ||
         typeof payload.sections !== "object" || Array.isArray(payload.sections)) return previous;
     // Another Model needs an intervening replacement. Its forward base can show that replacement was lost.
@@ -149,6 +200,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     send("panel.resync", { session: state.session, base_sequence: state.presentation_sequence || 0 });
   }
 
+  /**
+   * @param {PanelState} previous
+   * @param {PanelSnapshotPayload} payload
+   */
   function completesRecovery(previous, payload) {
     if (!heldResults.size || payload.session !== previous.session) return true;
     return !Object.values(payload.sections || {}).some(function (outcome) {
@@ -158,6 +213,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   // The result names the publication it follows. A same-revision delta can be lost too.
   var COMMAND_RESULTS = ["action.result", "view.result", "setup.result"], MAX_HELD_RESULTS = 64;
+  /**
+   * @param {{ type: string, payload?: any }} envelope
+   * @param {any} payload
+   */
   function holdResult(envelope, payload) {
     var sequence = payload.presentation_sequence;
     if (COMMAND_RESULTS.indexOf(envelope.type) < 0 || !presentationSequence(sequence) ||
@@ -165,7 +224,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     if (snapshotResyncAt === null && sequence <= (state.presentation_sequence || 0)) return false;
 
     heldResults.set(envelope.type + ":" + payload.request_id, envelope);
-    if (heldResults.size > MAX_HELD_RESULTS) heldResults.delete(heldResults.keys().next().value);
+    if (heldResults.size > MAX_HELD_RESULTS) {
+      var oldest = heldResults.keys().next().value;
+      if (oldest !== undefined) heldResults.delete(oldest);
+    }
     snapshotResyncThrough = Math.max(snapshotResyncThrough, sequence);
     markSnapshotResync();
     return true;
@@ -175,7 +237,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     heldResults.forEach(function (envelope, key) {
       if (envelope.payload.session !== state.session) {
         heldResults.delete(key);
-      } else if (snapshotResyncAt === null && envelope.payload.presentation_sequence <= state.presentation_sequence) {
+      } else if (snapshotResyncAt === null &&
+        envelope.payload.presentation_sequence <= (state.presentation_sequence || 0)) {
         heldResults.delete(key);
         receive(envelope);
       }
@@ -184,8 +247,14 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* The owning view reads the outcome; a refusal or failure also stays on screen as a warning until the
      user dismisses it (context/CONTRACTS.md, "Public interface": the client shows the message). */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelRequestResultPayload} payload
+   * @returns {PanelState}
+   */
   function reduceActionResult(previous, payload) {
-    var outcome = payload.outcome || {};
+    var outcome = payload.outcome || /** @type {PanelOutcome} */ ({});
+    /** @type {Partial<PanelUIState>} */
     var changes = { actionResult: payload };
     if (payload.session !== previous.session) return previous;
     if (outcome.status !== "completed") {
@@ -198,6 +267,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* A failure's notice names the kind of error and the log's reference, so it can be quoted. The error's
      own message stays in the log. */
+  /**
+   * @param {PanelOutcome} outcome
+   * @param {string} words
+   */
   function failureWords(outcome, words) {
     var detail = outcome.detail || {}, text = words;
     if (outcome.status !== "failed") return text;
@@ -207,6 +280,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   }
 
   /* An unexpected failure carries the log's incident reference; Get help opens Help & Diagnostics at it. */
+  /**
+   * @param {PanelOutcome} outcome
+   * @returns {PanelNoticeAction | null}
+   */
   function helpFor(outcome) {
     var incident = outcome.detail && outcome.detail.incident;
     if (typeof incident !== "string") return null;
@@ -217,8 +294,14 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      about the view, never about an edit the user should check. Results are kept by request id, because
      several views send them independently; the oldest are dropped once the page is clearly done with
      them, which is a bound on the map rather than a promise about any one entry. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelRequestResultPayload} payload
+   * @returns {PanelState}
+   */
   function reduceViewResult(previous, payload) {
-    var outcome = payload.outcome || {};
+    var outcome = payload.outcome || /** @type {PanelOutcome} */ ({});
+    /** @type {Partial<PanelUIState>} */
     var changes = { viewResults: recentResults(previous.ui.viewResults, payload) };
     if (payload.session !== previous.session) return previous;
     if (outcome.status !== "completed") {
@@ -229,28 +312,48 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   }
 
   /* Session and machine setup answers the view that asked, which shows its own refusal. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelRequestResultPayload} payload
+   */
   function reduceSetupResult(previous, payload) {
     if (payload.session !== previous.session) return previous;
     return withUI(previous, { setupResults: recentResults(previous.ui.setupResults, payload) });
   }
 
   /* Reads answer their owner without republishing a snapshot or changing the Model. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelRequestResultPayload} payload
+   */
   function reduceQueryResult(previous, payload) {
     if (payload.session !== previous.session) return previous;
     return withUI(previous, { queryResults: recentResults(previous.ui.queryResults, payload) });
   }
 
+  /**
+   * @param {PanelState} previous
+   * @param {PanelRequestResultPayload} payload
+   */
   function reduceFileExportResult(previous, payload) {
     if (payload.session !== previous.session) return previous;
     return withUI(previous, { fileExportResults: recentResults(previous.ui.fileExportResults, payload) });
   }
 
   /* The Setup view's entries (sections/setup.js): machine setup, the same whichever Model is shown. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelOutboundMessages["panel.setup"]} payload
+   */
   function reduceSetupEntries(previous, payload) {
     return withUI(previous, { setupEntries: payload.entries || [] });
   }
 
   /* The Export pane reads it; Export writes nothing to the Model, so no notice is raised. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelRequestResultPayload} payload
+   */
   function reduceExportResult(previous, payload) {
     if (payload.session !== previous.session) return previous;
     return withUI(previous, { exportResult: payload });
@@ -258,6 +361,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* A confirmation leaves the state as it was: it shows only if the host's stored preferences move the display
      profile (receive). A refusal or failure restores the previous value and says why. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelOutboundMessages["preferences.result"]} payload
+   */
   function reducePreferenceResult(previous, payload) {
     var name = Object.keys(pendingPreferences).filter(function (key) {
       return pendingPreferences[key].requestId === payload.request_id;
@@ -268,21 +375,34 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     delete pendingPreferences[name];
     preferences.replace(payload.preferences, pendingPreferences);
     if (payload.status === "completed") return previous;
-    preferences.set(item.key, item.previous, item.extra);
+    if (item.previous !== null) preferences.set(item.key, item.previous, item.extra);
     return withUI(previous, { notice: { message: payload.message || "The display preference could not be saved.",
       tone: "error" } });
   }
 
+  /**
+   * @param {PanelState} previous
+   * @param {PanelOutboundMessages["panel.notice"]} payload
+   */
   function reduceNotice(previous, payload) {
     if (payload.session !== previous.session) return previous;
     return withUI(previous, { notice: { message: payload.message, tone: payload.tone || "info" } });
   }
 
+  /**
+   * @param {PanelState} previous
+   * @param {PanelOutboundMessages["panel.failure"]} payload
+   */
   function reduceFailure(previous, payload) {
     return withUI(previous, { notice: { message: payload.message || "The panel request failed.", tone: "error" } });
   }
 
   var MAX_VIEW_RESULTS = 8;
+  /**
+   * @param {Record<string, PanelRequestResultPayload>} previous
+   * @param {PanelRequestResultPayload} payload
+   * @returns {Record<string, PanelRequestResultPayload>}
+   */
   function recentResults(previous, payload) {
     var kept = copy(previous), ids = Object.keys(kept);
     kept[payload.request_id] = payload;
@@ -292,6 +412,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* A message that leaves the state and the display profile as they were has nothing to show, so it renders
      nothing: a confirmed preference, a result for another Model. */
+  /** @param {PanelOutboundEnvelope} envelope */
   function receive(envelope) {
     var handler = envelope && HANDLERS[envelope.type], payload = (envelope && envelope.payload) || {};
     var shellHandler = envelope && SHELL_HANDLERS[envelope.type];
@@ -314,6 +435,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      with an intent for it (Panel.open_at). The page finds the tab itself, so the host names none; a route for
      a Model this page does not show is dropped. Navigating moves the state itself, so the moved state is the
      answer. */
+  /**
+   * @param {PanelState} previous
+   * @param {PanelOutboundMessages["panel.navigate"]} payload
+   */
   function reduceNavigate(previous, payload) {
     var target = payload.session === previous.session && api.tabFor(payload.owner);
     if (target) navigate(target.tab, payload.intent || {});
@@ -322,6 +447,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* An unexpected failure from any request carries its incident reference. Views show their own refusals,
      so where the answer raised no notice of its own, one with Get help is added for the failure. */
+  /**
+   * @param {PanelState} before
+   * @param {any} payload
+   */
   function offerHelp(before, payload) {
     var outcome = payload.outcome, action;
     if (!outcome || outcome.status !== "failed" || payload.session !== state.session) return;
@@ -343,15 +472,23 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      record in hand, then ambient reference. `order` breaks a tie inside a tier. */
   var TIERS = ["tool", "selection", "record", "ambient"];
 
+  /**
+   * @param {string} paneName
+   * @param {string} name
+   * @returns {HTMLElement}
+   */
   function region(paneName, name) {
-    var pane = document.querySelector("[data-pane='" + paneName + "']");
-    var node, main;
+    var pane = /** @type {HTMLElement | null} */ (document.querySelector("[data-pane='" + paneName + "']"));
+    /** @type {HTMLElement | null} */
+    var node;
+    /** @type {HTMLElement | null} */
+    var main;
     if (!pane) throw new Error("no pane \"" + paneName + "\"");
     if (REGIONS.indexOf(name) < 0) throw new Error("no pane region \"" + name + "\"");
-    node = pane.querySelector("[data-phc-region='" + name + "']");
+    node = /** @type {HTMLElement | null} */ (pane.querySelector("[data-phc-region='" + name + "']"));
     if (node || name === "main" && !pane.querySelector("[data-phc-region]")) return node || pane;
     // The first region a pane asks for wraps what is already in it as `main`.
-    main = pane.querySelector("[data-phc-region='main']");
+    main = /** @type {HTMLElement | null} */ (pane.querySelector("[data-phc-region='main']"));
     if (!main) {
       main = ui.element("div", "phc-pane-main");
       main.setAttribute("data-phc-region", "main");
@@ -371,8 +508,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return node;
   }
 
+  /**
+   * @param {{ name: string, pane: string, region: string }} entry
+   * @returns {HTMLElement}
+   */
   function mount(entry) {
-    var root = document.querySelector("[data-section='" + entry.name + "']");
+    var root = /** @type {HTMLElement | null} */ (document.querySelector("[data-section='" + entry.name + "']"));
     if (root) return root;
     if (!document.querySelector("[data-pane='" + entry.pane + "']")) {
       throw new Error("panel section \"" + entry.name + "\" names no pane \"" + entry.pane + "\"");
@@ -389,6 +530,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      answer true, by tier and then order. `when` runs after every section has rendered, so it may read
      what its own render just worked out. If the section that had the focus is hidden, the focus moves
      to the one now shown. */
+  /** @param {{ name: string, when?: (state: PanelState) => boolean | "hold" }} entry */
   function wants(entry) {
     try { return entry.when ? entry.when(state) : true; } catch (error) {
       if (window.console) window.console.error("panel section \"" + entry.name + "\" failed its when", error);
@@ -396,6 +538,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     }
   }
 
+  /**
+   * @param {Node | null} root
+   * @param {Node | null} node
+   */
   function within(root, node) {
     for (; node; node = node.parentNode) if (node === root) return true;
     return false;
@@ -403,6 +549,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* Whether a section is holding the pane's inspector. A control that would open another section there
      asks first, and says why it cannot, rather than opening something the user will not see. */
+  /** @param {string} paneName */
   function inspectorHeld(paneName) {
     return sections.some(function (entry) {
       return entry.region === "inspector" && entry.pane === paneName && wants(entry) === "hold";
@@ -410,14 +557,20 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   }
 
   function showInspectors() {
+    /**
+     * @type {Record<string, Array<{
+     *   entry: typeof sections[number], root: HTMLElement, want: boolean | "hold"
+     * }>>}
+     */
     var byPane = Object.create(null);
     sections.forEach(function (entry) {
-      var root = entry.region === "inspector" && document.querySelector("[data-section='" + entry.name + "']");
+      var root = entry.region === "inspector" ?
+        /** @type {HTMLElement | null} */ (document.querySelector("[data-section='" + entry.name + "']")) : null;
       if (root) (byPane[entry.pane] = byPane[entry.pane] || []).push({ entry: entry, root: root, want: wants(entry) });
     });
     Object.keys(byPane).forEach(function (paneName) {
       var candidates = byPane[paneName].slice().sort(function (left, right) {
-        return TIERS.indexOf(left.entry.tier) - TIERS.indexOf(right.entry.tier) ||
+        return TIERS.indexOf(left.entry.tier || "") - TIERS.indexOf(right.entry.tier || "") ||
           left.entry.order - right.entry.order || left.entry.registered - right.entry.registered;
       });
       var chosen = candidates.filter(function (item) { return item.want === "hold"; })[0] ||
@@ -435,6 +588,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* One section's failure stays in that section: the shell, the notices and every other section still
      paint, so a refusal warning is never hidden by an unrelated error. The host log records it. */
+  /** @param {typeof sections[number]} entry */
   function renderSection(entry) {
     try {
       entry.render(mount(entry), state, send);
@@ -451,6 +605,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var JS_FRAME = /^\s+at (?:(\S+) \()?\S*?\/html\/([\w\/.-]+\.js):(\d+):\d+\)?$/;
   /* `fixedClass`, when given, is the class to name in place of the error's, with no frames: an event that is
      not an error, such as a Content-Security-Policy violation. */
+  /**
+   * @param {string} event
+   * @param {string | null} sectionName
+   * @param {any} error
+   * @param {string=} fixedClass
+   */
   function report(event, sectionName, error, fixedClass) {
     if (reports >= MAX_REPORTS) return;
     reports += 1;
@@ -462,24 +622,30 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   /* A rejection can be any value and an error's name can be set by anyone, so only the language's own error
      types are named; any other Error is "Error" and anything else "NotAnError". */
   var ERROR_TYPES = ["Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "URIError", "EvalError"];
+  /** @param {any} error */
   function errorClass(error) {
     if (Object.prototype.toString.call(error) !== "[object Error]") return "NotAnError";
     return ERROR_TYPES.indexOf(error.name) >= 0 ? error.name : "Error";
   }
   /* Chromium starts a stack with the error's own "Name: message", which may span lines or look like a frame;
      only the lines after it are frames. A stack that does not start that way gives none. */
+  /**
+   * @param {any} error
+   * @returns {PanelDiagnosticFrame[]}
+   */
   function stackFrames(error) {
     var stack = String(error && error.stack || ""), head = String(error);
     if (!error || !error.stack || stack.indexOf(head) !== 0) return [];
-    return stack.slice(head.length).split("\n").map(function (line) {
+    return /** @type {PanelDiagnosticFrame[]} */ (stack.slice(head.length).split("\n").map(function (line) {
       var match = JS_FRAME.exec(line);
       return match && { file: "html/" + match[2], line: Number(match[3]), method: match[1] || "?" };
-    }).filter(Boolean).slice(0, 20);
+    }).filter(Boolean).slice(0, 20));
   }
   /* Cmd+Z and Cmd+Shift+Z (Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y on Windows) step SketchUp's own Undo and Redo for the
      shown Model, as they do in the model window. A text field being edited keeps the keys for its own text; a
      grid cell at rest is read-only, so it passes them on. Nothing is sent while no Model is shown, or while a
      dialog is open: a held form's draft stays on the revision it read. */
+  /** @param {any} node */
   function textEditing(node) {
     if (!node) return false;
     if (node.isContentEditable) return true;
@@ -487,6 +653,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return /^input$/i.test(node.tagName || "") && !node.readOnly &&
       !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(node.type || "");
   }
+  /** @param {KeyboardEvent} event */
   function historyKey(event) {
     var key = String(event.key || "").toLowerCase();
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.defaultPrevented) return;
@@ -538,25 +705,29 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     if (state.session !== null) { sections.forEach(renderSection); showInspectors(); }
     else if (state.ui.noModel) sections.filter(function (entry) { return entry.withoutModel; }).forEach(renderSection);
     renderRecovery();
-    document.body._checkTooltip();
+    var body = /** @type {PanelElement} */ (document.body);
+    if (body._checkTooltip) body._checkTooltip();
   }
 
   /* With no Model active the panes would keep the closed Model's last screen; they hide behind one line that
      says how to show a Model. The host sends such a snapshot when it learns the Model it showed has closed. */
+  /** @type {HTMLParagraphElement | null} */
   var noModelNote = null;
   function renderNoModel() {
-    var none = Boolean(state.ui.noModel), panes = document.querySelector(".panel-panes");
+    var none = Boolean(state.ui.noModel);
+    var panes = /** @type {HTMLElement | null} */ (document.querySelector(".panel-panes"));
     if (!panes) return;
     // A dialog the closed Model's screen held open (a form, a review) can only send to a session that is gone,
     // so it closes with it; a Model shown later is a new session and builds its screens afresh.
     if (none && !panes.hidden) {
-      Array.prototype.forEach.call(document.querySelectorAll("dialog"), function (dialog) {
-        if (feedbackDialog && dialog === feedbackDialog.dialog) return;
-        if (dialog.closeModal) dialog.closeModal();
-        else if (dialog.open && dialog.close) dialog.close();
-      });
+      Array.prototype.forEach.call(document.querySelectorAll("dialog"),
+        /** @param {PanelDialogElement} dialog */ function (dialog) {
+          if (feedbackDialog && dialog === feedbackDialog.dialog) return;
+          if (dialog.closeModal) dialog.closeModal();
+          else if (dialog.open && dialog.close) dialog.close();
+        });
     }
-    if (none && !noModelNote) {
+    if (none && !noModelNote && panes.parentNode) {
       noModelNote = ui.element("p", "phc-no-model", "No Model is active. Click a SketchUp document window to show " +
         "it here.");
       noModelNote.setAttribute("role", "status");
@@ -583,34 +754,40 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       persistent: current.tone === "warning" || current.tone === "error" });
   }
 
+  /** @returns {HTMLDialogElement | null} */
   function openModal() {
-    return Array.prototype.filter.call(document.querySelectorAll("dialog"), function (node) {
-      return node.open;
-    }).pop() || null;
+    return Array.prototype.filter.call(document.querySelectorAll("dialog"),
+      /** @param {HTMLDialogElement} node */ function (node) {
+        return node.open;
+      }).pop() || null;
   }
 
   function applyTab() {
     var name = state.ui.activeTab;
-    Array.prototype.forEach.call(document.querySelectorAll("[data-pane]"), function (pane) {
-      pane.hidden = pane.getAttribute("data-pane") !== name;
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (tab) {
-      var current = tab.getAttribute("data-tab") === name;
-      tab.setAttribute("aria-pressed", String(current));
-      // A tab row narrower than its tabs scrolls; the current tab stays in view.
-      if (current && tab.scrollIntoView) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
-    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pane]"),
+      /** @param {HTMLElement} pane */ function (pane) {
+        pane.hidden = pane.getAttribute("data-pane") !== name;
+      });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"),
+      /** @param {HTMLElement} tab */ function (tab) {
+        var current = tab.getAttribute("data-tab") === name;
+        tab.setAttribute("aria-pressed", String(current));
+        // A tab row narrower than its tabs scrolls; the current tab stays in view.
+        if (current && tab.scrollIntoView) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
   }
 
+  /** @param {string} name */
   function showTab(name) {
     if (!document.querySelector("[data-pane='" + name + "']")) return;
     if (name !== state.ui.activeTab) {
       var refusing = Object.keys(navigationGuards).filter(function (key) {
-        return navigationGuards[key].guard(name);
+        return Boolean(navigationGuards[key].guard(name));
       })[0];
       if (refusing) {
         var entry = navigationGuards[refusing];
-        notify(entry.guard(name), "warning");
+        var reason = entry.guard(name);
+        if (reason) notify(reason, "warning");
         if (entry.refused) entry.refused();
         return;
       }
@@ -622,6 +799,10 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   /* Shows `name`'s tab through the same guards as a tab click, then hands `intent` to each of that tab's
      sections that registered `onNavigate(root, intent)`, so a control elsewhere can open a tab at the
      right place. Returns whether the tab is shown; a refusing guard has already said why. */
+  /**
+   * @param {string} name
+   * @param {Record<string, any>=} intent
+   */
   function navigate(name, intent) {
     showTab(name);
     if (state.ui.activeTab !== name) return false;
@@ -631,26 +812,22 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return true;
   }
 
-  /* `options.pane` names the tab the section belongs to (default "overview"). `options.order` places
-     it within that pane, low first; sections that do not ask are placed after those that do, in the
-     order they registered. A pane holds the screen's work surface first and its secondary controls
-     after it, and load order is decided by the module graph, so a section that cares says so.
-     `options.onNavigate(root, intent)` receives the intent of a `navigate` to its pane.
-     `options.region` places it in the pane's `inspector`, `tools` or `actions` region instead of `main`. An
-     inspector section names its `options.tier` and may give `options.when(state)`; see showInspectors.
-     `options.withoutModel` keeps a section rendering while no Model is active (renderNoModel), as the status bar
-     does; every other section waits for a Model. */
+  /**
+   * @param {string} name
+   * @param {(root: HTMLElement, state: PanelState, send: PanelLooseSendFn) => void} renderFunction
+   * @param {PanelSectionOptions=} options
+   */
   function section(name, renderFunction, options) {
     var entry = { name: name, render: renderFunction, pane: (options && options.pane) || "overview",
       region: (options && options.region) || "main", when: options && options.when,
       tier: options && options.tier,
-      order: (options && options.order) !== undefined ? options.order : DEFAULT_ORDER,
+      order: options && options.order !== undefined ? options.order : DEFAULT_ORDER,
       onNavigate: options && options.onNavigate, withoutModel: Boolean(options && options.withoutModel),
       registered: sections.length };
     if (REGIONS.indexOf(entry.region) < 0) {
       throw new Error("panel section \"" + name + "\" names no region \"" + entry.region + "\"");
     }
-    if (entry.region === "inspector" && TIERS.indexOf(entry.tier) < 0) {
+    if (entry.region === "inspector" && TIERS.indexOf(entry.tier || "") < 0) {
       throw new Error("inspector section \"" + name + "\" needs a tier: " + TIERS.join(", "));
     }
     if (!document.querySelector("[data-section='" + name + "']") &&
@@ -664,21 +841,33 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     if (state.session !== null) { sections.forEach(renderSection); showInspectors(); }
   }
 
+  /**
+   * @param {string} key
+   * @param {{ scope?: string, system?: string }=} extra
+   * @returns {string | null}
+   */
   function preferenceValue(key, extra) {
     var current = preferences.current();
+    var details = extra || {};
     if (key === "unit_system") return current.unitSystem;
-    if (key === "table_view") return preferences.tableView(extra.scope);
-    return preferences.dimensionFormat(extra.scope, extra.system);
+    if (key === "table_view") return preferences.tableView(details.scope || "");
+    return preferences.dimensionFormat(details.scope || "", /** @type {"SI" | "IP"} */ (details.system || "SI"));
   }
 
   /* Applies a display preference at once and asks the host to remember it; a refusal restores the previous
      value. `extra` is `{ scope, system }` for a dimension format and `{ scope }`, the host id, for a table
      view. */
+  /**
+   * @param {string} key
+   * @param {string} value
+   * @param {{ scope?: string, system?: string }=} extra
+   */
   function setPreference(key, value, extra) {
     var details = extra || {};
     var name = key === "dimension_format" ? key + "." + details.scope + "." + details.system :
       key === "table_view" ? key + "." + details.scope : key;
     var requestId = "preferences:" + String(preferenceSequence += 1);
+    /** @type {Record<string, any>} */
     var payload = { request_id: requestId, key: key, value: value };
     if (key === "dimension_format") {
       payload.scope = details.scope;
@@ -694,20 +883,26 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return requestId;
   }
 
+  /** @type {"SI" | "IP" | null} */
   var renderedUnitSystem = null;
   function renderUnitToggle() {
     var system = preferences.current().unitSystem;
     if (system === renderedUnitSystem) return;
     renderedUnitSystem = system;
-    Array.prototype.forEach.call(document.querySelectorAll("[data-unit-system]"), function (button) {
-      button.setAttribute("aria-pressed", String(button.getAttribute("data-unit-system") === system));
-    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-unit-system]"),
+      /** @param {HTMLElement} button */ function (button) {
+        button.setAttribute("aria-pressed", String(button.getAttribute("data-unit-system") === system));
+      });
   }
 
   /* The one route to the host. An action names the shown session and, unless the caller gives one, the
      revision this page last rendered. */
+  /**
+   * @param {string} type
+   * @param {Record<string, any>=} payload
+   */
   function send(type, payload) {
-    var message = copy(payload);
+    var message = copy(payload || {});
     if (type === "action.invoke" && message.expected_revision === undefined) message.expected_revision = state.revision;
     if (window.sketchup && window.sketchup.ph_composer_message) {
       window.sketchup.ph_composer_message(JSON.stringify({ type: type, payload: message }));
@@ -719,9 +914,13 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      its request settles. An edit is never sent again: Check status asks the host what became of it, which
      also brings the Model's state up to date. Any other request can only stop waiting; its answer, if it
      still comes, is ignored, so its result is left for the user to check. */
-  var unanswered = [], recovery = null;
+  /** @type {Array<{ channel: PanelRequestChannel, id: string }>} */
+  var unanswered = [];
+  /** @type {HTMLDivElement | null} */
+  var recovery = null;
+  /** @param {PanelRequestChannel} channel */
   function unconfirmed(channel) {
-    if (channel.session !== state.session) return;
+    if (channel.session !== state.session || !channel.pending) return;
     if (!unanswered.some(function (item) { return item.channel === channel && item.id === channel.pending; })) {
       unanswered.push({ channel: channel, id: channel.pending });
     }
@@ -748,6 +947,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     if (recovery.parentNode !== host) host.appendChild(recovery);
   }
   ui.onModalChange(renderRecovery);
+  /** @param {{ channel: PanelRequestChannel, id: string }} item */
   function recoveryRow(item) {
     var channel = item.channel, action = channel.message === "action.invoke";
     var row = ui.element("div", "phc-recovery-row");
@@ -764,12 +964,18 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /* A notice raised by the page itself, such as a refused navigation. It never reaches the host. An
      `action` ({ label, run }) puts the way out on the notice itself, such as cancelling the held draft. */
+  /**
+   * @param {string} message
+   * @param {string=} tone
+   * @param {PanelNoticeAction | null=} action
+   */
   function notify(message, tone, action) {
     state = withUI(state, { notice: { message: message, tone: tone || "info", action: action || null } });
     render();
   }
   /* Takes down the page's own notice once what it reported no longer holds, such as a refused navigation that
      has since gone through. Only while that message is still the one shown; a newer notice stays. */
+  /** @param {string} message */
   function withdraw(message) {
     if (!state.ui.notice || state.ui.notice.message !== message) return;
     state = withUI(state, { notice: null });
@@ -783,7 +989,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      its owner; it never stops the result being recorded, because the reducer that calls it must return. The
      first string with visible text wins; a blank one declines. Iteration runs over a copy, so disposal during
      a call takes effect from the next outcome. */
+  /** @type {Array<{ translate: (payload: PanelRequestResultPayload) => string | null | undefined, owner: string }>} */
   var translators = [];
+  /**
+   * @param {(payload: PanelRequestResultPayload) => string | null | undefined} translate
+   * @param {{ owner?: string }=} options
+   */
   function outcomeText(translate, options) {
     var owner = options && options.owner;
     if (typeof translate !== "function") throw new Error("panel.outcomeText needs a function");
@@ -797,6 +1008,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       if (index >= 0) translators.splice(index, 1);
     };
   }
+  /** @param {PanelRequestResultPayload} payload */
   function outcomeWords(payload) {
     var current = translators.slice();
     for (var index = 0; index < current.length; index += 1) {
@@ -813,6 +1025,11 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     return null;
   }
   /* A diagnostic must not become a second failure: a missing or throwing console is ignored. */
+  /**
+   * @param {{ owner: string }} entry
+   * @param {string} what
+   * @param {any=} error
+   */
   function translatorFailed(entry, what, error) {
     try {
       if (window.console) window.console.error("panel.outcomeText " + entry.owner + " " + what, error || "");
@@ -832,10 +1049,11 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      row) repaints every section from the state already in hand. It never reaches the host. */
   function repaint() { render(); }
 
+  /** @param {string | null=} incident */
   function openFeedback(incident) {
     var tab = state.ui.activeTab;
     var button = document.querySelector("[data-tab='" + tab + "']");
-    var label = button && (button.getAttribute("aria-label") || button.textContent.trim());
+    var label = button && (button.getAttribute("aria-label") || (button.textContent || "").trim());
     if (!feedbackDialog) feedbackDialog = new feedback.FeedbackDialog(send);
     feedbackDialog.open(tab, incident, label || tab);
   }
@@ -851,6 +1069,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   });
   /* Runs work with the profile's render held; answers whether the profile moved since the outermost hold
      began. */
+  /** @param {() => void} work */
   function holdingProfileRepaint(work) {
     if (!profileHolds) profileMoved = false;
     profileHolds += 1;
@@ -863,7 +1082,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
      tab's settings dialog lists them by `order` after its own General section, and Save sends the
      `collect(draft)` of each one the user changed as that namespace's payload. `readOnly` sections render and
      collect nothing. */
+  /** @type {Array<PanelSegmentSettingsSpec & { namespace: string }>} */
   var settingsSections = [];
+  /**
+   * @param {string} namespace
+   * @param {PanelSegmentSettingsSpec} spec
+   */
   function segmentSettingsSection(namespace, spec) {
     if (!namespace || !spec || !spec.title || typeof spec.render !== "function") {
       throw new Error("A Building Segment settings section needs a namespace, a title and render.");
@@ -877,6 +1101,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     settingsSections.push(Object.assign({}, spec, { namespace: namespace }));
   }
 
+  /** @type {Array<{ prefix: string, tab: string }>} */
   var worked = [];
   api = { receive: receive, section: section, region: region, inspectorHeld: inspectorHeld, ready: ready,
     state: state, showTab: showTab, navigate: navigate, openFeedback: openFeedback,
@@ -895,24 +1120,32 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     // of its dots, or null, so a foundation screen can send the user to a gap without naming any feature.
     workedOn: function (prefix, tab) { worked.push({ prefix: prefix, tab: tab }); },
     tabFor: function (owner) {
-      var text = String(owner || ""), best = null;
-      worked.forEach(function (entry) {
+      var text = String(owner || "");
+      /** @type {{ prefix: string, tab: string } | null} */
+      var best = null;
+      for (var index = 0; index < worked.length; index += 1) {
+        var entry = worked[index];
         var fits = text === entry.prefix || text.indexOf(entry.prefix + ".") === 0;
         if (fits && (!best || entry.prefix.length > best.prefix.length)) best = entry;
-      });
+      }
       var button = best && document.querySelector("[data-tab='" + best.tab + "']");
-      return button ? { tab: best.tab, label: String(button.textContent || "").trim() || best.tab } : null;
+      return best && button ? { tab: best.tab, label: String(button.textContent || "").trim() || best.tab } : null;
     }
   };
-  Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (tab) {
-    tab.addEventListener("click", function () { showTab(tab.getAttribute("data-tab")); });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-unit-system]"), function (button) {
-    button.addEventListener("click", function () {
-      var system = button.getAttribute("data-unit-system");
-      if (preferences.current().unitSystem !== system) setPreference("unit_system", system);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"),
+    /** @param {HTMLElement} tab */ function (tab) {
+      tab.addEventListener("click", function () {
+        var name = tab.getAttribute("data-tab");
+        if (name) showTab(name);
+      });
     });
-  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-unit-system]"),
+    /** @param {HTMLElement} button */ function (button) {
+      button.addEventListener("click", function () {
+        var system = button.getAttribute("data-unit-system");
+        if (system && preferences.current().unitSystem !== system) setPreference("unit_system", system);
+      });
+    });
   var feedbackButton = document.querySelector(".phc-app-feedback");
   if (feedbackButton) {
     feedbackButton.appendChild(ui.glyph("message_square"));
