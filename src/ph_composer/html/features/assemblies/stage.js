@@ -72,19 +72,19 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         if (control.contains(event.target)) return;
         var hit = event.target && event.target.closest ? event.target.closest(".assembly-hit-target") : null;
         if (!hit) { hide(); return; }
-        var entry = layout.segments.filter(function (candidate) {
-          return candidate.layer.id === hit.getAttribute("data-layer-id") &&
-            candidate.segment.id === hit.getAttribute("data-segment-id");
-        })[0];
+        var entry = hit._segmentEntry;
         if (!entry) { hide(); return; }
         var box = hit.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
         // A thin band (a membrane) still gives its top and bottom a few pixels of reach.
         var band = Math.max(4, Math.min(EDGE_PX.layer, box.height / 4));
-        var reach = { top: band, bottom: band,
-          left: Math.min(EDGE_PX.segment, box.width / 4), right: Math.min(EDGE_PX.segment, box.width / 4) };
-        var distance = { top: y, bottom: box.height - y, left: x, right: box.width - x };
-        var edge = Object.keys(distance).filter(function (key) { return distance[key] <= reach[key]; })
-          .sort(function (a, b) { return distance[a] - distance[b]; })[0];
+        var reachX = Math.min(EDGE_PX.segment, box.width / 4);
+        var edge = null, best = Infinity;
+        if (y <= band && y < best) { edge = "top"; best = y; }
+        var bottom = box.height - y;
+        if (bottom <= band && bottom < best) { edge = "bottom"; best = bottom; }
+        if (x <= reachX && x < best) { edge = "left"; best = x; }
+        var right = box.width - x;
+        if (right <= reachX && right < best) edge = "right";
         if (!edge) { hide(); return; }
         if (activeHit === hit && activeEdge === edge) return;
         if (activeHit) activeHit.removeAttribute("data-hover-edge");
@@ -94,8 +94,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         var target = insertTargets(entry, values, topIsExterior)[edge], zoom = owner.zoom;
         var horizontal = edge === "top" || edge === "bottom";
         // A Layer insertion acts across the whole Layer; a Layer-Segment insertion acts on one side.
-        var layerWidth = layout.segments.filter(function (candidate) { return candidate.layer === entry.layer; })
-          .reduce(function (width, candidate) { return Math.max(width, candidate.xMm + candidate.widthMm); }, 0);
+        var layerWidth = entry.layerWidthMm;
         var cx = edge === "left" ? entry.xMm : edge === "right" ? entry.xMm + entry.widthMm :
           layerWidth / 2;
         var cy = edge === "top" ? entry.yMm : edge === "bottom" ? entry.yMm + entry.heightMm :
@@ -132,6 +131,43 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
       dimension.inlineControl = control;
       return control.root;
     }
+    function buildWidthRow(record, layout, selected) {
+      var selectedEntry = null;
+      if (selected) {
+        for (var s = 0; s < layout.segments.length; s += 1) {
+          var candidate = layout.segments[s];
+          if (candidate.segment.id === selected.segment.id && candidate.layer.id === selected.layer.id) {
+            selectedEntry = candidate;
+            break;
+          }
+        }
+      }
+      // The selected Layer-Segment's width, as a dimension line under the drawing spanning exactly that segment.
+      if (!selectedEntry || selectedEntry.isMembrane) return el("div", "assembly-width-row is-empty");
+      var widthKey = "width:" + selected.layer.id + ":" + selected.segment.id;
+      var width = this.dimension(widthKey, { value: selected.segment.width_mm, label: "Layer-Segment width",
+        action: "segments.update", params: { layer_id: selected.layer.id, segment_id: selected.segment.id },
+        nested: "width_mm" });
+      var span = selectedEntry.widthMm * this.zoom;
+      var line = el("div", "assembly-width-dimension" + (span < NARROW_PX ? " is-narrow" : ""));
+      line.style.left = selectedEntry.xMm * this.zoom + "px";
+      line.style.width = span + "px";
+      var widthRules = ui.svg("svg", { width: span, height: 40,
+        "class": "assembly-dimension-graphic", "aria-hidden": "true" });
+      widthRules.appendChild(ui.dimensionRule({ axis: "horizontal", from: 0, to: span,
+        at: 14, extension: 3, points: [0, span] }));
+      line.appendChild(widthRules);
+      var label = ui.dimensionValue({ text: shared.format(selected.segment.width_mm, shared.DIMENSION),
+        label: "Layer " + (selected.layerIndex + 1) + " · Layer-Segment " + (selected.segmentIndex + 1) + " width" });
+      label.setAttribute("data-segment-width", selected.segment.id);
+      line.appendChild(dimensionInline(this, label, width, false));
+      var widthRow = el("div", "assembly-width-row");
+      var track = el("div", "assembly-width-track");
+      track.style.width = layout.widthMm * this.zoom + "px";
+      track.appendChild(line);
+      widthRow.appendChild(track);
+      return widthRow;
+    }
     function stage(record, materials) {
       var self = this, values = record.values, thermal = (record.display || {}).thermal || {};
       var layout = canvas.geometry(values, materials), root = el("div", "assembly-canvas-block");
@@ -162,6 +198,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         var gear = ui.iconButton("Layer " + (index + 1) + " tools", "settings");
         gear.classList.add("assembly-layer-gear");
         gear.setAttribute("data-layer-tools-trigger", entry.layer.id);
+        cell._gear = gear;
         var tools = layerTools.menu(self, record, entry.layer, entry.isMembrane, gear,
           "Layer " + (index + 1) + " tools", { detachedTrigger: true,
             onOpen: function () { cell.classList.add("has-open-tools"); },
@@ -207,6 +244,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
       drawing.style.width = layout.widthMm * this.zoom + "px";
       drawing.style.height = layout.heightMm * this.zoom + "px";
       drawing.appendChild(this.svg);
+      var hitTargets = Object.create(null);
       layout.segments.forEach(function (entry) {
         var material = materials[entry.segment.material_id];
         var hit = ui.button("", function () {
@@ -215,6 +253,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
           // A second click on the selected Layer-Segment lets it go, as Escape does.
           self.select(chosen ? null : { layerId: entry.layer.id, segmentId: entry.segment.id });
         });
+        hit._segmentEntry = entry;
         hit.className = "assembly-hit-target";
         hit.setAttribute("data-layer-id", entry.layer.id);
         hit.setAttribute("data-segment-id", entry.segment.id);
@@ -227,6 +266,7 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         hit.style.top = entry.yMm * self.zoom + "px";
         hit.style.width = entry.widthMm * self.zoom + "px";
         hit.style.height = entry.heightMm * self.zoom + "px";
+        hitTargets[entry.layer.id + ":" + entry.segment.id] = hit;
         drawing.appendChild(hit);
       });
       drawing.appendChild(insertControl(this, drawing, layout, values));
@@ -248,57 +288,36 @@ PhComposerUI.define("features/assemblies/stage", ["features/assemblies/canvas", 
         // crossing the corridor from its label to those icons, including their protruding top/bottom.
         if (activeLayer) {
           var activeCell = layerCells[activeLayer];
-          var gearBox = activeCell.querySelector(".assembly-layer-gear").getBoundingClientRect();
+          var gearBox = activeCell._gear.getBoundingClientRect();
           var cellBox = activeCell.getBoundingClientRect();
           if (event.clientX >= gearBox.left && event.clientX <= cellBox.right - 22 &&
               event.clientY >= gearBox.top && event.clientY <= gearBox.bottom) return;
         }
         var box = drawing.getBoundingClientRect(), y = (event.clientY - box.top) / self.zoom;
-        var entry = layout.layers.filter(function (candidate) {
-          return y >= candidate.yMm && y < candidate.yMm + candidate.heightMm;
-        })[0];
-        showLayer(entry && entry.layer.id);
+        var foundLayer = null;
+        for (var l = 0; l < layout.layers.length; l += 1) {
+          var candidate = layout.layers[l];
+          if (y >= candidate.yMm && y < candidate.yMm + candidate.heightMm) {
+            foundLayer = candidate.layer.id;
+            break;
+          }
+        }
+        showLayer(foundLayer);
       });
       frame.addEventListener("mouseleave", function () { showLayer(null); });
-      var selected = shared.selected(record, this.selection), widthRow = null;
-      var selectedEntry = selected && layout.segments.filter(function (entry) {
-        return entry.segment.id === selected.segment.id && entry.layer.id === selected.layer.id;
-      })[0];
-      // The selected Layer-Segment's width, as a dimension line under the drawing spanning exactly that segment.
-      if (selectedEntry && !selectedEntry.isMembrane) {
-        var widthKey = "width:" + selected.layer.id + ":" + selected.segment.id;
-        var width = this.dimension(widthKey, { value: selected.segment.width_mm, label: "Layer-Segment width",
-          action: "segments.update", params: { layer_id: selected.layer.id, segment_id: selected.segment.id },
-          nested: "width_mm" });
-        var span = selectedEntry.widthMm * this.zoom;
-        var line = el("div", "assembly-width-dimension" + (span < NARROW_PX ? " is-narrow" : ""));
-        line.style.left = selectedEntry.xMm * this.zoom + "px";
-        line.style.width = span + "px";
-        var widthRules = ui.svg("svg", { width: span, height: 40,
-          "class": "assembly-dimension-graphic", "aria-hidden": "true" });
-        widthRules.appendChild(ui.dimensionRule({ axis: "horizontal", from: 0, to: span,
-          at: 14, extension: 3, points: [0, span] }));
-        line.appendChild(widthRules);
-        var label = ui.dimensionValue({ text: shared.format(selected.segment.width_mm, shared.DIMENSION),
-          label: "Layer " + (selected.layerIndex + 1) + " · Layer-Segment " + (selected.segmentIndex + 1) + " width" });
-        label.setAttribute("data-segment-width", selected.segment.id);
-        line.appendChild(dimensionInline(this, label, width, false));
-        widthRow = el("div", "assembly-width-row");
-        var track = el("div", "assembly-width-track");
-        track.style.width = layout.widthMm * this.zoom + "px";
-        track.appendChild(line);
-        widthRow.appendChild(track);
-      }
+      var selected = shared.selected(record, this.selection);
+      var widthRow = this.buildWidthRow(record, layout, selected);
       drawingStage.appendChild(dimensions);
       drawingStage.appendChild(drawing);
       frame.appendChild(drawingStage);
       // The width band is held open at rest, so selecting a Layer-Segment never moves the caption below.
-      frame.appendChild(widthRow || el("div", "assembly-width-row is-empty"));
+      frame.appendChild(widthRow);
       frame.appendChild(boundary(thermal, values.orientation === "last_layer_outside", values));
       scroll.appendChild(frame);
       root.appendChild(scroll);
       menus.forEach(function (menu) { root.appendChild(menu); });
+      this._stage = { layout: layout, hitTargets: hitTargets, widthRow: widthRow, frame: frame, drawing: drawing };
       return root;
     }
-    return { stage: stage };
+    return { stage: stage, buildWidthRow: buildWidthRow };
   });

@@ -76,14 +76,14 @@
       "sha256": "a83f9f03fc98632ccd336f25abe6ad621998a701ab7d429db150160168ba60c5"
     },
     "html/features/assemblies/canvas.js": {
-      "bytes": 8977,
+      "bytes": 10132,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2211ddb5d6685650906da297a2aeda4d99b9f1e951450ad1753747dc007a4521"
+      "sha256": "b38ac76dd7cb3bda367aa717901d78e34f0d6cee7d7867adc4e49d4491ef2e77"
     },
     "html/features/assemblies/editor.js": {
-      "bytes": 25346,
+      "bytes": 31041,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "92645d6afc2c15e0c393bb9f635bfba5a0fb498bf6d16adb2890dbc7f00f11e7"
+      "sha256": "9f6d499427ad4aa61a1d9ced88c5214805d274a371765e53dd4d3d288d323ede"
     },
     "html/features/assemblies/editor_shared.js": {
       "bytes": 2734,
@@ -101,9 +101,9 @@
       "sha256": "d613078e26379b551a0624e5a34092c560d1a886bc830771164cfe8034e7b0e5"
     },
     "html/features/assemblies/inspector.js": {
-      "bytes": 7809,
+      "bytes": 8437,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "18157536d54888ca8d2606ddadd10dad932865a926c3b6192c761edc404a2098"
+      "sha256": "365b9fde7c572afcef3f8e0ea1200ca6cfdd41b32619aab7a85b1c9e7c0f8b09"
     },
     "html/features/assemblies/layer_drag.js": {
       "bytes": 7785,
@@ -131,9 +131,9 @@
       "sha256": "feba9dd8fa03d6e7d3d2fb15d642c49b74d22683d026b2053d79672a90e8f32b"
     },
     "html/features/assemblies/stage.js": {
-      "bytes": 19233,
+      "bytes": 19550,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f6a9027c75e2cc2364a8a726f91ab113f5655a6dd0f002ac1989021914e851e3"
+      "sha256": "74715d269108734f28e97e63fe2845a90e90bee1d0137d2c70c3dd7da2ce19e9"
     },
     "html/features/certification/section.js": {
       "bytes": 21689,

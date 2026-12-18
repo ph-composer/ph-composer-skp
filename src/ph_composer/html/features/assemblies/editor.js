@@ -1,13 +1,24 @@
 /* One Assembly work surface. Every authored gesture sends one registered action and awaits its outcome. */
-PhComposerUI.define("features/assemblies/editor", ["features/assemblies/editor_shared", "features/assemblies/header",
-  "features/assemblies/inspector", "features/assemblies/layer_drag", "features/assemblies/stage",
-  "features/assemblies/form", "features/assemblies/material_form", "fields", "inventory_forms", "library/sidebar",
-  "record_edits", "request", "snapshot", "unit_field", "workspace"],
-function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialForm, fields, forms, Sidebar, RecordEdits,
-  request, snapshot, unitFields, ui) {
+PhComposerUI.define("features/assemblies/editor", ["features/assemblies/canvas", "features/assemblies/editor_shared",
+  "features/assemblies/header", "features/assemblies/inspector", "features/assemblies/layer_drag",
+  "features/assemblies/stage", "features/assemblies/form", "features/assemblies/material_form", "fields",
+  "inventory_forms", "library/sidebar", "record_edits", "request", "snapshot", "unit_field", "unit_preferences",
+  "workspace"],
+function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialForm, fields, forms, Sidebar,
+  RecordEdits, request, snapshot, unitFields, preferences, ui) {
   "use strict";
   // A Material, local or a library row, is labelled by its name.
   function materialName(row) { return row.display_label || row.values.name; }
+  function sameSelection(left, right) {
+    if (left === right) return true;
+    return Boolean(left && right && left.layerId === right.layerId && left.segmentId === right.segmentId);
+  }
+  function isSelectionDimension(key) { return key.indexOf("width:") === 0 || key.indexOf("spacing:") === 0; }
+  function detailContribsKey(contributions, row) {
+    return contributions.actions(row).filter(function (action) { return action.detail; }).map(function (action) {
+      return action.label + "\u0001" + (action.disabled ? "1" : "0") + "\u0001" + (action.pressed ? "1" : "0");
+    }).join("\u0000");
+  }
   var SECTION = "ph_composer.assemblies.assemblies", MATERIALS = "ph_composer.assemblies.materials";
   var el = ui.element;
   function Editor(session, send, notice, onClose, chooseDimensionFormat) {
@@ -163,6 +174,8 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
         if (dimensionKey && self.dimensions[dimensionKey]) {
           self.dimensions[dimensionKey].requiresCancel = true;
           self.dimensionError(self.dimensions[dimensionKey], message);
+        } else {
+          self._forceRebuild = true;
         }
         self.notice(message);
       }
@@ -208,7 +221,7 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
           self.endInlineDimension(key, returnFocus);
           entry.returnFocus = null; self.paintPending();
           if (entry.spec.unavailableReason && !self.painting) {
-            self.repaint();
+            self.repaint(true);
             var trigger = self.main.querySelector("[data-layer-thickness='" + entry.spec.params.layer_id + "']");
             if (returnFocus && trigger) trigger.focus({ preventScroll: true });
           }
@@ -334,20 +347,73 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
   Editor.prototype.paintPending = function () {
     var busy = this.busy();
     Array.prototype.forEach.call(this.main.querySelectorAll("button, select, input"), function (control) {
-      if (control.getAttribute("data-editor-local") === null) {
-        if (busy) control.disabled = true;
+      if (control.getAttribute("data-editor-local") !== null || control.getAttribute("data-record-field") !== null) {
+        return;
       }
+      if (control._baseDisabled === undefined) control._baseDisabled = Boolean(control.disabled);
+      control.disabled = busy ? true : Boolean(control._baseDisabled);
     });
     Object.keys(this.dimensions).forEach(function (key) {
       this.dimensions[key].field.setDisabled(busy || !this.enabled || this.disposed);
     }, this);
     this.sidebar.paintActions();
   };
+  Editor.prototype.materialsFor = function (materialsPayload) {
+    if (this._materialsPayload !== materialsPayload) {
+      this._materialsPayload = materialsPayload;
+      this._materialsLookup = shared.lookup((materialsPayload || {}).records);
+    }
+    return this._materialsLookup || Object.create(null);
+  };
+  Editor.prototype.disposeDimension = function (key) {
+    var entry = this.dimensions[key];
+    if (!entry) return;
+    if (entry.errorBubble) {
+      entry.errorBubble.close(false);
+      entry.errorBubble.root.remove();
+    }
+    entry.field.dispose();
+    delete this.dimensions[key];
+  };
+  Editor.prototype.applySelection = function (previousSelection) {
+    if (!this._stage || !this._selectionTools || !this.record) { this.repaint(); return; }
+    var prevKey = previousSelection && (previousSelection.layerId + ":" + previousSelection.segmentId);
+    var nextKey = this.selection && (this.selection.layerId + ":" + this.selection.segmentId);
+    var prevHit = prevKey && this._stage.hitTargets[prevKey];
+    var nextHit = nextKey && this._stage.hitTargets[nextKey];
+    if (prevHit) prevHit.setAttribute("aria-pressed", "false");
+    if (nextHit) nextHit.setAttribute("aria-pressed", "true");
+    canvas.setSelection(this.svg, previousSelection, this.selection);
+    var materials = this.materialsFor(this._renderedMaterials);
+    var selected = shared.selected(this.record, this.selection);
+    this.painting = true;
+    ui.Bubble.closeActive(this._selectionTools);
+    Object.keys(this.dimensions).forEach(function (key) {
+      if (isSelectionDimension(key)) this.dimensions[key].live = false;
+    }, this);
+    this.updateSelectionTools(this.record, materials, selected);
+    var nextWidthRow = this.buildWidthRow(this.record, this._stage.layout, selected);
+    var oldWidthRow = this._stage.widthRow;
+    if (oldWidthRow && oldWidthRow.parentNode) {
+      oldWidthRow.parentNode.insertBefore(nextWidthRow, oldWidthRow);
+      oldWidthRow.parentNode.removeChild(oldWidthRow);
+    }
+    this._stage.widthRow = nextWidthRow;
+    Object.keys(this.dimensions).forEach(function (key) {
+      if (isSelectionDimension(key) && !this.dimensions[key].live) this.disposeDimension(key);
+    }, this);
+    this.painting = false;
+    this.sidebar.context = { record: this.record, selection: this.selection };
+    this.sidebar.paintActions();
+    this.paintPending();
+  };
   Editor.prototype.select = function (selection) {
     if (!this.allowed()) return false;
     if (selection && !shared.selected(this.record, selection)) return false;
+    if (sameSelection(this.selection, selection)) return true;
+    var previous = this.selection;
     this.selection = selection;
-    this.repaint();
+    this.applySelection(previous);
     return true;
   };
   Editor.prototype.setZoom = function (zoom) {
@@ -355,7 +421,8 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
     this.zoom = zoom;
     this.repaint();
   };
-  Editor.prototype.repaint = function () {
+  Editor.prototype.repaint = function (force) {
+    if (force) this._forceRebuild = true;
     if (this.state && !this.disposed) this.refresh(this.state, this.assemblyId);
   };
   Editor.prototype.close = function () {
@@ -381,14 +448,65 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
     this.assemblyId = id;
     this.enabled = true;
     this.requests.consume(state);
-    this.selectInserted(record);
     var row = { key: id, record: record };
     // What other features offer on an Assembly's table row; the inspector shows those marked for its own page.
     this.contributions = ui.composeTable(SECTION, { columns: [], value: function () {} }, state, this.send);
     this.edits.refresh([row], state);
     this.color.refresh(state, true, payload.records);
     this.newMaterial.refresh(state);
-    var materials = shared.lookup((snapshot.value(state, MATERIALS) || {}).records);
+    var materialsPayload = snapshot.value(state, MATERIALS);
+    var profileKey = JSON.stringify(preferences.current());
+    var contribsKey = detailContribsKey(this.contributions, row);
+    var forceRebuild = this._forceRebuild;
+    this._forceRebuild = false;
+    var canFastPath = Boolean(
+      !forceRebuild &&
+      this._stage && this._selectionTools &&
+      record === this._renderedRecord &&
+      materialsPayload === this._renderedMaterials &&
+      this.zoom === this._renderedZoom &&
+      profileKey === this._renderedProfileKey &&
+      contribsKey === this._renderedContribsKey &&
+      !this.createdMaterial &&
+      !this.layerDrag.active()
+    );
+    if (canFastPath) {
+      var prevSelection = this.selection;
+      this.selectInserted(record);
+      if (this.selection && !shared.selected(record, this.selection)) this.selection = null;
+      Object.keys(this.dimensions).forEach(function (key) {
+        var entry = this.dimensions[key];
+        if (!entry.accepted) return;
+        if (entry.spec.value !== entry.submitted) {
+          entry.requiresCancel = true;
+          this.dimensionError(entry, "The Model differs from this draft. Escape to cancel and re-edit.");
+          entry.accepted = false;
+        } else {
+          entry.field.setValue(entry.spec.value);
+          entry.field.cancel();
+          entry.accepted = false;
+          entry.expected = null;
+        }
+      }, this);
+      if (!sameSelection(prevSelection, this.selection)) this.applySelection(prevSelection);
+      if (this.focusSelection && this.selection) {
+        this.focusSelection = false;
+        var insertedHit = this._stage.hitTargets[this.selection.layerId + ":" + this.selection.segmentId];
+        if (insertedHit) insertedHit.focus({ preventScroll: true });
+      }
+      this.sidebar.refresh(state, { record: record, selection: this.selection }, Boolean(materialsPayload));
+      this.paintPending();
+      if (this.inlineFocusKey && !this.busy()) {
+        var returnedFast = this.dimensions[this.inlineFocusKey];
+        this.inlineFocusKey = null;
+        if (returnedFast && returnedFast.inlineControl) {
+          returnedFast.inlineControl.trigger.focus({ preventScroll: true });
+        }
+      }
+      return true;
+    }
+    this.selectInserted(record);
+    var materials = this.materialsFor(materialsPayload);
     if (this.selection && !shared.selected(record, this.selection)) this.selection = null;
     var oldScroll = this.main.querySelector(".assembly-stage-scroll");
     var position = oldScroll ? { top: oldScroll.scrollTop, left: oldScroll.scrollLeft } : null;
@@ -405,21 +523,20 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
     Object.keys(this.dimensions).forEach(function (key) { this.dimensions[key].live = false; }, this);
     this.main.replaceChildren(this.header(record, row),
       this.inspector(record, materials, shared.selected(record, this.selection)), this.stage(record, materials));
+    this._renderedRecord = record;
+    this._renderedMaterials = materialsPayload;
+    this._renderedZoom = this.zoom;
+    this._renderedProfileKey = profileKey;
+    this._renderedContribsKey = contribsKey;
     Object.keys(this.dimensions).forEach(function (key) {
-      if (this.dimensions[key].live) return;
-      if (this.dimensions[key].errorBubble) {
-        this.dimensions[key].errorBubble.close(false); this.dimensions[key].errorBubble.root.remove();
-      }
-      this.dimensions[key].field.dispose();
-      delete this.dimensions[key];
+      if (!this.dimensions[key].live) this.disposeDimension(key);
     }, this);
     this.painting = false;
     Object.keys(this.dimensions).forEach(function (key) {
       var entry = this.dimensions[key];
       if (entry.inlineOpen && !entry.field.error.hidden) this.dimensionError(entry, entry.field.error.textContent);
     }, this);
-    this.sidebar.refresh(state, { record: record, selection: this.selection },
-      Boolean(snapshot.value(state, MATERIALS)));
+    this.sidebar.refresh(state, { record: record, selection: this.selection }, Boolean(materialsPayload));
     if (this.createdMaterial) {
       this.sidebar.revealLocal(this.createdMaterial);
       this.createdMaterial = null;
@@ -442,10 +559,7 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
     }
     if (focus && this.root.contains(focus)) focus.focus({ preventScroll: true });
     else if (focusedHit) {
-      var restored = Array.prototype.filter.call(this.main.querySelectorAll(".assembly-hit-target"), function (hit) {
-        return hit.getAttribute("data-layer-id") === focusedHit.layerId &&
-          hit.getAttribute("data-segment-id") === focusedHit.segmentId;
-      })[0];
+      var restored = this._stage && this._stage.hitTargets[focusedHit.layerId + ":" + focusedHit.segmentId];
       if (restored) restored.focus({ preventScroll: true });
     }
     if (this.inlineFocusKey && !this.busy()) {
@@ -459,6 +573,12 @@ function (shared, header, inspector, layerDrag, stage, AssemblyForm, MaterialFor
     this.layerDrag.end();
     this.disposed = true;
     this.enabled = false;
+    this._stage = null;
+    this._selectionTools = null;
+    this._renderedRecord = null;
+    this._renderedMaterials = null;
+    this._materialsPayload = null;
+    this._materialsLookup = null;
     this.requests.reset();
     this.edits.dispose();
     this.color.dispose();

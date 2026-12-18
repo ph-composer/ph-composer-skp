@@ -38,12 +38,13 @@ PhComposerUI.define("features/assemblies/canvas", ["workspace"], function (ui) {
       var layerIsBarrier = Boolean(fact.isMembrane && barrier && barrier.layer_id === layer.id);
       var scale = fact.isMembrane && fact.widthMm > 0 ? widthMm / fact.widthMm : 1;
       var xMm = 0;
-      layers.push({ layer: layer, yMm: yMm, heightMm: heightMm, isMembrane: fact.isMembrane,
+      var layerWidthMm = fact.isMembrane ? widthMm : fact.widthMm;
+      layers.push({ layer: layer, yMm: yMm, heightMm: heightMm, widthMm: layerWidthMm, isMembrane: fact.isMembrane,
         isAirBarrier: layerIsBarrier });
       (layer.segments || []).forEach(function (segment) {
         var segmentWidth = Number(segment.width_mm) * scale;
         segments.push({ layer: layer, layerIndex: layerIndex, segment: segment, xMm: xMm, yMm: yMm,
-          widthMm: segmentWidth, heightMm: heightMm, isMembrane: fact.isMembrane,
+          widthMm: segmentWidth, heightMm: heightMm, layerWidthMm: layerWidthMm, isMembrane: fact.isMembrane,
           isAirBarrier: layerIsBarrier });
         xMm += segmentWidth;
       });
@@ -103,34 +104,60 @@ PhComposerUI.define("features/assemblies/canvas", ["workspace"], function (ui) {
     defs.appendChild(pattern); svg.insertBefore(defs, svg.children[0] || null);
   }
 
+  function setSelection(svg, previous, next) {
+    var keyed = svg && svg._phcKeyed;
+    if (!keyed) return;
+    if (previous) {
+      var prevNode = keyed["segment:" + previous.layerId + ":" + previous.segmentId];
+      if (prevNode && prevNode.classList) prevNode.classList.remove("is-selected");
+    }
+    if (next) {
+      var nextNode = keyed["segment:" + next.layerId + ":" + next.segmentId];
+      if (nextNode && nextNode.classList) nextNode.classList.add("is-selected");
+    }
+  }
+
   function render(svg, layout, materials, options) {
     var settings = options || {};
     var selectedLayer = settings.selectedLayerId;
     var selectedSegment = settings.selectedSegmentId;
-    var existing = {};
-    var keep = {};
-    var children = svg.querySelectorAll("[data-phc-canvas-key]");
+    var existing = svg._phcKeyed;
+    if (!existing) {
+      existing = Object.create(null);
+      var children = svg.querySelectorAll("[data-phc-canvas-key]");
+      for (var c = 0; c < children.length; c += 1) {
+        existing[children[c].getAttribute("data-phc-canvas-key")] = children[c];
+      }
+    }
+    var nextKeyed = Object.create(null);
     var defs = svg.querySelector("[data-phc-canvas-defs]");
     var zoom = settings.zoom || 1;
-    var i;
+    if (!defs) {
+      addHatchPattern(svg);
+      defs = svg.querySelector("[data-phc-canvas-defs]");
+    }
+    var cursor = defs ? defs.nextSibling : svg.firstChild;
     function keyed(tag, key) {
       var node = existing[key];
       if (!node || node.tagName.toLowerCase() !== tag) {
+        if (node && node === cursor) cursor = cursor.nextSibling;
         if (node && node.parentNode) node.parentNode.removeChild(node);
         node = svgNode(tag);
-      attribute(node, "data-phc-canvas-key", key);
+        attribute(node, "data-phc-canvas-key", key);
+        svg.insertBefore(node, cursor || null);
+      } else if (node === cursor) {
+        cursor = cursor.nextSibling;
+      } else {
+        svg.insertBefore(node, cursor || null);
       }
-      svg.appendChild(node);
-      keep[key] = true;
+      nextKeyed[key] = node;
       return node;
     }
-    for (i = 0; i < children.length; i += 1) existing[children[i].getAttribute("data-phc-canvas-key")] = children[i];
-    if (!defs) addHatchPattern(svg);
     /* The viewBox carries 1 mm of stroke padding on every side; the drawn size and a negative
        margin keep the section's origin at the drawing's (0, 0) so hit targets align at every zoom. */
     attribute(svg, "viewBox", "-1 -1 " + (layout.widthMm + 2) + " " + (layout.heightMm + 2));
     attribute(svg, "width", (layout.widthMm + 2) * zoom);
-      attribute(svg, "height", (layout.heightMm + 2) * zoom);
+    attribute(svg, "height", (layout.heightMm + 2) * zoom);
     if (svg.style.width !== (layout.widthMm + 2) * zoom + "px") svg.style.width = (layout.widthMm + 2) * zoom + "px";
     if (svg.style.height !== (layout.heightMm + 2) * zoom + "px") {
       svg.style.height = (layout.heightMm + 2) * zoom + "px";
@@ -149,15 +176,15 @@ PhComposerUI.define("features/assemblies/canvas", ["workspace"], function (ui) {
       attribute(node, "data-segment-id", entry.segment.id);
       if (entry.isMembrane) {
         attribute(node, "x1", entry.xMm);
-      attribute(node, "x2", entry.xMm + entry.widthMm);
+        attribute(node, "x2", entry.xMm + entry.widthMm);
         attribute(node, "y1", entry.yMm + entry.heightMm / 2);
-      attribute(node, "y2", entry.yMm + entry.heightMm / 2);
+        attribute(node, "y2", entry.yMm + entry.heightMm / 2);
         if (material && material.color) attribute(node, "stroke", material.color); else node.removeAttribute("stroke");
       } else {
         attribute(node, "x", entry.xMm);
-      attribute(node, "y", entry.yMm);
+        attribute(node, "y", entry.yMm);
         attribute(node, "width", entry.widthMm);
-      attribute(node, "height", entry.heightMm);
+        attribute(node, "height", entry.heightMm);
         attribute(node, "fill", material ? (material.color || "#ffffff") : "url(#phc-null-material-hatch)");
         attribute(node, "stroke", "#465b63");
         attribute(node, "stroke-width", 1);
@@ -177,11 +204,13 @@ PhComposerUI.define("features/assemblies/canvas", ["workspace"], function (ui) {
       ui.tooltip(air, tooltip);
     }
     Object.keys(existing).forEach(function (key) {
-      if (!keep[key] && existing[key].parentNode) existing[key].parentNode.removeChild(existing[key]);
+      if (!nextKeyed[key] && existing[key].parentNode) existing[key].parentNode.removeChild(existing[key]);
     });
+    svg._phcKeyed = nextKeyed;
     return svg;
   }
 
   return { MEMBRANE_BAND_HEIGHT_MM: MEMBRANE_BAND_HEIGHT_MM, ZOOM_STEPS: ZOOM_STEPS,
-    geometry: geometry, fitZoom: fitZoom, nextZoom: nextZoom, previousZoom: previousZoom, render: render };
+    geometry: geometry, fitZoom: fitZoom, nextZoom: nextZoom, previousZoom: previousZoom,
+    setSelection: setSelection, render: render };
 });
