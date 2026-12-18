@@ -683,6 +683,10 @@ forbids `*.pure` modules from depending on DOM/UI/host modules.
 `types/panel-modules.d.ts`) provide dev-only `tsc --noEmit` checking (`make typecheck-js`) over
 opted-in `// @ts-check` panel files and the Ruby-to-JS message boundary; nothing under `types/` or
 `node_modules/` enters `dist/ph_composer.rbz`.
+`tools/ui-preview/feature_map.json` maps every user-facing tab, subtab, and dialog to its owning JS
+modules, Ruby operations, and Playwright checks (verified offline by `tests/feature_map_test.rb` and
+`tests/feature_map_test.js` in `make ci`), and `make ui-fuzz` (`tools/ui-preview/fuzz_checks.cjs`)
+exercises seeded random-walk UI interactions and Escape/blur teardown on `ui-preview` (separate from `make ci`).
 
 ### Panel interaction performance
 

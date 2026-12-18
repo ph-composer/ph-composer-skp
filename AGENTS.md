@@ -21,7 +21,7 @@ HBJSON is the canonical export.
 | Shading surfaces | [Shading mark](context/CONTRACTS.md#the-shading-mark), [reading shading from another feature](context/CONTRACTS.md#reading-shading-from-another-feature), [shading operations](docs/AGENT_GUIDE.md#shading) and [the user guide](docs/SHADING.md) |
 | HBJSON and METr export, exporters and exporter-scoped findings | [Exporter seam](context/TECH_STACK.md#the-exporter-seam), [exporter names](context/CONTRACTS.md#exporter-names), [the Export tab](docs/PRODUCT.md) and [agent export](docs/AGENT_GUIDE.md) |
 | Panel look, tokens, kit-part guidelines and brand assets | [PH-Composer Design System](https://github.com/ph-composer/ph-composer-design-system) (start at its `AGENTS.md`), then the [UI polish skill](.agents/skills/ph-composer-ui-polish/SKILL.md) |
-| Host and preview tools | [Host kit](tools/hostkit/.index.md), [UI preview](tools/ui-preview/.index.md) and [outline map data](tools/map_data/README.md) |
+| Host and preview tools | [Host kit](tools/hostkit/.index.md), [UI preview](tools/ui-preview/.index.md), [UI feature map](tools/ui-preview/feature_map.json) and [outline map data](tools/map_data/README.md) |
 | Active work and acceptance | [Planning status](planning/STATUS.md), then the owning packet and [native case ledger](planning/native-acceptance/README.md) |
 
 Shipping code lives in `src/ph_composer/`. Development tools live in `tools/`. Use
