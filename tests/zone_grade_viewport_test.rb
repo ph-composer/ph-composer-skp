@@ -93,12 +93,20 @@ class ZoneGradeViewportTest < PhComposerTestCase
     group = box("A", 100, [0, 0, 4, 3])
     split("grade" => { "height_m" => 1.0 })
 
+    at_root = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
+    assert_equal({ "selected" => 0, "not_selected" => 4, "unresolved" => 0 }, at_root.fetch("value"))
+    assert_empty @model.selection.to_a
+
+    @model.active_path = [group]
     outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
 
     assert_equal({ "selected" => 4, "not_selected" => 0, "unresolved" => 0 }, outcome.fetch("value"))
     selected = @model.selection.to_a.map { |face| Z::Faces::FACE_STORE.read(face) }
     assert_equal [%w[Wall Ground]], selected.map { |record| record.values_at("face_type", "boundary_condition") }.uniq
     assert(@model.selection.to_a.all? { |face| group.entities.to_a.include?(face) })
+    read = query("ph_composer.zones.faces.selection")
+    assert_equal "completed", read.fetch("status"), read.inspect
+    assert_equal 4, read.dig("value", "faces").length
   end
 
   # Leaving out a wall that was cut joins its pieces, so the piece the split named is gone: the grade alone reads the
@@ -116,14 +124,21 @@ class ZoneGradeViewportTest < PhComposerTestCase
 
     stale = PhComposer::API.view(:context => @context, :name => "ph_composer.zones.grade.select_ground",
                                  :params => params)
-    outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
-
+    at_root = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
     assert_equal %w[refused target.not_found], stale.values_at("status", "code")
+    assert_equal({ "selected" => 0, "not_selected" => 3, "unresolved" => 0 }, at_root.fetch("value"))
+    assert_empty @model.selection.to_a
+
+    @model.active_path = [group]
+    outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
     assert_equal({ "selected" => 3, "not_selected" => 0, "unresolved" => 0 }, outcome.fetch("value"))
+    read = query("ph_composer.zones.faces.selection")
+    assert_equal "completed", read.fetch("status"), read.inspect
+    assert_equal 3, read.dig("value", "faces").length
   end
 
-  # SketchUp selects only in the context open for editing (context/SKETCHUP_HOST_BEHAVIOR.md): the Ground walls of
-  # another Zone are counted as not selected rather than reported as selected.
+  # Faces::Locate.select filters to the open edit context (context/SKETCHUP_HOST_BEHAVIOR.md): the Ground walls of
+  # another Zone are not added to the selection and are counted as not selected.
   def test_select_ground_counts_the_ground_walls_outside_the_open_group_as_not_selected
     box("A", 100, [0, 0, 4, 3])
     other = box("B", 200, [10, 0, 14, 3])
@@ -134,6 +149,26 @@ class ZoneGradeViewportTest < PhComposerTestCase
 
     assert_equal({ "selected" => 4, "not_selected" => 4, "unresolved" => 0 }, outcome.fetch("value"))
     assert(@model.selection.to_a.all? { |face| other.entities.to_a.include?(face) })
+    read = query("ph_composer.zones.faces.selection")
+    assert_equal "completed", read.fetch("status"), read.inspect
+    assert_equal 4, read.dig("value", "faces").length
+
+    # Nested inside a Building Group, opening the Building itself selects no Zone Faces.
+    building = Sketchup::Group.new(500, Sketchup::Entities.new)
+    box("C", 300, [20, 0, 24, 3], :into => building.entities)
+    box("D", 400, [30, 0, 34, 3], :into => building.entities)
+    @model.entities << building
+    building.entities.grep(Sketchup::Group).each do |zone|
+      zone.entities.grep(Sketchup::Face).each do |entity|
+        rewrite(entity, "boundary_condition" => "Ground") if Z::Faces::FACE_STORE.read(entity)["face_type"] == "Wall"
+      end
+    end
+    @model.active_path = [building]
+    refs = [{ "zone_id" => "zon_CCCCCCCCCCCC", "zone_path" => [500, 300] },
+            { "zone_id" => "zon_DDDDDDDDDDDD", "zone_path" => [500, 400] }]
+    in_building = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 0.0 }, "zones" => refs)
+    assert_equal({ "selected" => 0, "not_selected" => 8, "unresolved" => 0 }, in_building.fetch("value"))
+    assert_empty @model.selection.to_a
   end
 
   # A Ground wall whose Face reference does not resolve (for example, a Face id duplicated by a rectangle drawn inside
@@ -152,17 +187,31 @@ class ZoneGradeViewportTest < PhComposerTestCase
     zone_a.entities << duplicate
 
     outcome = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
-    assert_equal({ "selected" => 7, "not_selected" => 0, "unresolved" => 2 }, outcome.fetch("value"))
-    assert_equal 7, @model.selection.to_a.length
+    assert_equal({ "selected" => 0, "not_selected" => 7, "unresolved" => 2 }, outcome.fetch("value"))
+    assert_empty @model.selection.to_a
+
+    @model.active_path = [zone_a]
+    inside_a = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
+    assert_equal({ "selected" => 3, "not_selected" => 4, "unresolved" => 2 }, inside_a.fetch("value"))
+    assert_equal 3, @model.selection.to_a.length
+    assert(@model.selection.to_a.all? { |entity| zone_a.entities.to_a.include?(entity) })
     refute_includes @model.selection.to_a, target
     refute_includes @model.selection.to_a, duplicate
+    read_a = query("ph_composer.zones.faces.selection")
+    assert_equal "completed", read_a.fetch("status"), read_a.inspect
+    assert_equal 3, read_a.dig("value", "faces").length
 
     @model.active_path = [other]
     split_context = view("ph_composer.zones.grade.select_ground", "grade" => { "height_m" => 1.0 })
     assert_equal({ "selected" => 4, "not_selected" => 3, "unresolved" => 2 }, split_context.fetch("value"))
     assert(@model.selection.to_a.all? { |entity| other.entities.to_a.include?(entity) })
+    read_other = query("ph_composer.zones.faces.selection")
+    assert_equal "completed", read_other.fetch("status"), read_other.inspect
+    assert_equal 4, read_other.dig("value", "faces").length
+  end
 
-    # A Zone whose Ground walls are all unresolved still reports them in `unresolved`, not 0 total.
+  # A Zone whose Ground walls are all unresolved still reports them in `unresolved`, not 0 total.
+  def test_select_ground_reports_unresolved_when_no_ground_wall_resolves
     zone_c = box("C", 300, [20, 0, 24, 3])
     c_walls = zone_c.entities.to_a.grep(Sketchup::Face).select do |entity|
       Z::Faces::FACE_STORE.read(entity)&.fetch("face_type") == "Wall"

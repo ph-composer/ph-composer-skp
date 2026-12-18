@@ -90,7 +90,8 @@ module PhComposer
         end
       end
 
-      # Counted from the selection: SketchUp selects nothing outside the open context
+      # Faces::Locate.select adds only resolved Faces in the open edit context, because SketchUp's
+      # Selection#add would otherwise add out-of-context Faces without highlighting them
       # (context/SKETCHUP_HOST_BEHAVIOR.md). A wall whose Face reference does not resolve (for example,
       # a duplicate Face id) is counted in `unresolved`, not `not_selected`.
       def select_ground(request)
@@ -98,7 +99,8 @@ module PhComposer
         ground = walls.select { |wall| wall.boundary == "Ground" }.uniq(&:key)
         found = Faces::Locate.select(request.session, ground.map(&:reference))
         selection = request.session.model.selection
-        selected = found.count { |face| selection.include?(face.entity) }
+        selected = Faces::Locate.in_active_context(request.session.model, found)
+                                .count { |face| selection.include?(face.entity) }
         { "selected" => selected, "not_selected" => found.length - selected,
           "unresolved" => ground.length - found.length }
       end
