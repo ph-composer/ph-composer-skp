@@ -769,4 +769,18 @@ class WindowUnitActionsTest < PhComposerTestCase
     assert_equal "window.type_geometry_unknown", result.fetch("code"), result.inspect
     assert_equal before, scope.capture(@model)
   end
+
+  def test_units_list_gives_nil_offsets_when_unhosted_off_host_or_unknown_type
+    place(2.0)
+    place(5.0)
+    place(8.0)
+    unhosted, lifted, missing_type = U::Occurrences.all(@model)
+    unhosted.entity.glued_to = nil
+    lifted.entity.transformation = Geom::Transformation.translation([0, 0, 0.5 / 0.0254]) * lifted.entity.transformation
+    U.write(missing_type.entity, missing_type.record.merge("window_type_id" => "wnt_ZZZZZZZZZZZZ"))
+
+    rows = units
+    assert_equal 3, rows.length
+    assert(rows.all? { |row| row.fetch("offsets").nil? })
+  end
 end

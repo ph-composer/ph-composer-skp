@@ -291,9 +291,10 @@ Face. The measurements box accepts `sill=<length>` and `offset=<length>` for con
 Alternatively, draw and select rectangles and use **Convert to Window Type**. Review the proposed
 Types and placements before applying.
 
-The Schedule lists each Unit by Type and identifies its host Face, Zone and Level. Use it to find
-unhosted Units and resolve differences from the Type. The Schedule reports net opaque area from
-the openings. The Geometry view and Assembly usage report gross area. Export puts each glazed
+The Schedule lists each Unit by Type and identifies its host Face, Zone, Level, Sill and Offset. Edit
+a placed Window's sill or offset in display units to move it on its host Face while keeping its
+identity. Use the Schedule to find unhosted Units and resolve differences from the Type. The Schedule
+reports net opaque area from the openings. The Geometry view and Assembly usage report gross area. Export puts each glazed
 element on its gross parent Face as an Aperture.
 
 ## Assign thermal bridges

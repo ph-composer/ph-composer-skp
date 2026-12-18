@@ -3,7 +3,7 @@
    Required options: action, fields. Catalog rows are { key, record: { id, values } } by default.
    Optional: params, rawValue(row, field), eligible(row, field), enabled(state), readOnly(cell),
    quantities, numericFields, requiredFields, selectFields ({ value, label, fill? } or strings), validate(field, value),
-   normalize(field, text),
+   normalize(field, text), same(a, b, field),
    send(cell) -> { action, params }, label(row, field, cell), recordLabel, fieldAttribute,
    presentation ("overlay" or "inline"), statusText(cell), textInputs, navigateOnCommit,
    cancelControl (a visible Cancel beside a draft that needs one, for mouse users),
@@ -22,6 +22,7 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
       this.params = options.params || {};
       this.validate = options.validate;
       this.normalizeValue = options.normalize;
+      this.sameValues = options.same || function (a, b) { return same(a, b); };
       this.readOnly = options.readOnly;
       this.quantities = options.quantities || {};
       this.featureEnabled = options.enabled || function () { return true; };
@@ -183,7 +184,7 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
       var value = this.normalize(cell.field, cell.input.value, { profile: cell.startProfile });
       var error = this.validationError(cell.field, value);
       if (error) { cell.status = "error"; cell.message = error; paint(cell); return; }
-      if (same(value, cell.baseline)) { this.cancel(cell); return; }
+      if (this.sameValues(value, cell.baseline, cell.field)) { this.cancel(cell); return; }
       cell.submitted = value;
       cell.status = "queued";
       this.queue.push(cell);
@@ -215,7 +216,9 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
       this.enabled = Boolean(this.featureEnabled(state));
       rows.forEach(function (row) {
         self.fields.forEach(function (field) {
-          live[row.key + ":" + field] = { row: row, value: self.rawValue(row, field) };
+          if (self.eligible(row, field)) {
+            live[row.key + ":" + field] = { row: row, value: self.rawValue(row, field) };
+          }
         });
       });
       Object.keys(this.cells).forEach(function (key) {
@@ -239,7 +242,7 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
             cell.requiresCancel = true;
             cell.message = self.refusalText(result.outcome) ||
               snapshot.message(result.outcome, "The edit was not applied.");
-          } else if (same(next.value, cell.submitted)) {
+          } else if (self.sameValues(next.value, cell.submitted, cell.field)) {
             cell.status = "dirty";
             self.cancel(cell);
           }
@@ -248,13 +251,12 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
             cell.requiresCancel = true;
             cell.message = "The Model differs from this draft. Escape to cancel and re-edit.";
           }
-        } else if (cell.status !== "pending" && !same(next.value, cell.baseline)) {
-          if (cell.status === "clean") { cell.baseline = next.value; cell.input.value = cell.display; }
-          else {
-            cell.status = "error";
-            cell.requiresCancel = true;
-            cell.message = "Changed in the Model. Escape to cancel and re-edit.";
-          }
+        } else if (cell.status === "clean") {
+          if (!same(next.value, cell.baseline)) { cell.baseline = next.value; cell.input.value = cell.display; }
+        } else if (cell.status !== "pending" && !self.sameValues(next.value, cell.baseline, cell.field)) {
+          cell.status = "error";
+          cell.requiresCancel = true;
+          cell.message = "Changed in the Model. Escape to cancel and re-edit.";
         }
         paint(cell);
       });

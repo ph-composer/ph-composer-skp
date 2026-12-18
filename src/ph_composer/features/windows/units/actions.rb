@@ -60,7 +60,7 @@ module PhComposer
         LIST = "#{FEATURE_ID}.units.list"
         DETAIL = "#{FEATURE_ID}.units.detail"
         # The parts of a Unit's row units.detail reaches; reference, id and schema_version are in every row.
-        DETAIL_PARTS = %w[name values user_data extension_data extension_status host findings].freeze
+        DETAIL_PARTS = %w[name values user_data extension_data extension_status host offsets findings].freeze
 
         # Paged: one page cut by size (Pages.bounded) whose rows are built only for that page, projected by
         # `fields` and, with `metadata` "summary", without the metadata maps (RecordQueries.summarize) and
@@ -113,10 +113,11 @@ module PhComposer
         # One Unit occurrence as the list shows it, with the findings its Type, host and neighbours raise. Its
         # outline is tested only against the outlines the read's index finds beside it.
         def unit_row(request, reads, item, id_counts)
+          type = reads.type(item)
           host = reads.host(item, :writable => false)
           canonical = reads.primary_definition(item.record.fetch("window_type_id"))
           neighbours = ->(outline_m) { reads.outline_index.near(outline_m, :except => item.path) }
-          findings = State.findings(item, :type => reads.type(item), :canonical_definition => canonical,
+          findings = State.findings(item, :type => type, :canonical_definition => canonical,
                                           :host_geometry => host&.geometry, :neighbour_outlines => neighbours,
                                           :host_values => host ? host.values : {},
                                           :host_state => host ? host.zone_state : nil,
@@ -127,10 +128,25 @@ module PhComposer
             "extension_data" => item.record.fetch("extension_data", {}),
             "extension_status" => Records::Metadata.status_map(item.record, request.registry.catalog),
             "host" => host&.reference,
+            "offsets" => unit_offsets(reads, item, type, host, findings),
             "findings" => findings }
         end
 
-        private_class_method :placement, :primary!, :unit_row, :check_fields!, :project
+        def unit_offsets(reads, item, type, host, findings)
+          return nil unless host && type
+          return nil if findings.any? { |finding| finding.fetch("code") == "window.off_host" }
+
+          anchor = WorldGeometry.anchor(reads.plan(type), item.record.fetch("anchor"), item.transform.to_a)
+          plane = Placement::Plane.new(host.geometry)
+          return nil if plane.signed_distance_m(anchor).abs > FaceGeometry::QUANTUM_M
+
+          Placement::Offsets.from_point(host.geometry, anchor).transform_values do |value|
+            rounded = value.round(9)
+            rounded.zero? ? 0.0 : rounded
+          end
+        end
+
+        private_class_method :placement, :primary!, :unit_row, :unit_offsets, :check_fields!, :project
       end
     end
   end

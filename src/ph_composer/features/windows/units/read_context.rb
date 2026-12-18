@@ -25,10 +25,15 @@ module PhComposer
           @hosts = {}
           @explicit_hosts = {}
           @primary_definitions = {}
+          @plans = {}
         end
 
         def type(item)
           @types[item.record.fetch("window_type_id")]
+        end
+
+        def plan(type)
+          @plans[type.fetch("id")] ||= DefinitionPlan.build(type)
         end
 
         def polygon(item)

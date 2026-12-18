@@ -80,7 +80,7 @@ check({ name: "windows", output: directory }, async ({ newPage, step }) => {
     const named = located.getByRole("textbox", { name: /name$/ });
     assert.strictEqual(await named.inputValue(), "", "an unnamed Window has an empty name");
     assert.match(await named.getAttribute("placeholder"), / 1$/);
-    const named302 = schedule.locator("[data-row-key='[200,302]'] input");
+    const named302 = schedule.locator("[data-row-key='[200,302]']").getByRole("textbox", { name: /name$/ });
     assert.strictEqual(await named302.inputValue(), "W-101");
     // A short window puts the last row out of view; selecting it in SketchUp brings it back, clear of the header.
     const fullSize = page.viewportSize();
@@ -104,6 +104,26 @@ check({ name: "windows", output: directory }, async ({ newPage, step }) => {
     await repair.getByRole("button", { name: "Cancel", exact: true }).click();
     assert.deepStrictEqual(await page.evaluate(() => ({ revision: previewHost.revision,
       actions: previewHost.sent.filter(message => message.type === "action.invoke").length })), toolStart);
+    if (width === 1280) {
+      const sill300 = located.getByRole("textbox", { name: /sill$/ });
+      const offset300 = located.getByRole("textbox", { name: /offset$/ });
+      assert.strictEqual(await sill300.inputValue(), "0.9");
+      assert.strictEqual(await offset300.inputValue(), "1.8");
+      assert.strictEqual(await schedule.locator("[data-row-key='[100,301]'] .col-sill_m").textContent(), "—");
+      assert.strictEqual(await schedule.locator("[data-row-key='[100,301]'] .col-offset_m").textContent(), "—");
+      await sill300.fill("1.15");
+      await sill300.press("Enter");
+      await page.waitForFunction(() => previewHost.windows.units.units[0].offsets.y_m === 1.15);
+      await offset300.fill("2.25");
+      await offset300.press("Enter");
+      await page.waitForFunction(() => previewHost.windows.units.units[0].offsets.x_m === 2.25);
+      const sill302 = schedule.locator("[data-row-key='[200,302]']").getByRole("textbox", { name: /sill$/ });
+      await sill302.fill("1.5");
+      await sill302.press("Enter");
+      await schedule.locator("[data-row-key='[200,302]']").getByText(/mirrored Window cannot be moved/).waitFor();
+      await sill302.press("Escape");
+      assert.strictEqual(await sill302.inputValue(), "1");
+    }
     await page.screenshot({ path: path.join(directory, "schedule-" + width + ".png"), fullPage: true });
     await pane.getByRole("tab", { name: "Types", exact: true }).click();
     await page.screenshot({ path: path.join(directory, "builder-" + width + ".png"), fullPage: true });

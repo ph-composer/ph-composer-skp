@@ -934,7 +934,9 @@ Face, the Windows already there and the others in the list. When any is refused,
 `detail.refused` names each refused row by its `index` in the list, with its `code` and `message`;
 `overlaps` is the index of the row it overlaps. Fix those rows and send the whole list again.
 
-`ph_composer.windows.units.move` puts placed Windows somewhere else on the Faces they are glued to:
+`ph_composer.windows.units.list` and `.all` report each Window's current `offsets` (`x_m` and `y_m` in
+that same frame, or `null` when unhosted, missing its Type or off its host Face's plane), and
+`units.detail` reads `path` `["offsets"]`. `ph_composer.windows.units.move` puts placed Windows somewhere else on the Faces they are glued to:
 `moves` lists up to 100 Units, each with `offsets` for its own anchor in the frame `host_extent` uses.
 Give `y_m` alone to change a sill and keep the Window where it is along the wall. The Window keeps its
 id, name, Type, anchor, metadata and every assignment, and the list is checked where every Window ends
