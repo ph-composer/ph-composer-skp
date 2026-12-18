@@ -1279,6 +1279,129 @@
       "ui_checks": [
         "tools/ui-preview/library_checks.cjs"
       ]
+    },
+    {
+      "id": "library_source_review",
+      "label": "Review library copy",
+      "js_modules": [
+        "library/copy.js"
+      ],
+      "ruby_features": [
+        "ph_composer.library"
+      ],
+      "ruby_operations": [
+        "ph_composer.library.catalog.detail",
+        "ph_composer.library.compare",
+        "ph_composer.library.copy"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/library_checks.cjs"
+      ]
+    },
+    {
+      "id": "climate_data_setup",
+      "label": "Climate data on this computer",
+      "js_modules": [
+        "features/climate/data_setup.js"
+      ],
+      "ruby_features": [
+        "ph_composer.climate"
+      ],
+      "ruby_operations": [
+        "ph_composer.climate.folders.list",
+        "ph_composer.climate.folders.add",
+        "ph_composer.climate.folders.rename",
+        "ph_composer.climate.folders.remove",
+        "ph_composer.climate.folders.locate"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/climate_data_checks.cjs"
+      ]
+    },
+    {
+      "id": "window_repair",
+      "label": "Repair Window identity",
+      "js_modules": [
+        "features/windows/schedule.js"
+      ],
+      "ruby_features": [
+        "ph_composer.windows"
+      ],
+      "ruby_operations": [
+        "ph_composer.windows.units.restore_candidates",
+        "ph_composer.windows.units.restore"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/windows_checks.cjs"
+      ]
+    },
+    {
+      "id": "convert_window",
+      "label": "Convert Window Units",
+      "js_modules": [
+        "features/windows/convert_review.js"
+      ],
+      "ruby_features": [
+        "ph_composer.windows"
+      ],
+      "ruby_operations": [
+        "ph_composer.windows.units.convert_candidates",
+        "ph_composer.windows.units.convert_review",
+        "ph_composer.windows.units.convert"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/windows_checks.cjs"
+      ]
+    },
+    {
+      "id": "create_space",
+      "label": "Create Space",
+      "js_modules": [
+        "features/spaces/create_review.js"
+      ],
+      "ruby_features": [
+        "ph_composer.spaces"
+      ],
+      "ruby_operations": [
+        "ph_composer.spaces.create_preview",
+        "ph_composer.spaces.create"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/spaces_checks.cjs"
+      ]
+    },
+    {
+      "id": "grade_split",
+      "label": "Split walls at grade",
+      "js_modules": [
+        "features/zones/grade_split.js"
+      ],
+      "ruby_features": [
+        "ph_composer.zones"
+      ],
+      "ruby_operations": [
+        "ph_composer.zones.grade.plan",
+        "ph_composer.zones.grade.split"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/grade_split_checks.cjs"
+      ]
+    },
+    {
+      "id": "segment_actions",
+      "label": "Building Segment delete and Attached zone offer",
+      "js_modules": [
+        "features/zones/segment_rows.js"
+      ],
+      "ruby_features": [
+        "ph_composer.zones"
+      ],
+      "ruby_operations": [
+        "ph_composer.zones.create_segment"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/segment_rows_checks.cjs"
+      ]
     }
   ],
   "shared_checks": [

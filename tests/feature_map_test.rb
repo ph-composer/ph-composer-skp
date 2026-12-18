@@ -21,10 +21,27 @@ class FeatureMapTest < PhComposerTestCase
 
     assert_tabs_match_index(data.fetch("tabs"))
     assert_js_and_ruby_targets_exist(data)
+    assert_named_dialogs_mapped(data)
     assert_all_ui_checks_accounted_for(data)
   end
 
   private
+
+  def assert_named_dialogs_mapped(data)
+    mapped = Set.new(data.fetch("dialogs").flat_map { |entry| entry.fetch("js_modules") })
+    unmapped = []
+    Dir.glob(File.join(HTML_ROOT, "**", "*.js")).sort.each do |file|
+      rel = file.delete_prefix("#{HTML_ROOT}/")
+      text = File.read(file, :encoding => "UTF-8")
+      text.scan(/formDialog\(\s*"([^"]+)"/).flatten.each do |klass|
+        next if klass == "phc-confirm-dialog" || klass.start_with?("phc-confirm-dialog ")
+        next if mapped.include?(rel)
+
+        unmapped << "#{rel} (#{klass})"
+      end
+    end
+    assert_empty unmapped, "Named formDialog surfaces must be mapped under dialogs in feature_map.json"
+  end
 
   def assert_tabs_match_index(tabs)
     index_html = File.read(INDEX_PATH, :encoding => "UTF-8")

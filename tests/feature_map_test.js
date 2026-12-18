@@ -47,4 +47,8 @@ test("fuzz_rng produces identical sequences for the same seed and diverges acros
   assert.deepStrictEqual(cfg.fixtures, ["rich"]);
   assert.deepStrictEqual(cfg.sizes, [[360, 520]]);
   assert.match(fuzzRng.replayCommand(cfg), /UI_FUZZ_SEED=42 UI_FUZZ_STEPS=10/);
+
+  assert.throws(function () {
+    fuzzRng.parseConfig({ UI_FUZZ_FIXTURES: "emty" }, [[1280, 800]]);
+  }, /unknown UI_FUZZ_FIXTURES emty/);
 });

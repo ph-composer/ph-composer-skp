@@ -54,7 +54,6 @@ async function unwindOverlays(page) {
     await page.keyboard.press("Escape");
     await settle(page);
   }
-  // If a modal close/cancel button exists because Escape didn't dismiss it, record final state for assertion.
   return openSurfaceCounts(page);
 }
 
@@ -106,27 +105,25 @@ async function collectActions(page) {
 
 async function performAction(page, action, rng) {
   if (action.kind === "tab" || action.kind === "units") {
-    await page.locator(action.selector).first().click({ timeout: 2000 }).catch(() => {});
+    await page.locator(action.selector).first().click({ timeout: 2000 });
   } else if (action.kind === "subtab") {
-    await page.locator("[data-pane]:not([hidden]) [role='tab']").nth(action.index)
-      .click({ timeout: 2000 }).catch(() => {});
+    await page.locator("[data-pane]:not([hidden]) [role='tab']").nth(action.index).click({ timeout: 2000 });
   } else if (action.kind === "pill") {
-    await page.locator("[data-pane]:not([hidden]) .phc-pill-row button").nth(action.index)
-      .click({ timeout: 2000 }).catch(() => {});
+    await page.locator("[data-pane]:not([hidden]) .phc-pill-row button").nth(action.index).click({ timeout: 2000 });
   } else if (action.kind === "filter") {
     const input = page.locator("[data-pane]:not([hidden]) input[type='search'], " +
       "[data-pane]:not([hidden]) input[placeholder*='Filter'], " +
       "[data-pane]:not([hidden]) input[placeholder*='Search']").nth(action.index);
-    await input.fill("a").catch(() => {});
+    await input.fill("a");
     await settle(page);
-    await input.fill("").catch(() => {});
-    await input.evaluate(node => node.blur()).catch(() => {});
+    await input.fill("");
+    await input.evaluate(node => node.blur());
   } else if (action.kind === "trigger") {
     const loc = page.locator(".phc-app-feedback, [data-pane]:not([hidden]) button").nth(action.index);
-    await loc.click({ timeout: 2000 }).catch(() => {});
+    await loc.click({ timeout: 2000 });
     await settle(page);
     if (rng.next() < 0.5) {
-      await page.mouse.click(2, 2).catch(() => {});
+      await page.mouse.click(2, 2);
       await settle(page);
     }
   }
@@ -153,10 +150,12 @@ async function assertCleanRestState(page, contextLabel) {
 
 const config = parseConfig(process.env, PANEL_SIZES);
 const replay = replayCommand(config);
+const history = [];
+
+console.log(`ui-fuzz starting (Replay: ${replay})`);
 
 check({ name: "fuzz_checks", output }, async ({ newPage, step }) => {
   const rng = createRng(config.seed);
-  const history = [];
   let totalSteps = 0;
 
   try {
@@ -194,4 +193,9 @@ check({ name: "fuzz_checks", output }, async ({ newPage, step }) => {
 
   return `PASS: ui-fuzz seed=${config.seed} steps=${totalSteps} fixtures=${config.fixtures.join(",")} ` +
     `sizes=${config.sizes.map(s => s.join("x")).join(",")}`;
+}).then(result => {
+  if (result && !result.ok) {
+    console.error(`Replay: ${replay}`);
+    if (history.length) console.error(`Last actions:\n${history.map(line => `  - ${line}`).join("\n")}`);
+  }
 });

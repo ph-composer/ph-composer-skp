@@ -20,15 +20,8 @@ class RecordsEnginePropertyTest < PhComposerTestCase
 
   def setup
     super
-    @model = Sketchup::Model.new
-    @engine = PhComposer::Records::Engine.new(@model, record_catalog)
     @seed = Integer(ENV.fetch("PHC_PROP_SEED", DEFAULT_SEED))
-    @rng = Random.new(@seed)
-    @seq = 0
-    @shadow = { :defs => {}, :parts => {} }
-    @undo_stack = []
-    @redo_stack = []
-    seed_foreign_part!
+    reset_state!(@seed)
   end
 
   def test_randomized_crud_user_data_and_undo_redo_match_shadow_model
@@ -38,7 +31,33 @@ class RecordsEnginePropertyTest < PhComposerTestCase
     end
   end
 
+  def test_same_seed_replays_identical_ids_and_final_state
+    reset_state!(42)
+    20.times { |step| run_random_step(step) }
+    first_shadow = deep_dup(@shadow)
+
+    reset_state!(42)
+    20.times { |step| run_random_step(step) }
+    assert_equal first_shadow, @shadow
+  end
+
   private
+
+  def reset_state!(seed)
+    @model = Sketchup::Model.new
+    @id_seq = 0
+    identity = lambda do |prefix|
+      @id_seq += 1
+      format("%<prefix>s_%<n>012d", :prefix => prefix, :n => @id_seq)
+    end
+    @engine = PhComposer::Records::Engine.new(@model, record_catalog, :identity => identity)
+    @rng = Random.new(seed)
+    @seq = 0
+    @shadow = { :defs => {}, :parts => {} }
+    @undo_stack = []
+    @redo_stack = []
+    seed_foreign_part!
+  end
 
   def seed_foreign_part!
     def_id = "tdf_SEED00000001"
