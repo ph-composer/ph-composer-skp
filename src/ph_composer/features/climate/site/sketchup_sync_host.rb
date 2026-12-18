@@ -19,6 +19,8 @@ module PhComposer
 
       # Per-Model history of applied ShadowInfo snapshots so Undo and Redo restore ShadowInfo cleanly.
       class SessionState
+        attr_reader :last_token
+
         def initialize(session)
           @model = session.model
           @history = {}
@@ -33,9 +35,9 @@ module PhComposer
           @last_token = token
         end
 
-        def rollback_failed(token)
+        def rollback_failed(token, previous_token)
           @history.delete(token)
-          @last_token = SketchupSyncHost.read_sync_token(@model)
+          @last_token = previous_token
         end
 
         def history_changed(direction)
@@ -133,20 +135,21 @@ module PhComposer
 
         def apply(model, _slots)
           before_shadow = SketchupSyncHost.capture_shadow(model, @shadow_writes.keys)
+          state = SketchupSyncHost.state(@session)
+          previous_token = state.last_token
           token = SecureRandom.uuid
           payload = JSON.generate("token" => token, "shadow" => @shadow_writes)
           @georef_writes.each { |key, value| model.set_attribute(GEOREF_DICT, key, value) }
           model.set_attribute(SYNC_DICT, SYNC_KEY, payload)
           SketchupSyncHost.write_shadow_values(model, @shadow_writes)
-          SketchupSyncHost.state(@session).record(token, :before_shadow => before_shadow,
-                                                         :after_shadow => @shadow_writes)
+          state.record(token, :before_shadow => before_shadow, :after_shadow => @shadow_writes)
         rescue StandardError
           begin
             SketchupSyncHost.write_shadow_values(model, before_shadow) if before_shadow
           rescue StandardError
             nil
           end
-          SketchupSyncHost.state(@session).rollback_failed(token) if token
+          state.rollback_failed(token, previous_token) if state && token
           raise
         end
       end

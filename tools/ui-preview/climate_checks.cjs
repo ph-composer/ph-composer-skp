@@ -177,6 +177,66 @@ check({ name: "climate", output }, async ({ newPage, step }) => {
   await applyDialog.getByRole("button", { name: "Cancel" }).click();
   await applyDialog.waitFor({ state: "detached" });
 
+  step("Apply dialog distinguishes small coordinate changes and discards superseded previews");
+  await page.evaluate(() => {
+    window.previewHost.climate.site.latitude_deg = 42.7501;
+    window.previewHost.revision += 1;
+    window.previewHost.snapshot();
+  });
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  await applyDialog.waitFor();
+  await applyDialog.getByText("42.750000° N").waitFor();
+  await applyDialog.getByText("42.750100° N").waitFor();
+  await applyDialog.getByRole("button", { name: "Cancel" }).click();
+  await applyDialog.waitFor({ state: "detached" });
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    host._origClimateQuery = host.climateQuery.bind(host);
+    host._heldPreviews = [];
+    host.climateQuery = function (payload) {
+      if (payload.name === "ph_composer.climate.site.apply_to_sketchup_preview") {
+        host._heldPreviews.push(payload);
+        return;
+      }
+      return host._origClimateQuery(payload);
+    };
+  });
+  await page.getByRole("button", { name: "Apply to SketchUp…", exact: true }).click();
+  await applyDialog.waitFor();
+  await page.waitForFunction(() => window.previewHost._heldPreviews.length === 1);
+  // Advance revision while the first preview is in flight, then deliver the stale response first.
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    host.climate.site.latitude_deg = 42.7502;
+    host.revision += 1;
+    host.snapshot();
+  });
+  await page.waitForFunction(() => window.previewHost._heldPreviews.length === 2);
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    const stale = host._heldPreviews[0];
+    host.publish("query.result", { request_id: stale.request_id, session: stale.session,
+      outcome: { status: "completed", revision: host.revision - 1, value: {
+        current: { geolocated: true, latitude_deg: 42.75, longitude_deg: -73.8, true_north_deg: 0,
+          shadow_north_angle_deg: 0, hours_from_utc: -5 },
+        proposed: { geolocated: true, latitude_deg: 42.7501, longitude_deg: -73.8, true_north_deg: 0,
+          shadow_north_angle_deg: 0, hours_from_utc: -5, tz_offset_written: true },
+        changed: true } } });
+  });
+  assert.equal(await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).isDisabled(), true,
+    "a superseded preview must not enable Apply");
+  await page.evaluate(() => {
+    const host = window.previewHost;
+    const fresh = host._heldPreviews[1];
+    host.publish("query.result", { request_id: fresh.request_id, session: fresh.session,
+      outcome: { status: "completed", revision: host.revision, value: host.climateSketchupPlan() } });
+    host.climateQuery = host._origClimateQuery;
+  });
+  await applyDialog.getByText("42.750200° N").waitFor();
+  assert.equal(await applyDialog.getByRole("button", { name: "Apply to SketchUp", exact: true }).isEnabled(), true);
+  await applyDialog.getByRole("button", { name: "Cancel" }).click();
+  await applyDialog.waitFor({ state: "detached" });
+
   step("a set site and its export fields at the three sizes");
   await page.goto(`http://127.0.0.1:${port}/tools/ui-preview/?fixture=climateset`);
   await page.locator("[data-tab='climate']").click();

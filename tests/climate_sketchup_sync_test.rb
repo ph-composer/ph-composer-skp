@@ -230,6 +230,26 @@ class ClimateSketchupSyncTest < PhComposerTestCase
     @model.shadow_info = original_shadow if original_shadow
   end
 
+  def test_failed_repeat_apply_preserves_manual_shadow_info_edit
+    set_site(NYC_SITE)
+    set_true_north(30)
+    assert_equal "committed", invoke_apply.fetch("effect")
+
+    # Manual ShadowInfo edit after a successful Apply, followed by a failing repeat Apply.
+    @model.shadow_info["NorthAngle"] = 45.0
+    set_site(BOSTON_SITE, :expected => NYC_SITE)
+    original_shadow = @model.shadow_info
+    @model.shadow_info = FaultingShadowInfo.new(original_shadow, :fail_on => "NorthAngle")
+
+    outcome = invoke_apply
+    assert_equal "failed", outcome.fetch("status"), outcome.inspect
+    assert_equal "rolled_back", outcome.fetch("effect")
+    assert_shadow(40.7128, -74.006, 45.0, -5.0)
+    assert_equal 40.7128, @model.get_attribute("GeoReference", "Latitude")
+  ensure
+    @model.shadow_info = original_shadow if original_shadow
+  end
+
   def test_commit_operation_returning_false_rolls_back_shadow_and_georeference
     set_site(NYC_SITE)
     set_true_north(30)

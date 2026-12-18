@@ -21,7 +21,7 @@ function (ui, RecordForm, requests, numbers, preferences, shared) {
   }
   function coordinateText(value, positive, negative) {
     if (value === null || value === undefined) return "Not set";
-    return Math.abs(value).toFixed(3) + "° " + (value < 0 ? negative : positive);
+    return Math.abs(value).toFixed(6).replace(".", numberFormat().decimal) + "° " + (value < 0 ? negative : positive);
   }
   function northText(trueNorth, shadowNorth) {
     if (trueNorth === null || trueNorth === undefined) return "Not set";
@@ -43,6 +43,7 @@ function (ui, RecordForm, requests, numbers, preferences, shared) {
     this.onApplied = onApplied;
     this.previewChannel = requests.channel(session, send, "climate_sketchup_sync_preview", "query.invoke");
     this.revision = revision === undefined ? null : revision;
+    this.previewRevision = null;
     this.preview = null;
     this.previewFailure = null;
     this.scroll = ui.element("div", "climate-apply-compare-scroll");
@@ -59,7 +60,8 @@ function (ui, RecordForm, requests, numbers, preferences, shared) {
   RecordForm.extend(ApplyToSketchup);
 
   ApplyToSketchup.prototype.fetchPreview = function () {
-    if (this.previewChannel.busy()) return;
+    this.previewChannel.reset();
+    this.previewRevision = this.revision;
     this.preview = null;
     this.previewFailure = null;
     this.paint();
@@ -111,11 +113,12 @@ function (ui, RecordForm, requests, numbers, preferences, shared) {
       return;
     }
     this.note.textContent = this.preview.changed ? NOTE : MATCHES;
-    this.submitButton.disabled = busy || !this.preview.changed;
+    this.submitButton.disabled = busy || !this.preview.changed || this.previewRevision !== this.revision;
   };
 
   ApplyToSketchup.prototype.submit = function () {
-    if (this.busy() || this.previewChannel.busy() || !this.preview || !this.preview.changed) return;
+    if (this.busy() || this.previewChannel.busy() || !this.preview || !this.preview.changed ||
+      this.previewRevision !== this.revision) return;
     if (this.run({})) this.paint();
   };
 
@@ -126,9 +129,10 @@ function (ui, RecordForm, requests, numbers, preferences, shared) {
       if (!this.busy()) this.fetchPreview();
     } else if (this.revision === null && revision !== undefined && revision !== null) {
       this.revision = revision;
+      if (this.previewRevision === null) this.previewRevision = revision;
     }
     var read = this.previewChannel.consume(state);
-    if (read) {
+    if (read && this.previewRevision === this.revision) {
       if (read.status === "completed") {
         this.preview = read.value;
         this.previewFailure = null;
