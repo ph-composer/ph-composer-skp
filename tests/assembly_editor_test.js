@@ -139,22 +139,73 @@ test("Editor.refresh fast-path skips DOM rebuild on action.result and restores d
 });
 
 test("canvas.render swaps a segment tag at the cursor position without detaching insertBefore reference", function () {
-  var o = setup();
-  var svg = o.editor.svg;
-  var assembly = o.state.sections["ph_composer.assemblies.assemblies"].value.records[0].values;
-  var singleLayer = Object.assign({}, assembly, {
-    layers: [{ id: "lyr_1", thickness_mm: 12, segments: [
-      { id: "seg_1", width_mm: 600, material_id: "mat_a", is_continuous_insulation: false,
-        steel_stud_spacing_mm: null }
-    ] }]
-  });
-  var solidMaterials = { mat_a: { name: "Board", category: "sheathing", color: "#cccccc" } };
-  var membraneMaterials = { mat_a: { name: "Membrane", category: "membrane", color: "#222222" } };
-  o.canvas.render(svg, o.canvas.geometry(singleLayer, solidMaterials), solidMaterials, { zoom: 1 });
-  assert.strictEqual(svg._phcKeyed["segment:lyr_1:seg_1"].tagName.toLowerCase(), "rect");
-  o.canvas.render(svg, o.canvas.geometry(singleLayer, membraneMaterials), membraneMaterials, { zoom: 1 });
-  assert.strictEqual(svg._phcKeyed["segment:lyr_1:seg_1"].tagName.toLowerCase(), "line");
-  o.editor.dispose();
+  var doc = dom.buildDocument("<div></div>");
+  function defineNextSibling(node) {
+    if (!node || Object.getOwnPropertyDescriptor(node, "nextSibling")) return node;
+    Object.defineProperty(node, "nextSibling", {
+      configurable: true,
+      get: function () {
+        if (!node.parentNode) return null;
+        var i = node.parentNode.children.indexOf(node);
+        return i >= 0 && i + 1 < node.parentNode.children.length ? node.parentNode.children[i + 1] : null;
+      }
+    });
+    return node;
+  }
+  var origCreateNS = doc.createElementNS.bind(doc);
+  doc.createElementNS = function (ns, tag) {
+    var node = defineNextSibling(origCreateNS(ns, tag));
+    var origInsertBefore = node.insertBefore.bind(node);
+    node.insertBefore = function (child, before) {
+      defineNextSibling(child);
+      if (before !== null && before !== undefined && node.children.indexOf(before) < 0) {
+        var err = new Error("The node before which the new node is to be inserted is not a child of this node.");
+        err.name = "NotFoundError";
+        throw err;
+      }
+      return origInsertBefore(child, before);
+    };
+    return node;
+  };
+  var context = { document: doc, Intl: Intl, innerWidth: 1280, innerHeight: 800 };
+  context.window = context;
+  dom.attachEvents(context);
+  var modules = source.start(context, ["features/assemblies/canvas"]);
+  var canvas = modules["features/assemblies/canvas"];
+  var svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  var assembly = {
+    layers: [
+      { id: "lyr_1", thickness_mm: 12, segments: [
+        { id: "seg_1", width_mm: 600, material_id: "mat_a", is_continuous_insulation: false,
+          steel_stud_spacing_mm: null }
+      ] },
+      { id: "lyr_2", thickness_mm: 100, segments: [
+        { id: "seg_2", width_mm: 600, material_id: "mat_b", is_continuous_insulation: false,
+          steel_stud_spacing_mm: null }
+      ] }
+    ]
+  };
+  var solidMaterials = {
+    mat_a: { name: "Board", category: "sheathing", color: "#cccccc" },
+    mat_b: { name: "Wool", category: "insulation", color: "#e0c097" }
+  };
+  var membraneMaterials = {
+    mat_a: { name: "Membrane", category: "membrane", color: "#222222" },
+    mat_b: { name: "Wool", category: "insulation", color: "#e0c097" }
+  };
+  canvas.render(svg, canvas.geometry(assembly, solidMaterials), solidMaterials, { zoom: 1 });
+  var oldRect = svg._phcKeyed["segment:lyr_1:seg_1"];
+  var secondRect = svg._phcKeyed["segment:lyr_2:seg_2"];
+  assert.strictEqual(oldRect.tagName.toLowerCase(), "rect");
+  assert.strictEqual(svg.children[0].nextSibling, oldRect, "cursor starts at first segment after defs");
+  canvas.render(svg, canvas.geometry(assembly, membraneMaterials), membraneMaterials, { zoom: 1 });
+  var newLine = svg._phcKeyed["segment:lyr_1:seg_1"];
+  assert.strictEqual(newLine.tagName.toLowerCase(), "line");
+  assert.strictEqual(oldRect.parentNode, null, "replaced rect is detached");
+  assert.deepStrictEqual(svg.children.map(function (child) {
+    return child.getAttribute("data-phc-canvas-key") || "defs";
+  }), ["defs", "segment:lyr_1:seg_1", "segment:lyr_2:seg_2"], "sibling order preserved after cursor swap");
+  assert.strictEqual(svg.children[2], secondRect, "trailing segment node reused in place");
 });
 
 test("dimension onCancel with unavailableReason bypasses the refresh fast-path", function () {
@@ -168,5 +219,32 @@ test("dimension onCancel with unavailableReason bypasses the refresh fast-path",
   entry.field.onCancel();
   assert.notStrictEqual(editor.main.querySelector(".assembly-stage"), stageNode,
     "onCancel with unavailableReason rebuilds stage even when record and materials match");
+  editor.dispose();
+});
+
+test("refused segment update bypasses fast-path and restores Continuous insulation checkbox", function () {
+  var o = setup();
+  var editor = o.editor;
+  editor.select({ layerId: "lyr_1", segmentId: "seg_1" });
+  var checkbox = editor._selectionTools.querySelector("[aria-label='Continuous insulation']");
+  assert.ok(checkbox);
+  assert.strictEqual(checkbox.checked, false);
+  checkbox.checked = true;
+  assert.strictEqual(editor.action("segments.update", {
+    layer_id: "lyr_1", segment_id: "seg_1", values: { is_continuous_insulation: true }
+  }), true);
+  var reqId = editor.requests.pending;
+  assert.ok(reqId);
+  var refusedState = Object.assign({}, o.state, {
+    ui: Object.assign({}, o.state.ui, {
+      actionResult: { request_id: reqId, session: "session-a",
+        outcome: { status: "refused", revision: 1, code: "validation.failed", message: "Refused." } }
+    })
+  });
+  assert.strictEqual(editor.refresh(refusedState, "asm_1"), true);
+  assert.strictEqual(editor.busy(), false);
+  var restored = editor._selectionTools.querySelector("[aria-label='Continuous insulation']");
+  assert.ok(restored);
+  assert.strictEqual(restored.checked, false, "checkbox restored to stored Model value after refusal");
   editor.dispose();
 });

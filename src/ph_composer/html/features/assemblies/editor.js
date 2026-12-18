@@ -174,6 +174,8 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
         if (dimensionKey && self.dimensions[dimensionKey]) {
           self.dimensions[dimensionKey].requiresCancel = true;
           self.dimensionError(self.dimensions[dimensionKey], message);
+        } else {
+          self._forceRebuild = true;
         }
         self.notice(message);
       }
