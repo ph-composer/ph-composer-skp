@@ -165,6 +165,58 @@ var CROSS_FEATURE_ALLOWLIST = Object.freeze({
   "programs -> zones": true
 });
 
+/* DOM, UI kit, and host-bridge modules that `*.pure.js` modules may not depend on. */
+var PURE_FORBIDDEN_KIT_DEPS = Object.freeze({
+  build_label: true,
+  choice_cell: true,
+  column_menu: true,
+  dom: true,
+  drawing_dimensions: true,
+  feedback: true,
+  icons: true,
+  inventory: true,
+  inventory_forms: true,
+  inventory_grid: true,
+  outline_map: true,
+  overlay: true,
+  page_header: true,
+  panel: true,
+  pill_row: true,
+  record_edits: true,
+  record_form: true,
+  request: true,
+  selection_bar: true,
+  source_cards: true,
+  subtabs: true,
+  table: true,
+  table_contributions: true,
+  table_views: true,
+  ui: true,
+  unit_field: true,
+  view_controls: true,
+  workspace: true
+});
+var PURE_FORBIDDEN_PREFIXES = ["library/", "line_groups/", "sections/", "agent_access/", "support/"];
+var PURE_FORBIDDEN_SUFFIXES = [".view", ".section", ".dialog", ".host"];
+
+function pureForbiddenDep(dep) {
+  if (Object.prototype.hasOwnProperty.call(PURE_FORBIDDEN_KIT_DEPS, dep)) return true;
+  if (PURE_FORBIDDEN_PREFIXES.some(function (prefix) { return dep.indexOf(prefix) === 0; })) return true;
+  return PURE_FORBIDDEN_SUFFIXES.some(function (suffix) { return dep.slice(-suffix.length) === suffix; });
+}
+
+function pureClosureViolation(definitions, dep, visited) {
+  if (pureForbiddenDep(dep)) return dep;
+  if (visited[dep] || !definitions[dep]) return null;
+  visited[dep] = true;
+  var deps = definitions[dep].dependencies || [];
+  for (var i = 0; i < deps.length; i++) {
+    var via = pureClosureViolation(definitions, deps[i], visited);
+    if (via) return via;
+  }
+  return null;
+}
+
 function featureOf(name) {
   var match = /^features\/([^/]+)\//.exec(name);
   return match ? match[1] : null;
@@ -172,12 +224,22 @@ function featureOf(name) {
 
 /* Returns architectural boundary violations across `definitions`:
    1. Non-feature modules (kit, shell, sections, library, line_groups, pages) may not depend on features/*.
-   2. Feature modules may depend on another feature only along CROSS_FEATURE_ALLOWLIST. */
+   2. Feature modules may depend on another feature only along CROSS_FEATURE_ALLOWLIST.
+   3. Pure modules (`*.pure`) may not depend directly or transitively on DOM, UI kit, or host-bridge modules. */
 function checkBoundaries(definitions) {
   var errors = [];
   Object.keys(definitions).sort().forEach(function (name) {
     var owner = featureOf(name);
+    var isPure = name.slice(-5) === ".pure";
     definitions[name].dependencies.forEach(function (dep) {
+      if (isPure) {
+        var forbidden = pureClosureViolation(definitions, dep, Object.create(null));
+        if (forbidden) {
+          var via = forbidden === dep ? "" : " (via \"" + forbidden + "\")";
+          errors.push("pure module \"" + name + "\" may not depend on DOM/UI/host module \"" + dep +
+            "\"" + via + " (context/CODING_STANDARDS.md, \"Pure vs host path classifiers\")");
+        }
+      }
       var target = featureOf(dep);
       if (!target) return;
       if (!owner) {

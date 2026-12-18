@@ -8,13 +8,13 @@
  * A Face with no record is a row too, under its Zone's "N unclassified Faces" summary. The Zone's row carries
  * their count and the Suggest classification action that gives them all a record. Every write goes through a
  * registered action carrying the values the row was painted from. Select and Locate are separate: a row's
- * checkbox builds the checked set (checked_faces.js) for a bulk assignment, and Locate goes through the view
+ * checkbox builds the checked set (checked_faces.pure.js) for a bulk assignment, and Locate goes through the view
  * command, which frames and outlines Faces and changes neither the selection nor the Model.
  */
 PhComposerUI.define("features/zones/faces_view", ["panel", "workspace", "snapshot", "units", "fields", "face_words",
   "table_views", "features/zones/attached_zone_assignment", "features/zones/zone_settings",
   "features/zones/selection_assignment", "features/zones/assembly_assignment", "features/zones/zone_cells",
-  "features/zones/checked_faces", "features/zones/classify", "selection_bar"],
+  "features/zones/checked_faces.pure", "features/zones/classify", "selection_bar"],
 function (panel, ui, snapshot, units, fields, words, tableViews, attachedAssignment, ZoneSettings,
           SelectionAssignment, assemblies, ZoneCells, CheckedFaces, classify, selectionBars) {
   "use strict";

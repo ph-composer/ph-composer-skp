@@ -12,7 +12,7 @@
  * (a Zone with no Faces, so it can still be moved) is kept by its row key in `rows`, and goes with the Faces:
  * a range, a replacement and a clear treat it as they treat them.
  */
-PhComposerUI.define("features/zones/checked_faces", [], function () {
+PhComposerUI.define("features/zones/checked_faces.pure", [], function () {
   "use strict";
 
   function key(reference) {

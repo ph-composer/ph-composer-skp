@@ -1,6 +1,6 @@
 /* Window definitions use the public record/grid actions. Selection, viewing and order are panel state. */
 PhComposerUI.define("features/windows/editor", ["panel", "request", "snapshot", "subtabs", "unit_field", "units",
-  "features/windows/audit", "features/windows/canvas", "features/windows/cards", "features/windows/editor_shared",
+  "features/windows/audit", "features/windows/canvas", "features/windows/cards", "features/windows/editor_shared.pure",
   "features/windows/install_editor", "features/windows/type_list", "library/sidebar", "features/windows/library",
   "features/windows/placement", "features/windows/schedule", "features/windows/convert_review", "fields",
   "workspace"], function (panel, request, snapshot, Subtabs, unitFields, units, audit, Canvas, cards, shared,

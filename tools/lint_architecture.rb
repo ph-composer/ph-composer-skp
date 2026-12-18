@@ -7,11 +7,17 @@ require "set"
 #   1. Foundation -> feature isolation (`extension.rb` `FOUNDATION_DIRECTORIES` vs `FEATURES`)
 #   2. Feature `:requires` honesty (`features/<name>/install.rb`)
 #   3. SketchUp `ModelOperation` transaction wrapper (`core/model_operation.rb`)
-#   4. Agent escape-hatch comment guard (`TODO`/`FIXME`/`HACK`/`XXX` and unexplained `rubocop:disable`)
+#   4. Pure-vs-host path classifiers (`reads.rb`, `eligibility.rb`, `codes.rb`, `thermal.rb`, `schema.rb`,
+#      `*_pure.rb`, `pure/`, and `DEFAULT_PURE_FEATURES` vs `host/`, `*_host.rb`, `*_tool.rb`, `*_menu.rb`, `menu.rb`)
+#   5. Agent escape-hatch comment guard (`TODO`/`FIXME`/`HACK`/`XXX` and unexplained `rubocop:disable`)
 #
 # Usage:
 #   ruby tools/lint_architecture.rb [path ...]
 module ArchitectureLint
+  HOST_CONSTANTS = Set.new(%w[Sketchup UI Geom]).freeze
+  ALWAYS_PURE_BASENAMES = Set.new(%w[reads.rb eligibility.rb codes.rb thermal.rb schema.rb]).freeze
+  HOST_FILE_PATTERN = /(?:_host|_tool|_menu)\.rb\z|\Amenu\.rb\z/
+  DEFAULT_PURE_FEATURES = Set.new(%w[shading]).freeze
   TRANSACTION_METHODS = %w[start_operation commit_operation abort_operation].freeze
   TRANSACTION_ALLOWLIST = Set.new(%w[
     src/ph_composer/core/model_operation.rb
@@ -193,6 +199,7 @@ module ArchitectureLint
       sig = significant_tokens(tokens)
       findings.concat(check_foundation_isolation(config, rel_path, sig))
       findings.concat(check_feature_requires(config, rel_path, sig))
+      findings.concat(check_pure_host_boundary(rel_path, sig))
       findings.concat(check_transaction_boundary(rel_path, sig))
       findings.concat(check_escape_hatches(rel_path, tokens))
     end
@@ -315,6 +322,44 @@ module ArchitectureLint
       refs << [tok[0][0], tok[2], sub, method]
     end
     refs
+  end
+
+  def check_pure_host_boundary(rel_path, sig)
+    return [] unless pure_feature_file?(rel_path)
+
+    sig.each_with_index.filter_map do |tok, idx|
+      next unless host_constant_token?(sig, idx, tok)
+
+      Finding.new(
+        :file => rel_path, :line => tok[0][0], :check => "pure-host-boundary",
+        :message => "Pure feature file references SketchUp host constant `#{tok[2]}` " \
+                    "(context/CODING_STANDARDS.md, \"Pure vs host path classifiers\"). " \
+                    "Move host-touching code to `host/*.rb` or `*_host.rb` / `*_tool.rb` / `*_menu.rb`."
+      )
+    end
+  end
+
+  def pure_feature_file?(rel_path)
+    parts = rel_path.split("/")
+    return false unless parts[2] == "features" && parts[3]
+
+    feature_dir = parts[3]
+    inner = parts[4..]
+    base = parts.last
+    return true if ALWAYS_PURE_BASENAMES.include?(base) || base.end_with?("_pure.rb") || inner.include?("pure")
+    return false unless DEFAULT_PURE_FEATURES.include?(feature_dir)
+
+    !inner.include?("host") && !HOST_FILE_PATTERN.match?(base)
+  end
+
+  def host_constant_token?(sig, idx, tok)
+    return false unless tok[1] == :on_const && HOST_CONSTANTS.include?(tok[2])
+
+    prev = idx.positive? ? sig[idx - 1] : nil
+    return false if prev && ((prev[1] == :on_kw && %w[module class def].include?(prev[2])) || prev[1] == :on_symbeg)
+    return false if prev && prev[1] == :on_op && prev[2] == "::" && prev[3].anybits?(Ripper::EXPR_DOT)
+
+    true
   end
 
   def check_transaction_boundary(rel_path, sig)

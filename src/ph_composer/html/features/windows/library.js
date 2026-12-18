@@ -1,5 +1,5 @@
 /* Windows supplies three product presentations and owner-shaped targets to the neutral sidebar. */
-PhComposerUI.define("features/windows/library", ["features/windows/editor_shared", "fields", "workspace"],
+PhComposerUI.define("features/windows/library", ["features/windows/editor_shared.pure", "fields", "workspace"],
   function (shared, fields, ui) {
   "use strict";
   var definitions = {

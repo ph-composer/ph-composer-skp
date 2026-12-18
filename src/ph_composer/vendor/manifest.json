@@ -541,9 +541,9 @@
       "sha256": "c4469aa1adefd0d04ff3623ae9c34c7f0f1cc116ec6ad5a72fe8e9a25be6013a"
     },
     "html/features/windows/audit.js": {
-      "bytes": 5332,
+      "bytes": 5337,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d6c98c3311317838308f5788c5db8526ef1eac0d047c03cdb2e10151d470b56e"
+      "sha256": "42245afa96209ead7da0102df6c09a997dcc555b9a8161ba13c9f265fe319b71"
     },
     "html/features/windows/canvas.js": {
       "bytes": 19120,
@@ -551,49 +551,49 @@
       "sha256": "ba335dce67337d7ebd8c04e837de15e2d178133c1d87a8ac7695a4b9579fb1cc"
     },
     "html/features/windows/cards.js": {
-      "bytes": 28173,
+      "bytes": 28178,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "2e4aa19e6f14ec4b16258cb3f71ff5103e67d8f2b330264abeafc86f0d54b09c"
+      "sha256": "e652706dbe1b5739f3721bf58ffb5b570d222fd61ff2f680c79c686fe4d6b19b"
     },
     "html/features/windows/convert_review.js": {
-      "bytes": 12025,
+      "bytes": 12030,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ee52b3c0ed54d9f773964737737757a004d56805efb2026c7b9ccc149642771c"
+      "sha256": "1a6c62d4631afdf83494ff2f8b838cced260c6ffa2b9e8f3adc88ab82a832250"
     },
     "html/features/windows/editor.js": {
-      "bytes": 31097,
+      "bytes": 31102,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "36a2b071d4bf5329f65619f96ae916e537df24087517f8cbb6b6294959eb367f"
+      "sha256": "c14f29c215e876c4c114b84d0a246326c288836f265468b25267017352a50d18"
     },
-    "html/features/windows/editor_shared.js": {
-      "bytes": 2526,
+    "html/features/windows/editor_shared.pure.js": {
+      "bytes": 2531,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "d5c5b94ec12e8c24b9cc2e0c0d365d030baa196375ca361f16d739901a5c136f"
+      "sha256": "663b765d68986dd723801f6d57b3363e804c7468020ed71fc826a6c50ece4ddc"
     },
     "html/features/windows/form.js": {
-      "bytes": 8778,
+      "bytes": 8783,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c82fa7cd8d86509a973701f641216edad947d868a468f87309386d407fa5d522"
+      "sha256": "1a116aa85d4ca86526c681ffbad5d087c599ac0f22058a933dd0e7bc55859e3f"
     },
     "html/features/windows/install_editor.js": {
-      "bytes": 27327,
+      "bytes": 27332,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "404904de1e0b03022fc26e7e13ee09f936c4d5b9b01a9b391f03886af0e9e5f9"
+      "sha256": "4f701de29591d243b262a83d6563201306085b6dd63d3ad6f3a7d8225ad6f15f"
     },
     "html/features/windows/inventory.js": {
-      "bytes": 16985,
+      "bytes": 16990,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "0a66038db0b7fbfb6681dcf1ea50576be23d630d9b2f7f43a359291c669d12a1"
+      "sha256": "4031362dfb6c768c233e53c7e1108c1e3c690c7f4f79b41c825345aac96460ff"
     },
     "html/features/windows/library.js": {
-      "bytes": 3347,
+      "bytes": 3352,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "1dd1b224d9b1493a613b49f0b2e13b629ec48b54618dcfc810b241197953b4c9"
+      "sha256": "1d971ef3a23e5401086b9a8179cd212777c2f2110cc78534f9f15ce1522b8e3b"
     },
     "html/features/windows/library_stage.js": {
-      "bytes": 1468,
+      "bytes": 1475,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "5ce705127d3681c675ba4dabf25adae44e96d656c627995dd1573c2245764542"
+      "sha256": "2312de791fe75dc6126c581c6c564729ad392143b302394529824f922f2a6149"
     },
     "html/features/windows/placement.js": {
       "bytes": 5665,
@@ -611,9 +611,9 @@
       "sha256": "248651d493bc3e0436dce4a096f592a8383a776931d73716150b58d47b31bc59"
     },
     "html/features/windows/type_list.js": {
-      "bytes": 14173,
+      "bytes": 14180,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "f9bdafe79d3675118c31feff05ad4a5c82ada872c75110c636b411239ff6ae2d"
+      "sha256": "60d9c10e295f02ac478393158427252a488567c18d75b3a0d12291b6b607b62c"
     },
     "html/features/windows/windows.css": {
       "bytes": 37217,
@@ -640,10 +640,10 @@
       "mime": "text/javascript; charset=utf-8",
       "sha256": "e1ceae6cee7c28fe3b00d227943cf4b714387c19ea1e695fe22749610a97b584"
     },
-    "html/features/zones/checked_faces.js": {
-      "bytes": 5713,
+    "html/features/zones/checked_faces.pure.js": {
+      "bytes": 5718,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "60fa3672689681b0940e0b42b97a5c09cf25ea2f12d5fc7d66314398414a9f25"
+      "sha256": "62d05a85919928febb7a4f6a32bd4cf961e73b36f0f2b73c0355cbf5014fe93c"
     },
     "html/features/zones/classify.js": {
       "bytes": 12589,
@@ -651,9 +651,9 @@
       "sha256": "5cdfedd2c1f977aae1a40d6c6e7979cfb9e866b5c13550954b29d520fa981900"
     },
     "html/features/zones/faces_view.js": {
-      "bytes": 43396,
+      "bytes": 43406,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "879ab433cfebd0165c204763bff13d6c09d01fc5c106798b6bcd078081924285"
+      "sha256": "c8fe0ca46cb8d2c06be714fb1940c1a80c938621f38ff91fe8642aa328a7d2c7"
     },
     "html/features/zones/grade_split.js": {
       "bytes": 20595,
@@ -726,9 +726,9 @@
       "sha256": "8da405760bc0c41fe7a8764ff3cbb9302747600c876cf446a47d69948f20d917"
     },
     "html/index.html": {
-      "bytes": 13913,
+      "bytes": 13923,
       "mime": "text/html; charset=utf-8",
-      "sha256": "4b7b2f2df8d35214e8b295af88318105d218aaefef5712caf8f7d6e5ceaa7bad"
+      "sha256": "44e7a98465a32b5ba652039a279fc5bb8a495acc5dd6ededb8d80100675f9480"
     },
     "html/inventory.js": {
       "bytes": 15710,

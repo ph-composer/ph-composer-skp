@@ -1,5 +1,5 @@
 /* The element cards beside the drawing: one card per element, its products, findings and dimension editors. */
-PhComposerUI.define("features/windows/cards", ["panel", "unit_field", "units", "features/windows/editor_shared",
+PhComposerUI.define("features/windows/cards", ["panel", "unit_field", "units", "features/windows/editor_shared.pure",
   "workspace"],
   function (panel, unitFields, units, shared, ui) {
   "use strict";

@@ -1,5 +1,6 @@
 /* Library decisions stay in the detached Installs session. Save resolves the trusted catalog in Ruby. */
-PhComposerUI.define("features/windows/library_stage", ["library/copy", "features/windows/editor_shared", "workspace"],
+PhComposerUI.define("features/windows/library_stage",
+  ["library/copy", "features/windows/editor_shared.pure", "workspace"],
   function (Copy, shared, ui) {
     "use strict";
     function StagedCopy(session, send, adapter, changed, stage) {
