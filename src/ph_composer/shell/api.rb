@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 171
+    MINOR = 172
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1016,7 +1016,11 @@ module PhComposer
         "change" => "Ventilator records remove has_summer_bypass (retired on read, refused on write) and " \
                     "mechanical.export.ventilation (version 2) drops has_summer_bypass and summer_bypass_entered; " \
                     "PHX 1.61.28 derives WUFI NoSummerBypass and METr noSByP from the Building Segment's " \
-                    "summer_bypass_mode instead (honeybee-ph 1.33.91)." }
+                    "summer_bypass_mode instead (honeybee-ph 1.33.91)." },
+      { "minor" => 172, "date" => "2026-12-18",
+        "change" => "ph_composer.windows.units.list and .all add offsets (x_m and y_m in the host Face's placement " \
+                    "frame for each Window's own anchor, or null when unhosted, missing its Type or off the Face's " \
+                    "plane), and ph_composer.windows.units.detail accepts path [\"offsets\"]." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

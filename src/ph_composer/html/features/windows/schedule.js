@@ -4,6 +4,9 @@ PhComposerUI.define("features/windows/schedule", ["request", "snapshot", "table"
 function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) {
   "use strict";
   var PREFIX = "ph_composer.windows.", clone = function (value) { return JSON.parse(JSON.stringify(value)); };
+  var SILL = fields.with(fields.LENGTH_M, { label: "Sill" });
+  var OFFSET = fields.with(fields.LENGTH_M, { label: "Offset" });
+  var MOVE_TOLERANCE_M = 1e-6;
   var STATES = { "window.definition_detached": "Detached definition", "window.geometry_differs": "Geometry differs",
     "window.unknown_type": "Unknown Type", "window.copy_id_pending": "Copy, id pending",
     "window.unhosted": "Unhosted", "window.off_host": "Off host", "window.overhang": "Overhangs host",
@@ -24,32 +27,66 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
     this.views = request.channel(owner.session, owner.send, "window-schedule-locate", "view.invoke");
     this.selected = {};
     var self = this;
-    this.names = new RecordEdits(owner.session, owner.send, function (text) { owner.notice.show(text); }, {
-      action: PREFIX + "units.rename", fields: ["name"], recordLabel: "Window", navigateOnCommit: false,
-      cancelControl: true, enabled: function () { return self.enabled && self.owner.enabled; },
-      eligible: function (row) { return Boolean(row.record.unit); },
+    this.cellEdits = new RecordEdits(owner.session, owner.send, function (text) { owner.notice.show(text); }, {
+      action: PREFIX + "units.move", fields: ["name", "sill_m", "offset_m"], recordLabel: "Window",
+      navigateOnCommit: false, cancelControl: true,
+      quantities: { sill_m: SILL, offset_m: OFFSET },
+      enabled: function () { return self.enabled && self.owner.enabled; },
+      eligible: function (row, field) {
+        return this.fields.indexOf(field) >= 0 && Boolean(row.record.unit) &&
+          (field === "name" || Boolean(row.record.unit.offsets));
+      },
       readOnly: function () { return self.edits.busy(); },
-      rawValue: function (row) { return row.record.unit ? row.record.unit.name : ""; },
-      placeholder: function (row) { return row.record.defaultName; },
-      label: function (row) { return row.record.defaultName + " name"; },
+      rawValue: function (row, field) {
+        var unit = row.record.unit;
+        if (!unit) return "";
+        if (field === "name") return unit.name;
+        return unit.offsets ? unit.offsets[field === "sill_m" ? "y_m" : "x_m"] : null;
+      },
+      placeholder: function (row, field) { return field === "name" ? row.record.defaultName : "\u2014"; },
+      label: function (row, field) {
+        return row.record.defaultName + " " + (field === "name" ? "name" : field === "sill_m" ? "sill" : "offset");
+      },
+      same: function (a, b, field) {
+        if (field !== "name" && typeof a === "number" && typeof b === "number" && isFinite(a) && isFinite(b)) {
+          return Math.abs(a - b) <= MOVE_TOLERANCE_M;
+        }
+        return (a === null || a === undefined ? "" : a) === (b === null || b === undefined ? "" : b);
+      },
       send: function (cell) {
         var unit = cell.row.record.unit;
-        return { action: PREFIX + "units.rename", params: { unit: clone(unit.reference), name: cell.submitted,
-          expected_name: unit.name } };
+        if (cell.field === "name") {
+          return { action: PREFIX + "units.rename", params: { unit: clone(unit.reference), name: cell.submitted,
+            expected_name: unit.name } };
+        }
+        var offsets = {};
+        offsets[cell.field === "sill_m" ? "y_m" : "x_m"] = cell.submitted;
+        return { action: PREFIX + "units.move", params: { moves: [{ unit: clone(unit.reference),
+          offsets: offsets }] } };
       }
     });
   }
   Schedule.prototype.guard = function () {
-    return this.edits.busy() || this.views.busy() || this.names.pending ? "Wait for the Window command." :
+    return this.edits.busy() || this.views.busy() || this.cellEdits.pending || this.cellEdits.queue.length ?
+      "Wait for the Window command." :
       this.dialog ? "Apply or cancel the Window repair." :
-      this.nameDrafted() ? "Finish or cancel the Window name first." : null;
+      this.drafted() ? "Finish or cancel the Window edit first." : null;
   };
-  /* Whether a name edit needs finishing, under one Type row or anywhere. */
-  Schedule.prototype.nameDrafted = function (typeKey) {
-    return Object.keys(this.names.cells).some(function (key) {
-      var cell = this.names.cells[key];
+  /* Whether a cell edit needs finishing, under one Type row or anywhere. */
+  Schedule.prototype.drafted = function (typeKey) {
+    return Object.keys(this.cellEdits.cells).some(function (key) {
+      var cell = this.cellEdits.cells[key];
       return cell.status !== "clean" && (!typeKey || cell.row.parent === typeKey);
     }, this);
+  };
+  Schedule.prototype.offsetTooltip = function (unit, field) {
+    if (!unit) return "";
+    if (!unit.offsets) {
+      return "Offsets are unavailable while this Window is unhosted, off its host Face, or missing its Type.";
+    }
+    var anchor = ui.titleCase((unit.values && unit.values.anchor) || "sill_center");
+    return field === "sill_m" ? anchor + " up from the host Face's lowest extent." :
+      anchor + " right from the host Face's leftmost extent as seen from outside.";
   };
   Schedule.prototype.zone = function (unit) {
     var path = unit.host ? unit.host.zone_path : unit.reference.entity_path;
@@ -99,7 +136,10 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
               unit.reference.entity_path.join(" / "),
             level: zone && zone.display && zone.display.level !== null && zone.display.level !== undefined ?
               zone.display.level : "—",
-            host: unit.host ? self.faceName(unit.host) : "Unhosted", net_area: self.netArea(unit),
+            host: unit.host ? self.faceName(unit.host) : "Unhosted",
+            sill_m: unit.offsets ? unit.offsets.y_m : "—",
+            offset_m: unit.offsets ? unit.offsets.x_m : "—",
+            net_area: self.netArea(unit),
             state: (unit.findings || []).map(function (finding) {
               return STATES[finding.code] || "Needs review";
             }).join("; ") || "Matches Type" } });
@@ -227,7 +267,7 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
     ((snapshot.value(state, PREFIX + "units.selected") || {}).units || []).forEach(function (reference) {
       this.selected[JSON.stringify(reference.entity_path)] = true;
     }, this);
-    var rows = this.rows(); this.names.refresh(rows, state);
+    var rows = this.rows(); this.cellEdits.refresh(rows, state);
     this.edits.consume(state); this.views.consume(state); this.paint(rows);
   };
   /* Opens the Type of each Window row SketchUp's selection has just reached, and notes the first to scroll to. */
@@ -254,26 +294,38 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
       "Window occurrences are unavailable.";
     this.follow(rows);
     tables.table(this.mount, this.units, { rows: rows, expanded: this.expanded, tree: true,
-      defaultWidths: { count: 84 },
+      defaultWidths: { count: 84, sill_m: 96, offset_m: 96 },
       columns: [["actions", "Actions"], ["hierarchy", "Hierarchy"], ["name", "Window Type / Unit"], ["count", "Count"],
         ["zone", "Zone"], ["host", "Host Face"],
+        ["sill_m", units.header("Sill", SILL, units.profile(SILL))],
+        ["offset_m", units.header("Offset", OFFSET, units.profile(OFFSET))],
         ["net_area", units.header("Net opaque host area", fields.AREA_M2, units.profile(fields.AREA_M2))],
         ["level", "Level"], ["state", "State"]],
       value: function (row, field) { return row.record[field] === undefined ? "" : row.record[field]; },
       selected: function (row) { return Boolean(row.record.unit && self.selected[row.key]); },
       mayToggle: function (row, opening) {
-        if (opening || !self.nameDrafted(row.key)) return true;
-        self.owner.notice.show("Finish or cancel the Window name first.");
+        if (opening || !self.drafted(row.key)) return true;
+        self.owner.notice.show("Finish or cancel the Window edit first.");
         return false;
       },
       cell: function (cell, row, field) {
-        if (field !== "name" || !self.names.render(cell, row, field)) return false;
-        ui.tooltip(cell, row.record.audit);
+        if (!self.cellEdits.render(cell, row, field)) {
+          if (cell.children.length) cell.replaceChildren();
+          return false;
+        }
+        cell.classList.remove("is-muted");
+        ui.tooltip(cell, field === "name" ? row.record.audit : self.offsetTooltip(row.record.unit, field));
         return true;
       },
       decorate: function (cell, row, field) {
         if (field === "name") {
           ui.tooltip(cell, row.record.audit || row.record.name);
+        }
+        if (field === "sill_m" || field === "offset_m") {
+          cell.classList.remove("phc-editable-cell", "has-cell-error");
+          cell.classList.toggle("is-numeric", Boolean(row.record.unit));
+          cell.classList.toggle("is-muted", Boolean(row.record.unit && !row.record.unit.offsets));
+          if (row.record.unit) ui.tooltip(cell, self.offsetTooltip(row.record.unit, field));
         }
         // A Window Type nobody has placed yet reads as a quiet zero.
         if (field === "count") cell.classList.toggle("is-muted", row.record.count === 0);
@@ -291,7 +343,7 @@ function (request, snapshot, tables, faceWords, ui, units, fields, RecordEdits) 
   };
   Schedule.prototype.dispose = function () {
     this.disposed = true; this.enabled = false; this.edits.reset(); this.views.reset(); this.close();
-    this.names.dispose();
+    this.cellEdits.dispose();
   };
   return { Schedule: Schedule };
 });

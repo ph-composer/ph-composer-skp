@@ -1242,7 +1242,9 @@ The following public operations have panel-closed walkthroughs.
   batch `types.installs.save`; `settings.update`; and Unit `place`, `move`, `remove`, `rehost`,
   `swap_type`, `reset_to_type`, `restore` and `new_flipped_type`. `units.place` takes a list of
   placements, each an explicit host Face reference, Type, anchor and offsets in metres, so the Place
-  tool's picking (a list of one) has an explicit-reference equivalent. `units.move` takes a list of
+  tool's picking (a list of one) has an explicit-reference equivalent. `units.list`, `.all` and `.detail`
+  report each Unit's current `offsets` (`x_m` and `y_m` in that same frame, or `null` when unhosted,
+  missing its Type or off its host Face's plane; API 1.172). `units.move` takes a list of
   Unit references with new offsets for each Unit's own anchor on the Face it is glued to; it writes
   only the instance's transform, so the Unit keeps its id, record, name and definition. Both take at
   most 100 rows, the most whose references or refusals fit one agent reply, and write all of them in

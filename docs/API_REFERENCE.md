@@ -62236,6 +62236,7 @@ Result:
           "extension_data",
           "reference",
           "host",
+          "offsets",
           "name",
           "extension_status",
           "findings"
@@ -62337,6 +62338,28 @@ Result:
                 ]
               }
             }
+          },
+          "offsets": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "x_m",
+              "y_m"
+            ],
+            "properties": {
+              "x_m": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "y_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            },
+            "description": "Where the Window's own anchor sits on its host Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside, as units.move takes them. Null when the Window has no host Face, its Type is missing, or it lies off the Face's plane."
           },
           "name": {
             "type": "string",
@@ -63035,7 +63058,7 @@ Params:
           "integer"
         ]
       },
-      "description": "Keys and array indexes into the view, starting at name, values, user_data, extension_data, extension_status, host, findings: [\"user_data\", \"notes\"], [\"name\"]."
+      "description": "Keys and array indexes into the view, starting at name, values, user_data, extension_data, extension_status, host, offsets, findings: [\"user_data\", \"notes\"], [\"name\"]."
     },
     "cursor": {
       "type": "string",
@@ -64102,6 +64125,7 @@ Result:
           "values",
           "reference",
           "host",
+          "offsets",
           "name",
           "findings"
         ],
@@ -64199,6 +64223,28 @@ Result:
                 ]
               }
             }
+          },
+          "offsets": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "x_m",
+              "y_m"
+            ],
+            "properties": {
+              "x_m": {
+                "type": "number",
+                "x-unit": "m"
+              },
+              "y_m": {
+                "type": "number",
+                "x-unit": "m"
+              }
+            },
+            "description": "Where the Window's own anchor sits on its host Face, in metres right and up from the Face's lowest, leftmost extent as seen from outside, as units.move takes them. Null when the Window has no host Face, its Type is missing, or it lies off the Face's plane."
           },
           "name": {
             "type": "string",
@@ -143531,3 +143577,4 @@ The codes each feature raises under its own noun, as an outcome's `code` or a fi
 | 1.169 | 2026-12-17 | ph_composer.zones.grade.select_ground answers not_selected. |
 | 1.170 | 2026-12-17 | ph_composer.programs.segment removes average_occupants and average_occupants_source, retires programs.average_occupants_missing, and programs.export.set_points (version 4) drops average_occupants; PHX 1.61.27 derives a non-residential Segment's occupant quantity from its Rooms' occupancy Programs instead (honeybee-ph 1.33.90). |
 | 1.171 | 2026-12-17 | Ventilator records remove has_summer_bypass (retired on read, refused on write) and mechanical.export.ventilation (version 2) drops has_summer_bypass and summer_bypass_entered; PHX 1.61.28 derives WUFI NoSummerBypass and METr noSByP from the Building Segment's summer_bypass_mode instead (honeybee-ph 1.33.91). |
+| 1.172 | 2026-12-18 | ph_composer.windows.units.list and .all add offsets (x_m and y_m in the host Face's placement frame for each Window's own anchor, or null when unhosted, missing its Type or off the Face's plane), and ph_composer.windows.units.detail accepts path ["offsets"]. |

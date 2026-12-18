@@ -86,8 +86,15 @@ module PhComposer
                                   "adds `host` and a swap adds `type_id`. Null when no single action repairs it.")
                        .merge("type" => %w[object null])
         finding = Shapes.object({ "code" => Shapes::TEXT, "repair" => repair })
+        length = { "type" => "number", "x-unit" => "m" }
+        offsets = Shapes.object({ "x_m" => length, "y_m" => length })
+                        .merge("type" => %w[object null],
+                               "description" => "Where the Window's own anchor sits on its host Face, in metres " \
+                                                "#{OFFSETS_FROM}, as units.move takes them. Null when the Window has " \
+                                                "no host Face, its Type is missing, or it lies off the Face's plane.")
         view = Shapes.with(Units::RECORD_KIND.descriptor.view_schema,
                            "reference" => reference, "host" => face.merge("type" => %w[object null]),
+                           "offsets" => offsets,
                            "name" => { "type" => "string",
                                        "description" => "The native instance name, as Entity Info shows it; empty " \
                                                         "when the Window has none. Not unique." },

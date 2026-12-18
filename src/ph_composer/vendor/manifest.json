@@ -601,9 +601,9 @@
       "sha256": "ece530290c6c2c7ff7bef585a110d4999d59d0389ae0a4007484791c258cb9ac"
     },
     "html/features/windows/schedule.js": {
-      "bytes": 18756,
+      "bytes": 21438,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "87acb6e05fc9ad551478267c0efe08a493e026b075bf46f4408855011bfac083"
+      "sha256": "01fb167118605fbfb06b9ff7cae8082ee1575723800411f2d69089dfb19470fc"
     },
     "html/features/windows/section.js": {
       "bytes": 1943,
@@ -886,9 +886,9 @@
       "sha256": "a47dac893d445a470820e4ce65f06824170eedab269bdd62947173e519a2d49e"
     },
     "html/record_edits.js": {
-      "bytes": 18509,
+      "bytes": 18754,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "da37a158c265f1d345ff882d3794564d64da6d3476f5bc7cd31d4bf9c3dcf7bb"
+      "sha256": "bb6dbfcf7c6b98bcb4bacea4f4da4e04f5d832a2161f5df9f8429516a28e3edb"
     },
     "html/record_form.js": {
       "bytes": 4728,

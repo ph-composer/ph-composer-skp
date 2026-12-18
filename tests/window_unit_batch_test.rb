@@ -219,8 +219,16 @@ class WindowUnitBatchTest < PhComposerTestCase
 
   def test_an_offset_is_measured_at_the_windows_own_anchor
     item = placed(row(2, 3, :anchor => "head_left")).first
+    assert_equal({ "x_m" => 2.0, "y_m" => 3.0 },
+                 assignment_query("#{PREFIX}.units.list").fetch("units").first.fetch("offsets"))
     assert_equal "completed", move([item, { "y_m" => 2.5 }]).fetch("status")
     assert_equal [2.0, 2.5], offsets(item, "head_left")
+    listed = assignment_query("#{PREFIX}.units.list").fetch("units").first
+    assert_equal({ "x_m" => 2.0, "y_m" => 2.5 }, listed.fetch("offsets"))
+    assert_equal({ "x_m" => 2.0, "y_m" => 2.5 },
+                 assignment_query("#{PREFIX}.units.all").fetch("units").first.fetch("offsets"))
+    detail = assignment_query("#{PREFIX}.units.detail", "unit" => listed.fetch("reference"), "path" => ["offsets"])
+    assert_equal({ "x_m" => 2.0, "y_m" => 2.5 }, JSON.parse(detail.dig("fragment", "text")))
   end
 
   def test_a_row_without_an_offset_or_naming_a_window_twice_is_refused

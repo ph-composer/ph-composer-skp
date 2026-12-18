@@ -1605,6 +1605,27 @@
       }
       named.name = params.name; return completed({ unit_id: named.id, name: params.name });
     }
+    if (name === "units.move") {
+      var moved = [], blocked = null;
+      (params.moves || []).forEach(function (move) {
+        var unit = host.windows.units.units.filter(function (candidate) {
+          return JSON.stringify(candidate.reference) === JSON.stringify(move.unit);
+        })[0];
+        if (!unit) blocked = blocked || refused("target.not_found", "The Window was not found.", host.revision);
+        else if (!unit.host || !unit.offsets) {
+          blocked = blocked || refused("window.unhosted", "Re-host the Window on a Zone Face first.", host.revision);
+        } else if ((unit.findings || []).some(function (f) { return f.code === "window.mirrored"; })) {
+          blocked = blocked || refused("window.mirrored", "A mirrored Window cannot be moved; repair it first.",
+            host.revision);
+        } else moved.push({ unit: unit, offsets: move.offsets || {} });
+      });
+      if (blocked) return blocked;
+      moved.forEach(function (entry) {
+        if (entry.offsets.x_m !== undefined) entry.unit.offsets.x_m = entry.offsets.x_m;
+        if (entry.offsets.y_m !== undefined) entry.unit.offsets.y_m = entry.offsets.y_m;
+      });
+      return completed({ unit_ids: moved.map(function (entry) { return entry.unit.id; }) });
+    }
     if (name === "settings.update") {
       if (JSON.stringify(params.expected_values) !== JSON.stringify(this.windows.settings)) {
         return refused("target.changed", "Defaults changed.", this.revision);
