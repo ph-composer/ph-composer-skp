@@ -48,7 +48,8 @@ function (ui, requests, unitField, fields, units) {
     var self = this;
     this.zones = zones || []; this.total = total; this.revision = this.currentRevision;
     this.kind = "height"; this.height = null; this.surface = []; this.surfaceLabel = null; this.missing = false;
-    this.saved = null; this.exempt = []; this.include = []; this.plan = null; this.problem = ""; this.message = "";
+    this.saved = null; this.savedError = ""; this.loaded = false; this.exempt = []; this.include = []; this.plan = null;
+    this.problem = ""; this.message = "";
     this.asked = {};
     this.dialog = ui.formDialog("phc-grade-split-dialog", function () { self.close(); });
     this.dialog.appendChild(ui.element("h2", "", "Split walls at grade"));
@@ -112,7 +113,7 @@ function (ui, requests, unitField, fields, units) {
 
   GradeSplit.prototype.choose = function (kind) {
     if (this.kind === kind) return;
-    this.kind = kind; this.problem = "";
+    this.kind = kind; this.loaded = true; this.problem = "";
     this.changed();
   };
 
@@ -120,6 +121,7 @@ function (ui, requests, unitField, fields, units) {
      Split walls never writes a grade other than the one shown. */
   GradeSplit.prototype.typed = function () {
     var parsed = this.heightField.input.value.trim() ? this.heightField.parse() : { ok: true, value: null };
+    this.loaded = true;
     this.problem = parsed.ok ? "" : parsed.message; this.height = parsed.ok ? parsed.value : null;
     this.changed();
   };
@@ -156,6 +158,7 @@ function (ui, requests, unitField, fields, units) {
     var params = this.params();
     if (!params || !this.dialog) return;
     this.reading = null;
+    if (!this.saved && !this.asked.get) this.asked.get = this.reads.send(PREFIX + "get", {});
     this.page(params, null);
     this.viewport.send(PREFIX + "show", params);
   };
@@ -166,6 +169,16 @@ function (ui, requests, unitField, fields, units) {
     this.asked.plan = this.reads.send(PREFIX + "plan", asked);
   };
 
+  /* A Model change while the dialog is open reads the saved grade again and re-plans without touching the inputs. */
+  GradeSplit.prototype.refresh = function (revision) {
+    this.revision = revision;
+    this.saved = null;
+    this.savedError = "";
+    this.message = "";
+    this.asked.get = this.reads.send(PREFIX + "get", {});
+    if (this.params()) this.changed();
+  };
+
   /* Each snapshot: the answers asked for, the split's outcome, and a Model that moved under the open dialog. */
   GradeSplit.prototype.consume = function (state) {
     this.currentRevision = state.revision;
@@ -173,6 +186,7 @@ function (ui, requests, unitField, fields, units) {
     var outcome = this.splitting.consume(state);
     if (!this.dialog) return;
     if (outcome) return this.settled(outcome);
+    if (state.revision !== this.revision && !this.splitting.busy()) this.refresh(state.revision);
     var answers = (state.ui && state.ui.queryResults) || {}, self = this;
     ["get", "selection", "walls", "plan"].forEach(function (name) {
       var id = self.asked[name], result = id && answers[id];
@@ -180,23 +194,21 @@ function (ui, requests, unitField, fields, units) {
       delete self.asked[name];
       self.answered(name, result.outcome);
     });
-    if (state.revision !== this.revision && !this.splitting.busy()) {
-      this.revision = state.revision;
-      if (this.params()) this.changed();
-    }
     if (this.dialog) this.paint();
   };
 
   GradeSplit.prototype.answered = function (name, outcome) {
     var value = outcome.value;
     if (outcome.status !== "completed") {
+      if (name === "get") { this.savedError = outcome.message || "The grade could not be read."; return; }
       if (name === "plan") { this.plan = null; this.reading = null; }
       this.message = outcome.message || "The grade could not be read.";
       return;
     }
     if (name === "get") return this.restored(value);
     if (name === "selection") {
-      this.kind = "surface"; this.surface = value.surface; this.surfaceLabel = value.label; this.missing = false;
+      this.kind = "surface"; this.surface = value.surface; this.surfaceLabel = value.label;
+      this.missing = false; this.loaded = true;
       return this.changed();
     }
     if (name === "walls") return this.leaveOut(value.targets);
@@ -207,10 +219,12 @@ function (ui, requests, unitField, fields, units) {
     this.reading = null; this.plan = reading; this.message = "";
   };
 
-  /* The grade used last fills the dialog; its surface is held unless it is gone. */
+  /* The grade used last fills the dialog once; a later read after a Model change refreshes `saved` alone. */
   GradeSplit.prototype.restored = function (value) {
     var grade = value.grade;
-    this.saved = grade;
+    this.saved = grade; this.savedError = "";
+    if (this.loaded) return;
+    this.loaded = true;
     if (grade.kind === "surface") {
       this.kind = "surface";
       this.missing = value.missing.length > 0;
@@ -256,7 +270,7 @@ function (ui, requests, unitField, fields, units) {
 
   GradeSplit.prototype.submit = function () {
     var params = this.params();
-    if (!params || !this.plan || !this.plan.summary.changes || this.splitting.busy()) return;
+    if (!params || !this.plan || !this.plan.summary.changes || !this.saved || this.splitting.busy()) return;
     this.message = "";
     this.splitting.run(PREFIX + "split", Object.assign({ expected_grade: this.saved }, params));
     this.paint();
@@ -264,6 +278,7 @@ function (ui, requests, unitField, fields, units) {
 
   GradeSplit.prototype.settled = function (outcome) {
     if (outcome.status !== "completed") {
+      if (this.currentRevision !== this.revision) this.refresh(this.currentRevision);
       this.message = outcome.message || "The walls were not split.";
       this.paint();
       return;
@@ -330,9 +345,9 @@ function (ui, requests, unitField, fields, units) {
     this.surfaceName.textContent = this.surfaceLabel || (this.missing ? MISSING : "Nothing selected");
     this.paintSummary();
     this.paintLists();
-    this.status.textContent = this.problem || this.message;
+    this.status.textContent = this.problem || this.message || this.savedError;
     var pending = this.splitting.busy(), changes = this.plan ? this.plan.summary.changes : 0;
-    this.splitButton.disabled = pending || !changes;
+    this.splitButton.disabled = pending || !changes || !this.saved;
     this.cancelButton.disabled = pending; this.dialog.closeButton.disabled = pending;
     var reason = this.actions.querySelector(".phc-blocked-reason-anchor");
     if (reason) reason.parentNode.removeChild(reason);
