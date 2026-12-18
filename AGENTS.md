@@ -70,7 +70,10 @@ Run required real-host checks with the specified build, fixture and process stat
 `host_bridge.py wait-for` for deferred work and `host_bridge.py diagnostics` for recent events.
 After a fault case, verify that `fault restore` returns `restored: true`, then confirm a fresh
 normal run. Browser checks use `tools/ui-preview/support/browser_evidence.cjs` and declare
-intentional errors with `expect`.
+intentional errors with `expect`. PRs that change panel UI or UX (`src/ph_composer/html/`) must
+capture a screenshot of the affected tab, component, menu, or dialog from `tools/ui-preview/` (or
+the native host), inspect it directly, and embed it in the PR body or a comment before merge to
+validate the rendered change (synthetic fixtures only; never commit ad-hoc PR screenshots to `main`).
 
 ## Record decisions and status
 

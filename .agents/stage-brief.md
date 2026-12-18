@@ -46,6 +46,9 @@ where they differ.
 - Commit messages end with the DCO sign-off and the agent attribution trailer the conductor names. The PR
   body ends with the attribution line, includes `Risk: Low | Medium | High (<why>)` and
   `Rollback: <how to undo>`, and says `Closes #N` (or `Part of #N` for one stage of a multi-stage issue).
+  Any PR touching visual UI/UX in `src/ph_composer/html/` must also capture, inspect, and embed a
+  screenshot of the fixed or changed element (tab, component, menu, or dialog) in the PR body or a
+  comment before merge using `~/.claude/scripts/upload_pr_screenshot.py` (synthetic preview data only).
 
 ## Contract and documentation duties
 
