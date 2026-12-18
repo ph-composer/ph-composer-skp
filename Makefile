@@ -229,8 +229,8 @@ typecheck-ruby:
 	@if [ -x "$(BUNDLE)" ] && $(BUNDLE) check >/dev/null 2>&1; then \
 	  PATH="$(dir $(RUBY)):$$PATH" $(BUNDLE) exec $(RUBY) tools/rbs_generate.rb --check && \
 	    PATH="$(dir $(RUBY)):$$PATH" $(BUNDLE) exec steep check; \
-	elif [ -n "$(IN_WORKTREE)" ]; then \
-	  echo "typecheck-ruby: rbs/steep not found in the main checkout's vendor/bundle (run 'bundle install' there)"; exit 1; \
+	elif [ -n "$(IN_WORKTREE)" ] || [ -n "$(CI)" ]; then \
+	  echo "typecheck-ruby: rbs/steep not found in vendor/bundle (run 'bundle install')"; exit 1; \
 	else \
 	  echo "typecheck-ruby: skipped, rbs/steep gems are not installed (run 'bundle install')"; \
 	fi

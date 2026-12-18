@@ -1,4 +1,5 @@
 # Hand-maintained stubs for sibling un-piloted `PhComposer::*` constants referenced by the Steep pilot.
+# Every constant and method here exists at runtime (verified by `tests/rbs_steep_pilot_test.rb`).
 
 module PhComposer
   DICTIONARY_PREFIX: String
@@ -6,7 +7,6 @@ module PhComposer
   module DeepCopy
     def self.call: (untyped value) -> untyped
     def self.frozen: (untyped value) -> untyped
-    def self.freeze_tree: (untyped value) -> untyped
     def self.string_keys: (untyped value) -> untyped
   end
 
@@ -30,34 +30,17 @@ module PhComposer
   end
 
   module SchemaShapes
-    HEX_COLOUR: Hash[String, untyped]
-    LIBRARY_ID: Hash[String, untyped]
-    PART_USER_DATA: Hash[String, untyped]
-    DISCARD_TRUNCATED: Hash[String, untyped]
-
     def self.object: (Hash[String, untyped] properties, ?optional: Array[String], ?description: String?) -> Hash[String, untyped]
-    def self.list: (Hash[String, untyped] items, ?description: String?) -> Hash[String, untyped]
-    def self.with: (Hash[String, untyped] base, Hash[String, untyped] properties) -> Hash[String, untyped]
-    def self.with_removed_user_data: (Hash[String, untyped] result) -> Hash[String, untyped]
-    def self.described: (Hash[String, untyped] schema, String description) -> Hash[String, untyped]
-    def self.metadata_updates: (Hash[String, untyped] reference, Hash[String, untyped] limit, ?target: String) -> Hash[String, untyped]
-    def self.metadata_result: (Hash[String, untyped] reference, ?target: String) -> Hash[String, untyped]
-    def self.id: (String prefix, String description, ?nullable: bool) -> Hash[String, untyped]
   end
 
   module Dictionaries
-    PREFIX: String
-
-    def self.ph_composer_name?: (String name) -> bool
     def self.valid_name?: (String name) -> bool
-    def self.register: (String name) -> void
-    def self.validate_namespace!: (String namespace) -> String
+    def self.register: (String name) -> String
   end
 
   module Diagnostics
     NAME: Regexp
 
-    def self.record: (String event, **untyped details) -> void
     def self.log: (String event, ?Hash[String, untyped] details) -> void
     def self.incident: (*untyped args, **untyped kwargs) -> String
   end
@@ -65,8 +48,6 @@ module PhComposer
   module BuildingVersions
     def self.index: (Sketchup::Model model) -> Array[untyped]
     def self.state: (Sketchup::Model model) -> untyped
-    def self.version_name: (*untyped) -> untyped
-    def self.version_id: (*untyped) -> untyped
   end
 
   class Scope
@@ -76,9 +57,6 @@ module PhComposer
     def self.coerce: (untyped scope_or_model) -> Scope
     def self.file: (Sketchup::Model model) -> Scope
     def self.active: (Sketchup::Model model) -> Scope
-    def self.normalize: (*untyped) -> untyped
-    def self.selection_scope: (*untyped) -> untyped
-    def self.matches?: (*untyped) -> bool
     def versioned?: () -> bool
     def file?: () -> bool
     def entry: () -> untyped
@@ -95,9 +73,6 @@ module PhComposer
   end
 
   module Sessions
-    def self.for: (Sketchup::Model model) -> untyped
-    def self.for_transaction: (Sketchup::Model model) -> untyped
-    def self.record_changed: (String collection_key) -> void
     def self.on_host_event: (Symbol kind) { (*untyped) -> void } -> Proc
   end
 
@@ -107,25 +82,15 @@ module PhComposer
 
   module Declarations
     Feature: untyped
-    Tab: untyped
-    PanelCommand: untyped
     Query: untyped
     Action: untyped
     ViewCommand: untyped
     SetupCommand: untyped
     FileExport: untyped
     SnapshotSection: untyped
-    Operation: untyped
-    EntityScope: untyped
-    RecordKind: untyped
-    RecordExtension: untyped
     ExportContributor: untyped
-    ExportSection: untyped
-    SegmentSettingsSection: untyped
     ColourMode: untyped
-    ColourByMode: untyped
     ColourReadout: untyped
-    Readout: untyped
     ToolbarItem: untyped
     MenuItem: untyped
     MenuEntry: untyped
@@ -140,21 +105,15 @@ module PhComposer
     Approval: untyped
     HostEventSubscription: untyped
     Code: untyped
-    RegistryRequirement: untyped
     Diagnostic: untyped
   end
 
   module CallerRegistry
     CAPABILITIES: Array[String]
-
-    def self.register_caller: (Registry registry) -> void
-    def self.resolve_owner: (*untyped) -> untyped
-    def self.owner_of: (*untyped) -> untyped
   end
 
   module Commands
     def self.append_toolbar_items: (Array[untyped] items) -> void
-    def self.reset_for_test: () -> void
   end
 
   class Registry
@@ -188,8 +147,6 @@ module PhComposer
 
     module Exporters
       ALL: Hash[String, untyped]
-      NAMES: Array[String]
-      NAME_PATTERN: String
     end
   end
 end

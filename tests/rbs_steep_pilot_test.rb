@@ -33,4 +33,26 @@ class RbsSteepPilotTest < PhComposerTestCase
     assert_empty Dir.glob(File.join(ROOT, "src", "**", "*.rbs"))
     refute File.exist?(File.join(ROOT, "src", "Steepfile"))
   end
+
+  def test_foundation_stubs_match_runtime_constants_and_methods
+    stubs = File.read(File.join(ROOT, "sig", "foundation_stubs.rbs"), :encoding => "UTF-8")
+    stack = []
+    stubs.each_line do |line|
+      stripped = line.strip
+      next if stripped.empty? || stripped.start_with?("#")
+
+      if (match = stripped.match(/^(?:module|class)\s+([A-Z]\w*)/))
+        stack.push(match[1])
+      elsif stripped == "end"
+        stack.pop
+      elsif !stack.empty?
+        target = Object.const_get(stack.join("::"))
+        if (method_match = stripped.match(/^def self\.([^\s:(]+(?:\?|!)?)/))
+          assert_respond_to target, method_match[1].to_sym, "#{target}.#{method_match[1]}"
+        elsif (const_match = stripped.match(/^([A-Z0-9_]+):/))
+          assert target.const_defined?(const_match[1], false), "#{target}::#{const_match[1]}"
+        end
+      end
+    end
+  end
 end
