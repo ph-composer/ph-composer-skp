@@ -37,24 +37,53 @@ class PanelRecordInvalidationTest < PhComposerTestCase
   end
 
   def test_context_delta_followed_by_record_edit_maintains_full_snapshot_parity
+    Sketchup.version_value = "26.1.188"
+    group = @model.entities.add_group
+    group.name = "Level 1"
     mat_id = create_material("Board", 0.14)
     asm_id = create_assembly("Wall")
     dialog = open_shipped_panel
 
-    # Advance revision through a context-only edit-path change (leaves :model untouched).
-    group = @model.entities.add_group
+    # Advance revision through a verified non-authoritative navigation context delta.
+    before_nav = dialog.scripts.size
+    @model.instance_variable_set(:@active_path, [group])
+    PhComposer::Sessions.transaction_committed(@model)
     @model.active_path = [group]
-    @session.host_event(:active_path_changed)
     UI.run_timers
+    nav_delta = dialog.scripts.drop(before_nav).map { |s| decode(s) }.find { |m| m["type"] == "panel.delta" }
+    refute_nil nav_delta, "expected a context-only panel.delta"
+    refute nav_delta.dig("payload", "authoritative"), "navigation delta must stay non-authoritative"
+    refute nav_delta.dig("payload", "sections").key?("ph_composer.zones.overview"),
+           "navigation delta must omit model-only sections"
 
     rev_asm = find_assembly(asm_id)
-    invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.segments.set_material", {
-      "id" => asm_id, "layer_id" => rev_asm.dig("layers", 0, "id"),
-      "segment_id" => rev_asm.dig("layers", 0, "segments", 0, "id"),
-      "material_id" => mat_id, "expected_values" => expected(rev_asm)
-    })
+    read_sections = record_section_reads do
+      invoke_panel_action(dialog, "ph_composer.assemblies.assemblies.segments.set_material", {
+        "id" => asm_id, "layer_id" => rev_asm.dig("layers", 0, "id"),
+        "segment_id" => rev_asm.dig("layers", 0, "segments", 0, "id"),
+        "material_id" => mat_id, "expected_values" => expected(rev_asm)
+      })
+    end
 
+    refute_includes read_sections, "ph_composer.zones.overview",
+                    "section dependency map must survive an intervening context delta"
     assert_full_snapshot_parity(dialog, "record edit after active_path_changed")
+  end
+
+  def test_same_feature_direct_dictionary_read_invalidates_on_pure_record_write
+    direct_feature = build_direct_dict_feature
+    PhComposer::Registry.install([direct_feature])
+    dialog = open_shipped_panel
+    assert_equal [], projected_sections(dialog).dig("test.direct.notes", "value", "notes")
+
+    read_sections = record_section_reads do
+      invoke_panel_action(dialog, "test.direct.add_note", { "text" => "hello" })
+    end
+
+    assert_includes read_sections, "test.direct.notes"
+    refute_includes read_sections, "ph_composer.zones.overview"
+    assert_equal ["hello"], projected_sections(dialog).dig("test.direct.notes", "value", "notes")
+    assert_full_snapshot_parity(dialog, "direct dictionary read after pure record write")
   end
 
   def test_zero_to_one_create_refreshes_assemblies_and_materials
@@ -211,6 +240,37 @@ class PanelRecordInvalidationTest < PhComposerTestCase
   end
 
   private
+
+  def build_direct_dict_feature
+    store = PhComposer::Records::DictionaryStore.new("test.direct.note")
+    kind = PhComposer::Records::RecordKind.new(
+      :id => "test.direct.note", :id_prefix => "ntd", :label => "Direct note", :schema_version => 1,
+      :store => store, :home => :model,
+      :fields => [PhComposer::Records::Field.new(:key => "text", :schema => { "type" => "string" }, :required => true)]
+    )
+    Module.new do
+      define_singleton_method(:install) do |registry|
+        feature = registry.feature("test.direct", :contract_version => 1)
+        feature.record_kind(kind)
+        feature.query("test.direct.notes.all", :description => "Read notes via store.", :refuses => [],
+                                               :params => { "type" => "object" }, :examples => [{}],
+                                               :result => { "type" => "object" }) do |request|
+          notes = store.ids(request.model).filter_map { |id| store.read(request.model, id)&.fetch("text") }
+          { "notes" => notes }
+        end
+        feature.snapshot_section("test.direct.notes", :query => "test.direct.notes.all", :dependencies => [:model])
+        feature.action("test.direct.add_note", :description => "Add note.", :refuses => [],
+                                               :params => { "type" => "object", "required" => ["text"] },
+                                               :examples => [{ "text" => "note" }],
+                                               :result => { "type" => "object" }, :undo_name => "Add Note",
+                                               :side_effects => "Creates one note.") do |request, proposal|
+          id = request.engine.propose_create("test.direct.note", proposal,
+                                             :values => { "text" => request.params.fetch("text") })
+          { "id" => id }
+        end
+      end
+    end
+  end
 
   def assembly_edit_specs(asm_id, mat_a, mat_b)
     [

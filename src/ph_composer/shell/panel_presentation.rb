@@ -75,9 +75,14 @@ module PhComposer
 
     def dirty_sections_for(previous)
       changed_kinds = changed_record_kinds(previous)
+      changed_owners = changed_kinds.each_with_object(Set.new) do |kind, owners|
+        owner = Registry.current.owner_of(kind)
+        owners.add(owner) if owner
+      end
       observed_map = previous.section_record_kinds
       sections.select do |section|
         next true if dirty?(section, previous)
+        next true if changed_owners.include?(section.owner)
         next true unless observed_map.key?(section.name)
 
         observed = observed_map.fetch(section.name)
