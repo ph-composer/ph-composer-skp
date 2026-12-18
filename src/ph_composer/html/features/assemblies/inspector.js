@@ -13,58 +13,26 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       var handler = function () { run(owner, label, action, params, consequence); };
       var button = icon ? ui.iconButton(label, icon, handler) : ui.button(label, handler, disabled);
       button.disabled = Boolean(disabled);
+      button._baseDisabled = Boolean(disabled);
       button.setAttribute("data-builder-action", action);
       root.appendChild(button);
       return button;
     }
-    /* Selection context comes first, followed by view and Assembly actions. Keep the drawing still
-       when selection tools appear, including at widths where the toolbar needs a second row. */
-    function inspector(record, materials, selected) {
-      var self = this, root = el("section", "assembly-toolbar");
-      root.setAttribute("aria-label", "Drawing tools");
-      var selection = el("div", "assembly-tool-group assembly-selection-tools");
-      root.appendChild(selection);
-      var view = el("div", "assembly-tool-group");
-      [["Zoom out", "zoom_out", function () { self.setZoom(canvas.previousZoom(self.zoom)); }],
-        ["Fit drawing", "fit", function () { self.setZoom(null); }],
-        ["Zoom in", "zoom_in", function () { self.setZoom(canvas.nextZoom(self.zoom)); }]].forEach(function (item) {
-        var button = ui.iconButton(item[0], item[1], item[2]);
-        button.setAttribute("data-editor-local", "");
-        view.appendChild(button);
-      });
-      view.appendChild(unitFields.DimensionFormatControl(shared.DIMENSION.scope, this.chooseDimensionFormat).root);
-      root.appendChild(view);
-      var tools = el("div", "assembly-tool-group");
-      // An action another feature offers on this Assembly (painting it onto Faces); that feature runs it.
-      var row = { key: record.id, record: record };
-      this.contributions.actions(row).filter(function (action) { return action.detail; }).forEach(function (action) {
-        var button = ui.iconButton(action.label, action.icon, function () {
-          if (self.allowed()) self.contributions.action(row, action, button);
-        });
-        button.disabled = Boolean(action.disabled);
-        if (action.pressed !== undefined) button.setAttribute("aria-pressed", String(Boolean(action.pressed)));
-        tools.appendChild(button);
-      });
-      var more = new ui.ActionMenu("More drawing actions");
-      [["Mirror Layer-Segments", "segments.mirror"], ["Flip Layers", "layers.flip"],
-        ["Flip orientation", "layers.flip_orientation"]].forEach(function (item) {
-        more.add(item[0], function () { self.action(item[1], {}); }).setAttribute("data-builder-action", item[1]);
-      });
-      tools.appendChild(more.root);
-      root.appendChild(tools);
+    function populateSelectionTools(owner, selection, record, materials, selected) {
+      selection.replaceChildren();
       if (!selected) {
         selection.appendChild(el("span", "muted assembly-selection-label", "Select a Layer-Segment"));
         // The sidebar already titles itself; the way to it is the kit's sidebar glyph, named in its tooltip.
-        var library = ui.iconButton("Material Library", "sidebar", function () { self.sidebar.reveal(null); });
+        var library = ui.iconButton("Material Library", "sidebar", function () { owner.sidebar.reveal(null); });
         library.setAttribute("data-editor-local", "");
         selection.appendChild(library);
-        return root;
+        return selection;
       }
       selection.appendChild(el("strong", "assembly-selection-label",
         "Layer " + (selected.layerIndex + 1) + " · Layer-Segment " + (selected.segmentIndex + 1)));
       var material = materials[selected.segment.material_id];
       var choose = ui.button(material ? material.name : "No Material", function () {
-        self.sidebar.reveal(material && material.id);
+        owner.sidebar.reveal(material && material.id);
       });
       choose.className = "assembly-material-chip";
       if (material) {
@@ -77,7 +45,7 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       choose.setAttribute("data-editor-local", "");
       selection.appendChild(choose);
       var only = selected.layer.segments.length === 1;
-      var remove = control(this, selection, "Delete Layer-Segment", "segments.remove",
+      var remove = control(owner, selection, "Delete Layer-Segment", "segments.remove",
         { layer_id: selected.layer.id, segment_id: selected.segment.id }, only,
         selected.segment.material_id ? "Delete this Layer-Segment and its Material assignment?" : null, "delete");
       // An icon that cannot act says why, where its name would be.
@@ -85,18 +53,18 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       var trigger = ui.iconButton("Layer-Segment properties", "settings");
       var spacingKey = "spacing:" + selected.layer.id + ":" + selected.segment.id;
       var bubble = new ui.Bubble(trigger, "Layer-Segment properties", { guard: function () {
-        return self.painting ? null : self.settleDimension(spacingKey);
-      }, refused: self.notice });
+        return owner.painting ? null : owner.settleDimension(spacingKey);
+      }, refused: owner.notice });
       var continuous = el("input");
       continuous.type = "checkbox";
       continuous.checked = Boolean(selected.segment.is_continuous_insulation);
       continuous.setAttribute("aria-label", "Continuous insulation");
       continuous.addEventListener("change", function () {
-        self.action("segments.update", { layer_id: selected.layer.id, segment_id: selected.segment.id,
+        owner.action("segments.update", { layer_id: selected.layer.id, segment_id: selected.segment.id,
           values: { is_continuous_insulation: continuous.checked } });
       });
       bubble.content.appendChild(shared.field("Continuous insulation", continuous));
-      var spacing = this.dimension(spacingKey,
+      var spacing = owner.dimension(spacingKey,
         { value: selected.segment.steel_stud_spacing_mm, label: "Steel stud spacing", optional: true,
           action: "segments.update", params: { layer_id: selected.layer.id, segment_id: selected.segment.id },
           nested: "steel_stud_spacing_mm" });
@@ -116,11 +84,55 @@ PhComposerUI.define("features/assemblies/inspector", ["features/assemblies/edito
       });
       bubble.content.appendChild(facts);
       bubble.content.appendChild(ui.button("Clear Material", function () {
-        self.action("segments.set_material", { layer_id: selected.layer.id, segment_id: selected.segment.id,
+        owner.action("segments.set_material", { layer_id: selected.layer.id, segment_id: selected.segment.id,
           material_id: null });
       }));
       selection.appendChild(bubble.root);
+      return selection;
+    }
+    /* Selection context comes first, followed by view and Assembly actions. Keep the drawing still
+       when selection tools appear, including at widths where the toolbar needs a second row. */
+    function inspector(record, materials, selected) {
+      var self = this, root = el("section", "assembly-toolbar");
+      root.setAttribute("aria-label", "Drawing tools");
+      var selection = el("div", "assembly-tool-group assembly-selection-tools");
+      this._selectionTools = selection;
+      root.appendChild(selection);
+      var view = el("div", "assembly-tool-group");
+      [["Zoom out", "zoom_out", function () { self.setZoom(canvas.previousZoom(self.zoom)); }],
+        ["Fit drawing", "fit", function () { self.setZoom(null); }],
+        ["Zoom in", "zoom_in", function () { self.setZoom(canvas.nextZoom(self.zoom)); }]].forEach(function (item) {
+        var button = ui.iconButton(item[0], item[1], item[2]);
+        button.setAttribute("data-editor-local", "");
+        view.appendChild(button);
+      });
+      view.appendChild(unitFields.DimensionFormatControl(shared.DIMENSION.scope, this.chooseDimensionFormat).root);
+      root.appendChild(view);
+      var tools = el("div", "assembly-tool-group");
+      // An action another feature offers on this Assembly (painting it onto Faces); that feature runs it.
+      var row = { key: record.id, record: record };
+      this.contributions.actions(row).filter(function (action) { return action.detail; }).forEach(function (action) {
+        var button = ui.iconButton(action.label, action.icon, function () {
+          if (self.allowed()) self.contributions.action(row, action, button);
+        });
+        button.disabled = Boolean(action.disabled);
+        button._baseDisabled = Boolean(action.disabled);
+        if (action.pressed !== undefined) button.setAttribute("aria-pressed", String(Boolean(action.pressed)));
+        tools.appendChild(button);
+      });
+      var more = new ui.ActionMenu("More drawing actions");
+      [["Mirror Layer-Segments", "segments.mirror"], ["Flip Layers", "layers.flip"],
+        ["Flip orientation", "layers.flip_orientation"]].forEach(function (item) {
+        more.add(item[0], function () { self.action(item[1], {}); }).setAttribute("data-builder-action", item[1]);
+      });
+      tools.appendChild(more.root);
+      root.appendChild(tools);
+      populateSelectionTools(this, selection, record, materials, selected);
       return root;
     }
-    return { inspector: inspector };
+    function updateSelectionTools(record, materials, selected) {
+      if (!this._selectionTools) return;
+      populateSelectionTools(this, this._selectionTools, record, materials, selected);
+    }
+    return { inspector: inspector, updateSelectionTools: updateSelectionTools };
   });
