@@ -31,7 +31,7 @@ module PhComposer
                         :refuses => Refuses::UNIT_READ,
                         :params => Shapes::NONE, :result => result, :examples => [{}]) do |request|
             types = request.engine.ids(TYPE_KIND).to_h { |id| [id, request.engine.find(TYPE_KIND, id)] }
-            measure(request.query("ph_composer.zones.faces.all").fetch("faces"),
+            measure(request.query("ph_composer.zones.faces.geometry").fetch("faces"),
                     request.query("#{FEATURE_ID}.units.all").fetch("units"), types,
                     &request.snapshot_reads&.method(:checkpoint))
           end

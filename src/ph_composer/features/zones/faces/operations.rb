@@ -84,27 +84,100 @@ module PhComposer
       # read: without the index this resolved every Surface Face's counterpart separately, which walked
       # the Model again for each one and made the read quadratic in Faces.
       def all(request)
-        index = Zones::Index.new(request.scope)
+        base = base_inventory(request)
         load_catalog = AssemblyAssignment.catalog_reader(request)
+        rows = base.fetch(:rows).map do |entry|
+          record = entry.fetch(:record)
+          row = entry.fetch(:row)
+          hint_found = AssemblyAssignment.hint_findings(request, record, :load_catalog => load_catalog)
+          assembly_state = AssemblyAssignment.state(request, record, :load_catalog => load_catalog)
+          merged = row.merge("assembly_state" => assembly_state, "findings" => hint_found + entry.fetch(:pair_findings))
+          merged.merge("state" => row_state(merged))
+        end
+        { "faces" => rows, "units" => { "area_m2" => "m2" }, "zone_volumes" => base.fetch(:zone_volumes),
+          "assembly_usage" => base.fetch(:assembly_usage) }
+      end
+
+      # Face geometry and classification only: never reads Assemblies or Materials.
+      def geometry(request)
+        base = base_inventory(request)
+        rows = base.fetch(:rows).map do |entry|
+          entry.fetch(:row).slice("reference", "area_m2", "values", "adjacency_state")
+        end
+        { "faces" => rows, "units" => { "area_m2" => "m2" }, "zone_volumes" => base.fetch(:zone_volumes),
+          "assembly_usage" => base.fetch(:assembly_usage) }
+      end
+
+      def base_inventory(request)
+        generations = request.session.panel_generations
+        model_gen = generations.model_generation
+        cacheable = request.proposal.nil? && request.scope.kind == :active &&
+                    request.snapshot_reads && !request.snapshot_reads.model_generation.nil? &&
+                    request.snapshot_reads.model_generation == model_gen
+        if cacheable
+          az_gen = generations.record_kind_generations.fetch(AttachedZone::KIND_ID, 0)
+          key = [model_gen, request.scope.cache_key, az_gen]
+          cache = request.session.feature_state(:zones_faces_base) { {} }
+          if cache[:key] == key && cache[:data]
+            data = cache[:data]
+            request.snapshot_reads.record_kind_read(AttachedZone::KIND_ID) if data.fetch(:used_attached_zone)
+            return data
+          end
+        end
+        data = build_base_inventory(request)
+        if cacheable
+          frozen = DeepCopy.frozen(data)
+          cache[:key] = key
+          cache[:data] = frozen
+          return frozen
+        end
+        data
+      end
+
+      def build_base_inventory(request)
+        index = Zones::Index.new(request.scope)
         load_settings = settings_reader(request.model)
         zones = Zones::Occurrences.zones(request.scope, :index => index)
-        rows = []
+        entries = []
+        used_attached_zone = false
         volumes = zones.map do |zone|
           written = Zones::Occurrences.faces(zone, :index => index).filter_map do |face|
             request.snapshot_reads&.checkpoint
             measurements = Geometry.measure(face)
-            rows << face_view(request, face, :index => index, :load_catalog => load_catalog,
-                                             :load_settings => load_settings, :measurements => measurements)
-            measurements.loops_m if written?(rows.last)
+            entry = face_base_entry(request, face, :index => index, :load_settings => load_settings,
+                                                   :measurements => measurements)
+            used_attached_zone ||= !entry.fetch(:row)["attached_zone_state"].nil?
+            entries << entry
+            measurements.loops_m if written?(entry.fetch(:row))
           end
           { "zone_path" => zone.path, "volume_m3" => EnclosedVolume.m3(written) }
         end
         generation = request.snapshot_reads&.model_generation
         if generation && generation == request.session.panel_generations.model_generation
-          Selection.identities(request.session).remember(generation, zones, rows.map { |row| row.fetch("reference") })
+          Selection.identities(request.session).remember(generation, zones,
+                                                         entries.map { |entry| entry.fetch(:row).fetch("reference") })
         end
-        { "faces" => rows, "units" => { "area_m2" => "m2" }, "zone_volumes" => volumes,
-          "assembly_usage" => AssemblyAssignment.usage(rows) }
+        { :rows => entries, :zone_volumes => volumes,
+          :assembly_usage => AssemblyAssignment.usage(entries.map { |entry| entry.fetch(:row) }),
+          :used_attached_zone => used_attached_zone }
+      end
+
+      def face_base_entry(request, occurrence, index:, load_settings:, measurements:)
+        record = FACE_STORE.read(occurrence.entity)
+        Schema.validate!(record) if record
+        reference = occurrence.reference(record&.fetch("id", nil))
+        row = {
+          "reference" => reference, "zone_name" => occurrence.zone.record.fetch("name"),
+          "area_m2" => measurements.area_m2, "values" => record ? Schema.values(record) : {},
+          "user_data" => record ? DeepCopy.call(record.fetch("user_data", {})) : {},
+          "extension_data" => record ? DeepCopy.call(record.fetch("extension_data", {})) : {},
+          "extension_status" => record ? Records::Metadata.status_map(record, request.registry.catalog) : {},
+          "suggested" => Geometry.suggested_values(occurrence, :settings => load_settings.call,
+                                                               :measurements => measurements),
+          "attached_zone_state" => AttachedZone.reference_state(request.engine, record),
+          "adjacency_state" => Zones::Adjacency.state(index.scope, occurrence, record, :index => index)
+        }
+        { :row => row, :record => record, :pair_findings => AssemblyAssignment.pair_findings(request, record, index) }
       end
 
       # Whether the Faces section writes the Face of an `all` row, as its extraction decides (`ExportProjection`): it
@@ -118,12 +191,12 @@ module PhComposer
       # `incomplete_versions` rather than blocking the active Faces table or export preflight.
       def file_assembly_usage(request)
         scope = request.scope
-        return { "assemblies" => all(request).fetch("assembly_usage") } if !scope.versioned? || scope.file?
+        return { "assemblies" => geometry(request).fetch("assembly_usage") } if !scope.versioned? || scope.file?
 
         incomplete = []
         all_rows = Scope.all_version_scopes(request.model).flat_map do |version_scope|
           if version_scope.same_version?(scope)
-            all(request).fetch("faces")
+            geometry(request).fetch("faces")
           else
             inactive_assembly_rows(version_scope, incomplete)
           end

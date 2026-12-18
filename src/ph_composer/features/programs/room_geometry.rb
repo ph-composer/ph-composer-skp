@@ -9,7 +9,7 @@ module PhComposer
     # `Zones::Faces::ExportProjection.floor_area_m2` and `volume_m3`). Spaces' floor area, iCFA and net volume are
     # other quantities.
     module RoomGeometry
-      FACES = "ph_composer.zones.faces.all"
+      FACES = "ph_composer.zones.faces.geometry"
       # `volume_m3` is nil where the written Faces do not close as one solid.
       Room = Struct.new(:floor_area_m2, :volume_m3, keyword_init: true)
 

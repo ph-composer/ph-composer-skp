@@ -92,6 +92,19 @@ module PhComposer
                               "where they do not close as one solid."),
           "assembly_usage" => AssemblyRegistration::USAGE
         }).freeze
+        GEOMETRY_ROW = Shapes.object({
+          "reference" => FACE_REFERENCE,
+          "area_m2" => { "type" => "number", "x-unit" => "m2" },
+          "values" => FACE_VALUES.merge("description" => "Empty for a Face with no record."),
+          "adjacency_state" => { "type" => %w[string null],
+                                 "enum" => [nil, "current", "stale", "unresolved", "invalid"],
+                                 "description" => "How a Surface pair stands; null for any other boundary." }
+        }).freeze
+        GEOMETRY_RESULT = ALL_RESULT.merge(
+          "properties" => ALL_RESULT.fetch("properties").merge(
+            "faces" => Shapes.list(GEOMETRY_ROW, :description => "Every Face occurrence geometry and classification.")
+          )
+        ).freeze
         # A row as `list` returns it: whole, or with `fields` only its reference and those values.
         PROJECTED_FACE_ROW = FACE_ROW.merge(
           "required" => %w[reference values],
@@ -251,6 +264,7 @@ module PhComposer
                         :params => Shapes::NONE, :result => ALL_RESULT, :examples => [{}]) do |request|
             Faces.all(request)
           end
+          declare_geometry(feature)
           feature.query("#{PREFIX}.host_context",
                         :description => "The reference and values of the Faces at explicit native paths, for a " \
                                         "feature that hosts objects on Faces. Scans only each path, never the " \
@@ -408,6 +422,15 @@ module PhComposer
                                :examples => [{ "faces" => [EXAMPLE_FACE] }]) do |request|
             Faces.select(request, :faces => request.params.fetch("faces"))
           end
+        end
+
+        def declare_geometry(feature)
+          feature.query("#{PREFIX}.geometry",
+                        :response => { "bounded" => false, "prefer" => "#{PREFIX}.list" },
+                        :description => "Face geometry, classification, Zone volumes and Assembly usage without " \
+                                        "reading Assembly or Material catalogs.",
+                        :refuses => Refuses::READ + %w[geometry.invalid], :params => Shapes::NONE,
+                        :result => GEOMETRY_RESULT, :examples => [{}]) { |request| Faces.geometry(request) }
         end
 
         # Attached zones are read through the foundation's own ph_composer.records.list, so this feature

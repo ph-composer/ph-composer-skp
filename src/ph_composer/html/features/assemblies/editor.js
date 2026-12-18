@@ -62,6 +62,10 @@ function (canvas, shared, header, inspector, layerDrag, stage, AssemblyForm, Mat
         name: materialName, read: function (state) {
         var payload = snapshot.value(state, MATERIALS);
         return payload ? payload.records : [];
+      }, sameRow: function (a, b, same) {
+        return a.id === b.id && a.display_label === b.display_label &&
+          same(a.library, b.library) && same(a.resolution, b.resolution) &&
+          same(a.values, b.values);
       }, categories: function (state) { return (snapshot.value(state, MATERIALS) || {}).categories || []; },
       properties: [["Conductivity", "conductivity_w_mk", fields.CONDUCTIVITY],
         ["Density", "density_kg_m3", fields.DENSITY], ["Specific heat", "specific_heat_j_kgk", fields.SPECIFIC_HEAT],

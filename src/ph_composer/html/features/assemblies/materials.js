@@ -35,6 +35,10 @@ function (panel, snapshot, ui, fields, inventories, forms, Sidebar, library, Mat
       adapter: { title: "Material Library", localLabel: "Materials in this file", wireKind: "materials",
         name: materialName, read: function (live) {
         return (snapshot.value(live, MATERIALS) || {}).records || [];
+      }, sameRow: function (a, b, same) {
+        return a.id === b.id && a.display_label === b.display_label &&
+          same(a.library, b.library) && same(a.resolution, b.resolution) &&
+          same(a.values, b.values);
       }, categories: function () { return self.categories; }, properties: [
         ["Conductivity", "conductivity_w_mk", fields.CONDUCTIVITY], ["Density", "density_kg_m3", fields.DENSITY],
         ["Specific heat", "specific_heat_j_kgk", fields.SPECIFIC_HEAT],

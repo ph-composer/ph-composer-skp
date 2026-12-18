@@ -108,6 +108,13 @@ module PhComposer
         def findings(request, _occurrence, record, index, load_catalog: nil)
           return [] unless record
 
+          hint_findings(request, record, :load_catalog => load_catalog) +
+            pair_findings(request, record, index)
+        end
+
+        def hint_findings(request, record, load_catalog: nil)
+          return [] unless record
+
           id = record["assembly_id"]
           assembly = id && catalog(request, :load_catalog => load_catalog).fetch(:records)[id]
           found = []
@@ -122,17 +129,19 @@ module PhComposer
               found << finding(MISMATCH_CODES.fetch(field), record, mismatch(field, record[field], assembly_values))
             end
           end
-          if record["boundary_condition"] == "Surface" && record["adjacency"]
-            scope = index ? index.scope : request.scope
-            other = Occurrences.resolve_face(scope, record.fetch("adjacency").fetch("counterpart"),
-                                             :index => index)
-            unless pair_matches?(record, FACE_STORE.read(other.entity))
-              found << finding("face.assembly_pair_mismatch", record, PAIR_MISMATCH)
-            end
-          end
           found
+        end
+
+        def pair_findings(request, record, index)
+          return [] unless record && record["boundary_condition"] == "Surface" && record["adjacency"]
+
+          scope = index ? index.scope : request.scope
+          other = Occurrences.resolve_face(scope, record.fetch("adjacency").fetch("counterpart"), :index => index)
+          return [] if pair_matches?(record, FACE_STORE.read(other.entity))
+
+          [finding("face.assembly_pair_mismatch", record, PAIR_MISMATCH)]
         rescue CodedError
-          found || [] # Stale adjacency has its own state; a mismatch cannot safely infer its peer.
+          [] # Stale adjacency has its own state; a mismatch cannot safely infer its peer.
         end
 
         PAIR_MISMATCH = "The two sides of this interior Face need one Assembly, reversed on one side. " \
