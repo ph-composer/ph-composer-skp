@@ -2,9 +2,10 @@
 
 // Lightweight CSS guardrail for src/ph_composer/html/**/*.css:
 //   1. Border invariant (REVIEW.md / ph-composer-ui-polish): never combine a non-zero border-radius
-//      with a visible partial side border (border-top/bottom/left/right/inline-*/block-*).
+//      with a visible partial side border (border-top/bottom/left/right/inline/inline-*/block/block-*,
+//      or asymmetric border-width / border-style).
 //   2. Raw #hex guard: keep existing files within their baseline budget and forbid new raw #hex
-//      literals outside the token stylesheet (src/ph_composer/html/base.css).
+//      color literals in declaration values outside src/ph_composer/html/base.css.
 //
 // Usage:
 //   node tools/lint_css.js [path ...]
@@ -44,27 +45,36 @@ var PARTIAL_BORDER_PROPS = new Set([
   "border-bottom",
   "border-left",
   "border-right",
+  "border-inline",
   "border-inline-start",
   "border-inline-end",
+  "border-block",
   "border-block-start",
   "border-block-end",
   "border-top-width",
   "border-bottom-width",
   "border-left-width",
   "border-right-width",
+  "border-inline-width",
   "border-inline-start-width",
   "border-inline-end-width",
+  "border-block-width",
   "border-block-start-width",
   "border-block-end-width",
   "border-top-style",
   "border-bottom-style",
   "border-left-style",
   "border-right-style",
+  "border-inline-style",
   "border-inline-start-style",
   "border-inline-end-style",
+  "border-block-style",
   "border-block-start-style",
   "border-block-end-style",
 ]);
+
+var HEX_COLOR_RE =
+  /(?:^|[^A-Za-z0-9_-])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![A-Za-z0-9_-])/g;
 
 function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, function (comment) {
@@ -103,7 +113,9 @@ function parseRuleBlocks(css) {
     if (ch === ")" && parens > 0) { parens -= 1; continue; }
     if (parens > 0) continue;
 
-    if (ch === "{") {
+    if (ch === ";" && cleaned.slice(segmentStart, i).trimStart().charAt(0) === "@") {
+      segmentStart = i + 1;
+    } else if (ch === "{") {
       var prelude = cleaned.slice(segmentStart, i).trim();
       var isAtGroup = prelude.charAt(0) === "@";
       stack.push({ prelude: prelude, isAtGroup: isAtGroup, bodyStart: i + 1, line: lineNumberAt(cleaned, i) });
@@ -163,47 +175,121 @@ function cleanCssValue(raw) {
   return raw.replace(/!important\s*$/i, "").trim().toLowerCase();
 }
 
+function splitCssTokens(value) {
+  var tokens = [];
+  var current = "";
+  var parens = 0;
+  var quote = null;
+  for (var i = 0; i < value.length; i += 1) {
+    var ch = value[i];
+    if (quote) {
+      current += ch;
+      if (ch === "\\" && i + 1 < value.length) { current += value[i + 1]; i += 1; }
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "\"" || ch === "'") { quote = ch; current += ch; continue; }
+    if (ch === "(") { parens += 1; current += ch; continue; }
+    if (ch === ")" && parens > 0) { parens -= 1; current += ch; continue; }
+    if (parens === 0 && /\s/.test(ch)) {
+      if (current) { tokens.push(current); current = ""; }
+      continue;
+    }
+    current += ch;
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+function isZeroLength(token) {
+  return /^0(?:[a-z%]+)?$/.test(token);
+}
+
+function isInvisibleKeyword(token) {
+  return token === "none" || token === "hidden" || token === "transparent" ||
+    token === "initial" || token === "unset" || token === "inherit";
+}
+
 function isZeroRadiusValue(raw) {
   var value = cleanCssValue(raw);
-  if (!value || value === "none" || value === "initial" || value === "unset" || value === "inherit") return true;
+  if (!value || isInvisibleKeyword(value)) return true;
   var parts = value.replace(/\//g, " ").trim().split(/\s+/);
-  return parts.every(function (token) { return /^0(?:[a-z%]+)?$/.test(token); });
+  return parts.every(isZeroLength);
 }
 
 function isVisiblePartialBorderValue(raw) {
   var value = cleanCssValue(raw);
-  if (!value || value === "none" || value === "hidden" || value === "transparent" ||
-      value === "initial" || value === "unset" || value === "inherit") {
-    return false;
-  }
-  var tokens = value.split(/\s+/);
-  if (tokens.some(function (token) { return token === "none" || token === "hidden" || token === "transparent"; })) {
-    return false;
-  }
-  return !tokens.every(function (token) { return /^0(?:[a-z%]+)?$/.test(token); });
+  if (!value) return false;
+  var tokens = splitCssTokens(value);
+  if (tokens.length === 0) return false;
+  if (tokens.some(isInvisibleKeyword)) return false;
+  if (tokens.some(isZeroLength)) return false;
+  return true;
+}
+
+function isAsymmetricMultiValue(raw, invisibleFn) {
+  var tokens = splitCssTokens(cleanCssValue(raw));
+  if (tokens.length <= 1) return false;
+  var hasInvisible = tokens.some(invisibleFn);
+  var hasVisible = tokens.some(function (token) { return !invisibleFn(token); });
+  return hasInvisible && hasVisible;
+}
+
+function analyzeBorderRule(rule) {
+  var radiusByProp = Object.create(null);
+  var partialByProp = Object.create(null);
+  var asymmetricWidth = false;
+  var asymmetricStyle = false;
+
+  rule.declarations.forEach(function (decl) {
+    if (RADIUS_PROPS.has(decl.prop)) {
+      radiusByProp[decl.prop] = decl.value;
+    } else if (PARTIAL_BORDER_PROPS.has(decl.prop)) {
+      partialByProp[decl.prop] = decl.value;
+    } else if (decl.prop === "border-width") {
+      asymmetricWidth = isAsymmetricMultiValue(decl.value, isZeroLength);
+    } else if (decl.prop === "border-style") {
+      asymmetricStyle = isAsymmetricMultiValue(decl.value, isInvisibleKeyword);
+    } else if (decl.prop === "border") {
+      Object.keys(partialByProp).forEach(function (key) { delete partialByProp[key]; });
+      asymmetricWidth = false;
+      asymmetricStyle = false;
+    }
+  });
+
+  var hasRadius = Object.keys(radiusByProp).some(function (prop) {
+    return !isZeroRadiusValue(radiusByProp[prop]);
+  });
+  if (!hasRadius) return [];
+
+  var bad = Object.keys(partialByProp).filter(function (prop) {
+    return isVisiblePartialBorderValue(partialByProp[prop]);
+  });
+  if (asymmetricWidth) bad.push("border-width");
+  if (asymmetricStyle) bad.push("border-style");
+  return bad;
+}
+
+function countDeclarationHexColors(rules) {
+  var count = 0;
+  rules.forEach(function (rule) {
+    rule.declarations.forEach(function (decl) {
+      var sanitized = decl.value
+        .replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi, "url()")
+        .replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, "\"\"");
+      var matches = sanitized.match(HEX_COLOR_RE);
+      if (matches) count += matches.length;
+    });
+  });
+  return count;
 }
 
 function checkCssContent(relPath, css) {
   var errors = [];
   var rules = parseRuleBlocks(css);
   rules.forEach(function (rule) {
-    var radiusByProp = Object.create(null);
-    var partialByProp = Object.create(null);
-    rule.declarations.forEach(function (decl) {
-      if (RADIUS_PROPS.has(decl.prop)) radiusByProp[decl.prop] = decl.value;
-      else if (PARTIAL_BORDER_PROPS.has(decl.prop)) partialByProp[decl.prop] = decl.value;
-      else if (decl.prop === "border" && isZeroRadiusValue(decl.value)) {
-        // Full `border: 0` / `border: none` clears prior side declarations.
-        Object.keys(partialByProp).forEach(function (key) { delete partialByProp[key]; });
-      }
-    });
-    var hasRadius = Object.keys(radiusByProp).some(function (prop) {
-      return !isZeroRadiusValue(radiusByProp[prop]);
-    });
-    var partialSides = Object.keys(partialByProp).filter(function (prop) {
-      return isVisiblePartialBorderValue(partialByProp[prop]);
-    });
-    if (hasRadius && partialSides.length > 0) {
+    var partialSides = analyzeBorderRule(rule);
+    if (partialSides.length > 0) {
       errors.push(relPath + ":" + rule.line + ": rounded selector \"" + rule.selector + "\" sets partial " +
         partialSides.join(", ") + " alongside non-zero border-radius. Square the corners (border-radius: 0) or " +
         "use a full perimeter border (REVIEW.md; .agents/skills/ph-composer-ui-polish/SKILL.md).");
@@ -211,11 +297,10 @@ function checkCssContent(relPath, css) {
   });
 
   if (relPath !== TOKEN_STYLESHEET) {
-    var withoutUrls = stripComments(css).replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi, "url()");
-    var hexMatches = withoutUrls.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    var hexCount = countDeclarationHexColors(rules);
     var budget = Object.prototype.hasOwnProperty.call(HEX_BUDGET, relPath) ? HEX_BUDGET[relPath] : 0;
-    if (hexMatches.length > budget) {
-      errors.push(relPath + ": found " + hexMatches.length + " raw #hex color literal(s) (budget " + budget +
+    if (hexCount > budget) {
+      errors.push(relPath + ": found " + hexCount + " raw #hex color literal(s) (budget " + budget +
         "). Use design tokens from src/ph_composer/html/base.css instead.");
     }
   }
