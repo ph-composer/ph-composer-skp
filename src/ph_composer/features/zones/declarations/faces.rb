@@ -424,8 +424,6 @@ module PhComposer
           end
         end
 
-        # Attached zones are read through the foundation's own ph_composer.records.list, so this feature
-        # registers only the kind and the writes that need its reference rules.
         def declare_geometry(feature)
           feature.query("#{PREFIX}.geometry",
                         :response => { "bounded" => false, "prefer" => "#{PREFIX}.list" },
@@ -435,6 +433,8 @@ module PhComposer
                         :result => GEOMETRY_RESULT, :examples => [{}]) { |request| Faces.geometry(request) }
         end
 
+        # Attached zones are read through the foundation's own ph_composer.records.list, so this feature
+        # registers only the kind and the writes that need its reference rules.
         def declare_attached_zones(feature)
           feature.record_kind(AttachedZone::RECORD_KIND)
           # Read through the foundation's own records query, so the picker needs no reader of its own.

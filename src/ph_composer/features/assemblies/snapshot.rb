@@ -98,7 +98,7 @@ module PhComposer
         entry = if ok
                   row = assembly(engine.view(ASSEMBLY_KIND, value), value, mats.fetch(:by_id),
                                  :material_findings => mats.fetch(:findings_by_id))
-                  { :ok => true, :raw => raw, :id => id, :name => value.fetch("name"),
+                  { :ok => true, :raw => raw, :id => value.fetch("id"), :name => value.fetch("name"),
                     :material_ids => Assembly::Schema::MATERIAL_REFERENCE.ids(value).uniq,
                     :row => row }
                 else

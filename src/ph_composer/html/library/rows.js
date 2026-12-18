@@ -3,26 +3,42 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
   "use strict";
   var el = ui.element;
   var OPEN_UP_TO = 20;
-  function sameValues(left, right) {
+  function sameValue(left, right) {
     if (left === right) return true;
     if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+    var leftIsArray = Array.isArray(left);
+    if (leftIsArray !== Array.isArray(right)) return false;
+    var i;
+    if (leftIsArray) {
+      if (left.length !== right.length) return false;
+      for (i = 0; i < left.length; i += 1) {
+        if (!sameValue(left[i], right[i])) return false;
+      }
+      return true;
+    }
     var leftKeys = Object.keys(left), rightKeys = Object.keys(right);
     if (leftKeys.length !== rightKeys.length) return false;
-    for (var i = 0; i < leftKeys.length; i += 1) {
+    for (i = 0; i < leftKeys.length; i += 1) {
       var key = leftKeys[i];
-      if (!Object.prototype.hasOwnProperty.call(right, key) || left[key] !== right[key]) return false;
+      if (!Object.prototype.hasOwnProperty.call(right, key) || !sameValue(left[key], right[key])) return false;
     }
     return true;
   }
-  function sameVisibleRecords(left, right) {
+  function sameVisibleRecords(adapter, left, right) {
     if (left === right) return true;
     if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    var custom = typeof adapter.sameRow === "function" ? adapter.sameRow : null;
     for (var i = 0; i < left.length; i += 1) {
       var a = left[i], b = right[i];
       if (a === b) continue;
-      if (!a || !b || a.id !== b.id || a.display_label !== b.display_label ||
-          a.library !== b.library || a.resolution !== b.resolution ||
-          !sameValues(a.values, b.values)) {
+      if (!a || !b) return false;
+      if (custom) {
+        if (!custom(a, b, sameValue)) return false;
+        continue;
+      }
+      if (a.id !== b.id || a.display_label !== b.display_label || a.use_count !== b.use_count ||
+          !sameValue(a.library, b.library) || !sameValue(a.resolution, b.resolution) ||
+          !sameValue(a.values, b.values)) {
         return false;
       }
     }
@@ -59,7 +75,7 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
     var storeError = Boolean(this.store && this.store.error);
     var listKey = this.lastListKey;
     if (!force && listKey &&
-        sameVisibleRecords(listKey.records, this.records) &&
+        sameVisibleRecords(adapter, listKey.records, this.records) &&
         listKey.categories === categories &&
         listKey.query === query &&
         listKey.only === only &&
@@ -72,6 +88,11 @@ PhComposerUI.define("library/rows", ["units", "workspace"], function (units, ui)
         listKey.activeId === activeId &&
         listKey.expandedVersion === this.expandedVersion &&
         listKey.storeError === storeError) {
+      for (var i = 0; i < this.records.length; i += 1) {
+        var row = this.records[i], cached = this.entries[row.id];
+        if (cached) cached.row = row;
+      }
+      listKey.records = this.records;
       return;
     }
     this.visible = [];

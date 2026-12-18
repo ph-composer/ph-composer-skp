@@ -287,7 +287,10 @@ the selection, edit path and authored records alone. Pass their paths and IDs to
    is left as it is. Each Face takes a face type by its
    slope (`Wall`, `Floor` or `RoofCeiling`) and a boundary condition: `Ground` when the whole Face is at
    or below the Zone's ground depth, otherwise `Outdoors`. Read them with `ph_composer.zones.faces.list`
-   and change them with `ph_composer.zones.faces.classify`. A classified Face cannot become a Space's
+   and change them with `ph_composer.zones.faces.classify`. For whole-model Face geometry,
+   classification, Zone volumes and Assembly usage without reading Assembly or Material catalogs,
+   `ph_composer.zones.faces.geometry` provides the lightweight projection (scripts still prefer
+   `ph_composer.zones.faces.list` for bounded reads). A classified Face cannot become a Space's
    floor; see "Spaces from loose Faces".
 4. Make Zone assigns the default Building-Segment and leaves Level unset. Read choices with
    `ph_composer.zones.options.list` and `collection` set to `building_segment` or `level`.
