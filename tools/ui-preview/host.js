@@ -829,12 +829,49 @@
     } else if (name === "pipes.assign" || name === "pipes.clear") {
       var assigned = copy(params);
       delete assigned.targets;
+      if (assigned.tap_name === null || assigned.tap_name === "") delete assigned.tap_name;
+      else if (assigned.tap_name !== undefined) {
+        assigned.tap_name = String(assigned.tap_name).replace(/\s+/g, " ").trim();
+      }
       params.targets.forEach(function (row) {
         data.selected.forEach(function (edge) {
           if (JSON.stringify(edge.reference) === JSON.stringify(row.reference)) {
-            edge.values = name === "pipes.clear" ? {} : assigned;
+            if (name === "pipes.clear") edge.values = {};
+            else {
+              var kept = edge.values && edge.values.role === assigned.role && assigned.role === "twig" &&
+                params.tap_name === undefined && edge.values.tap_name ? { tap_name: edge.values.tap_name } : {};
+              edge.values = Object.assign(kept, assigned);
+            }
           }
         });
+      });
+    } else if (name === "pipes.set_tap") {
+      var tap = params.tap_name === null || params.tap_name === undefined ? "" :
+        String(params.tap_name).replace(/\s+/g, " ").trim();
+      var wanted = JSON.stringify(params.edge_paths);
+      data.runs.forEach(function (run) {
+        if (run.role !== "twig" || JSON.stringify(run.edge_paths) !== wanted) return;
+        run.values = tap ? { tap_name: tap } : {};
+        run.findings = (run.findings || []).filter(function (item) { return item.code !== "piping.tap_name_mixed"; });
+      });
+      var counts = {};
+      data.runs.forEach(function (run) {
+        var group = run.group && run.group.name ? run.group.name.replace(/\s+/g, " ").trim() : "";
+        var children = data.runs.filter(function (item) { return item.parent === run.identifier; });
+        var runTap = run.role === "twig" ? run.values && run.values.tap_name :
+          (run.role === "branch" && children.length === 1 ? children[0].values && children[0].values.tap_name : "");
+        if (runTap) {
+          run.display_name = (group ? group + " " : "") + runTap + (run.role === "twig" ? " T" : "");
+        } else {
+          var key = group + ":" + run.role;
+          counts[key] = (counts[key] || 0) + 1;
+          run.display_name = (group ? group + " " : "") + run.role[0].toUpperCase() + run.role.slice(1) + " " +
+            counts[key];
+        }
+      });
+      data.runs.forEach(function (run) {
+        var parent = data.runs.filter(function (other) { return other.identifier === run.parent; })[0];
+        run.parent_name = parent ? parent.display_name : null;
       });
     } else if (name === "groups.make") {
       id = "ppg_preview" + String(++this.sequence).padStart(5, "0");

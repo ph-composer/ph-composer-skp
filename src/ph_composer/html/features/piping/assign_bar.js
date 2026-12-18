@@ -7,9 +7,10 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
   "use strict";
   var TEMPERATURE = fields.with(fields.TEMPERATURE_C, { label: "Water temperature" });
   var HOURS = fields.with(fields.HOURS_PER_DAY, { label: "Hours a day" });
-  var DEFAULTS = { multiplier: 1, demand_recirculation: false, water_temp_c: 60, daily_period: 24 };
-  var ROLE_KEYS = { trunk: ["multiplier", "demand_recirculation"], branch: [], twig: [],
+  var DEFAULTS = { multiplier: 1, demand_recirculation: false, tap_name: "", water_temp_c: 60, daily_period: 24 };
+  var ROLE_KEYS = { trunk: ["multiplier", "demand_recirculation"], branch: [], twig: ["tap_name"],
     recirculation: ["water_temp_c", "daily_period"] };
+  var TAP_PLACEHOLDER = "Optional (e.g. Kitchen sink)";
   var Bar = lineBars.Bar, labelled = lineBars.labelled;
   /* A unit field's value as typed, or as last committed. */
   function read(field) { return field.editing ? field.parse() : { ok: true, value: field.baseline }; }
@@ -29,6 +30,13 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
     this.demand = ui.element("input");
     this.demand.type = "checkbox";
     this.demand.setAttribute("aria-label", "Demand recirculation");
+    this.tap = ui.element("input", "piping-tap-input");
+    this.tap.type = "text";
+    this.tap.setAttribute("aria-label", "Tap");
+    this.tap.placeholder = TAP_PLACEHOLDER;
+    ui.tooltip(this.tap, "The tap this twig serves, such as Kitchen sink; leave blank for the default name");
+    this.tapMixed = false;
+    this.tapDirty = false;
     // Escape puts a field back at its value, so Assign and its reason follow it.
     this.temperature = new unitFields.UnitField({ field: TEMPERATURE, value: DEFAULTS.water_temp_c,
       commitOnBlur: true, onCommit: function () { self.changed(); }, onCancel: function () { self.paint(); } });
@@ -36,6 +44,7 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
       onCommit: function () { self.changed(); }, onCancel: function () { self.paint(); } });
     this.fields = { multiplier: labelled("Multiplier", this.multiplier),
       demand_recirculation: labelled("Demand recirculation", this.demand),
+      tap_name: labelled("Tap", this.tap),
       water_temp_c: labelled("Water temperature", this.temperature.root),
       daily_period: labelled("Hours a day", this.hours.root) };
     this.tool = new pipeTool.PipeToolControls(session, send, function (reason) {
@@ -46,25 +55,33 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
     this.tool.arm.addEventListener("click", function () {
       if (self.tool.active()) self.tool.stopTool(); else self.armTool();
     });
-    this.place([this.role, this.fields.multiplier, this.fields.demand_recirculation, this.fields.water_temp_c,
-      this.fields.daily_period], [this.tool.arm, this.tool.stop]);
+    this.place([this.role, this.fields.multiplier, this.fields.demand_recirculation, this.fields.tap_name,
+      this.fields.water_temp_c, this.fields.daily_period], [this.tool.arm, this.tool.stop]);
     this.role.addEventListener("change", function () { self.changed(); });
     this.demand.addEventListener("change", function () { self.changed(); });
+    this.tap.addEventListener("input", function () {
+      self.tapDirty = true;
+      self.tapMixed = false;
+      self.tap.placeholder = TAP_PLACEHOLDER;
+      self.paint();
+    });
     // Typing repaints, so Assign follows the text; the tool re-arms only on a commit.
     [this.multiplier, this.temperature.input, this.hours.input].forEach(function (input) {
       input.addEventListener("input", function () { self.paint(); });
     });
-    this.multiplier.addEventListener("change", function () { if (self.tool.active()) self.armTool(); });
-    // A tool armed while the field had focus shows its multiplier once the field is left unchanged.
-    this.multiplier.addEventListener("blur", function () {
-      if (self.state && self.tool.active() && self.armed !== JSON.stringify(self.tool.state)) {
-        self.render(self.state, self.typeRows);
-      }
-    });
-    this.multiplier.addEventListener("keydown", function (event) {
-      if (event.key !== "Enter") return;
-      event.preventDefault();
-      if (self.tool.active()) self.armTool(); else self.submit("assign");
+    [this.multiplier, this.tap].forEach(function (input) {
+      input.addEventListener("change", function () { if (self.tool.active()) self.armTool(); });
+      // A tool armed while the field had focus shows its value once the field is left unchanged.
+      input.addEventListener("blur", function () {
+        if (self.state && self.tool.active() && self.armed !== JSON.stringify(self.tool.state)) {
+          self.render(self.state, self.typeRows);
+        }
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        if (self.tool.active()) self.armTool(); else self.submit("assign");
+      });
     });
     this.multiplier.value = "1";
   }
@@ -76,12 +93,18 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
     this.paint();
   };
   /* The role's values as they will be sent, or the reason one cannot be. */
-  AssignBar.prototype.values = function () {
+  AssignBar.prototype.values = function (forTool) {
     var role = this.role.value, values = {}, problem = null, text = this.multiplier.value.trim();
     if (role === "trunk") {
       if (!/^\d+$/.test(text) || Number(text) < 1) problem = "Enter a whole multiplier of 1 or more.";
       values.multiplier = Number(text);
       values.demand_recirculation = this.demand.checked;
+    } else if (role === "twig") {
+      var tap = this.tap.value.replace(/\s+/g, " ").trim();
+      if (!(this.tapMixed && !this.tapDirty)) {
+        if (tap) values.tap_name = tap;
+        else if (!forTool) values.tap_name = null;
+      }
     } else if (role === "recirculation") {
       var temperature = read(this.temperature), hours = read(this.hours);
       if (!temperature.ok || temperature.value === null) problem = temperature.message || "Enter a water temperature.";
@@ -95,11 +118,11 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
     return { values: values, problem: problem };
   };
   /* Why the bar's choices cannot arm the tool or assign, or null. */
-  AssignBar.prototype.armBlocked = function () { return this.typeBlocked() || this.values().problem; };
+  AssignBar.prototype.armBlocked = function () { return this.typeBlocked() || this.values(true).problem; };
   /* Why Assign cannot run now, or null. */
   AssignBar.prototype.blocked = function () { return this.selectionBlocked() || this.armBlocked(); };
-  AssignBar.prototype.params = function () {
-    return Object.assign({ pipe_type_id: this.type.value, role: this.role.value }, this.values().values);
+  AssignBar.prototype.params = function (forTool) {
+    return Object.assign({ pipe_type_id: this.type.value, role: this.role.value }, this.values(forTool).values);
   };
   AssignBar.prototype.done = function (params, type, lines) {
     return "Assigned " + type + " as " + shared.roleLabel(params.role).toLowerCase() + " to " + lines + ".";
@@ -115,7 +138,7 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
       return;
     }
     if (reason) { if (this.guard()) this.notify(reason, "warning"); return; }
-    this.tool.choose(this.params());
+    this.tool.choose(this.params(true));
     this.paint();
   };
   /* `types` are the Model's Pipe Type rows. */
@@ -128,9 +151,21 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
     var key = this.selectionKey();
     if (key !== this.key && !this.tool.active()) {
       this.key = key;
+      var uniformTwig = this.writable.length > 0 && this.writable.every(function (row) {
+        return (row.values || {}).role === "twig";
+      });
+      var tapMixed = false, tapName = "";
+      if (uniformTwig) {
+        var taps = this.writable.map(function (row) { return row.values && row.values.tap_name || ""; });
+        if (taps.every(function (value) { return value === taps[0]; })) tapName = taps[0];
+        else tapMixed = true;
+      }
+      this.tapMixed = tapMixed;
+      this.tapDirty = false;
+      this.tap.placeholder = tapMixed ? "Mixed (kept)" : TAP_PLACEHOLDER;
       this.apply({ pipe_type_id: this.common("pipe_type_id"), role: this.common("role"),
         multiplier: this.common("multiplier"), demand_recirculation: this.common("demand_recirculation"),
-        water_temp_c: this.common("water_temp_c"), daily_period: this.common("daily_period") });
+        tap_name: tapName, water_temp_c: this.common("water_temp_c"), daily_period: this.common("daily_period") });
     }
     // A running tool shows what it assigns, unless a change to it is on its way. It counts as shown once every
     // field shows it: a field with focus keeps the user's text until they leave it.
@@ -140,6 +175,9 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
       // default; another role's values are left as the user set them.
       var defaults = {};
       (ROLE_KEYS[role] || []).forEach(function (key) { defaults[key] = DEFAULTS[key]; });
+      this.tapMixed = false;
+      this.tapDirty = false;
+      this.tap.placeholder = TAP_PLACEHOLDER;
       // A field held back by focus leaves nothing marked shown, so a later state is applied whole.
       this.armed = this.apply(Object.assign(defaults, { pipe_type_id: this.tool.state.pipe_type_id, role: role },
         this.tool.state.values)) ? armed : null;
@@ -147,20 +185,23 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
     this.paintTypes();
     this.paint();
   };
-  /* Takes the given choices; an undefined one leaves the bar's own. Answers false when Multiplier has focus and
+  /* Takes the given choices; an undefined one leaves the bar's own. Answers false when a text field has focus and
      so still shows another value. */
   AssignBar.prototype.apply = function (chosen) {
     var multiplier = chosen.multiplier === undefined ? undefined : String(chosen.multiplier);
+    var tap = chosen.tap_name === undefined ? undefined : String(chosen.tap_name);
     var held = multiplier !== undefined && document.activeElement === this.multiplier &&
       this.multiplier.value !== multiplier;
+    var heldTap = tap !== undefined && document.activeElement === this.tap && this.tap.value !== tap;
     if (chosen.pipe_type_id !== undefined) this.chosen = chosen.pipe_type_id;
     // A stored role this version does not know is left for Assign or Clear to replace.
     if (chosen.role !== undefined && ROLE_KEYS[chosen.role]) this.role.value = chosen.role;
     if (multiplier !== undefined && !held) this.multiplier.value = multiplier;
     if (chosen.demand_recirculation !== undefined) this.demand.checked = chosen.demand_recirculation;
+    if (tap !== undefined && !heldTap) this.tap.value = tap;
     if (chosen.water_temp_c !== undefined) this.temperature.setValue(chosen.water_temp_c);
     if (chosen.daily_period !== undefined) this.hours.setValue(chosen.daily_period);
-    return !held;
+    return !held && !heldTap;
   };
   AssignBar.prototype.paint = function () {
     var self = this, busy = this.requests.busy() || this.tool.busy(), role = this.role.value;
@@ -168,7 +209,7 @@ function (ui, fields, unitFields, lineBars, shared, pipeTool) {
       self.fields[key].hidden = (ROLE_KEYS[role] || []).indexOf(key) < 0;
     });
     this.paintBase(busy);
-    [this.role, this.multiplier, this.demand].forEach(function (control) { control.disabled = busy; });
+    [this.role, this.multiplier, this.demand, this.tap].forEach(function (control) { control.disabled = busy; });
     this.temperature.setDisabled(busy); this.hours.setDisabled(busy);
     this.multiplier.setAttribute("aria-invalid", String(role === "trunk" && Boolean(this.values().problem)));
     var type = this.chosenType();

@@ -37,7 +37,8 @@ function (panel, snapshot, ui, shared, groups, schedules) {
   /* The bar waits for an open form and for a write in flight. */
   Pill.prototype.barGuard = function () {
     if (!this.groupForm.root.hidden) return "Finish or cancel the open form.";
-    return this.groups.busy() ? "Wait for the " + this.spec.label + " to be linked." : null;
+    if (this.groups.busy()) return "Wait for the " + this.spec.label + " to be linked.";
+    return this.schedule ? this.schedule.guard() : null;
   };
   Pill.prototype.guard = function () {
     if (this.bar.busy()) return "Wait for the assignment to finish.";

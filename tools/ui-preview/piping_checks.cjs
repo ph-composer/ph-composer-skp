@@ -95,7 +95,7 @@ check({ name: "piping", output }, async ({ newPage, step }) => {
   await colourForm.waitFor({ state: "detached" });
   assert.equal(await colourCell(PT1).evaluate(node => node.style.backgroundColor), "rgb(31, 119, 180)");
 
-  step("Piping: the bar shows the role's values only, and Assign sends the selection");
+  step("Piping: the bar shows the role's values only, including optional Tap on twig, and Assign sends the selection");
   await pills.getByRole("button", { name: "Piping" }).click();
   // The line-group parts are shared with ducting, so they are found inside the Piping pill's own surface.
   const piping = pane.locator("#" + await pills.getByRole("button", { name: "Piping" }).getAttribute("aria-controls"));
@@ -104,9 +104,25 @@ check({ name: "piping", output }, async ({ newPage, step }) => {
   await bar.getByLabel("Pipe Type for selected lines").selectOption(PT1);
   assert.equal(await bar.getByLabel("Multiplier").isVisible(), true);
   assert.equal(await bar.getByLabel("Hours a day").isVisible(), false);
+  assert.equal(await bar.getByLabel("Tap").isVisible(), false);
   await bar.getByLabel("Role for selected lines").selectOption("recirculation");
   assert.equal(await bar.getByLabel("Multiplier").isVisible(), false);
   assert.equal(await bar.getByLabel("Hours a day").isVisible(), true);
+  assert.equal(await bar.getByLabel("Tap").isVisible(), false);
+  await bar.getByLabel("Role for selected lines").selectOption("twig");
+  assert.equal(await bar.getByLabel("Tap").isVisible(), true);
+  assert.equal(await bar.getByLabel("Tap").inputValue(), "");
+  await bar.getByLabel("Tap").fill("Kitchen sink");
+  await bar.getByRole("button", { name: "Assign", exact: true }).click();
+  await page.waitForFunction(() => window.previewHost.piping.selected[0].values.role === "twig");
+  const twigAssign = (await sent(PREFIX + "pipes.assign")).pop().payload.params;
+  assert.equal(twigAssign.tap_name, "Kitchen sink");
+  await bar.getByRole("button", { name: "Assign by clicking lines" }).click();
+  await bar.getByRole("button", { name: "Assign by clicking lines", pressed: true }).waitFor();
+  assert.deepEqual((await sent(PREFIX + "pipe_tool.choose")).pop().payload.params,
+    { pipe_type_id: PT1, role: "twig", tap_name: "Kitchen sink" });
+  await bar.getByRole("button", { name: "Stop assigning pipes by clicking" }).click();
+  await bar.getByRole("button", { name: "Assign by clicking lines", pressed: false }).waitFor();
   await bar.getByLabel("Role for selected lines").selectOption("trunk");
   await bar.getByLabel("Multiplier").fill("12");
   await bar.getByRole("button", { name: "Assign", exact: true }).click();
@@ -162,13 +178,42 @@ check({ name: "piping", output }, async ({ newPage, step }) => {
     { edge_paths: [[801], [802]], hot_water_system_id: DHW1 });
   await bar.getByText("No lines selected").waitFor();
 
-  step("the schedule: branches under their trunk, a finding, totals, and a row that Locates");
+  step("the schedule: branches under their trunk, inline twig tap rename/cancel/clear, finding, totals, and Locate");
   const schedule = piping.locator(".line-group-schedule");
   await schedule.locator("[data-row-key='pipe_preview0002#1']").waitFor();
   const order = await schedule.locator("tbody tr[data-row-key]").evaluateAll(rows =>
     rows.map(row => row.getAttribute("data-row-key")));
   assert.deepEqual(order.slice(0, 4), ["pipe_preview0001#0", "pipe_preview0002#1", "pipe_preview0003#2",
     "pipe_preview0004#3"], "the trunk, its first branch and that branch's twigs");
+  const twigRow = schedule.locator("[data-row-key='pipe_preview0003#2']");
+  assert.equal(await schedule.locator("[data-row-key='pipe_preview0001#0'] .piping-tap-button").count(), 0);
+  await twigRow.getByRole("button", { name: "Name tap for Riser Twig 2" }).click();
+  const tapInput = twigRow.getByRole("textbox", { name: "Tap name" });
+  await tapInput.waitFor();
+  await tapInput.fill("Cancelled");
+  await tapInput.press("Escape");
+  await twigRow.getByRole("button", { name: "Name tap for Riser Twig 2" }).waitFor();
+  assert.equal((await sent(PREFIX + "pipes.set_tap")).length, 0);
+
+  await twigRow.getByRole("button", { name: "Name tap for Riser Twig 2" }).click();
+  await tapInput.fill("Kitchen sink");
+  for (const [width, height] of PANEL_SIZES) {
+    await setPanelSize(page, width, height);
+    assert.equal((await paneFacts(page, { floating: [], header: null })).sideways, false,
+      `inline tap editor never scrolls the pane sideways at ${width} x ${height}`);
+  }
+  await setPanelSize(page, 1280, 800);
+  await tapInput.press("Enter");
+  await twigRow.getByText("Riser Kitchen sink T").waitFor();
+  assert.deepEqual((await sent(PREFIX + "pipes.set_tap")).pop().payload.params,
+    { edge_paths: [[500, 603]], tap_name: "Kitchen sink" });
+
+  await twigRow.getByRole("button", { name: "Name tap for Riser Kitchen sink T" }).click();
+  await tapInput.fill("");
+  await tapInput.press("Enter");
+  await twigRow.getByText("Riser Twig 1").waitFor();
+  assert.equal((await sent(PREFIX + "pipes.set_tap")).pop().payload.params.tap_name, null);
+
   await schedule.getByRole("button", { name: "1 finding for Riser Branch 3" }).click();
   await page.locator(".line-group-findings").getByText(/shares no vertex with a trunk/).waitFor();
   await page.keyboard.press("Escape");
