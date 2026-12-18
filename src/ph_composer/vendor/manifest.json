@@ -876,9 +876,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 47043,
+      "bytes": 54208,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "24d1475024edebadd2628676d58a97b0c717512c1eb8fc4d65a21a46f2b72e9f"
+      "sha256": "98ad8b12aa41eb25901f49ccdf023a995cae8b0a610ad99c36e7dc4a6816293b"
     },
     "html/pill_row.js": {
       "bytes": 2839,
@@ -886,9 +886,9 @@
       "sha256": "a47dac893d445a470820e4ce65f06824170eedab269bdd62947173e519a2d49e"
     },
     "html/record_edits.js": {
-      "bytes": 18754,
+      "bytes": 22141,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "bb6dbfcf7c6b98bcb4bacea4f4da4e04f5d832a2161f5df9f8429516a28e3edb"
+      "sha256": "532499892f7f82595b7e7f47def2d660aa4b95e5d4380964263ae67c00138b00"
     },
     "html/record_form.js": {
       "bytes": 4728,
@@ -896,9 +896,9 @@
       "sha256": "fc7facc916fb3162fc3bd3ca144fa38248e51b39c6ee93b4c6a9a44582d56c3c"
     },
     "html/request.js": {
-      "bytes": 8163,
+      "bytes": 10153,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "3a9c18bf32f52108b7ce5b385c917151827b0f908b45952870c0bcf928cbf6a5"
+      "sha256": "71961d3adf296023e01896b43878d191f490ed7ee1098d2d53f1e9626c4ac4ac"
     },
     "html/runtime/index.html": {
       "bytes": 977,
@@ -941,9 +941,9 @@
       "sha256": "731d78788027489c063ec0919e8b78a7399a49c98fc2635a385452fabc8d0507"
     },
     "html/snapshot.js": {
-      "bytes": 4288,
+      "bytes": 5315,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "ad20e00d437f2075da57ba911ffcd469efae73018635c8d8b4de28511ed00e22"
+      "sha256": "f7aec8bb00dfaf105e2aff1808c8db70dd4df6266df5bd8875970a34de47f938"
     },
     "html/source_cards.css": {
       "bytes": 2428,
@@ -981,9 +981,9 @@
       "sha256": "f78b70126db08558596c6aa2f5a9146fd3578db8eeb0affa41d7ea95b375a7dc"
     },
     "html/table.js": {
-      "bytes": 36620,
+      "bytes": 42960,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "cc379f8b967623dd40fa4758d01a76d83be801fa45b966f152f66bb58d26e804"
+      "sha256": "3c7e113e99475ffc3c7016102e302c72a082628787c10725957d6f9755cbc8a6"
     },
     "html/table_contributions.js": {
       "bytes": 3017,
@@ -1016,9 +1016,9 @@
       "sha256": "bb37e60256bbdb27413a2ac611d551ea43cd8259ffd155287d62bfcb2ac65089"
     },
     "html/units.js": {
-      "bytes": 15575,
+      "bytes": 19463,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "c45eab6e11e235f4a4c46de1a44ce59e0267afe588b21ce15416bb4af68eac50"
+      "sha256": "2545b67ad5a13249bda77edc97dc2428c130c7aaac66d04869eb892417ea13da"
     },
     "html/view_controls.js": {
       "bytes": 13771,

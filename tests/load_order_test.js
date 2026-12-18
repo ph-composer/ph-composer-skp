@@ -4,6 +4,10 @@
    cannot build, and every panel file makes exactly one declaration named after its path. */
 
 var assert = require("assert");
+var childProcess = require("child_process");
+var fs = require("fs");
+var os = require("os");
+var path = require("path");
 var test = require("node:test");
 var panelSource = require("./support/panel_source");
 var manifest = require("../tools/panel_manifest");
@@ -101,4 +105,78 @@ test("panel manifest enforces non-feature isolation and cross-feature allowlist"
     "features/programs/multifamily_section": { dependencies: ["features/zones/segment_settings"] }
   });
   assert.deepStrictEqual(allowedFeature, []);
+});
+
+test("types/panel-modules.d.ts matches the declared panel module graph", function () {
+  var names = Object.keys(manifest.graph(true).definitions).sort();
+  var actual = fs.readFileSync(manifest.MODULE_TYPES, "utf8");
+  assert.strictEqual(actual, manifest.renderModuleTypes(names),
+    "run 'make panel-manifest' to update types/panel-modules.d.ts");
+});
+
+test("tsc rejects swapped PhComposerUI.define dependency order and bad payload types", function (t) {
+  var root = path.resolve(__dirname, "..");
+  var tsc = path.join(root, "node_modules", ".bin", "tsc");
+  if (!fs.existsSync(tsc)) {
+    t.skip("typescript is not installed");
+    return;
+  }
+  var tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "phc-tsc-check-"));
+  try {
+    var probe = path.join(tempDir, "probe.js");
+    var tsconfig = path.join(tempDir, "tsconfig.json");
+    fs.writeFileSync(probe, [
+      "// @ts-check",
+      "PhComposerUI.define(\"request\", [\"snapshot\", \"units\"], function (units, snapshot) {",
+      "  return units.channel(null, function () {}, \"bad\");",
+      "});",
+      ""
+    ].join("\n"));
+    fs.writeFileSync(tsconfig, JSON.stringify({
+      compilerOptions: {
+        target: "ES2024", lib: ["ES2024", "DOM", "DOM.Iterable"],
+        allowJs: true, checkJs: false, noEmit: true, strict: true, skipLibCheck: true
+      },
+      files: [
+        path.join(root, "types", "panel-contracts.d.ts"),
+        path.join(root, "types", "panel-modules.d.ts"),
+        probe
+      ]
+    }));
+    var result = childProcess.spawnSync(tsc, ["-p", tsconfig, "--noEmit"], { encoding: "utf8" });
+    assert.notStrictEqual(result.status, 0, "expected tsc to reject swapped PhComposerUI.define dependencies");
+    assert.match(result.stdout + result.stderr, /Property 'channel' does not exist/);
+
+    var contractProbe = path.join(tempDir, "contract_probe.js");
+    var contractConfig = path.join(tempDir, "contract_tsconfig.json");
+    fs.writeFileSync(contractProbe, [
+      "// @ts-check",
+      "PhComposerUI.define(\"sections/overview\", [\"panel\", \"record_edits\"], function (panel, RecordEdits) {",
+      "  panel.send(\"panel.typo\", {});",
+      "  panel.send(\"panel.support\", {});",
+      "  var msg = RecordEdits.normalizationError({ ok: false, message: \"bad\" });",
+      "  return { msg: msg };",
+      "});",
+      ""
+    ].join("\n"));
+    fs.writeFileSync(contractConfig, JSON.stringify({
+      compilerOptions: {
+        target: "ES2024", lib: ["ES2024", "DOM", "DOM.Iterable"],
+        allowJs: true, checkJs: false, noEmit: true, strict: true, skipLibCheck: true
+      },
+      files: [
+        path.join(root, "types", "panel-contracts.d.ts"),
+        path.join(root, "types", "panel-modules.d.ts"),
+        contractProbe
+      ]
+    }));
+    var contractResult = childProcess.spawnSync(tsc, ["-p", contractConfig, "--noEmit"], { encoding: "utf8" });
+    var output = contractResult.stdout + contractResult.stderr;
+    assert.notStrictEqual(contractResult.status, 0, "expected tsc to reject invalid panel.send calls");
+    assert.match(output, /"panel\.typo"/);
+    assert.match(output, /incident/);
+    assert.doesNotMatch(output, /normalizationError/);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });

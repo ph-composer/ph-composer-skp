@@ -74,6 +74,7 @@ def test_a_panel_module_needs_eslint_and_both_manifests() -> None:
     assert names(["src/ph_composer/html/table.js"]) == [
         "eslint",
         "panel manifest",
+        "js types",
         "runtime manifest",
         "citations",
         "home paths",
@@ -96,8 +97,15 @@ def test_a_panel_stylesheet_or_page_needs_both_manifests() -> None:
 
 
 def test_a_removed_file_runs_only_the_whole_set_checks() -> None:
-    assert names([], removed=["src/ph_composer/html/table.js"]) == ["panel manifest", "runtime manifest"]
+    assert names([], removed=["src/ph_composer/html/table.js"]) == ["panel manifest", "js types", "runtime manifest"]
     assert names([], removed=["tools/rbz/build.py"]) == ["types"]
+
+
+def test_typescript_config_and_type_definitions_trigger_js_types() -> None:
+    assert names(["tsconfig.json"]) == ["js types", "home paths"]
+    assert names(["types/panel-contracts.d.ts"]) == ["js types", "home paths"]
+    assert names(["types/panel-modules.d.ts"]) == ["panel manifest", "js types", "home paths"]
+    assert args(["tsconfig.json"], "js types") == ("typecheck-js",)
 
 
 def test_a_linter_config_change_lints_the_whole_tree() -> None:
