@@ -1,0 +1,80 @@
+# Generated from src/ph_composer/core/units.rb with RBS::Inline
+
+module PhComposer
+  INCH_TO_M: Float
+
+  SQUARE_INCH_TO_M2: Float
+
+  COORDINATE_DECIMALS: Integer
+
+  # Display conversions for human-readable reports. html/units.js is the panel's counterpart;
+  # tests/support/units_vectors.json keeps the two in step.
+  module Units
+    # The value from which a formatted number is grouped, unless a caller names another.
+    GROUP_FROM: Integer
+
+    METRES_PER_FOOT: Float
+
+    JOULES_PER_BTU: Float
+
+    F_PER_K: Float
+
+    FT2_PER_M2: Float
+
+    FT3_PER_M3: Float
+
+    BTU_H_PER_W: Float
+
+    U_FACTOR: Float
+
+    METRES_PER_MILE: Float
+
+    LITRES_PER_GALLON: Float
+
+    LENGTH_METRES: Hash[String, Float]
+
+    CONDUCTIVITY: Hash[Symbol, untyped]
+
+    # Lengths convert through LENGTH_METRES, their labels naming the unit; other quantities scale by factor,
+    # and a temperature adds its offset after scaling.
+    DEFINITIONS: Hash[String, Hash[Symbol, untyped]]
+
+    # `unit` names a length field's canonical unit when it differs from the quantity's (a width stored in metres).
+    #
+    # @rbs (Numeric | String value, quantity: String | Symbol, system: String | Symbol, ?unit: String?) -> Float
+    def self?.to_display: (Numeric | String value, quantity: String | Symbol, system: String | Symbol, ?unit: String?) -> Float
+
+    # The inverse of to_display: a number read in the display unit, back in the canonical one. Refuses what
+    # Float refuses, so a caller reading typed text handles ArgumentError and TypeError.
+    #
+    # @rbs (Numeric | String value, quantity: String | Symbol, system: String | Symbol, ?unit: String?) -> Float
+    def self?.from_display: (Numeric | String value, quantity: String | Symbol, system: String | Symbol, ?unit: String?) -> Float
+
+    # @rbs (quantity: String | Symbol, system: String | Symbol) -> String
+    def self?.label: (quantity: String | Symbol, system: String | Symbol) -> String
+
+    # @rbs (quantity: String | Symbol, system: String | Symbol) -> Integer
+    def self?.precision: (quantity: String | Symbol, system: String | Symbol) -> Integer
+
+    # @rbs (Numeric | String value, quantity: String | Symbol, system: String | Symbol,
+    #       ?unit: String?, ?precision: Integer?, ?show_unit: bool, ?group_from: Integer?) -> String
+    def self?.format: (Numeric | String value, quantity: String | Symbol, system: String | Symbol, ?unit: String?, ?precision: Integer?, ?show_unit: bool, ?group_from: Integer?) -> String
+
+    # Fixed places with trailing zeros dropped; values of `group_from` or more are grouped, and nil never groups.
+    #
+    # @rbs (Numeric value, Integer precision, ?group_from: Integer?) -> String
+    def self?.format_number: (Numeric value, Integer precision, ?group_from: Integer?) -> String
+
+    # @rbs (String | Symbol system) -> bool
+    def self?.ip?: (String | Symbol system) -> bool
+
+    # @rbs (Float number, Hash[Symbol, untyped] definition, String | Symbol system) -> Float
+    def self?.scaled: (Float number, Hash[Symbol, untyped] definition, String | Symbol system) -> Float
+
+    # @rbs (Float number, Hash[Symbol, untyped] definition, String | Symbol system) -> Float
+    def self?.unscaled: (Float number, Hash[Symbol, untyped] definition, String | Symbol system) -> Float
+
+    # @rbs (String | Symbol quantity) -> Hash[Symbol, untyped]
+    def self?.fetch_definition: (String | Symbol quantity) -> Hash[Symbol, untyped]
+  end
+end

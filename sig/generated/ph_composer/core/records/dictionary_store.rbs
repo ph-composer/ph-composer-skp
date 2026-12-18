@@ -1,0 +1,30 @@
+# Generated from src/ph_composer/core/records/dictionary_store.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # Model-level persistence: one attribute dictionary per record kind, one JSON string per record id.
+    # Reads never create a dictionary, so a read cannot mark the Model modified. The registry adds the
+    # dictionary to Dictionaries when the kind is published, not when it is declared.
+    class DictionaryStore
+      attr_reader dictionary: String
+
+      # @rbs (String kind_id) -> void
+      def initialize: (String kind_id) -> void
+
+      # The stored record as parsed JSON, or nil when absent. Raises JSON::ParserError when the stored
+      # text is not JSON; the engine reports that record as unreadable.
+      #
+      # @rbs (Sketchup::Entity | Sketchup::Model model, String id) -> Hash[String, untyped]?
+      def read: (Sketchup::Entity | Sketchup::Model model, String id) -> Hash[String, untyped]?
+
+      # @rbs (Sketchup::Entity | Sketchup::Model model) -> Array[String]
+      def ids: (Sketchup::Entity | Sketchup::Model model) -> Array[String]
+
+      # @rbs (Sketchup::Entity | Sketchup::Model model, Hash[String, untyped] record) -> untyped
+      def write: (Sketchup::Entity | Sketchup::Model model, Hash[String, untyped] record) -> untyped
+
+      # @rbs (Sketchup::Entity | Sketchup::Model model, String id) -> untyped
+      def delete: (Sketchup::Entity | Sketchup::Model model, String id) -> untyped
+    end
+  end
+end

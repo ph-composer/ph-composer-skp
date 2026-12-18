@@ -1,0 +1,51 @@
+# Generated from src/ph_composer/core/operations/contributions.rb with RBS::Inline
+
+module PhComposer
+  module Operations
+    # What a proposal held before a nested contributor ran, so the foundation can check the contributor
+    # only added to it. A participant may stage new writes, steps and findings; it may not remove or
+    # change one an earlier contributor made. New record writes are confined to the contributor's owner
+    # while it runs (Records::ChangeSet#guarded), so this checks the prefix alone. A bare
+    # Records::ChangeSet, which has writes only, is accepted as a proposal without steps or findings.
+    module Contributions
+      class Snapshot < Data
+        attr_reader writes(): Array[Records::ChangeSet::Write]
+
+        attr_reader steps(): Array[untyped]
+
+        attr_reader descriptors(): Array[untyped]
+
+        attr_reader findings(): Array[untyped]
+
+        def self.new: (Array[Records::ChangeSet::Write] writes, Array[untyped] steps, Array[untyped] descriptors, Array[untyped] findings) -> instance
+                    | (writes: Array[Records::ChangeSet::Write], steps: Array[untyped], descriptors: Array[untyped], findings: Array[untyped]) -> instance
+
+        def self.members: () -> [ :writes, :steps, :descriptors, :findings ]
+
+        def members: () -> [ :writes, :steps, :descriptors, :findings ]
+      end
+
+      # Staged writes are frozen whole (Records::ChangeSet#put), so the snapshot keeps the writes themselves: a
+      # copy would cost the size of the proposal on every contribution.
+      #
+      # @rbs (Proposal | Records::ChangeSet proposal) -> Snapshot
+      def self?.snapshot: (Proposal | Records::ChangeSet proposal) -> Snapshot
+
+      # Raises `proposal.contribution_replaced` unless every earlier write, step and finding is still
+      # there, in order: writes and findings by value, steps by identity and by descriptor, so a step
+      # whose payload was edited in place counts as changed.
+      #
+      # @rbs (Proposal | Records::ChangeSet proposal, Snapshot before) -> void
+      def self?.preserved!: (Proposal | Records::ChangeSet proposal, Snapshot before) -> void
+
+      # @rbs (untyped proposal) -> Array[untyped]
+      def self?.steps: (untyped proposal) -> Array[untyped]
+
+      # @rbs (Array[untyped] steps) -> Array[untyped]
+      def self?.descriptors: (Array[untyped] steps) -> Array[untyped]
+
+      # @rbs (untyped proposal) -> Array[untyped]
+      def self?.findings: (untyped proposal) -> Array[untyped]
+    end
+  end
+end

@@ -1,29 +1,32 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 module PhComposer
-  INCH_TO_M = 0.0254
-  SQUARE_INCH_TO_M2 = 0.00064516
-  COORDINATE_DECIMALS = 6
+  INCH_TO_M = 0.0254 #: Float
+  SQUARE_INCH_TO_M2 = 0.00064516 #: Float
+  COORDINATE_DECIMALS = 6 #: Integer
 
   # Display conversions for human-readable reports. html/units.js is the panel's counterpart;
   # tests/support/units_vectors.json keeps the two in step.
   module Units
     # The value from which a formatted number is grouped, unless a caller names another.
-    GROUP_FROM = 10_000
-    METRES_PER_FOOT = 0.3048
-    JOULES_PER_BTU = 1055.05585262
-    F_PER_K = 1.8
-    FT2_PER_M2 = 1.0 / (METRES_PER_FOOT**2)
-    FT3_PER_M3 = FT2_PER_M2 / METRES_PER_FOOT
-    BTU_H_PER_W = 3600.0 / JOULES_PER_BTU
-    U_FACTOR = BTU_H_PER_W / FT2_PER_M2 / F_PER_K
-    METRES_PER_MILE = 1609.344
-    LITRES_PER_GALLON = 3.785411784
-    LENGTH_METRES = { "mm" => 0.001, "m" => 1.0, "in" => INCH_TO_M, "ft" => METRES_PER_FOOT }.freeze
+    GROUP_FROM = 10_000 #: Integer
+    METRES_PER_FOOT = 0.3048 #: Float
+    JOULES_PER_BTU = 1055.05585262 #: Float
+    F_PER_K = 1.8 #: Float
+    FT2_PER_M2 = 1.0 / (METRES_PER_FOOT**2) #: Float
+    FT3_PER_M3 = FT2_PER_M2 / METRES_PER_FOOT #: Float
+    BTU_H_PER_W = 3600.0 / JOULES_PER_BTU #: Float
+    U_FACTOR = BTU_H_PER_W / FT2_PER_M2 / F_PER_K #: Float
+    METRES_PER_MILE = 1609.344 #: Float
+    LITRES_PER_GALLON = 3.785411784 #: Float
+    LENGTH_METRES = {
+      "mm" => 0.001, "m" => 1.0, "in" => INCH_TO_M, "ft" => METRES_PER_FOOT
+    }.freeze #: Hash[String, Float]
     CONDUCTIVITY = {
       :si_label => "W/(m K)", :ip_label => "Btu/(h ft °F)", :si_precision => 3, :ip_precision => 3,
       :factor => BTU_H_PER_W * METRES_PER_FOOT / F_PER_K
-    }.freeze
+    }.freeze #: Hash[Symbol, untyped]
 
     # Lengths convert through LENGTH_METRES, their labels naming the unit; other quantities scale by factor,
     # and a temperature adds its offset after scaling.
@@ -148,39 +151,49 @@ module PhComposer
       # A multifamily load in kWh a year, the same in both systems, as Phius asks for it.
       "annual_energy" => { :si_label => "kWh/yr", :ip_label => "kWh/yr", :si_precision => 0, :ip_precision => 0,
                            :factor => 1.0 }
-    }.freeze
+    }.freeze #: Hash[String, Hash[Symbol, untyped]]
 
     module_function
 
     # `unit` names a length field's canonical unit when it differs from the quantity's (a width stored in metres).
+    #
+    # @rbs (Numeric | String value, quantity: String | Symbol, system: String | Symbol, ?unit: String?) -> Float
     def to_display(value, quantity:, system:, unit: nil)
       definition = fetch_definition(quantity)
-      number = Float(value)
+      number = Float(value) || 0.0
       return scaled(number, definition, system) unless definition[:length]
 
-      metres = number * LENGTH_METRES.fetch(unit || definition.fetch(:canonical))
+      canonical = definition.fetch(:canonical) #: String
+      metres = number * LENGTH_METRES.fetch(unit || canonical)
       metres / LENGTH_METRES.fetch(label(:quantity => quantity, :system => system))
     end
 
     # The inverse of to_display: a number read in the display unit, back in the canonical one. Refuses what
     # Float refuses, so a caller reading typed text handles ArgumentError and TypeError.
+    #
+    # @rbs (Numeric | String value, quantity: String | Symbol, system: String | Symbol, ?unit: String?) -> Float
     def from_display(value, quantity:, system:, unit: nil)
       definition = fetch_definition(quantity)
-      number = Float(value)
+      number = Float(value) || 0.0
       return unscaled(number, definition, system) unless definition[:length]
 
+      canonical = definition.fetch(:canonical) #: String
       metres = number * LENGTH_METRES.fetch(label(:quantity => quantity, :system => system))
-      metres / LENGTH_METRES.fetch(unit || definition.fetch(:canonical))
+      metres / LENGTH_METRES.fetch(unit || canonical)
     end
 
+    # @rbs (quantity: String | Symbol, system: String | Symbol) -> String
     def label(quantity:, system:)
-      fetch_definition(quantity).fetch(ip?(system) ? :ip_label : :si_label)
+      fetch_definition(quantity).fetch(ip?(system) ? :ip_label : :si_label) #: String
     end
 
+    # @rbs (quantity: String | Symbol, system: String | Symbol) -> Integer
     def precision(quantity:, system:)
-      fetch_definition(quantity).fetch(ip?(system) ? :ip_precision : :si_precision)
+      fetch_definition(quantity).fetch(ip?(system) ? :ip_precision : :si_precision) #: Integer
     end
 
+    # @rbs (Numeric | String value, quantity: String | Symbol, system: String | Symbol,
+    #       ?unit: String?, ?precision: Integer?, ?show_unit: bool, ?group_from: Integer?) -> String
     def format(value, quantity:, system:, unit: nil, precision: nil, show_unit: true, group_from: GROUP_FROM)
       number = to_display(value, :quantity => quantity, :system => system, :unit => unit)
       digits = precision.nil? ? self.precision(:quantity => quantity, :system => system) : Integer(precision)
@@ -189,30 +202,45 @@ module PhComposer
     end
 
     # Fixed places with trailing zeros dropped; values of `group_from` or more are grouped, and nil never groups.
+    #
+    # @rbs (Numeric value, Integer precision, ?group_from: Integer?) -> String
     def format_number(value, precision, group_from: GROUP_FROM)
       rounded = Kernel.format("%.#{precision}f", value).sub(/\.0+\z/, "").sub(/(\.\d*?)0+\z/, "\\1")
       integer, fraction = rounded.split(".", 2)
+      integer ||= "0"
       sign = integer.start_with?("-") ? "-" : ""
       digits = integer.delete_prefix("-")
       digits = digits.reverse.scan(/.{1,3}/).join(",").reverse if group_from && digits.to_i >= group_from
       sign + digits + (fraction ? ".#{fraction}" : "")
     end
 
+    # @rbs (String | Symbol system) -> bool
     def ip?(system)
       system.to_s.upcase == "IP"
     end
     private_class_method :ip?
 
+    # @rbs (Float number, Hash[Symbol, untyped] definition, String | Symbol system) -> Float
     def scaled(number, definition, system)
-      ip?(system) ? (number * definition.fetch(:factor)) + definition.fetch(:offset, 0.0) : number
+      return number unless ip?(system)
+
+      factor = definition.fetch(:factor) #: Float
+      offset = definition.fetch(:offset, 0.0) #: Float
+      (number * factor) + offset
     end
     private_class_method :scaled
 
+    # @rbs (Float number, Hash[Symbol, untyped] definition, String | Symbol system) -> Float
     def unscaled(number, definition, system)
-      ip?(system) ? (number - definition.fetch(:offset, 0.0)) / definition.fetch(:factor) : number
+      return number unless ip?(system)
+
+      factor = definition.fetch(:factor) #: Float
+      offset = definition.fetch(:offset, 0.0) #: Float
+      (number - offset) / factor
     end
     private_class_method :unscaled
 
+    # @rbs (String | Symbol quantity) -> Hash[Symbol, untyped]
     def fetch_definition(quantity)
       DEFINITIONS.fetch(quantity.to_s) { raise ArgumentError, "Unknown quantity: #{quantity}" }
     end

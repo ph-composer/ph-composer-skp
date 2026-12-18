@@ -1,0 +1,103 @@
+# Generated from src/ph_composer/core/operations/proposal.rb with RBS::Inline
+
+module PhComposer
+  module Operations
+    # One immutable-preview proposal combining record writes with feature-owned SketchUp steps. Steps
+    # hold detached paths and values; they resolve live entities again when applied.
+    class Proposal
+      @scopes: Array[untyped]
+
+      @commit_checks: Array[Proc]
+
+      @captures: Hash[untyped, untyped]?
+
+      attr_reader record_changes: Records::ChangeSet
+
+      attr_reader steps: Array[untyped]
+
+      attr_reader findings: Array[untyped]
+
+      # @rbs () -> void
+      def initialize: () -> void
+
+      # A check that must still pass when the proposal is applied, not only when it was staged: a
+      # time-bound permission such as a library use check. Dispatch runs every one immediately before
+      # the native transaction opens (`run_commit_checks!`); one that raises refuses the whole proposal.
+      #
+      # @rbs () { () -> void } -> Array[Proc]
+      def add_commit_check: () { () -> void } -> Array[Proc]
+
+      # @rbs () -> void
+      def run_commit_checks!: () -> void
+
+      # @rbs (untyped step, scopes: untyped) -> untyped
+      def add_step: (untyped step, scopes: untyped) -> untyped
+
+      # @rbs (untyped finding) -> Array[untyped]
+      def add_finding: (untyped finding) -> Array[untyped]
+
+      # @rbs (Sketchup::Model model) -> Hash[untyped, untyped]
+      def capture: (Sketchup::Model model) -> Hash[untyped, untyped]
+
+      # @rbs (Sketchup::Model model, Records::Engine engine) -> untyped
+      def apply: (Sketchup::Model model, Records::Engine engine) -> untyped
+
+      # @rbs (Sketchup::Model model, Records::Engine engine) -> bool
+      def unchanged?: (Sketchup::Model model, Records::Engine engine) -> bool
+
+      # @rbs () -> String
+      def digest: () -> String
+
+      # @rbs () -> Array[Hash[String, untyped]]
+      def affected: () -> Array[Hash[String, untyped]]
+
+      # @rbs () -> bool
+      def empty?: () -> bool
+
+      # @rbs () -> StandardError?
+      def refusal: () -> StandardError?
+
+      # @rbs (StandardError error) -> StandardError
+      def refuse: (StandardError error) -> StandardError
+
+      # Confines record writes while the block runs (Records::ChangeSet#guarded).
+      #
+      # @rbs (Array[String] kinds, String code) { () -> untyped } -> untyped
+      def guarded: (Array[String] kinds, String code) { () -> untyped } -> untyped
+
+      # @rbs (String kind, before: Hash[String, untyped]?, after: Hash[String, untyped]?) -> untyped
+      def put: (String kind, before: Hash[String, untyped]?, after: Hash[String, untyped]?) -> untyped
+
+      # @rbs (String kind, String id, after: Hash[String, untyped]?) -> Integer
+      def restage: (String kind, String id, after: Hash[String, untyped]?) -> Integer
+
+      # @rbs (String kind, before: Hash[String, untyped]) -> untyped
+      def delete: (String kind, before: Hash[String, untyped]) -> untyped
+
+      # @rbs (String kind, String id) -> Records::ChangeSet::Write?
+      def find: (String kind, String id) -> Records::ChangeSet::Write?
+
+      # @rbs () -> Array[Records::ChangeSet::Write]
+      def writes: () -> Array[Records::ChangeSet::Write]
+
+      # @rbs (String kind, ?from: Integer) -> Array[Records::ChangeSet::Write]
+      def writes_of: (String kind, ?from: Integer) -> Array[Records::ChangeSet::Write]
+
+      # @rbs (String kind) -> Integer
+      def restages_of: (String kind) -> Integer
+
+      private
+
+      # One capture per path. Two entity scopes on it become one that covers what both steps change.
+      #
+      # @rbs (untyped scope) -> untyped
+      def add_scope: (untyped scope) -> untyped
+
+      # @rbs () -> Hash[String, String]
+      def temporary_id_mapping: () -> Hash[String, String]
+
+      # @rbs (untyped value, Hash[String, String] mapping) -> untyped
+      def replace_temporary_ids: (untyped value, Hash[String, String] mapping) -> untyped
+    end
+  end
+end

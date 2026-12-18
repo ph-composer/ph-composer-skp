@@ -52,9 +52,9 @@ their source. Run `uv run --group phx pytest tests/python` for the PHX round tri
 Shades and a Zone left out of every Building Segment as an Attached zone. Keep the location of any licensed files in a gitignored
 `_private/` manifest, never in a tracked file.
 
-The lint tools are RuboCop, ESLint, TypeScript (`tsc`), and Ruff. Install the project's dependencies with `bundle install` and `pnpm install --frozen-lockfile` if lint or type-checking reports a skip. `make lint-ruby` and the pre-commit hook enforce `.rubocop.yml` (`Layout/*`, high-signal
+The lint tools are RuboCop, ESLint, TypeScript (`tsc`), Steep (`rbs-inline` + `steep`), and Ruff. Install the project's dependencies with `bundle install` and `pnpm install --frozen-lockfile` if lint or type-checking reports a skip. `make lint-ruby` and the pre-commit hook enforce `.rubocop.yml` (`Layout/*`, high-signal
 correctness `Lint/*` cops, `Lint/RedundantCopDisableDirective`, and `Security/*` cops across `src/`,
-`tests/` and `tools/`). `make lint-architecture` (`tools/lint_architecture.rb`, also run by
+`tests/` and `tools/`). `make typecheck-ruby` verifies generated inline RBS freshness (`make rbs-generate`, `tools/rbs_generate.rb --check`) and runs `steep check` over `Steepfile`'s pilot boundary scope (`core/records/`, `core/operations/`, `core/errors.rb`, `core/occurrence_path.rb`, `core/units.rb`, `shell/registry.rb`, `shell/outcome.rb`, `export/task_contract.rb`); `make test` stays Bundler-free. `make lint-architecture` (`tools/lint_architecture.rb`, also run by
 `staged_checks.py` on staged `src/ph_composer/**/*.rb` files and whole-tree on `install.rb` or
 `extension.rb` changes) enforces foundation isolation, feature `:requires` honesty, the
 `ModelOperation` transaction boundary, and comment hygiene in `src/`. `make lint-python` enforces Ruff including `TID251` lazy `stack.load` imports. `make lint-js` enforces

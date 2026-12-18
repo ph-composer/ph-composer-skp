@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 module PhComposer
   module Export
@@ -7,10 +8,12 @@ module PhComposer
     # task methods with their own grant. `API.describe(name:)` answers each from here, so a client can
     # call them from their declarations alone. Each params key is the method's keyword argument.
     module TaskContract
-      TASK_ID = { "type" => "string", "description" => "task_id from start_export." }.freeze
+      TASK_ID = { "type" => "string", "description" => "task_id from start_export." }.freeze #: Hash[String, untyped]
       FILE = { "type" => "object", "required" => %w[path sha256 bytes],
                "properties" => { "path" => { "type" => "string" }, "sha256" => { "type" => "string" },
-                                 "bytes" => { "type" => "integer" } } }.freeze
+                                 "bytes" => { "type" => "integer" } } }.freeze #: Hash[String, untyped]
+      EMPTY_MAP = {} #: Hash[String, untyped]
+      EMPTY_MAP.freeze
       ARTIFACTS = {
         "type" => "object", "required" => %w[run_id source_revision export_generation hbjson report],
         "description" => "Where the written pair is and what its bytes hash to, for the caller that started the " \
@@ -19,13 +22,13 @@ module PhComposer
         "properties" => { "run_id" => { "type" => "string" }, "source_revision" => { "type" => "integer" },
                           "export_generation" => { "type" => "integer" },
                           "location" => { "type" => %w[object null] }, "hbjson" => FILE, "report" => FILE }
-          .merge(Exporters::ALL.keys.to_h { |name| [name, FILE] })
-      }.freeze
+          .merge(Exporters::ALL.keys.each_with_object(EMPTY_MAP.dup) { |name, map| map[name] = FILE })
+      }.freeze #: Hash[String, untyped]
       EXPORTER = {
         "type" => "string", "enum" => Exporters::ALL.keys,
         "description" => "A declared exporter's name, such as metr: its file is converted from the run's HBJSON and " \
                          "written beside the pair with the same stem."
-      }.freeze
+      }.freeze #: Hash[String, untyped]
       OUTCOME = {
         "type" => %w[object null],
         "description" => "Null until the task ends; then the outcome shape every call answers with.",
@@ -48,16 +51,17 @@ module PhComposer
           "affected" => { "type" => "array" }, "findings" => { "type" => "array" },
           "detail" => { "type" => %w[object null] }, "proposal_digest" => { "type" => %w[string null] }
         }
-      }.freeze
+      }.freeze #: Hash[String, untyped]
       SUMMARY = { "type" => %w[object null], "description" => "Its canonical JSON text's size and SHA-256.",
-                  "properties" => { "bytes" => { "type" => "integer" }, "sha256" => { "type" => "string" } } }.freeze
+                  "properties" => { "bytes" => { "type" => "integer" },
+                                    "sha256" => { "type" => "string" } } }.freeze #: Hash[String, untyped]
       SOURCE = {
         "type" => "object", "required" => %w[revision export_generation],
         "description" => "The Model revision and content generation the run read, captured when it started; null " \
                          "only for a task that failed before it read anything.",
         "properties" => { "revision" => { "type" => %w[integer null] },
                           "export_generation" => { "type" => %w[integer null] } }
-      }.freeze
+      }.freeze #: Hash[String, untyped]
       DIAGNOSTICS = {
         "type" => %w[object null],
         "description" => "Null until the task ends; then what it kept, which export_status with part reads: the " \
@@ -69,7 +73,7 @@ module PhComposer
                                "description" => "Why no report was kept: no_translation when the run ended before " \
                                                 "translation answered, not_rendered when it stopped after." }
         }
-      }.freeze
+      }.freeze #: Hash[String, untyped]
       STATUS = {
         "type" => "object", "additionalProperties" => false,
         "required" => %w[task_id stage count cancellable source diagnostics outcome],
@@ -83,13 +87,19 @@ module PhComposer
           "exporter" => { "type" => "string", "description" => "The run's exporter, such as metr, or absent." },
           "source" => SOURCE, "diagnostics" => DIAGNOSTICS, "outcome" => OUTCOME
         }
-      }.freeze
-      NO_PARAMS = { "type" => "object", "additionalProperties" => false, "properties" => {} }.freeze
+      }.freeze #: Hash[String, untyped]
+      EMPTY_PROPERTIES = EMPTY_MAP.dup.freeze #: Hash[String, untyped]
+      EMPTY_PARAMS = EMPTY_MAP.dup.freeze #: Hash[String, untyped]
+      NO_PARAMS = {
+        "type" => "object", "additionalProperties" => false, "properties" => EMPTY_PROPERTIES
+      }.freeze #: Hash[String, untyped]
       TASK_PARAMS = { "type" => "object", "additionalProperties" => false, "required" => ["task_id"],
-                      "properties" => { "task_id" => TASK_ID } }.freeze
-      COMPACT = { "type" => "boolean",
-                  "description" => "Leave the findings, the result and the report out of the outcome; diagnostics " \
-                                   "counts them and export_status with part reads them." }.freeze
+                      "properties" => { "task_id" => TASK_ID } }.freeze #: Hash[String, untyped]
+      COMPACT = {
+        "type" => "boolean",
+        "description" => "Leave the findings, the result and the report out of the outcome; diagnostics " \
+                         "counts them and export_status with part reads them."
+      }.freeze #: Hash[String, untyped]
       # The filters and page of a part read (Export::DiagnosticPages); totals beside a page count the whole list.
       FILTERS = {
         "codes" => { "type" => "array", "minItems" => 1, "items" => { "type" => "string" },
@@ -101,7 +111,7 @@ module PhComposer
         "limit" => Pages::LIMIT,
         "cursor" => { "type" => "string", "description" => "next_cursor from the previous page or fragment of the " \
                                                            "same read." }
-      }.freeze
+      }.freeze #: Hash[String, untyped]
       PREFLIGHT_OPTIONS = {
         "compact" => { "type" => "boolean",
                        "description" => "Counts by owner and code, blocking and warnings, and the destination, in " \
@@ -112,7 +122,7 @@ module PhComposer
         "exporter" => EXPORTER.merge("description" => "With location, the destination's state also covers this " \
                                                       "exporter's file beside the pair, as a start with it compares; " \
                                                       "with compact, ready also needs no finding that blocks it.")
-      }.merge(FILTERS).freeze
+      }.merge(FILTERS).freeze #: Hash[String, untyped]
       STATUS_OPTIONS = {
         "compact" => COMPACT,
         "part" => { "type" => "string", "enum" => %w[findings report result outcome file exporter],
@@ -121,13 +131,13 @@ module PhComposer
                                      "included), the HBJSON file it wrote or its exporter's failure (name, stage, " \
                                      "message, subject and detail, target.not_found when none failed) as " \
                                      "fragments. Never reads the Model or exports again." }
-      }.merge(FILTERS).freeze
+      }.merge(FILTERS).freeze #: Hash[String, untyped]
       ROW = {
         "type" => "object", "description" => "A row as its whole list holds it, with owner (a preflight row) and " \
                                              "row, its key; message cut at 512 characters and a locate or params " \
                                              "over 1 KiB given as locate_summary or params_summary, each named in " \
                                              "truncated."
-      }.freeze
+      }.freeze #: Hash[String, untyped]
       PART_PAGE = {
         "type" => "object",
         "description" => "With part and no row: findings or repairs, one page; total, the rows matching the " \
@@ -145,7 +155,7 @@ module PhComposer
                       "properties" => { "sha256" => { "type" => "string" }, "bytes" => { "type" => "integer" } } },
           "task_id" => { "type" => "string" }, "source" => SOURCE
         }
-      }.freeze
+      }.freeze #: Hash[String, untyped]
       COUNTS = {
         "type" => "object",
         "description" => "With compact: ready (nothing the preflight checks blocks, and the destination, when " \
@@ -154,12 +164,12 @@ module PhComposer
         "properties" => { "ready" => { "type" => "boolean" }, "totals" => { "type" => "object" },
                           "by_owner" => { "type" => "array" }, "by_code" => { "type" => "array" },
                           "destination" => { "type" => "object" } }
-      }.freeze
-      EXAMPLE_TASK = { "task_id" => "export_0123456789abcdef01234567" }.freeze
+      }.freeze #: Hash[String, untyped]
+      EXAMPLE_TASK = { "task_id" => "export_0123456789abcdef01234567" }.freeze #: Hash[String, String]
 
       TASKS = {
         "export_preflight" => {
-          "capability" => "read", "examples" => [{}, { "location" => "location_AAAAAAAAAAAA" }],
+          "capability" => "read", "examples" => [EMPTY_PARAMS, { "location" => "location_AAAAAAAAAAAA" }],
           "params" => {
             "type" => "object", "additionalProperties" => false, "properties" => {
               "location" => { "type" => "string", "minLength" => 1,
@@ -231,16 +241,18 @@ module PhComposer
           "capability" => "export",
           "params" => NO_PARAMS.merge("properties" => { "compact" => COMPACT }),
           "result" => STATUS.merge("type" => %w[object null]),
-          "examples" => [{}, { "compact" => true }],
+          "examples" => [EMPTY_PARAMS, { "compact" => true }],
           "description" => "The most recent retained task this caller started, or null; another caller's tasks are " \
                            "not shown."
         }
-      }.freeze
+      }.freeze #: Hash[String, Hash[String, untyped]]
 
       module_function
 
       # The bounded-read options of task method `name` as given, nil values dropped, checked against its params
       # schema; the method's own keys (location, task_id) are checked where they are used.
+      #
+      # @rbs (String name, Hash[String | Symbol, untyped] options) -> Hash[String, untyped]
       def check_options!(name, options)
         given = options.transform_keys(&:to_s).compact
         properties = TASKS.fetch(name).dig("params", "properties").reject { |key, _schema|
@@ -253,6 +265,7 @@ module PhComposer
         given
       end
 
+      # @rbs (String name) -> Hash[String, untyped]?
       def describe(name)
         task = TASKS[name]
         task && DeepCopy.call({ "kind" => "task", "name" => name, "owner" => "ph_composer.export" }.merge(task))

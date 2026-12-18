@@ -1,0 +1,118 @@
+# Generated from src/ph_composer/core/records/change_set.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # The complete set of record writes one operation proposes. Handlers build it without writing;
+    # the dispatcher validates it whole, then the engine applies it inside one native operation.
+    # Each write keeps the record as it was, so an abort can be verified against it. A proposal that
+    # raises marks the set refused, and the dispatcher never applies a refused set.
+    class ChangeSet
+      class Write < Data
+        attr_reader kind(): String
+
+        attr_reader id(): String
+
+        attr_reader before(): Hash[String, untyped]?
+
+        attr_reader after(): Hash[String, untyped]?
+
+        def self.new: (String kind, String id, Hash[String, untyped]? before, Hash[String, untyped]? after) -> instance
+                    | (kind: String, id: String, before: Hash[String, untyped]?, after: Hash[String, untyped]?) -> instance
+
+        def self.members: () -> [ :kind, :id, :before, :after ]
+
+        def members: () -> [ :kind, :id, :before, :after ]
+      end
+
+      class Write
+        # The write as a proposal's descriptor and a contribution snapshot both record it.
+        #
+        # @rbs () -> Hash[String, untyped]
+        def descriptor: () -> Hash[String, untyped]
+
+        # @rbs () -> String
+        def change: () -> String
+      end
+
+      @refusal: StandardError?
+
+      @writes: Array[Write]
+
+      @positions: Hash[[ String, String ], Integer]
+
+      @kinds: Hash[String, Array[Integer]]
+
+      @restages: Hash[String, Integer]
+
+      @guards: Array[[ Array[String], String ]]?
+
+      attr_reader refusal: StandardError?
+
+      # @rbs () -> void
+      def initialize: () -> void
+
+      # The staged writes, in order, as a frozen list of frozen writes: the only way to add or change
+      # one is `put`, `restage` and `delete`, which the write guard sees.
+      #
+      # @rbs () -> Array[Write]
+      def writes: () -> Array[Write]
+
+      # Marks the set as refused. The engine calls this when a proposal raises, so a handler that
+      # rescues the refusal cannot commit what was staged before it.
+      #
+      # @rbs (StandardError error) -> StandardError
+      def refuse: (StandardError error) -> StandardError
+
+      # While the block runs, every write must be to one of `kinds`; any other refuses the whole set
+      # with `code`. The foundation confines a contributor that shares another's proposal this way
+      # (a proposal participant, a library callback), whether it writes through an engine or calls
+      # `put` itself. Guards nest; the innermost decides, so a contributor may delegate to a narrower
+      # or different owner for the length of that owner's call.
+      #
+      # @rbs (Array[String] kinds, String code) { () -> untyped } -> untyped
+      def guarded: (Array[String] kinds, String code) { () -> untyped } -> untyped
+
+      # Records the write unless it would change nothing, so a no-change edit opens no operation.
+      #
+      # @rbs (String kind, before: Hash[String, untyped]?, after: Hash[String, untyped]?) -> untyped
+      def put: (String kind, before: Hash[String, untyped]?, after: Hash[String, untyped]?) -> untyped
+
+      # Replaces what an already staged write leaves behind, keeping its `before`. The owner's second
+      # pass over a record it just staged (a create completed with remapped extension data) uses this
+      # rather than editing the staged record, which is frozen; the write guard sees it like a `put`.
+      #
+      # @rbs (String kind, String id, after: Hash[String, untyped]?) -> Integer
+      def restage: (String kind, String id, after: Hash[String, untyped]?) -> Integer
+
+      # @rbs (String kind, before: Hash[String, untyped]) -> untyped
+      def delete: (String kind, before: Hash[String, untyped]) -> untyped
+
+      # @rbs (String kind, String id) -> Write?
+      def find: (String kind, String id) -> Write?
+
+      # The staged writes of `kind`, in order, from the `from`th on.
+      #
+      # @rbs (String kind, ?from: Integer) -> Array[Write]
+      def writes_of: (String kind, ?from: Integer) -> Array[Write]
+
+      # How many times `restage` has replaced a staged write of `kind`: a reader that keeps what it has seen of
+      # `writes_of` reads them all again when this moves.
+      #
+      # @rbs (String kind) -> Integer
+      def restages_of: (String kind) -> Integer
+
+      # @rbs () -> bool
+      def empty?: () -> bool
+
+      # What a caller reads back: every record the operation created or changed.
+      #
+      # @rbs () -> Array[Hash[String, String]]
+      def affected: () -> Array[Hash[String, String]]
+
+      private
+
+      # @rbs (String kind) -> void
+      def guard!: (String kind) -> void
+    end
+  end
+end

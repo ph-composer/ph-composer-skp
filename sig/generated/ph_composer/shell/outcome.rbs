@@ -1,0 +1,57 @@
+# Generated from src/ph_composer/shell/outcome.rb with RBS::Inline
+
+module PhComposer
+  # The one result shape every public query and operation answers with (context/CONTRACTS.md,
+  # "Outcomes and codes"):
+  #
+  #   {"status": "completed", "code": "ok", "message": "...", "effect": "committed", "revision": 7,
+  #    "value": {...}, "affected": [{"kind": "...", "id": "...", "change": "updated"}],
+  #    "findings": [...], "detail": null}
+  #
+  # `status` says how the request ended, `effect` what happened to the Model, `code` why. Fields are
+  # nested and named; a handler's value never merges into the envelope.
+  module Outcome
+    NOTHING_WRITTEN: String
+
+    ROLLED_BACK: String
+
+    # The abort ran, but the unchanged-data check failed or could not run, so the message cannot
+    # confirm that nothing changed.
+    UNVERIFIED: String
+
+    STATUSES: Array[String]
+
+    EFFECTS: Array[String]
+
+    # The envelope as JSON Schema, published by discovery so a client can check what it reads.
+    SCHEMA: Hash[String, untyped]
+
+    # @rbs (revision: Integer?, ?value: untyped, ?effect: String, ?affected: Array[Hash[String, untyped]],
+    #       ?findings: Array[untyped], ?proposal_digest: String?, ?message: String) -> Hash[String, untyped]
+    def self?.completed: (revision: Integer?, ?value: untyped, ?effect: String, ?affected: Array[Hash[String, untyped]], ?findings: Array[untyped], ?proposal_digest: String?, ?message: String) -> Hash[String, untyped]
+
+    # A request turned away before anything was written. `mutation` adds the sentence that tells a
+    # user the Model did not change, once: a message that already ends with it keeps one.
+    #
+    # @rbs (String code, String message, revision: Integer?, ?status: String, ?mutation: bool,
+    #       ?findings: Array[untyped], ?detail: Hash[String, untyped]?) -> Hash[String, untyped]
+    def self?.refused: (String code, String message, revision: Integer?, ?status: String, ?mutation: bool, ?findings: Array[untyped], ?detail: Hash[String, untyped]?) -> Hash[String, untyped]
+
+    # What an unexpected failure may say about itself: the log's reference and the kind of error. The
+    # error's message stays in the log.
+    #
+    # @rbs (String incident, Exception error) -> Hash[String, String?]
+    def self?.failure_detail: (String incident, Exception error) -> Hash[String, String?]
+
+    # `incident` is the log's reference for an unexpected failure (Diagnostics.incident).
+    #
+    # @rbs (effect: String, revision: Integer?, ?reason: CodedError?,
+    #       ?incident: String?, ?error: Exception?) -> Hash[String, untyped]
+    def self?.failed: (effect: String, revision: Integer?, ?reason: CodedError?, ?incident: String?, ?error: Exception?) -> Hash[String, untyped]
+
+    # @rbs (String status, String code, String message, String effect, Integer? revision, ?value: untyped,
+    #       ?affected: Array[Hash[String, untyped]], ?findings: Array[untyped],
+    #       ?detail: Hash[String, untyped]?, ?proposal_digest: String?) -> Hash[String, untyped]
+    def self?.build: (String status, String code, String message, String effect, Integer? revision, ?value: untyped, ?affected: Array[Hash[String, untyped]], ?findings: Array[untyped], ?detail: Hash[String, untyped]?, ?proposal_digest: String?) -> Hash[String, untyped]
+  end
+end

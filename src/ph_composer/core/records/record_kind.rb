@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 module PhComposer
   module Records
@@ -14,11 +15,24 @@ module PhComposer
     # interpreted (context/EXTENSIBILITY.md). `extension_data` holds versioned payloads that
     # registered extensions own (extension.rb). Both are optional; absent reads as empty.
     class RecordKind
-      RESERVED_KEYS = %w[id schema_version user_data extension_data].freeze
-      HOMES = %i[model version].freeze
+      RESERVED_KEYS = %w[id schema_version user_data extension_data].freeze #: Array[String]
+      HOMES = %i[model version].freeze #: Array[Symbol]
 
-      attr_reader :id, :label, :schema_version, :id_prefix, :fields, :retired_fields, :store, :parts,
-                  :metadata_follow_up, :home
+      # @rbs @nested_references: Array[Reference]
+      # @rbs @validate: untyped
+      # @rbs @id_pattern: Regexp
+      # @rbs @owner_writes_metadata: bool
+
+      attr_reader :id #: String
+      attr_reader :label #: String
+      attr_reader :schema_version #: Integer
+      attr_reader :id_prefix #: String
+      attr_reader :fields #: Array[Field | Reference]
+      attr_reader :retired_fields #: Array[String]
+      attr_reader :store #: DictionaryStore
+      attr_reader :parts #: Array[Part]
+      attr_reader :metadata_follow_up #: untyped
+      attr_reader :home #: Symbol
 
       # `validate`, when given, is `->(values) { [finding, ...] }` for rules a schema cannot express. The kind
       # keeps frozen copies of its id, label, prefix and fields; `validate`, `store` and `metadata_follow_up`
@@ -36,6 +50,11 @@ module PhComposer
       #
       # `parts` are the Records::Part declarations of nested objects that carry their own `user_data`, such as
       # an Assembly's Layers and Layer-Segments; the kind validates each part's map as it does the record's.
+      #
+      # @rbs (id: String, label: String, schema_version: Integer, id_prefix: String, fields: Array[Field | Reference],
+      #       ?retired_fields: Array[String], ?validate: untyped, ?store: DictionaryStore?,
+      #       ?references: Array[Reference], ?owner_writes_metadata: bool, ?metadata_follow_up: untyped,
+      #       ?parts: Array[Part], ?home: Symbol) -> void
       def initialize(id:, label:, schema_version:, id_prefix:, fields:, retired_fields: [], validate: nil, store: nil,
                      references: [], owner_writes_metadata: false, metadata_follow_up: nil, parts: [], home: :model)
         @id = DeepCopy.frozen(id)
@@ -54,28 +73,38 @@ module PhComposer
         @home = home
       end
 
+      # @rbs () -> bool
       def owner_writes_metadata?
         @owner_writes_metadata
       end
 
+      # @rbs () -> Array[Reference]
       def references
-        fields.select(&:reference?) + @nested_references
+        refs = [] #: Array[Reference]
+        @fields.each { |entry| refs << entry if entry.is_a?(Reference) }
+        refs + @nested_references
       end
 
+      # @rbs (String key) -> (Field | Reference | nil)
       def field(key)
         fields.find { |field| field.key == key }
       end
 
       # The JSON Schema of this kind's values, published by discovery and used for validation.
+      #
+      # @rbs () -> Hash[String, untyped]
       def values_schema
+        properties = {} #: Hash[String, untyped]
+        fields.each { |field| properties[field.key] = field.schema }
         {
           "type" => "object",
           "additionalProperties" => false,
           "required" => fields.select(&:required).map(&:key),
-          "properties" => fields.to_h { |field| [field.key, field.schema] }
+          "properties" => properties
         }
       end
 
+      # @rbs () -> Descriptor
       def descriptor
         Descriptor.new(:kind => id, :label => label, :schema_version => schema_version,
                        :values_schema => values_schema, :references => references, :parts => parts,
@@ -83,12 +112,16 @@ module PhComposer
       end
 
       # Every reason a `parts` declaration does not fit this kind's values schema, for registration.
+      #
+      # @rbs () -> Array[String]
       def part_declaration_problems
         paths = parts.map(&:path)
         parts.flat_map { |part| part.declaration_problems(values_schema, paths) }
       end
 
       # Why `metadata_follow_up` cannot serve, for registration: empty when it is absent or callable.
+      #
+      # @rbs () -> Array[String]
       def follow_up_problems
         return [] if @metadata_follow_up.nil? || @metadata_follow_up.respond_to?(:call)
 
@@ -97,6 +130,8 @@ module PhComposer
 
       # [part, member] for the part `part_ids` names in `record`, the member being the object inside
       # `record`; nil when no declared part has a member at that id path.
+      #
+      # @rbs (Hash[String, untyped] record, Array[String] part_ids) -> [Part, Hash[String, untyped]]?
       def part(record, part_ids)
         parts.each do |part|
           member = part.find(record, part_ids)
@@ -107,41 +142,51 @@ module PhComposer
 
       # [[target_kind, id], ...] for every core reference `record` holds (Descriptor#referenced_targets
       # answers the same for an entity-owned target).
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[[String, String]]
       def referenced_targets(record)
         references.flat_map { |reference| reference.ids(record).map { |id| [reference.target_kind, id] } }
       end
 
+      # @rbs (Hash[String, untyped] record) -> Hash[String, untyped]
       def without_retired_fields(record)
         return record if retired_fields.empty? || !record.is_a?(Hash)
 
         cleaned = record.reject { |key, _value| retired_fields.include?(key) }
         source = cleaned["source"]
         if source.is_a?(Hash) && source["snapshot"].is_a?(Hash)
+          snapshot = source["snapshot"] #: Hash[String, untyped]
           cleaned["source"] = source.merge(
-            "snapshot" => source["snapshot"].reject { |key, _value| retired_fields.include?(key) }
+            "snapshot" => snapshot.reject { |key, _value| retired_fields.include?(key) }
           )
         end
         cleaned
       end
 
+      # @rbs (Hash[String, untyped] record) -> Hash[String, untyped]
       def values(record)
         without_retired_fields(record).reject { |key, _value| RESERVED_KEYS.include?(key) }
       end
 
+      # @rbs (Hash[String, untyped] record) -> Hash[String, untyped]
       def raw_values(record)
         record.reject { |key, _value| RESERVED_KEYS.include?(key) }
       end
 
       # Validate an already-stored record (tolerates retired fields omitted by `without_retired_fields`).
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[String]
       def stored_problems(record)
         problems(without_retired_fields(record))
       end
 
       # Every reason `record` is not a valid stored record of this kind. Empty means it may be written.
+      #
+      # @rbs (untyped record) -> Array[String]
       def problems(record)
         return ["#{label} record must be a JSON object"] unless record.is_a?(Hash)
 
-        found = []
+        found = [] #: Array[String]
         found << "#{label} id #{record['id'].inspect} is invalid" unless @id_pattern.match?(record["id"].to_s)
         unless record["schema_version"] == schema_version
           found << "#{label} #{record['id']} uses schema version #{record['schema_version'].inspect}, " \
@@ -156,8 +201,9 @@ module PhComposer
 
       private
 
+      # @rbs (Hash[String, untyped] record) -> Array[String]
       def metadata_problems(record)
-        found = []
+        found = [] #: Array[String]
         %w[user_data extension_data].each do |key|
           next unless record.key?(key)
 
@@ -168,9 +214,11 @@ module PhComposer
       end
 
       # A part's members are named by an id unique within their parent, and any map they carry is plain JSON.
+      #
+      # @rbs (Part part, Hash[String, untyped] record) -> Array[String]
       def part_problems(part, record)
         parent = parts.find { |candidate| part.path.start_with?("#{candidate.path}.") }&.label || label
-        found = []
+        found = [] #: Array[String]
         part.sibling_groups(record).each do |members|
           ids = members.map { |member| member["id"] }
           found << "#{part.label} ids must be unique within their #{parent}." unless ids.uniq.length == ids.length
@@ -181,8 +229,9 @@ module PhComposer
         found
       end
 
+      # @rbs (untyped value, String name) -> Array[String]
       def map_problems(value, name)
-        found = []
+        found = [] #: Array[String]
         found << "#{name} must be a JSON object" unless value.is_a?(Hash)
         found.concat(JsonValue.problems(value).map { |problem| "#{name} #{problem}" })
       end

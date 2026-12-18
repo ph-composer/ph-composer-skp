@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 module PhComposer
   module Records
@@ -20,9 +21,16 @@ module PhComposer
     # - there was no Undo, Redo or abort, and no export started, since it was read.
     class RecordFree
       # The key of the Model's own collection, beside the persistent ids of the definitions.
-      ROOT = :model
+      ROOT = :model #: Symbol
 
-      Reading = Struct.new(:length, :containers, :loose_record) do
+      Reading = Struct.new(
+        :length, #: Integer
+        :containers, #: Array[Sketchup::Group | Sketchup::ComponentInstance]
+        :loose_record #: bool
+      )
+
+      class Reading
+        # @rbs (Sketchup::Entities entities) -> bool
         def current?(entities)
           entities.length == length && containers.all? { |entity| !entity.respond_to?(:valid?) || entity.valid? }
         end
@@ -31,8 +39,12 @@ module PhComposer
       class << self
         # Answers `record_free(model)` and `record_changed(collection_key)`: the session registry, which owns what
         # is kept per Model. Without a session nothing is kept and no container is passed by.
-        attr_writer :registry
+        #
+        # @rbs @registry: untyped
 
+        attr_writer :registry #: untyped
+
+        # @rbs (Sketchup::Model model) -> RecordFree
         def for(model)
           (@registry && @registry.record_free(model)) || NONE
         end
@@ -40,6 +52,8 @@ module PhComposer
         # The extension wrote or deleted a record on `entity`, so the collection it sits in is read again. For a
         # Group or component, whose own record is read live, this finds one made in the same operation, before
         # SketchUp reports the addition. A parent that names no definition drops every reading.
+        #
+        # @rbs (Sketchup::Entity entity) -> untyped
         def record_changed(entity)
           return if @registry.nil? || !entity.respond_to?(:parent)
 
@@ -47,39 +61,54 @@ module PhComposer
           key = if parent.is_a?(Sketchup::Model)
                   ROOT
                 elsif parent.respond_to?(:persistent_id)
-                  parent.persistent_id
-                end
+                  parent.persistent_id # steep:ignore NoMethod
+                end #: (Symbol | Integer | nil)
           @registry.record_changed(key)
         end
 
+        # @rbs (untyped entity) -> bool
         def container?(entity)
           entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
         end
 
         # Any dictionary of the extension's counts, readable, registered or not.
+        #
+        # @rbs (Sketchup::Entity entity) -> bool
         def recorded?(entity)
           dictionaries = entity.attribute_dictionaries
           !dictionaries.nil? && dictionaries.any? { |dictionary| Dictionaries.valid_name?(dictionary.name) }
         end
       end
 
+      # @rbs @observed: Proc
+      # @rbs @readings: Hash[Symbol | Integer, Reading]
+
       # `observed` answers whether the session observes the collection of a definition's persistent id.
+      #
+      # @rbs () { (Symbol | Integer) -> bool } -> void
       def initialize(&observed)
         @observed = observed
         @readings = {}
       end
 
       # Whether `container` carries no record and holds none at any depth.
+      #
+      # @rbs (Sketchup::Group | Sketchup::ComponentInstance container) -> bool
       def skip?(container)
-        free?(container, {})
+        known = {} #: Hash[Integer, bool]
+        free?(container, known)
       end
 
       # The Groups and components directly in a collection, in its order.
+      #
+      # @rbs (Symbol | Integer key, Sketchup::Entities entities) -> Array[Sketchup::Group | Sketchup::ComponentInstance]
       def containers(key, entities)
         reading(key, entities).containers
       end
 
       # Drops the reading of one collection and answers it, or drops every reading when none is named.
+      #
+      # @rbs ((Symbol | Integer)? key) -> Reading?
       def changed(key)
         return @readings.delete(key) unless key.nil?
 
@@ -87,6 +116,7 @@ module PhComposer
         nil
       end
 
+      # @rbs () -> void
       def clear
         @readings.clear
       end
@@ -95,6 +125,8 @@ module PhComposer
 
       # `known` holds the answer for each definition's contents found in this call, so a block placed many times is
       # read once. Each placement's own record is still read.
+      #
+      # @rbs (Sketchup::Group | Sketchup::ComponentInstance container, Hash[Integer, bool] known) -> bool
       def free?(container, known)
         return false if RecordFree.recorded?(container)
 
@@ -103,6 +135,7 @@ module PhComposer
         known.fetch(key) { known[key] = contents_free?(key, definition.entities, known) }
       end
 
+      # @rbs (Symbol | Integer key, Sketchup::Entities entities, Hash[Integer, bool] known) -> bool
       def contents_free?(key, entities, known)
         return false unless @observed.call(key)
 
@@ -110,6 +143,7 @@ module PhComposer
         !held.loose_record && held.containers.all? { |child| free?(child, known) }
       end
 
+      # @rbs (Symbol | Integer key, Sketchup::Entities entities) -> Reading
       def reading(key, entities)
         held = @readings[key]
         return held if held&.current?(entities)
@@ -119,11 +153,12 @@ module PhComposer
         fresh
       end
 
+      # @rbs (Sketchup::Entities entities) -> Reading
       def read(entities)
-        containers = []
+        containers = [] #: Array[Sketchup::Group | Sketchup::ComponentInstance]
         loose_record = false
         entities.each do |entity|
-          if RecordFree.container?(entity)
+          if entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
             containers << entity
           elsif !loose_record
             loose_record = RecordFree.recorded?(entity)
@@ -132,7 +167,7 @@ module PhComposer
         Reading.new(entities.length, containers, loose_record)
       end
 
-      NONE = new { false }
+      NONE = new { false } #: RecordFree
       private_constant :Reading
     end
   end

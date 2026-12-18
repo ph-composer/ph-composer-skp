@@ -101,6 +101,28 @@ def test_a_removed_file_runs_only_the_whole_set_checks() -> None:
     assert names([], removed=["tools/rbz/build.py"]) == ["types"]
 
 
+def test_ruby_type_checks_trigger_on_pilot_and_rbs_files_only() -> None:
+    assert names(["src/ph_composer/features/zones/install.rb"]) == [
+        "ruby syntax",
+        "rubocop",
+        "architecture",
+        "citations",
+        "home paths",
+    ]
+    assert names(["src/ph_composer/core/records/descriptor.rb"]) == [
+        "ruby syntax",
+        "rubocop",
+        "ruby types",
+        "architecture",
+        "citations",
+        "home paths",
+    ]
+    assert names(["Steepfile"]) == ["ruby types", "home paths"]
+    assert names(["sig/sketchup.rbs"]) == ["ruby types", "home paths"]
+    assert args(["tools/rbs_generate.rb"], "ruby types") == ("typecheck-ruby",)
+    assert names([], removed=["sig/generated/ph_composer/core/errors.rbs"]) == ["ruby types"]
+
+
 def test_typescript_config_and_type_definitions_trigger_js_types() -> None:
     assert names(["tsconfig.json"]) == ["js types", "home paths"]
     assert names(["types/panel-contracts.d.ts"]) == ["js types", "home paths"]
@@ -139,7 +161,13 @@ def test_citations_read_the_index_for_shipped_code_and_tests_only() -> None:
 
 def test_every_planned_target_and_variable_exists_in_the_makefile() -> None:
     makefile = MAKEFILE.read_text(encoding="utf-8")
-    staged = ["tools/a.py", "src/ph_composer/html/a.js", "src/ph_composer/b.rb", "docs/a.md"]
+    staged = [
+        "tools/a.py",
+        "src/ph_composer/html/a.js",
+        "src/ph_composer/b.rb",
+        "src/ph_composer/core/errors.rb",
+        "docs/a.md",
+    ]
     for check in plan(staged):
         target, *assignments = check.make_args
         assert re.search(rf"^{re.escape(target)}:", makefile, re.MULTILINE), target

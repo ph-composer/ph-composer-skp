@@ -54,6 +54,17 @@ RUBY_CONFIG = (".rubocop.yml", "Gemfile", "Gemfile.lock", "Makefile")
 JS_CONFIG = ("eslint.config.js", "eslint.config.mjs", "package.json", "pnpm-lock.yaml", "Makefile")
 TS_CONFIG = ("tsconfig.json", "package.json", "pnpm-lock.yaml", "Makefile")
 CSS_CONFIG = ("tools/lint_css.js", "Makefile")
+SIG_ROOT = "sig/"
+RBS_CONFIG = ("Steepfile", "Gemfile", "Gemfile.lock", "Makefile", "tools/rbs_generate.rb")
+RUBY_TYPECHECK_PREFIXES = ("src/ph_composer/core/records/", "src/ph_composer/core/operations/")
+RUBY_TYPECHECK_FILES = (
+    "src/ph_composer/core/errors.rb",
+    "src/ph_composer/core/occurrence_path.rb",
+    "src/ph_composer/core/units.rb",
+    "src/ph_composer/shell/registry.rb",
+    "src/ph_composer/shell/outcome.rb",
+    "src/ph_composer/export/task_contract.rb",
+)
 
 SIGNOFF = re.compile(r"^Signed-off-by: .+ <[^<>@\s]+@[^<>\s]+>\s*$", re.MULTILINE)
 
@@ -97,6 +108,11 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
     full_js = any(p in JS_CONFIG for p in every)
     full_ts = any(p in TS_CONFIG for p in every) or any(p.startswith(TYPES_ROOT) for p in every)
     full_css = any(p in CSS_CONFIG for p in every)
+    ruby_types = (
+        any(p in RBS_CONFIG for p in every)
+        or any(p.startswith(SIG_ROOT) for p in every)
+        or any(_under(p, RUBY_TYPECHECK_PREFIXES) or p in RUBY_TYPECHECK_FILES for p in every)
+    )
     ruff = [p for p in present if p.endswith(".py") and _under(p, RUFF_ROOTS)]
     ruby = [p for p in present if p.endswith(".rb") and _under(p, RUBY_ROOTS)]
     arch = [p for p in ruby if _under(p, ARCH_ROOTS) and not p.startswith("src/ph_composer/vendor/")]
@@ -128,6 +144,14 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
                 "rubocop",
                 rubocop_args,
                 f"bundle exec rubocop --autocorrect {_shell_words(ruby) or '.'}, then edit what it cannot fix",
+            )
+        )
+    if ruby_types:
+        checks.append(
+            Check(
+                "ruby types",
+                ("typecheck-ruby",),
+                "run 'make rbs-generate' if sig/generated/ is stale, or fix the Steep errors above",
             )
         )
     if full_arch or arch:

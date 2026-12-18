@@ -1,0 +1,65 @@
+# Generated from src/ph_composer/core/operations/entity_scope.rb with RBS::Inline
+
+module PhComposer
+  module Operations
+    # One explicit Entities collection and a canonical snapshot used only to verify a host abort.
+    # Paths contain Group persistent ids from the Model root. Component definitions are refused for
+    # mutations because their storage is shared by every instance.
+    #
+    # `members` are the persistent ids directly in the collection whose contents the step can change, for a step
+    # that otherwise writes only on records. Outside them, at any depth, a Group or component holding no record
+    # (Records::RecordFree) is fingerprinted as itself and the count of what is directly in it, not entity by
+    # entity, so the cost does not follow a drawing beside the building. Without `members` everything is read.
+    class EntityScope
+      @counted: Hash[Integer, bool]
+
+      attr_reader path: Array[Integer]
+
+      attr_reader members: Array[Integer]?
+
+      # @rbs (Array[Integer | String]? path, ?members: Array[Integer | String]?) -> void
+      def initialize: (Array[Integer | String]? path, ?members: Array[Integer | String]?) -> void
+
+      # @rbs (Sketchup::Model model) -> String
+      def capture: (Sketchup::Model model) -> String
+
+      # A container counted at capture is counted again only while it still holds no record. Nothing the session
+      # keeps is trusted for that: this reads each one whole.
+      #
+      # @rbs (Sketchup::Model model, String before) -> bool
+      def unchanged?: (Sketchup::Model model, String before) -> bool
+
+      # One scope covering both steps' changes to this path: contents are read whole if either reads them whole.
+      #
+      # @rbs (EntityScope other) -> EntityScope
+      def merge: (EntityScope other) -> EntityScope
+
+      # @rbs (Sketchup::Model model) -> Sketchup::Entities
+      def resolve: (Sketchup::Model model) -> Sketchup::Entities
+
+      # @rbs (Sketchup::Entities entities, Integer persistent_id) -> Sketchup::Drawingelement
+      def find: (Sketchup::Entities entities, Integer persistent_id) -> Sketchup::Drawingelement
+
+      private
+
+      # The block answers whether a container outside `members` is only counted.
+      #
+      # @rbs (Sketchup::Model model) ?{ (Sketchup::Group | Sketchup::ComponentInstance) -> bool } -> String
+      def digest: (Sketchup::Model model) ?{ (Sketchup::Group | Sketchup::ComponentInstance) -> bool } -> String
+
+      # `counted` is nil where everything is read whole, as it is inside `whole`, the members by id.
+      #
+      # @rbs (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
+      def fingerprint: (Sketchup::Entities entities, Proc? counted, ?Hash[Integer, bool] whole) -> Array[Hash[String, untyped]]
+
+      # @rbs (Sketchup::Drawingelement entity, Proc? counted) -> Hash[String, untyped]
+      def fingerprint_entity: (Sketchup::Drawingelement entity, Proc? counted) -> Hash[String, untyped]
+
+      # @rbs (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]
+      def dictionaries: (Sketchup::Entity entity) -> Hash[String, Hash[String, untyped]]
+
+      # @rbs (Geom::Point3d value) -> Array[Float | Integer]
+      def point: (Geom::Point3d value) -> Array[Float | Integer]
+    end
+  end
+end

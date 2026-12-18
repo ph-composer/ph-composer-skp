@@ -1,5 +1,5 @@
 .PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
-        panel-manifest panel-manifest-check typecheck-js ui-preview ui-deps ui-checks ui-gallery mockup-new rbz rbz-check install clean bridge-install \
+        panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check phase-one-proof \
         hooks hooks-auto help help-check
 
@@ -54,7 +54,7 @@ SKETCHUP_VERSION ?= 2026
 ci:
 	@python3 tools/gate_lock.py $(MAKE) --no-print-directory ci-run
 
-ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check typecheck-js help-check runtime-check runtime-pin-check \
+ci-run: hooks-auto syntax lint test fixtures-check panel-manifest-check typecheck-js typecheck-ruby help-check runtime-check runtime-pin-check \
     hostkit-test python-check rbz rbz-check
 
 # Local check for prose, planning and skill commits. Changes to code or generated docs
@@ -214,6 +214,25 @@ typecheck-js:
 	  echo "typecheck-js: tsc not found in the main checkout's node_modules (run 'pnpm install' there)"; exit 1; \
 	else \
 	  echo "typecheck-js: skipped, typescript is not installed (run 'pnpm install')"; \
+	fi
+
+# Regenerate `sig/generated/*.rbs` from `# rbs_inline: enabled` annotations in the Steep pilot files.
+rbs-generate:
+	@if [ -x "$(BUNDLE)" ] && $(BUNDLE) check >/dev/null 2>&1; then \
+	  PATH="$(dir $(RUBY)):$$PATH" $(BUNDLE) exec $(RUBY) tools/rbs_generate.rb; \
+	else \
+	  echo "rbs-generate: bundler gems are not installed (run 'bundle install')"; exit 1; \
+	fi
+
+# Dev-only inline RBS freshness check + Steep static type-check over the Ruby boundary pilot.
+typecheck-ruby:
+	@if [ -x "$(BUNDLE)" ] && $(BUNDLE) check >/dev/null 2>&1; then \
+	  PATH="$(dir $(RUBY)):$$PATH" $(BUNDLE) exec $(RUBY) tools/rbs_generate.rb --check && \
+	    PATH="$(dir $(RUBY)):$$PATH" $(BUNDLE) exec steep check; \
+	elif [ -n "$(IN_WORKTREE)" ]; then \
+	  echo "typecheck-ruby: rbs/steep not found in the main checkout's vendor/bundle (run 'bundle install' there)"; exit 1; \
+	else \
+	  echo "typecheck-ruby: skipped, rbs/steep gems are not installed (run 'bundle install')"; \
 	fi
 
 # The offline help page the extension ships is generated from docs/HELP.md (tools/help/help_page.py).

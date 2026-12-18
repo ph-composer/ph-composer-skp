@@ -1,0 +1,132 @@
+# Generated from src/ph_composer/core/records/extension.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # A maintained extension's structured data on records (context/CONTRACTS.md, "Records and
+    # extension data"). A record carries one envelope per namespace under `extension_data`:
+    #
+    #   {"example.review": {"schema_version": 2, "payload": {...},
+    #    "references": [{"path": "$.checked_against", "target_kind": "example.part", "cardinality": "one"}],
+    #    "export_relevance": "required"}}
+    #
+    # The envelope stores its own reference declarations and export relevance, so a record keeps
+    # them even where the extension is not installed. Preserving a payload never implies it was
+    # understood, validated or may be exported.
+    class Extension
+      RELEVANCE: Array[String]
+
+      # How a record's envelope for one namespace stands against what is installed.
+      #   understood   registered, stored at the current version, and its payload and reference
+      #                declarations meet the installed contract
+      #   invalid      registered and current, but the payload fails the installed validator or the
+      #                envelope does not declare the installed references. Kept as stored; nothing
+      #                that depends on it (copy, migration, export) may use it
+      #   outdated     registered, stored at an older version that migrations can raise
+      #   unsupported  a newer version than installed, or an envelope that cannot be read
+      #   unavailable  no extension with this namespace is installed
+      STATUSES: Array[String]
+
+      # The same, as discovery publishes it beside the installed extensions.
+      STATUS_MEANINGS: Hash[String, String]
+
+      @validate_stored: untyped
+
+      @validate: untyped
+
+      attr_reader namespace: String
+
+      attr_reader schema_version: Integer
+
+      attr_reader references: Array[Hash[String, untyped]]
+
+      attr_reader export_relevance: String
+
+      attr_reader copy: Symbol
+
+      attr_reader migrations: Hash[Integer, untyped]
+
+      # `references` are the current version's declarations. `migrations` maps a version to
+      # `->(payload) { payload_at_the_next_version }`. `validate` is `->(payload) { [finding, ...] }`.
+      # `copy` is :remap (declared references follow a duplicated collection) or :refuse.
+      #
+      # @rbs (namespace: String, schema_version: Integer, ?references: Array[Hash[String | Symbol, untyped]],
+      #       ?export_relevance: String, ?migrations: Hash[Integer, untyped], ?validate: untyped,
+      #       ?validate_stored: untyped, ?copy: Symbol) -> void
+      def initialize: (namespace: String, schema_version: Integer, ?references: Array[Hash[String | Symbol, untyped]], ?export_relevance: String, ?migrations: Hash[Integer, untyped], ?validate: untyped, ?validate_stored: untyped, ?copy: Symbol) -> void
+
+      # What `describe` answers for this namespace: the installed contract only. A declaration carries a
+      # validator, not a JSON Schema, so `payload_schema` is null rather than one inferred from data.
+      #
+      # @rbs () -> Hash[String, untyped]
+      def descriptor: () -> Hash[String, untyped]
+
+      # @rbs (untyped payload) -> Array[String]
+      def problems: (untyped payload) -> Array[String]
+
+      # Validate an already-stored payload (allows retired fields when `validate_stored` is given).
+      #
+      # @rbs (untyped payload) -> Array[String]
+      def stored_problems: (untyped payload) -> Array[String]
+
+      # Every reason a current-version envelope does not meet this installed contract. Empty means it is
+      # understood. A validator that raises counts as a finding, never as a pass.
+      #
+      # @rbs (Hash[String, untyped] envelope) -> Array[String]
+      def envelope_problems: (Hash[String, untyped] envelope) -> Array[String]
+
+      # @rbs (untyped payload, untyped validator) -> Array[String]
+      def check_payload: (untyped payload, untyped validator) -> Array[String]
+
+      # A current-version envelope for `payload`, carrying this declaration's references.
+      #
+      # @rbs (untyped payload) -> Hash[String, untyped]
+      def envelope: (untyped payload) -> Hash[String, untyped]
+
+      # The envelope's status given the installed extension for its namespace, or nil.
+      #
+      # @rbs (untyped envelope, Extension? installed) -> String
+      def self.status: (untyped envelope, Extension? installed) -> String
+
+      # Whether the envelope's versioned shape can be read at all; only then are its declared
+      # references usable.
+      #
+      # @rbs (untyped envelope) -> bool
+      def self.readable?: (untyped envelope) -> bool
+
+      # The payload with every declared reference whose id is in `mapping` replaced by its counterpart.
+      #
+      # @rbs (untyped payload, Array[Hash[String, untyped]] references, Hash[String, String] mapping,
+      #       ?reference_plan: ReferencePlan?, ?mapping_kind: String?) -> untyped
+      def self.remap: (untyped payload, Array[Hash[String, untyped]] references, Hash[String, String] mapping, ?reference_plan: ReferencePlan?, ?mapping_kind: String?) -> untyped
+
+      # @rbs (Hash[String, String] mapping, Hash[String, untyped] reference,
+      #       ReferencePlan? plan, String? mapping_kind) -> Hash[String, String]
+      def self.reference_mapping: (Hash[String, String] mapping, Hash[String, untyped] reference, ReferencePlan? plan, String? mapping_kind) -> Hash[String, String]
+
+      # [[target_kind, id], ...] that every readable envelope in `record`'s extension_data declares it names, its
+      # extension installed or not: what the incoming-reference scan reads beside the core references. A null
+      # `references`, which `readable?` accepts, names nothing.
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[[String, String]]
+      def self.envelope_targets: (Hash[String, untyped] record) -> Array[[ String, String ]]
+
+      # The ids a payload's declared references name, as [target_kind, id] pairs.
+      #
+      # @rbs (untyped payload, Array[Hash[String, untyped]] references) -> Array[[String, String]]
+      def self.referenced_ids: (untyped payload, Array[Hash[String, untyped]] references) -> Array[[ String, String ]]
+
+      # Copy rules are shared by catalog records and entity-owned feature records. A copied
+      # identity must not carry references whose meaning the installed extension cannot check.
+      #
+      # @rbs (Hash[String, untyped] data, Catalog catalog, String label, String id) -> void
+      def self.check_copy_rules!: (Hash[String, untyped] data, Catalog catalog, String label, String id) -> void
+
+      # Entity-owned records pass their Engine so declared references are checked before
+      # a host operation opens. Catalog records validate staged references through Engine itself.
+      #
+      # @rbs (Hash[String, untyped] data, Catalog catalog, String label, String id, Hash[String, String] mapping,
+      #       ?engine: Engine?, ?reference_plan: ReferencePlan?, ?mapping_kind: String?) -> Hash[String, untyped]
+      def self.copy_data: (Hash[String, untyped] data, Catalog catalog, String label, String id, Hash[String, String] mapping, ?engine: Engine?, ?reference_plan: ReferencePlan?, ?mapping_kind: String?) -> Hash[String, untyped]
+    end
+  end
+end

@@ -21,7 +21,7 @@ Make one Ruby responsibility clearer for an outside contributor to read and safe
 
 ## Proportional Diagnostics
 
-Reuse current lint, test, and coverage results. For affected files:
+Reuse current lint, type-check, and coverage results. Pilot module-boundary files (`Steepfile`) are statically type-checked with inline RBS (`# rbs_inline: enabled`, `# @rbs`, `#:`) via `make typecheck-ruby` (regenerate with `make rbs-generate`). For affected files:
 
 ```sh
 make lint-ruby RUBOCOP_ARGS=src/ph_composer/features/spaces/authoring.rb

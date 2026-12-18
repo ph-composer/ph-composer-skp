@@ -1,0 +1,144 @@
+# Generated from src/ph_composer/core/records/record_kind.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # A stored record kind: its id, schema version, id prefix and fields. Validation here is pure: it
+    # reads explicit values and never touches SketchUp, so a kind's rules run in any test.
+    #
+    # A stored record is flat JSON:
+    #
+    #   {"id": "exp_Ab12Cd34Ef56", "schema_version": 1, "label": "Sill", "length_mm": 1200.0,
+    #    "definition_id": "exd_...", "user_data": {...}, "extension_data": {...}}
+    #
+    # `user_data` is JSON-compatible metadata under contributor namespaces, preserved and never
+    # interpreted (context/EXTENSIBILITY.md). `extension_data` holds versioned payloads that
+    # registered extensions own (extension.rb). Both are optional; absent reads as empty.
+    class RecordKind
+      RESERVED_KEYS: Array[String]
+
+      HOMES: Array[Symbol]
+
+      @owner_writes_metadata: bool
+
+      @nested_references: Array[Reference]
+
+      @validate: untyped
+
+      @id_pattern: Regexp
+
+      attr_reader id: String
+
+      attr_reader label: String
+
+      attr_reader schema_version: Integer
+
+      attr_reader id_prefix: String
+
+      attr_reader fields: Array[Field | Reference]
+
+      attr_reader retired_fields: Array[String]
+
+      attr_reader store: DictionaryStore
+
+      attr_reader parts: Array[Part]
+
+      attr_reader metadata_follow_up: untyped
+
+      attr_reader home: Symbol
+
+      # `validate`, when given, is `->(values) { [finding, ...] }` for rules a schema cannot express. The kind
+      # keeps frozen copies of its id, label, prefix and fields; `validate`, `store` and `metadata_follow_up`
+      # are kept as given.
+      #
+      # `owner_writes_metadata` is true for an internal kind no script annotates, such as Zone option
+      # settings: ph_composer.records.update_metadata refuses it as target.wrong_kind.
+      #
+      # `metadata_follow_up`, when given, is `->(request, proposal) { ... }`, for a kind whose owner keeps
+      # copies of its records elsewhere, such as Zone options copied into each Zone's evidence. After
+      # ph_composer.records.update_metadata stages a batch that changes a record of the kind, it calls the
+      # follow-up once with the operation's request and proposal; the follow-up reads the staged records
+      # through the proposal, adds the owner's dependent steps to it, or refuses the whole batch. Kinds that
+      # share one follow-up object are followed up once per batch. The kind itself never calls it.
+      #
+      # `parts` are the Records::Part declarations of nested objects that carry their own `user_data`, such as
+      # an Assembly's Layers and Layer-Segments; the kind validates each part's map as it does the record's.
+      #
+      # @rbs (id: String, label: String, schema_version: Integer, id_prefix: String, fields: Array[Field | Reference],
+      #       ?retired_fields: Array[String], ?validate: untyped, ?store: DictionaryStore?,
+      #       ?references: Array[Reference], ?owner_writes_metadata: bool, ?metadata_follow_up: untyped,
+      #       ?parts: Array[Part], ?home: Symbol) -> void
+      def initialize: (id: String, label: String, schema_version: Integer, id_prefix: String, fields: Array[Field | Reference], ?retired_fields: Array[String], ?validate: untyped, ?store: DictionaryStore?, ?references: Array[Reference], ?owner_writes_metadata: bool, ?metadata_follow_up: untyped, ?parts: Array[Part], ?home: Symbol) -> void
+
+      # @rbs () -> bool
+      def owner_writes_metadata?: () -> bool
+
+      # @rbs () -> Array[Reference]
+      def references: () -> Array[Reference]
+
+      # @rbs (String key) -> (Field | Reference | nil)
+      def field: (String key) -> (Field | Reference | nil)
+
+      # The JSON Schema of this kind's values, published by discovery and used for validation.
+      #
+      # @rbs () -> Hash[String, untyped]
+      def values_schema: () -> Hash[String, untyped]
+
+      # @rbs () -> Descriptor
+      def descriptor: () -> Descriptor
+
+      # Every reason a `parts` declaration does not fit this kind's values schema, for registration.
+      #
+      # @rbs () -> Array[String]
+      def part_declaration_problems: () -> Array[String]
+
+      # Why `metadata_follow_up` cannot serve, for registration: empty when it is absent or callable.
+      #
+      # @rbs () -> Array[String]
+      def follow_up_problems: () -> Array[String]
+
+      # [part, member] for the part `part_ids` names in `record`, the member being the object inside
+      # `record`; nil when no declared part has a member at that id path.
+      #
+      # @rbs (Hash[String, untyped] record, Array[String] part_ids) -> [Part, Hash[String, untyped]]?
+      def part: (Hash[String, untyped] record, Array[String] part_ids) -> [ Part, Hash[String, untyped] ]?
+
+      # [[target_kind, id], ...] for every core reference `record` holds (Descriptor#referenced_targets
+      # answers the same for an entity-owned target).
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[[String, String]]
+      def referenced_targets: (Hash[String, untyped] record) -> Array[[ String, String ]]
+
+      # @rbs (Hash[String, untyped] record) -> Hash[String, untyped]
+      def without_retired_fields: (Hash[String, untyped] record) -> Hash[String, untyped]
+
+      # @rbs (Hash[String, untyped] record) -> Hash[String, untyped]
+      def values: (Hash[String, untyped] record) -> Hash[String, untyped]
+
+      # @rbs (Hash[String, untyped] record) -> Hash[String, untyped]
+      def raw_values: (Hash[String, untyped] record) -> Hash[String, untyped]
+
+      # Validate an already-stored record (tolerates retired fields omitted by `without_retired_fields`).
+      #
+      # @rbs (Hash[String, untyped] record) -> Array[String]
+      def stored_problems: (Hash[String, untyped] record) -> Array[String]
+
+      # Every reason `record` is not a valid stored record of this kind. Empty means it may be written.
+      #
+      # @rbs (untyped record) -> Array[String]
+      def problems: (untyped record) -> Array[String]
+
+      private
+
+      # @rbs (Hash[String, untyped] record) -> Array[String]
+      def metadata_problems: (Hash[String, untyped] record) -> Array[String]
+
+      # A part's members are named by an id unique within their parent, and any map they carry is plain JSON.
+      #
+      # @rbs (Part part, Hash[String, untyped] record) -> Array[String]
+      def part_problems: (Part part, Hash[String, untyped] record) -> Array[String]
+
+      # @rbs (untyped value, String name) -> Array[String]
+      def map_problems: (untyped value, String name) -> Array[String]
+    end
+  end
+end

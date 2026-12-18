@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 module PhComposer
   class Error < StandardError; end
@@ -9,10 +10,13 @@ module PhComposer
   # A user-facing error that also carries a stable code a caller can key behavior on. The codes are
   # listed in context/CONTRACTS.md, "Outcomes and codes".
   class CodedError < UserError
-    attr_reader :code, :detail
+    attr_reader :code #: String
+    attr_reader :detail #: untyped
 
     # `detail` is structured data a caller needs to act on the refusal, so that it reads values
     # rather than parsing them back out of the message.
+    #
+    # @rbs (String | Symbol code, String message, ?untyped detail) -> void
     def initialize(code, message, detail = nil)
       @code = code.to_s
       @detail = detail

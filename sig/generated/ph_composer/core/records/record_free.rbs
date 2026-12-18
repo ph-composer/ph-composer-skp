@@ -1,0 +1,110 @@
+# Generated from src/ph_composer/core/records/record_free.rb with RBS::Inline
+
+module PhComposer
+  module Records
+    # The one test a walk that reads only records asks before it enters a Group or component: does it hold no
+    # PH-Composer record at any depth? Such a container, a CAD underlay for one, is passed by (context/CONTRACTS.md,
+    # "Geometry records"). A walk that reads geometry without a record, such as a Zone's Faces or the export
+    # snapshot, never asks it, and neither does a resolver following a path.
+    #
+    # One per open Model. What is kept is local to each definition's collection: its length, the Groups and
+    # components directly in it, and whether a loose entity in it carries a record. Everything else is read live on
+    # every call, the record on each Group or component and the definition each one places included, so a record
+    # written deep inside needs no invalidation above it. A kept reading is used only while all of this holds, and
+    # any doubt reads the collection again or answers that the container may hold a record:
+    #
+    # - the collection is one the session observes (ContainerWatch), so an entity added to it drops the reading;
+    # - its length has not changed and none of its containers was deleted;
+    # - the extension wrote no record on anything directly in it and deleted none (EntityStore), which SketchUp
+    #   reports to no observer (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts");
+    # - there was no Undo, Redo or abort, and no export started, since it was read.
+    class RecordFree
+      # The key of the Model's own collection, beside the persistent ids of the definitions.
+      ROOT: Symbol
+
+      class Reading < Struct[Integer | Array[Sketchup::Group | Sketchup::ComponentInstance] | bool]
+        attr_accessor length(): Integer
+
+        attr_accessor containers(): Array[Sketchup::Group | Sketchup::ComponentInstance]
+
+        attr_accessor loose_record(): bool
+
+        def self.new: (?Integer length, ?Array[Sketchup::Group | Sketchup::ComponentInstance] containers, ?bool loose_record) -> instance
+                    | (?length: Integer, ?containers: Array[Sketchup::Group | Sketchup::ComponentInstance], ?loose_record: bool) -> instance
+      end
+
+      class Reading
+        # @rbs (Sketchup::Entities entities) -> bool
+        def current?: (Sketchup::Entities entities) -> bool
+      end
+
+      @registry: untyped
+
+      attr_writer registry: untyped
+
+      # @rbs (Sketchup::Model model) -> RecordFree
+      def self.for: (Sketchup::Model model) -> RecordFree
+
+      # The extension wrote or deleted a record on `entity`, so the collection it sits in is read again. For a
+      # Group or component, whose own record is read live, this finds one made in the same operation, before
+      # SketchUp reports the addition. A parent that names no definition drops every reading.
+      #
+      # @rbs (Sketchup::Entity entity) -> untyped
+      def self.record_changed: (Sketchup::Entity entity) -> untyped
+
+      # @rbs (untyped entity) -> bool
+      def self.container?: (untyped entity) -> bool
+
+      # Any dictionary of the extension's counts, readable, registered or not.
+      #
+      # @rbs (Sketchup::Entity entity) -> bool
+      def self.recorded?: (Sketchup::Entity entity) -> bool
+
+      @readings: Hash[Symbol | Integer, Reading]
+
+      @observed: Proc
+
+      # `observed` answers whether the session observes the collection of a definition's persistent id.
+      #
+      # @rbs () { (Symbol | Integer) -> bool } -> void
+      def initialize: () { (Symbol | Integer) -> bool } -> void
+
+      # Whether `container` carries no record and holds none at any depth.
+      #
+      # @rbs (Sketchup::Group | Sketchup::ComponentInstance container) -> bool
+      def skip?: (Sketchup::Group | Sketchup::ComponentInstance container) -> bool
+
+      # The Groups and components directly in a collection, in its order.
+      #
+      # @rbs (Symbol | Integer key, Sketchup::Entities entities) -> Array[Sketchup::Group | Sketchup::ComponentInstance]
+      def containers: (Symbol | Integer key, Sketchup::Entities entities) -> Array[Sketchup::Group | Sketchup::ComponentInstance]
+
+      # Drops the reading of one collection and answers it, or drops every reading when none is named.
+      #
+      # @rbs ((Symbol | Integer)? key) -> Reading?
+      def changed: ((Symbol | Integer)? key) -> Reading?
+
+      # @rbs () -> void
+      def clear: () -> void
+
+      private
+
+      # `known` holds the answer for each definition's contents found in this call, so a block placed many times is
+      # read once. Each placement's own record is still read.
+      #
+      # @rbs (Sketchup::Group | Sketchup::ComponentInstance container, Hash[Integer, bool] known) -> bool
+      def free?: (Sketchup::Group | Sketchup::ComponentInstance container, Hash[Integer, bool] known) -> bool
+
+      # @rbs (Symbol | Integer key, Sketchup::Entities entities, Hash[Integer, bool] known) -> bool
+      def contents_free?: (Symbol | Integer key, Sketchup::Entities entities, Hash[Integer, bool] known) -> bool
+
+      # @rbs (Symbol | Integer key, Sketchup::Entities entities) -> Reading
+      def reading: (Symbol | Integer key, Sketchup::Entities entities) -> Reading
+
+      # @rbs (Sketchup::Entities entities) -> Reading
+      def read: (Sketchup::Entities entities) -> Reading
+
+      NONE: RecordFree
+    end
+  end
+end
