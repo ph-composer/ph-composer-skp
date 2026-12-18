@@ -285,6 +285,7 @@ class PanelRecordInvalidationTest < PhComposerTestCase
       })
     end
     assert_equal 0, warm_calls, "warm cache hit must not re-measure face geometry"
+    assert_warm_record_kind("ph_composer.zones.faces.faces", PhComposer::Zones::Faces::AttachedZone::KIND_ID)
 
     verify_attached_zone_invalidation(dialog, az_id)
     verify_native_face_invalidation(dialog)
@@ -393,6 +394,8 @@ class PanelRecordInvalidationTest < PhComposerTestCase
       })
     end
     assert_equal 1, asm_edit_previews, "editing one assembly must recompute only that assembly"
+    assert_warm_record_kind("ph_composer.assemblies.assemblies", PhComposer::Assemblies::MATERIAL_KIND)
+    assert_warm_record_kind("ph_composer.assemblies.assemblies", PhComposer::Assemblies::ASSEMBLY_KIND)
     assert_assemblies_match_uncached("after single assembly edit")
 
     mat_read = nil
@@ -411,6 +414,14 @@ class PanelRecordInvalidationTest < PhComposerTestCase
                                             .find { |r| r["id"] == asm_1 }
     refute_equal asm_1_before.dig("display", "thermal"), asm_1_after.dig("display", "thermal")
     assert_assemblies_match_uncached("after material conductivity edit")
+  end
+
+  def assert_warm_record_kind(section_name, expected_kind)
+    sec = PhComposer::Registry.current.snapshot_sections.fetch(section_name)
+    observed = {}
+    PhComposer::Snapshot.build(@ctx, :sections => [sec], :record_kinds => observed)
+    assert_includes observed.fetch(section_name), expected_kind,
+                    "warm read of #{section_name} must record #{expected_kind}"
   end
 
   def count_geometry_measures
