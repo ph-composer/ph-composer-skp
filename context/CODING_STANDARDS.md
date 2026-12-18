@@ -162,7 +162,11 @@ mechanical fragmentation or a golden update.
   and standard JSDoc annotations (never TypeScript syntax in `.js` files, preserving Chromium 137
   classic-script execution). `tools/panel_manifest.js` generates `types/panel-modules.d.ts` so
   `PhComposerUI.define` checks declared dependency names and parameter order against
-  `types/panel-contracts.d.ts`.
+  `types/panel-contracts.d.ts`. Model lazy or nullable runtime state accurately in JSDoc and
+  `types/*.d.ts` (optional/nullable fields or explicit rendered-state properties) rather than
+  eagerly pre-populating fields or adding null guards that alter runtime control flow. Run
+  `make ui-checks` in addition to `make ci` whenever a typing change modifies non-comment
+  statements in `src/ph_composer/html/`.
 - **CSS guardrails (`make lint-css`, `tools/lint_css.js`).** Rounded rules (`border-radius != 0`)
   may not combine with visible partial side borders (`border-top`/`bottom`/`left`/`right`/logical
   sides). New raw `#hex` color literals belong in `src/ph_composer/html/base.css` tokens.

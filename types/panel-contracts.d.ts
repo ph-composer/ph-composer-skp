@@ -430,7 +430,7 @@ interface PanelUnitPreferencesAPI {
   tableView(host: string): string | null;
   subscribe(listener: (profile: PanelUnitPreferencesProfile) => void): () => void;
   replace(snapshot: PanelPreferencesSnapshot | undefined, pending?: Record<string, any>): void;
-  set(key: string, value: string, extra?: { scope?: string; system?: string }): void;
+  set(key: string, value: string | null, extra?: { scope?: string; system?: string }): void;
 }
 
 interface PanelSectionOptions {

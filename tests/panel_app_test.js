@@ -1365,3 +1365,21 @@ test("a hidden pane still consumes its action result before a second action over
   p.timers.forEach(function (fn) { if (fn) fn(); });
   assert.strictEqual(p.recovery().hidden, true, "no recovery warning fires after both results settled");
 });
+
+test("a refused first table_view preference rolls back to null when no snapshot preferences arrive", function () {
+  var p = page();
+  var preferences = p.modules.units.preferences;
+  p.receive("panel.snapshot", snapshot("session-a", 1, { presentation_sequence: 1 }));
+  assert.strictEqual(preferences.tableView("host.table"), null);
+
+  var requestId = p.panel.setPreference("table_view", "spaces", { scope: "host.table" });
+  assert.strictEqual(preferences.tableView("host.table"), "spaces");
+
+  p.receive("preferences.result", {
+    request_id: requestId,
+    status: "refused",
+    message: "View preference refused."
+  });
+  assert.strictEqual(preferences.tableView("host.table"), null);
+  assert.strictEqual(p.panel.state.ui.notice.tone, "error");
+});
