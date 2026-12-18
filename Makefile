@@ -1,4 +1,4 @@
-.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-js lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
+.PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
         panel-manifest panel-manifest-check ui-preview ui-deps ui-checks ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check phase-one-proof \
         hooks hooks-auto help help-check
@@ -16,6 +16,7 @@ export RUBY
 # assignment overrides them; an environment variable of the same name does not, so CI cannot be narrowed by one.
 RB_FILES = $(shell find src tests tools -name '*.rb' -type f | sort)
 RUBOCOP_ARGS =
+ARCH_LINT_ARGS =
 ESLINT_ARGS = .
 RUFF_ARGS = tools tests/python src/ph_composer/python
 CITATION_FLAGS = --untracked
@@ -87,7 +88,7 @@ test: hooks-auto
 # Three rule sets, one target. Rubocop and eslint are developer tools the extension does not
 # need, so each prints a named skip when absent and `make test` keeps working on a checkout with
 # neither. CI installs both, so nothing skips there; a local skip is not gate evidence.
-lint: hooks-auto lint-ruby lint-js lint-python lint-citations lint-paths
+lint: hooks-auto lint-ruby lint-architecture lint-js lint-python lint-citations lint-paths
 
 lint-ruby:
 	@if [ -x "$(BUNDLE)" ] && $(BUNDLE) check >/dev/null 2>&1; then \
@@ -97,6 +98,9 @@ lint-ruby:
 	else \
 	  echo "lint-ruby: skipped, rubocop is not installed (run 'bundle install')"; \
 	fi
+
+lint-architecture:
+	@$(RUBY) tools/lint_architecture.rb $(ARCH_LINT_ARGS)
 
 lint-js:
 	@if [ -x "$(ESLINT)" ]; then \

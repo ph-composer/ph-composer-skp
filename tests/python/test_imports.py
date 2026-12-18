@@ -58,3 +58,16 @@ def test_the_stack_seam_names_a_missing_package(monkeypatch: pytest.MonkeyPatch)
 def test_the_stack_seam_serves_only_the_stack() -> None:
     with pytest.raises(ValueError, match="json is not served"):
         stack.load("json")
+
+
+def test_ruff_tid251_bans_direct_stack_imports_outside_stack_py() -> None:
+    probe = SOURCE / PACKAGE / "assembly.py"
+    completed = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "--stdin-filename", str(probe), "-"],
+        input="import honeybee.model\n",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode != 0
+    assert "TID251" in completed.stdout

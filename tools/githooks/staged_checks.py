@@ -28,6 +28,13 @@ from dataclasses import dataclass
 RUFF_ROOTS = ("tools/", "tests/python/", "src/ph_composer/python/")
 # The roots `make syntax` covers, and with them rubocop's.
 RUBY_ROOTS = ("src/", "tests/", "tools/")
+ARCH_ROOT = "src/ph_composer/"
+ARCH_CONFIG = (
+    "src/ph_composer/extension.rb",
+    "src/ph_composer/core/building_versions.rb",
+    "tools/lint_architecture.rb",
+    "Makefile",
+)
 JS_SUFFIXES = (".js", ".cjs", ".mjs")
 # `tools/panel_manifest.js` writes the module list and stylesheets into the panel pages, so any change
 # under the panel, a module, a stylesheet or a page, can leave them stale.
@@ -81,9 +88,13 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
     every = [*present, *removed]
     full_python = any(p in PYTHON_CONFIG for p in every)
     full_ruby = any(p in RUBY_CONFIG for p in every)
+    full_arch = any(p in ARCH_CONFIG for p in every) or any(
+        p.startswith("src/ph_composer/features/") and p.endswith("/install.rb") for p in every
+    )
     full_js = any(p in JS_CONFIG for p in every)
     ruff = [p for p in present if p.endswith(".py") and _under(p, RUFF_ROOTS)]
     ruby = [p for p in present if p.endswith(".rb") and _under(p, RUBY_ROOTS)]
+    arch = [p for p in ruby if p.startswith(ARCH_ROOT) and not p.startswith("src/ph_composer/vendor/")]
     js = [p for p in present if p.endswith(JS_SUFFIXES)]
     cited = [p for p in present if _under(p, CITATION_ROOTS)]
     public = [p for p in present if not _under(p, PATH_UNLINTED)]
@@ -111,6 +122,17 @@ def plan(present: Sequence[str], removed: Sequence[str] = ()) -> list[Check]:
                 "rubocop",
                 rubocop_args,
                 f"bundle exec rubocop --autocorrect {_shell_words(ruby) or '.'}, then edit what it cannot fix",
+            )
+        )
+    if full_arch or arch:
+        arch_args = (
+            ("lint-architecture",) if full_arch else ("lint-architecture", f"ARCH_LINT_ARGS={_make_words(arch)}")
+        )
+        checks.append(
+            Check(
+                "architecture",
+                arch_args,
+                "fix the architectural boundary violation reported above",
             )
         )
     if js or full_js:

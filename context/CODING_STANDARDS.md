@@ -40,6 +40,9 @@ adapters so calculations and validation can be exercised without the host.
   panel may show verbatim, `CodedError` when the panel has to key behaviour on a stable code and
   read structured `detail`, and `InternalError` for what belongs in the log. Never raise a bare
   `Error` at a user-facing edge.
+- **Transactions go through `PhComposer::ModelOperation`.** Raw `start_operation`, `commit_operation`
+  and `abort_operation` calls outside `core/model_operation.rb` and the four documented transparent
+  host-observer adapters are rejected by `make lint-architecture`.
 - **A refusal that wrote nothing says so**, with the sentence ending `Nothing was written.` The
   user's next question is always whether the Model changed.
 - **Value objects at module boundaries.** A module that hands another module a bare Hash hands it
@@ -108,7 +111,9 @@ mechanical fragmentation or a golden update.
 
 - Annotate parameters and returns. Use `from __future__ import annotations` and typed
   dataclasses for values passed between translation sections. Ruff and ty check the configured files.
-- Load honeybee and ladybug through the translation package's `stack.load` on first use.
+- Load honeybee, ladybug, ph_units and PHX through the translation package's `stack.load` on first
+  use. Ruff's `TID251` (`[tool.ruff.lint.flake8-tidy-imports.banned-api]` in `pyproject.toml`)
+  enforces this boundary across `src/ph_composer/python/` outside `stack.py`.
 - Run Python tools through `uv run` using the project's Python version and dependencies.
 
 ## Readability and public interfaces
@@ -151,7 +156,8 @@ long for a comment belongs in `context/`, and the comment names that file and se
 `context/CONTRACTS.md, "Retries"`; a measured host fact belongs in `SKETCHUP_HOST_BEHAVIOR.md`.
 Planning and evidence documents point at code, never the reverse. Development-only tooling under
 `tools/spikes/` and `tools/examples/` produces evidence and may cite it. `make lint` enforces the
-rule for `src/` and `tests/`.
+rule for `src/` and `tests/`, and `make lint-architecture` rejects `TODO`/`FIXME`/`HACK`/`XXX`
+placeholders and unexplained `rubocop:disable` comments in `src/`.
 
 ## Tests
 

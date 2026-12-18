@@ -36,6 +36,11 @@ module PhComposer
       scope.versioned? && containers.none? { |entity| entity.equal?(scope.entry&.entity) }
     end
 
+    # Rollback scopes for adopting a new object into the active Building Version.
+    def adoption_scopes(scope, base_scope)
+      [base_scope, Operations::EntityScope.new(scope.entry.path), BuildingVersions::MutationScope.new]
+    end
+
     # A file holding Building Groups with no Building Versions state record is damaged: nothing says which
     # version is active, so nothing is made in it.
     def unindexed_refusal(model, containers)

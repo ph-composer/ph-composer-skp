@@ -67,6 +67,10 @@ references to it are rewritten by whoever declared them, through a foundation co
 deleting feature calls without knowing who answers. When a higher layer has facts worth showing in
 a lower layer's screen, such as how many Faces use an Assembly, its own panel module contributes
 them. A feature that both requires another and is required by it is refused at registration.
+`make lint-architecture` (`tools/lint_architecture.rb`, run under `make lint` and pre-commit)
+enforces foundation-vs-feature isolation (`FOUNDATION_DIRECTORIES` may not name feature constants
+outside the `BuildingVersions` core substrate) and verifies that every cross-feature constant
+reference in `features/<name>/` matches an explicit `:requires` entry in `features/<name>/install.rb`.
 
 Built-in features use the same public interfaces available to external contributors. A private
 hook needed by a built-in feature exposes a missing public capability. Fix that contract before

@@ -55,7 +55,7 @@ module PhComposer
         active = request.scope.entry
         MakeStepPlan.new(
           :step_options => { :adopt_version => { :id => active.id, :path => active.path } },
-          :scopes => [base, PhComposer::Operations::EntityScope.new(active.path), BuildingVersions::MutationScope.new]
+          :scopes => BuildingPlacement.adoption_scopes(request.scope, base)
         )
       end
 
