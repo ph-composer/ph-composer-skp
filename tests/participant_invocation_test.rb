@@ -225,7 +225,8 @@ class ParticipantInvocationTest < PhComposerTestCase
       write = PhComposer::Records::ChangeSet::Write.new(:kind => NOTE, :id => "prn_Ab12Cd34Ef56", :before => nil,
                                                         :after => { "id" => "prn_Ab12Cd34Ef56" })
       assert_raises(FrozenError) { proposal.writes << write }
-      assert_raises(FrozenError) { proposal.writes.first.kind = NOTE }
+      assert_predicate proposal.writes.first, :frozen?
+      assert_raises(NoMethodError) { proposal.writes.first.kind = NOTE }
       { "id" => "none", "nested" => {} }
     end, consumer do |request, proposal|
       request.engine.propose_create(NOTE, proposal, :values => { "label" => "mine" })

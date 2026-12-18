@@ -385,8 +385,7 @@ class FeatureCompositionTest < PhComposerTestCase
     schema = { "type" => "object", "properties" => { "ids" => { "type" => "array",
                                                                 "items" => { "type" => "string" } } } }
     refute_empty field.declaration_problems(schema)
-    field.key = "ids"
-    field.cardinality = "many"
+    field = field.with(:key => "ids", :cardinality => "many")
     assert_empty field.declaration_problems(schema)
     assert_equal ["first", "second"], field.ids("ids" => ["first", "second"])
   end

@@ -19,9 +19,10 @@ adapters so calculations and validation can be exercised without the host.
 ## Ruby
 
 - **Target Ruby 3.2.** SketchUp 2026, the floor, embeds Ruby 3.2.2, and the offline suite runs on it.
-  Use `Struct.new(keyword_init: true)` for named fields. Syntax newer than Ruby 2.7 (endless methods,
-  pattern matching, hash shorthand, `Data.define`) is adopted by a separate decision; until then match
-  the file.
+  Use `Data.define` for immutable value objects, module-boundary DTOs, and read-only domain plans,
+  `Struct.new(keyword_init: true)` for mutable accumulators and builders, and JSON `Hash`es at
+  persistence and transport edges. Syntax newer than Ruby 2.7 outside `Data.define` (endless methods,
+  pattern matching, hash shorthand) is adopted by a separate decision; until then match the file.
 - **High-signal Lint and Security cops.** `.rubocop.yml` keeps `DisabledByDefault: true` so subjective
   style and complexity rules remain outside CI, while enforcing `Lint/*` correctness checks (duplicate
   branches/methods/hash keys, unreachable code, useless assignments, shadowed outer variables, unused
@@ -56,13 +57,16 @@ Use `.agents/skills/ph-composer-ruby-quality/SKILL.md` within the existing coher
 for substantive Ruby changes. The architecture rubric still owns contribution boundaries.
 
 - **Give domain plans named fields.** A multi-field array whose positions mean kind, occurrence,
-  before and after is an undeclared record. Use a small named value, such as
-  `Struct.new(..., keyword_init: true)`, when it passes between methods or modules. Ordinary
-  key/value pairs, coordinates, matrices and documented external formats can remain arrays.
-  JSON hashes remain appropriate at persistence and transport boundaries; do not change a wire
-  shape merely to improve an internal representation. A Struct does not destructure, so replacing
-  a tuple means finding every reader first: multiple assignment, block parameters, `first` and
-  index reads, the initial default the owner sets, and tests that read the internal state.
+  before and after is an undeclared record. Use `Data.define` for immutable value objects and
+  read-only domain plans (defaulting optional fields in `initialize` so required fields fail fast
+  with `ArgumentError` and derived copies use `.with`), and `Struct.new(..., keyword_init: true)`
+  only when callers mutate fields in place. Ordinary key/value pairs, coordinates, matrices and
+  documented external formats can remain arrays. JSON hashes remain appropriate at persistence and
+  transport boundaries; do not change a wire shape merely to improve an internal representation.
+  Migrate existing `Struct.new` definitions incrementally in new or touched code rather than in a
+  mechanical sweep. A `Data` or `Struct` does not destructure, so replacing a tuple means finding
+  every reader first: multiple assignment, block parameters, `first` and index reads, the initial
+  default the owner sets, and tests that read the internal state.
 - **Name the representation.** Distinguish `zone_reference`, `zone_path`, `space_record` and
   `face_ids`. A method returning IDs says so when its name otherwise suggests entities. Name
   units on local quantities when the unit is not already unambiguous. Reserve `sort` for ordering;

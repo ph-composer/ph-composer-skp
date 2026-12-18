@@ -4,16 +4,21 @@ module PhComposer
   module Records
     # A detached, typed occurrence. Keys identify storage occurrences, not UUIDs: two copied
     # entities can have the same UUID while occupying different paths.
-    ReferenceEntry = Struct.new(:kind, :key, :record, :version_id, :version_name, :opaque, keyword_init: true)
+    ReferenceEntry = Data.define(:kind, :key, :record, :version_id, :version_name, :opaque) do
+      def initialize(kind:, key:, record:, version_id: nil, version_name: nil, opaque: nil)
+        super(:kind => kind, :key => key, :record => record,
+              :version_id => version_id, :version_name => version_name, :opaque => opaque)
+      end
+    end
 
     # Removal names an existing storage occurrence and its complete expected record, never a
     # nil-record tombstone or a UUID-wide exclusion that could hide another copied occurrence.
-    ReferenceRemoval = Struct.new(:kind, :key, :before, keyword_init: true)
+    ReferenceRemoval = Data.define(:kind, :key, :before)
 
     # One live entity a reference target's `locate:` found: the entity, the collection holding it,
     # the accumulated parent-to-world transform and the persistent-id path of its parent. A caller
     # may read its geometry and glue to it; writes to its records stay with the owner.
-    LocatedEntity = Struct.new(:kind, :reference, :entity, :entities, :transform, :parent_path, keyword_init: true)
+    LocatedEntity = Data.define(:kind, :reference, :entity, :entities, :transform, :parent_path)
 
     # A feature's read-only reference inventory. The provider returns ReferenceEntry values;
     # validation is pure and returns findings. Neither this contract nor the Engine exposes CRUD

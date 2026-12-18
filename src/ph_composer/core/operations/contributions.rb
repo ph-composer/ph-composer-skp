@@ -8,7 +8,7 @@ module PhComposer
     # while it runs (Records::ChangeSet#guarded), so this checks the prefix alone. A bare
     # Records::ChangeSet, which has writes only, is accepted as a proposal without steps or findings.
     module Contributions
-      Snapshot = Struct.new(:writes, :steps, :descriptors, :findings, keyword_init: true)
+      Snapshot = Data.define(:writes, :steps, :descriptors, :findings)
 
       module_function
 

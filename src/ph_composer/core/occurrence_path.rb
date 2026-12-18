@@ -11,7 +11,7 @@ module PhComposer
     # collection's contents to world coordinates, composed once from the root, which gives world positions
     # whether or not a context is open (context/SKETCHUP_HOST_BEHAVIOR.md, "Observers and edit contexts").
     # `locked`, `hidden` and `shared` are true when any step along the path is.
-    Resolved = Struct.new(:path, :instances, :entities, :transform, :locked, :hidden, :shared, keyword_init: true)
+    Resolved = Data.define(:path, :instances, :entities, :transform, :locked, :hidden, :shared)
     # A native name longer than this many characters is cut in a candidate or inventory row, which names the
     # field in `truncated`: SketchUp bounds no name, and a row must fit the agent reply budget. 256 characters
     # are at most 1 KiB of UTF-8.

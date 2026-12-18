@@ -44,7 +44,7 @@ class RegistryOwnershipTest < PhComposerTestCase
     assert_raises(FrozenError) { published.fields.first.schema["minimum"] = 10 }
     assert_raises(FrozenError) { published.values_schema["properties"]["value"]["enum"] << 9 }
     refute schema.frozen?, "the contributor's own schema is not frozen by installing"
-    refute field.frozen?, "the contributor's own Field is not frozen by installing"
+    refute field.schema.frozen?, "the contributor's own Field schema is not frozen by installing"
   end
 
   def test_references_top_level_and_nested_are_the_kinds_own
