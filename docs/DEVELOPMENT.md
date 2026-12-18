@@ -130,11 +130,17 @@ make ui-deps
 make ui-preview
 make ui-checks
 make ui-checks UI_CHECKS=tools/ui-preview/spaces_checks.cjs
+make ui-fuzz
 make ui-gallery
 ```
 
-The preview runs the real panel in a browser with a stand-in host and synthetic data. Browser
-checks record console, page, request and HTTP errors. The gallery captures screen states.
+The preview runs the real panel in a browser with a stand-in host and synthetic data. Consult
+`tools/ui-preview/feature_map.json` to map a tab, subtab, or dialog to its owning JS modules, Ruby
+operations, and targeted `make ui-checks UI_CHECKS=...` scripts (`tests/feature_map_test.rb` and
+`tests/feature_map_test.js` verify the map offline in `make ci`). `make ui-fuzz` runs the seeded
+Playwright UI fuzzer (`tools/ui-preview/fuzz_checks.cjs`, separate from `make ci`) with
+deterministic seed replay via `UI_FUZZ_SEED`, `UI_FUZZ_STEPS`, `UI_FUZZ_FIXTURES`, and `UI_FUZZ_SIZES`.
+Browser checks record console, page, request and HTTP errors. The gallery captures screen states.
 See the [preview guide](../tools/ui-preview/.index.md) for fixtures, screenshots and traces.
 
 ## Test in SketchUp

@@ -1,0 +1,1322 @@
+{
+  "schema_version": 1,
+  "description": "Canonical map of user-facing PH-Composer panel tabs, subtabs, dialogs, owning JS modules, Ruby features/operations, and Playwright browser checks.",
+  "tabs": [
+    {
+      "id": "climate",
+      "label": "Climate",
+      "selector": "button[data-tab=\"climate\"]",
+      "pane": "[data-pane=\"climate\"]",
+      "fixtures": [
+        "climate",
+        "climateset",
+        "climateproject",
+        "climatestation",
+        "climatedata",
+        "climateready",
+        "climatepicker",
+        "climatereplace",
+        "climateattached",
+        "climatechanged",
+        "climateother",
+        "climatefail",
+        "rich",
+        "empty"
+      ],
+      "js_modules": [
+        "features/climate/section.js",
+        "features/climate/shared.js",
+        "features/climate/site.js",
+        "features/climate/set_location.js",
+        "features/climate/design_temperatures.js",
+        "features/climate/phius.js",
+        "features/climate/data_setup.js",
+        "features/climate/picker.js",
+        "features/climate/values_editor.js",
+        "features/climate/attached.js",
+        "features/project/details.js",
+        "source_cards.js",
+        "outline_map.js"
+      ],
+      "ruby_features": [
+        "ph_composer.climate",
+        "ph_composer.project"
+      ],
+      "ruby_operations": [
+        "ph_composer.climate.site.get",
+        "ph_composer.climate.site.update",
+        "ph_composer.climate.site.geolocation",
+        "ph_composer.climate.site.true_north.update",
+        "ph_composer.climate.design_temperatures.get",
+        "ph_composer.climate.design_temperatures.update",
+        "ph_composer.climate.climate.get",
+        "ph_composer.climate.climate.attach_station",
+        "ph_composer.climate.climate.replace_station",
+        "ph_composer.climate.climate.clear",
+        "ph_composer.climate.climate.enter_values",
+        "ph_composer.climate.climate.save_values",
+        "ph_composer.climate.climate.restore_original",
+        "ph_composer.climate.folders.list",
+        "ph_composer.climate.folders.add",
+        "ph_composer.climate.stations.list",
+        "ph_composer.project.details.get",
+        "ph_composer.project.details.update"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/climate_checks.cjs",
+        "tools/ui-preview/climate_attached_checks.cjs",
+        "tools/ui-preview/climate_data_checks.cjs",
+        "tools/ui-preview/climate_picker_checks.cjs",
+        "tools/ui-preview/climate_values_checks.cjs",
+        "tools/ui-preview/outline_map_checks.cjs",
+        "tools/ui-preview/project_details_checks.cjs"
+      ],
+      "subtabs": [
+        {
+          "id": "site",
+          "label": "Site location",
+          "js_modules": [
+            "features/climate/site.js",
+            "features/climate/set_location.js",
+            "outline_map.js"
+          ],
+          "ruby_features": [
+            "ph_composer.climate"
+          ],
+          "ruby_operations": [
+            "ph_composer.climate.site.get",
+            "ph_composer.climate.site.update",
+            "ph_composer.climate.site.geolocation",
+            "ph_composer.climate.site.true_north.update"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/climate_checks.cjs",
+            "tools/ui-preview/outline_map_checks.cjs"
+          ]
+        },
+        {
+          "id": "project",
+          "label": "Project details",
+          "js_modules": [
+            "features/project/details.js"
+          ],
+          "ruby_features": [
+            "ph_composer.project"
+          ],
+          "ruby_operations": [
+            "ph_composer.project.details.get",
+            "ph_composer.project.details.update"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/project_details_checks.cjs"
+          ]
+        },
+        {
+          "id": "phius",
+          "label": "Phius climate data",
+          "js_modules": [
+            "features/climate/phius.js",
+            "features/climate/data_setup.js",
+            "features/climate/picker.js",
+            "features/climate/values_editor.js",
+            "features/climate/attached.js"
+          ],
+          "ruby_features": [
+            "ph_composer.climate"
+          ],
+          "ruby_operations": [
+            "ph_composer.climate.climate.get",
+            "ph_composer.climate.climate.attach_station",
+            "ph_composer.climate.climate.replace_station",
+            "ph_composer.climate.climate.clear",
+            "ph_composer.climate.climate.enter_values",
+            "ph_composer.climate.climate.save_values",
+            "ph_composer.climate.climate.restore_original",
+            "ph_composer.climate.folders.list",
+            "ph_composer.climate.stations.list"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/climate_attached_checks.cjs",
+            "tools/ui-preview/climate_data_checks.cjs",
+            "tools/ui-preview/climate_picker_checks.cjs",
+            "tools/ui-preview/climate_values_checks.cjs"
+          ]
+        },
+        {
+          "id": "design",
+          "label": "Design temperatures",
+          "js_modules": [
+            "features/climate/design_temperatures.js"
+          ],
+          "ruby_features": [
+            "ph_composer.climate"
+          ],
+          "ruby_operations": [
+            "ph_composer.climate.design_temperatures.get",
+            "ph_composer.climate.design_temperatures.update"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/climate_checks.cjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overview",
+      "label": "Zones",
+      "selector": "button[data-tab=\"overview\"]",
+      "pane": "[data-pane=\"overview\"]",
+      "fixtures": [
+        "authoring",
+        "spaces",
+        "spaceslarge",
+        "zoneoptions",
+        "programs",
+        "multifamily",
+        "rich",
+        "dense",
+        "empty"
+      ],
+      "js_modules": [
+        "features/zones/overview.js",
+        "features/zones/faces_view.js",
+        "features/zones/checked_faces.pure.js",
+        "features/zones/classify.js",
+        "features/zones/assembly_assignment.js",
+        "features/zones/attached_zone_assignment.js",
+        "features/zones/attached_zone_fields.js",
+        "features/zones/selection_assignment.js",
+        "features/zones/zone_cells.js",
+        "features/zones/zone_options.js",
+        "features/zones/zone_settings.js",
+        "features/zones/option_dialog.js",
+        "features/zones/segment_rows.js",
+        "features/zones/segment_settings.js",
+        "features/zones/grade_split.js",
+        "features/spaces/view.js",
+        "features/spaces/actions.js",
+        "features/spaces/cells.js",
+        "features/spaces/create_review.js",
+        "features/spaces/mark_paint.js",
+        "features/spaces/selection.js",
+        "features/programs/zones_view.js",
+        "features/programs/zones_cells.js",
+        "features/programs/zones_selection.js",
+        "features/programs/common_areas_view.js",
+        "features/programs/common_areas_cells.js",
+        "features/programs/occupancy.js",
+        "features/programs/airtightness.js",
+        "features/programs/library_programs.js",
+        "features/foundation_interface/section.js",
+        "features/foundation_interface/segment_section.js",
+        "features/certification/section.js",
+        "features/programs/multifamily_section.js",
+        "features/mechanical/segment_settings.js",
+        "features/mechanical/segment_heat_pump.js"
+      ],
+      "ruby_features": [
+        "ph_composer.zones",
+        "ph_composer.spaces",
+        "ph_composer.programs",
+        "ph_composer.foundation_interface",
+        "ph_composer.certification",
+        "ph_composer.mechanical"
+      ],
+      "ruby_operations": [
+        "ph_composer.zones.list",
+        "ph_composer.zones.make",
+        "ph_composer.zones.update",
+        "ph_composer.zones.solve_adjacency",
+        "ph_composer.zones.faces.list",
+        "ph_composer.zones.faces.classify",
+        "ph_composer.zones.faces.auto_classify",
+        "ph_composer.zones.faces.assign_assembly",
+        "ph_composer.zones.grade.plan",
+        "ph_composer.zones.grade.split",
+        "ph_composer.zones.create_segment",
+        "ph_composer.zones.save_segment_settings",
+        "ph_composer.zones.options.create",
+        "ph_composer.spaces.list",
+        "ph_composer.spaces.create",
+        "ph_composer.spaces.update",
+        "ph_composer.programs.zones",
+        "ph_composer.programs.assign_program",
+        "ph_composer.programs.common_areas.list",
+        "ph_composer.programs.common_areas.assign",
+        "ph_composer.foundation_interface.segment.get",
+        "ph_composer.foundation_interface.segment.suggest",
+        "ph_composer.certification.segment.get"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/assignment_checks.cjs",
+        "tools/ui-preview/column_filter_checks.cjs",
+        "tools/ui-preview/foundation_interface_checks.cjs",
+        "tools/ui-preview/grade_split_checks.cjs",
+        "tools/ui-preview/multifamily_checks.cjs",
+        "tools/ui-preview/paint_checks.cjs",
+        "tools/ui-preview/programs_view_checks.cjs",
+        "tools/ui-preview/segment_rows_checks.cjs",
+        "tools/ui-preview/selected_solve_checks.cjs",
+        "tools/ui-preview/spaces_checks.cjs",
+        "tools/ui-preview/zone_options_checks.cjs"
+      ],
+      "subtabs": [
+        {
+          "id": "ph_composer.zones.faces",
+          "label": "Geometry",
+          "js_modules": [
+            "features/zones/overview.js",
+            "features/zones/faces_view.js",
+            "features/zones/checked_faces.pure.js",
+            "features/zones/classify.js",
+            "features/zones/assembly_assignment.js",
+            "features/zones/attached_zone_assignment.js",
+            "features/zones/selection_assignment.js",
+            "features/zones/grade_split.js"
+          ],
+          "ruby_features": [
+            "ph_composer.zones"
+          ],
+          "ruby_operations": [
+            "ph_composer.zones.list",
+            "ph_composer.zones.make",
+            "ph_composer.zones.solve_adjacency",
+            "ph_composer.zones.faces.list",
+            "ph_composer.zones.faces.classify",
+            "ph_composer.zones.faces.auto_classify",
+            "ph_composer.zones.faces.assign_assembly",
+            "ph_composer.zones.grade.plan",
+            "ph_composer.zones.grade.split"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/assignment_checks.cjs",
+            "tools/ui-preview/column_filter_checks.cjs",
+            "tools/ui-preview/grade_split_checks.cjs",
+            "tools/ui-preview/paint_checks.cjs",
+            "tools/ui-preview/segment_rows_checks.cjs",
+            "tools/ui-preview/selected_solve_checks.cjs",
+            "tools/ui-preview/zone_options_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.spaces",
+          "label": "Spaces",
+          "js_modules": [
+            "features/spaces/view.js",
+            "features/spaces/actions.js",
+            "features/spaces/cells.js",
+            "features/spaces/create_review.js",
+            "features/spaces/mark_paint.js",
+            "features/spaces/selection.js"
+          ],
+          "ruby_features": [
+            "ph_composer.spaces"
+          ],
+          "ruby_operations": [
+            "ph_composer.spaces.list",
+            "ph_composer.spaces.create",
+            "ph_composer.spaces.update",
+            "ph_composer.spaces.batch_update",
+            "ph_composer.spaces.volumes.create",
+            "ph_composer.spaces.labels.set_options"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/spaces_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.programs.zones",
+          "label": "Programs",
+          "js_modules": [
+            "features/programs/zones_view.js",
+            "features/programs/zones_cells.js",
+            "features/programs/zones_selection.js",
+            "features/programs/occupancy.js",
+            "features/programs/airtightness.js",
+            "features/programs/library_programs.js"
+          ],
+          "ruby_features": [
+            "ph_composer.programs"
+          ],
+          "ruby_operations": [
+            "ph_composer.programs.zones",
+            "ph_composer.programs.assign_program",
+            "ph_composer.programs.assign_dwelling",
+            "ph_composer.programs.assign_equipment_set",
+            "ph_composer.programs.assign_library_program"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/programs_view_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.programs.common_areas",
+          "label": "Common areas",
+          "js_modules": [
+            "features/programs/common_areas_view.js",
+            "features/programs/common_areas_cells.js"
+          ],
+          "ruby_features": [
+            "ph_composer.programs"
+          ],
+          "ruby_operations": [
+            "ph_composer.programs.common_areas.list",
+            "ph_composer.programs.common_areas.assign"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/multifamily_checks.cjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "programs",
+      "label": "Programs",
+      "selector": "button[data-tab=\"programs\"]",
+      "pane": "[data-pane=\"programs\"]",
+      "fixtures": [
+        "programs",
+        "occupancy",
+        "rich"
+      ],
+      "js_modules": [
+        "features/programs/tab.js",
+        "features/programs/record_page.js",
+        "features/programs/program_editor.js",
+        "features/programs/program_loads.js",
+        "features/programs/schedule_editor.js",
+        "features/programs/equipment_set_editor.js",
+        "features/programs/device_dialog.js"
+      ],
+      "ruby_features": [
+        "ph_composer.programs"
+      ],
+      "ruby_operations": [
+        "ph_composer.programs.programs.all",
+        "ph_composer.programs.programs.create",
+        "ph_composer.programs.programs.update",
+        "ph_composer.programs.programs.duplicate",
+        "ph_composer.programs.programs.delete",
+        "ph_composer.programs.schedules.all",
+        "ph_composer.programs.schedules.create",
+        "ph_composer.programs.schedules.update",
+        "ph_composer.programs.schedules.duplicate",
+        "ph_composer.programs.schedules.delete",
+        "ph_composer.programs.equipment_sets.all",
+        "ph_composer.programs.equipment_sets.create",
+        "ph_composer.programs.equipment_sets.update",
+        "ph_composer.programs.equipment_sets.add_device",
+        "ph_composer.programs.equipment_sets.update_device",
+        "ph_composer.programs.equipment_sets.delete_device"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/programs_editors_checks.cjs",
+        "tools/ui-preview/programs_tab_checks.cjs"
+      ],
+      "subtabs": [
+        {
+          "id": "programs",
+          "label": "Programs",
+          "js_modules": [
+            "features/programs/tab.js",
+            "features/programs/record_page.js",
+            "features/programs/program_editor.js",
+            "features/programs/program_loads.js"
+          ],
+          "ruby_features": [
+            "ph_composer.programs"
+          ],
+          "ruby_operations": [
+            "ph_composer.programs.programs.all",
+            "ph_composer.programs.programs.create",
+            "ph_composer.programs.programs.update",
+            "ph_composer.programs.programs.duplicate",
+            "ph_composer.programs.programs.delete"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/programs_tab_checks.cjs",
+            "tools/ui-preview/programs_editors_checks.cjs"
+          ]
+        },
+        {
+          "id": "schedules",
+          "label": "Schedules",
+          "js_modules": [
+            "features/programs/tab.js",
+            "features/programs/record_page.js",
+            "features/programs/schedule_editor.js"
+          ],
+          "ruby_features": [
+            "ph_composer.programs"
+          ],
+          "ruby_operations": [
+            "ph_composer.programs.schedules.all",
+            "ph_composer.programs.schedules.create",
+            "ph_composer.programs.schedules.update",
+            "ph_composer.programs.schedules.duplicate",
+            "ph_composer.programs.schedules.delete"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/programs_editors_checks.cjs"
+          ]
+        },
+        {
+          "id": "equipment_sets",
+          "label": "Equipment Sets",
+          "js_modules": [
+            "features/programs/tab.js",
+            "features/programs/record_page.js",
+            "features/programs/equipment_set_editor.js",
+            "features/programs/device_dialog.js"
+          ],
+          "ruby_features": [
+            "ph_composer.programs"
+          ],
+          "ruby_operations": [
+            "ph_composer.programs.equipment_sets.all",
+            "ph_composer.programs.equipment_sets.create",
+            "ph_composer.programs.equipment_sets.update",
+            "ph_composer.programs.equipment_sets.add_device",
+            "ph_composer.programs.equipment_sets.update_device",
+            "ph_composer.programs.equipment_sets.delete_device"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/programs_editors_checks.cjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assemblies",
+      "label": "Assemblies",
+      "selector": "button[data-tab=\"assemblies\"]",
+      "pane": "[data-pane=\"assemblies\"]",
+      "fixtures": [
+        "builder",
+        "layerdrag",
+        "rich",
+        "empty"
+      ],
+      "js_modules": [
+        "features/assemblies/section.js",
+        "features/assemblies/editor.js",
+        "features/assemblies/editor_shared.js",
+        "features/assemblies/canvas.js",
+        "features/assemblies/form.js",
+        "features/assemblies/header.js",
+        "features/assemblies/inspector.js",
+        "features/assemblies/layer_drag.js",
+        "features/assemblies/layer_tools.js",
+        "features/assemblies/material_form.js",
+        "features/assemblies/stage.js"
+      ],
+      "ruby_features": [
+        "ph_composer.assemblies"
+      ],
+      "ruby_operations": [
+        "ph_composer.assemblies.assemblies.all",
+        "ph_composer.assemblies.assemblies.create",
+        "ph_composer.assemblies.assemblies.update",
+        "ph_composer.assemblies.assemblies.duplicate",
+        "ph_composer.assemblies.assemblies.delete",
+        "ph_composer.assemblies.assemblies.layers.add",
+        "ph_composer.assemblies.assemblies.layers.update",
+        "ph_composer.assemblies.assemblies.layers.reorder",
+        "ph_composer.assemblies.assemblies.layers.remove",
+        "ph_composer.assemblies.assemblies.segments.add",
+        "ph_composer.assemblies.assemblies.segments.set_material",
+        "ph_composer.assemblies.assemblies.segments.update"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/assembly_center_checks.cjs",
+        "tools/ui-preview/assembly_hover_checks.cjs",
+        "tools/ui-preview/assembly_layer_drag_checks.cjs",
+        "tools/ui-preview/assembly_layer_tools_checks.cjs",
+        "tools/ui-preview/assembly_perimeter_checks.cjs",
+        "tools/ui-preview/builder_checks.cjs",
+        "tools/ui-preview/dimension_checks.cjs",
+        "tools/ui-preview/inventories_checks.cjs"
+      ],
+      "subtabs": []
+    },
+    {
+      "id": "windows",
+      "label": "Window Types",
+      "selector": "button[data-tab=\"windows\"]",
+      "pane": "[data-pane=\"windows\"]",
+      "fixtures": [
+        "windows",
+        "windowsconvert",
+        "rich",
+        "empty"
+      ],
+      "js_modules": [
+        "features/windows/section.js",
+        "features/windows/editor.js",
+        "features/windows/editor_shared.pure.js",
+        "features/windows/type_list.js",
+        "features/windows/form.js",
+        "features/windows/canvas.js",
+        "features/windows/cards.js",
+        "features/windows/install_editor.js",
+        "features/windows/audit.js",
+        "features/windows/schedule.js",
+        "features/windows/placement.js",
+        "features/windows/convert_review.js",
+        "features/windows/library.js",
+        "features/windows/library_stage.js"
+      ],
+      "ruby_features": [
+        "ph_composer.windows"
+      ],
+      "ruby_operations": [
+        "ph_composer.windows.types.all",
+        "ph_composer.windows.types.create",
+        "ph_composer.windows.types.update",
+        "ph_composer.windows.types.duplicate",
+        "ph_composer.windows.types.delete",
+        "ph_composer.windows.types.grid.dimension",
+        "ph_composer.windows.types.grid.split",
+        "ph_composer.windows.types.grid.merge",
+        "ph_composer.windows.types.installs.save",
+        "ph_composer.windows.units.all",
+        "ph_composer.windows.units.place",
+        "ph_composer.windows.units.move",
+        "ph_composer.windows.units.swap_type",
+        "ph_composer.windows.units.convert"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/windows_checks.cjs"
+      ],
+      "subtabs": [
+        {
+          "id": "builder",
+          "label": "Types",
+          "js_modules": [
+            "features/windows/editor.js",
+            "features/windows/editor_shared.pure.js",
+            "features/windows/type_list.js",
+            "features/windows/form.js",
+            "features/windows/canvas.js",
+            "features/windows/cards.js",
+            "features/windows/install_editor.js"
+          ],
+          "ruby_features": [
+            "ph_composer.windows"
+          ],
+          "ruby_operations": [
+            "ph_composer.windows.types.all",
+            "ph_composer.windows.types.create",
+            "ph_composer.windows.types.update",
+            "ph_composer.windows.types.grid.dimension",
+            "ph_composer.windows.types.grid.split",
+            "ph_composer.windows.types.grid.merge",
+            "ph_composer.windows.types.installs.save"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/windows_checks.cjs"
+          ]
+        },
+        {
+          "id": "audit",
+          "label": "U-Values",
+          "js_modules": [
+            "features/windows/audit.js",
+            "features/windows/editor_shared.pure.js"
+          ],
+          "ruby_features": [
+            "ph_composer.windows"
+          ],
+          "ruby_operations": [
+            "ph_composer.windows.types.all"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/windows_checks.cjs"
+          ]
+        },
+        {
+          "id": "schedule",
+          "label": "Schedule",
+          "js_modules": [
+            "features/windows/schedule.js",
+            "features/windows/placement.js",
+            "features/windows/convert_review.js"
+          ],
+          "ruby_features": [
+            "ph_composer.windows"
+          ],
+          "ruby_operations": [
+            "ph_composer.windows.units.all",
+            "ph_composer.windows.units.place",
+            "ph_composer.windows.units.move",
+            "ph_composer.windows.units.swap_type",
+            "ph_composer.windows.units.convert"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/windows_checks.cjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thermal_bridges",
+      "label": "Thermal Bridges",
+      "selector": "button[data-tab=\"thermal_bridges\"]",
+      "pane": "[data-pane=\"thermal_bridges\"]",
+      "fixtures": [
+        "thermalbridges",
+        "rich",
+        "empty"
+      ],
+      "js_modules": [
+        "features/thermal_bridges/section.js",
+        "features/thermal_bridges/shared.js",
+        "features/thermal_bridges/types.js",
+        "features/thermal_bridges/schedule.js",
+        "features/thermal_bridges/assign_bar.js",
+        "features/thermal_bridges/edge_tool.js"
+      ],
+      "ruby_features": [
+        "ph_composer.thermal_bridges"
+      ],
+      "ruby_operations": [
+        "ph_composer.thermal_bridges.types.all",
+        "ph_composer.thermal_bridges.types.create",
+        "ph_composer.thermal_bridges.types.update",
+        "ph_composer.thermal_bridges.types.duplicate",
+        "ph_composer.thermal_bridges.types.delete",
+        "ph_composer.thermal_bridges.schedule.all",
+        "ph_composer.thermal_bridges.edges.assign",
+        "ph_composer.thermal_bridges.edges.clear",
+        "ph_composer.thermal_bridges.edge_tool.choose",
+        "ph_composer.thermal_bridges.runs.locate"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/thermal_bridges_checks.cjs"
+      ],
+      "subtabs": [
+        {
+          "id": "types",
+          "label": "Types",
+          "js_modules": [
+            "features/thermal_bridges/types.js",
+            "features/thermal_bridges/assign_bar.js",
+            "features/thermal_bridges/edge_tool.js"
+          ],
+          "ruby_features": [
+            "ph_composer.thermal_bridges"
+          ],
+          "ruby_operations": [
+            "ph_composer.thermal_bridges.types.all",
+            "ph_composer.thermal_bridges.types.create",
+            "ph_composer.thermal_bridges.types.update",
+            "ph_composer.thermal_bridges.edges.assign",
+            "ph_composer.thermal_bridges.edges.clear"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/thermal_bridges_checks.cjs"
+          ]
+        },
+        {
+          "id": "schedule",
+          "label": "Schedule",
+          "js_modules": [
+            "features/thermal_bridges/schedule.js",
+            "features/thermal_bridges/shared.js"
+          ],
+          "ruby_features": [
+            "ph_composer.thermal_bridges"
+          ],
+          "ruby_operations": [
+            "ph_composer.thermal_bridges.schedule.all",
+            "ph_composer.thermal_bridges.runs.locate"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/thermal_bridges_checks.cjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mechanical",
+      "label": "Mechanical",
+      "selector": "button[data-tab=\"mechanical\"]",
+      "pane": "[data-pane=\"mechanical\"]",
+      "fixtures": [
+        "mechanical",
+        "serves",
+        "flows",
+        "pumps",
+        "fans",
+        "photovoltaics",
+        "rich",
+        "empty"
+      ],
+      "js_modules": [
+        "features/mechanical/section.js",
+        "features/mechanical/systems.js",
+        "features/mechanical/equipment_table.js",
+        "features/mechanical/optional_values.js",
+        "features/mechanical/serves.js",
+        "features/mechanical/ventilators.js",
+        "features/mechanical/heat_pumps.js",
+        "features/mechanical/heat_pump_units.js",
+        "features/mechanical/heat_pump_blended.js",
+        "features/mechanical/hot_water.js",
+        "features/mechanical/hot_water_heaters.js",
+        "features/mechanical/hot_water_tanks.js",
+        "features/mechanical/pumps.js",
+        "features/mechanical/fans.js",
+        "features/mechanical/electric_heaters.js",
+        "features/mechanical/photovoltaics.js",
+        "features/ducting/section.js",
+        "features/ducting/shared.js",
+        "features/ducting/duct_types.js",
+        "features/ducting/assign_bar.js",
+        "features/ducting/schedule.js",
+        "features/ducting/ventilator_columns.js",
+        "features/piping/section.js",
+        "features/piping/shared.js",
+        "features/piping/pipe_types.js",
+        "features/piping/assign_bar.js",
+        "features/piping/schedule.js",
+        "features/piping/pipe_tool.js",
+        "features/piping/systems_columns.js"
+      ],
+      "ruby_features": [
+        "ph_composer.mechanical",
+        "ph_composer.ducting",
+        "ph_composer.piping"
+      ],
+      "ruby_operations": [
+        "ph_composer.mechanical.ventilators.all",
+        "ph_composer.mechanical.ventilators.create",
+        "ph_composer.mechanical.heat_pumps.outdoor_equipment.all",
+        "ph_composer.mechanical.heat_pumps.indoor_equipment.all",
+        "ph_composer.mechanical.heat_pumps.blended",
+        "ph_composer.mechanical.hot_water_systems.all",
+        "ph_composer.mechanical.hot_water_heaters.all",
+        "ph_composer.mechanical.hot_water_tanks.all",
+        "ph_composer.mechanical.pumps.all",
+        "ph_composer.mechanical.fans.all",
+        "ph_composer.mechanical.electric_heaters.all",
+        "ph_composer.mechanical.photovoltaics.all",
+        "ph_composer.mechanical.serves.assign",
+        "ph_composer.ducting.duct_types.all",
+        "ph_composer.ducting.schedule",
+        "ph_composer.piping.pipe_types.all",
+        "ph_composer.piping.schedule"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/ducting_checks.cjs",
+        "tools/ui-preview/mechanical_checks.cjs",
+        "tools/ui-preview/photovoltaics_checks.cjs",
+        "tools/ui-preview/piping_checks.cjs"
+      ],
+      "subtabs": [
+        {
+          "id": "ph_composer.mechanical.ventilation",
+          "label": "Ventilation",
+          "js_modules": [
+            "features/mechanical/ventilators.js",
+            "features/ducting/duct_types.js",
+            "features/ducting/section.js",
+            "features/ducting/assign_bar.js",
+            "features/ducting/schedule.js"
+          ],
+          "ruby_features": [
+            "ph_composer.mechanical",
+            "ph_composer.ducting"
+          ],
+          "ruby_operations": [
+            "ph_composer.mechanical.ventilators.all",
+            "ph_composer.mechanical.ventilators.create",
+            "ph_composer.ducting.duct_types.all",
+            "ph_composer.ducting.schedule",
+            "ph_composer.ducting.ducts.assign"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/mechanical_checks.cjs",
+            "tools/ui-preview/ducting_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.mechanical.heat_pumps",
+          "label": "Heat Pumps",
+          "js_modules": [
+            "features/mechanical/heat_pumps.js",
+            "features/mechanical/heat_pump_units.js",
+            "features/mechanical/heat_pump_blended.js"
+          ],
+          "ruby_features": [
+            "ph_composer.mechanical"
+          ],
+          "ruby_operations": [
+            "ph_composer.mechanical.heat_pumps.outdoor_equipment.all",
+            "ph_composer.mechanical.heat_pumps.indoor_equipment.all",
+            "ph_composer.mechanical.heat_pumps.outdoor_units.all",
+            "ph_composer.mechanical.heat_pumps.indoor_units.all",
+            "ph_composer.mechanical.heat_pumps.blended"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/mechanical_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.mechanical.hot_water",
+          "label": "Hot Water",
+          "js_modules": [
+            "features/mechanical/hot_water.js",
+            "features/mechanical/hot_water_heaters.js",
+            "features/mechanical/hot_water_tanks.js",
+            "features/piping/pipe_types.js",
+            "features/piping/section.js",
+            "features/piping/assign_bar.js",
+            "features/piping/schedule.js",
+            "features/piping/pipe_tool.js"
+          ],
+          "ruby_features": [
+            "ph_composer.mechanical",
+            "ph_composer.piping"
+          ],
+          "ruby_operations": [
+            "ph_composer.mechanical.hot_water_systems.all",
+            "ph_composer.mechanical.hot_water_heaters.all",
+            "ph_composer.mechanical.hot_water_tanks.all",
+            "ph_composer.piping.pipe_types.all",
+            "ph_composer.piping.schedule",
+            "ph_composer.piping.pipes.assign"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/mechanical_checks.cjs",
+            "tools/ui-preview/piping_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.mechanical.pumps",
+          "label": "Pumps",
+          "js_modules": [
+            "features/mechanical/pumps.js"
+          ],
+          "ruby_features": [
+            "ph_composer.mechanical"
+          ],
+          "ruby_operations": [
+            "ph_composer.mechanical.pumps.all",
+            "ph_composer.mechanical.pumps.create"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/mechanical_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.mechanical.fans",
+          "label": "Fans",
+          "js_modules": [
+            "features/mechanical/fans.js"
+          ],
+          "ruby_features": [
+            "ph_composer.mechanical"
+          ],
+          "ruby_operations": [
+            "ph_composer.mechanical.fans.all",
+            "ph_composer.mechanical.fans.create"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/mechanical_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.mechanical.electric_heaters",
+          "label": "Electric Heating",
+          "js_modules": [
+            "features/mechanical/electric_heaters.js"
+          ],
+          "ruby_features": [
+            "ph_composer.mechanical"
+          ],
+          "ruby_operations": [
+            "ph_composer.mechanical.electric_heaters.all",
+            "ph_composer.mechanical.electric_heaters.create"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/mechanical_checks.cjs"
+          ]
+        },
+        {
+          "id": "ph_composer.mechanical.photovoltaics",
+          "label": "Photovoltaics",
+          "js_modules": [
+            "features/mechanical/photovoltaics.js"
+          ],
+          "ruby_features": [
+            "ph_composer.mechanical"
+          ],
+          "ruby_operations": [
+            "ph_composer.mechanical.photovoltaics.all",
+            "ph_composer.mechanical.photovoltaics.create",
+            "ph_composer.mechanical.photovoltaics.assign"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/photovoltaics_checks.cjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "label": "Library",
+      "selector": "button[data-tab=\"library\"]",
+      "pane": "[data-pane=\"library\"]",
+      "fixtures": [
+        "libraries",
+        "copylinks",
+        "rich",
+        "empty"
+      ],
+      "js_modules": [
+        "library/section.js",
+        "library/sidebar.js",
+        "library/store.js",
+        "library/adapters.js",
+        "library/copy.js",
+        "library/drag.js",
+        "library/rows.js",
+        "library/locations.js",
+        "library/setup.js",
+        "library/export.js",
+        "features/assemblies/materials.js",
+        "features/zones/attached_zones.js",
+        "features/windows/inventory.js"
+      ],
+      "ruby_features": [
+        "ph_composer.library",
+        "ph_composer.locations",
+        "ph_composer.assemblies",
+        "ph_composer.zones",
+        "ph_composer.windows"
+      ],
+      "ruby_operations": [
+        "ph_composer.library.providers",
+        "ph_composer.library.providers.setup_state",
+        "ph_composer.library.catalog",
+        "ph_composer.library.copy",
+        "ph_composer.library.import",
+        "ph_composer.library.export_file",
+        "ph_composer.assemblies.materials.all",
+        "ph_composer.assemblies.materials.create",
+        "ph_composer.zones.options.all",
+        "ph_composer.windows.frames.all",
+        "ph_composer.windows.glazings.all",
+        "ph_composer.windows.psi_install_types.all"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/inventories_checks.cjs",
+        "tools/ui-preview/library_checks.cjs",
+        "tools/ui-preview/window_library_checks.cjs"
+      ],
+      "subtabs": [
+        {
+          "id": "materials",
+          "label": "Materials",
+          "js_modules": [
+            "features/assemblies/materials.js"
+          ],
+          "ruby_features": [
+            "ph_composer.assemblies",
+            "ph_composer.library"
+          ],
+          "ruby_operations": [
+            "ph_composer.assemblies.materials.all",
+            "ph_composer.assemblies.materials.create"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/inventories_checks.cjs",
+            "tools/ui-preview/library_checks.cjs"
+          ]
+        },
+        {
+          "id": "attached_zones",
+          "label": "Attached zones",
+          "js_modules": [
+            "features/zones/attached_zones.js"
+          ],
+          "ruby_features": [
+            "ph_composer.zones",
+            "ph_composer.library"
+          ],
+          "ruby_operations": [
+            "ph_composer.zones.options.all"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/inventories_checks.cjs"
+          ]
+        },
+        {
+          "id": "frames",
+          "label": "Frames",
+          "js_modules": [
+            "features/windows/inventory.js"
+          ],
+          "ruby_features": [
+            "ph_composer.windows"
+          ],
+          "ruby_operations": [
+            "ph_composer.windows.frames.all",
+            "ph_composer.windows.frames.create"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/window_library_checks.cjs"
+          ]
+        },
+        {
+          "id": "glazings",
+          "label": "Glazings",
+          "js_modules": [
+            "features/windows/inventory.js"
+          ],
+          "ruby_features": [
+            "ph_composer.windows"
+          ],
+          "ruby_operations": [
+            "ph_composer.windows.glazings.all",
+            "ph_composer.windows.glazings.create"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/window_library_checks.cjs"
+          ]
+        },
+        {
+          "id": "psi_install_types",
+          "label": "Psi-install types",
+          "js_modules": [
+            "features/windows/inventory.js"
+          ],
+          "ruby_features": [
+            "ph_composer.windows"
+          ],
+          "ruby_operations": [
+            "ph_composer.windows.psi_install_types.all",
+            "ph_composer.windows.psi_install_types.create"
+          ],
+          "ui_checks": [
+            "tools/ui-preview/window_library_checks.cjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "label": "Export",
+      "selector": "button[data-tab=\"export\"]",
+      "pane": "[data-pane=\"export\"]",
+      "fixtures": [
+        "rich",
+        "empty"
+      ],
+      "js_modules": [
+        "sections/export.js"
+      ],
+      "ruby_features": [
+        "ph_composer.locations"
+      ],
+      "ruby_operations": [
+        "ph_composer.locations.approve_destination"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/export_checks.cjs",
+        "tools/ui-preview/preview_checks.cjs"
+      ],
+      "subtabs": []
+    },
+    {
+      "id": "setup",
+      "label": "Setup",
+      "selector": "button[data-tab=\"setup\"]",
+      "pane": "[data-pane=\"setup\"]",
+      "fixtures": [
+        "parts",
+        "rich"
+      ],
+      "js_modules": [
+        "sections/setup.js",
+        "sections/shell.js"
+      ],
+      "ruby_features": [
+        "ph_composer.agent_access",
+        "ph_composer.climate"
+      ],
+      "ruby_operations": [
+        "ph_composer.climate.folders.list"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/setup_checks.cjs"
+      ],
+      "subtabs": []
+    }
+  ],
+  "dialogs": [
+    {
+      "id": "help_diagnostics",
+      "label": "Help & Diagnostics",
+      "page": "src/ph_composer/html/support/index.html",
+      "js_modules": [
+        "support/page.js",
+        "build_label.js"
+      ],
+      "ruby_features": [
+        "foundation"
+      ],
+      "ruby_operations": [],
+      "ui_checks": [
+        "tools/ui-preview/support_update_checks.cjs",
+        "tools/ui-preview/panel_policy_checks.cjs"
+      ]
+    },
+    {
+      "id": "agent_access",
+      "label": "Agent Access",
+      "page": "src/ph_composer/html/agent_access/index.html",
+      "js_modules": [
+        "agent_access/page.js"
+      ],
+      "ruby_features": [
+        "ph_composer.agent_access"
+      ],
+      "ruby_operations": [],
+      "ui_checks": [
+        "tools/ui-preview/agent_access_checks.cjs",
+        "tools/ui-preview/panel_policy_checks.cjs"
+      ]
+    },
+    {
+      "id": "feedback",
+      "label": "Send feedback",
+      "js_modules": [
+        "feedback.js"
+      ],
+      "ruby_features": [
+        "foundation"
+      ],
+      "ruby_operations": [],
+      "ui_checks": [
+        "tools/ui-preview/feedback_checks.cjs"
+      ]
+    },
+    {
+      "id": "segment_settings",
+      "label": "Building Segment settings",
+      "js_modules": [
+        "features/zones/segment_settings.js",
+        "features/foundation_interface/segment_section.js",
+        "features/certification/section.js",
+        "features/programs/multifamily_section.js",
+        "features/mechanical/segment_settings.js",
+        "features/mechanical/segment_heat_pump.js"
+      ],
+      "ruby_features": [
+        "ph_composer.zones",
+        "ph_composer.foundation_interface",
+        "ph_composer.certification",
+        "ph_composer.programs",
+        "ph_composer.mechanical"
+      ],
+      "ruby_operations": [
+        "ph_composer.zones.save_segment_settings",
+        "ph_composer.foundation_interface.segment.get",
+        "ph_composer.foundation_interface.segment.suggest",
+        "ph_composer.certification.segment.get",
+        "ph_composer.programs.multifamily_loads.get",
+        "ph_composer.mechanical.segment.get",
+        "ph_composer.mechanical.segment_heat_pump.get"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/segment_rows_checks.cjs",
+        "tools/ui-preview/foundation_interface_checks.cjs",
+        "tools/ui-preview/multifamily_checks.cjs"
+      ]
+    },
+    {
+      "id": "zone_settings",
+      "label": "Zone / Level options",
+      "js_modules": [
+        "features/zones/zone_settings.js",
+        "features/zones/option_dialog.js"
+      ],
+      "ruby_features": [
+        "ph_composer.zones"
+      ],
+      "ruby_operations": [
+        "ph_composer.zones.settings.get",
+        "ph_composer.zones.settings.update",
+        "ph_composer.zones.options.create",
+        "ph_composer.zones.options.update",
+        "ph_composer.zones.options.adopt"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/zone_options_checks.cjs"
+      ]
+    },
+    {
+      "id": "library_setup",
+      "label": "Library setup and export",
+      "js_modules": [
+        "library/setup.js",
+        "library/locations.js",
+        "library/export.js"
+      ],
+      "ruby_features": [
+        "ph_composer.library",
+        "ph_composer.locations"
+      ],
+      "ruby_operations": [
+        "ph_composer.library.providers.setup_state",
+        "ph_composer.library.providers.add_file",
+        "ph_composer.library.providers.add_folder",
+        "ph_composer.library.export_preview",
+        "ph_composer.library.export_file"
+      ],
+      "ui_checks": [
+        "tools/ui-preview/library_checks.cjs"
+      ]
+    }
+  ],
+  "shared_checks": [
+    {
+      "path": "tools/ui-preview/brand_theme_checks.cjs",
+      "purpose": "Verifies brand palette, custom checkboxes, menu checkmarks, and focus styling."
+    },
+    {
+      "path": "tools/ui-preview/browser_evidence_checks.cjs",
+      "purpose": "Verifies the shared browser_evidence.cjs collector against intentional browser errors."
+    },
+    {
+      "path": "tools/ui-preview/groundwork_checks.cjs",
+      "purpose": "Verifies shared UI kit control fixtures on the preview panel."
+    },
+    {
+      "path": "tools/ui-preview/header_checks.cjs",
+      "purpose": "Verifies column-header layout, action baselines, and unit switching."
+    },
+    {
+      "path": "tools/ui-preview/mockup_kit_checks.cjs",
+      "purpose": "Verifies the planning mockup kit starter page."
+    },
+    {
+      "path": "tools/ui-preview/notices_checks.cjs",
+      "purpose": "Verifies floating notices Escape dismissal, popovers, cell messages, and tooltips."
+    },
+    {
+      "path": "tools/ui-preview/panel_policy_checks.cjs",
+      "purpose": "Verifies shipped pages load from boot.js under strict Content-Security-Policy."
+    },
+    {
+      "path": "tools/ui-preview/preview_checks.cjs",
+      "purpose": "Verifies preview panel responsiveness, unit-switch draft retention, and basic navigation."
+    },
+    {
+      "path": "tools/ui-preview/tooltip_checks.cjs",
+      "purpose": "Verifies styled tooltips and absence of competing native title hints across surfaces."
+    }
+  ]
+}

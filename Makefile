@@ -1,5 +1,5 @@
 .PHONY: ci ci-run ci-docs syntax lint lint-ruby lint-architecture lint-js lint-css lint-python lint-citations lint-paths test fixtures fixtures-check coverage hostkit-test python-check \
-        panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-gallery mockup-new rbz rbz-check install clean bridge-install \
+        panel-manifest panel-manifest-check typecheck-js rbs-generate typecheck-ruby ui-preview ui-deps ui-checks ui-fuzz ui-gallery mockup-new rbz rbz-check install clean bridge-install \
         bridge-uninstall runtime-check runtime-pin-check runtime-manifest runtime-browser-check phase-one-proof \
         hooks hooks-auto help help-check
 
@@ -260,11 +260,12 @@ ui-deps:
 
 # The browser checks in tools/ui-preview/ against the preview, on a loopback server this target starts and
 # stops. UI_CHECKS narrows the run, as in `make ui-checks UI_CHECKS=tools/ui-preview/spaces_checks.cjs`.
+# `fuzz_checks.cjs` is excluded from default UI_CHECKS and runs separately via `make ui-fuzz`.
 # When the default port is already serving (the preview pane), the run takes a free port instead; a port
 # given on the command line or in the environment is refused when busy.
 # Without Playwright the target skips by name. Not part of `ci`: it launches a browser. A browser pass is
 # not host acceptance.
-UI_CHECKS ?= $(sort $(wildcard tools/ui-preview/*.cjs))
+UI_CHECKS ?= $(filter-out tools/ui-preview/fuzz_checks.cjs,$(sort $(wildcard tools/ui-preview/*.cjs)))
 ui-checks:
 	@export NODE_PATH="$${NODE_PATH:-$(UI_DEPS)/node_modules}"; \
 	if [ -z "$(strip $(UI_CHECKS))" ]; then echo "ui-checks: UI_CHECKS names no check"; exit 1; fi; \
@@ -287,6 +288,11 @@ ui-checks:
 	  UI_PREVIEW_PORT=$$port node "$$script" || status=1; \
 	done; \
 	exit $$status
+
+# Seeded Playwright UI fuzzer over tools/ui-preview/ (`UI_FUZZ_SEED`, `UI_FUZZ_STEPS`, `UI_FUZZ_FIXTURES`,
+# `UI_FUZZ_SIZES`). Separate from `make ci`: launches Chrome and is not SketchUp host acceptance.
+ui-fuzz:
+	@$(MAKE) --no-print-directory ui-checks UI_CHECKS=tools/ui-preview/fuzz_checks.cjs
 
 # Full-size screenshots of every tab, subtab and key container at each panel size, for a design review
 # (tools/ui-preview/.index.md). A capture, not a check: UI_GALLERY_OUT names the folder (a temporary
