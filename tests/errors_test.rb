@@ -6,7 +6,7 @@ class ErrorsTest < PhComposerTestCase
   Namespace = PhComposer
 
   def test_extension_errors_belong_to_exactly_one_error_category
-    classes, modules = extension_constants(Namespace)
+    classes, _modules = extension_constants(Namespace)
 
     assert Namespace::Error < StandardError
     classes.each do |error_class|

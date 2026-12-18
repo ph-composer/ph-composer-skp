@@ -665,7 +665,7 @@ class BuildingVersionsWatchersAndRecoveryTest < PhComposerTestCase
   def test_deferred_cleanup_ignores_queued_copy_when_original_gone_or_reided
     seed_versioned_complete_building
     v1 = BV.index(@model).first.entity
-    copy = simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
+    simulate_native_copy(v1, Geom::Transformation.translation([20.0, 0.0, 0.0]))
     @model.entities.erase_entities(v1)
     UI.run_timers
     assert_equal 1, BV.index(@model).length

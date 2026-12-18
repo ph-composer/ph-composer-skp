@@ -304,7 +304,7 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
     target = { "reference" => row.fetch("reference"), "expected_values" => row.fetch("values") }
     completed(invoke("#{Z::FEATURE_ID}.update_field", "field" => "level", "value" => "Upper", "targets" => [target]))
     options = query("#{O::PREFIX}.all")
-    assert_equal ["Building"], options.fetch("building_segments").map { |row| row.dig("values", "name") }
+    assert_equal ["Building"], options.fetch("building_segments").map { |seg| seg.dig("values", "name") }
     refute options.dig("adoption", "required")
     refute O::Adoption.needs_adoption?(request_engine, record(zone_id))
     completed(set_segment([zone_row(zone_id)], "Building"))
@@ -326,7 +326,7 @@ class ZoneSegmentMembershipTest < PhComposerTestCase
     adopt_zone_options
 
     options = query("#{O::PREFIX}.all")
-    assert_equal ["Building"], options.fetch("building_segments").map { |row| row.dig("values", "name") }
+    assert_equal ["Building"], options.fetch("building_segments").map { |seg| seg.dig("values", "name") }
     assert_equal options.dig("building_segments", 0, "id"), options.fetch("default_segment_id")
     adopted = record(copied.fetch("id"))
     assert_nil adopted.fetch("building_segment_id"), "adoption leaves the Zone in no Segment"

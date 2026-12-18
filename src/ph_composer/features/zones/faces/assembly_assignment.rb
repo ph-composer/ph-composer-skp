@@ -105,7 +105,7 @@ module PhComposer
           rows.fetch(:unreadable).include?(id) ? "invalid" : "dangling"
         end
 
-        def findings(request, occurrence, record, index, load_catalog: nil)
+        def findings(request, _occurrence, record, index, load_catalog: nil)
           return [] unless record
 
           id = record["assembly_id"]

@@ -168,15 +168,15 @@ class DuctingScheduleTest < PhComposerTestCase
 
     result = API.query(:context => @context, :name => "ph_composer.mechanical.ventilators.all")
     assert_equal "completed", result.fetch("status"), result.inspect
-    served = result.fetch("value").fetch("records").find { |row| row.fetch("id") == @erv1 }
-    assert_equal [[100], [101]], served.fetch("zones").map { |row| row.fetch("reference").fetch("zone_path") }
+    served = result.fetch("value").fetch("records").find { |item| item.fetch("id") == @erv1 }
+    assert_equal [[100], [101]], served.fetch("zones").map { |item| item.fetch("reference").fetch("zone_path") }
     assert_match(/serves no Zone/, served.fetch("balance").fetch("missing"))
     ids = API.query(:context => @context, :name => "ph_composer.mechanical.serves.ventilator_ids")
     assert_equal [@erv1], ids.fetch("value").fetch("ventilator_ids")
 
     rows = query("schedule.all").fetch("ventilators")
-    codes = rows.to_h do |row|
-      [row.fetch("ventilator_id"), row.fetch("findings").map { |finding| finding.fetch("code") }]
+    codes = rows.to_h do |entry|
+      [entry.fetch("ventilator_id"), entry.fetch("findings").map { |finding| finding.fetch("code") }]
     end
     assert_equal({ @erv1 => ["ducting.run_missing"], @erv2 => [] }, codes)
   end

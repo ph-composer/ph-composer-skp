@@ -222,7 +222,6 @@ class ZoneFaceTest < PhComposerTestCase
     @model.entities << left_group << right_group
     left_zone = make_group_zone(left_group)
     right_zone = make_group_zone(right_group)
-    right_group = zone_entity(right_zone)
     left_face = classify_only_face(left_zone, "Outdoors")
     right_face = classify_only_face(right_zone, "Outdoors")
     params = { "zones" => [left_zone.fetch("reference"), right_zone.fetch("reference")] }
@@ -287,7 +286,6 @@ class ZoneFaceTest < PhComposerTestCase
     @model.entities << left_group << right_group
     left_zone = make_group_zone(left_group)
     right_zone = make_group_zone(right_group)
-    right_group = zone_entity(right_zone)
     classify_only_face(left_zone, "Outdoors")
     classify_only_face(right_zone, "Outdoors")
     invoke("ph_composer.zones.solve_adjacency",

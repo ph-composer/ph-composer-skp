@@ -316,7 +316,7 @@ module PhComposer
       # A Dwelling whose Zones use a Phius rule: its unknown bedrooms or occupants export as 0, and with no Floor Face
       # area its rule loads have nothing to share over and export at 0 per m² (honeybee-ph's Set Residential Program
       # refuses such Rooms; PHX reads the People counts and the devices either way).
-      def dwelling_findings(input, rows)
+      def dwelling_findings(_input, rows)
         groups(rows).flat_map do |_key, group|
           next [] unless group.any? { |row| row.program && rule?(row.program) }
 

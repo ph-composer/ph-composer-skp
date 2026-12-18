@@ -78,7 +78,7 @@ class ExportDestinationApprovalTest < PhComposerTestCase
     row = listed.dig("value", "locations").find { |location| location["id"] == stale }
     assert_equal false, row.fetch("available")
     assert_equal "completed", revoked.fetch("status"), revoked.inspect
-    assert_empty Locations.list.select { |row| row["id"] == stale }
+    assert_empty Locations.list.select { |entry| entry["id"] == stale }
   end
 
   def test_an_agent_asking_to_approve_a_destination_is_told_where_the_user_does_it

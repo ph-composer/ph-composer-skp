@@ -457,7 +457,7 @@ class BuildingVersionsOperationsTest < PhComposerTestCase
     refute_empty solve.dig("value", "pair_ids")
   end
 
-  def box_points(x0, y0, x1, y1, z0, z1)
+  def box_points(x0, y0, x1, y1, z0, _z1)
     [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]].map do |x, y, z|
       Geom::Point3d.new(x * INCHES, y * INCHES, z * INCHES)
     end

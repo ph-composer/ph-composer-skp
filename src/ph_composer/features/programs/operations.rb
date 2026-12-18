@@ -101,7 +101,7 @@ module PhComposer
           return { "id" => request.engine.propose_create(kind, proposal, :values => values) }
         end
 
-        mapping = request.engine.propose_duplicate(kind, [id], proposal) { |values| copy.call(values) }
+        mapping = request.engine.propose_duplicate(kind, [id], proposal) { |entry_values| copy.call(entry_values) }
         { "id" => mapping.fetch(id) }
       end
 
@@ -179,13 +179,13 @@ module PhComposer
 
         if replacement
           engine = request.engine
-          DefinitionLists.read(engine, PROGRAM_KIND, engine.ids(PROGRAM_KIND).sort).first.each do |program|
-            after = remap_schedules(program, id, replacement.fetch("id"))
-            next if after == program
+          DefinitionLists.read(engine, PROGRAM_KIND, engine.ids(PROGRAM_KIND).sort).first.each do |entry|
+            after = remap_schedules(entry, id, replacement.fetch("id"))
+            next if after == entry
 
-            changed = Program::NAMES.reject { |name| after[name] == program[name] }
-            request.engine.propose_update(PROGRAM_KIND, program.fetch("id"), proposal,
-                                          :values => after.slice(*changed), :expected_values => program.slice(*changed))
+            changed = Program::NAMES.reject { |name| after[name] == entry[name] }
+            request.engine.propose_update(PROGRAM_KIND, entry.fetch("id"), proposal,
+                                          :values => after.slice(*changed), :expected_values => entry.slice(*changed))
           end
         end
         request.engine.propose_delete(SCHEDULE_KIND, id, proposal)

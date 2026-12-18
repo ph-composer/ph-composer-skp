@@ -119,7 +119,7 @@ module PhComposer
                               :examples => [{ "provider_id" => "example" }], :approval => REPLACE,
                               :precondition => ->(request) { configured_file(request.params.fetch("provider_id")) }) \
                               do |request|
-          kinds, adapters, formats = kind_adapters(request.registry)
+          _kinds, adapters, formats = kind_adapters(request.registry)
           id = request.params.fetch("provider_id")
           value = replace_path(id, request.approval.path, :adapters => adapters, :formats => formats)
           refresh_sessions

@@ -75,7 +75,7 @@ module PhComposer
 
       # `[this side, other side, other Zone's name]` for a Face in a current Surface pair with a Zone export
       # includes, or nil.
-      def shared_pair(request, face, record, index)
+      def shared_pair(_request, face, record, index)
         return nil unless Zones::Adjacency.state(index.scope, face, record, :index => index) == "current"
 
         other = Zones::Occurrences.resolve_face(index.scope, record.dig("adjacency", "counterpart"), :index => index)

@@ -131,7 +131,7 @@ module PhComposer
         # The surface's height at both ends of one length, read from the triangle under its middle, or the
         # reason there is none. Triangles over one length are one surface only if they agree at both ends and the
         # middle: two planes that cross under the middle are two heights.
-        def lengths_heights(basis, surface, near, u0, u1)
+        def lengths_heights(basis, _surface, near, u0, u1)
           middle = basis.unproject([(u0 + u1) / 2.0, 0.0])
           under = covering(near, middle)
           return :surface_missing if under.empty?

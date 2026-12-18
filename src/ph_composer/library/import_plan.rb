@@ -53,7 +53,7 @@ module PhComposer
         @kinds = kinds
         @provider_kind = provider_kind
         @catalog = kinds.to_h { |kind| [kind.wire_kind, kind.entry.fetch("rows").to_set { |row| row_key(row) }] }
-        @origins = Hash.new { |hash, key| hash[key] = Hash.new { |kinds, kind| kinds[kind] = {} } }
+        @origins = Hash.new { |hash, key| hash[key] = Hash.new { |by_kind, kind| by_kind[kind] = {} } }
         @referrers = []
         seed_from_sources
         @rows = kinds.flat_map { |kind| compare_kind(kind) }

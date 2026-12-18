@@ -44,50 +44,8 @@ module PhComposer
       end
     end
 
-    # One partial overlap, cut on both sides and paired, in a single step.
-    #
-    # Both cuts and every record write live here together because the pair's endpoints only exist once
-    # both Faces have been cut: naming them earlier would name Faces that do not exist yet. A failure
-    # anywhere aborts the whole thing, so a model never holds one side cut and the other whole: a
-    # failed native split aborts the transaction rather than becoming a skip.
-    class SplitAndPairStep
-      attr_reader :affected
-
-      # `catalog` is the one the request prepared against. A cut that removes a Face identity checks
-      # that nothing it knows of still refers to it; it is not part of the descriptor or the digest.
-      def initialize(left:, right:, polygon_m:, pair_id:, catalog:)
-        @left = DeepCopy.call(left).freeze
-        @right = DeepCopy.call(right).freeze
-        @polygon_m = DeepCopy.call(polygon_m).freeze
-        @pair_id = pair_id
-        @catalog = catalog
-        @affected = []
-      end
-
-      def descriptor
-        { "name" => "split_and_pair", "left" => @left, "right" => @right, "polygon_m" => @polygon_m,
-          "pair_id" => @pair_id }
-      end
-
-      # Every id the cut may need, so the preview digest is stable even though which piece keeps
-      # the original id is not known until the host has cut.
-      def temporary_ids
-        [@left, @right].flat_map { |side| side.fetch("fresh_ids") }
-      end
-
-      def apply(model, _slots)
-        # Check both original cut permissions before drawing on either Face.
-        [@left, @right].each do |side|
-          occurrence = Occurrences.resolve_face(model, side.fetch("reference"), :mutable => true)
-          verify_cut_guard!(occurrence, side, !side.fetch("remainder_count").zero?)
-        end
-        sides = [@left, @right].map { |side| cut(model, side) }
-        pair(sides.fetch(0), sides.fetch(1))
-        sides.each { |side| write(side) }
-        check_removed_identities!(model, sides)
-        @affected = sides.flat_map { |side| side.fetch(:affected) }
-      end
-
+    # Shared cut, identity-conservation and Face-write helpers for `SplitAndPairStep` and `PartitionAndPairStep`.
+    module PairStepSupport
       private
 
       # Runs one native cut. A cut the host did not make as planned undoes the whole Solve, so its
@@ -127,6 +85,92 @@ module PhComposer
           engine.check_identity_removal!(Faces::REFERENCE_KIND, id)
         end
       end
+
+      # Non-Surface fields and user_data follow every piece. Declared extension references in a
+      # new piece were remapped during preview; an unchanged Face keeps its original payload.
+      def carried(before, id, side)
+        record = DeepCopy.call(before).merge("id" => id)
+        record["extension_data"] = DeepCopy.call(side.fetch("extension_copies").fetch(id)) if id != before.fetch("id")
+        Faces::Schema.leave_pair!(record)
+        record.delete("boundary_condition") if before["boundary_condition"] == "Surface"
+        Faces::Schema.validate!(record)
+      end
+
+      def record_for(side, wanted)
+        side.fetch(:pieces).find { |piece, _record| piece.persistent_id == wanted.persistent_id }.last
+      end
+
+      # Every piece sits beside the Face that was cut, so it shares that Face's path but for its
+      # own persistent id.
+      def path_to(piece, occurrence)
+        occurrence.path[0...-1] + [piece.persistent_id]
+      end
+
+      def write(side)
+        stamp = Schema.stamp(side.fetch(:occurrence).zone.record)
+        side.fetch(:pieces).each do |piece, record|
+          Faces::FACE_STORE.write(piece.entity, record)
+          STAMP_STORE.write(piece.entity, stamp)
+          change = piece.equal?(side.fetch(:survivor)) ? "split" : "created"
+          side.fetch(:affected) << {
+            "kind" => "face", "id" => record.fetch("id"), "change" => change,
+            "reference" => {
+              "zone_id" => side.fetch(:occurrence).zone.record.fetch("id"),
+              "zone_path" => side.fetch(:occurrence).zone.path.dup,
+              "entity_path" => path_to(piece, side.fetch(:occurrence)), "entity_id" => record.fetch("id")
+            }
+          }
+        end
+      end
+    end
+
+    # One partial overlap, cut on both sides and paired, in a single step.
+    #
+    # Both cuts and every record write live here together because the pair's endpoints only exist once
+    # both Faces have been cut: naming them earlier would name Faces that do not exist yet. A failure
+    # anywhere aborts the whole thing, so a model never holds one side cut and the other whole: a
+    # failed native split aborts the transaction rather than becoming a skip.
+    class SplitAndPairStep
+      include PairStepSupport
+
+      attr_reader :affected
+
+      # `catalog` is the one the request prepared against. A cut that removes a Face identity checks
+      # that nothing it knows of still refers to it; it is not part of the descriptor or the digest.
+      def initialize(left:, right:, polygon_m:, pair_id:, catalog:)
+        @left = DeepCopy.call(left).freeze
+        @right = DeepCopy.call(right).freeze
+        @polygon_m = DeepCopy.call(polygon_m).freeze
+        @pair_id = pair_id
+        @catalog = catalog
+        @affected = []
+      end
+
+      def descriptor
+        { "name" => "split_and_pair", "left" => @left, "right" => @right, "polygon_m" => @polygon_m,
+          "pair_id" => @pair_id }
+      end
+
+      # Every id the cut may need, so the preview digest is stable even though which piece keeps
+      # the original id is not known until the host has cut.
+      def temporary_ids
+        [@left, @right].flat_map { |side| side.fetch("fresh_ids") }
+      end
+
+      def apply(model, _slots)
+        # Check both original cut permissions before drawing on either Face.
+        [@left, @right].each do |side|
+          occurrence = Occurrences.resolve_face(model, side.fetch("reference"), :mutable => true)
+          verify_cut_guard!(occurrence, side, !side.fetch("remainder_count").zero?)
+        end
+        sides = [@left, @right].map { |side| cut(model, side) }
+        pair(sides.fetch(0), sides.fetch(1))
+        sides.each { |side| write(side) }
+        check_removed_identities!(model, sides)
+        @affected = sides.flat_map { |side| side.fetch(:affected) }
+      end
+
+      private
 
       # Cut one Face and work out what each resulting piece is: the shared region, or a remainder.
       def cut(model, side)
@@ -169,16 +213,6 @@ module PhComposer
           :survivor => survivor, :before => before, :affected => [] }
       end
 
-      # Non-Surface fields and user_data follow every piece. Declared extension references in a
-      # new piece were remapped during preview; an unchanged Face keeps its original payload.
-      def carried(before, id, side)
-        record = DeepCopy.call(before).merge("id" => id)
-        record["extension_data"] = DeepCopy.call(side.fetch("extension_copies").fetch(id)) if id != before.fetch("id")
-        Faces::Schema.leave_pair!(record)
-        record.delete("boundary_condition") if before["boundary_condition"] == "Surface"
-        Faces::Schema.validate!(record)
-      end
-
       def pair(left, right)
         [[left, right], [right, left]].each do |side, counterpart|
           record = record_for(side, side.fetch(:shared))
@@ -197,10 +231,6 @@ module PhComposer
                                                    record_for(right, right.fetch(:shared)))
       end
 
-      def record_for(side, wanted)
-        side.fetch(:pieces).find { |piece, _record| piece.persistent_id == wanted.persistent_id }.last
-      end
-
       def endpoint(side)
         occurrence = side.fetch(:occurrence)
         zone = occurrence.zone
@@ -210,34 +240,15 @@ module PhComposer
           "entity_id" => record_for(side, side.fetch(:shared)).fetch("id")
         }
       end
-
-      # Every piece sits beside the Face that was cut, so it shares that Face's path but for its
-      # own persistent id.
-      def path_to(piece, occurrence)
-        occurrence.path[0...-1] + [piece.persistent_id]
-      end
-
-      def write(side)
-        stamp = Schema.stamp(side.fetch(:occurrence).zone.record)
-        side.fetch(:pieces).each do |piece, record|
-          Faces::FACE_STORE.write(piece.entity, record)
-          STAMP_STORE.write(piece.entity, stamp)
-          change = piece.equal?(side.fetch(:survivor)) ? "split" : "created"
-          side.fetch(:affected) << {
-            "kind" => "face", "id" => record.fetch("id"), "change" => change,
-            "reference" => {
-              "zone_id" => side.fetch(:occurrence).zone.record.fetch("id"),
-              "zone_path" => side.fetch(:occurrence).zone.path.dup,
-              "entity_path" => path_to(piece, side.fetch(:occurrence)), "entity_id" => record.fetch("id")
-            }
-          }
-        end
-      end
     end
 
     # A connected set of matches is cut per original Face, then paired only after every native
     # piece has been checked. The proposal has already settled all overlap and sliver decisions.
-    class PartitionAndPairStep < SplitAndPairStep
+    class PartitionAndPairStep
+      include PairStepSupport
+
+      attr_reader :affected
+
       def initialize(faces:, matches:, catalog:)
         @faces = DeepCopy.call(faces).freeze
         @matches = DeepCopy.call(matches).freeze

@@ -64,7 +64,7 @@ module PhComposer
             name = entity.definition.name.to_s if name.empty? && entity.is_a?(Sketchup::ComponentInstance)
             return name unless name.empty?
           end
-          faces = entities.count { |entity| entity.is_a?(Sketchup::Face) }
+          faces = entities.count { |item| item.is_a?(Sketchup::Face) }
           return count(faces, "Face") if faces == entities.length
           return count(entities.length, "Group") if faces.zero? && entities.all?(Sketchup::Group)
 

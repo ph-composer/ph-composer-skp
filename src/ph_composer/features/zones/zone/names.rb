@@ -41,6 +41,7 @@ module PhComposer
 
       class Observer < Sketchup::EntityObserver
         def initialize(state)
+          super()
           @state = state
         end
 

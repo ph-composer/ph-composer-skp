@@ -139,8 +139,8 @@ module PhComposer
 
           loops.concat(simple_loops(loop))
         end
-        loops = loops.map { |loop| corners(loop.map { |index| points[index] }) }
-        nest(loops.reject { |loop| loop.length < 3 })
+        loops = loops.map { |ring| corners(ring.map { |index| points[index] }) }
+        nest(loops.reject { |ring| ring.length < 3 })
       end
 
       # One closed walk, taken off `onward`. Where several stretches leave one point, the walk turns as

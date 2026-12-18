@@ -119,7 +119,7 @@ class EntityMetadataTest < PhComposerTestCase
       face_record = PhComposer::Zones::Faces::FACE_STORE.read(face_entity).merge("extension_data" => stored)
       PhComposer::Zones::Faces::FACE_STORE.write(face_entity, face_record)
       PhComposer::Windows::Units.write(unit_item.entity, unit_item.record.merge("extension_data" => stored))
-      [zone, face, unit].each { |row| assert_equal({ namespace => word }, row.fetch("extension_status"), word) }
+      [zone, face, unit].each { |item| assert_equal({ namespace => word }, item.fetch("extension_status"), word) }
     end
   end
 

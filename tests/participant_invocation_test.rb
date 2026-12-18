@@ -179,7 +179,7 @@ class ParticipantInvocationTest < PhComposerTestCase
   end
 
   def test_a_participant_cannot_change_a_write_it_was_admitted_for
-    install(provider do |request, proposal|
+    install(provider do |_request, proposal|
       kind = +ITEM
       after = { "id" => "pri_Ab12Cd34Ef56", "schema_version" => 1, "label" => "own" }
       proposal.put(kind, :before => nil, :after => after)
