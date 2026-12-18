@@ -60,9 +60,9 @@ module PhComposer
       # @rbs (Sketchup::Entity entity) -> bool
       def self.recorded?: (Sketchup::Entity entity) -> bool
 
-      @readings: Hash[Symbol | Integer, Reading]
-
       @observed: Proc
+
+      @readings: Hash[Symbol | Integer, Reading]
 
       # `observed` answers whether the session observes the collection of a definition's persistent id.
       #

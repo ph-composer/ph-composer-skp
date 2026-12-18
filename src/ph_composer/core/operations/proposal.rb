@@ -6,9 +6,10 @@ module PhComposer
     # One immutable-preview proposal combining record writes with feature-owned SketchUp steps. Steps
     # hold detached paths and values; they resolve live entities again when applied.
     class Proposal
-      # @rbs @scopes: Array[untyped]
-      # @rbs @captures: Hash[untyped, untyped]?
-      # @rbs @commit_checks: Array[Proc]
+      # @rbs!
+      #   @scopes: Array[untyped]
+      #   @captures: Hash[untyped, untyped]?
+      #   @commit_checks: Array[Proc]
 
       attr_reader :record_changes #: Records::ChangeSet
       attr_reader :steps #: Array[untyped]

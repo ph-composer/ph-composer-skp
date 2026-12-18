@@ -29,9 +29,9 @@ module PhComposer
       # The same, as discovery publishes it beside the installed extensions.
       STATUS_MEANINGS: Hash[String, String]
 
-      @validate_stored: untyped
-
       @validate: untyped
+
+      @validate_stored: untyped
 
       attr_reader namespace: String
 

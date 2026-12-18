@@ -24,9 +24,9 @@ module PhComposer
                     | (?seen: Integer, ?restages: Integer, ?keys: Hash[String, String?], ?rows: Hash[String, Hash[String, Hash[String, String]]], ?refusals: Hash[String, CodedError]) -> instance
       end
 
-      @staged: Hash[String, Staged]
-
       @stored: Hash[String, [ Hash[String, Array[Hash[String, String]]], Array[[ String, CodedError ]] ]]
+
+      @staged: Hash[String, Staged]
 
       attr_reader change_set: ChangeSet?
 

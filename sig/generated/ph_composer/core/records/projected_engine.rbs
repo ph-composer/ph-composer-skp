@@ -12,11 +12,11 @@ module PhComposer
     class ProjectedEngine
       @engine: Engine
 
-      @refusal_code: String
+      @change_set: ChangeSet?
 
       @writable_kinds: Array[String]
 
-      @change_set: ChangeSet?
+      @refusal_code: String
 
       # @rbs (Engine engine, ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> void
       def initialize: (Engine engine, ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> void

@@ -32,12 +32,13 @@ module PhComposer
         end
       end
 
-      # @rbs @writes: Array[Write]
-      # @rbs @positions: Hash[[String, String], Integer]
-      # @rbs @kinds: Hash[String, Array[Integer]]
-      # @rbs @restages: Hash[String, Integer]
-      # @rbs @guards: Array[[Array[String], String]]?
-      # @rbs @refusal: StandardError?
+      # @rbs!
+      #   @writes: Array[Write]
+      #   @positions: Hash[[String, String], Integer]
+      #   @kinds: Hash[String, Array[Integer]]
+      #   @restages: Hash[String, Integer]
+      #   @guards: Array[[Array[String], String]]?
+      #   @refusal: StandardError?
 
       attr_reader :refusal #: StandardError?
 

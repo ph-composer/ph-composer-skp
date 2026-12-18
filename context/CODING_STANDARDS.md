@@ -38,8 +38,10 @@ adapters so calculations and validation can be exercised without the host.
   constant/variable annotations (`Layout/LeadingCommentSpace` sets `AllowRBSInlineAnnotation: true`).
   Never place `#` / `#:` inside a single-line parenthesized expression (Ruby parses `#` to end-of-line
   and swallows closing parentheses); assign a typed local variable on its own line (`empty = {} #: ...`)
-  or use `Hash.new` / `Array.new`. After changing pilot annotations, run `make rbs-generate` and commit
-  updated files under `sig/generated/`. `rbs`, `rbs-inline`, and `steep` are dev-only gems; `make test`
+  or use `Hash.new` / `Array.new`. Declare multiple instance-variable types together inside a single
+  `# @rbs!` block (never consecutive `# @rbs @ivar:` lines in one comment block, which share `start_line`
+  and sort non-deterministically across macOS and Linux in `rbs-inline 0.14.0`). After changing pilot
+  annotations, run `make rbs-generate` and commit updated files under `sig/generated/`. `rbs`, `rbs-inline`, and `steep` are dev-only gems; `make test`
   stays Bundler-free and nothing in `sig/` or `Steepfile` enters the shipped RBZ.
 - **`fetch` for a required key, `dig` for an optional path.** `[]` on a shape the code requires
   turns a missing key into a `nil` that surfaces three frames away. One reader for a path every

@@ -37,8 +37,9 @@ module PhComposer
         "unavailable" => "No extension with this namespace is installed; the envelope is preserved as stored."
       }.freeze #: Hash[String, String]
 
-      # @rbs @validate: untyped
-      # @rbs @validate_stored: untyped
+      # @rbs!
+      #   @validate: untyped
+      #   @validate_stored: untyped
 
       attr_reader :namespace #: String
       attr_reader :schema_version #: Integer

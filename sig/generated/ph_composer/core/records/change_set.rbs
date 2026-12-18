@@ -34,8 +34,6 @@ module PhComposer
         def change: () -> String
       end
 
-      @refusal: StandardError?
-
       @writes: Array[Write]
 
       @positions: Hash[[ String, String ], Integer]
@@ -45,6 +43,8 @@ module PhComposer
       @restages: Hash[String, Integer]
 
       @guards: Array[[ Array[String], String ]]?
+
+      @refusal: StandardError?
 
       attr_reader refusal: StandardError?
 

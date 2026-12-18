@@ -6,9 +6,10 @@ module PhComposer
     # The record kinds and extensions installed in this process. The registry publishes into it
     # (shell/registry.rb); the engine reads it and never looks up a kind any other way.
     class Catalog
-      # @rbs @kinds: Hash[String, RecordKind]
-      # @rbs @reference_targets: Hash[String, ReferenceTarget]
-      # @rbs @extensions: Hash[String, Extension]
+      # @rbs!
+      #   @kinds: Hash[String, RecordKind]
+      #   @reference_targets: Hash[String, ReferenceTarget]
+      #   @extensions: Hash[String, Extension]
 
       # @rbs (?kinds: Array[RecordKind], ?extensions: Array[Extension],
       #       ?reference_targets: Array[ReferenceTarget]) -> void

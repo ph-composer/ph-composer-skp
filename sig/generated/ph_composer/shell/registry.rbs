@@ -93,8 +93,6 @@ module PhComposer
     # another extension added (extension.rb, `compose`).
     attr_reader installed_batches: Array[Array[untyped]]
 
-    @dictionaries: Array[String]
-
     @unsubscribers: Array[Proc]
 
     @owners: Hash[String, String]
@@ -146,6 +144,8 @@ module PhComposer
     @subscriptions: Array[untyped]
 
     @installed_batches: Array[Array[untyped]]
+
+    @dictionaries: Array[String]
 
     @current: Registry?
 

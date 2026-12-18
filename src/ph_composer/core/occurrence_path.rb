@@ -30,9 +30,10 @@ module PhComposer
     # the collection. The native result still has to belong to this parent, since a path through
     # shared component storage names an occurrence, not just its leaf's id.
     class Lookup
-      # @rbs @model: Sketchup::Model
-      # @rbs @by_id: Hash[Integer, Sketchup::Entity?]
-      # @rbs @by_collection: Hash[Sketchup::Entities, Hash[Integer, Array[Sketchup::Drawingelement]]]
+      # @rbs!
+      #   @model: Sketchup::Model
+      #   @by_id: Hash[Integer, Sketchup::Entity?]
+      #   @by_collection: Hash[Sketchup::Entities, Hash[Integer, Array[Sketchup::Drawingelement]]]
 
       # @rbs (Sketchup::Model model) -> void
       def initialize(model)

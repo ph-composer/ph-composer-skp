@@ -26,6 +26,9 @@ class RbsSteepPilotTest < PhComposerTestCase
       content = File.read(File.join(ROOT, ruby_rel), :encoding => "UTF-8")
       assert_includes content, "# rbs_inline: enabled", "#{ruby_rel} must opt into rbs-inline"
       assert File.file?(rbs_path), "Missing generated RBS file for #{ruby_rel}: #{rbs_path}"
+      refute_match(/^[ \t]*#[ \t]*@rbs[ \t]+@\S.*\n[ \t]*#[ \t]*@rbs[ \t]+@\S/, content,
+                   "#{ruby_rel} has consecutive `# @rbs @ivar:` lines (non-deterministic sort order in rbs-inline); " \
+                   "use a single `# @rbs!` block or separate them with a blank line")
     end
   end
 

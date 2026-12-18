@@ -66,36 +66,38 @@ module PhComposer
     # another extension added (extension.rb, `compose`).
     attr_reader :installed_batches #: Array[Array[untyped]]
 
-    # @rbs @unsubscribers: Array[Proc]
-    # @rbs @owners: Hash[String, String]
-    # @rbs @features: Hash[String, untyped]
-    # @rbs @queries: Hash[String, untyped]
-    # @rbs @actions: Hash[String, untyped]
-    # @rbs @view_commands: Hash[String, untyped]
-    # @rbs @setup_commands: Hash[String, untyped]
-    # @rbs @file_exports: Hash[String, untyped]
-    # @rbs @record_kinds: Hash[String, Records::RecordKind]
-    # @rbs @reference_targets: Hash[String, Records::ReferenceTarget]
-    # @rbs @extensions: Hash[String, Records::Extension]
-    # @rbs @snapshot_sections: Hash[String, untyped]
-    # @rbs @export_contributors: Hash[String, untyped]
-    # @rbs @reference_retargeters: Hash[String, untyped]
-    # @rbs @transition_contributors: Hash[String, untyped]
-    # @rbs @proposal_participants: Hash[String, untyped]
-    # @rbs @library_providers: Hash[String, untyped]
-    # @rbs @library_kinds: Hash[String, untyped]
-    # @rbs @library_file_formats: Hash[String, untyped]
-    # @rbs @colour_modes: Hash[String, untyped]
-    # @rbs @colour_readouts: Hash[String, untyped]
-    # @rbs @menu_items: Hash[String, untyped]
-    # @rbs @toolbar_items: Hash[String, untyped]
-    # @rbs @codes: Hash[String, untyped]
-    # @rbs @subscriptions: Array[untyped]
-    # @rbs @installed_batches: Array[Array[untyped]]
-    # @rbs @dictionaries: Array[String]
+    # @rbs!
+    #   @unsubscribers: Array[Proc]
+    #   @owners: Hash[String, String]
+    #   @features: Hash[String, untyped]
+    #   @queries: Hash[String, untyped]
+    #   @actions: Hash[String, untyped]
+    #   @view_commands: Hash[String, untyped]
+    #   @setup_commands: Hash[String, untyped]
+    #   @file_exports: Hash[String, untyped]
+    #   @record_kinds: Hash[String, Records::RecordKind]
+    #   @reference_targets: Hash[String, Records::ReferenceTarget]
+    #   @extensions: Hash[String, Records::Extension]
+    #   @snapshot_sections: Hash[String, untyped]
+    #   @export_contributors: Hash[String, untyped]
+    #   @reference_retargeters: Hash[String, untyped]
+    #   @transition_contributors: Hash[String, untyped]
+    #   @proposal_participants: Hash[String, untyped]
+    #   @library_providers: Hash[String, untyped]
+    #   @library_kinds: Hash[String, untyped]
+    #   @library_file_formats: Hash[String, untyped]
+    #   @colour_modes: Hash[String, untyped]
+    #   @colour_readouts: Hash[String, untyped]
+    #   @menu_items: Hash[String, untyped]
+    #   @toolbar_items: Hash[String, untyped]
+    #   @codes: Hash[String, untyped]
+    #   @subscriptions: Array[untyped]
+    #   @installed_batches: Array[Array[untyped]]
+    #   @dictionaries: Array[String]
 
     class << self
       # @rbs @current: Registry?
+
       # @rbs @installing: bool?
 
       # @rbs () -> Registry
@@ -403,8 +405,9 @@ module PhComposer
 
     # Collects one batch's declarations and checks them against each other and the live registry.
     class Staging
-      # @rbs @live: Registry
-      # @rbs @failures: Array[untyped]
+      # @rbs!
+      #   @live: Registry
+      #   @failures: Array[untyped]
 
       attr_reader :declared_features #: Array[untyped]
       attr_reader :declared_queries #: Array[untyped]
@@ -532,8 +535,9 @@ module PhComposer
 
     # The declarations one feature makes. Every name it declares must sit under the feature's id.
     class FeatureScope
-      # @rbs @staging: Staging
-      # @rbs @feature: untyped
+      # @rbs!
+      #   @staging: Staging
+      #   @feature: untyped
 
       attr_reader :id #: String
 

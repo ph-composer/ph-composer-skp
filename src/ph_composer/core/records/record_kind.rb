@@ -18,10 +18,11 @@ module PhComposer
       RESERVED_KEYS = %w[id schema_version user_data extension_data].freeze #: Array[String]
       HOMES = %i[model version].freeze #: Array[Symbol]
 
-      # @rbs @nested_references: Array[Reference]
-      # @rbs @validate: untyped
-      # @rbs @id_pattern: Regexp
-      # @rbs @owner_writes_metadata: bool
+      # @rbs!
+      #   @nested_references: Array[Reference]
+      #   @validate: untyped
+      #   @id_pattern: Regexp
+      #   @owner_writes_metadata: bool
 
       attr_reader :id #: String
       attr_reader :label #: String

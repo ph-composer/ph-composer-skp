@@ -80,8 +80,9 @@ module PhComposer
         end
       end
 
-      # @rbs @observed: Proc
-      # @rbs @readings: Hash[Symbol | Integer, Reading]
+      # @rbs!
+      #   @observed: Proc
+      #   @readings: Hash[Symbol | Integer, Reading]
 
       # `observed` answers whether the session observes the collection of a definition's persistent id.
       #

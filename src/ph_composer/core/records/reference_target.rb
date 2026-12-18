@@ -71,8 +71,9 @@ module PhComposer
     # true (only permitted for `home: :version`), `records:`, `locate:` and `locate_index:` receive `Scope`;
     # otherwise (`scoped: false`, the default) they receive `Sketchup::Model` for extension compatibility.
     class ReferenceTarget
-      # @rbs @resolver: untyped
-      # @rbs @index_builder: untyped
+      # @rbs!
+      #   @resolver: untyped
+      #   @index_builder: untyped
 
       attr_reader :id #: String
       attr_reader :label #: String

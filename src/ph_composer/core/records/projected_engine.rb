@@ -11,10 +11,11 @@ module PhComposer
     # extension payloads. `projected` derives a further projection from the same root engine for the
     # same change set, which is how a participant delegates to a kind owner's callback.
     class ProjectedEngine
-      # @rbs @engine: Engine
-      # @rbs @change_set: ChangeSet?
-      # @rbs @writable_kinds: Array[String]
-      # @rbs @refusal_code: String
+      # @rbs!
+      #   @engine: Engine
+      #   @change_set: ChangeSet?
+      #   @writable_kinds: Array[String]
+      #   @refusal_code: String
 
       # @rbs (Engine engine, ChangeSet? change_set, writable_kinds: Array[String], refusal_code: String) -> void
       def initialize(engine, change_set, writable_kinds:, refusal_code:)

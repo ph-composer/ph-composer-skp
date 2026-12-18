@@ -17,8 +17,9 @@ module PhComposer
     # built for a read or a repair check keeps the random default.
     # rubocop:disable Metrics/ClassLength -- cohesive Engine record boundary; Steep empty-collection annotations add 20 lines
     class Engine
-      # @rbs @catalog: Catalog
-      # @rbs @name_index: NameIndex?
+      # @rbs!
+      #   @catalog: Catalog
+      #   @name_index: NameIndex?
 
       attr_reader :scope #: Scope
       attr_reader :model #: Sketchup::Model

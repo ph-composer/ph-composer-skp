@@ -18,13 +18,13 @@ module PhComposer
 
       HOMES: Array[Symbol]
 
-      @owner_writes_metadata: bool
-
       @nested_references: Array[Reference]
 
       @validate: untyped
 
       @id_pattern: Regexp
+
+      @owner_writes_metadata: bool
 
       attr_reader id: String
 

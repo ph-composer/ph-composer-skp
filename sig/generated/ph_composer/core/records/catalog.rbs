@@ -7,9 +7,9 @@ module PhComposer
     class Catalog
       @kinds: Hash[String, RecordKind]
 
-      @extensions: Hash[String, Extension]
-
       @reference_targets: Hash[String, ReferenceTarget]
+
+      @extensions: Hash[String, Extension]
 
       # @rbs (?kinds: Array[RecordKind], ?extensions: Array[Extension],
       #       ?reference_targets: Array[ReferenceTarget]) -> void

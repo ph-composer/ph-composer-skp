@@ -18,8 +18,9 @@ module PhComposer
         :refusals #: Hash[String, CodedError]
       )
 
-      # @rbs @stored: Hash[String, [Hash[String, Array[Hash[String, String]]], Array[[String, CodedError]]]]
-      # @rbs @staged: Hash[String, Staged]
+      # @rbs!
+      #   @stored: Hash[String, [Hash[String, Array[Hash[String, String]]], Array[[String, CodedError]]]]
+      #   @staged: Hash[String, Staged]
 
       attr_reader :change_set #: ChangeSet?
 

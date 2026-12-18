@@ -7,9 +7,9 @@ module PhComposer
     class Proposal
       @scopes: Array[untyped]
 
-      @commit_checks: Array[Proc]
-
       @captures: Hash[untyped, untyped]?
+
+      @commit_checks: Array[Proc]
 
       attr_reader record_changes: Records::ChangeSet
 
