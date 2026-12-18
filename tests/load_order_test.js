@@ -107,6 +107,49 @@ test("panel manifest enforces non-feature isolation and cross-feature allowlist"
   assert.deepStrictEqual(allowedFeature, []);
 });
 
+test("panel manifest forbids *.pure modules from depending on DOM, UI kit, or host modules", function () {
+  var bad = manifest.checkBoundaries({
+    "features/windows/calc.pure": { dependencies: ["dom", "panel", "library/store", "features/windows/cards.view"] }
+  });
+  assert.strictEqual(bad.length, 4);
+  assert.match(bad[0], /pure module "features\/windows\/calc\.pure"/);
+  assert.match(bad[0], /context\/CODING_STANDARDS\.md/);
+
+  var good = manifest.checkBoundaries({
+    "features/windows/calc.pure": {
+      dependencies: ["fields", "units", "snapshot", "unit_preferences", "features/windows/editor_shared.pure"]
+    }
+  });
+  assert.deepStrictEqual(good, []);
+});
+
+test("eslint strips browser, timer, and sketchup globals from *.pure.js modules", function (t) {
+  var root = path.resolve(__dirname, "..");
+  var eslint = path.join(root, "node_modules", ".bin", "eslint");
+  if (!fs.existsSync(eslint)) {
+    t.skip("eslint is not installed");
+    return;
+  }
+  var probe = [
+    "PhComposerUI.define(\"features/windows/_probe.pure\", [], function () {",
+    "  \"use strict\";",
+    "  return [document, window, setTimeout, sketchup];",
+    "});",
+    ""
+  ].join("\n");
+  var result = childProcess.spawnSync(
+    eslint,
+    ["--stdin", "--stdin-filename", "src/ph_composer/html/features/windows/_probe.pure.js"],
+    { cwd: root, input: probe, encoding: "utf8" }
+  );
+  var output = result.stdout + result.stderr;
+  assert.notStrictEqual(result.status, 0, "expected eslint to reject browser globals in *.pure.js");
+  assert.match(output, /'document' is not defined/);
+  assert.match(output, /'window' is not defined/);
+  assert.match(output, /'setTimeout' is not defined/);
+  assert.match(output, /'sketchup' is not defined/);
+});
+
 test("types/panel-modules.d.ts matches the declared panel module graph", function () {
   var names = Object.keys(manifest.graph(true).definitions).sort();
   var actual = fs.readFileSync(manifest.MODULE_TYPES, "utf8");

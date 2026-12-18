@@ -1,5 +1,6 @@
 /* The Window Type rail's list and the actions that add, duplicate, delete, rename and group types. */
-PhComposerUI.define("features/windows/type_list", ["features/windows/editor_shared", "unit_preferences", "workspace"],
+PhComposerUI.define("features/windows/type_list",
+  ["features/windows/editor_shared.pure", "unit_preferences", "workspace"],
 function (shared, preferences, ui) {
   "use strict";
   var el = ui.element;

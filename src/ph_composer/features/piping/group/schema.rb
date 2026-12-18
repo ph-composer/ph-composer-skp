@@ -34,10 +34,6 @@ module PhComposer
         LINE_GROUP.new_group(id, system_id)
       end
 
-      def piping_group?(entity)
-        entity.is_a?(Sketchup::Group) && STORE.marks?(entity)
-      end
-
       def contents(entity)
         LineGroups.contents(entity)
       end

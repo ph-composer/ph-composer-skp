@@ -5,7 +5,7 @@
  * review is closed by its token, so a newer review is never closed by an older dialog.
  */
 PhComposerUI.define("features/windows/convert_review", ["panel", "request", "snapshot",
-  "features/windows/editor_shared", "workspace"], function (panel, requests, snapshot, shared, ui) {
+  "features/windows/editor_shared.pure", "workspace"], function (panel, requests, snapshot, shared, ui) {
   "use strict";
   var SECTION = shared.PREFIX + "convert_dialog", DIMENSION = shared.WINDOW_DIMENSION, NEW_TYPE = "";
 

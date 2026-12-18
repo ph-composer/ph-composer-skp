@@ -16,6 +16,30 @@ adapters so calculations and validation can be exercised without the host.
 - Python translation reads the detached export contract and produces HBJSON.
 - Downstream exporters read HBJSON and the export options.
 
+### Pure vs host path classifiers
+
+File paths and suffixes advertise pure-vs-host constraints directly in the directory listing so
+both contributors and path-targeted linters see what a file may reference without parsing its body:
+
+- **Ruby (`src/ph_composer/features/<name>/`):** Use idiomatic Ruby paths rather than dot-classifiers.
+  Host-touching files live under `host/*.rb` or use `*_host.rb`, `*_tool.rb`, `*_menu.rb`, or
+  `menu.rb`. Always-pure roles (`reads.rb`, `eligibility.rb`, `codes.rb`, `thermal.rb`, `schema.rb`,
+  `*_pure.rb`, and `pure/*.rb`) are forbidden repo-wide from referencing `Sketchup`, `UI`, or `Geom`.
+  Features opted into `DEFAULT_PURE_FEATURES` in `tools/lint_architecture.rb` (piloted on `shading`)
+  enforce purity across every file outside host-classified paths. `make lint-architecture` enforces
+  these boundaries with actionable errors.
+- **Panel JS (`src/ph_composer/html/`):** Use dot-classifiers: `*.pure.js` (pure domain, math,
+  formatting, and state logic; piloted on `features/windows/editor_shared.pure.js` and
+  `features/zones/checked_faces.pure.js`), `*.view.js` (DOM rendering), `*.section.js` (pane/section
+  registration), `*.dialog.js` (modal/bubble controllers), and `*.host.js` (host-bridge modules
+  touching `window.sketchup`). ESLint (`eslint.config.mjs`) strips all browser, DOM, timer, and
+  `sketchup` globals on `*.pure.js`, and `make panel-manifest-check` forbids `*.pure` modules from
+  depending on DOM/UI/host kit modules or `*.view`/`*.section`/`*.dialog`/`*.host` modules.
+- **Python (`src/ph_composer/python/`):** Excluded from dot-classifiers; Python keeps its existing
+  `*_sections.py` and `contract/*_records.py` package conventions.
+- **Incremental migration:** New features and newly touched slices adopt these classifiers;
+  untouched legacy files remain at their current paths until edited.
+
 ## Ruby
 
 - **Target Ruby 3.2.** SketchUp 2026, the floor, embeds Ruby 3.2.2, and the offline suite runs on it.
@@ -129,8 +153,10 @@ mechanical fragmentation or a golden update.
   Ad-hoc `setTimeout`, `setInterval`, and `requestAnimationFrame` calls are banned in
   `html/features/` outside audited overrides.
 - **Module-graph boundaries.** `make panel-manifest-check` (`tools/panel_manifest.js`) forbids
-  non-feature modules from depending on `features/*` and restricts cross-feature dependencies to
-  the documented `CROSS_FEATURE_ALLOWLIST`.
+  non-feature modules from depending on `features/*`, restricts cross-feature dependencies to
+  the documented `CROSS_FEATURE_ALLOWLIST`, and forbids `*.pure` modules from depending on
+  DOM/UI/host modules. `eslint.config.mjs` strips browser, timer, and `sketchup` globals from
+  `*.pure.js` files.
 - **Incremental static typing (`make typecheck-js`).** `tsconfig.json` runs `tsc --noEmit` in
   `allowJs` mode with `checkJs: false` globally; opted-in panel files add `// @ts-check` at line 1
   and standard JSDoc annotations (never TypeScript syntax in `.js` files, preserving Chromium 137

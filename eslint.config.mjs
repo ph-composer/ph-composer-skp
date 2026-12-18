@@ -164,6 +164,22 @@ export default [
     },
   },
   {
+    // Pure panel modules (`*.pure.js`) may not use browser, DOM, timer, or SketchUp host globals.
+    files: ["src/ph_composer/html/**/*.pure.js"],
+    languageOptions: {
+      globals: {
+        ...Object.fromEntries(Object.keys(BROWSER_GLOBALS).map((name) => [name, "off"])),
+        sketchup: "off",
+        ...PANEL_GLOBALS,
+      },
+    },
+    rules: {
+      ...SHARED_RULES,
+      "no-restricted-syntax": ["error", NO_NODELIST_FOREACH],
+      "no-restricted-properties": ["error", NO_SKETCHUP_PROP, NO_INNER_HTML_PROP],
+    },
+  },
+  {
     // Development pages and scripts that run in the panel's browser, held to the shipped panel's floor.
     files: ["tools/examples/**/*.js", "tools/ui-preview/**/*.js"],
     languageOptions: {

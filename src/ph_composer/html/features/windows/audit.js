@@ -1,5 +1,5 @@
 /* The U-value audit: every Window Type's calculation, term by term. */
-PhComposerUI.define("features/windows/audit", ["units", "features/windows/editor_shared", "workspace"],
+PhComposerUI.define("features/windows/audit", ["units", "features/windows/editor_shared.pure", "workspace"],
   function (units, shared, ui) {
   "use strict";
   var el = ui.element;

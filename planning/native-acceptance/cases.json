@@ -1920,7 +1920,7 @@
         "src/ph_composer/html/features/zones/assembly_assignment.js",
         "src/ph_composer/html/features/zones/attached_zone_assignment.js",
         "src/ph_composer/html/features/zones/attached_zone_fields.js",
-        "src/ph_composer/html/features/zones/checked_faces.js",
+        "src/ph_composer/html/features/zones/checked_faces.pure.js",
         "src/ph_composer/html/features/zones/classify.js",
         "src/ph_composer/html/features/zones/faces_view.js",
         "src/ph_composer/html/features/zones/option_dialog.js",
@@ -5024,7 +5024,7 @@
         "src/ph_composer/features/zones/zone/occurrences.rb",
         "src/ph_composer/features/zones/export.rb",
         "src/ph_composer/features/zones/faces/*",
-        "src/ph_composer/features/shading/preflight.rb"
+        "src/ph_composer/features/shading/host/preflight.rb"
       ],
       "native_control_required": true
     },
@@ -5046,7 +5046,7 @@
       "authority": "planning/archive/phase-05-shading/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/features/shading/colour_modes.rb",
-        "src/ph_composer/features/shading/inventory.rb",
+        "src/ph_composer/features/shading/host/inventory.rb",
         "src/ph_composer/colour_by/*"
       ],
       "native_control_required": true
@@ -5058,7 +5058,7 @@
       "authority": "planning/archive/phase-05-shading/ACCEPTANCE.md",
       "paths": [
         "src/ph_composer/features/shading/export.rb",
-        "src/ph_composer/features/shading/preflight.rb",
+        "src/ph_composer/features/shading/host/preflight.rb",
         "src/ph_composer/features/shading/reads.rb",
         "src/ph_composer/python/ph_composer_translation/shade_sections.py",
         "src/ph_composer/python/ph_composer_translation/contract/shade_records.py",

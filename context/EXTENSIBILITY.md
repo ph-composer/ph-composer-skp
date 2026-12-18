@@ -69,8 +69,11 @@ a lower layer's screen, such as how many Faces use an Assembly, its own panel mo
 them. A feature that both requires another and is required by it is refused at registration.
 `make lint-architecture` (`tools/lint_architecture.rb`, run under `make lint` and pre-commit)
 enforces foundation-vs-feature isolation (`FOUNDATION_DIRECTORIES` may not name feature constants
-outside the `BuildingVersions` core substrate) and verifies that every cross-feature constant
-reference in `features/<name>/` matches an explicit `:requires` entry in `features/<name>/install.rb`.
+outside the `BuildingVersions` core substrate), verifies that every cross-feature constant
+reference in `features/<name>/` matches an explicit `:requires` entry in `features/<name>/install.rb`,
+and enforces pure-vs-host path classifiers (`reads.rb`, `eligibility.rb`, `codes.rb`, `thermal.rb`,
+`schema.rb`, `*_pure.rb`, `pure/`, and `DEFAULT_PURE_FEATURES` outside `host/` and
+`*_host`/`*_tool`/`*_menu`/`menu.rb`).
 
 Built-in features use the same public interfaces available to external contributors. A private
 hook needed by a built-in feature exposes a missing public capability. Fix that contract before
@@ -129,7 +132,9 @@ such as the Installs save, runs the repair once and calls the operations directl
 The panel's files follow the same layers. The UI kit sits at the top of `html/`; the foundation's
 own screens are under `html/sections/` (shell, Colour-by, Export) and `html/library/` (the Library
 pane, its provider sidebar and the library export); each feature's screens are under
-`html/features/<feature>/`, matching the Ruby feature of the same name. A module outside
+`html/features/<feature>/`, matching the Ruby feature of the same name (using dot-classifiers such
+as `*.pure.js`, `*.view.js`, `*.section.js`, `*.dialog.js`, `*.host.js` for new and migrated files;
+e.g. `PhComposerUI.define("features/windows/editor_shared.pure", ...)`). A module outside
 `features/` depends on no feature module and names no feature id (`tests/panel_layout_test.js`).
 
 Drawing dimensions use the kit's `workspace` facade: `ui.dimensionRule` renders a graphic SVG

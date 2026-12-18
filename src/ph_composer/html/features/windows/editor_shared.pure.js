@@ -1,5 +1,5 @@
 /* Authored definitions, canonical thermal results and the unit descriptors shared by Window screens. */
-PhComposerUI.define("features/windows/editor_shared", ["fields", "snapshot", "units"], function (fields, snapshot,
+PhComposerUI.define("features/windows/editor_shared.pure", ["fields", "snapshot", "units"], function (fields, snapshot,
   units) {
   "use strict";
   var PREFIX = "ph_composer.windows.";

@@ -1,5 +1,5 @@
 /* Detached Installs session: products, perimeter assignments and compatible copies commit together. */
-PhComposerUI.define("features/windows/install_editor", ["features/windows/editor_shared", "request", "snapshot",
+PhComposerUI.define("features/windows/install_editor", ["features/windows/editor_shared.pure", "request", "snapshot",
   "unit_field", "units", "fields", "library/sidebar", "features/windows/library", "features/windows/library_stage",
   "workspace"],
   function (shared, request, snapshot, unitFields, units, fields, Sidebar, library, StagedCopy, ui) {

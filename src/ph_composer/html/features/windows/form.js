@@ -1,6 +1,6 @@
 /* Product lifecycle dialogs freeze the authored baseline and use the shared request/form contract. */
 PhComposerUI.define("features/windows/form", ["dom", "record_form", "snapshot", "unit_field",
-  "features/windows/editor_shared", "workspace"], function (dom, RecordForm, snapshot, unitFields, shared, ui) {
+  "features/windows/editor_shared.pure", "workspace"], function (dom, RecordForm, snapshot, unitFields, shared, ui) {
   "use strict";
   function Form(session, send, kind, spec, changed) {
     var self = this; this.kind = kind; this.productSpec = spec; this.fields = {}; this.unitFields = {};

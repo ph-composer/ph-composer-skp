@@ -1,6 +1,6 @@
 /* The three local product inventories share grid editing, lifecycle forms and use-site inspection. */
 PhComposerUI.define("features/windows/inventory", ["panel", "inventory", "inventory_forms", "features/windows/form",
-  "features/windows/editor_shared", "fields", "request", "snapshot", "unit_field", "library/sidebar",
+  "features/windows/editor_shared.pure", "fields", "request", "snapshot", "unit_field", "library/sidebar",
   "features/windows/library", "units", "workspace"],
 function (panel, inventories, forms, Form, shared, fields, request, snapshot, unitFields, Sidebar, library, units, ui) {
   "use strict";

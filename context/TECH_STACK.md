@@ -676,7 +676,9 @@ snapshot reads go through `snapshot.js`, and unit descriptors for stored fields 
 record table and inventory controls (`table.js`, `table.css`, `view_controls.js`) are shared
 panel components. The owning screen handles inline drafts.
 
-The panel targets Chromium 137 and ES2025 syntax. ESLint checks the syntax and the declared globals.
+The panel targets Chromium 137 and ES2025 syntax. ESLint checks the syntax and the declared globals
+(stripping browser, DOM, timer, and `sketchup` globals on `*.pure.js`), while `make panel-manifest-check`
+forbids `*.pure` modules from depending on DOM/UI/host modules.
 `tsconfig.json` and `types/` (`types/panel-contracts.d.ts` and the manifest-generated
 `types/panel-modules.d.ts`) provide dev-only `tsc --noEmit` checking (`make typecheck-js`) over
 opted-in `// @ts-check` panel files and the Ruby-to-JS message boundary; nothing under `types/` or

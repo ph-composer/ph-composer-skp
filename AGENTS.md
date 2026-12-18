@@ -28,6 +28,11 @@ Shipping code lives in `src/ph_composer/`. Development tools live in `tools/`. U
 `PhComposer` in Ruby and `ph_composer` for machine identifiers. Use [project terms](context/UBIQUITOUS_LANGUAGE.md)
 in code, schemas and UI text.
 
+Path classifiers (see [coding standards](context/CODING_STANDARDS.md#pure-vs-host-path-classifiers)):
+- Ruby features: `reads.rb`, `eligibility.rb`, `codes.rb`, `thermal.rb`, `schema.rb`, `*_pure.rb`, `pure/` (plus all non-host files in `DEFAULT_PURE_FEATURES`) are pure (no `Sketchup`/`UI`/`Geom`); host adapters live in `host/*.rb`, `*_host.rb`, `*_tool.rb`, `*_menu.rb`, or `menu.rb`.
+- Panel JS: `*.pure.js` forbids browser/DOM/timer/`sketchup` globals and UI dependencies; new/migrated UI modules use `*.view.js`, `*.section.js`, `*.dialog.js`, `*.host.js`.
+- Python: keeps existing `*_sections.py` / `contract/*_records.py` conventions (no dot-classifiers).
+
 ## Apply the repository contracts
 
 - Put model state and domain calculations in Ruby. JavaScript formats results and routes UI

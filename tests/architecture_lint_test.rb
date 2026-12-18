@@ -152,6 +152,45 @@ class ArchitectureLintTest < PhComposerTestCase
     end
   end
 
+  def test_pure_host_boundary_enforces_always_pure_roles_and_default_pure_features
+    with_synthetic_tree do |root|
+      write(root, "src/ph_composer/features/zones/reads.rb", <<~RUBY)
+        # frozen_string_literal: true
+        # Sketchup::Face in comment is ignored.
+        "UI.messagebox"
+        Sketchup::Face
+      RUBY
+      write(root, "src/ph_composer/features/zones/eligibility.rb", "UI.messagebox('x')\n")
+      write(root, "src/ph_composer/features/zones/codes.rb", "Geom::Point3d\n")
+      write(root, "src/ph_composer/features/zones/thermal.rb", "::Sketchup.active_model\n")
+      write(root, "src/ph_composer/features/zones/schema.rb", "Sketchup::Group\n")
+      write(root, "src/ph_composer/features/zones/helper_pure.rb", "UI::Toolbar\n")
+      write(root, "src/ph_composer/features/zones/pure/calc.rb", "Geom::Vector3d\n")
+      write(root, "src/ph_composer/features/zones/legacy_plain.rb", "Sketchup::Face\n")
+      write(root, "src/ph_composer/features/zones/safe_names.rb", "Foo::UI\n:Sketchup\n")
+      write(root, "src/ph_composer/features/shading/bad_plain.rb", "Sketchup::Face\n")
+      write(root, "src/ph_composer/features/shading/host/ok.rb", "Sketchup::Face\n")
+      write(root, "src/ph_composer/features/shading/ok_host.rb", "UI.messagebox('ok')\n")
+      write(root, "src/ph_composer/features/shading/ok_tool.rb", "Geom::Point3d\n")
+      write(root, "src/ph_composer/features/shading/ok_menu.rb", "UI::Command\n")
+      write(root, "src/ph_composer/features/shading/declarations/menu.rb", "Sketchup.status_text = 'ok'\n")
+
+      findings = ArchitectureLint.scan(root).select { |finding| finding.check == "pure-host-boundary" }
+      flagged = findings.map(&:file).sort
+      assert_equal %w[
+        src/ph_composer/features/shading/bad_plain.rb
+        src/ph_composer/features/zones/codes.rb
+        src/ph_composer/features/zones/eligibility.rb
+        src/ph_composer/features/zones/helper_pure.rb
+        src/ph_composer/features/zones/pure/calc.rb
+        src/ph_composer/features/zones/reads.rb
+        src/ph_composer/features/zones/schema.rb
+        src/ph_composer/features/zones/thermal.rb
+      ], flagged
+      assert_includes findings.first.message, "context/CODING_STANDARDS.md"
+    end
+  end
+
   private
 
   def with_synthetic_tree
