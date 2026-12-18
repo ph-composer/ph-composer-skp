@@ -40,6 +40,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   var pendingPreferences = {};
   /** @type {string | null | undefined} */
   var lastRenderedSession;
+  /** @type {PanelRequestResultPayload | null} */
+  var lastRenderedActionResult = null;
+  /** @type {Record<string, string>} */
+  var actionPanes = Object.create(null);
+  var MAX_ACTION_PANES = 64;
+  var actionPanesOverflowed = false;
   /** @type {Record<string, boolean>} */
   var mountedPanes = Object.create(null);
   /** @type {PanelFloatingNoticeElement | null} */
@@ -142,6 +148,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     /** @type {PanelState} */
     var next = Object.assign({}, payload, { ui: copy(previous.ui) });
     if (previous.session !== next.session) {
+      actionPanes = Object.create(null);
+      actionPanesOverflowed = false;
       next.ui.actionResult = null;
       next.ui.viewResults = {};
       next.ui.setupResults = {};
@@ -721,7 +729,19 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     renderNoModel();
     if (state.session !== null) {
       var sessionChanged = state.session !== lastRenderedSession;
-      var renderAll = unanswered.length > 0;
+      var actionResult = state.ui.actionResult;
+      var actionResultChanged = actionResult !== lastRenderedActionResult;
+      var forceAll = unanswered.length > 0;
+      /** @type {string | undefined} */
+      var actionOwnerPane;
+      if (actionResultChanged && actionResult && typeof actionResult.request_id === "string") {
+        if (Object.prototype.hasOwnProperty.call(actionPanes, actionResult.request_id)) {
+          actionOwnerPane = actionPanes[actionResult.request_id];
+          delete actionPanes[actionResult.request_id];
+        } else if (actionPanesOverflowed) {
+          forceAll = true;
+        }
+      }
       var activeTab = state.ui.activeTab;
       /** @type {Record<string, boolean>} */
       var renderedPanes = Object.create(null);
@@ -730,8 +750,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       sections.forEach(function (entry) {
         var existing = document.querySelector("[data-section='" + entry.name + "']");
         var isPane = existing ? insidePane(existing) : true;
-        var shouldRender = !isPane || entry.pane === activeTab || renderAll ||
-          (sessionChanged && Boolean(mountedPanes[entry.pane]));
+        var shouldRender = !isPane || entry.pane === activeTab || forceAll ||
+          entry.pane === actionOwnerPane || (sessionChanged && Boolean(mountedPanes[entry.pane]));
         if (!shouldRender) return;
         renderSection(entry);
         if (isPane) {
@@ -741,9 +761,11 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
       });
       mountedPanes = nextMounted;
       lastRenderedSession = state.session;
+      lastRenderedActionResult = actionResult;
       showInspectors(renderedPanes);
     } else if (state.ui.noModel) {
       lastRenderedSession = null;
+      lastRenderedActionResult = null;
       sections.filter(function (entry) { return entry.withoutModel; }).forEach(renderSection);
     }
     renderRecovery();
@@ -960,7 +982,18 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   function send(type, payload) {
     /** @type {Record<string, any>} */
     var message = copy(payload || {});
-    if (type === "action.invoke" && message.expected_revision === undefined) message.expected_revision = state.revision;
+    if (type === "action.invoke") {
+      if (message.expected_revision === undefined) message.expected_revision = state.revision;
+      if (typeof message.request_id === "string" && message.request_id) {
+        var tracked = Object.keys(actionPanes);
+        if (tracked.length >= MAX_ACTION_PANES &&
+            !Object.prototype.hasOwnProperty.call(actionPanes, message.request_id)) {
+          delete actionPanes[tracked[0]];
+          actionPanesOverflowed = true;
+        }
+        actionPanes[message.request_id] = state.ui.activeTab;
+      }
+    }
     if (window.sketchup && window.sketchup.ph_composer_message) {
       window.sketchup.ph_composer_message(JSON.stringify({ type: type, payload: message }));
     }
