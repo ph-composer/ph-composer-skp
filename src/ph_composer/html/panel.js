@@ -17,7 +17,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /**
    * @type {Array<{
-   *   name: string, render: (root: HTMLElement, state: PanelState, send: PanelLooseSendFn) => void,
+   *   name: string, render: (root: HTMLElement, state: PanelState, send: PanelSendFn) => void,
    *   pane: string, region: string, when?: (state: PanelState) => boolean | "hold", tier?: string,
    *   order: number, onNavigate?: (root: HTMLElement, intent: Record<string, any>) => void,
    *   withoutModel: boolean, registered: number
@@ -287,7 +287,8 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   function helpFor(outcome) {
     var incident = outcome.detail && outcome.detail.incident;
     if (typeof incident !== "string") return null;
-    return { label: "Get help", run: function () { send("panel.support", { incident: incident }); } };
+    var ref = incident;
+    return { label: "Get help", run: function () { send("panel.support", { incident: ref }); } };
   }
 
   /* A viewport-state command changes what the host shows and never the Model, so a refusal is a warning
@@ -814,7 +815,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
 
   /**
    * @param {string} name
-   * @param {(root: HTMLElement, state: PanelState, send: PanelLooseSendFn) => void} renderFunction
+   * @param {(root: HTMLElement, state: PanelState, send: PanelSendFn) => void} renderFunction
    * @param {PanelSectionOptions=} options
    */
   function section(name, renderFunction, options) {
@@ -867,7 +868,7 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
     var name = key === "dimension_format" ? key + "." + details.scope + "." + details.system :
       key === "table_view" ? key + "." + details.scope : key;
     var requestId = "preferences:" + String(preferenceSequence += 1);
-    /** @type {Record<string, any>} */
+    /** @type {PanelInboundMessages["preferences.set"]} */
     var payload = { request_id: requestId, key: key, value: value };
     if (key === "dimension_format") {
       payload.scope = details.scope;
@@ -898,10 +899,12 @@ PhComposerUI.define("panel", ["unit_preferences", "workspace", "table_views", "r
   /* The one route to the host. An action names the shown session and, unless the caller gives one, the
      revision this page last rendered. */
   /**
-   * @param {string} type
-   * @param {Record<string, any>=} payload
+   * @template {keyof PanelInboundMessages} K
+   * @param {K} type
+   * @param {PanelInboundMessages[K]} payload
    */
   function send(type, payload) {
+    /** @type {Record<string, any>} */
     var message = copy(payload || {});
     if (type === "action.invoke" && message.expected_revision === undefined) message.expected_revision = state.revision;
     if (window.sketchup && window.sketchup.ph_composer_message) {

@@ -49,9 +49,9 @@ PhComposerUI.define("request", [], function () {
     /**
      * @this {PanelRequestChannel}
      * @param {string | null} session
-     * @param {PanelLooseSendFn} send
+     * @param {PanelSendFn} send
      * @param {string} label
-     * @param {string=} message
+     * @param {PanelRequestMessage=} message
      */
     function Channel(session, send, label, message) {
     this.session = session; this.transport = send; this.label = label;
@@ -71,7 +71,7 @@ PhComposerUI.define("request", [], function () {
       /** @type {PanelRequestResultPayload | null} */
       this.abandoned = null;
     }
-    /** @type {new (s: string | null, tx: PanelLooseSendFn, l: string, m?: string) => PanelRequestChannel} */
+    /** @type {new (s: string | null, tx: PanelSendFn, l: string, m?: PanelRequestMessage) => PanelRequestChannel} */
     var TypedChannel = /** @type {any} */ (Channel);
     return TypedChannel;
   })();
@@ -80,12 +80,18 @@ PhComposerUI.define("request", [], function () {
     return this.session + ":" + (label || this.label) + ":" + (++sequence);
   };
   /**
+   * @this {PanelRequestChannel}
    * @param {string} id
    * @param {string} action
    * @param {Record<string, any>=} params
    */
   Channel.prototype.dispatch = function (id, action, params) {
-    this.transport(this.message, { request_id: id, session: this.session, name: action, params: params || {} });
+    var payload = { request_id: id, session: this.session, name: action, params: params || {} };
+    if (this.message === "action.invoke") this.transport("action.invoke", payload);
+    else if (this.message === "view.invoke") this.transport("view.invoke", payload);
+    else if (this.message === "query.invoke") this.transport("query.invoke", payload);
+    else if (this.message === "setup.invoke") this.transport("setup.invoke", payload);
+    else this.transport("file_export.invoke", payload);
     return id;
   };
   /**

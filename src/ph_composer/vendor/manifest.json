@@ -876,9 +876,9 @@
       "sha256": "d13884a436faec8c0e461b0598043b09d5af4a47147a0a48a867a99874085f39"
     },
     "html/panel.js": {
-      "bytes": 54096,
+      "bytes": 54208,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "6767f7b022c540d42962b7846aec54f272f88dcc4e31191673864d344401ac3c"
+      "sha256": "98ad8b12aa41eb25901f49ccdf023a995cae8b0a610ad99c36e7dc4a6816293b"
     },
     "html/pill_row.js": {
       "bytes": 2839,
@@ -886,9 +886,9 @@
       "sha256": "a47dac893d445a470820e4ce65f06824170eedab269bdd62947173e519a2d49e"
     },
     "html/record_edits.js": {
-      "bytes": 22160,
+      "bytes": 22141,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "defdaccd13fb4d09761fd762c0ad57f33a7885e9dae6bf47c178ca691e542b5b"
+      "sha256": "532499892f7f82595b7e7f47def2d660aa4b95e5d4380964263ae67c00138b00"
     },
     "html/record_form.js": {
       "bytes": 4728,
@@ -896,9 +896,9 @@
       "sha256": "fc7facc916fb3162fc3bd3ca144fa38248e51b39c6ee93b4c6a9a44582d56c3c"
     },
     "html/request.js": {
-      "bytes": 9721,
+      "bytes": 10153,
       "mime": "text/javascript; charset=utf-8",
-      "sha256": "fcbef0a4d9e21384b68732a71b77227229b39e28b611c537dfe3d0cea7499261"
+      "sha256": "71961d3adf296023e01896b43878d191f490ed7ee1098d2d53f1e9626c4ac4ac"
     },
     "html/runtime/index.html": {
       "bytes": 977,

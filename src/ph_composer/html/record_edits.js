@@ -21,7 +21,7 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
       /**
        * @this {PanelRecordEditsController}
        * @param {string | null} session
-       * @param {PanelLooseSendFn} send
+       * @param {PanelSendFn} send
        * @param {((message: string) => void) | null | undefined} notice
        * @param {PanelRecordEditsOptions} options
        */
@@ -76,6 +76,7 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
       }
       /** @type {PhComposerUITypedModules["record_edits"]} */
       var TypedController = /** @type {any} */ (Controller);
+      TypedController.normalizationError = normalizationError;
       return TypedController;
     })();
     /**
@@ -153,7 +154,6 @@ PhComposerUI.define("record_edits", ["request", "snapshot", "unit_preferences", 
       }
       return this.numericFields.indexOf(field) >= 0 ? (text === "" ? null : Number(text)) : text;
     };
-    /** @type {any} */ (Controller).normalizationError = normalizationError;
     /** @param {any} value */
     function normalizationError(value) {
       return value && typeof value === "object" && value.ok === false ? value.message : "";

@@ -321,12 +321,17 @@ interface PanelState {
   ui: PanelUIState;
 }
 
+type PanelRequestMessage =
+  | "action.invoke"
+  | "view.invoke"
+  | "query.invoke"
+  | "setup.invoke"
+  | "file_export.invoke";
+
 type PanelSendFn = <K extends keyof PanelInboundMessages>(
   type: K,
   payload: PanelInboundMessages[K]
 ) => void;
-
-type PanelLooseSendFn = (type: string, payload: Record<string, any>) => void;
 
 interface PanelRecord {
   id: string;
@@ -352,9 +357,9 @@ interface PanelRequestHandlers {
 
 interface PanelRequestChannel {
   session: string | null;
-  transport: PanelLooseSendFn;
+  transport: PanelSendFn;
   label: string;
-  message: string;
+  message: PanelRequestMessage;
   slot: keyof PanelUIState;
   keyed: boolean;
   pending: string | null;
@@ -722,7 +727,7 @@ interface PhComposerUITypedModules {
     unhosted(): string[];
   };
   feedback: {
-    FeedbackDialog: new (send: PanelLooseSendFn) => {
+    FeedbackDialog: new (send: PanelSendFn) => {
       dialog: PanelDialogElement;
       open(tab: string, incident?: string | null, label?: string): void;
       context(payload: PanelOutboundMessages["feedback.context"]): void;
@@ -774,9 +779,9 @@ interface PhComposerUITypedModules {
   request: {
     channel(
       session: string | null,
-      send: PanelLooseSendFn,
+      send: PanelSendFn,
       label: string,
-      message?: string
+      message?: PanelRequestMessage
     ): PanelRequestChannel;
     RECOVERY_MS: number;
     onUnconfirmed(listener: (channel: PanelRequestChannel) => void): () => void;
@@ -861,15 +866,18 @@ interface PhComposerUITypedModules {
     orientNarrow(root: HTMLElement): void;
     STICKY_WIDTHS: Record<string, number>;
   };
-  record_edits: new (
-    session: string | null,
-    send: PanelLooseSendFn,
-    notice: ((message: string) => void) | null | undefined,
-    options: PanelRecordEditsOptions
-  ) => PanelRecordEditsController;
+  record_edits: {
+    new (
+      session: string | null,
+      send: PanelSendFn,
+      notice: ((message: string) => void) | null | undefined,
+      options: PanelRecordEditsOptions
+    ): PanelRecordEditsController;
+    normalizationError(value: any): string;
+  };
   panel: {
     receive(envelope: PanelOutboundEnvelope): void;
-    section(name: string, renderFunction: (root: HTMLElement, state: PanelState, send: PanelLooseSendFn) => void,
+    section(name: string, renderFunction: (root: HTMLElement, state: PanelState, send: PanelSendFn) => void,
       options?: PanelSectionOptions): void;
     region(paneName: string, name: string): HTMLElement;
     inspectorHeld(paneName: string): boolean;
@@ -878,7 +886,7 @@ interface PhComposerUITypedModules {
     showTab(name: string): void;
     navigate(name: string, intent?: Record<string, any>): boolean;
     openFeedback(incident?: string | null): void;
-    send: PanelLooseSendFn;
+    send: PanelSendFn;
     setPreference(key: string, value: string, extra?: { scope?: string; system?: string }): string;
     repaint(): void;
     notify(message: string, tone?: string, action?: PanelNoticeAction | null): void;

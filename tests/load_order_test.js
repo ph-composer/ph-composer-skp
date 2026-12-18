@@ -146,6 +146,36 @@ test("tsc rejects swapped PhComposerUI.define dependency order and bad payload t
     var result = childProcess.spawnSync(tsc, ["-p", tsconfig, "--noEmit"], { encoding: "utf8" });
     assert.notStrictEqual(result.status, 0, "expected tsc to reject swapped PhComposerUI.define dependencies");
     assert.match(result.stdout + result.stderr, /Property 'channel' does not exist/);
+
+    var contractProbe = path.join(tempDir, "contract_probe.js");
+    var contractConfig = path.join(tempDir, "contract_tsconfig.json");
+    fs.writeFileSync(contractProbe, [
+      "// @ts-check",
+      "PhComposerUI.define(\"sections/overview\", [\"panel\", \"record_edits\"], function (panel, RecordEdits) {",
+      "  panel.send(\"panel.typo\", {});",
+      "  panel.send(\"panel.support\", {});",
+      "  var msg = RecordEdits.normalizationError({ ok: false, message: \"bad\" });",
+      "  return { msg: msg };",
+      "});",
+      ""
+    ].join("\n"));
+    fs.writeFileSync(contractConfig, JSON.stringify({
+      compilerOptions: {
+        target: "ES2024", lib: ["ES2024", "DOM", "DOM.Iterable"],
+        allowJs: true, checkJs: false, noEmit: true, strict: true, skipLibCheck: true
+      },
+      files: [
+        path.join(root, "types", "panel-contracts.d.ts"),
+        path.join(root, "types", "panel-modules.d.ts"),
+        contractProbe
+      ]
+    }));
+    var contractResult = childProcess.spawnSync(tsc, ["-p", contractConfig, "--noEmit"], { encoding: "utf8" });
+    var output = contractResult.stdout + contractResult.stderr;
+    assert.notStrictEqual(contractResult.status, 0, "expected tsc to reject invalid panel.send calls");
+    assert.match(output, /"panel\.typo"/);
+    assert.match(output, /incident/);
+    assert.doesNotMatch(output, /normalizationError/);
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
