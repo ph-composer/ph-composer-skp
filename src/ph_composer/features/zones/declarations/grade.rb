@@ -91,14 +91,16 @@ module PhComposer
       end
 
       # Counted from the selection: SketchUp selects nothing outside the open context
-      # (context/SKETCHUP_HOST_BEHAVIOR.md).
+      # (context/SKETCHUP_HOST_BEHAVIOR.md). A wall whose Face reference does not resolve (for example,
+      # a duplicate Face id) is counted in `unresolved`, not `not_selected`.
       def select_ground(request)
         walls = Grade::Plan.read(request, request.params).outcomes.flat_map { |outcome| outcome.wall.faces }
         ground = walls.select { |wall| wall.boundary == "Ground" }.uniq(&:key)
         found = Faces::Locate.select(request.session, ground.map(&:reference))
         selection = request.session.model.selection
         selected = found.count { |face| selection.include?(face.entity) }
-        { "selected" => selected, "not_selected" => ground.length - selected }
+        { "selected" => selected, "not_selected" => found.length - selected,
+          "unresolved" => ground.length - found.length }
       end
     end
   end

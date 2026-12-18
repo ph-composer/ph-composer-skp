@@ -329,7 +329,8 @@ Outdoors and Ground wall the grade crosses, in one Undo step.
    `ph_composer.zones.grade.show` draws the grade line in the viewport for the same params, solid where it cuts and
    dashed on a wall left whole, and `grade.hide` clears it; any change to the Model clears it too. After a split,
    `ph_composer.zones.grade.select_ground` selects every Ground wall, ready for an Assembly. Send it the grade and
-   Zones alone; `not_selected` counts walls outside the Group open for editing.
+   Zones alone; `not_selected` counts resolved walls outside the Group open for editing, and `unresolved` counts
+   walls whose Face reference did not resolve (for example, a duplicate Face or Zone id).
 
 ### Building Segment membership
 

@@ -18,7 +18,7 @@ module PhComposer
   # never live SketchUp objects.
   module API
     MAJOR = 1
-    MINOR = 173
+    MINOR = 174
     # One line per shape change under this major, newest last (context/CONTRACTS.md, "Public
     # interface"); the generated reference lists them.
     CHANGES = [
@@ -1025,7 +1025,10 @@ module PhComposer
         "change" => "ph_composer.piping.pipes.assign and pipe_tool.choose take optional tap_name on twig pipes, " \
                     "ph_composer.piping.pipes.set_tap sets or clears tap_name on explicit twig Edges, named twigs " \
                     "and sole-twig branches take the tap name (with T on the twig), and conflicting edge names in " \
-                    "one twig emit piping.tap_name_mixed." }
+                    "one twig emit piping.tap_name_mixed." },
+      { "minor" => 174, "date" => "2026-12-18",
+        "change" => "ph_composer.zones.grade.select_ground counts walls whose Face reference did not resolve " \
+                    "in unresolved, apart from not_selected." }
     ].freeze
     # A mutation's `request` envelope.
     REQUEST_SCHEMA = {

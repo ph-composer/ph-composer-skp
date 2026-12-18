@@ -300,11 +300,20 @@ function (ui, requests, unitField, fields, units) {
     this.selecting = null;
     var value = result.outcome.status === "completed" && result.outcome.value;
     if (!value) return;
-    if (value.not_selected) {
-      this.notice("Selected " + value.selected + " of " + (value.selected + value.not_selected) +
-        " Ground walls. SketchUp selects only in the Group open for editing.", "warning");
-    } else if (!value.selected) {
+    var notSelected = value.not_selected || 0, unresolved = value.unresolved || 0;
+    var total = value.selected + notSelected + unresolved;
+    if (!total) {
       this.notice("There are no Ground walls in these Zones.", "warning");
+    } else if (notSelected && unresolved) {
+      this.notice("Selected " + value.selected + " of " + plural(total, "Ground wall", "Ground walls") + ". " +
+        notSelected + (notSelected === 1 ? " is" : " are") + " outside the Group open for editing, and " +
+        unresolved + " could not be resolved (duplicate Face or Zone id).", "warning");
+    } else if (notSelected) {
+      this.notice("Selected " + value.selected + " of " + plural(total, "Ground wall", "Ground walls") +
+        ". SketchUp selects only in the Group open for editing.", "warning");
+    } else if (unresolved) {
+      this.notice("Selected " + value.selected + " of " + plural(total, "Ground wall", "Ground walls") + ". " +
+        unresolved + " could not be resolved (duplicate Face or Zone id).", "warning");
     }
   };
 

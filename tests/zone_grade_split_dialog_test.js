@@ -365,22 +365,47 @@ test("after a split that left out a wall, Select Ground walls reads the grade al
     // The piece left out is joined into its wall, so the split's exemptions no longer name anything.
     d.notices[0].action.run();
     assert.deepStrictEqual(plain(d.last(PREFIX + "select_ground").params), { grade: { height_m: 1 }, zones: zones });
-    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 0 } });
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 0, unresolved: 0 } });
     assert.strictEqual(d.notices.length, 1, "every Ground wall selected says nothing more");
 
     d.notices[0].action.run();
-    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 2 } });
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 2, unresolved: 0 } });
     assert.deepStrictEqual([d.notices[1].message, d.notices[1].tone], ["Selected 3 of 5 Ground walls. SketchUp " +
       "selects only in the Group open for editing.", "warning"]);
 
     d.notices[0].action.run();
-    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 0, not_selected: 0 } });
-    assert.deepStrictEqual([d.notices[2].message, d.notices[2].tone],
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 3, not_selected: 0, unresolved: 2 } });
+    assert.deepStrictEqual([d.notices[2].message, d.notices[2].tone], ["Selected 3 of 5 Ground walls. 2 could not " +
+      "be resolved (duplicate Face or Zone id).", "warning"]);
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 0, not_selected: 0, unresolved: 2 } });
+    assert.deepStrictEqual([d.notices[3].message, d.notices[3].tone], ["Selected 0 of 2 Ground walls. 2 could not " +
+      "be resolved (duplicate Face or Zone id).", "warning"]);
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 0, not_selected: 0, unresolved: 1 } });
+    assert.deepStrictEqual([d.notices[4].message, d.notices[4].tone], ["Selected 0 of 1 Ground wall. 1 could not " +
+      "be resolved (duplicate Face or Zone id).", "warning"]);
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 2, not_selected: 1, unresolved: 1 } });
+    assert.deepStrictEqual([d.notices[5].message, d.notices[5].tone], ["Selected 2 of 4 Ground walls. 1 is outside " +
+      "the Group open for editing, and 1 could not be resolved (duplicate Face or Zone id).", "warning"]);
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 4, not_selected: 3, unresolved: 2 } });
+    assert.deepStrictEqual([d.notices[6].message, d.notices[6].tone], ["Selected 4 of 9 Ground walls. 3 are outside " +
+      "the Group open for editing, and 2 could not be resolved (duplicate Face or Zone id).", "warning"]);
+
+    d.notices[0].action.run();
+    d.viewed(PREFIX + "select_ground", { status: "completed", value: { selected: 0, not_selected: 0, unresolved: 0 } });
+    assert.deepStrictEqual([d.notices[7].message, d.notices[7].tone],
       ["There are no Ground walls in these Zones.", "warning"]);
 
     d.notices[0].action.run();
     d.viewed(PREFIX + "select_ground", { status: "refused", code: "grade.surface_invalid", message: "Gone." });
-    assert.strictEqual(d.notices.length, 3, "the panel says why a view command was refused");
+    assert.strictEqual(d.notices.length, 8, "the panel says why a view command was refused");
   });
 
 test("a revision change reads the saved grade again without replacing what the user typed", function () {
