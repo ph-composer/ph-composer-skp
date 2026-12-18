@@ -48,7 +48,7 @@ function (ui, requests, unitField, fields, units) {
     var self = this;
     this.zones = zones || []; this.total = total; this.revision = this.currentRevision;
     this.kind = "height"; this.height = null; this.surface = []; this.surfaceLabel = null; this.missing = false;
-    this.saved = null; this.loaded = false; this.exempt = []; this.include = []; this.plan = null;
+    this.saved = null; this.savedError = ""; this.loaded = false; this.exempt = []; this.include = []; this.plan = null;
     this.problem = ""; this.message = "";
     this.asked = {};
     this.dialog = ui.formDialog("phc-grade-split-dialog", function () { self.close(); });
@@ -158,6 +158,7 @@ function (ui, requests, unitField, fields, units) {
     var params = this.params();
     if (!params || !this.dialog) return;
     this.reading = null;
+    if (!this.saved && !this.asked.get) this.asked.get = this.reads.send(PREFIX + "get", {});
     this.page(params, null);
     this.viewport.send(PREFIX + "show", params);
   };
@@ -172,6 +173,7 @@ function (ui, requests, unitField, fields, units) {
   GradeSplit.prototype.refresh = function (revision) {
     this.revision = revision;
     this.saved = null;
+    this.savedError = "";
     this.message = "";
     this.asked.get = this.reads.send(PREFIX + "get", {});
     if (this.params()) this.changed();
@@ -198,6 +200,7 @@ function (ui, requests, unitField, fields, units) {
   GradeSplit.prototype.answered = function (name, outcome) {
     var value = outcome.value;
     if (outcome.status !== "completed") {
+      if (name === "get") { this.savedError = outcome.message || "The grade could not be read."; return; }
       if (name === "plan") { this.plan = null; this.reading = null; }
       this.message = outcome.message || "The grade could not be read.";
       return;
@@ -213,14 +216,13 @@ function (ui, requests, unitField, fields, units) {
     var reading = this.reading || { summary: value.summary, walls: [] };
     reading.walls = reading.walls.concat(value.walls);
     if (value.next_cursor) { this.reading = reading; this.page(this.params(), value.next_cursor); return; }
-    this.reading = null; this.plan = reading;
-    if (this.saved) this.message = "";
+    this.reading = null; this.plan = reading; this.message = "";
   };
 
   /* The grade used last fills the dialog once; a later read after a Model change refreshes `saved` alone. */
   GradeSplit.prototype.restored = function (value) {
     var grade = value.grade;
-    this.saved = grade;
+    this.saved = grade; this.savedError = "";
     if (this.loaded) return;
     this.loaded = true;
     if (grade.kind === "surface") {
@@ -343,7 +345,7 @@ function (ui, requests, unitField, fields, units) {
     this.surfaceName.textContent = this.surfaceLabel || (this.missing ? MISSING : "Nothing selected");
     this.paintSummary();
     this.paintLists();
-    this.status.textContent = this.problem || this.message;
+    this.status.textContent = this.problem || this.message || this.savedError;
     var pending = this.splitting.busy(), changes = this.plan ? this.plan.summary.changes : 0;
     this.splitButton.disabled = pending || !changes || !this.saved;
     this.cancelButton.disabled = pending; this.dialog.closeButton.disabled = pending;

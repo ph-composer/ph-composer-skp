@@ -442,15 +442,28 @@ test("Split walls waits for the refreshed saved grade, drops stale reads, and ke
   second.click("Split walls");
   assert.deepStrictEqual(plain(second.last(PREFIX + "split").params.expected_grade), latest);
 
-  // A plan completed after a refused grade.get keeps Split walls disabled and keeps the refusal message.
+  // A plan completed or an edit made after a refused grade.get keeps the refusal until a retry succeeds.
   var refused = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
   refused.move();
   refused.answer(PREFIX + "get", null, null, { status: "refused", code: "record.unreadable",
     message: "The grade record could not be read." });
   refused.wait();
+  refused.answer(PREFIX + "get", null, null, { status: "refused", code: "record.unreadable",
+    message: "The grade record could not be read." });
   refused.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
   assert.strictEqual(refused.button("Split walls").disabled, true);
   assert.strictEqual(refused.status(), "The grade record could not be read.");
+  var retryGets = refused.asked(PREFIX + "get").length;
+  refused.type("2");
+  assert.strictEqual(refused.status(), "The grade record could not be read.");
+  refused.wait();
+  assert.strictEqual(refused.asked(PREFIX + "get").length, retryGets + 1);
+  refused.answer(PREFIX + "plan", { summary: summary(), walls: [], next_cursor: null, total: 0 });
+  assert.strictEqual(refused.button("Split walls").disabled, true);
+  assert.strictEqual(refused.status(), "The grade record could not be read.");
+  refused.answer(PREFIX + "get", { grade: saved, missing: [], surface_label: null });
+  assert.strictEqual(refused.status(), "");
+  assert.strictEqual(refused.button("Split walls").disabled, false);
 
   // A split refused after the Model moved refreshes the saved grade while keeping the refusal message.
   var moved = dialog().planned({ summary: summary(), walls: [], next_cursor: null, total: 0 });
