@@ -269,6 +269,107 @@ class PipingAssignmentTest < PhComposerTestCase
     assert_equal expected, partial.fetch("edges")
   end
 
+  def test_a_twig_accepts_optional_tap_name_preserves_it_on_type_change_and_clears_or_drops_it
+    assert_equal "committed", assign([target(@edges.first)], @pex, "twig")["effect"]
+    assert_equal({ "pipe_type_id" => @pex, "role" => "twig" }, P::Assignment.values(STORE.read(@edges.first)))
+
+    assert_equal "committed", assign([target(@edges.first)], @pex, "twig", "tap_name" => "  Kitchen   sink ")["effect"]
+    assert_equal "Kitchen sink", STORE.read(@edges.first).fetch("tap_name")
+
+    assert_equal "committed", assign([target(@edges.first)], @copper, "twig")["effect"]
+    assert_equal [@copper, "Kitchen sink"], STORE.read(@edges.first).values_at("pipe_type_id", "tap_name")
+
+    assert_equal "committed", assign([target(@edges.first)], @copper, "twig", "tap_name" => "   ")["effect"]
+    refute STORE.read(@edges.first).key?("tap_name")
+
+    assign([target(@edges.first)], @copper, "twig", "tap_name" => "Lavatory")
+    assign([target(@edges.first)], @copper, "twig", "tap_name" => nil)
+    refute STORE.read(@edges.first).key?("tap_name")
+
+    assign([target(@edges.first)], @copper, "twig", "tap_name" => "Shower")
+    assign([target(@edges.first)], @copper, "branch")
+    refute STORE.read(@edges.first).key?("tap_name")
+
+    %w[trunk branch recirculation].each do |role|
+      refused = assign([target(@edges[1])], @pex, role, "tap_name" => "Sink")
+      assert_equal %w[refused params.invalid none], refused.values_at("status", "code", "effect"), role
+    end
+  end
+
+  def test_set_tap_names_and_clears_twig_edges_in_one_undo_step
+    assign([target(@edges[0]), target(@edges[1])], @pex, "twig")
+    STORE.write(@edges[0], STORE.read(@edges[0]).merge("user_data" => { "note" => "kept" }))
+    original_id = STORE.read(@edges[0]).fetch("id")
+
+    operations = @model.operations.length
+    named = invoke("#{PREFIX}.pipes.set_tap",
+                   "edge_paths" => [[600, 601], [600, 602]], "tap_name" => "  Kitchen  sink  ")
+    assert_equal "committed", named["effect"], named.inspect
+    assert_equal operations + 1, @model.operations.length
+    assert_equal ["Kitchen sink", "Kitchen sink"], @edges[0, 2].map { |entity| STORE.read(entity).fetch("tap_name") }
+    assert_equal [original_id, @pex, { "note" => "kept" }],
+                 STORE.read(@edges[0]).values_at("id", "pipe_type_id", "user_data")
+
+    noop = invoke("#{PREFIX}.pipes.set_tap", "edge_paths" => [[600, 601]], "tap_name" => "Kitchen sink")
+    assert_equal %w[completed none], noop.values_at("status", "effect")
+    assert_empty noop.dig("value", "edge_ids")
+
+    cleared = invoke("#{PREFIX}.pipes.set_tap", "edge_paths" => [[600, 601], [600, 602]], "tap_name" => nil)
+    assert_equal "committed", cleared["effect"]
+    assert @edges[0, 2].none? { |entity| STORE.read(entity).key?("tap_name") }
+
+    @model.undo
+    assert_equal ["Kitchen sink", "Kitchen sink"],
+                 [601, 602].map { |id| STORE.read(live(600, id)).fetch("tap_name") }
+
+    invoke("#{PREFIX}.pipe_types.delete", "id" => @pex, "replacement_id" => nil)
+    assert_nil STORE.read(live(600, 601)).fetch("pipe_type_id")
+    assert_equal "committed", invoke("#{PREFIX}.pipes.set_tap",
+                                     "edge_paths" => [[600, 601]], "tap_name" => "Utility sink")["effect"]
+  end
+
+  def test_set_tap_refuses_non_twig_outside_locked_shared_zone_over_limit_and_v2
+    assign([target(@edges[0]), target(@edges[1])], @pex, "twig")
+    assign([target(@edges[2])], @copper, "branch")
+    @group.entities << edge(604)
+    { [600, 604] => "target.wrong_kind", [600, 603] => "target.wrong_kind",
+      [630, 631] => "piping.outside_group", [620, 621, 622] => "target.locked" }.each do |path, code|
+      assert_equal ["refused", code],
+                   invoke("#{PREFIX}.pipes.set_tap", "edge_paths" => [path], "tap_name" => "X")
+                     .values_at("status", "code")
+    end
+
+    in_zone_edge = edge(652)
+    STORE.write(in_zone_edge, "id" => "ppe_INZONE000001", "schema_version" => 1,
+                              "pipe_type_id" => @copper, "role" => "twig")
+    zone = Sketchup::Group.new(650, Sketchup::Entities.new([piping_group(651, "ppg_FFFFFFFFFFFF", [in_zone_edge])]))
+    write_managed_zone(zone, :id => "zon_AAAAAAAAAAAA", :name => "Zone A")
+    @model.entities << zone
+    assert_equal %w[refused piping.group_in_zone],
+                 invoke("#{PREFIX}.pipes.set_tap", "edge_paths" => [[650, 651, 652]], "tap_name" => "X")
+                   .values_at("status", "code")
+
+    definition = Sketchup::ComponentDefinition.new(
+      Sketchup::Entities.new([piping_group(671, "ppg_HHHHHHHHHHHH", [edge(672)])])
+    )
+    @model.entities << Sketchup::ComponentInstance.new(670, definition)
+    assert_equal %w[refused target.wrong_hierarchy],
+                 invoke("#{PREFIX}.pipes.set_tap", "edge_paths" => [[670, 671, 672]], "tap_name" => "X")
+                   .values_at("status", "code")
+
+    P::Assignment.gesture_edge_limit = 1
+    assert_equal %w[refused gesture.too_large],
+                 invoke("#{PREFIX}.pipes.set_tap", "edge_paths" => [[600, 601], [600, 602]], "tap_name" => "X")
+                   .values_at("status", "code")
+    P::Assignment.reset_for_test
+
+    STORE.write(@edges[0], "id" => "ppe_NEWERNEWERNE", "schema_version" => 2, "pipe_type_id" => @pex,
+                           "role" => "twig")
+    assert_equal %w[refused validation.failed],
+                 invoke("#{PREFIX}.pipes.set_tap", "edge_paths" => [[600, 601]], "tap_name" => "X")
+                   .values_at("status", "code")
+  end
+
   private
 
   def edge(id)

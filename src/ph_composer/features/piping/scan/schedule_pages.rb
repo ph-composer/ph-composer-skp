@@ -17,6 +17,7 @@ module PhComposer
       PAGES = LineGroups::SchedulePages.new(
         :page => PAGE, :members => MEMBERS, :details => DETAILS, :parts => PARTS,
         :counts => { "systems" => "system_count", "types" => "type_count" }.freeze, :names => NAMES,
+        :value_names => %w[tap_name].freeze,
         :run_label => "piping run", :schedule => ->(request) { Scan.schedule(request) }
       )
     end

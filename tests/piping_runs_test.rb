@@ -337,4 +337,95 @@ class PipingRunsTest < Minitest::Test
                  system.values_at("recirculation_length_m", "from_piping", "recirculation_temperature_c",
                                   "recirculation_hours")
   end
+
+  def test_a_named_twig_and_its_sole_branch_take_the_tap_name_keeping_identifiers
+    unit_a = PG1.merge("name" => "Unit A")
+    trunk = line("trunk", PT1, [[0, 0, 0], [0, 0, 3], [0, 0, 6]], :values => TRUNK, :group => unit_a)
+    sole_branch = line("branch", PT2, [[0, 0, 3], [2, 0, 3]], :group => unit_a)
+    # Multi-edge twig: one edge named, one blank -> wins silently and stays one run with the same identifier.
+    named_twig = [pipe("twig", PT2, [2, 0, 3], [2, 1, 3],
+                       :values => { "tap_name" => "Kitchen sink" }, :group => unit_a),
+                  pipe("twig", PT2, [2, 1, 3], [2, 2, 3], :group => unit_a)]
+    # Branch serving two twigs (one named, one unnamed) keeps its default Branch name.
+    shared_branch = line("branch", PT2, [[0, 0, 6], [-1, 0, 6], [-2, 0, 6]], :group => unit_a)
+    two_twigs = [pipe("twig", PT2, [-1, 0, 6], [-1, 1, 6], :values => { "tap_name" => "Lavatory" }, :group => unit_a),
+                 pipe("twig", PT2, [-2, 0, 6], [-2, 1, 6], :group => unit_a)]
+
+    unnamed_runs = RUNS::Tree.call(trunk + sole_branch +
+      [pipe("twig", PT2, [2, 0, 3], [2, 1, 3], :group => unit_a),
+       pipe("twig", PT2, [2, 1, 3], [2, 2, 3], :group => unit_a)] + shared_branch +
+      [pipe("twig", PT2, [-1, 0, 6], [-1, 1, 6], :group => unit_a),
+       pipe("twig", PT2, [-2, 0, 6], [-2, 1, 6], :group => unit_a)])
+    setup
+    @vertices = {}
+    unit_a_runs = RUNS::Tree.call(trunk + sole_branch + named_twig + shared_branch + two_twigs)
+    assert_equal unnamed_runs.map(&:identifier), unit_a_runs.map(&:identifier),
+                 "naming a twig never splits a run or changes any identifier"
+
+    rows = schedule(trunk + sole_branch + named_twig + shared_branch + two_twigs).fetch("runs")
+    assert_empty codes(rows)
+    assert_equal ["Unit A Trunk 1", "Unit A Branch 1", "Unit A Kitchen sink", "Unit A Twig 1",
+                  "Unit A Lavatory T", "Unit A Kitchen sink T"],
+                 rows.map { |row| row.fetch("display_name") }
+    kitchen = rows.find { |row| row.fetch("display_name") == "Unit A Kitchen sink T" }
+    assert_equal ["Unit A Kitchen sink", { "tap_name" => "Kitchen sink" }],
+                 kitchen.values_at("parent_name", "values")
+
+    # Unnamed group keeps tap name without leading space.
+    setup
+    unnamed_group = PG1.merge("name" => "")
+    no_group_rows = schedule(line("trunk", PT1, [[0, 0, 0], [0, 0, 3]], :values => TRUNK, :group => unnamed_group) +
+                             line("branch", PT2, [[0, 0, 3], [2, 0, 3]], :group => unnamed_group) +
+                             [pipe("twig", PT2, [2, 0, 3], [2, 1, 3],
+                                   :values => { "tap_name" => "Shower" }, :group => unnamed_group)]).fetch("runs")
+    assert_equal ["Trunk 1", "Shower", "Shower T"], no_group_rows.map { |row| row.fetch("display_name") }
+  end
+
+  def test_tap_name_conflicts_duplicates_and_ambiguous_branch_inheritance
+    unit_a = PG1.merge("name" => "Unit A")
+    trunk = line("trunk", PT1, [[0, 0, 0], [0, 0, 3], [0, 0, 6]], :values => TRUNK, :group => unit_a)
+    sole_branch = line("branch", PT2, [[0, 0, 3], [2, 0, 3]], :group => unit_a)
+    mixed = [pipe("twig", PT2, [2, 0, 3], [2, 1, 3], :values => { "tap_name" => "Sink" }, :group => unit_a),
+             pipe("twig", PT2, [2, 1, 3], [2, 2, 3], :values => { "tap_name" => "Dishwasher" }, :group => unit_a)]
+    mixed_rows = schedule(trunk + sole_branch + mixed).fetch("runs")
+    assert_equal({ "Unit A Sink T" => ["piping.tap_name_mixed"] }, codes(mixed_rows))
+    assert_equal false, mixed_rows.last.dig("findings", 0, "blocks_export")
+    assert_equal "Unit A Sink T", mixed_rows.last.fetch("display_name")
+    assert_equal mixed_rows.map { |r| r.fetch("display_name") },
+                 schedule((trunk + sole_branch + mixed).reverse).fetch("runs").map { |r| r.fetch("display_name") }
+
+    # Duplicate tap names across groups of one name count up, and collisions with Branch N disambiguate.
+    setup
+    dup_a = PG1.merge("group_path" => [500], "name" => "Unit A")
+    dup_b = PG1.merge("group_path" => [501], "name" => " unit  a ")
+    dup_facts = [dup_a, dup_b].flat_map do |group|
+      @vertices = {}
+      line("trunk", PT1, [[0, 0, 0], [0, 0, 3]], :values => TRUNK, :group => group) +
+        line("branch", PT2, [[0, 0, 3], [2, 0, 3]], :group => group) +
+        [pipe("twig", PT2, [2, 0, 3], [2, 1, 3], :values => { "tap_name" => "Kitchen sink" }, :group => group)]
+    end
+    dup_names = RUNS::Tree.call(dup_facts).map(&:display_name)
+    assert_equal ["Unit A Trunk 1", "Unit A Kitchen sink", "Unit A Kitchen sink T",
+                  "unit a Trunk 2", "unit a Kitchen sink 2", "unit a Kitchen sink 2 T"], dup_names
+
+    setup
+    collision_facts = line("trunk", PT1, [[0, 0, 0], [0, 0, 3], [0, 0, 6]], :values => TRUNK, :group => unit_a) +
+                      line("branch", PT2, [[0, 0, 3], [1, 0, 3]], :group => unit_a) +
+                      [pipe("twig", PT2, [1, 0, 3], [1, 1, 3],
+                            :values => { "tap_name" => "Branch 1" }, :group => unit_a)] +
+                      line("branch", PT2, [[0, 0, 6], [1, 0, 6]], :group => unit_a)
+    collision_names = RUNS::Tree.call(collision_facts).map(&:display_name)
+    assert_equal collision_names.length, collision_names.uniq.length
+
+    # A branch touching an ambiguous twig whose actual parent is another branch does not inherit that twig's name.
+    setup
+    b_first = line("branch", PT1, [[0, 0, 3], [2, 0, 3]], :group => unit_a)
+    b_second = line("branch", PT2, [[2, 0, 3], [4, 0, 3]], :group => unit_a)
+    ambig_twig = [pipe("twig", PT2, [2, 0, 3], [2, 1, 3], :values => { "tap_name" => "Shared" }, :group => unit_a)]
+    ambig_rows = RUNS::Tree.call(b_first + b_second + ambig_twig)
+    twig_parent = ambig_rows.find { |r| r.role == "twig" }.parent
+    branch_names = ambig_rows.select { |r| r.role == "branch" }.to_h { |r| [r.identifier, r.display_name] }
+    assert_equal ["Unit A Shared", "Unit A Branch 1"],
+                 [branch_names.fetch(twig_parent), branch_names.fetch((branch_names.keys - [twig_parent]).first)]
+  end
 end

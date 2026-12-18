@@ -25,9 +25,11 @@ module PhComposer
         "identifier" => Shapes.described(Shapes::TEXT, "pipe_ and a digest of the group occurrence, role, Pipe Type, " \
                                                        "role values and points; derived, and it changes with the " \
                                                        "geometry."),
-        "display_name" => Shapes.described(Shapes::TEXT, "The Piping group's name, the role and a number, as " \
-                                                         "Unit A Trunk 1; no group name when the group has none. " \
-                                                         "Numbered per group name and role."),
+        "display_name" => Shapes.described(Shapes::TEXT, "The Piping group's name and either the typed tap name " \
+                                                         "(as Unit A Kitchen sink T for a twig and Unit A Kitchen " \
+                                                         "sink for a branch serving only that twig) or the role and " \
+                                                         "a number, as Unit A Trunk 1; no group name when the group " \
+                                                         "has none."),
         "role" => { "type" => "string", "enum" => Assignment::ROLES },
         "hot_water_system_id" => Shapes.described(NULLABLE_TEXT, "The group's Hot Water System, or null."),
         "hot_water_system_name" => Shapes.described(NULLABLE_TEXT, "Null when the group names no existing System."),
@@ -42,7 +44,7 @@ module PhComposer
         "line_count" => COUNT,
         "values" => Shapes.described(Shapes::OBJECT, "The role's values: a trunk's multiplier and " \
                                                      "demand_recirculation, a recirculation run's water_temp_c and " \
-                                                     "daily_period, none for a branch or twig."),
+                                                     "daily_period, a twig's optional tap_name, none for a branch."),
         "closed" => { "type" => "boolean" }
       }.merge(Common.run_edges(LINE_GROUP, SchedulePages::MEMBERS)),
                           :optional => %w[edge_paths edge_count index truncated])

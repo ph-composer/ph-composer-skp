@@ -1743,21 +1743,28 @@ reads `reason` `outside_group`. Assign with `ph_composer.piping.pipes.assign`, s
 references with their `values` as `expected_values`, a `pipe_type_id` and a `role`: `trunk`, `branch`,
 `twig` or `recirculation`. A trunk also takes `multiplier` (a whole number, 1 when absent) and
 `demand_recirculation` (false when absent); a recirculation pipe takes `water_temp_c`, 0 to 100 (60
-when absent), and `daily_period`, hours a day from 0 to 24 (24 when absent). A branch and a twig take neither. A value
+when absent), and `daily_period`, hours a day from 0 to 24 (24 when absent); a branch takes neither; and a twig
+optionally takes `tap_name` (such as `Kitchen sink`), omitted when unset and cleared with null or blank text. A value
 another role takes is refused as `params.invalid`; giving a pipe a new role drops the values of its old
-one. `ph_composer.piping.pipes.clear` removes the assignment. Each command takes at most 250 Edges, is
+one, while reassigning a twig without `tap_name` keeps its tap name. `ph_composer.piping.pipes.set_tap` sets or
+clears `tap_name` on up to 250 explicit twig `edge_paths` without changing their Pipe Type or metadata.
+`ph_composer.piping.pipes.clear` removes the assignment. Each command takes at most 250 Edges, is
 refused whole if one target is stale or unwritable, and is one Undo step. A split line keeps one
 assignment on both halves, read as `copied`.
 
 Read the tree with `ph_composer.piping.schedule`, a bounded page of runs at a time; it walks the Model,
-so read it again after drawing. A run is the connected pipes of one role, Pipe Type and role values in
-one Piping group: lines join where they share a vertex, and a run ends where a third line of its kind
-meets it. A branch hangs from the trunk run it touches and a twig from the branch run it touches, named
-by `parent`; one touching none is `piping.branch_unconnected` or `piping.twig_unconnected`, and one
-touching two takes the first with the warning `piping.parent_ambiguous`. A tree lives in one Piping
+so read it again after drawing. A run is the connected pipes of one role, Pipe Type and structural role values in
+one Piping group (naming a twig never splits a run or changes its identifier): lines join where they share a vertex, and
+a run ends where a third line of its kind meets it. A branch hangs from the trunk run it touches and a twig from the
+branch run it touches, named by `parent`; one touching none is `piping.branch_unconnected` or `piping.twig_unconnected`,
+and one touching two takes the first with the warning `piping.parent_ambiguous`. A tree lives in one Piping
 group: a branch in another group reaches no trunk. A run's `display_name`, which the export writes, is its
-group's name, its role and a number, as `Unit A Trunk 1`, so name each Piping group after its unit type; numbers
-count per group name and role, and a group with no name gives `Trunk 1`. Each run gives its `length_m` as drawn (a trunk's
+group's name followed by its role and a number, as `Unit A Trunk 1`, so name each Piping group after its unit type;
+numbers count per group name and role, and a group with no name gives `Trunk 1`. When a twig carries `tap_name`, it
+reads `<group> <tap_name> T` (as `Unit A Kitchen sink T`), and a branch serving only that named twig inherits `<group>
+<tap_name>` (as `Unit A Kitchen sink`); duplicate tap names count up (`2`, `3`) so no two runs share a name. If pipes
+of one twig carry different non-blank tap names, the warning `piping.tap_name_mixed` notes it and the first in run
+order wins; one non-blank name among blank pipes wins silently. Each run gives its `length_m` as drawn (a trunk's
 `multiplier` is not applied), `line_count`, `values` and `findings`; `blocks_export` marks those that
 keep it from the export (`piping.type_missing`, `piping.group_unlinked`, `piping.group_in_zone`,
 `piping.insulation_conductivity_missing`, the two unconnected codes, and an unreadable record in

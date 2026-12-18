@@ -358,7 +358,9 @@ user-defined Fan's flow times its quantity.
 Since API 1.135 the certification payload's `program` may be `phius_2024_core` or `phius_2024_zero`; the default is still
 `phius_2021_core`.
 Since API 1.136 a piping run's `display_name` starts with its Piping group's name, as "Unit A Trunk 1", numbered per
-group name and role.
+group name and role. Since API 1.173 twig pipes take an optional `tap_name` (`pipes.assign`, `pipe_tool.choose` and
+`ph_composer.piping.pipes.set_tap`), naming the twig `"Unit A Kitchen sink T"` and a branch serving only that twig
+`"Unit A Kitchen sink"`, with `piping.tap_name_mixed` when edges of one twig disagree.
 Since API 1.137 each Building Segment exports its program's source energy and CO2e factors. The certification payload may
 hold a number per fuel in their place and `energy_factor_source`, `ph_composer.certification.segment.get` answers
 `energy_factors`, what the Segment exports, and the export preflight warns `certification.energy_factor_mismatch` and
@@ -1150,10 +1152,10 @@ versions before a delete), the snapshot section, `create`, `update`, `duplicate`
 [Pipe Types walkthrough](../tools/examples/authoring/pipe_types_walkthrough.rb) authors with the panel closed.
 Piping groups are `ph_composer.piping.groups` (`make`, which wraps selected loose lines in a new group where they
 are drawn, named the first free "Piping group N", erases the Faces the lines alone close in the same Undo step
-(API 1.110) and leaves the edit path, `link`, `unlink`, `list`, `all`) and pipes `ph_composer.piping.pipes` (`assign`
-and `clear` over explicit Edges, at most 250, and `selection`, `selection_all` with the snapshot section
-`ph_composer.piping.pipes.selected`, each with `make_refusal`, what `groups.make` over the selection meets); the
-reference targets are `ph_composer.piping.group` and `ph_composer.piping.pipe`, and the codes
+(API 1.110) and leaves the edit path, `link`, `unlink`, `list`, `all`) and pipes `ph_composer.piping.pipes` (`assign`,
+`set_tap` for naming twig taps in API 1.173, and `clear` over explicit Edges, at most 250, and `selection`,
+`selection_all` with the snapshot section `ph_composer.piping.pipes.selected`, each with `make_refusal`, what
+`groups.make` over the selection meets); the reference targets are `ph_composer.piping.group` and `ph_composer.piping.pipe`, and the codes
 `piping.outside_group`, `piping.group_in_zone` and `piping.group_nested`. As ducting's, a group row's
 `write_refusal` is the one `groups.link` meets. The
 [piping assignment walkthrough](../tools/examples/authoring/piping_assignment_walkthrough.rb) draws loose lines,

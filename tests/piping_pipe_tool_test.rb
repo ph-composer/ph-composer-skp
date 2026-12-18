@@ -182,6 +182,18 @@ class PipingPipeToolTest < PhComposerTestCase
     refused = API.view(:context => @context, :name => "#{TOOL}.choose",
                        :params => { "pipe_type_id" => @pex, "role" => "branch", "multiplier" => 4 })
     assert_equal %w[refused params.invalid], refused.values_at("status", "code")
+    refused_tap = API.view(:context => @context, :name => "#{TOOL}.choose",
+                           :params => { "pipe_type_id" => @pex, "role" => "branch", "tap_name" => "Sink" })
+    assert_equal %w[refused params.invalid], refused_tap.values_at("status", "code")
+
+    twig = API.view(:context => @context, :name => "#{TOOL}.choose",
+                    :params => { "pipe_type_id" => @copper, "role" => "twig", "tap_name" => "  Kitchen  sink " })
+    assert_equal "completed", twig.fetch("status")
+    assert_equal "Kitchen sink", twig.dig("value", "values", "tap_name")
+    point(:twig_edge, [@group, @edges[2]])
+    click(:twig_edge)
+    assert_equal "Kitchen sink", STORE.read(@edges[2]).fetch("tap_name")
+
     API.view(:context => @context, :name => "#{TOOL}.stop", :params => {})
     refute tool.active?
     refute service.active?, "the mode from before the tool, none, is back"

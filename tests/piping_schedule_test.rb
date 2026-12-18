@@ -198,7 +198,7 @@ class PipingScheduleTest < PhComposerTestCase
   end
 
   def test_a_compact_page_counts_paths_and_members_pages_a_runs_pipes
-    the_case
+    pipes = the_case
     compact = query("schedule", "compact" => true)
     trunk = compact.fetch("runs").first
     assert_equal [false, 3, 0], [trunk.key?("edge_paths"), trunk.fetch("edge_count"), trunk.fetch("index")]
@@ -211,11 +211,18 @@ class PipingScheduleTest < PhComposerTestCase
                      :params => { "identifier" => "pipe_gone" })
     assert_equal %w[refused target.not_found], gone.values_at("status", "code")
 
-    # A long group name is cut in the row and named in truncated.
+    # A long group name or tap name is cut in the row and named in truncated.
     @group.name = "G" * 400
-    named = query("schedule").fetch("runs").first
+    STORE.write(pipes[5], STORE.read(pipes[5]).merge("tap_name" => "T" * 400))
+    named = query("schedule").fetch("runs")
     assert_equal [256, 256, ["display_name", "group.name"]],
-                 [named.dig("group", "name").length, named.fetch("display_name").length, named.fetch("truncated")]
+                 [named.first.dig("group", "name").length, named.first.fetch("display_name").length,
+                  named.first.fetch("truncated")]
+    twig_row = named.find { |row| row.dig("values", "tap_name") }
+    assert_equal [256, %w[display_name parent_name group.name values.tap_name].sort],
+                 [twig_row.dig("values", "tap_name").length, twig_row.fetch("truncated").sort]
+    full_tap = query("schedule.all").fetch("runs").find { |row| row.dig("values", "tap_name") }
+    assert_equal 400, full_tap.dig("values", "tap_name").length
   end
 
   # Every compact page and every details page fits one agent reply, whatever the names and however many unreadable

@@ -11,7 +11,7 @@ module PhComposer
       ARM_LABEL = "Assign pipes by clicking"
       STOP_LABEL = "Stop assigning pipes by clicking"
       CHOOSE_REFUSES = %w[record.unreadable target.not_found validation.failed].freeze
-      ROLE_KEYS = Assignment::ROLE_SCHEMAS.keys.freeze
+      ROLE_KEYS = Assignment::PARAM_ROLE_SCHEMAS.keys.freeze
       STATE = Shapes.object({
         "active" => { "type" => "boolean", "description" => "Whether the pipe tool has the viewport." },
         "pipe_type_id" => { "type" => %w[string null],
@@ -27,7 +27,7 @@ module PhComposer
         "role" => { "type" => "string", "enum" => Assignment::ROLES,
                     "description" => "trunk, branch, twig or recirculation; values of another role refuse as " \
                                      "params.invalid." }
-      }.merge(Assignment::ROLE_SCHEMAS), :optional => ROLE_KEYS).freeze
+      }.merge(Assignment::PARAM_ROLE_SCHEMAS), :optional => ROLE_KEYS).freeze
 
       module_function
 
@@ -72,9 +72,10 @@ module PhComposer
         params = request.params
         role = params.fetch("role")
         values = params.slice(*ROLE_KEYS)
-        extra = values.keys - Assignment::ROLE_VALUES.fetch(role).keys
+        extra = values.keys - Assignment.role_keys(role)
         raise CodedError.new("params.invalid", "A #{role} pipe does not take #{extra.join(', ')}.") unless extra.empty?
 
+        values["tap_name"] = Assignment.normalize_tap_name(values["tap_name"]) if values.key?("tap_name")
         id = params.fetch("pipe_type_id")
         request.engine.find(PIPE_TYPE_KIND, id)
         Piping.pipe_tool(request.session).choose(id, role, values)

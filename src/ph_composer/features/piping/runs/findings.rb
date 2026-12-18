@@ -15,6 +15,7 @@ module PhComposer
           found.concat(type_findings(run, types))
           found.concat(group_findings(run, system_ids))
           found.concat(tree_findings(run))
+          found.concat(tap_findings(run))
           shared = run.facts.select(&:shared)
           unless shared.empty?
             found << finding(Codes::SHARED_DEFINITION, "#{count(shared)} inside a Piping group another placement " \
@@ -77,6 +78,14 @@ module PhComposer
           names = run.candidates.map(&:display_name).join(" and ")
           [finding(Codes::PARENT_AMBIGUOUS, "#{run.display_name} touches #{names}; it hangs from " \
                                             "#{run.candidates.first.display_name}.", run.edge_paths, false)]
+        end
+
+        def tap_findings(run)
+          return [] unless run.role == "twig" && run.tap_names.length > 1
+
+          message = "#{run.display_name} carries more than one tap name " \
+                    "(#{run.tap_names.join(', ')}); using #{run.tap_names.first}."
+          [finding(Codes::TAP_NAME_MIXED, message, run.edge_paths, false)]
         end
 
         def label(group)

@@ -212,6 +212,28 @@ class PipingExportTest < PhComposerTestCase
     assert_equal 3, piping(extraction).first.fetch("trunks").length
   end
 
+  def test_named_twigs_and_sole_twig_branches_export_their_tap_names_and_mixed_taps_warn_only
+    reference
+    # Floor 1 keeps two twigs (stays PG-1 Branch 1); Floor 3 keeps only twig 3a so it inherits Kitchen sink.
+    rewrite("twig 3a", "tap_name" => "Kitchen sink")
+    pipes_of("twig 3b").each { |edge| STORE.delete(edge) }
+    # Two-edge twig on floor 2 with conflicting tap names warns piping.tap_name_mixed without blocking export.
+    extra = Sketchup::Edge.new(5901, pipes_of("twig 2a").first.end, Sketchup::Vertex.new(point([3, 3, 6])))
+    STORE.write(extra, { "id" => "ppe_EXTRA0000001", "schema_version" => 1, "pipe_type_id" => PT2, "role" => "twig",
+                         "tap_name" => "Dishwasher", "user_data" => {}, "extension_data" => {} })
+    @group.entities << extra
+    rewrite("twig 2a", "tap_name" => "Lavatory")
+
+    extraction = extract
+    branches = piping(extraction).first.fetch("trunks").first.fetch("branches")
+    floor_three = branches.find { |branch| branch.fetch("twigs").length == 1 }
+    assert_equal "PG-1 Kitchen sink", floor_three.fetch("display_name")
+    assert_equal "PG-1 Kitchen sink T", floor_three.dig("twigs", 0, "display_name")
+    assert_includes notes(extraction).map(&:first), "piping.tap_name_mixed"
+    assert_includes preflight_rows.map { |row| [row.fetch("code"), row.fetch("blocks_export")] },
+                    ["piping.tap_name_mixed", false]
+  end
+
   def test_a_system_whose_pipes_serve_no_exported_zone_is_noted_and_written_with_no_room
     reference
     two = completed(invoke("#{SYSTEMS}.create", "values" => { "name" => "HWS-2" })).fetch("id")

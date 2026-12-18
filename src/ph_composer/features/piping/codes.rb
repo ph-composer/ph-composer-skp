@@ -15,6 +15,7 @@ module PhComposer
       TWIG_UNCONNECTED = "piping.twig_unconnected"
       TRUNK_WITHOUT_BRANCHES = "piping.trunk_without_branches"
       PARENT_AMBIGUOUS = "piping.parent_ambiguous"
+      TAP_NAME_MIXED = "piping.tap_name_mixed"
       SHARED_DEFINITION = "piping.shared_definition"
       HIDDEN = "piping.hidden"
       SYSTEM_UNEXPORTED = "piping.system_unexported"
@@ -34,6 +35,7 @@ module PhComposer
         TRUNK_WITHOUT_BRANCHES => "A trunk run no branch touches.",
         PARENT_AMBIGUOUS => "A branch or twig touches two possible parents and hangs from the one whose identifier " \
                             "sorts first.",
+        TAP_NAME_MIXED => "Edges in one twig run carry different tap names; the first in run order is used.",
         SHARED_DEFINITION => "Pipes are reached through two placements of one Piping group's storage, and both count.",
         HIDDEN => "A pipe to locate, or a Group holding it, is hidden or on a hidden tag.",
         SYSTEM_UNEXPORTED => "A Hot Water System with pipes serves no exported Zone, so its pipes are not exported."

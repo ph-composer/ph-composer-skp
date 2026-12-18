@@ -69,7 +69,7 @@ module PhComposer
         role = record.fetch("role")
         Runs::Fact.new(:path => edge.path, :group => edge.group, :record_id => record.fetch("id"),
                        :pipe_type_id => record.fetch("pipe_type_id"), :role => role,
-                       :values => record.slice(*Assignment::ROLE_VALUES.fetch(role).keys),
+                       :values => record.slice(*Assignment.role_keys(role)),
                        :points_m => edge.points_m, :vertex_ids => edge.vertex_ids, :shared => edge.shared)
       end
     end
